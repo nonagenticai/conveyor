@@ -106,8 +106,8 @@ homepage `22b1cc1a` into `conveyor_blog::check`; the differential corpus in
 `docs/blog/fixtures/` compares it message-for-message with the vendored oracle. Delivered
 divergences: D1 `research.exempt` (only the reviewed constant is exempt); D2 unconditional
 `research.required`, `research.path`, `research.missing`, the exact pure port of
-`scripts/research.py:check_dossier` under `research.dossier` (with the capture-index-free
-`captured = {}` boundary documented in `crates/blog/src/ledger.rs`), `research.artefacts` (§13 row
+`scripts/research.py:check_dossier` under `research.dossier` (with the no-capture-index boundary
+documented in `crates/blog/src/ledger.rs`), `research.artefacts` (§13 row
 5) and `research.rq_stance`; D3 `a11y.heading_label`; D4 `claim.lede` and `claim.verbatim` over the
 hero lede under `_flat`; D5 the homepage citation locator regex (`sources.cited_not_declared` /
 `sources.declared_not_cited` parity); D6 `section.repeated_id` and `questions.shape`; D7

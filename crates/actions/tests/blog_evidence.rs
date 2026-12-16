@@ -548,6 +548,7 @@ fn empty_vocabulary() -> conveyor_blog::Vocabulary {
         roles: BTreeSet::new(),
         rqs: BTreeMap::new(),
         sources: BTreeSet::new(),
+        sources_metadata: BTreeMap::new(),
         i18n_basenames: BTreeSet::new(),
     }
 }
@@ -1187,5 +1188,81 @@ async fn article_evidence_requires_a_passing_review_and_is_idempotent() {
         evidence_count(&pg, seeded.tenant_id).await,
         1,
         "no duplicate evidence row"
+    );
+}
+
+/// The evidence rows do not store a claim's captured `url`; the rows reader restores it from the
+/// hash-verified canonical document alongside `kind` and `sections`, so a row-backed slice (and
+/// any ledger read) sees the same secondary claim the document carries.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rows_restore_claim_url_kind_and_sections() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-claim-url", "alice", "Alice").await;
+    let toml = r#"
+[meta]
+slug = "claim-url-rows"
+title = "Claim url rows"
+
+[[source]]
+id = "msp-5"
+kind = "secondary"
+url = "https://example.test/captured"
+
+[[source.claim]]
+text = "A claim read second-hand."
+kind = "secondary"
+sections = "§ 4"
+url = "https://example.test/captured"
+
+[[source.claim]]
+text = "A second claim to keep the slice partial."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+"#;
+    let merged = invoke_ok(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({ "documents": [{ "toml": toml }] }),
+    )
+    .await;
+    let document_id = merged["output"]["dossier"]["document_id"]
+        .as_str()
+        .expect("the merged dossier id")
+        .to_owned();
+    let merged_toml = merged["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier toml");
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(merged_toml).expect("the merged dossier parses");
+    let ids = conveyor_blog::slice::claim_ids(&dossier);
+    assert_eq!(ids.len(), 2, "the fixture carries two claims");
+
+    let sliced = invoke_ok(
+        &pg,
+        &seeded,
+        "blog.dossier_slice",
+        json!({
+            "dossier": { "document_id": document_id },
+            "claim_ids": [ids[0]],
+        }),
+    )
+    .await;
+    let slice_toml = sliced["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the sliced dossier toml");
+    let parsed =
+        conveyor_blog::model::Dossier::parse_toml(slice_toml).expect("the sliced dossier parses");
+    let (_, claim) = parsed.claims().next().expect("the sliced claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.sections.as_deref(), Some("§ 4"));
+    assert_eq!(
+        claim.url.as_deref(),
+        Some("https://example.test/captured"),
+        "the row-backed read restores the claim url from the canonical document"
+    );
+    assert!(
+        slice_toml.contains("url = \"https://example.test/captured\""),
+        "the restored url is rendered in the slice: {slice_toml}"
     );
 }

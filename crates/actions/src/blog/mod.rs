@@ -429,8 +429,8 @@ async fn read_dossier_text(
 /// The rows are the authority for the dossier's evidence (claims, artefacts, open questions); the
 /// input bytes are used only to derive the shared content-addressed id and, hash-verified against
 /// the rows' recorded sha256, to carry the presentation fields the row schema does not store
-/// (article `meta`, source kind/capture, and per-claim kind/sections). There is no fallback to
-/// the document: the bytes identify, the rows assert.
+/// (article `meta`, source kind/capture, and per-claim kind/sections/url). There is no fallback
+/// to the document: the bytes identify, the rows assert.
 async fn read_merged_dossier(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -472,24 +472,30 @@ async fn read_merged_dossier(
 /// The rows are the authority for every evidence field they store (claim text, source, chapter,
 /// pages, quote, artefact, open question). The content-addressed document the rows were merged
 /// with is hash-verified against `dossier_sha256`, and it supplies the fields the row schema does
-/// not carry: article `meta`, source kind/capture, and per-claim `kind`/`sections` (the locator a
-/// secondary research claim uses).
+/// not carry: article `meta`, source kind/capture, and per-claim `kind`/`sections`/`url` (the
+/// captured page and locator a secondary research claim uses).
 fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &Dossier) -> Dossier {
     let mut sources: Vec<Source> = Vec::new();
     let mut stable_by_row: std::collections::HashMap<Uuid, String> =
         std::collections::HashMap::new();
-    let claim_presentation: std::collections::HashMap<&str, (Option<String>, Option<String>)> =
-        document
-            .source
-            .iter()
-            .flat_map(|source| source.claim.iter())
-            .filter_map(|claim| {
-                claim
-                    .stable_id
-                    .as_deref()
-                    .map(|id| (id, (claim.kind.clone(), claim.sections.clone())))
+    type ClaimPresentation = (Option<String>, Option<String>, Option<String>);
+    let claim_presentation: std::collections::HashMap<&str, ClaimPresentation> = document
+        .source
+        .iter()
+        .flat_map(|source| source.claim.iter())
+        .filter_map(|claim| {
+            claim.stable_id.as_deref().map(|id| {
+                (
+                    id,
+                    (
+                        claim.kind.clone(),
+                        claim.sections.clone(),
+                        claim.url.clone(),
+                    ),
+                )
             })
-            .collect();
+        })
+        .collect();
     let source_presentation: std::collections::HashMap<&str, &Source> = document
         .source
         .iter()
@@ -503,7 +509,7 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
             .as_deref()
             .and_then(|chapters| chapters.first().cloned())
             .unwrap_or_default();
-        let (kind, sections) = claim_presentation
+        let (kind, sections, url) = claim_presentation
             .get(claim.stable_id.as_str())
             .cloned()
             .unwrap_or_default();
@@ -513,6 +519,7 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
             pages: claim.pages.clone(),
             kind,
             sections,
+            url,
             quote: claim.quote.clone(),
             page: claim.quote_page.and_then(|page| u32::try_from(page).ok()),
             stable_id: Some(claim.stable_id.clone()),
@@ -910,22 +917,19 @@ async fn blog_dossier_merge(
                     ),
                 ));
             }
-            // A locator naming both a chapter and a page span gives the claim the B04 chapter and
-            // page fields; it is then a valid primary reading (the registry's kind) while the
-            // locator is still recorded in `sections`. A section-only locator stays a secondary
-            // claim, the shape the validator accepts for captured secondary evidence.
+            // A locator's chapter/page spelling still fills the B04 chapter and page fields
+            // (`ch. 4, pp. 1-2` -> chapters + pages), while the full locator is recorded in
+            // `sections`. The claim stays the typed secondary the reference declares — never
+            // relabelled primary — and carries the captured url so the ledger's secondary rules
+            // see the same shape as a hand-written dossier.
             let (chapters, pages) = conveyor_blog::ledger::split_locator(&claim.locator);
-            let primary_locator = chapters.is_some() && pages.is_some();
             claims.push(SourceClaim {
                 text: claim.text.clone(),
                 chapters: chapters.unwrap_or_default(),
                 pages,
-                kind: if primary_locator {
-                    None
-                } else {
-                    Some(reference.kind.clone())
-                },
+                kind: Some(reference.kind.clone()),
                 sections: Some(claim.locator.clone()),
+                url: url.clone(),
                 ..Default::default()
             });
         }

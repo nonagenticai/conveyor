@@ -255,8 +255,8 @@ pages = "pp. 61–74"
             .any(|finding| finding.rule == "research.dossier"
                 && finding.level == Severity::Error
                 && finding.message
-                    == "research/fields-clean.toml: msp-5 claim 1: chapters must name the \
-                        chapter, e.g. 'ch. 4'"),
+                    == "docs/blog/research/fields-clean.toml: msp-5 claim 1: chapters must name \
+                        the chapter, e.g. 'ch. 4'"),
         "the ledger finding is surfaced through blog.check: {:?}",
         report.findings
     );
@@ -1433,14 +1433,17 @@ fn fixture_findings<'a>(
 /// failing-ledger dossiers compared message-for-message against the pure `conveyor_blog::ledger`
 /// port (`research-ledger-failing`, `research-ledger-citation`, `research-ledger-declared`).
 ///
-/// Residual limit (documented, not hidden): the pure ledger port carries the capture-index-free
-/// behaviour of homepage `check_dossier` (`captured = {}`). The filesystem capture index
-/// (`research/<slug>/web/index.json`) and the capture-file existence/size/sha256 checks remain a
-/// boundary because `CheckInput` supplies no filesystem or capture input; a secondary claim's
-/// `url` or an artefact's `capture` is therefore reported as having no capture in
-/// `index.json`, exactly as the oracle behaves with no index. Malformed TOML is also a Rust-local
-/// message (`research: the dossier is not valid TOML`) because Python's `tomllib` error text is
-/// not portable.
+/// Message equality and boundary (documented, not hidden): for a valid-TOML dossier every
+/// rule message matches homepage `check_dossier` (with dossiers shown at
+/// `docs/blog/research/<file>.toml: …`, the homepage production prefix). Malformed dossier TOML is
+/// the exception: the Rust port emits the local message `research: the dossier is not valid TOML`
+/// because Python's `tomllib` error text is not portable. The pure ledger has no capture index:
+/// `CheckInput` supplies no filesystem, `research/<slug>/web/index.json` or capture bytes, so it
+/// enforces a secondary claim's `url` and locator rules but emits no capture-index or capture
+/// file/size/sha256 finding (never fabricating `url … has no capture`). The oracle reads the
+/// fixture capture index (empty) and would emit that finding for a secondary claim carrying a
+/// `url`, so the differential fixtures carry no secondary claims or artefact capture urls and the
+/// two sides agree on every fixture in the corpus.
 #[test]
 fn differential_corpus_covers_every_divergence() {
     let vocabulary = common::vocabulary();
@@ -1708,8 +1711,8 @@ fn differential_corpus_covers_every_divergence() {
     assert_error(
         "research-ledger-failing",
         "research.dossier",
-        "research/research-ledger-failing.toml: msp-5 claim 1: pages must be a page or range, \
-         e.g. 'pp. 31–33'",
+        "docs/blog/research/research-ledger-failing.toml: msp-5 claim 1: pages must be a page or \
+         range, e.g. 'pp. 31–33'",
     );
     assert_error(
         "research-ledger-failing",
@@ -1726,8 +1729,8 @@ fn differential_corpus_covers_every_divergence() {
     assert_error(
         "research-ledger-declared",
         "sources.cited_not_declared",
-        "research/research-ledger-declared.toml: the article lists 'safe-6' in sources: but the \
-         dossier has no claim for it",
+        "docs/blog/research/research-ledger-declared.toml: the article lists 'safe-6' in sources: \
+         but the dossier has no claim for it",
     );
     assert_error(
         "research-ledger-declared",
@@ -2017,5 +2020,188 @@ pages = "pp. 61–74"
         finding.message.contains("not-a-registered-source"),
         "the finding names the unregistered source: {}",
         finding.message
+    );
+}
+
+/// Build a `Vocabulary` from the pinned fixture files with a caller-supplied `sources.toml`, so a
+/// test can exercise the ledger's live fallback (no `sources_toml` on the check input) with
+/// registry metadata (`kind`, `form`) the pinned fixture sources.toml does not carry.
+fn vocabulary_with_sources(sources_toml: &str) -> conveyor_blog::Vocabulary {
+    let home = common::fixtures().join("homepage");
+    let read = |name: &str| std::fs::read_to_string(home.join(name)).expect("read fixture");
+    conveyor_blog::load_vocabulary(&conveyor_blog::VocabularyInput {
+        content_ref: "test-pin".to_owned(),
+        taxonomy_json: read("taxonomy-pinned.json"),
+        role_map_md: read("role-map.md"),
+        research_questions_md: read("research-questions.md"),
+        sources_toml: sources_toml.to_owned(),
+        build_py: read("build.py"),
+    })
+    .expect("the vocabulary builds from the supplied sources.toml")
+}
+
+fn ledger_messages(
+    vocabulary: &conveyor_blog::Vocabulary,
+    slug: &str,
+    dossier: &str,
+) -> Vec<String> {
+    let source = format!("<!--build\nresearch: research/{slug}.toml\n-->\n<p>A note.</p>\n");
+    check(
+        &CheckInput {
+            slug: slug.to_owned(),
+            source,
+            og_cards: Vec::new(),
+            dossier_toml: Some(dossier.to_owned()),
+            dossier_present: true,
+            sources_toml: None,
+        },
+        vocabulary,
+    )
+    .findings
+    .into_iter()
+    .filter(|finding| {
+        finding
+            .message
+            .starts_with(&format!("docs/blog/research/{slug}.toml:"))
+    })
+    .map(|finding| finding.message)
+    .collect()
+}
+
+/// The live `blog.check` path supplies no `sources.toml`, so the ledger's fallback registry must
+/// use the pinned vocabulary's parsed source metadata: a `form = "paper"` primary passes the
+/// chapter rule on pages alone and still requires a secondary corroboration; a registry
+/// `kind = "secondary"` source routes its claims through the secondary rules.
+#[test]
+fn ledger_fallback_uses_vocabulary_source_metadata() {
+    let vocabulary = vocabulary_with_sources(
+        r#"
+[paper-1]
+id = "paper-1"
+kind = "primary"
+form = "paper"
+
+[secondary-1]
+id = "secondary-1"
+kind = "secondary"
+"#,
+    );
+
+    // `form = "paper"`: a primary claim with pages and no chapter is accepted by the chapter rule,
+    // but the paper corroboration rule still requires a captured secondary claim.
+    let paper_primary = r#"
+[meta]
+slug = "paper-fallback"
+title = "Paper fallback"
+
+[[source]]
+id = "paper-1"
+
+[[source.claim]]
+text = "A directly read paper claim."
+pages = "pp. 10-12"
+"#;
+    let messages = ledger_messages(&vocabulary, "paper-fallback", paper_primary);
+    assert!(
+        messages
+            .iter()
+            .all(|message| !message.contains("chapters must name the chapter")),
+        "form = paper accepts a page-only primary: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|message| {
+            message
+                == "docs/blog/research/paper-fallback.toml: source 'paper-1' is a directly-read \
+                    paper (form = \"paper\"); it also needs a captured review/summary as a \
+                    secondary corroboration (its url plus a § heading, or its own pages) — \
+                    capture it with `python3 scripts/research.py web <url> --slug paper-fallback`"
+        }),
+        "a directly-read paper still requires corroboration: {messages:?}"
+    );
+
+    // With the corroborating secondary claim the paper rule passes; the pure port has no capture
+    // index, so it enforces the secondary url/locator but emits no `has no capture` finding.
+    let paper_corroborated = format!(
+        "{paper_primary}
+[[source.claim]]
+text = \"A captured review of the paper.\"
+kind = \"secondary\"
+url = \"https://example.test/paper-review\"
+sections = \"§ Abstract\"
+"
+    );
+    let messages = ledger_messages(&vocabulary, "paper-fallback", &paper_corroborated);
+    assert!(
+        messages.is_empty(),
+        "a corroborated paper is clean under the pure ledger: {messages:?}"
+    );
+
+    // Registry `kind = "secondary"` routes a claim with no per-claim kind through the secondary
+    // rules: it requires the captured url and a capture-supported locator, not the primary
+    // pages/chapter rules.
+    let secondary_dossier = r#"
+[meta]
+slug = "secondary-fallback"
+title = "Secondary fallback"
+
+[[source]]
+id = "secondary-1"
+
+[[source.claim]]
+text = "A claim read second-hand."
+pages = "pp. 10-12"
+"#;
+    let messages = ledger_messages(&vocabulary, "secondary-fallback", secondary_dossier);
+    assert!(
+        messages.iter().any(|message| {
+            message
+                == "docs/blog/research/secondary-fallback.toml: secondary-1 claim 1: a secondary \
+                    claim needs the captured url — run `python3 scripts/research.py web <url> \
+                    --slug secondary-fallback` and record `url = \"<url>\"`"
+        }),
+        "a registry secondary claim requires a url: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|message| {
+            message
+                == "docs/blog/research/secondary-fallback.toml: secondary-1 claim 1: a secondary \
+                    claim needs a locator the capture supports — a `sections` heading, or the \
+                    capture's chapter and page range (see \
+                    docs/blog/research/secondary-fallback/web/)"
+        }),
+        "a registry secondary claim requires a capture-supported locator: {messages:?}"
+    );
+    assert!(
+        messages
+            .iter()
+            .all(|message| !message.contains("chapters must name the chapter")),
+        "a registry secondary claim is not held to the primary chapter rule: {messages:?}"
+    );
+    assert!(
+        messages
+            .iter()
+            .all(|message| !message.contains("pages must be a page or range")),
+        "a registry secondary claim is not held to the primary page rule: {messages:?}"
+    );
+
+    // With its url and section locator the registry secondary claim is clean; the missing
+    // capture index is the documented boundary and fabricates no finding.
+    let secondary_ok = r#"
+[meta]
+slug = "secondary-fallback"
+title = "Secondary fallback"
+
+[[source]]
+id = "secondary-1"
+
+[[source.claim]]
+text = "A claim read second-hand."
+url = "https://example.test/secondary"
+sections = "§ Results"
+"#;
+    let messages = ledger_messages(&vocabulary, "secondary-fallback", secondary_ok);
+    assert!(
+        messages.is_empty(),
+        "a secondary claim with url and section passes the pure ledger: {messages:?}"
     );
 }

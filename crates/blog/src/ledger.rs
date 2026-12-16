@@ -1,10 +1,14 @@
 //! Pure port of the homepage dossier ledger, `scripts/research.py:check_dossier`.
 //!
 //! Authority: homepage commit `22b1cc1a`, `scripts/research.py` blob
-//! `7cad71f332ae85100bfdb38ec9dc4439ff719427` (`check_dossier` at :374, helpers :278-371). Every
-//! message here is byte-identical to the Python's for the same dossier and article. The
-//! differential oracle (`docs/blog/fixtures/differential/blog_check_article_oracle.py`) vendors
-//! the same rule bodies; a disagreement on a fixture is a Rust defect.
+//! `7cad71f332ae85100bfdb38ec9dc4439ff719427` (`check_dossier` at :374, helpers :278-371). For a
+//! dossier of valid TOML, every rule message this port emits matches the Python's `check_dossier`
+//! for the same dossier and article within the capture-index boundary below. Malformed dossier
+//! TOML is the one deliberate exception: this port
+//! emits the Rust-local message `research: the dossier is not valid TOML` (mapped to
+//! `research.dossier`), because Python's `tomllib` error text is not portable. The differential
+//! oracle (`docs/blog/fixtures/differential/blog_check_article_oracle.py`) vendors the same rule
+//! bodies; a disagreement on a fixture is a Rust defect.
 //!
 //! ## Rule-id mapping
 //!
@@ -20,18 +24,26 @@
 //!
 //! The article's §13 row 5 artefact coverage and rq-stance rules are separate homepage helpers
 //! (`check_artefacts_cover_body`, `rq_stance_mismatch`); their raw-dossier entry points live here
-//! too so the ledger never has to parse the strict `Dossier` model (which would reject the
-//! ledger's `claim.url` and `artefact.capture` fields).
+//! too so the ledger never has to parse the strict `Dossier` model.
 //!
 //! ## Boundary — capture index and capture files
 //!
 //! Homepage `check_dossier` also reads `docs/blog/research/<slug>/web/index.json` and then
 //! resolves each row's `text_path`, stats the capture file and verifies its sha256. [`CheckInput`]
-//! carries no filesystem handle or capture bytes, and `sources.toml` carries no capture rows, so
-//! this pure port runs the exact `captured = {}` behaviour the oracle exhibits with no capture
-//! index: every non-empty secondary-claim `url` and every artefact `capture` is reported as
-//! having no capture in `…/web/index.json`, and no capture file/size/sha256 verification runs.
-//! That boundary is honest and explicit; no capture check is faked.
+//! carries no filesystem handle, capture index or capture bytes, and `sources.toml` carries no
+//! capture rows. This pure port therefore enforces the secondary claim's own rules — it requires
+//! the claim's `url` and its locator (a `sections` heading, or pages plus a chapter) and checks
+//! the same rules for primary paper claims — but it does **not** emit the homepage's capture-index
+//! findings: no `url … has no capture in …/index.json` for a secondary claim, no artefact
+//! `capture … has no capture in …/index.json`, and no capture-row file existence, size or
+//! `text_sha256` finding. Whether those files exist is a fact of the homepage repository that no
+//! input to this pure port carries, so reporting them missing would be a fabricated verdict.
+//!
+//! Consequence for the differential corpus: the oracle reads an empty fixture capture index and
+//! *would* emit the `has no capture` message for a secondary claim carrying a `url` (or an
+//! artefact carrying a `capture`). Differential fixtures therefore avoid secondary claims and
+//! artefact capture urls; on every fixture in the corpus the two sides agree. The Rust corpus
+//! tests (`checker_parity.rs`) cover secondary claims and the ledger rules directly.
 //!
 //! [`CheckInput`]: crate::check::CheckInput
 
@@ -43,12 +55,14 @@ use toml::Value;
 
 use crate::contract::rules;
 use crate::finding::{Finding, Severity};
+use crate::vocabulary::SourceMetadata;
 
 /// The inputs the pure ledger needs for one article.
 pub struct LedgerInput<'a> {
     /// The article slug (`/blog/<slug>`), rendered as `blog/<slug>.html` in article-path messages.
     pub slug: &'a str,
-    /// The manifest's `research:` value (e.g. `research/x.toml`), the dossier-path message prefix.
+    /// The manifest's `research:` value (e.g. `research/x.toml`); messages show it under the
+    /// production path `docs/blog/research/x.toml`.
     pub research_path: &'a str,
     /// The full article source text (manifest plus body) scanned for `<span class="cite">` spans.
     pub article_source: &'a str,
@@ -60,6 +74,9 @@ pub struct LedgerInput<'a> {
     pub sources_toml: Option<&'a str>,
     /// The pinned vocabulary's source ids, the fallback registry when `sources_toml` is `None`.
     pub vocabulary_sources: &'a BTreeSet<String>,
+    /// The pinned vocabulary's parsed `sources.toml` metadata (`kind`, `form` per source id),
+    /// used with `vocabulary_sources` when `sources_toml` is `None`.
+    pub vocabulary_metadata: &'a BTreeMap<String, SourceMetadata>,
 }
 
 /// The pure ledger findings for one dossier/article pair, in homepage emission order.
@@ -74,7 +91,7 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
             )];
         }
     };
-    let shown_path = input.research_path;
+    let shown_path = format!("docs/blog/{}", input.research_path);
     let shown_article = format!("blog/{}.html", input.slug);
     let mut bad: Vec<(String, &'static str)> = Vec::new();
 
@@ -99,12 +116,12 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
     };
     let capture_dir = format!("docs/blog/research/{slug_display}/web");
 
-    // Homepage `_capture_index(slug)` — empty here: the pure port has no filesystem. See the
-    // module doc: the capture-file/size/sha256 rules are the documented boundary.
-    let captured: BTreeMap<String, Value> = BTreeMap::new();
-
-    // Registry (`sources.toml` top-level tables, else the vocabulary's source ids).
-    let registry = parse_registry(input.sources_toml, input.vocabulary_sources);
+    // Registry (`sources.toml` top-level tables, else the pinned vocabulary's ids + metadata).
+    let registry = parse_registry(
+        input.sources_toml,
+        input.vocabulary_sources,
+        input.vocabulary_metadata,
+    );
 
     let mut claims_by_source: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     let mut forms_by_source: BTreeMap<String, Option<Value>> = BTreeMap::new();
@@ -192,21 +209,11 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
                         rules::RESEARCH_DOSSIER,
                     ));
                 }
-                if !url.is_empty() {
-                    if !captured.contains_key(&url) {
-                        bad.push((
-                            format!(
-                                "{where_}: url {} has no capture in {capture_dir}/index.json — run \
-                                 `python3 scripts/research.py web {url} --slug {slug_display}` \
-                                 and commit the capture",
-                                py_repr_str(&url)
-                            ),
-                            rules::RESEARCH_DOSSIER,
-                        ));
-                    }
-                    // else: the index-row text_path / capture-file / sha256 checks need the
-                    // filesystem capture index (`captured` is always empty in this pure port).
-                }
+                // The capture index is not an input this pure port has: whether the capture
+                // exists under docs/blog/research/<slug>/web/ is a homepage-repository fact.
+                // Emitting `url ... has no capture` would fabricate a verdict, so the capture
+                // index/file/sha256 rules are the documented boundary (module doc) while the
+                // claim's `url` and locator rules above stay enforced.
             } else {
                 if !has_pages {
                     bad.push((
@@ -314,22 +321,9 @@ pub fn check_dossier(input: &LedgerInput<'_>) -> Vec<Finding> {
         {
             bad.push((format!("{where_}: no date"), rules::RESEARCH_DOSSIER));
         }
-        let url = field_str(artefact_table, "capture").trim().to_string();
-        if !url.is_empty() {
-            let row = captured.get(&url);
-            if row.is_none() {
-                bad.push((
-                    format!(
-                        "{where_}: capture {} has no capture in {capture_dir}/index.json — run \
-                         `python3 scripts/research.py web {url} --slug {slug_display}`",
-                        py_repr_str(&url)
-                    ),
-                    rules::RESEARCH_DOSSIER,
-                ));
-            }
-            // else: the capture's readable text file, size and sha256 need the filesystem
-            // capture index (`captured` is always empty in this pure port).
-        }
+        // An artefact's `capture` url is verified against the capture index and its file/size/
+        // sha256 in the homepage checker; this pure port has no capture index or filesystem, so
+        // it emits no capture finding (module doc boundary).
     }
 
     let has_claims = claims_by_source.values().any(|claims| !claims.is_empty());
@@ -525,8 +519,11 @@ struct RegistryEntry {
 fn parse_registry(
     sources_toml: Option<&str>,
     vocabulary_sources: &BTreeSet<String>,
+    vocabulary_metadata: &BTreeMap<String, SourceMetadata>,
 ) -> BTreeMap<String, RegistryEntry> {
     match sources_toml {
+        // An explicitly supplied `sources.toml` is the authority (the differential fixtures
+        // supply theirs); the vocabulary metadata is only the fallback.
         Some(text) => match toml::from_str::<Value>(text) {
             Ok(Value::Table(table)) => table
                 .into_iter()
@@ -543,9 +540,24 @@ fn parse_registry(
                 .collect(),
             _ => BTreeMap::new(),
         },
+        // The live `blog.check` path supplies no `sources.toml`; the pinned vocabulary parsed
+        // the same file at `content_ref` and retains each source's `kind` and `form`.
         None => vocabulary_sources
             .iter()
-            .map(|id| (id.clone(), RegistryEntry::default()))
+            .map(|id| {
+                let metadata = vocabulary_metadata.get(id);
+                (
+                    id.clone(),
+                    RegistryEntry {
+                        kind: metadata
+                            .and_then(|metadata| metadata.kind.clone())
+                            .map(Value::String),
+                        form: metadata
+                            .and_then(|metadata| metadata.form.clone())
+                            .map(Value::String),
+                    },
+                )
+            })
             .collect(),
     }
 }
@@ -605,7 +617,7 @@ fn py_repr(value: &Value) -> String {
     }
 }
 
-/// Python `repr(str)` for the ledger's `{url!r}` / `{form!r}` messages.
+/// Python `repr(str)` for the ledger's `{form!r}` message.
 fn py_repr_str(text: &str) -> String {
     let has_single = text.contains('\'');
     let has_double = text.contains('"');

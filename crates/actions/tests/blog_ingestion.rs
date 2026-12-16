@@ -121,6 +121,27 @@ async fn complete_reference_accepted() {
         "the locator: {toml}"
     );
 
+    // The claim stays the typed secondary the reference declared and carries the capture url
+    // (not just the source-level url), so the homepage ledger's secondary rules see it.
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(toml).expect("the merged dossier parses");
+    let source = dossier.source.first().expect("the merged source");
+    assert_eq!(source.kind.as_deref(), Some("secondary"));
+    assert_eq!(
+        source.url.as_deref(),
+        Some("https://example.org/captured/line.pdf")
+    );
+    let claim = source.claim.first().expect("the merged claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.sections.as_deref(), Some("ch. 3, pp. 41–50"));
+    assert_eq!(
+        claim.url.as_deref(),
+        Some("https://example.org/captured/line.pdf"),
+        "the claim carries the reference capture url"
+    );
+    assert_eq!(claim.chapters, "ch. 3");
+    assert_eq!(claim.pages.as_deref(), Some("pp. 41–50"));
+
     // Idempotent: the identical reference merges to the same canonical bytes and sha256.
     let again = merged(&pg, &seeded, reference_input).await;
     assert_eq!(
@@ -197,6 +218,44 @@ async fn missing_locator_refused() {
         .await,
         "locator_missing"
     );
+}
+
+/// A section-only locator (`§ …`) is accepted for a typed secondary reference: the merged claim
+/// keeps `kind = "secondary"`, the section locator, and the capture url.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn section_only_locator_accepted_with_url() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let body = merged(
+        &pg,
+        &seeded,
+        input(vec![reference(
+            "msp-5",
+            "secondary",
+            capture_url(),
+            vec![claim(
+                "The doctrine of local efficiencies hides the constraint.",
+                "§ Local efficiencies",
+            )],
+        )]),
+    )
+    .await;
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(dossier_toml(&body)).expect("the merged toml");
+    let claim = dossier
+        .source
+        .first()
+        .and_then(|source| source.claim.first())
+        .expect("the merged claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.sections.as_deref(), Some("§ Local efficiencies"));
+    assert_eq!(
+        claim.url.as_deref(),
+        Some("https://example.org/captured/line.pdf")
+    );
+    assert!(claim.chapters.is_empty());
+    assert_eq!(claim.pages, None);
 }
 
 /// @verify=R03.4

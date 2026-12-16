@@ -74,6 +74,17 @@ impl Taxonomy {
     }
 }
 
+/// The registry metadata the dossier ledger reads for one source (`sources.toml` table).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SourceMetadata {
+    /// The source's declared `kind` (`primary`/`secondary`), when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The source's declared `form` (`paper`/`book`), when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<String>,
+}
+
 /// The parsed vocabulary and the sha256 of each source file.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Vocabulary {
@@ -89,6 +100,15 @@ pub struct Vocabulary {
     pub rqs: BTreeMap<String, String>,
     /// Source ids: the top-level table names of `sources.toml`.
     pub sources: BTreeSet<String>,
+    /// The parsed `sources.toml` registry metadata (`kind`, `form`) per source id.
+    ///
+    /// The dossier ledger's fallback registry uses this when a caller supplies no `sources.toml`
+    /// (the live `blog.check` path), so a `form = "paper"` source and a `kind = "secondary"`
+    /// source keep their registry rules without a second copy of the file. Defaulted so a
+    /// vocabulary stored before this field existed still deserializes; its fallback metadata is
+    /// then empty, while `sources` still resolves the ids.
+    #[serde(default)]
+    pub sources_metadata: BTreeMap<String, SourceMetadata>,
     /// `I18N_PAGES` basenames read out of `build.py`.
     pub i18n_basenames: BTreeSet<String>,
 }
@@ -125,7 +145,7 @@ impl LoadError {
 /// Parse the pinned files into a [`Vocabulary`], recording a sha256 for each.
 pub fn load_vocabulary(input: &VocabularyInput) -> Result<Vocabulary, LoadError> {
     let taxonomy = parse_taxonomy(&input.taxonomy_json)?;
-    let sources = parse_sources(&input.sources_toml)?;
+    let (sources, sources_metadata) = parse_sources(&input.sources_toml)?;
     let roles = parse_roles(&input.role_map_md);
     let rqs = parse_rqs(&input.research_questions_md);
     let i18n_basenames = parse_i18n_basenames(&input.build_py);
@@ -159,6 +179,7 @@ pub fn load_vocabulary(input: &VocabularyInput) -> Result<Vocabulary, LoadError>
         roles,
         rqs,
         sources,
+        sources_metadata,
         i18n_basenames,
     })
 }
@@ -263,13 +284,34 @@ pub fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
     })
 }
 
-fn parse_sources(text: &str) -> Result<BTreeSet<String>, LoadError> {
+fn parse_sources(
+    text: &str,
+) -> Result<(BTreeSet<String>, BTreeMap<String, SourceMetadata>), LoadError> {
     let value: toml::Value = toml::from_str(text)
         .map_err(|error| LoadError::invalid("sources.toml", format!("not valid TOML: {error}")))?;
     let table = value
         .as_table()
         .ok_or_else(|| LoadError::invalid("sources.toml", "top level is not a table"))?;
-    Ok(table.keys().cloned().collect())
+    let mut ids = BTreeSet::new();
+    let mut metadata = BTreeMap::new();
+    for (id, value) in table {
+        ids.insert(id.clone());
+        let entry = value.as_table();
+        metadata.insert(
+            id.clone(),
+            SourceMetadata {
+                kind: entry
+                    .and_then(|entry| entry.get("kind"))
+                    .and_then(toml::Value::as_str)
+                    .map(str::to_owned),
+                form: entry
+                    .and_then(|entry| entry.get("form"))
+                    .and_then(toml::Value::as_str)
+                    .map(str::to_owned),
+            },
+        );
+    }
+    Ok((ids, metadata))
 }
 
 fn parse_roles(text: &str) -> BTreeSet<String> {

@@ -104,3 +104,79 @@ fn verify_conflict_is_surfaced() {
     );
     assert_eq!(out.stats.dropped, 1, "nothing vanishes without a count");
 }
+
+const URL_DOC: &str = r#"
+[meta]
+slug = "secondary-url"
+title = "Secondary url"
+
+[[source]]
+id = "msp-5"
+kind = "secondary"
+url = "https://example.test/captured"
+
+[[source.claim]]
+text = "A claim read second-hand."
+sections = "§ 4"
+url = "https://example.test/captured"
+
+[[source.claim]]
+text = "Another claim."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+"#;
+
+/// `@verify=B04.1` — a secondary claim's captured `url` round-trips through the dossier TOML,
+/// merge and export, and an absent url is omitted rather than rendered empty.
+#[test]
+fn secondary_claim_url_round_trips_through_toml_merge_and_export() {
+    use conveyor_blog::export::{ExportClaim, ExportRows, export};
+
+    let parsed = Dossier::parse_toml(URL_DOC).expect("parses");
+    let (_, claim) = parsed.claims().next().expect("a claim");
+    assert_eq!(claim.url.as_deref(), Some("https://example.test/captured"));
+    assert_eq!(claim.sections.as_deref(), Some("§ 4"));
+
+    let rendered = parsed.to_toml().expect("renders");
+    assert!(
+        rendered.contains("url = \"https://example.test/captured\""),
+        "the claim url is serialized: {rendered}"
+    );
+    assert_eq!(
+        Dossier::parse_toml(&rendered).expect("re-parses"),
+        parsed,
+        "TOML round-trip keeps the claim url"
+    );
+
+    let merged = merge(&[parsed.clone()]);
+    let (_, kept) = merged.dossier.claims().next().expect("one claim");
+    assert_eq!(kept.url.as_deref(), Some("https://example.test/captured"));
+
+    let exported = export(&ExportRows {
+        meta: merged.dossier.meta.clone(),
+        claims: merged
+            .dossier
+            .claims()
+            .map(|(source_id, claim)| ExportClaim {
+                source_id: source_id.to_owned(),
+                claim: claim.clone(),
+            })
+            .collect(),
+        artefacts: merged.dossier.artefact.clone(),
+        open_questions: merged.dossier.open_question.clone(),
+    })
+    .expect("exports");
+    let from_export = Dossier::parse_toml(&exported).expect("the export parses");
+    let (_, exported_claim) = from_export.claims().next().expect("a claim");
+    assert_eq!(
+        exported_claim.url.as_deref(),
+        Some("https://example.test/captured"),
+        "export keeps the claim url"
+    );
+    let (_, second) = from_export.claims().nth(1).expect("the second claim");
+    assert_eq!(second.url, None, "an absent url is omitted");
+    assert!(
+        !exported.contains("url = \"\""),
+        "no empty url field is rendered: {exported}"
+    );
+}

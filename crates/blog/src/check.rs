@@ -58,7 +58,7 @@ pub struct CheckInput {
     pub dossier_present: bool,
     /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
     /// `None`, the ledger falls back to the pinned vocabulary's source registry
-    /// (`Vocabulary::sources`).
+    /// (`Vocabulary::sources` and its parsed `kind`/`form` metadata, `Vocabulary::sources_metadata`).
     #[serde(default)]
     pub sources_toml: Option<String>,
 }
@@ -292,6 +292,7 @@ pub(crate) fn dossier_ledger_findings(
         declared_sources: &declared,
         sources_toml,
         vocabulary_sources: &vocabulary.sources,
+        vocabulary_metadata: &vocabulary.sources_metadata,
     });
     // §13 row 5: the article's typed PR/issue references and nonagenticai repo links must be
     // named by an `[[artefact]]` ref in its dossier.

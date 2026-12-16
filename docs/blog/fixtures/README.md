@@ -17,10 +17,14 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   and the failing-ledger pairs `research-ledger-failing.html` (primary claim missing its page
   span), `research-ledger-citation.html` (citation span outside the claim's pages/chapter) and
   `research-ledger-declared.html` (declared source with no dossier claim), each naming its dossier
-  under `homepage/research/`. The older fixtures that name no `research:` dossier (all contract
-  fixtures predating D1–D8 except the reviewed exempt exemplar) predate the unconditional
-  `research:` rule, so both checkers also emit `research.required` on them. The `og-*.png` files
-  are real IHDR-only PNGs used by the `og.dimensions` and clean-card cases.
+  under `homepage/research/`. The contract fixtures that name no `research:` dossier are the
+  older fixtures predating D1–D8, plus `research-exempt-other`, `research-required`,
+  `citation-locators`, `citation-prefix-only` and `fixture-sample`; none of those five is exempt.
+  Both checkers emit `research.required` on the older fixtures and on `research-required`,
+  `citation-locators` and `citation-prefix-only`; `research-exempt-other` instead emits
+  `research.exempt` (its `research-exempt:` field is refused, not honoured) and `fixture-sample`
+  returns early with `fixture.in_published_dir` alone. The `og-*.png` files are real IHDR-only
+  PNGs used by the `og.dimensions` and clean-card cases.
 - `corpus/` — the two articles the migration test runs against `taxonomy-renamed.json`.
 - `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
   dossier and the artefacts-only case. `cite-*.toml` pairs with a `.html` article (a
@@ -52,12 +56,21 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
 - `differential/blog_check_article_oracle.py` — `scripts/blog_check.py:check_article` and its
   helpers plus the vendored `research.check_dossier`, copied verbatim from homepage commit
   `22b1cc1a` (blog_check blob `fe454bde268f`, research.py blob `7cad71f332`) with the file
-  wiring changed: `--home`, `--og-dir`, `--research-root`, and the article display path mapped to
-  the production `blog/<slug>.html` so messages do not depend on argv. The parity and CP.12 tests
-  compare `conveyor_blog::check` to it over the whole corpus. The Rust port implements the
-  homepage ledger's capture-index-free behaviour (`captured = {}`): filesystem capture-index/capture
-  file/size/sha256 checks remain a documented boundary because `CheckInput` carries no filesystem
-  or capture input.
+  wiring changed: `--home`, `--og-dir`, `--research-root`, the article display path mapped to the
+  production `blog/<slug>.html`, and a dossier under the fixture root displayed at the production
+  `docs/blog/research/<file>.toml` (rule bodies untouched). The parity and CP.12 tests compare
+  `conveyor_blog::check` to it over the whole corpus.
+  The Rust ledger port has **no capture index**: `CheckInput` carries no filesystem handle, no
+  `research/<slug>/web/index.json` and no capture bytes. It therefore enforces the secondary
+  claim's `url` and locator (and primary paper) rules but emits none of the homepage capture-index
+  findings — not `url … has no capture in …/index.json` for a secondary claim, not artefact
+  `capture … has no capture`, and no capture-file existence/size/sha256 verdict. Whether a capture
+  file exists is a homepage-repository fact, so the pure port must not fabricate a missing-capture
+  finding. The oracle reads the fixture capture index (empty here) and would emit that message for
+  a secondary claim with a `url`; the differential fixtures therefore carry no secondary claims or
+  artefact capture urls, and both sides agree on every fixture in the corpus. Malformed dossier
+  TOML is likewise a Rust-local message (`research: the dossier is not valid TOML`) because
+  Python's `tomllib` error text is not portable; valid-TOML rule messages match `check_dossier`.
 
 ## Rule ids exercised
 

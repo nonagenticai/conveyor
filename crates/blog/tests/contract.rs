@@ -233,7 +233,8 @@ pages = "pp. 61–74"
     assert_eq!(finding.level, Severity::Error);
     assert_eq!(
         finding.message,
-        "research/fields-clean.toml: msp-5 claim 1: chapters must name the chapter, e.g. 'ch. 4'",
+        "docs/blog/research/fields-clean.toml: msp-5 claim 1: chapters must name the chapter, \
+         e.g. 'ch. 4'",
         "the ledger message is the homepage exact message"
     );
 

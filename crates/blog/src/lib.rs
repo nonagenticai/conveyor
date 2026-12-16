@@ -75,7 +75,9 @@ pub use manifest::{
     BLOG_KEYS, CONDITIONAL_KEYS, EXEMPT_DOSSIERS, ManifestParseReport, ParsedManifest, SITE_KEYS,
     is_exempt_dossier, manifest_parse, parse_manifest,
 };
-pub use vocabulary::{LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary};
+pub use vocabulary::{
+    LoadError, SourceMetadata, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary,
+};
 
 pub use model::{
     ARTEFACT_KINDS, Artefact, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source, SourceClaim,

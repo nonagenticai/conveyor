@@ -166,7 +166,7 @@ pub struct ArticleInput<'a> {
     pub dossier_present: bool,
     /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
     /// `None`, the ledger falls back to the pinned vocabulary's source registry
-    /// (`Vocabulary::sources`).
+    /// (`Vocabulary::sources` and its parsed `kind`/`form` metadata, `Vocabulary::sources_metadata`).
     pub sources_toml: Option<&'a str>,
 }
 

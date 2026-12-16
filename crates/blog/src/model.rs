@@ -132,6 +132,11 @@ pub struct SourceClaim {
     /// A section locator for a secondary source (a captured blog, review or talk).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sections: Option<String>,
+    /// The captured source page this claim rests on; homepage `check_dossier` requires it for a
+    /// secondary claim. Defaulted and omitted when absent so the existing corpus parses and
+    /// exports unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
     /// A bounded quotation (≤ [`MAX_QUOTE_WORDS`] words).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,

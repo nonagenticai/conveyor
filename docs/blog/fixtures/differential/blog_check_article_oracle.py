@@ -17,12 +17,14 @@ The functions below are copied from the homepage repo at the pinned commit, read
 
 Only the file wiring changes: the taxonomy/sources/roles/RQs/build.py and the OG directory are
 arguments rather than a fixed ROOT, the article is the positional argument rather than a
-`blog/*.html` glob, and the dossier/capture paths are resolved under the fixture docs/blog root
+`blog/*.html` glob, the dossier/capture paths are resolved under the fixture docs/blog root
 (`--research-root`, which holds `sources.toml`, `taxonomy-pinned.json`, `role-map.md`,
-`research-questions.md`, `build.py` and `research/`). The research.py section-locator regex is
-renamed `RESEARCH_SECTION_RE` only because `blog_check.py` has its own `SECTION_RE` (section ids)
-in the same single-file oracle. The rule bodies — and therefore every message — are the pinned
-ones. A Rust `blog.check` that disagrees on a fixture is a Rust defect, not a spec change.
+`research-questions.md`, `build.py` and `research/`), and `_format_path` displays a dossier at
+the homepage production path `docs/blog/research/<file>.toml` (articles stay `blog/<slug>.html`).
+The research.py section-locator regex is renamed `RESEARCH_SECTION_RE` only because
+`blog_check.py` has its own `SECTION_RE` (section ids) in the same single-file oracle. The rule
+bodies — and therefore every message — are the pinned ones. A Rust `blog.check` that disagrees on
+a fixture is a Rust defect, not a spec change.
 
     python3 -I blog_check_article_oracle.py <article.html> --home <docs/blog/... dir> \
         --og-dir <assets/og dir> [--research-root <fixture home dir>]
@@ -291,12 +293,18 @@ def _format_path(path: Path) -> str:
     """The ledger's message prefix for a fixture path: strip the fixture root, like the
     homepage's `.replace(str(ROOT) + "/", "")` (blog_check.py:521) strips the repo root.
 
-    Wiring only: an article path outside the research root is shown at the production path
-    `blog/<name>.html` so the messages do not depend on how the fixture was passed on argv."""
+    Wiring only: the fixture root plays the role of the homepage repo's `docs/blog`, so a
+    dossier under `<root>/research/…` is shown at its production path
+    `docs/blog/research/….toml` (homepage production strips only the repo ROOT), and an article
+    path outside the research root is shown at the production path `blog/<name>.html` so the
+    messages do not depend on how the fixture was passed on argv."""
     text = str(path)
     root_prefix = str(ROOT) + "/"
     if text.startswith(root_prefix):
-        return text[len(root_prefix):]
+        rel = text[len(root_prefix):]
+        if rel.startswith("research/"):
+            return f"docs/blog/{rel}"
+        return rel
     if path.suffix == ".html":
         return f"blog/{path.name}"
     return text

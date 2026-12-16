@@ -831,29 +831,27 @@ fn research_reference(user: &str) -> String {
         .first()
         .cloned()
         .unwrap_or_else(|| "goldratt-goal".to_owned());
+    // The locator forms the homepage ledger accepts for a captured secondary: the cited
+    // goldratt-goal claim carries chapter + pages (`ch. 4, pp. 1-2`), the cited msp-5 claim a
+    // section heading (`§ Local efficiencies`), and the rest keep the original chapter-only
+    // (`ch. N`) locator recorded in `sections` — every one a typed secondary with its url.
     let claims: Vec<(&str, &str)> = if source_id.contains("goldratt") {
         vec![
             (PIPELINE_CLAIM, "ch. 4, pp. 1-2"),
-            (
-                "A bounded queue bounds the work in flight.",
-                "ch. 5, pp. 3-4",
-            ),
+            ("A bounded queue bounds the work in flight.", "ch. 5"),
             (
                 "Local speed does not raise the throughput of the line.",
-                "ch. 6, pp. 5-6",
+                "ch. 6",
             ),
         ]
     } else {
         vec![
             (
                 "The doctrine of local efficiencies hides the constraint.",
-                "ch. 2, pp. 1-2",
+                "§ Local efficiencies",
             ),
-            (
-                "A named boundary keeps the analogy honest.",
-                "ch. 3, pp. 3-4",
-            ),
-            ("One observation would falsify the claim.", "ch. 4, pp. 5-6"),
+            ("A named boundary keeps the analogy honest.", "ch. 3"),
+            ("One observation would falsify the claim.", "ch. 4"),
         ]
     };
     let mut reference = json!({
@@ -1012,7 +1010,7 @@ fn article_draft() -> String {
             {"id": "classical", "text": padded_beat("The classical account treats throughput as the sum of local speeds.", 22)},
             {"id": "transfer", "text": padded_beat("The analogy does not transfer past local speed.", 22)},
             {"id": "mechanism", "text": padded_beat("A bounded queue bounds the work in flight.", 22)},
-            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, ch. 2}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
+            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, § Local efficiencies}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
             {"id": "frontier", "text": padded_beat("A shallower queue that still saturates would prove this wrong.", 22)},
             {"id": "action", "text": padded_beat("Measure the queue, not the station.", 22)},
         ],
