@@ -159,7 +159,7 @@
     "gate (P0): the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T18:18:25.808835+00:00",
+  "generated_at": "2026-12-16T18:48:34.190683+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",

@@ -159,16 +159,16 @@
     "gate (P0): the gate check 'DESIGN-PUBLISH-artefact-standard' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-16T18:05:47.412990+00:00",
+  "generated_at": "2026-12-16T18:48:49.149534+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",
   "project": "DESIGN-PUBLISH",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T17:09:45.863929+00:00",
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
     "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "docs/design/data"
+    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
   },
   "verdict": "red",
   "warnings": []

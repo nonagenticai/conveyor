@@ -1,421 +1,386 @@
 {
-  "version": 1,
-  "programme": {
-    "name": "conveyor buildout",
-    "status": "active"
-  },
-  "jobs": [
-    {
-      "key": "sro",
-      "title": "Senior Responsible Owner",
-      "family": "programme governance"
-    },
-    {
-      "key": "bcm",
-      "title": "Business Change Manager",
-      "family": "programme governance"
-    },
-    {
-      "key": "sponsoring_group",
-      "title": "Sponsoring Group",
-      "family": "programme governance"
-    },
-    {
-      "key": "board",
-      "title": "Programme Board",
-      "family": "programme governance"
-    }
-  ],
   "benefits": [
     {
-      "reference": "B1",
+      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+      "benefit_owner_job_key": "bcm",
+      "category": "strategic",
       "description": "Auditable decisions",
-      "category": "strategic",
-      "target": "every choice has a decision row",
-      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
       "measurement_method": "Count decision rows per run from the action ledger.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": null
+      "owner_role": "BCM",
+      "project_key": null,
+      "reference": "B1",
+      "target": "every choice has a decision row"
     },
     {
-      "reference": "B2",
+      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
       "description": "Less bespoke tooling",
-      "category": "programme benefit",
-      "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified",
-      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
       "measurement_method": "The tool_call ledger's per-toolkit counts, read at the tranche review; retirement is a decision.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "T13"
+      "owner_role": "BCM",
+      "project_key": "T13",
+      "reference": "B2",
+      "target": "every service a job uses is a toolkit; a toolkit with no calls in a cycle is retired or justified"
     },
     {
-      "reference": "B3",
+      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
       "description": "Self-development",
-      "category": "programme benefit",
-      "target": "one self-development run reaches live verification on evidence; a second is repeatable",
-      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
       "measurement_method": "The development project's run, CI and deploy records; the lane and PR are the evidence.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "T6"
+      "owner_role": "BCM",
+      "project_key": "T6",
+      "reference": "B3",
+      "target": "one self-development run reaches live verification on evidence; a second is repeatable"
     },
     {
-      "reference": "B4",
+      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
       "description": "Public collaboration",
-      "category": "programme benefit",
-      "target": "at least one outside contribution changes a published output; every output is reachable",
-      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
       "measurement_method": "The GitHub issue registry and merged PR authors; the publications are recorded on the programme issues.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "DESIGN-PUBLISH"
+      "owner_role": "BCM",
+      "project_key": "DESIGN-PUBLISH",
+      "reference": "B4",
+      "target": "at least one outside contribution changes a published output; every output is reachable"
     },
     {
-      "reference": "B5",
+      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
       "description": "One model",
-      "category": "programme benefit",
-      "target": "the T0 gate exists and refuses a second store; the registry has one home",
-      "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
       "measurement_method": "The T0 gate test and the absorption inventory; a second store is a defect.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "T0"
+      "owner_role": "BCM",
+      "project_key": "T0",
+      "reference": "B5",
+      "target": "the T0 gate exists and refuses a second store; the registry has one home"
     },
     {
-      "reference": "B6",
-      "description": "Predictable delivery",
-      "category": "programme benefit",
-      "target": "the seed, coverage and published checklist agree at every tranche review",
       "baseline": "not measured - no instrument exists (recorded as a kata on the kata project)",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
+      "description": "Predictable delivery",
       "measurement_method": "coverage.json and seed/programme.json regenerated and checked in CI; the P0 checklist counts the published set.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "P0"
+      "owner_role": "BCM",
+      "project_key": "P0",
+      "reference": "B6",
+      "target": "the seed, coverage and published checklist agree at every tranche review"
     },
     {
-      "reference": "B7",
-      "description": "Deliberated cross-department decisions",
-      "category": "programme benefit",
-      "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review",
       "baseline": "not measured - no meeting rows exist before T19; the current record is the approval row only",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
+      "description": "Deliberated cross-department decisions",
       "measurement_method": "Read-time aggregates over meeting, meeting_agenda_item, meeting_attendance, meeting_position, approval_decision and project_dependency; a metric reads rows and writes nothing.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "T19"
+      "owner_role": "BCM",
+      "project_key": "T19",
+      "reference": "B7",
+      "target": "every tranche-4 cross-department decision has a meeting record with a position per required department; quorum-miss and commitment slippage are reported at the review"
     },
     {
-      "reference": "B8",
-      "description": "Marketing and sales outcomes for product applications",
-      "category": "strategic",
-      "target": "every qualified lead is handed from marketing to sales as a typed card with its evidence, the demo-to-contract steps are governed procedures, and lead response time and manual touches per closed deal are compared to a baseline fixed after M1",
       "baseline": "not measured - M1 names the stores and measure windows (BL-01 lead response time, BL-02 campaign-to-lead conversion, BL-03 manual touches per closed deal, BL-05 incident rate); no log, row or metered record has been read yet",
+      "benefit_owner_job_key": "bcm",
+      "category": "strategic",
+      "description": "Marketing and sales outcomes for product applications",
       "measurement_method": "M1 benefit baselines BL-01, BL-02, BL-03 and BL-05: time from inbound lead to first recorded outreach, qualified leads per campaign divided by spend, recorded manual interventions per closed deal, and failed or silent-failure runs per week; read from the sales, marketing and CRM stores and the conveyor runs, then re-measured after the M3/M4 transition.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "M3"
+      "owner_role": "BCM",
+      "project_key": "M3",
+      "reference": "B8",
+      "target": "every qualified lead is handed from marketing to sales as a typed card with its evidence, the demo-to-contract steps are governed procedures, and lead response time and manual touches per closed deal are compared to a baseline fixed after M1"
     },
     {
-      "reference": "B9",
-      "description": "Website content authored and published through one governed path",
-      "category": "programme benefit",
-      "target": "a tenant brief becomes a reviewed, versioned page spec that publishes into the shared website harness; a content change is versioned and gated and a republish needs no harness change",
       "baseline": "not measured - no instrument exists; W1's page-spec, review and publish records are the instrument to be created and none exists today",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
+      "description": "Website content authored and published through one governed path",
       "measurement_method": "W1's page-spec, review-gate and publish records: page specs authored, content changes versioned and gated, and publishes accepted by the shared harness; the site inventory names every product application and its domain.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "W1"
+      "owner_role": "BCM",
+      "project_key": "W1",
+      "reference": "B9",
+      "target": "a tenant brief becomes a reviewed, versioned page spec that publishes into the shared website harness; a content change is versioned and gated and a republish needs no harness change"
     },
     {
-      "reference": "B10",
-      "description": "Content production (text, stills, audio) usable in campaigns",
-      "category": "programme benefit",
-      "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget",
       "baseline": "not measured - M1 BL-04 names run_usage.cost_usd, inference_usage.report and billing.rollup; no production run has been metered yet",
+      "benefit_owner_job_key": "bcm",
+      "category": "programme benefit",
+      "description": "Content production (text, stills, audio) usable in campaigns",
       "measurement_method": "M1 BL-04 cost per produced asset: the sum of run_usage.cost_usd per produced deliverable over one calendar month of production runs, cross-checked from inference_usage.report and billing.rollup; the per-programme budget is the ceiling.",
-      "owner_role": "BCM",
       "owner_job_key": "bcm",
-      "benefit_owner_job_key": "bcm",
-      "project_key": "M5A"
+      "owner_role": "BCM",
+      "project_key": "M5A",
+      "reference": "B10",
+      "target": "text, still and audio production each resolve to a registered, metered action, and a campaign's assets land as conveyor documents with their cost recorded against the programme budget"
     },
     {
-      "reference": "B11",
-      "description": "Configuration improvement measured before adoption",
-      "category": "programme benefit",
-      "target": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused",
       "baseline": "not measured - the instruments exist (evals, benchmarks, kata, metrics) but no standing process-performance baseline is recorded per configuration subject yet",
-      "measurement_method": "C1's standing loop reads a process-performance baseline per configuration subject from the existing instruments (a promoted benchmark_run, an eval_run with variant baseline, a kata measurement at a pinned instrument version, and metrics at a pinned metric_threshold version); adoption is compared as a before/after pair.",
-      "owner_role": "BCM",
-      "owner_job_key": "bcm",
       "benefit_owner_job_key": "bcm",
-      "project_key": "C1"
+      "category": "programme benefit",
+      "description": "Configuration improvement measured before adoption",
+      "measurement_method": "C1's standing loop reads a process-performance baseline per configuration subject from the existing instruments (a promoted benchmark_run, an eval_run with variant baseline, a kata measurement at a pinned instrument version, and metrics at a pinned metric_threshold version); adoption is compared as a before/after pair.",
+      "owner_job_key": "bcm",
+      "owner_role": "BCM",
+      "project_key": "C1",
+      "reference": "B11",
+      "target": "a configuration change names its instrument, held-out case and noise band; adoption is a decision with before/after evidence; a change without an instrument is refused"
     },
     {
-      "reference": "B12",
-      "description": "One governed integration boundary for the agent platform and its product application",
-      "category": "programme benefit",
-      "target": "the agent platform and its product application reach conveyor only through the /mcp surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows",
       "baseline": "not measured - no instrument counts integration boundaries; A1's wiring gate records the first tool grant and the live drill, but no baseline of seams is recorded",
-      "measurement_method": "A1's wiring report and gate: one repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows, reconciled against the surfaces SPEC_V2 section 0.3 declares.",
-      "owner_role": "BCM",
-      "owner_job_key": "bcm",
       "benefit_owner_job_key": "bcm",
-      "project_key": "A1"
+      "category": "programme benefit",
+      "description": "One governed integration boundary for the agent platform and its product application",
+      "measurement_method": "A1's wiring report and gate: one repo-level check plus a live drill that names each bound role and refuses an unserved model or zero authority rows, reconciled against the surfaces SPEC_V2 section 0.3 declares.",
+      "owner_job_key": "bcm",
+      "owner_role": "BCM",
+      "project_key": "A1",
+      "reference": "B12",
+      "target": "the agent platform and its product application reach conveyor only through the /mcp surface and the action registry; a live wiring check names each bound role and refuses an unserved model or zero authority rows"
+    }
+  ],
+  "jobs": [
+    {
+      "family": "programme governance",
+      "key": "sro",
+      "title": "Senior Responsible Owner"
+    },
+    {
+      "family": "programme governance",
+      "key": "bcm",
+      "title": "Business Change Manager"
+    },
+    {
+      "family": "programme governance",
+      "key": "sponsoring_group",
+      "title": "Sponsoring Group"
+    },
+    {
+      "family": "programme governance",
+      "key": "board",
+      "title": "Programme Board"
     }
   ],
   "links": [
     {
-      "output_ref": "T2 decision ladder",
+      "benefit": "B1",
       "capability_ref": "every choice is traceable to a policy and a person",
+      "kind": "benefit",
       "operational_outcome": "O3 Every decision is auditable",
-      "benefit": "B1",
-      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)",
-      "kind": "benefit"
+      "output_ref": "T2 decision ladder",
+      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)"
     },
     {
-      "output_ref": "T13 tool platform",
-      "capability_ref": "services with no calls are retired",
-      "operational_outcome": "O4 Every tool is governed",
       "benefit": "B2",
-      "strategic_objective": "versioned toolkit with a probe, binding and ledger",
-      "kind": "benefit"
+      "capability_ref": "services with no calls are retired",
+      "kind": "benefit",
+      "operational_outcome": "O4 Every tool is governed",
+      "output_ref": "T13 tool platform",
+      "strategic_objective": "versioned toolkit with a probe, binding and ledger"
     },
     {
-      "output_ref": "T6 development project",
-      "capability_ref": "the conveyor changes itself with rollback",
-      "operational_outcome": "O5 The conveyor develops and operates itself",
       "benefit": "B3",
-      "strategic_objective": "development projects under gates",
-      "kind": "benefit"
+      "capability_ref": "the conveyor changes itself with rollback",
+      "kind": "benefit",
+      "operational_outcome": "O5 The conveyor develops and operates itself",
+      "output_ref": "T6 development project",
+      "strategic_objective": "development projects under gates"
     },
     {
-      "output_ref": "DESIGN-PUBLISH public site",
-      "capability_ref": "an outside review changes a published output",
-      "operational_outcome": "O6 The public can see and challenge the design",
       "benefit": "B4",
-      "strategic_objective": "public repository and published outputs",
-      "kind": "benefit"
+      "capability_ref": "an outside review changes a published output",
+      "kind": "benefit",
+      "operational_outcome": "O6 The public can see and challenge the design",
+      "output_ref": "DESIGN-PUBLISH public site",
+      "strategic_objective": "public repository and published outputs"
     },
     {
-      "output_ref": "T0 model and contracts",
-      "capability_ref": "a concept has one table",
-      "operational_outcome": "O1 One model, one store",
       "benefit": "B5",
-      "strategic_objective": "one store and one action registry",
-      "kind": "benefit"
+      "capability_ref": "a concept has one table",
+      "kind": "benefit",
+      "operational_outcome": "O1 One model, one store",
+      "output_ref": "T0 model and contracts",
+      "strategic_objective": "one store and one action registry"
     },
     {
-      "output_ref": "P0 + T1 plan spine",
-      "capability_ref": "the plan and the measurement agree",
-      "operational_outcome": "O2 Jobs, not code paths",
       "benefit": "B6",
-      "strategic_objective": "programme plan and coverage instrument",
-      "kind": "benefit"
+      "capability_ref": "the plan and the measurement agree",
+      "kind": "benefit",
+      "operational_outcome": "O2 Jobs, not code paths",
+      "output_ref": "P0 + T1 plan spine",
+      "strategic_objective": "programme plan and coverage instrument"
     },
     {
-      "output_ref": "T18 real V2 UI",
-      "capability_ref": "every programme record is readable and actionable in the app",
-      "operational_outcome": "O3 Every decision is auditable",
       "benefit": "B1",
-      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)",
-      "kind": "benefit"
+      "capability_ref": "every programme record is readable and actionable in the app",
+      "kind": "benefit",
+      "operational_outcome": "O3 Every decision is auditable",
+      "output_ref": "T18 real V2 UI",
+      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)"
     },
     {
-      "output_ref": "T19 decision forums",
+      "benefit": "B7",
       "capability_ref": "multi-party decisions carry their deliberation",
+      "kind": "benefit",
       "operational_outcome": "O7 Meetings decide with the affected departments",
-      "benefit": "B7",
-      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)",
-      "kind": "benefit"
+      "output_ref": "T19 decision forums",
+      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)"
     },
     {
-      "output_ref": "T19F forum governance",
+      "benefit": "B7",
       "capability_ref": "a forum's policy is versioned and its decisions are seated",
+      "kind": "benefit",
       "operational_outcome": "O7 Meetings decide with the affected departments",
-      "benefit": "B7",
-      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)",
-      "kind": "benefit"
+      "output_ref": "T19F forum governance",
+      "strategic_objective": "decision ladder (rule -> laya -> generation -> human)"
     },
     {
-      "output_ref": "M3 sales capability",
+      "benefit": "B8",
       "capability_ref": "a lead is sold through conveyor without leaving the record",
+      "kind": "benefit",
       "operational_outcome": "O8 Marketing and sales run on governed runs",
-      "benefit": "B8",
-      "strategic_objective": "product applications acquire and convert customers through the conveyor",
-      "kind": "benefit"
+      "output_ref": "M3 sales capability",
+      "strategic_objective": "product applications acquire and convert customers through the conveyor"
     },
     {
-      "output_ref": "M4 marketing capability",
+      "benefit": "B8",
       "capability_ref": "pull-based marketing produces qualified, evidenced leads",
+      "kind": "benefit",
       "operational_outcome": "O8 Marketing and sales run on governed runs",
-      "benefit": "B8",
-      "strategic_objective": "product applications acquire and convert customers through the conveyor",
-      "kind": "benefit"
+      "output_ref": "M4 marketing capability",
+      "strategic_objective": "product applications acquire and convert customers through the conveyor"
     },
     {
-      "output_ref": "W1 web presence",
-      "capability_ref": "website content is authored, reviewed and published through one seam",
-      "operational_outcome": "O9 Website content is authored, reviewed and published through one governed path",
       "benefit": "B9",
-      "strategic_objective": "governed content publication into the shared website harness",
-      "kind": "benefit"
+      "capability_ref": "website content is authored, reviewed and published through one seam",
+      "kind": "benefit",
+      "operational_outcome": "O9 Website content is authored, reviewed and published through one governed path",
+      "output_ref": "W1 web presence",
+      "strategic_objective": "governed content publication into the shared website harness"
     },
     {
-      "output_ref": "M5A content creation",
-      "capability_ref": "text, still and audio production are registered, metered actions",
-      "operational_outcome": "O10 Content production is registered, metered and budgeted",
       "benefit": "B10",
-      "strategic_objective": "product applications' content is produced through the conveyor's tool estate",
-      "kind": "benefit"
+      "capability_ref": "text, still and audio production are registered, metered actions",
+      "kind": "benefit",
+      "operational_outcome": "O10 Content production is registered, metered and budgeted",
+      "output_ref": "M5A content creation",
+      "strategic_objective": "product applications' content is produced through the conveyor's tool estate"
     },
     {
-      "output_ref": "C1 measurement and improvement",
-      "capability_ref": "a configuration change is measured before adoption",
-      "operational_outcome": "O11 Configuration changes are measured and adopted on evidence",
       "benefit": "B11",
-      "strategic_objective": "a measured improvement loop over the conveyor's own configuration",
-      "kind": "benefit"
+      "capability_ref": "a configuration change is measured before adoption",
+      "kind": "benefit",
+      "operational_outcome": "O11 Configuration changes are measured and adopted on evidence",
+      "output_ref": "C1 measurement and improvement",
+      "strategic_objective": "a measured improvement loop over the conveyor's own configuration"
     },
     {
-      "output_ref": "A1 agent layer capability record",
-      "capability_ref": "the agent platform integrates through one MCP boundary",
-      "operational_outcome": "O12 The agent platform integrates through one governed boundary",
       "benefit": "B12",
-      "strategic_objective": "one governed integration boundary between the agent platform and the conveyor",
-      "kind": "benefit"
+      "capability_ref": "the agent platform integrates through one MCP boundary",
+      "kind": "benefit",
+      "operational_outcome": "O12 The agent platform integrates through one governed boundary",
+      "output_ref": "A1 agent layer capability record",
+      "strategic_objective": "one governed integration boundary between the agent platform and the conveyor"
     }
   ],
-  "tranches": [
-    {
-      "number": 0,
-      "state": "closed",
-      "entry": "the programme is mandated and P0 exists",
-      "exit": "every project in tranche 0 (DESIGN-PUBLISH, P0, PLATFORM, S00, S01, SPEC-V2, T0) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": "2026-11-17T00:00:00Z"
-    },
-    {
-      "number": 1,
-      "state": "authorised",
-      "entry": "the tranche 0 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 1 (S02, T1, T11) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 2,
-      "state": "planned",
-      "entry": "the tranche 1 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 2 (S03, T2) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 3,
-      "state": "planned",
-      "entry": "the tranche 2 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 3 (S04, T13, T3) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 4,
-      "state": "planned",
-      "entry": "the tranche 3 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 4 (S05, S07, S09, T10, T14, T16, T18, T19, T4, T9) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 5,
-      "state": "planned",
-      "entry": "the tranche 4 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 5 (S06, S08, S17, T17, T7) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 6,
-      "state": "planned",
-      "entry": "the tranche 5 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 6 (S06a, S06b, S10, S11, T19F) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 7,
-      "state": "planned",
-      "entry": "the tranche 6 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 7 (S06c, S15, S16) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 8,
-      "state": "planned",
-      "entry": "the tranche 7 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 8 (S06d, S13, S19) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 9,
-      "state": "planned",
-      "entry": "the tranche 8 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 9 (S18, S20, S21) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 10,
-      "state": "planned",
-      "entry": "the tranche 9 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 10 (S12, T5, T20) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 11,
-      "state": "planned",
-      "entry": "the tranche 10 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 11 (S14, T6, T8) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 12,
-      "state": "planned",
-      "entry": "the tranche 11 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 12 (T15) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 13,
-      "state": "planned",
-      "entry": "the tranche 12 review decides continue; its exit criteria are met",
-      "exit": "every project in tranche 13 (T12) meets its acceptance with published evidence, and the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 14,
-      "state": "planned",
-      "entry": "the owner authorises the merqi increment; M0 is registered",
-      "exit": "M0's definition set is accepted; M1 and M2 publish their audit and design outputs; W1's boundary to the shared website harness is defined; the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 15,
-      "state": "planned",
-      "entry": "the tranche-14 review decides continue",
-      "exit": "M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
-      "review_at": null
-    },
-    {
-      "number": 16,
-      "state": "planned",
-      "entry": "the tranche-15 review decides continue",
-      "exit": "the remaining w2v services are retired with parity evidence, the drop register is signed, and live probes pass; the old applications are untouched (D4)",
-      "review_at": null
-    }
-  ],
+  "programme": {
+    "name": "conveyor buildout",
+    "status": "active"
+  },
   "projects": {
+    "A1": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "ASSET": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "BLOG-PROGRAMME": {
+      "programme_stage": "delivery"
+    },
+    "C1": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "CODING-DRILL": {
+      "programme_stage": "delivery"
+    },
+    "DESIGN-PUBLISH": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
+    },
+    "GEMBA-WALK": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
+    },
+    "M0": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
+    },
+    "M1": {
+      "adm_phase": "A",
+      "programme_stage": "definition"
+    },
+    "M2": {
+      "adm_phase": "A",
+      "programme_stage": "definition"
+    },
+    "M3": {
+      "adm_phase": "A",
+      "closure_deferred_to_tranche": 15,
+      "programme_stage": "delivery"
+    },
+    "M4": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5A": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5B": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5C": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M5T": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "M5V": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "M6": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "M7": {
+      "adm_phase": "G",
+      "programme_stage": "delivery"
+    },
+    "M8": {
+      "adm_phase": "A",
+      "programme_stage": "delivery"
+    },
+    "P0": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
+    },
+    "PLATFORM": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
+    },
     "S00": {
       "adm_phase": "G",
       "programme_stage": "delivery"
@@ -520,43 +485,15 @@
       "adm_phase": "G",
       "programme_stage": "delivery"
     },
+    "SPEC-V2": {
+      "adm_phase": "Preliminary",
+      "programme_stage": "definition"
+    },
     "T0": {
       "adm_phase": "G",
       "programme_stage": "capability"
     },
     "T1": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T2": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T3": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T4": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T5": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T6": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T7": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T8": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "T9": {
       "adm_phase": "G",
       "programme_stage": "capability"
     },
@@ -592,22 +529,6 @@
       "adm_phase": "G",
       "programme_stage": "capability"
     },
-    "DESIGN-PUBLISH": {
-      "adm_phase": "Preliminary",
-      "programme_stage": "definition"
-    },
-    "P0": {
-      "adm_phase": "Preliminary",
-      "programme_stage": "definition"
-    },
-    "PLATFORM": {
-      "adm_phase": "Preliminary",
-      "programme_stage": "definition"
-    },
-    "SPEC-V2": {
-      "adm_phase": "Preliminary",
-      "programme_stage": "definition"
-    },
     "T18": {
       "adm_phase": "G",
       "programme_stage": "capability"
@@ -621,85 +542,170 @@
       "closure_deferred_to_tranche": 6,
       "programme_stage": "capability"
     },
+    "T2": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
     "T20": {
       "adm_phase": "G",
       "programme_stage": "capability"
     },
-    "GEMBA-WALK": {
-      "adm_phase": "Preliminary",
-      "programme_stage": "definition"
-    },
-    "M0": {
-      "adm_phase": "Preliminary",
-      "programme_stage": "definition"
-    },
-    "M5T": {
+    "T3": {
       "adm_phase": "G",
-      "programme_stage": "delivery"
+      "programme_stage": "capability"
     },
-    "M5V": {
+    "T4": {
       "adm_phase": "G",
-      "programme_stage": "delivery"
+      "programme_stage": "capability"
     },
-    "M2": {
-      "adm_phase": "A",
-      "programme_stage": "definition"
-    },
-    "M1": {
-      "adm_phase": "A",
-      "programme_stage": "definition"
-    },
-    "M3": {
-      "adm_phase": "A",
-      "closure_deferred_to_tranche": 15,
-      "programme_stage": "delivery"
-    },
-    "M4": {
-      "adm_phase": "A",
-      "programme_stage": "delivery"
-    },
-    "M5A": {
-      "adm_phase": "A",
-      "programme_stage": "delivery"
-    },
-    "M5B": {
-      "adm_phase": "A",
-      "programme_stage": "delivery"
-    },
-    "M5C": {
-      "adm_phase": "A",
-      "programme_stage": "delivery"
-    },
-    "M6": {
-      "adm_phase": "A",
-      "programme_stage": "delivery"
-    },
-    "M7": {
+    "T5": {
       "adm_phase": "G",
-      "programme_stage": "delivery"
+      "programme_stage": "capability"
     },
-    "M8": {
-      "adm_phase": "A",
-      "programme_stage": "delivery"
+    "T6": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "T7": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "T8": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
+    "T9": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
     },
     "W1": {
       "adm_phase": "A",
       "programme_stage": "delivery"
     },
-    "C1": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "A1": {
-      "adm_phase": "G",
-      "programme_stage": "capability"
-    },
-    "BLOG-PROGRAMME": {
-      "programme_stage": "delivery"
-    },
-    "ASSET": {
-      "adm_phase": "G",
+    "WEBSITE-PROSPECTS": {
       "programme_stage": "delivery"
     }
-  }
+  },
+  "tranches": [
+    {
+      "entry": "the programme is mandated and P0 exists",
+      "exit": "every project in tranche 0 (DESIGN-PUBLISH, P0, PLATFORM, S00, S01, SPEC-V2, T0) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 0,
+      "review_at": "2026-11-17T00:00:00Z",
+      "state": "closed"
+    },
+    {
+      "entry": "the tranche 0 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 1 (S02, T1, T11) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 1,
+      "review_at": null,
+      "state": "authorised"
+    },
+    {
+      "entry": "the tranche 1 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 2 (S03, T2) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 2,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 2 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 3 (S04, T13, T3) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 3,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 3 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 4 (S05, S07, S09, T10, T14, T16, T18, T19, T4, T9) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 4,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 4 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 5 (S06, S08, S17, T17, T7) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 5,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 5 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 6 (S06a, S06b, S10, S11, T19F) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 6,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 6 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 7 (S06c, S15, S16) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 7,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 7 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 8 (S06d, S13, S19) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 8,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 8 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 9 (S18, S20, S21) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 9,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 9 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 10 (S12, T5, T20) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 10,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 10 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 11 (S14, T6, T8) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 11,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 11 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 12 (T15) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 12,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche 12 review decides continue; its exit criteria are met",
+      "exit": "every project in tranche 13 (T12) meets its acceptance with published evidence, and the review records continue, pause or stop",
+      "number": 13,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the owner authorises the merqi increment; M0 is registered",
+      "exit": "M0's definition set is accepted; M1 and M2 publish their audit and design outputs; W1's boundary to the shared website harness is defined; the review records continue, pause or stop",
+      "number": 14,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche-14 review decides continue",
+      "exit": "M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
+      "number": 15,
+      "review_at": null,
+      "state": "planned"
+    },
+    {
+      "entry": "the tranche-15 review decides continue",
+      "exit": "the remaining w2v services are retired with parity evidence, the drop register is signed, and live probes pass; the old applications are untouched (D4)",
+      "number": 16,
+      "review_at": null,
+      "state": "planned"
+    }
+  ],
+  "version": 1
 }

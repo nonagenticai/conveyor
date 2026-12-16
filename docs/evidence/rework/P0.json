@@ -195,7 +195,7 @@
     "gate (P0): the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-16T18:18:17.434730+00:00",
+  "generated_at": "2026-12-16T18:48:21.325220+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
