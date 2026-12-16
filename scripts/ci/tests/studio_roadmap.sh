@@ -54,8 +54,8 @@ usage() {
 
 pass=0
 fail=0
-ok() { pass=$((pass + 1)); printf 'ok - %s: %s\n' "$1" "$2"; }
-no() { fail=$((fail + 1)); printf 'FAIL - %s: %s\n' "$1" "$2"; }
+ok() { pass=$((pass + 1)); printf 'ok: %s — %s\n' "$1" "$2"; }
+no() { fail=$((fail + 1)); printf 'FAIL: %s — %s\n' "$1" "$2"; }
 note() { printf 'note - %s: %s\n' "$1" "$2"; }
 
 TOKEN=""
@@ -348,13 +348,13 @@ failures = 0
 
 
 def ok(name):
-    print(f"ok - ROADMAP-ROWS: {name}")
+    print(f"ok: ROADMAP-ROWS — {name}")
 
 
 def no(name, detail=""):
     global failures
     failures += 1
-    print(f"FAIL - ROADMAP-ROWS: {name}" + (f" ({detail})" if detail else ""))
+    print(f"FAIL: ROADMAP-ROWS — {name}" + (f" ({detail})" if detail else ""))
 
 
 root = os.getcwd()
@@ -704,7 +704,7 @@ PY
         outputs_file="$(first_existing "$local_dir/outputs.js" "$local_dir/../docs/outputs.js" "$local_dir/docs/outputs.js")"
         documents_file="$(first_existing "$local_dir/documents.json" "$local_dir/../docs/documents.json" "$local_dir/docs/documents.json")"
       else
-        echo "FAIL - ROADMAP-STUDIO: STUDIO_DATA_FILE does not exist: $STUDIO_DATA_FILE" >&2
+        echo "FAIL: ROADMAP-STUDIO — STUDIO_DATA_FILE does not exist: $STUDIO_DATA_FILE" >&2
         exit 1
       fi
     else
