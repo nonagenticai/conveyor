@@ -70,10 +70,11 @@ else
 fi
 
 python3 -I scripts/check-skills.py --check || fail=1
-python3 -I .claude/hooks/tests/test-guards.py > /tmp/ci-wiring-guards.out 2>&1 \
-  || { cat /tmp/ci-wiring-guards.out; fail=1; }
-tail -1 /tmp/ci-wiring-guards.out
-rm -f /tmp/ci-wiring-guards.out
+guards_out="$(mktemp "${TMPDIR:-/tmp}/ci-wiring-guards.XXXXXX")"
+python3 -I .claude/hooks/tests/test-guards.py > "$guards_out" 2>&1 \
+  || { cat "$guards_out"; fail=1; }
+tail -1 "$guards_out"
+rm -f "$guards_out"
 
 # ---- #2470 Phase 0b: each gate the policy job carries ships an executed self-test --------------
 # The two tags above bind these runs. `check-data-architecture.py` is the delivery-governance
