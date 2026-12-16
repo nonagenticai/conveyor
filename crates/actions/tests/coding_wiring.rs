@@ -35,7 +35,7 @@ fn coding_github_gateway_action() {
         "\"owner\"",
         "\"issue_number\"",
         "\"pull_number\"",
-        "\"pull_number\"",
+        "\"milestone_number\"",
         "\"run_id\"",
         "\"workflow_id\"",
         "\"review_event\"",
@@ -244,5 +244,15 @@ fn workspace_read_only_schemas() {
         .expect("coding toolkit publishes github_call");
     assert_eq!(tool.key, "github_call");
     assert_eq!(tool.idempotency.as_deref(), Some("required"));
-    assert!(tool.verify.is_some(), "github_call declares verification");
+    assert!(
+        tool.verification.is_none(),
+        "github_call is a synchronous write and must not claim a read-back tool: {:?}",
+        tool.verification
+    );
+    let verify = tool
+        .verify
+        .as_ref()
+        .expect("github_call declares verification");
+    assert_eq!(verify.synchronous, Some(true));
+    assert!(verify.read_back.is_none());
 }

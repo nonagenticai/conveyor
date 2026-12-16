@@ -198,8 +198,9 @@ async fn check_rate_limit(
     Ok(())
 }
 
-/// The declared verification a 2xx write failed, when the tool declares a synchronous path
-/// (`verdict` + `checks`). A `read_back`-only tool verifies later, through the read tool.
+/// The declared verification a 2xx write failed, when the tool declares a response-judged path
+/// (`verdict` + `checks`). A `read_back`-only or `synchronous`-write tool verifies through its
+/// own response or a later read tool, with no extra response members to judge here.
 ///
 /// A successful external call reaches the broker wrapped in the invocation envelope
 /// (`{"output": <destination document>, …}`), so the declared members are read from the

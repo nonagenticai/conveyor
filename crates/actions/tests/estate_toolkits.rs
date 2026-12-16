@@ -734,6 +734,11 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
         .find(|manifest| manifest.key == "coding")
         .expect("coding toolkit");
     let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
+    assert_eq!(
+        keys.len(),
+        28,
+        "coding toolkit declares exactly 28 tools: {keys:?}"
+    );
     for expected in [
         "jobs_create",
         "jobs_get",
@@ -790,6 +795,11 @@ fn coding_toolkit_round3() {
         .find(|manifest| manifest.key == "coding")
         .expect("coding toolkit");
     let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
+    assert_eq!(
+        keys.len(),
+        28,
+        "coding toolkit declares exactly 28 tools: {keys:?}"
+    );
     for expected in [
         "jobs_list",
         "jobs_files",

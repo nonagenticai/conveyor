@@ -203,14 +203,14 @@ use serde_json::{Value, json};
 /// `coding_workspaces.*` actions, conveyor#2568's two internal `conversations.import_turns`
 /// and `conversations.upsert` actions, #2436's three internal stored-analysis verbs
 /// (`analyse.compare|fixes_rank|report_pdf`), this lane's internal `site.plan`, `site.publish` and
-/// `site.verify` actions, #2574's five internal `blog.beat_slices`,
-/// `blog.contract_build`, `blog.vocabulary_fetch`, `blog.verify_start` and
-/// `blog.review_target` actions, and the consolidated coding surface's external actions
-/// (#2658/#2715's coding control actions and #2780's `coding_github.call`) at the
-/// 2026-12-16 merge with #2826, plus this slice's six external coding actions
+/// `site.verify` actions, conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five
+/// internal `blog.beat_slices`, `blog.contract_build`, `blog.vocabulary_fetch`,
+/// `blog.verify_start` and `blog.review_target` actions, and the consolidated coding surface's
+/// external actions (#2658/#2715's coding control actions and #2780's `coding_github.call`) at
+/// the 2026-12-16 merge with #2826, plus this slice's six external coding actions
 /// (`coding_capabilities.get` and the five `coding_workspaces` intelligence reads):
-/// **981 actions, 917 internal + 64 external**.
-const EXPECTED: [&str; 981] = [
+/// **983 actions, 919 internal + 64 external**.
+const EXPECTED: [&str; 983] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -1027,8 +1027,10 @@ const EXPECTED: [&str; 981] = [
     "service_endpoint.test",
     "sheets.export",
     "sheets.import",
+    "site.inventory_list",
     "site.plan",
     "site.publish",
+    "site.publish_page",
     "site.verify",
     "speech.voices",
     "stakeholders.create",
@@ -1359,11 +1361,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // narration and audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine
     // external `coding_workspaces.*` actions, conveyor#2568's two internal conversation actions
     // (`conversations.import_turns|upsert`), #2436's three internal stored-analysis verbs,
-    // this lane's internal `site.plan`, `site.publish` and `site.verify` actions, #2574's
-    // five internal blog actions, and #2658/#2715/#2780's external coding actions at the
-    // 2026-12-16 merge with #2826, plus six external coding actions (capabilities + five
-    // workspace intelligence reads): 917 internal + 64 external = 981.
-    assert_eq!((internal, external), (917, 64));
+    // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
+    // conveyor#2652's `site.inventory_list|site.publish_page`, #2574's five internal blog
+    // actions, and #2658/#2715/#2780's external coding actions at the 2026-12-16 merge with
+    // #2826, plus six external coding actions (capabilities + five workspace intelligence
+    // reads): 919 internal + 64 external = 983.
+    assert_eq!((internal, external), (919, 64));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
