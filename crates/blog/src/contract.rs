@@ -119,12 +119,25 @@ pub mod rules {
     pub const BEATS_MISSING: &str = "beats.missing";
     /// `beats.order`
     pub const BEATS_ORDER: &str = "beats.order";
+    /// `section.repeated_id` — a `<section id=…>` id appears more than once in the body
+    /// (homepage `repeated_section_ids`, `scripts/blog_check.py:198-201`).
+    pub const SECTION_REPEATED_ID: &str = "section.repeated_id";
     /// `questions.missing`
     pub const QUESTIONS_MISSING: &str = "questions.missing";
+    /// `questions.shape` — the closing questions block's `<dt>`/`<dd>` pairs, 3–5 count or
+    /// ≤60-word answer cap (homepage `questions_problems`, `scripts/blog_check.py:240-257`).
+    pub const QUESTIONS_SHAPE: &str = "questions.shape";
     /// `words.range`
     pub const WORDS_RANGE: &str = "words.range";
     /// `a11y.heading_label` — `<h2>` text that is a beat label and not a question (§8.1).
     pub const A11Y_HEADING_LABEL: &str = "a11y.heading_label";
+    /// `fixture.in_published_dir` — a `fixture-*` slug is in the published `blog/` directory
+    /// (homepage `scripts/blog_check.py:358-362`, an error).
+    pub const FIXTURE_IN_PUBLISHED_DIR: &str = "fixture.in_published_dir";
+    /// `share.self_reference` — B09 refinement of the homepage rule: `check_article` refuses a
+    /// `share-text` that says "this article"; `blog.check` (the parity engine) does not, because
+    /// homepage `scripts/blog_check.py:540-548` has no such rule (see B09 § Manifest rules).
+    pub const SHARE_SELF_REFERENCE: &str = "share.self_reference";
 }
 
 /// One article to check: its slug, its bytes and, optionally, its committed OG card.
@@ -233,6 +246,22 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             slug: slug.to_string(),
             findings: Vec::new(),
             evidence: default_evidence(slug, true),
+        };
+    }
+
+    if slug.starts_with("fixture-") {
+        collector.push(
+            rules::FIXTURE_IN_PUBLISHED_DIR,
+            Severity::Error,
+            format!(
+                "{slug}.html is in blog/, the published directory — fixtures belong under \
+                 docs/blog/fixtures/"
+            ),
+        );
+        return ArticleReport {
+            slug: slug.to_string(),
+            findings: collector.into_findings(),
+            evidence: default_evidence(slug, false),
         };
     }
 
@@ -721,8 +750,11 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         );
     }
     if share.to_ascii_lowercase().contains("this article") {
+        // B09 refinement, outside the homepage parity comparator: homepage
+        // `scripts/blog_check.py:540-548` has no share-text self-reference rule. `blog.check`
+        // (check_pinned) stays equal to the homepage and emits no such finding.
         collector.push(
-            "share.self_reference",
+            rules::SHARE_SELF_REFERENCE,
             Severity::Error,
             "share-text refers to 'this article'; a card must work with no context",
         );
@@ -794,6 +826,18 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         .cloned()
         .collect();
     let mut beats_ok = true;
+    let repeated = repeated_section_ids(&ids);
+    if !repeated.is_empty() {
+        collector.push(
+            rules::SECTION_REPEATED_ID,
+            Severity::Error,
+            format!(
+                "section id(s) appear more than once: {}",
+                repeated.join(", ")
+            ),
+        );
+        beats_ok = false;
+    }
     if present.as_slice() != order.as_slice() {
         let missing: Vec<&str> = order
             .iter()
@@ -827,6 +871,18 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             "no closing 'questions' section (the retrieval Q&A block)",
         );
         beats_ok = false;
+    } else {
+        let block = questions_section_regex()
+            .find(body)
+            .map(|matched| matched.as_str())
+            .unwrap_or("");
+        let problems = questions_problems(block);
+        if !problems.is_empty() {
+            beats_ok = false;
+        }
+        for problem in problems {
+            collector.push(rules::QUESTIONS_SHAPE, Severity::Error, problem);
+        }
     }
     verdicts.insert("beats".to_string(), verdict(beats_ok));
 
@@ -1192,6 +1248,54 @@ fn section_ids(body: &str) -> Vec<String> {
         .collect()
 }
 
+/// The homepage checker's `repeated_section_ids`: section ids occurring more than once, sorted
+/// and deduplicated.
+fn repeated_section_ids(ids: &[String]) -> Vec<String> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for id in ids {
+        *counts.entry(id.as_str()).or_default() += 1;
+    }
+    counts
+        .into_iter()
+        .filter(|(_, count)| *count > 1)
+        .map(|(id, _)| id.to_string())
+        .collect()
+}
+
+/// The homepage checker's `questions_problems`: 3–5 `<dt>`/`<dd>` pairs, paired one-to-one,
+/// each answer ≤60 visible words. Messages are the homepage's exact strings and order:
+/// unpaired, count, then each long answer (1-based).
+fn questions_problems(section: &str) -> Vec<String> {
+    let asks = dt_regex().captures_iter(section).count();
+    let answers: Vec<&str> = dd_regex()
+        .captures_iter(section)
+        .map(|caps| caps.get(1).map(|m| m.as_str()).unwrap_or(""))
+        .collect();
+    let mut out = Vec::new();
+    if asks != answers.len() {
+        out.push(format!(
+            "the questions block has {asks} <dt> and {} <dd>; every question needs one answer",
+            answers.len()
+        ));
+    }
+    let n = answers.len();
+    if !(3..=5).contains(&n) {
+        out.push(format!(
+            "the questions block has {n} pairs; §8 requires 3–5"
+        ));
+    }
+    for (index, answer) in answers.iter().enumerate() {
+        let words = visible_text(answer).split_whitespace().count();
+        if words > 60 {
+            out.push(format!(
+                "questions answer {} is {words} words; the cap is 60",
+                index + 1
+            ));
+        }
+    }
+    out
+}
+
 /// The citations that appear inside `<span class="cite">…</span>`, as source ids.
 fn cited_sources(body: &str, sources: &BTreeSet<String>) -> BTreeSet<String> {
     let mut cited = BTreeSet::new();
@@ -1440,9 +1544,16 @@ regex!(hashtag_regex, r"#\w+", "hashtag regex");
 regex!(kebab_regex, r"^[a-z0-9]+(?:-[a-z0-9]+)*$", "kebab regex");
 regex!(
     section_regex,
-    r#"<section[^>]*\bid="([a-z-]+)""#,
+    r#"<section[^>]*\bid="([a-z0-9-]+)""#,
     "section regex"
 );
+regex!(
+    questions_section_regex,
+    r#"(?s)<section\b[^>]*\bid="questions"[^>]*>.*?</section>"#,
+    "questions section regex"
+);
+regex!(dt_regex, r"(?s)<dt\b[^>]*>(.*?)</dt>", "dt regex");
+regex!(dd_regex, r"(?s)<dd\b[^>]*>(.*?)</dd>", "dd regex");
 regex!(
     span_regex,
     r#"(?s)<span class="cite">\((.*?)\)</span>"#,
@@ -1586,11 +1697,13 @@ pub fn check_pinned(
         return out;
     }
     if slug.starts_with("fixture-") {
-        warn(
+        bad(
             &mut findings,
-            "fixture.in_published_dir",
-            "fixture-* is in blog/, the published directory — keep fixtures in docs/blog/fixtures/"
-                .to_string(),
+            rules::FIXTURE_IN_PUBLISHED_DIR,
+            format!(
+                "{slug}.html is in blog/, the published directory — fixtures belong under \
+                 docs/blog/fixtures/"
+            ),
         );
         out.findings = findings;
         return out;
@@ -2026,6 +2139,17 @@ pub fn check_pinned(
 
     // -- the seven beats ----------------------------------------------------
     let ids = section_ids(body);
+    let repeated = repeated_section_ids(&ids);
+    if !repeated.is_empty() {
+        bad(
+            &mut findings,
+            rules::SECTION_REPEATED_ID,
+            format!(
+                "section id(s) appear more than once: {}",
+                repeated.join(", ")
+            ),
+        );
+    }
     let order = &vocabulary.taxonomy.beats;
     let present: Vec<String> = order
         .iter()
@@ -2064,6 +2188,14 @@ pub fn check_pinned(
             rules::QUESTIONS_MISSING,
             "no closing 'questions' section (the retrieval Q&A block)".to_string(),
         );
+    } else {
+        let block = questions_section_regex()
+            .find(body)
+            .map(|matched| matched.as_str())
+            .unwrap_or("");
+        for problem in questions_problems(block) {
+            bad(&mut findings, rules::QUESTIONS_SHAPE, problem);
+        }
     }
 
     // -- headings are questions (§8.1) --------------------------------------

@@ -1,4 +1,4 @@
-//! Checker parity (issue #2811, parts P1 and P2) — the rules match the homepage authority
+//! Checker parity (issue #2811, parts P1, P2 and P3) — the rules match the homepage authority
 //! `nonagentic_homepage/scripts/blog_check.py` at homepage commit `22b1cc1a` (blob
 //! `fe454bde268f557f30c2a918c873a3d0e10fe294`).
 //!
@@ -10,6 +10,11 @@
 //! * `@verify=CP.5` — the claim must appear in the hero lede, not merely the body.
 //! * `@verify=CP.6` — the lede claim comparison uses `_flat` normalisation.
 //! * `@verify=CP.7` — citations require a resolvable locator.
+//! * `@verify=CP.8` — repeated and digit-bearing section ids follow the homepage scan.
+//! * `@verify=CP.9` — the questions block is 3–5 paired `<dt>`/`<dd>` pairs, answers ≤60 words.
+//! * `@verify=CP.10` — a `fixture-` slug in `blog/` is an error.
+//! * `@verify=CP.11` — `blog.check` emits no `share.self_reference`; `check_article` keeps B09's
+//!   refinement.
 
 mod common;
 
@@ -724,4 +729,452 @@ fn citations_require_a_resolvable_locator() {
             article.findings
         );
     }
+}
+
+/// Replace the clean fixture's `<dl>` inside the questions section with `pairs`.
+fn with_questions(clean: &str, pairs: &str) -> String {
+    let start = clean
+        .find("<dl>")
+        .expect("the clean fixture has a questions <dl>");
+    let end = clean
+        .find("</dl>")
+        .expect("the clean fixture closes its questions <dl>")
+        + "</dl>".len();
+    format!(
+        "{}{}{}",
+        &clean[..start],
+        format!("<dl>\n{pairs}\n        </dl>"),
+        &clean[end..]
+    )
+}
+
+/// Two `<dt>`/`<dd>` pairs' worth of HTML: the question and answer lines.
+fn pair(question: &str, answer: &str) -> String {
+    format!("          <dt>{question}</dt>\n          <dd>{answer}</dd>")
+}
+
+/// `@verify=CP.8`
+#[test]
+fn repeated_and_digit_section_ids_match_the_homepage() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    assert!(
+        run("fields-clean", &clean, true, None, None)
+            .findings
+            .is_empty(),
+        "the clean article has no repeated section ids"
+    );
+
+    // A digit-bearing id outside the seven beats (`rq-1`) is matched by `[a-z0-9-]+`: it is
+    // scanned into the evidence sections and ignored by the beat order check.
+    let digit = clean.replacen(
+        "</main>",
+        "<section class=\"block\" id=\"rq-1\"><p>An extra section with a digit id.</p></section>\n</main>",
+        1,
+    );
+    let report = run("fields-clean", &digit, true, None, None);
+    assert!(
+        report.findings.is_empty(),
+        "a digit-bearing id outside the beats is ignored by the beat checks: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+    assert!(
+        report.evidence.sections.iter().any(|id| id == "rq-1"),
+        "the digit-bearing id is scanned: {:?}",
+        report.evidence.sections
+    );
+    assert_eq!(
+        report.evidence.beats_present.len(),
+        7,
+        "the beat list still holds only the seven beats: {:?}",
+        report.evidence.beats_present
+    );
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &digit,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.evidence.sections.iter().any(|id| id == "rq-1"),
+        "check_article scans the digit-bearing id too: {:?}",
+        article.evidence.sections
+    );
+
+    // A repeated beat id and a repeated digit-bearing id are reported once, sorted and unique,
+    // with the homepage message; the beat order check still sees the first occurrence.
+    let repeated = digit.replacen(
+        "<section class=\"block\" id=\"claim\">",
+        "<section class=\"block\" id=\"claim\"></section>\n  <section class=\"block\" id=\"claim\">",
+        1,
+    );
+    assert_eq!(
+        repeated.matches("id=\"rq-1\"").count(),
+        1,
+        "the digit section is present once so far"
+    );
+    let repeated = repeated.replacen(
+        "<p>An extra section with a digit id.</p>",
+        "<p>An extra section with a digit id.</p></section>\n<section class=\"block\" id=\"rq-1\"><p>A second rq-1 block.</p>",
+        1,
+    );
+    let report = run("fields-clean", &repeated, true, None, None);
+    let duplicates: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|finding| finding.rule == "section.repeated_id")
+        .collect();
+    assert_eq!(
+        duplicates.len(),
+        1,
+        "one finding per repeated-id rule, not per occurrence: {:?}",
+        report.findings
+    );
+    assert_eq!(duplicates[0].level, Severity::Error);
+    assert_eq!(
+        duplicates[0].message,
+        "section id(s) appear more than once: claim, rq-1"
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "beats.missing" && finding.rule != "beats.order"),
+        "a repeated id does not disturb the beat presence/order checks: {:?}",
+        report.findings
+    );
+    assert!(!report.ok);
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &repeated,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "section.repeated_id"
+                && finding.level == Severity::Error
+                && finding.message == "section id(s) appear more than once: claim, rq-1"
+        }),
+        "check_article agrees on the repeated-id finding: {:?}",
+        article.findings
+    );
+}
+
+/// `@verify=CP.9`
+#[test]
+fn questions_block_shape_matches_the_homepage() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    assert!(
+        run("fields-clean", &clean, true, None, None)
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "questions.shape"),
+        "the clean questions block has three short paired answers"
+    );
+
+    let q1 = "Does a cap on work in progress raise completions?";
+    let a1 = "The ledger shows more completed units per week under the cap on this population, not fewer.";
+    let q2 = "What does the piece fail to measure?";
+    let a2 = "It does not separate the cap from the gate, so the two effects are confounded in this run.";
+    let q3 = "Which research question does it touch?";
+    let a3 = "It bears on the question about throughput rising with WIP limits and gates, without settling it.";
+
+    let shape_findings = |report: &CheckReport| -> Vec<(Severity, String)> {
+        report
+            .findings
+            .iter()
+            .filter(|finding| finding.rule == "questions.shape")
+            .map(|finding| (finding.level, finding.message.clone()))
+            .collect()
+    };
+
+    // An unpaired <dt>: 4 asks, 3 answers.
+    let unpaired = with_questions(
+        &clean,
+        &format!(
+            "{}\n{}\n{}\n{}",
+            pair(q1, a1),
+            pair(q2, a2),
+            pair(q3, a3),
+            "          <dt>An extra question with no answer?</dt>"
+        ),
+    );
+    let report = run("fields-clean", &unpaired, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "the questions block has 4 <dt> and 3 <dd>; every question needs one answer"
+                .to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+    assert!(!report.ok);
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &unpaired,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "questions.shape"
+                && finding.level == Severity::Error
+                && finding.message
+                    == "the questions block has 4 <dt> and 3 <dd>; every question needs one answer"
+        }),
+        "check_article agrees on the unpaired questions block: {:?}",
+        article.findings
+    );
+
+    // Fewer than three pairs.
+    let few = with_questions(&clean, &pair(q1, a1));
+    let report = run("fields-clean", &few, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "the questions block has 1 pairs; §8 requires 3–5".to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+
+    // More than five pairs.
+    let many_pairs = (1..=6)
+        .map(|n| pair(&format!("Question {n}?"), "A short answer."))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let many = with_questions(&clean, &many_pairs);
+    let report = run("fields-clean", &many, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "the questions block has 6 pairs; §8 requires 3–5".to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+
+    // A 60-word answer passes; a 61-word second answer is reported with its 1-based index.
+    let sixty = vec!["word"; 60].join(" ");
+    let at_cap = with_questions(
+        &clean,
+        &format!("{}\n{}\n{}", pair(q1, &sixty), pair(q2, a2), pair(q3, a3)),
+    );
+    let report = run("fields-clean", &at_cap, true, None, None);
+    assert!(
+        shape_findings(&report).is_empty(),
+        "a 60-word answer is within the cap: {:?}",
+        report.findings
+    );
+    let sixty_one = vec!["word"; 61].join(" ");
+    let over_cap = with_questions(
+        &clean,
+        &format!(
+            "{}\n{}\n{}",
+            pair(q1, a1),
+            pair(q2, &sixty_one),
+            pair(q3, a3)
+        ),
+    );
+    let report = run("fields-clean", &over_cap, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "questions answer 2 is 61 words; the cap is 60".to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &over_cap,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "questions.shape"
+                && finding.level == Severity::Error
+                && finding.message == "questions answer 2 is 61 words; the cap is 60"
+        }),
+        "check_article agrees on the answer word cap: {:?}",
+        article.findings
+    );
+
+    // Homepage emission order: unpaired, then count, then each long answer.
+    let ordered = with_questions(
+        &clean,
+        &format!(
+            "{}\n{}\n{}",
+            pair(q1, &sixty_one),
+            pair(q2, a2),
+            "          <dt>No answer?</dt>\n          <dt>Another without an answer?</dt>"
+        ),
+    );
+    let report = run("fields-clean", &ordered, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![
+            (
+                Severity::Error,
+                "the questions block has 4 <dt> and 2 <dd>; every question needs one answer"
+                    .to_string()
+            ),
+            (
+                Severity::Error,
+                "the questions block has 2 pairs; §8 requires 3–5".to_string()
+            ),
+            (
+                Severity::Error,
+                "questions answer 1 is 61 words; the cap is 60".to_string()
+            ),
+        ],
+        "{:?}",
+        report.findings
+    );
+}
+
+/// `@verify=CP.10`
+#[test]
+fn fixture_slug_in_blog_is_an_error() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let slug = "fixture-sample";
+    let message = "fixture-sample.html is in blog/, the published directory — fixtures belong under docs/blog/fixtures/";
+
+    // The parity checker refuses a fixture- slug with the homepage message at error severity,
+    // and returns immediately (no other rule runs).
+    let report = run(slug, &clean, true, None, None);
+    assert_eq!(
+        report.findings.len(),
+        1,
+        "the fixture slug is refused alone, as the homepage returns early: {:?}",
+        report.findings
+    );
+    let finding = &report.findings[0];
+    assert_eq!(finding.rule, "fixture.in_published_dir");
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(finding.message, message);
+    assert!(!report.ok);
+
+    // check_article agrees on rule, severity and message, and also returns early.
+    let article = check_article(
+        ArticleInput {
+            slug,
+            source: &clean,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert_eq!(
+        article.findings.len(),
+        1,
+        "check_article refuses the fixture slug alone: {:?}",
+        article.findings
+    );
+    let finding = &article.findings[0];
+    assert_eq!(finding.rule, "fixture.in_published_dir");
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(finding.message, message);
+
+    // A slug that merely contains "fixture-" later is not the homepage prefix check.
+    let report = run("my-fixture-sample", &clean, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "fixture.in_published_dir"),
+        "only a fixture- prefix is refused: {:?}",
+        report.findings
+    );
+}
+
+/// `@verify=CP.11`
+#[test]
+fn share_self_reference_stays_out_of_the_parity_set() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let original = "share-text: A WIP limit raises completed throughput by finishing fewer things at once. Eight weeks of the programme ledger show the method, the population and what still fails. #kanban #throughput";
+    assert!(
+        clean.contains(original),
+        "the clean fixture carries the baseline share-text line"
+    );
+    let source = clean.replacen(
+        original,
+        "share-text: This article explains how a WIP limit raises completed throughput over eight weeks of ledger data. #kanban #throughput",
+        1,
+    );
+
+    // blog.check (the parity engine) is no stricter than the homepage: no finding for a
+    // share-text that says "this article".
+    let report = run("fields-clean", &source, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "share.self_reference"),
+        "blog.check emits no share.self_reference finding: {:?}",
+        report.findings
+    );
+    assert!(
+        report.findings.is_empty(),
+        "the otherwise clean article passes blog.check: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+
+    // check_article keeps the documented B09 refinement outside the parity comparator.
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &source,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    let refined = article
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "share.self_reference")
+        .unwrap_or_else(|| {
+            panic!(
+                "check_article keeps the B09 refinement: {:?}",
+                article.findings
+            )
+        });
+    assert_eq!(refined.level, Severity::Error);
+    assert_eq!(
+        refined.message,
+        "share-text refers to 'this article'; a card must work with no context"
+    );
+
+    // B09 § Manifest rules records the refinement as sanctioned and names the authority.
+    let b09 = std::fs::read_to_string(
+        common::repo_root().join("docs/plans/blog/B09-content-contract.md"),
+    )
+    .expect("read B09");
+    assert!(
+        b09.contains("share.self_reference")
+            && b09.contains("scripts/blog_check.py:540-548")
+            && b09.contains("fe454bde268f")
+            && b09.contains("parity comparator"),
+        "B09 records the sanctioned refinement and its homepage authority"
+    );
 }

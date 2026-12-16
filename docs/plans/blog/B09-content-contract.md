@@ -94,9 +94,18 @@ than the prose spec and records the difference):
 | `published`, `updated` | `YYYY-MM-DD`, `updated >= published` |
 | `research` | from 2026-12-07: relative `research/*.toml` dossier, ledger green |
 | `og-slug` | exactly `blog-<slug>`; card present at `assets/og/<og-slug>.png` |
-| `share-text` | ≤200 chars, ≤2 hashtags, standalone; no "this article" |
+| `share-text` | ≤200 chars, ≤2 hashtags, standalone; no "this article" (B09 refinement, see below) |
 | `scripts` | comma-separated bare basenames ending `.js`, no `/` |
 | site keys | `robots`, `theme`, `fonts`, `stylesheets`, `nav`, `footer`, `brand-title`, `brand-sub`, `mode`; any other key is an error |
+
+**Sanctioned refinement — `share.self_reference`.** The homepage authority
+`scripts/blog_check.py:540-548` at homepage `22b1cc1a` (blob `fe454bde268f`) has no
+self-reference rule for `share-text`: it checks only length, hashtag count and shortness. The
+prose spec's "must not say 'this article'" (§13 #8) is kept as a B09 refinement in
+`check_article` only (`share.self_reference`, error severity) — `blog.check` /
+`check_pinned` stays equal to the homepage and emits no `share.self_reference` finding. The
+homepage parity comparator (`crates/blog/tests/parity.rs`) therefore excludes this finding;
+an article clean under `blog.check` is not refused for sharing "this article" by the port.
 
 **Furniture is derived, never authored.** Byline (published date, reading time, "Updated" only
 when `updated != published`), related block (shared topics > same series > recency; renders
