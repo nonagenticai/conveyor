@@ -48,6 +48,35 @@ test("a browser without a credential gets the sign-in gate", async ({ browser, b
   await context.close();
 });
 
+// DL1.1 — the sign-in gate keeps the deep link: OIDC's registered redirect URI is the origin
+// root, so the app saves the requested path and query in sessionStorage and restores them after
+// the callback. Dev sign-in reloads the same URL, so both modes return to the same deep link.
+test("a signed-out deep link returns to its requested path and query after sign-in", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto("/programme?programme=abc&tab=scope");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  if (oidc) {
+    test.skip(
+      !process.env.E2E_USER || !process.env.E2E_PASS,
+      "E2E_USER and E2E_PASS are required to complete the deployed OIDC sign-in",
+    );
+    await page.getByRole("button", { name: "Continue with Keycloak" }).click();
+    await page.locator("#username").fill(process.env.E2E_USER!);
+    await page.locator("#password").fill(process.env.E2E_PASS!);
+    await page.locator("#kc-login").click();
+  } else {
+    await page.getByLabel("Development login").fill("alice");
+    await page.getByRole("button", { name: "Sign in (dev)" }).click();
+  }
+  await expect(page).toHaveURL(/\/programme\?programme=abc&tab=scope$/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Programme" })).toBeVisible({ timeout: 30_000 });
+  await context.close();
+});
+
 test("a tenant with nothing waiting says so on Today", async ({ page }) => {
   // fr-test's platform tenants (kata/execution) hold no approval and no failed/running run for
   // the whole suite: the copilot's turn writes a conversation and an inference row, never a run.
