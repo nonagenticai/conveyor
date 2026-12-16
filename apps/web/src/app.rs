@@ -35,7 +35,6 @@ use crate::screens::knowledge::KnowledgeScreen;
 use crate::screens::measure::MeasureScreen;
 use crate::screens::meetings::{MeetingRoomScreen, MeetingsScreen};
 use crate::screens::members::Members;
-use crate::screens::memory::MemoryScreen;
 use crate::screens::metering::Metering;
 use crate::screens::models::{ModelDetail, ModelsScreen};
 use crate::screens::operations::Operations;
@@ -59,7 +58,6 @@ use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
-use crate::screens::sources::SourcesScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
@@ -295,8 +293,8 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/review") view=ReviewScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
-                            <Route path=path!("/knowledge/sources") view=SourcesScreen/>
-                            <Route path=path!("/knowledge/memory") view=MemoryScreen/>
+                            <Route path=path!("/knowledge/sources") view=KnowledgeScreen/>
+                            <Route path=path!("/knowledge/memory") view=KnowledgeScreen/>
                             <Route path=path!("/measure") view=MeasureScreen/>
                             <Route path=path!("/feedback") view=FeedbackScreen/>
                         </Routes>

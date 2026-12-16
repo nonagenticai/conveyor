@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "512fc95060809e48f70d8b616c779315b10a4205",
+    "git_sha": "ee31bc3f18d1b49f47c1ce702b876066edb72ab2",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -16,8 +16,8 @@
     "manual": 55
   },
   "provenance": {
-    "app_sha256": "7064fb820490de5aefb9da0155acdca70ffa19fb0efb00146bd0724504722549",
-    "actions_sha256": "8ef47eadc60559f8c9a6546ba34781d60468f1b2bcb64badb8adceaa9a978ef6",
+    "app_sha256": "cd698cced3233988161938c5b695c3a721c99c94b2a43d7ea0c7f30bdaa04bd4",
+    "actions_sha256": "5973da9f55cb130849a8ba822a84583d0ef81b80b5a6ab9a63e05f0fc580b7a8",
     "actions_json_sha256": "f76c501bef8912cd81b2e3eea401e9635f0a0639588bffb201fa2383df8ed211",
     "scope_map_entries": 83
   },
@@ -304,7 +304,7 @@
     {
       "pattern": "/knowledge/memory",
       "walk": "/knowledge/memory",
-      "view": "MemoryScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/memory.spec.ts",
@@ -313,7 +313,7 @@
     {
       "pattern": "/knowledge/sources",
       "walk": "/knowledge/sources",
-      "view": "SourcesScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/sources.spec.ts",
