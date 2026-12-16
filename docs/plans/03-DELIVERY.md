@@ -583,11 +583,13 @@ gh pr create --base main --head issue/N-<slug> \
   level by design, #2674/#2844; a red, cancelled or missing job is not proven),
   `design-pack`/`design-precheck` green
   or path-skipped, plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
-  and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips `checks-fast`, `policy`, `design-pack`,
-  `design-precheck`, `secret-scan` and `no-private-refs` on that push; `merge-verdict` remains
-  the independent second opinion and `checks` names it. An unproven or direct push runs every
-  gate; `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on
-  `merge_group`, so the queue proves the static gate once.
+  and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips
+  `checks-fast`, `policy`, `design-pack`, `design-precheck`, `secret-scan` and `no-private-refs`
+  on that push, and skips the heavy `web` and `walk` suites too (their `web-gate` and
+  `walk-gate` gates pass on the same-SHA merge-group proof); `merge-verdict` remains the
+  independent second opinion and `checks` names it. An unproven or direct push runs every gate;
+  `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on `merge_group`, so
+  the queue proves the static gate once.
 - **The live required set is nine contexts.** Classic branch protection on `main` requires
   no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
   (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
@@ -620,7 +622,8 @@ gh pr create --base main --head issue/N-<slug> \
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
   `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
-  classifier's identical change is deferred while its base Playwright suite fails. `queue_alarm.py` resolves every entry from
+  classifier also diffs the whole queue group from the base branch merge-base, like `ci` and
+  `walk`, so an earlier entry's UI change cannot be missed. `queue_alarm.py` resolves every entry from
   that chain (subjects `(#<pr>)`) and labels `queue-red` only on the single implicated PR whose
   current head matches the queued content; ambiguous or unreadable groups comment without a
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.

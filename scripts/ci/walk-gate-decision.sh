@@ -12,11 +12,18 @@
 #   CLASSIFY_WALK    needs.classify.outputs.walk true | false
 #   CENSUS_RESULT    needs.census.result        success | failure | cancelled | skipped
 #   WALK_RESULT      needs.walk.result          success | failure | cancelled | skipped
+#   PROVEN           true only on a proven push to main (same-SHA merge-group proof; #2852)
 set -euo pipefail
 
 if [ "${CLASSIFY_RESULT:-}" != "success" ]; then
   echo "classify did not succeed (${CLASSIFY_RESULT:-missing}); refusing to pass the gate"
   exit 1
+fi
+# #2852: a proven push to main already passed this gate in the merge group at the same SHA;
+# census and walk were skipped, and the gate passes citing that proof.
+if [ "${PROVEN:-}" = "true" ]; then
+  echo "the push to main is proven by the merge queue at this SHA; the walk suite is not re-run and the gate passes on that proof"
+  exit 0
 fi
 if [ "${CLASSIFY_WALK:-}" != "true" ]; then
   echo "no walk change; the suite is not the gate for this commit"
