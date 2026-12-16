@@ -222,6 +222,29 @@ impl Finding {
         self.record_intent(intent);
         self
     }
+
+    /// Record the review lens the finding was produced for in its evidence, preserving any
+    /// evidence text the check already carries.
+    pub fn record_review_lens(&mut self, lens: &str) {
+        let marker = format!("review_lens: {lens}");
+        let already = self
+            .evidence
+            .as_deref()
+            .is_some_and(|evidence| evidence.contains(&marker));
+        if already {
+            return;
+        }
+        self.evidence = Some(match self.evidence.take() {
+            Some(existing) if !existing.trim().is_empty() => format!("{existing}; {marker}"),
+            _ => marker,
+        });
+    }
+
+    /// Builder form of [`Finding::record_review_lens`].
+    pub fn with_review_lens(mut self, lens: &str) -> Self {
+        self.record_review_lens(lens);
+        self
+    }
 }
 
 /// A letter grade, mapped from the score by [`rubric::grade`].

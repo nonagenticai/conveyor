@@ -67,6 +67,71 @@
       ]
     },
     {
+      "id": "PR-P31",
+      "blueprint": "app_review",
+      "stage": "app_review_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.app_review.app_review_record",
+      "title": "App Review — app review record",
+      "description": "the app walkthrough recording bound to the capture; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the walkthrough recording is one enqueued media job over the captured app evidence"
+          ],
+          "outputs": [
+            "job_id",
+            "kind"
+          ],
+          "input_template": {
+            "html": "{{run.inputs.html}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "part_id": "{{run.inputs.part_id}}"
+          },
+          "stage": "PR-P31"
+        }
+      ]
+    },
+    {
+      "id": "PR-P32",
+      "blueprint": "app_review",
+      "stage": "app_review_compile",
+      "kind": "procedure",
+      "action": "media.compile_video",
+      "key": "merqi.app_review.app_review_compile",
+      "title": "App Review — app review compile",
+      "description": "the review video compiled from the script shots and recorded walkthrough; calls media.compile_video.",
+      "steps": [
+        {
+          "action": "media.compile_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the recorded walkthrough compiles into the review video"
+          ],
+          "outputs": [
+            "job_id",
+            "kind"
+          ],
+          "input_template": {
+            "shots": "{{run.inputs.shots}}",
+            "name": "{{run.inputs.name}}"
+          },
+          "stage": "PR-P32"
+        }
+      ]
+    },
+    {
       "id": "PR-P33",
       "blueprint": "app_review",
       "stage": "growth_bundle",
