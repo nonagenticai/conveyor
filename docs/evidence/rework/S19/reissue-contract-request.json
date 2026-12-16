@@ -1,0 +1,68 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+    "commitments": "S19 delivers the eval builder as product rows: the ten tables of \u00a72.19 under forced row-level security; the `approval.eval_id` column and `uq_appr_eval_pending`; thirty-three actions across three scopes; seven events; four jobs; three built-in versioned prompts; and screens 15\u201320 declared for S12. It commits to one invocation path through S04's engine, one model call through S10, sign-offs as S06 approval rows, the answer key structurally unreachable, and cost derived from the inference ledger with no eval cost column.",
+    "compliance": "Compliance is demonstrated by the manifest `acceptance/programme/S19.toml` and the plan's \u00a77 twelve-step gate: the ledger check for migration 0026, the index's own refusal test, the sign-off gate, the isolation and held-out suites, the slot suite, the negative cost-column count, the controls suite, the constraints and registry suites, the served-lock check and the full suite. The plan's commands are recorded in their historical `rbuild` form; the compile verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+    "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "`acceptance/programme/S19.toml` is the manifest of record: fifteen checks over the project row, the approved baseline, the charter asset, the delivery contract, the Phase-G review, the waivers, the PI cadence, the PI plan, the PI objectives, the lessons row, the four typed WSJF inputs, the demo credits, the product findings, the artefact standard and the rework resolution. It declares no closure checks because this project stays active.",
+    "retrospective": "This contract is authored retrospectively for the tranche-8 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757e-5905-778d-bf46-25155d50a106, which superseded 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23d03-c6d7-7372-a5ee-64676e492011"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+  "title": "Delivery Contract \u2014 S19 Eval Builder (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+    "commitments": "S19 delivers the eval builder as product rows: the ten tables of \u00a72.19 under forced row-level security; the `approval.eval_id` column and `uq_appr_eval_pending`; thirty-three actions across three scopes; seven events; four jobs; three built-in versioned prompts; and screens 15\u201320 declared for S12. It commits to one invocation path through S04's engine, one model call through S10, sign-offs as S06 approval rows, the answer key structurally unreachable, and cost derived from the inference ledger with no eval cost column.",
+    "compliance": "Compliance is demonstrated by the manifest `acceptance/programme/S19.toml` and the plan's \u00a77 twelve-step gate: the ledger check for migration 0026, the index's own refusal test, the sign-off gate, the isolation and held-out suites, the slot suite, the negative cost-column count, the controls suite, the constraints and registry suites, the served-lock check and the full suite. The plan's commands are recorded in their historical `rbuild` form; the compile verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+    "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "`acceptance/programme/S19.toml` is the manifest of record: fifteen checks over the project row, the approved baseline, the charter asset, the delivery contract, the Phase-G review, the waivers, the PI cadence, the PI plan, the PI objectives, the lessons row, the four typed WSJF inputs, the demo credits, the product findings, the artefact standard and the rework resolution. It declares no closure checks because this project stays active.",
+    "retrospective": "This contract is authored retrospectively for the tranche-8 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757e-5905-778d-bf46-25155d50a106, which superseded 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23d03-c6d7-7372-a5ee-64676e492011"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+  "title": "Delivery Contract \u2014 S19 Eval Builder (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}

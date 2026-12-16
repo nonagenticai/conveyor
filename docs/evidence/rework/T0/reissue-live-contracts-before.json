@@ -1,0 +1,134 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:44:36.668552Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "T0 approves V2 and builds its model and contracts: the ownership matrix, `industry`/`department`/`job_catalogue`/`job_release`/`job_binding`, the decision-ladder types, and the internal `Executor` contract with two live kinds and an extensible `executor_kind`. It is the organisation spine the rest of the delivery plan builds on.",
+        "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T0 gate: a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path.",
+        "Ownership": "T0 is the owning V2 delivery project. The ownership matrix (§10.1) makes the conveyor the system of record for each fact it lists, and the executor seam is internal: adding a kind is a new implementation plus one enum value, never an edit to the run loop (D61)."
+      },
+      "enacting_actions": [],
+      "id": "01a23f95-33fe-7fad-81fe-a864c8256aae",
+      "kind": "statement_of_intent",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Intent — T0",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23d06-875e-7b51-a60f-4ec60c72a487",
+      "approved_at": "2026-12-03T17:49:34.076886Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "acceptance/programme/T0.toml is green against the live record at the published SHA: a job is created, a release is published, a binding pins its hash, a run on a retired binding refuses 409 job_binding_stale, no concept has two stores, and a test-only third executor kind registers without editing the run path. The A–D set is approved, the delivery contract is live and board-approved, the Phase-G review cites the published standing delegation, and the closure gate is decided by an approver other than its requester.",
+        "assignment": "Rework the V2 slice T0 (SPEC_V2 §12, issue #34) by the reconstituted TOGAF/MSP lifecycle: produce and publish the Phase A–D mandatory artefacts, the charter and the delivery contract, the Phase-G compliance review and the closure review, declare the closure outputs and re-close through the one gate.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T0.toml",
+        "responsibilities": {
+          "approver": "conveyor-approver",
+          "architecture board": "conveyor-architecture-board",
+          "programme architect": "conveyor-e2e"
+        },
+        "retrospective": true,
+        "scope": "the model and its invariants (SPEC_V2 §3 P1–P11, §4.1–§4.6, §10.1, §10.3): the organisation spine — industry, ordered departments, job_catalogue, the immutable job_release and the tenant-scoped job_binding; the decision-ladder types; and the internal Executor contract. The action contracts are those the registry serves and served-spec.lock.json pins. Execution behaviour is T2; the plan spine is T1; the tool platform is T13."
+      },
+      "enacting_actions": [],
+      "id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — T0 Model and contracts (retrospective, U5a)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23d06-39d4-7ad4-8b4e-8c4df9595645",
+      "approved_at": "2026-12-03T17:49:14.197434Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "the published snapshot at the re-close (main@d7293f96, 2026-11-21) and the deployed revision",
+        "compliance": "acceptance/programme/T0.toml is run by scripts/verify-project.py against the published snapshot; the record closes only on a green manifest at the published SHA. The A–D set is approved, the Phase-G review cites the published standing delegation, and the closure gate is decided by an approver other than its requester.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T0.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a23d06-3046-70df-8be3-371709edc644",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery contract — T0 Model and contracts (retrospective, U5a)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a1ff47-24cb-7ffb-87a0-3097d55adb64",
+      "approved_at": "2026-11-21T18:03:39.896375Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "the published snapshot at the re-close (main@d7293f96, 2026-11-21) and the deployed revision",
+        "compliance": "acceptance/programme/T0.toml is run by scripts/verify-project.py against the published snapshot; the record closes only on a green manifest at the published SHA. The A–D set is approved, the Phase-G review cites the published standing delegation, and the closure gate is decided by an approver other than its requester.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T0.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a1ff47-1159-707b-a737-582f894cc956",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery contract — T0 Model and contracts (retrospective, U5a)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a1ff45-c6f7-7a7d-ab9f-0c9c8293147e",
+      "approved_at": "2026-11-21T18:02:10.160888Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "acceptance/programme/T0.toml is green against the live record at the published SHA: a job is created, a release is published, a binding pins its hash, a run on a retired binding refuses 409 job_binding_stale, no concept has two stores, and a test-only third executor kind registers without editing the run path. The A–D set is approved, the delivery contract is live and board-approved, the Phase-G review cites the published standing delegation, and the closure gate is decided by an approver other than its requester.",
+        "assignment": "Rework the V2 slice T0 (SPEC_V2 §12, issue #34) by the reconstituted TOGAF/MSP lifecycle: produce and publish the Phase A–D mandatory artefacts, the charter and the delivery contract, the Phase-G compliance review and the closure review, declare the closure outputs and re-close through the one gate.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T0.toml",
+        "responsibilities": {
+          "approver": "conveyor-approver",
+          "architecture board": "conveyor-architecture-board",
+          "programme architect": "conveyor-e2e"
+        },
+        "retrospective": true,
+        "scope": "the model and its invariants (SPEC_V2 §3 P1–P11, §4.1–§4.6, §10.1, §10.3): the organisation spine — industry, ordered departments, job_catalogue, the immutable job_release and the tenant-scoped job_binding; the decision-ladder types; and the internal Executor contract. The action contracts are those the registry serves and served-spec.lock.json pins. Execution behaviour is T2; the plan spine is T1; the tool platform is T13."
+      },
+      "enacting_actions": [],
+      "id": "01a1ff45-b2ce-7276-8a88-cf3d744e7976",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — T0 Model and contracts (retrospective, U5a)",
+      "version": 3
+    }
+  ]
+}
