@@ -1,0 +1,255 @@
+#![forbid(unsafe_code)]
+//! The `wip.pull` → delivery handoff (conveyor#2701).
+//!
+//! `wip.pull` moves intake cards into Active and then hands each moved non-start card to the
+//! existing delivery run-admission path (`create_bound_run_tx`, the one `runs.create` and
+//! `cards.assign` share). The card either gets a queued delivery run with its `run.execute` job
+//! — recorded on the card as `meta.delivery = {state: "started", run_id}` — or the admission
+//! refusal leaves it in Active with `meta.delivery = {state: "pending", reason, detail}`, so no
+//! card is left silently parked with neither a run nor a named reason.
+//!
+//! The project's start card (`project_start_request_analysis`) is handed to the project-start
+//! seam by `wip.pull` itself; it is not delivery work and is skipped here.
+
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use conveyor_store::card::CardRecord;
+use serde_json::{Value, json};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use crate::control::run_create::{BoundRun, card_plan_tx, create_bound_run_tx};
+use crate::control::run_error;
+use crate::invoke::{ActionError, HandlerCtx};
+
+use super::projects::START_CARD_TYPE_CODE;
+use super::store_error;
+
+/// The card `meta` key carrying the delivery handoff state.
+const META_DELIVERY: &str = "delivery";
+/// The handoff produced a queued delivery run.
+const DELIVERY_STATE_STARTED: &str = "started";
+/// Run admission refused; the named reason and detail are recorded on the card.
+const DELIVERY_STATE_PENDING: &str = "pending";
+
+/// What handing one moved card to delivery did.
+#[derive(Clone, Debug)]
+pub enum DeliveryOutcome {
+    /// The card has a live (queued or running) delivery run; `run_id` names it.
+    Started { run_id: Uuid },
+    /// Run admission refused; the card stays in Active with the named pending reason.
+    Pending { reason: String, detail: String },
+    /// The card is the project's start card: the project-start seam owns it, not delivery.
+    StartCard,
+}
+
+/// Hand one moved card to the existing run-admission path and record the outcome on its
+/// `meta.delivery`.
+///
+/// A refusal below `500` (for example `422 work_package_dor_unmet`) is a real answer about the
+/// card: the card stays in Active with the named pending state rather than failing the pull. A
+/// `5xx` or database failure is the job's problem and is surfaced.
+pub(crate) async fn handoff_delivery(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<DeliveryOutcome, ActionError> {
+    let action = "wip.pull";
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, "wip.pull: open the delivery handoff transaction");
+        ActionError::internal()
+    })?;
+    if !store::card::lock_card_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(ActionError::resource_not_found("card"));
+    }
+    let record = store::card::get_card_record_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("card"))?;
+    if record.card_type_code == START_CARD_TYPE_CODE {
+        tx.commit().await.map_err(|error| {
+            tracing::error!(%error, "wip.pull: close the start-card handoff transaction");
+            ActionError::internal()
+        })?;
+        return Ok(DeliveryOutcome::StartCard);
+    }
+    let ctx = crate::executor::service_ctx(tenant, None, app_key, action);
+    // A card that already holds a live root run is already handed to delivery; name that run
+    // instead of asking admission to refuse a second one.
+    if let Some(live) = store::run::live_run_for_card_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| run_error(error, action))?
+    {
+        record_started_tx(&mut tx, tenant, &record, live.id, action).await?;
+        tx.commit().await.map_err(|error| {
+            tracing::error!(%error, "wip.pull: commit the live-run delivery handoff");
+            ActionError::internal()
+        })?;
+        return Ok(DeliveryOutcome::Started { run_id: live.id });
+    }
+    match admit_run_tx(&mut tx, &ctx, &record, action).await {
+        Ok(run_id) => {
+            record_started_tx(&mut tx, tenant, &record, run_id, action).await?;
+            tx.commit().await.map_err(|error| {
+                tracing::error!(%error, "wip.pull: commit the started delivery handoff");
+                ActionError::internal()
+            })?;
+            Ok(DeliveryOutcome::Started { run_id })
+        }
+        Err(error) if error.status >= 500 => {
+            let _ = tx.rollback().await;
+            Err(error)
+        }
+        Err(error) => {
+            // Roll back the refused admission (a failed SQL statement would have aborted the
+            // transaction) and record the refusal in a fresh one.
+            let _ = tx.rollback().await;
+            let reason = error.code.to_owned();
+            let detail = error.detail.clone();
+            tracing::warn!(
+                %card_id,
+                %reason,
+                "wip.pull: delivery run admission refused; recording the card pending"
+            );
+            record_pending_delivery(pool, tenant, card_id, &reason, &detail, action).await
+        }
+    }
+}
+
+/// Run the shared delivery admission for one card: the card's whole scenario plan and a bound
+/// root run through `create_bound_run_tx`.
+async fn admit_run_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &CardRecord,
+    action: &str,
+) -> Result<Uuid, ActionError> {
+    let (plan, _pinned) = card_plan_tx(&mut *tx, ctx.tenant, record.card.id, action).await?;
+    let (run_record, _out) = create_bound_run_tx(
+        tx,
+        ctx,
+        &record.card,
+        BoundRun {
+            job_binding_id: record.job_binding_id,
+            correlation_id: None,
+            release_hash: None,
+            inputs: json!({}),
+            scenario_keys: Some(plan),
+        },
+        action,
+    )
+    .await?;
+    Ok(run_record.run.id)
+}
+
+/// Record the admission refusal on the card in a fresh transaction.
+async fn record_pending_delivery(
+    pool: &PgPool,
+    tenant: TenantId,
+    card_id: Uuid,
+    reason: &str,
+    detail: &str,
+    action: &str,
+) -> Result<DeliveryOutcome, ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, "wip.pull: open the pending delivery transaction");
+        ActionError::internal()
+    })?;
+    if !store::card::lock_card_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+    {
+        return Err(ActionError::resource_not_found("card"));
+    }
+    let record = store::card::get_card_record_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("card"))?;
+    // A concurrent admission may have created the card's delivery run while this refusal was
+    // being decided: then the card is delivered, not pending.
+    if let Some(live) = store::run::live_run_for_card_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| run_error(error, action))?
+    {
+        record_started_tx(&mut tx, tenant, &record, live.id, action).await?;
+        tx.commit().await.map_err(|error| {
+            tracing::error!(%error, "wip.pull: commit the concurrent delivery run");
+            ActionError::internal()
+        })?;
+        return Ok(DeliveryOutcome::Started { run_id: live.id });
+    }
+    record_delivery_meta_tx(
+        &mut tx,
+        tenant,
+        &record,
+        json!({
+            "state": DELIVERY_STATE_PENDING,
+            "reason": reason,
+            "detail": detail,
+        }),
+        action,
+    )
+    .await?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, "wip.pull: commit the pending delivery handoff");
+        ActionError::internal()
+    })?;
+    Ok(DeliveryOutcome::Pending {
+        reason: reason.to_owned(),
+        detail: detail.to_owned(),
+    })
+}
+
+/// Record `meta.delivery = {state: "started", run_id}` on the card.
+async fn record_started_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &CardRecord,
+    run_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    record_delivery_meta_tx(
+        tx,
+        tenant,
+        record,
+        json!({
+            "state": DELIVERY_STATE_STARTED,
+            "run_id": run_id.to_string(),
+        }),
+        action,
+    )
+    .await
+}
+
+/// Merge one `meta.delivery` document into the card's meta and write it under the version read
+/// under the card lock.
+async fn record_delivery_meta_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &CardRecord,
+    delivery: Value,
+    action: &str,
+) -> Result<(), ActionError> {
+    let mut meta = match &record.meta {
+        Value::Object(map) => map.clone(),
+        _ => serde_json::Map::new(),
+    };
+    meta.insert(META_DELIVERY.to_owned(), delivery);
+    let meta = Value::Object(meta);
+    let saved =
+        store::card::set_card_meta_tx(&mut *tx, tenant, record.card.id, &meta, record.card.version)
+            .await
+            .map_err(|error| store_error(error, action))?;
+    if saved.is_none() {
+        tracing::error!(
+            card_id = %record.card.id,
+            "wip.pull: the card moved while its delivery state was being recorded"
+        );
+        return Err(ActionError::internal());
+    }
+    Ok(())
+}

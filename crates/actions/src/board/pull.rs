@@ -43,6 +43,10 @@ pub struct PullOutcome {
     pub moved: usize,
     /// Cards the matrix refused (logged, never a job failure).
     pub skipped: usize,
+    /// Moved non-start cards handed to a delivery run.
+    pub started: usize,
+    /// Moved non-start cards left in active with a named pending delivery reason.
+    pub pending: usize,
 }
 
 /// Pull eligible intake cards into the active lane for one board.
@@ -173,15 +177,102 @@ pub async fn wip_pull(
     // prerequisite. A refusal other than a pending prerequisite is surfaced; because the seam
     // runs after the moves, the moved cards are put back in intake first (#2654 P2), so a
     // refusal never leaves a card in Active with neither a live run nor a pending reason.
-    if outcome.moved > 0
-        && let Err(error) =
+    if outcome.moved > 0 {
+        if let Err(error) =
             crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
                 .await
-    {
-        restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
-        return Err(error);
+        {
+            restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
+            return Err(error);
+        }
+        // #2701: every moved non-start card is handed to the existing delivery run-admission
+        // path, so a pulled card has either a queued delivery run or a named pending reason.
+        for (index, (card_id, _)) in moved.iter().enumerate() {
+            match super::delivery::handoff_delivery(pool, app_key, tenant, *card_id).await {
+                Ok(super::delivery::DeliveryOutcome::Started { .. }) => outcome.started += 1,
+                Ok(super::delivery::DeliveryOutcome::Pending { .. }) => outcome.pending += 1,
+                Ok(super::delivery::DeliveryOutcome::StartCard) => {}
+                Err(error) => {
+                    // A hard admission failure (5xx / database) is the job's problem: the cards
+                    // not yet handed off are put back in intake, while the cards already handed
+                    // off keep their run or named pending meta in Active.
+                    restore_unhandled_moved_cards(
+                        pool,
+                        app_key,
+                        tenant,
+                        &restore_lane,
+                        board.project_id,
+                        &moved[index..],
+                    )
+                    .await;
+                    return Err(error);
+                }
+            }
+        }
     }
     Ok(outcome)
+}
+
+/// Put the moved cards a failed delivery handoff left unhanded back into the intake lane.
+///
+/// `remaining` is the suffix of the moved cards the delivery loop did not finish. The project's
+/// start card is excluded: `handoff_project_start` already succeeded, so the start seam owns it
+/// (its start run or its named pending start reason), and returning it to intake would strand a
+/// started card. Cards the loop already handed off are never in `remaining`, so they keep their
+/// delivery run or named pending meta in Active.
+async fn restore_unhandled_moved_cards(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    lane: &RestoreLane,
+    project_id: Uuid,
+    remaining: &[(Uuid, rust_decimal::Decimal)],
+) {
+    let start_card = match store::begin_scoped(pool, tenant).await {
+        Ok(mut tx) => {
+            let read = store::project::project_start_card_tx(
+                &mut *tx,
+                tenant,
+                project_id,
+                super::projects::START_CARD_TYPE_CODE,
+                None,
+            )
+            .await;
+            match read {
+                Ok(card) => {
+                    if let Err(error) = tx.commit().await {
+                        tracing::warn!(
+                            %error,
+                            "wip.pull: close the start-card read for the compensation"
+                        );
+                    }
+                    card
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "wip.pull: read the start card for the compensation"
+                    );
+                    None
+                }
+            }
+        }
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                "wip.pull: open the start-card read for the compensation"
+            );
+            None
+        }
+    };
+    let to_restore: Vec<(Uuid, rust_decimal::Decimal)> = remaining
+        .iter()
+        .copied()
+        .filter(|(card_id, _)| Some(*card_id) != start_card)
+        .collect();
+    if !to_restore.is_empty() {
+        restore_moved_cards(pool, app_key, tenant, lane, &to_restore).await;
+    }
 }
 
 /// The lanes a rejected handoff's moved cards are returned to.

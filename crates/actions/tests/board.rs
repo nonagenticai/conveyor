@@ -2138,16 +2138,17 @@ async fn wip_pull_starts_materialised_card() {
     );
     assert_eq!(
         project_run_count(&pg, seeded.tenant_id, &project_id).await,
-        1,
-        "exactly one start-process run exists"
+        2,
+        "the start-process run plus the materialised card's delivery run"
     );
     let start_card = start_card_of(&pg, seeded.tenant_id, &project_id).await;
     let (run_process, run_card): (Option<Uuid>, Option<Uuid>) = sqlx::query_as(
         "SELECT process_id, card_id FROM run
-          WHERE tenant_id = $1 AND project_id = $2",
+          WHERE tenant_id = $1 AND project_id = $2 AND card_id = $3",
     )
     .bind(seeded.tenant_id)
     .bind(Uuid::parse_str(&project_id).expect("project id"))
+    .bind(start_card)
     .fetch_one(&pg.super_pool)
     .await
     .expect("the one start run");
