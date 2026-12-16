@@ -37,7 +37,6 @@ use crate::screens::knowledge::KnowledgeScreen;
 use crate::screens::measure::MeasureScreen;
 use crate::screens::meetings::{MeetingRoomScreen, MeetingsScreen};
 use crate::screens::members::Members;
-use crate::screens::memory::MemoryScreen;
 use crate::screens::metering::Metering;
 use crate::screens::models::{ModelDetail, ModelsScreen};
 use crate::screens::modes::ModesScreen;
@@ -62,7 +61,6 @@ use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
-use crate::screens::sources::SourcesScreen;
 use crate::screens::spend::SpendScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
@@ -73,7 +71,9 @@ use crate::screens::usage::Usage;
 use crate::screens::v2::{PortfolioScreen, ProgrammeScreen};
 use crate::screens::validation::ValidationScreen;
 use crate::state::AppCtx;
-use crate::status::{DestinationMap, NAV, StatusRail, permitted};
+use crate::status::{
+    DestinationMap, InboxButton, NAV, RolePresetPicker, ShellInbox, StatusRail, permitted,
+};
 
 async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     let config = auth::load_config().await;
@@ -301,8 +301,8 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/review") view=ReviewScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
-                            <Route path=path!("/knowledge/sources") view=SourcesScreen/>
-                            <Route path=path!("/knowledge/memory") view=MemoryScreen/>
+                            <Route path=path!("/knowledge/sources") view=KnowledgeScreen/>
+                            <Route path=path!("/knowledge/memory") view=KnowledgeScreen/>
                             <Route path=path!("/measure") view=MeasureScreen/>
                             <Route path=path!("/feedback") view=FeedbackScreen/>
                         </Routes>
@@ -330,6 +330,7 @@ fn Shell() -> impl IntoView {
                 <Toast/>
                 <Palette/>
                 <RecordsOverlay/>
+                <ShellInbox/>
                 <DestinationMap/>
             </div>
         </Router>
@@ -391,6 +392,7 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 >
                     "Search workspace " <kbd>"⌘ K"</kbd>
                 </button>
+                <InboxButton/>
                 <button
                     class="icon-button"
                     aria-label="Switch color theme"
@@ -498,6 +500,7 @@ fn Sidebar() -> impl IntoView {
                     .collect_view()}
             </nav>
             <div class="sidebar-bottom">
+                <RolePresetPicker/>
                 <span class="muted mono">{move || format!("role: {}", role_label(&role()))}</span>
             </div>
         </aside>
