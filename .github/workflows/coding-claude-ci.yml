@@ -12,9 +12,8 @@
 #   - CODING_GATE_TOKEN: coding licence bearer token for tenant `nonagentic`
 #   - ANTHROPIC_API_KEY: Claude Code API key (or supply CLAUDE_CODE_OAUTH_TOKEN instead)
 #
-# The reusable workflow and its configure script are on ci-workflows' lane branch (PR #31); the
-# `@main` call below becomes runnable once #31 merges. The configure script checkout is pinned
-# to the tested lane head until then.
+# The reusable workflow and its configure script are pinned together to the tested ci-workflows
+# commit from PR #31 (lane head b51e372); repin both when ci-workflows moves.
 name: coding-claude-ci
 
 on:
@@ -34,7 +33,7 @@ permissions:
 
 jobs:
   coding-mcp:
-    uses: nonagenticai/ci-workflows/.github/workflows/coding-mcp.yml@main
+    uses: nonagenticai/ci-workflows/.github/workflows/coding-mcp.yml@b51e37281e3acace839d31563691dfd3f48a6e3a
     with:
       # Pin the nonagenticai/coding commit the deployed coding service runs.
       client_ref: 45db1807a53ed0d2c7ba3f38c232b51566e23e17
