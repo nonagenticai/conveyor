@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./fixture";
 
-import { createBoardCard, invoke, isDevAuth } from "./helpers";
+import { createBoardCard, decideAsReviewer, invoke, isDevAuth } from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -56,8 +56,10 @@ test("a change needs a rationale", async ({ page, request }) => {
   await row.getByRole("button", { name: "Open" }).click();
 
   await expect(page.locator('[data-testid="plan-wbs"]')).toContainText(wbsTitle);
-  await expect(page.locator('[data-testid="plan-baselines"]')).toContainText("scope");
   await expect(page.locator('[data-testid="plan-registers"]')).toContainText(registerTitle);
+  await page.getByTestId("plan-tab-baselines").click();
+  await expect(page.locator('[data-testid="plan-baselines"]')).toContainText("scope");
+  await page.getByTestId("plan-tab-changes").click();
 
   // A change with a baseline and a binding but no rationale is refused by the server. The WBS
   // and register forms carry their own Title/Baseline fields, so scope every fill to the change
@@ -75,6 +77,144 @@ test("a change needs a rationale", async ({ page, request }) => {
 
   const notice = page.locator("p.notice[role=alert]");
   await expect(notice).toContainText("rationale");
+});
+
+// PLAN1.1 — /plan is a URL-tabbed workspace: each tab renders its rows or its named empty state
+// and the URL facet survives reload and Back.
+test("@verify=PLAN1.1 each plan tab renders its rows or named empty state", async ({
+  page,
+  request,
+}) => {
+  const projectTitle = unique("e2e plan workspace");
+  const project = await createBoardCard(request, projectTitle);
+  const wbsTitle = unique("e2e workspace wbs");
+  await invoke(request, "wbs.create", {
+    project_id: project.projectId,
+    kind: "deliverable",
+    title: wbsTitle,
+  });
+  await invoke(request, "baselines.take", { project_id: project.projectId });
+
+  await page.goto("/plan?tab=boards");
+  await expect(page).toHaveURL(/tab=boards/);
+  await expect(page.getByTestId("plan-tab-boards")).toHaveClass(/selected/);
+  const row = page
+    .locator('[data-testid="plan-projects"] tr')
+    .filter({ hasText: projectTitle })
+    .first();
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Open" }).click();
+  await expect(page.getByTestId("plan-board")).toContainText(projectTitle);
+
+  await page.getByTestId("plan-tab-wbs").click();
+  await expect(page).toHaveURL(/tab=wbs/);
+  await expect(page.getByTestId("plan-tab-wbs")).toHaveClass(/selected/);
+  await expect(page.locator('[data-testid="plan-wbs"]')).toContainText(wbsTitle);
+
+  await page.getByTestId("plan-tab-baselines").click();
+  await expect(page).toHaveURL(/tab=baselines/);
+  await expect(page.getByTestId("plan-tab-baselines")).toHaveClass(/selected/);
+  await expect(page.locator('[data-testid="plan-baselines"]')).toContainText("scope");
+
+  await page.getByTestId("plan-tab-forecast").click();
+  await expect(page).toHaveURL(/tab=forecast/);
+  await expect(page.getByTestId("plan-tab-forecast")).toHaveClass(/selected/);
+  await expect(page.getByTestId("plan-forecast")).toContainText("Scope");
+  await expect(page.getByTestId("plan-forecast")).toContainText("WBS nodes");
+
+  await page.getByTestId("plan-tab-cadence").click();
+  await expect(page).toHaveURL(/tab=cadence/);
+  await expect(page.getByTestId("plan-tab-cadence")).toHaveClass(/selected/);
+  const cadencePanel = page.getByTestId("plan-cadence-panel");
+  await expect(cadencePanel).toBeVisible();
+  await expect(cadencePanel.locator("div.panel.problem")).toHaveCount(0);
+  await expect(
+    page.getByTestId("plan-cadences").or(cadencePanel.locator(".empty")),
+  ).toBeVisible();
+
+  await page.getByTestId("plan-tab-changes").click();
+  await expect(page).toHaveURL(/tab=changes/);
+  await expect(page.getByTestId("plan-tab-changes")).toHaveClass(/selected/);
+  await expect(page.getByTestId("plan-changes-panel")).toContainText(
+    "No change request is recorded against this project.",
+  );
+  await expect(page.getByRole("button", { name: "Request change" })).toBeVisible();
+
+  // Reload keeps the tab from the URL; Back returns to the previous tab's URL.
+  await page.reload();
+  await expect(page).toHaveURL(/tab=changes/);
+  await expect(page.getByTestId("plan-tab-changes")).toHaveClass(/selected/);
+  await page.goBack();
+  await expect(page).toHaveURL(/tab=cadence/);
+  await expect(page.getByTestId("plan-tab-cadence")).toHaveClass(/selected/);
+});
+
+// PLAN1.2 — a pending change request is approved or returned with a rationale through the
+// served actions; a missing rationale is the server's 422 change_rationale_required shown
+// verbatim, and with a rationale the decision is recorded.
+test("@verify=PLAN1.2 a change request is decided with a rationale", async ({
+  page,
+  request,
+}) => {
+  test.skip(!isDevAuth(), "the fixture needs a distinct approver; the deployed suite has one");
+  const projectTitle = unique("e2e plan decision");
+  const fixture = await createBoardCard(request, projectTitle);
+  const wbsTitle = unique("e2e decision wbs");
+  const charter = await invoke<{ approval_id: string }>(request, "projects.charter", {
+    project_id: fixture.projectId,
+    charter: "# Charter\n\nA governed plan for the change decision.",
+  });
+  await decideAsReviewer(request, "approvals.decide", charter.approval_id);
+  const planned = await invoke<{ baseline_id: string; approval_id: string }>(
+    request,
+    "projects.baseline",
+    {
+      project_id: fixture.projectId,
+      wbs: [{ kind: "deliverable", title: wbsTitle }],
+    },
+  );
+  await decideAsReviewer(request, "approvals.decide", planned.approval_id);
+
+  const changeTitle = unique("e2e decision change");
+  // The reviewer raises the request, so the page's alice is a distinct approver.
+  const change = await invoke<{ change_id: string; approval_id: string }>(
+    request,
+    "changes.request",
+    {
+      project_id: fixture.projectId,
+      baseline_id: planned.baseline_id,
+      title: changeTitle,
+      body: "the scope moves to the approved deliverable",
+      impact: { scope: "one deliverable moves" },
+    },
+    undefined,
+    "reviewer",
+  );
+
+  await page.goto("/plan?tab=changes");
+  const row = page
+    .locator('[data-testid="plan-projects"] tr')
+    .filter({ hasText: projectTitle })
+    .first();
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Open" }).click();
+  await expect(page.getByTestId("plan-changes")).toContainText(changeTitle);
+  await expect(page.getByTestId("plan-change-decision")).toBeVisible();
+
+  await page.getByTestId("plan-change-approve").click();
+  const notice = page.getByTestId("plan-change-notice");
+  await expect(notice).toContainText("change_rationale_required");
+
+  await page.getByTestId("plan-change-rationale").fill("approved after scope review");
+  await page.getByTestId("plan-change-approve").click();
+  await expect
+    .poll(async () => {
+      const read = await invoke<{ status: string }>(request, "registers.get", {
+        id: change.change_id,
+      });
+      return read.status;
+    })
+    .toBe("approved");
 });
 
 // #848 — the empty project list before the populated path, and the read's error panel.

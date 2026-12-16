@@ -489,12 +489,16 @@ mod tests {
         // 2026-12-13 merge, with #2423's `proofs.catalogue`, the #2359 lane's `run.gate` and
         // (`studio.clip_regenerate|clip_renarrate|clip_voiceover`), #2416's narration and
         // audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
-        // `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`, and
-        // this lane's internal `site.plan`, `site.publish` and `site.verify` actions at the
-        // 2026-12-15 merge: 909 internal + 47 external = 956.
+        // `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
+        // this lane's internal `site.plan`, `site.publish` and `site.verify` actions,
+        // #2436's three internal stored-analysis verbs (`analyse.compare|fixes_rank|report_pdf`),
+        // #2436's three internal stored-analysis verbs, the #2577 lane's internal
+        // `site.plan`, `site.publish` and `site.verify`, conveyor#2652's
+        // `site.inventory_list|site.publish_page`, and #2574's five internal blog actions at
+        // the 2026-12-16 merge: 919 internal + 47 external = 966.
         assert_eq!(
             registry.len(),
-            956,
+            966,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

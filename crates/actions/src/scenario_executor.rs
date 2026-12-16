@@ -1,10 +1,13 @@
 #![forbid(unsafe_code)]
 //! The scenario executors: which actions may prove a `@verify` scenario, and how.
 //!
-//! SPEC_V2 §5.8 says executed evidence is produced by a run. A step's declaration is the
-//! workflow author's claim; only the executor's own runner attempt turns it into evidence
-//! (conveyor#1589, owner 2026-12-06). This registry is the one place that names those executors,
-//! so the close gate and every producer cannot disagree about what counts.
+//! SPEC_V2 §5.8 says `executed` evidence is produced by a run. A step's declaration is the
+//! workflow author's claim; only the executor's own runner attempt turns it into `executed`
+//! evidence (conveyor#1589, owner 2026-12-06). The owner amendment of 2026-12-15 (conveyor#2691)
+//! admits a bound `internal_agent` step's recorded scenario keys in the automatic `card_done`
+//! path as `asserted` evidence, never `executed`; this registry remains the one place that names
+//! the executors whose runner attempts yield `executed` evidence, so the close gate and every
+//! producer cannot disagree about what counts.
 //!
 //! An entry fixes three things: the action a workflow step must have run, the runner job kind
 //! the dispatched attempt must name, and the report artefact a succeeded attempt must carry.
