@@ -1,0 +1,173 @@
+{
+  "schema": "book-fulfillment-parity/v1",
+  "recorded_at": "2026-12-14T00:00:00Z",
+  "source": "nonagenticai/book-fulfillment source snapshot (src/routes/*, src/tokens.ts, src/storage.ts) — read-only reference; re-record with scripts/book_parity_probe.py --record",
+  "endpoint": "POST /internal/interview-event",
+  "cases": [
+    {
+      "name": "unconfigured",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "body": {
+          "request_id": "11111111-1111-7111-8111-111111111111",
+          "status": "complete"
+        }
+      },
+      "response": {
+        "status": 503,
+        "body": {
+          "error": "not_configured"
+        }
+      }
+    },
+    {
+      "name": "unauthorized",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer wrong"
+        },
+        "body": {
+          "request_id": "11111111-1111-7111-8111-111111111111",
+          "status": "complete"
+        }
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "error": "unauthorized"
+        }
+      }
+    },
+    {
+      "name": "invalid_request_id",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer INTERNAL"
+        },
+        "body": {
+          "request_id": "not-a-uuid",
+          "status": "complete"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_request_id"
+        }
+      }
+    },
+    {
+      "name": "invalid_event",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer INTERNAL"
+        },
+        "body": {
+          "request_id": "11111111-1111-7111-8111-111111111111",
+          "status": "paused"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_event"
+        }
+      }
+    },
+    {
+      "name": "invalid_event_key",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer INTERNAL"
+        },
+        "body": {
+          "request_id": "11111111-1111-7111-8111-111111111111",
+          "status": "complete",
+          "event_key": "bad\u0000key"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_event_key"
+        }
+      }
+    },
+    {
+      "name": "unknown_request",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer INTERNAL"
+        },
+        "body": {
+          "request_id": "22222222-2222-7222-8222-222222222222",
+          "status": "complete"
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "error": "unknown_request"
+        }
+      }
+    },
+    {
+      "name": "complete_recorded",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer INTERNAL"
+        },
+        "body": {
+          "request_id": "11111111-1111-7111-8111-111111111111",
+          "session_id": "sess-1",
+          "status": "complete",
+          "summary": "summary text",
+          "event_key": "sess-1:complete:0"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "complete_deduped",
+      "request": {
+        "method": "POST",
+        "path": "/internal/interview-event",
+        "headers": {
+          "authorization": "Bearer INTERNAL"
+        },
+        "body": {
+          "request_id": "11111111-1111-7111-8111-111111111111",
+          "session_id": "sess-1",
+          "status": "complete",
+          "summary": "summary text",
+          "event_key": "sess-1:complete:0"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "deduped": true
+        }
+      }
+    }
+  ]
+}

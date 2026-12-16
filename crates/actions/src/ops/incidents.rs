@@ -372,6 +372,7 @@ async fn ops_incident(
             internal_coach_card: false,
             internal_system_card: true,
             due_at: None,
+            start_at: None,
             parent_card_id: None,
             job_binding_id: None,
             feature_id: None,

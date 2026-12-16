@@ -1,18 +1,19 @@
 //! The SAFe work-item taxonomy (#1595 P3; SPEC_V2 §8.2 D79, proposed).
 //!
-//! A **business capability** is a portfolio-level ability the organisation needs; an **epic** is a
-//! portfolio-level hypothesis with the SAFe portfolio-kanban state; a **feature** is tranche-scoped
-//! (the tranche is the ART), names its epic and its team, and is a business feature when
-//! `enabler_kind` is null and an enabler otherwise.
+//! A **business capability** is now the one `capability` row (#2377, D12): portfolio, parent and
+//! domain on the same aggregate that a run names and an agent executes. This module keeps the
+//! SAFe taxonomy beside it — an **epic** is a portfolio-level hypothesis with the SAFe
+//! portfolio-kanban state; a **feature** is tranche-scoped (the tranche is the ART), names its
+//! epic and its team, and is a business feature when `enabler_kind` is null and an enabler
+//! otherwise.
 //!
 //! Every query is a `_tx` function on the caller's scoped connection, and every id is resolved
 //! **in the caller's tenant before the write** — a single-column FK bypasses RLS, so a foreign id
 //! would otherwise insert cleanly (CONTRACT §2). The module writes no event: the action layer
 //! appends the one `portfolio.changed` row per mutation in the same transaction.
 //!
-//! `business_capability` is deliberately not named `capability`: the latter is the AI-agent
-//! aggregate (`0020_capability.sql`), and renaming a live aggregate would be blast radius with no
-//! conformance gain.
+//! `business_capability` (0145) is retained for one release as the prior release's rollback path;
+//! the new store reads and writes only `capability`.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{TenantId, Version};
@@ -41,22 +42,6 @@ pub enum SafeWorkItemStoreError {
         epic: Uuid,
         /// The portfolio the feature's tranche belongs to.
         portfolio: Uuid,
-    },
-    /// A parent capability is not in the same portfolio as its child.
-    #[error("business capability {parent} is not in portfolio {portfolio}")]
-    CapabilityOutsidePortfolio {
-        /// The parent the caller named.
-        parent: Uuid,
-        /// The portfolio the child belongs to.
-        portfolio: Uuid,
-    },
-    /// A parent edge would make a cycle.
-    #[error("business capability {parent} is a descendant of {child}")]
-    CapabilityCycle {
-        /// The parent the caller named.
-        parent: Uuid,
-        /// The child being edited.
-        child: Uuid,
     },
     /// The feature names a team that is not a member of its tranche.
     #[error("team {team} is not a member of tranche {tranche}")]
@@ -125,277 +110,6 @@ async fn ensure_exists_tx(
     } else {
         Err(SafeWorkItemStoreError::NotFound(what))
     }
-}
-
-// ── business capabilities ───────────────────────────────────────────────────────────────
-
-/// A business capability as the `business_capabilities.*` actions return it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct BusinessCapabilityRecord {
-    /// The row id.
-    pub id: Uuid,
-    /// The portfolio the capability belongs to.
-    pub portfolio_id: Uuid,
-    /// The parent capability, when the capability is decomposed.
-    pub parent_id: Option<Uuid>,
-    /// The key, unique within the portfolio.
-    pub key: String,
-    /// Display name.
-    pub name: String,
-    /// What the capability enables.
-    pub description: String,
-    /// `active | retired`.
-    pub status: String,
-    /// Free metadata, read and written whole.
-    pub meta: Value,
-    /// The optimistic-concurrency version (`ETag`).
-    pub version: Version,
-    /// When the row was created.
-    pub created_at: DateTime<Utc>,
-    /// When the row last changed.
-    pub updated_at: DateTime<Utc>,
-}
-
-/// A business capability to create.
-#[derive(Clone, Debug)]
-pub struct NewBusinessCapabilityRow {
-    /// The portfolio it belongs to.
-    pub portfolio_id: Uuid,
-    /// The parent capability, when decomposed.
-    pub parent_id: Option<Uuid>,
-    /// The key, unique within the portfolio.
-    pub key: String,
-    /// Display name.
-    pub name: String,
-    /// What the capability enables.
-    pub description: String,
-    /// `active | retired`; `active` when absent.
-    pub status: Option<String>,
-    /// Free metadata; `{}` when absent.
-    pub meta: Value,
-}
-
-/// The editable fields of a business capability. `None` leaves the column unchanged; `key` and
-/// `portfolio_id` are identity, not editable fields.
-#[derive(Clone, Debug, Default)]
-pub struct BusinessCapabilityPatch {
-    /// The new display name.
-    pub name: Option<String>,
-    /// The new description.
-    pub description: Option<String>,
-    /// The new parent.
-    pub parent_id: Option<Uuid>,
-    /// The new status.
-    pub status: Option<String>,
-    /// The new metadata.
-    pub meta: Option<Value>,
-}
-
-#[derive(Debug, sqlx::FromRow)]
-struct BusinessCapabilityRow {
-    id: Uuid,
-    portfolio_id: Uuid,
-    parent_id: Option<Uuid>,
-    key: String,
-    name: String,
-    description: String,
-    status: String,
-    meta: Value,
-    version: i64,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
-}
-
-impl From<BusinessCapabilityRow> for BusinessCapabilityRecord {
-    fn from(row: BusinessCapabilityRow) -> Self {
-        Self {
-            id: row.id,
-            portfolio_id: row.portfolio_id,
-            parent_id: row.parent_id,
-            key: row.key,
-            name: row.name,
-            description: row.description,
-            status: row.status,
-            meta: row.meta,
-            version: version_of(row.version),
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-        }
-    }
-}
-
-const CAPABILITY_COLUMNS: &str = "id, portfolio_id, parent_id, key, name, description, status, \
-     meta, version, created_at, updated_at";
-
-/// Refuse a parent in another portfolio, or an edge that would close a cycle.
-async fn ensure_capability_parent_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    portfolio_id: Uuid,
-    child: Option<Uuid>,
-    parent: Uuid,
-) -> Result<(), SafeWorkItemStoreError> {
-    let parent_portfolio: Option<Uuid> = sqlx::query_scalar(
-        "SELECT portfolio_id FROM business_capability WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(parent)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let Some(parent_portfolio) = parent_portfolio else {
-        return Err(SafeWorkItemStoreError::NotFound("business capability"));
-    };
-    if parent_portfolio != portfolio_id {
-        return Err(SafeWorkItemStoreError::CapabilityOutsidePortfolio {
-            parent,
-            portfolio: portfolio_id,
-        });
-    }
-    if let Some(child) = child {
-        // Walking up from the new parent, meeting the child means the edge closes a cycle.
-        let closes: bool = sqlx::query_scalar(
-            "WITH RECURSIVE ancestors (id, parent_id) AS (
-                 SELECT id, parent_id FROM business_capability WHERE tenant_id = $1 AND id = $2
-                 UNION ALL
-                 SELECT c.id, c.parent_id
-                   FROM business_capability c
-                   JOIN ancestors a ON a.parent_id = c.id
-                  WHERE c.tenant_id = $1
-             )
-             SELECT EXISTS (SELECT 1 FROM ancestors WHERE id = $3)",
-        )
-        .bind(tenant.as_uuid())
-        .bind(parent)
-        .bind(child)
-        .fetch_one(&mut *conn)
-        .await?;
-        if closes {
-            return Err(SafeWorkItemStoreError::CapabilityCycle { parent, child });
-        }
-    }
-    Ok(())
-}
-
-/// Insert a business capability inside the caller's transaction.
-pub async fn create_business_capability_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    input: &NewBusinessCapabilityRow,
-) -> Result<BusinessCapabilityRecord, SafeWorkItemStoreError> {
-    ensure_exists_tx(conn, tenant, "portfolio", input.portfolio_id, "portfolio").await?;
-    if let Some(parent) = input.parent_id {
-        ensure_capability_parent_tx(conn, tenant, input.portfolio_id, None, parent).await?;
-    }
-    let sql = format!(
-        "INSERT INTO business_capability
-             (tenant_id, portfolio_id, parent_id, key, name, description, status, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, 'active'), $8)
-         RETURNING {CAPABILITY_COLUMNS}"
-    );
-    let row: BusinessCapabilityRow = sqlx::query_as(AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .bind(input.portfolio_id)
-        .bind(input.parent_id)
-        .bind(&input.key)
-        .bind(&input.name)
-        .bind(&input.description)
-        .bind(&input.status)
-        .bind(&input.meta)
-        .fetch_one(&mut *conn)
-        .await?;
-    Ok(row.into())
-}
-
-/// Read one business capability inside the caller's tenant; another tenant's id is `None`.
-pub async fn get_business_capability_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    id: Uuid,
-) -> Result<Option<BusinessCapabilityRecord>, SafeWorkItemStoreError> {
-    let sql = format!(
-        "SELECT {CAPABILITY_COLUMNS} FROM business_capability WHERE tenant_id = $1 AND id = $2"
-    );
-    let row: Option<BusinessCapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .bind(id)
-        .fetch_optional(&mut *conn)
-        .await?;
-    Ok(row.map(Into::into))
-}
-
-/// Apply an edit guarded by `expected_version`, or write nothing.
-pub async fn update_business_capability_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    id: Uuid,
-    expected_version: Version,
-    patch: &BusinessCapabilityPatch,
-) -> Result<BusinessCapabilityRecord, SafeWorkItemStoreError> {
-    let sql = format!(
-        "SELECT {CAPABILITY_COLUMNS} FROM business_capability
-          WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
-    );
-    let row: Option<BusinessCapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .bind(id)
-        .fetch_optional(&mut *conn)
-        .await?;
-    let current: BusinessCapabilityRecord = row
-        .ok_or(SafeWorkItemStoreError::NotFound("business capability"))?
-        .into();
-    if current.version != expected_version {
-        return Err(SafeWorkItemStoreError::VersionMismatch {
-            current: current.version,
-        });
-    }
-    if let Some(parent) = patch.parent_id {
-        ensure_capability_parent_tx(conn, tenant, current.portfolio_id, Some(id), parent).await?;
-    }
-    let sql = format!(
-        "UPDATE business_capability
-            SET name = COALESCE($3, name),
-                description = COALESCE($4, description),
-                parent_id = COALESCE($5::uuid, parent_id),
-                status = COALESCE($6, status),
-                meta = COALESCE($7, meta),
-                version = version + 1,
-                updated_at = now()
-          WHERE tenant_id = $1 AND id = $2
-         RETURNING {CAPABILITY_COLUMNS}"
-    );
-    let row: Option<BusinessCapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .bind(id)
-        .bind(patch.name.as_deref())
-        .bind(patch.description.as_deref())
-        .bind(patch.parent_id)
-        .bind(patch.status.as_deref())
-        .bind(patch.meta.as_ref())
-        .fetch_optional(&mut *conn)
-        .await?;
-    Ok(row
-        .ok_or(SafeWorkItemStoreError::NotFound("business capability"))?
-        .into())
-}
-
-/// Every business capability of the tenant, optionally narrowed to one portfolio.
-pub async fn list_business_capabilities_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    portfolio_id: Option<Uuid>,
-) -> Result<Vec<BusinessCapabilityRecord>, SafeWorkItemStoreError> {
-    let sql = format!(
-        "SELECT {CAPABILITY_COLUMNS} FROM business_capability
-          WHERE tenant_id = $1
-            AND ($2::uuid IS NULL OR portfolio_id = $2)
-          ORDER BY portfolio_id, key, id"
-    );
-    let rows: Vec<BusinessCapabilityRow> = sqlx::query_as(AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .bind(portfolio_id)
-        .fetch_all(&mut *conn)
-        .await?;
-    Ok(rows.into_iter().map(Into::into).collect())
 }
 
 // ── epics ───────────────────────────────────────────────────────────────────────────────

@@ -17,7 +17,8 @@ The M0 pack carried three owner decisions as prose in `00-INDEX.md` and `bluepri
 On 2026-12-04 the owner answered two and deferred the third. A second 2026-12-04 interview then
 settled the consolidation posture, the Marketing/Sales operating model and the delivery model. A
 third 2026-12-04 interview settled the content creation and analysis scope, the three-project split
-and the operating control. This register is the single place a session reads their status; the
+and the operating control. A 2026-12-12 review of three re-architecture plans then settled the
+merqi v2 posture (D12). This register is the single place a session reads their status; the
 reasoning lives in the linked decision records.
 
 ## Decision
@@ -89,6 +90,18 @@ document, renders run on the existing media executor, generated media uses the t
 exclusion is superseded for M5V; D2's "no Studio surface" is amended for M5V (a web surface over
 registered actions, not a second orchestrator or scheduler). Record: `D11-video-editing-studio.md`.
 
+**D12 — merqi v2 posture: decided 2026-12-13 (rulings of 2026-12-12), amending D6, D7 and D9 in
+part.** The autonomy console is the first product; one capability definition covers business
+meaning, action coverage, executor binding and autonomy; the dial is per capability, overridable per
+programme; Python is reference-only (retiring D6's M1-audit gate); conveyor authors and the
+`websites` repo renders (amending D7's and D9's no-external-publishing clauses); the book funnel is
+the reference campaign in tenant C (`commonpractice`), stays stage 8, and reaches full endpoint
+parity before its two services are deleted; websites v1 sections are commerce-first; the cutover is
+English-first with a per-locale holdover; v1 outbound keeps the M365 sender behind `email.send`;
+Common Practice is one site; the repo is `websites`, CI on in-cluster ARC; coaching uses the
+inference-router; the `operations` domain is shown to tenant A. Record:
+`D12-merqi-v2-posture.md`.
+
 | ID | Decision | Decided by | Decided | Decision point | Status |
 |---|---|---|---|---|---|
 | D1 | Gemba Marketing/Sales placement | Owner/SRO | 2026-12-04 | D5 withdraws the rooms; campaign-as-programme stands | decided, amended in part |
@@ -102,6 +115,7 @@ registered actions, not a second orchestrator or scheduler). Record: `D11-video-
 | D9 | Autonomous content, audit and per-programme budget | Owner/SRO | 2026-12-04 | M2 budget design; M5A enforcement | decided |
 | D10 | M5T content tool estate | Owner/SRO | 2026-12-06 | M5T delivery; full SAFe project; D6 superseded in part for M5T | decided |
 | D11 | Video-editing studio (M5V) | Owner/SRO | 2026-12-07 | M5V inception/design; dedicated multi-agent build; M5A/M5B video deliverables | decided |
+| D12 | merqi v2 posture: console first, one capability, conveyor + agent | Owner/SRO | 2026-12-13 | stages 1–3 (capability, dial, console); stages 4–10 consume; D6/D7/D9 amended in part | decided |
 
 **Authority.** Per `M0/governance.md` §2, the owner/SRO decides Gemba placement, the consolidation
 posture, the operating model and the implementation gate; the Programme Board approves the
@@ -123,6 +137,8 @@ decision record, not a fork.
   per-programme budget.
 - A session that finds a decided direction unworkable stops and records the reason; it does not
   reinterpret the direction.
+- D12 makes the autonomy console the first product and the book campaign its stage-8 proof; D6's
+  M1-audit gate is retired, and D7/D9 no longer exclude external publishing.
 
 ## Evidence
 
@@ -130,6 +146,7 @@ decision record, not a fork.
 - Owner answers, 2026-12-04 interview (D4–D6), recorded in their decision records.
 - Owner answers, 2026-12-04 content interview (D7–D9), recorded in their decision records.
 - Owner direction, 2026-12-07 (D11), recorded in its decision record.
+- Owner answers, 2026-12-12 (D12, two rounds), recorded in its decision record.
 - `M0/governance.md` §2 (the decision ladder) and §6 (change control).
 - `M0/blueprint-delta.md` §5 (the undecided list this register replaces).
 - `M0/autonomy-governance-coverage.md` (the measured growth/RACI coverage behind D4/D6).
@@ -148,6 +165,7 @@ decision record, not a fork.
 - `D9-autonomous-content-and-budget.md`
 - `D10-m5t-content-tool-estate.md`
 - `D11-video-editing-studio.md`
+- `D12-merqi-v2-posture.md`
 - `../autonomy-governance-coverage.md`
 - `../owner-vision-coverage.md`
 - `../governance.md`

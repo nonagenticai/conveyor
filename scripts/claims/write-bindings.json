@@ -249,10 +249,6 @@
       "class": "write",
       "target": "crates/actions/tests/board_satellites.rs::labels_and_board_membership_change_the_card_and_announce_themselves"
     },
-    "business_capabilities.create": {
-      "class": "write",
-      "target": "crates/actions/tests/safe_work_items.rs::capability_table_comment_disambiguates"
-    },
     "cadences.approve_plan": {
       "class": "write",
       "target": "crates/actions/tests/pi_plan_approval.rs::a_delegated_rule_decision_approves_the_plan"
@@ -1948,12 +1944,6 @@
       "review_at": "2027-01-12"
     },
     "blog.dossier_slice": {
-      "class": "write",
-      "reason": "parity sample only (status unasserted); no dedicated execution test",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "business_capabilities.update": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
       "owner": "solution-architect",

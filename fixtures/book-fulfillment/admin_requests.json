@@ -1,0 +1,89 @@
+{
+  "schema": "book-fulfillment-parity/v1",
+  "recorded_at": "2026-12-14T00:00:00Z",
+  "source": "nonagenticai/book-fulfillment source snapshot (src/routes/*, src/tokens.ts, src/storage.ts) — read-only reference; re-record with scripts/book_parity_probe.py --record",
+  "endpoint": "GET /admin/requests",
+  "cases": [
+    {
+      "name": "unauthorized",
+      "request": {
+        "method": "GET",
+        "path": "/admin/requests"
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "error": "unauthorized"
+        }
+      }
+    },
+    {
+      "name": "invalid_language_filter",
+      "request": {
+        "method": "GET",
+        "path": "/admin/requests?lang=zz",
+        "headers": {
+          "authorization": "Bearer ADMIN"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_language"
+        }
+      }
+    },
+    {
+      "name": "invalid_state_filter",
+      "request": {
+        "method": "GET",
+        "path": "/admin/requests?state=bad",
+        "headers": {
+          "authorization": "Bearer ADMIN"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "error": "invalid_state"
+        }
+      }
+    },
+    {
+      "name": "rows_include_last_email_error",
+      "request": {
+        "method": "GET",
+        "path": "/admin/requests?state=none",
+        "headers": {
+          "authorization": "Bearer ADMIN"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "total": 1,
+          "limit": 50,
+          "offset": 0,
+          "filters": {
+            "lang": null,
+            "state": "none"
+          },
+          "rows": [
+            {
+              "request_id": "11111111-1111-7111-8111-111111111111",
+              "email": "reader@example.com",
+              "language": "en",
+              "created_at": "2026-12-14T00:00:00Z",
+              "token_state": null,
+              "issued_at": null,
+              "consumed_at": null,
+              "last_email_kind": "download",
+              "last_email_error": "language_not_ready",
+              "last_email_at": "2026-12-14T00:00:00Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
