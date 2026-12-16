@@ -78,11 +78,29 @@ fn course_stitches_a_four_lesson_syllabus_and_renders_its_thumbnail() {
             Some(action),
             "the `{id}` stage resolves to `{action}`"
         );
-        assert_eq!(
-            node.input_template,
-            Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
-            "the `{id}` phase carries empty committed params, so it reads the caller's whole phase input"
-        );
+        if id == "outline" {
+            assert_eq!(
+                node.input_template,
+                Some(family_support::phase_params(&blueprint, "outline")),
+                "the outline phase carries its authored params as the node template"
+            );
+            let outline_template = node.input_template.as_ref().expect("the outline template");
+            assert_eq!(
+                outline_template["lessons"],
+                json!("{{ run.inputs.phases.outline.lessons }}"),
+                "the outline template reads the caller's syllabus"
+            );
+            assert_eq!(
+                outline_template["audience"],
+                json!("{{ run.inputs.phases.outline.audience }}")
+            );
+        } else {
+            assert_eq!(
+                node.input_template,
+                Some(json!(format!("{{{{ run.inputs.phases.{id} }}}}"))),
+                "the `{id}` phase carries empty committed params, so it reads the caller's whole phase input"
+            );
+        }
     }
 
     // The engine resolves each template against the caller's input for the phase it names, so the

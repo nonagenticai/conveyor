@@ -82,6 +82,21 @@ impl LayaError {
             Self::InvalidLevel => "invalid_level".to_owned(),
         }
     }
+
+    /// The bounded metric class for a failed observation: HTTP statuses collapse to
+    /// `http_4xx` / `http_5xx` / `http_other`, so no status code can fan out the label set.
+    pub fn coverage_class(&self) -> &'static str {
+        match self {
+            Self::NoToken => "no_token",
+            Self::Timeout => "timeout",
+            Self::Connect => "connect",
+            Self::Http(code) if (400..500).contains(code) => "http_4xx",
+            Self::Http(code) if (500..600).contains(code) => "http_5xx",
+            Self::Http(_) => "http_other",
+            Self::InvalidBody => "invalid_body",
+            Self::InvalidLevel => "invalid_level",
+        }
+    }
 }
 
 /// The one client per process. Built once at boot so reqwest's connection pool keeps the warm
@@ -371,10 +386,12 @@ pub fn record_shadow(
     hint: Option<RouteHint>,
 ) {
     if !state.config().laya_mode.shadowing() {
+        crate::metrics::record_laya_shadow("mode_off");
         return;
     }
     let client = Arc::clone(&state.deps().laya);
     if !client.enabled() {
+        crate::metrics::record_laya_shadow("disabled");
         return;
     }
     // The deterministic tools rule owns every tool-bearing request; classifying one could only
@@ -384,22 +401,28 @@ pub fn record_shadow(
         .as_ref()
         .is_some_and(|tools| !tools.is_empty())
     {
+        crate::metrics::record_laya_shadow("tools");
         return;
     }
     let Some(text) = state_text(request, client.max_state_chars()) else {
+        crate::metrics::record_laya_shadow("no_text");
         return;
     };
     let sha = request_sha(request);
     let bucket = u16::from_str_radix(sha.get(..4).unwrap_or("0"), 16).unwrap_or(0) % 100;
     if u32::from(bucket) >= u32::from(state.config().laya_sample_percent) {
+        crate::metrics::record_laya_shadow("sampled_out");
         return;
     }
+    crate::metrics::record_laya_shadow("sampled");
     let Ok(permit) = Arc::clone(&client.permits).try_acquire_owned() else {
         // Saturated: losing the observation is the bound, and adding a row here would add load
         // exactly when the pod is already busy.
+        crate::metrics::record_laya_shadow("saturated");
         return;
     };
     let Some(pool) = state.deps().ledger.clone() else {
+        crate::metrics::record_laya_shadow("no_ledger");
         return;
     };
     let tenant = tenant_id.and_then(|value| Uuid::parse_str(value.trim()).ok());
@@ -407,9 +430,22 @@ pub fn record_shadow(
     let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
     tokio::spawn(async move {
         let _permit = permit;
+        crate::metrics::record_laya_shadow("started");
         let started = Instant::now();
         let result = client.classify(&text).await;
-        let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
+        let elapsed = started.elapsed();
+        let latency_ms = i32::try_from(elapsed.as_millis()).unwrap_or(i32::MAX);
+        match &result {
+            Ok(_) => {
+                crate::metrics::record_laya_shadow("ok");
+                crate::metrics::record_laya_shadow_latency("ok", elapsed);
+            }
+            Err(error) => {
+                crate::metrics::record_laya_shadow("error");
+                crate::metrics::record_laya_shadow_error(error.coverage_class());
+                crate::metrics::record_laya_shadow_latency("error", elapsed);
+            }
+        }
         let row = match result {
             Ok(answer) => ShadowRow {
                 request_sha256: sha,
@@ -438,6 +474,7 @@ pub fn record_shadow(
         };
         if let Err(error) = ledger::insert_shadow(&pool, &row).await {
             // The observation is optional; the request it observed is already answered.
+            crate::metrics::record_laya_shadow("write_failed");
             tracing::warn!(%error, "laya shadow row write failed");
         }
     });

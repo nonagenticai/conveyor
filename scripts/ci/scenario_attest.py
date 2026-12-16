@@ -8,9 +8,9 @@ head SHA, and an id whose test is absent, skipped or failed is refused with
 `unit_scenario_unverified`.
 
 It is an attester, not a scenario engine (07-BDD-DELIVERY's non-goal stands): the tests are the
-repo's own — nextest's JUnit for `path::test` targets, a bounded run of a declared
-`scripts/ci/tests/*.sh` harness for a shell target, and pre-produced `unit-verification/v1`
-records for the `lean` and `live` kinds that other jobs already emit.
+repo's own — nextest's JUnit for Rust targets, Playwright's JUnit for `.ts`/`.js` targets, a
+bounded run of a declared `scripts/ci/tests/*.sh` harness for a shell target, and pre-produced
+`unit-verification/v1` records for the `lean` and `live` kinds that other jobs already emit.
 
     scenario_attest.py --issue-body PATH --pr-body PATH --head-sha SHA \
         --junit target/nextest/ci/junit-1.xml --junit … [--run-harness]
@@ -71,6 +71,57 @@ def attest_test(name: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
     found = [case for node, hits in cases.items() if _matches(node, name) for case in hits]
     if not found:
         return False, "absent from the JUnit results (the test did not run)"
+    if any(case["failed"] for case in found):
+        return False, "failed in this run"
+    if any(case["skipped"] for case in found):
+        return False, "skipped in this run (a skipped scenario proves nothing)"
+    return True, "passed"
+
+
+def _spec_matches(classname: str, spec_path: str) -> bool:
+    """Whether a Playwright JUnit case's classname names the cited spec file."""
+    if not spec_path:
+        return True
+    got = classname.replace("\\", "/").strip().lstrip("./")
+    want = spec_path.replace("\\", "/").strip().strip("`").lstrip("./")
+    if not got or not want:
+        return False
+    return got == want or want.endswith("/" + got) or got.endswith("/" + want)
+
+
+def _web_matches(case_name: str, target: str, classname: str, spec_path: str) -> bool:
+    """Whether one Playwright JUnit case proves the `path::target` web scenario.
+
+    Playwright titles carry the `@verify` tag (`@verify=GEMBA-TOUCH.1 ...`) and the JUnit
+    classname names the spec file. The target is bound as a whole token in that spec, so a
+    case from another spec or a `GEMBA-TOUCH.10` title cannot attest `GEMBA-TOUCH.1`.
+    """
+    if not case_name or not _spec_matches(classname, spec_path):
+        return False
+    if target.startswith("@verify"):
+        marker = target
+    else:
+        marker = f"@verify={target}"
+    if re.search(rf"(?<![A-Za-z0-9._:/-]){re.escape(marker)}(?![A-Za-z0-9._:/-])", case_name):
+        return True
+    return _matches(case_name, target)
+
+
+def attest_web(command: str, cases: dict[str, list[dict]]) -> tuple[bool, str]:
+    """(passed, detail) for one Playwright `path::target` against the JUnit corpus."""
+    command = command.strip().strip("`")
+    spec_path, sep, target = command.partition("::")
+    if not sep:
+        spec_path, target = "", command
+    found = [
+        case
+        for node, hits in cases.items()
+        for case in hits
+        if _web_matches(node, target, case.get("classname", ""), spec_path)
+    ]
+    if not found:
+        where = f" for `{spec_path}`" if spec_path else ""
+        return False, f"absent from the JUnit results{where} (the test did not run)"
     if any(case["failed"] for case in found):
         return False, "failed in this run"
     if any(case["skipped"] for case in found):
@@ -329,10 +380,8 @@ def attest(
             row.update(passed=passed, detail=detail)
         elif route == "test:web":
             row["kind"] = "test:web"
-            row["detail"] = (
-                "the web suite's JUnit was not supplied to this job; cite the web job's artifact "
-                "or route the acceptance as `produced:web`"
-            )
+            passed, detail = attest_web(command, cases)
+            row.update(passed=passed, detail=detail)
         elif route in {"harness", "script"} and run_exec:
             if route == "harness":
                 verdict = run_harness(command, [verify_id], timeout).get(verify_id)
@@ -482,6 +531,46 @@ def self_test() -> int:
         "the one-digit id does not absorb the two-digit id",
         not _harness_id_matches("DORGATE.10", "DORGATE.1"),
     )
+    web_issue = "\n".join(
+        [
+            "## Parts and acceptance criteria",
+            "### P1 — touch",
+            "@verify=SA.WEB.1",
+            "Scenario: touch tap",
+            "  Given a touch viewport",
+            "  When the test runs",
+            "  Then it attests",
+            "Verify: `crates/walk-game/e2e/touch.spec.ts::SA.WEB.1`",
+        ]
+    )
+    web_genuine = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-web.xml"
+    web_genuine.write_text(
+        "<testsuites><testsuite name=\"touch.spec.ts\">"
+        "<testcase classname=\"touch.spec.ts\" "
+        "name=\"narrow touch play › @verify=SA.WEB.1 tap opens the map\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    web_record = attest(web_issue, "", "abc1234", [web_genuine], [])
+    check("a tagged Playwright JUnit case attests test:web", web_record["scenarios"][0]["passed"], repr(web_record["scenarios"][0]))
+    web_other = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-other.xml"
+    web_other.write_text(
+        "<testsuites><testsuite name=\"other.spec.ts\">"
+        "<testcase classname=\"other.spec.ts\" name=\"@verify=SA.WEB.1 another spec\"/>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    web_record = attest(web_issue, "", "abc1234", [web_other], [])
+    check("a web case from another spec is refused", not web_record["scenarios"][0]["passed"], repr(web_record["scenarios"][0]))
+    web_failed = Path(__import__("tempfile").mkdtemp(prefix="attest-web-")) / "junit-failed.xml"
+    web_failed.write_text(
+        "<testsuites><testsuite name=\"touch.spec.ts\">"
+        "<testcase classname=\"touch.spec.ts\" name=\"@verify=SA.WEB.1 tap\"><failure/></testcase>"
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    web_record = attest(web_issue, "", "abc1234", [web_failed], [])
+    check("a failed web case is refused", not web_record["scenarios"][0]["passed"], repr(web_record["scenarios"][0]))
     print(f"{total - failures} passing, {failures} failing")
     return 1 if failures else 0
 

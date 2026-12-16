@@ -597,6 +597,30 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "data.catalog_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.catalog_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.glossary_get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.glossary_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_metadata.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "decision_options.get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no decision_option_set in this tenant)",
