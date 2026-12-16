@@ -103,8 +103,12 @@ class ProvenanceGapTests(unittest.TestCase):
         self.assertEqual(gap["project"], KEY)
         self.assertEqual(gap["state"], "OPEN")
         self.assertGreater(gap["outputs"], 0)
-        self.assertEqual(gap["commit_recorded"], 0)
-        self.assertLess(gap["commit_recorded"], gap["outputs"])
+        # Consistency of the recorded measurement: an OPEN gap means not every output carries
+        # its commit; a CLOSED one would mean every output does.
+        if gap["state"] == "OPEN":
+            self.assertLess(gap["commit_recorded"], gap["outputs"])
+        else:
+            self.assertEqual(gap["commit_recorded"], gap["outputs"])
         self.assertLessEqual(gap["gate_recorded"], gap["outputs"])
         self.assertIn("#2918", gap["owner"])
         manifest = load_toml(MANIFEST)

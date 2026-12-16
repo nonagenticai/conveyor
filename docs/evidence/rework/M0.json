@@ -3,7 +3,7 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-m0-definition-set-gate.py --self-test",
-      "description": "the declared M0 gate is discharged by the definition-set records and the named merqi_m0_registration.sh scenarios: the pack exists, every M* seed row names a merqi plan and tranche, M0 is in tranche 14, and the registration test declares its ten scenarios",
+      "description": "the declared M0 gate is discharged by executed registration assertions (seed rows, tranche plan, frozen seed counts, check-output-standard.py exit 0, output classes, index), the snapshot's closed tranche 14 with a continue review, and the sha256-pinned ten-scenario registration script",
       "detail": "exit 0",
       "exit": 0,
       "id": "M0-definition-set-gate",
@@ -11,7 +11,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: M0 definition-set gate \u2014 3 clauses, 13 named scenarios\n"
+      "stdout": "ok: M0 definition-set gate \u2014 2 clauses; 31 definition-set records, 10 pinned scenarios, seed checked at 71 projects, scripts/check-output-standard.py exit 0, tranche 14 closed by a recorded continue review\n"
     },
     {
       "check": null,
@@ -24,8 +24,8 @@
     }
   ],
   "failures": [],
-  "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it; the M0 definition-set registration is executable through its named acceptance scenarios",
-  "generated_at": "2026-12-16T16:46:40.651524+00:00",
+  "gate": "the definition set is published and adopted at the tranche-14 review; no M1\u2013M7 unit is claimed before it",
+  "generated_at": "2026-12-16T17:18:50.520592+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M0.toml",
   "name": "Programme registration \u2014 merqi consolidation increment",

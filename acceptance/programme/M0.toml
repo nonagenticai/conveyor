@@ -1,23 +1,24 @@
 [project]
 key = "M0"
 name = "Programme registration — merqi consolidation increment"
-gate = "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it; the M0 definition-set registration is executable through its named acceptance scenarios"
+gate = "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it"
 gate_checks = ["M0-definition-set-gate"]
 
-# M0-definition-set-gate — the project's declared gate (seed/programme.json meta.gate) bound to
-# the definition-set records and the named acceptance scenarios that prove it:
-#   * "the definition set is published and adopted at the tranche-14 review" — the M0 pack
-#     (mandate, programme brief, blueprint delta, projects dossier, governance, stakeholders,
-#     reuse map, as-is evidence register, analysis plan, session playbook, decision register
-#     D1–D9 and briefs M1–M7) exists under docs/plans/merqi/;
-#   * "no M1–M7 unit is claimed before it" — every registered M* row in seed/programme.json
-#     carries its merqi plan and a numeric tranche, and the M0 row carries this gate;
-#   * "the M0 definition-set registration is executable through its named acceptance scenarios"
-#     — scripts/ci/tests/merqi_m0_registration.sh declares its ten scenarios and this check
-#     binds them. The check is offline and does not run the build-docs step of that script.
+# M0-definition-set-gate — the project's declared gate (seed/programme.json meta.gate) executed,
+# not merely grepped:
+#   * "the definition set is published and adopted at the tranche-14 review" — the check
+#     asserts the M0 pack records exist and re-runs the registration's offline assertions
+#     (seed rows, tranche plan, frozen seed counts against seed_programme.rs/seed_runnability.rs,
+#     scripts/check-output-standard.py exit 0, the exact output classes, the programme index),
+#     and reads the snapshot record: tranche 14 is closed with a recorded `continue` review;
+#   * "no M1–M7 unit is claimed before it" — the M0 row carries this gate, every M* seed row
+#     names an existing merqi plan and a numeric tranche, and the pinned
+#     scripts/ci/tests/merqi_m0_registration.sh declares its ten scenarios (sha256 pin in
+#     docs/evidence/rework/M0/test-pins.json). The check does not run the script's build-docs
+#     scenario; it re-executes the offline assertions itself.
 [[check]]
 id = "M0-definition-set-gate"
 kind = "command"
 severity = "P0"
-description = "the declared M0 gate is discharged by the definition-set records and the named merqi_m0_registration.sh scenarios: the pack exists, every M* seed row names a merqi plan and tranche, M0 is in tranche 14, and the registration test declares its ten scenarios"
+description = "the declared M0 gate is discharged by executed registration assertions (seed rows, tranche plan, frozen seed counts, check-output-standard.py exit 0, output classes, index), the snapshot's closed tranche 14 with a continue review, and the sha256-pinned ten-scenario registration script"
 command = '''python3 -I scripts/check-m0-definition-set-gate.py --self-test'''

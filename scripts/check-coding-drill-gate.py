@@ -7,19 +7,23 @@
     actions dispatch to the coding service with the caller's tenant; the project row stays
     active in tranche 14 for the live ladder probe; its decision record is accepted
 
-This script binds every clause of that gate to the named existing tests and the checked-in
-snapshot records that prove it.
+This script discharges that gate with evidence that can actually fail:
 
-Modes:
-  --self-test  assert every manifest gate clause maps to named existing tests and snapshot
-               records, and the manifest binds this check (no cargo, no network).
-
-Dependency-free (standard library only).
+  * the coding job/workspace capability tests are named, must be defined, must not carry
+    `#[ignore]`, and their files' sha256 must equal `docs/evidence/rework/CODING-DRILL/
+    test-pins.json` — a gutted, ignored or renamed test fails the check until the pin is
+    deliberately updated (local Rust compilation is withheld, owner direction 2026-11-20; the
+    execution route is CI's `checks-shard`);
+  * the registered action names `coding_jobs.create`, `coding_workspaces.apply` must appear in
+    the action sources;
+  * the checked-in snapshot record must carry the active tranche-14 CRM row, its board card
+    and its published epic, and ADR 0035 must be accepted with the project id.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -32,6 +36,8 @@ MANIFEST = ROOT / "acceptance" / "programme" / "CODING-DRILL.toml"
 CHECK_ID = "CODING-DRILL-capability-gate"
 PROJECT_ID = "01a266e5-f94a-7efa-ac45-bea03042b9b0"
 DECISION = "docs/decisions/0035-coding-drill-decision-record.md"
+PINS = ROOT / "docs" / "evidence" / "rework" / "CODING-DRILL" / "test-pins.json"
+IGNORE_RE = re.compile(r"#\s*\[\s*ignore\b")
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -50,8 +56,6 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
     "its decision record is accepted": (),
 }
 
-#: source markers the dispatch clause binds: the registered action names and the coding
-#: workspace action family.
 ACTION_SOURCES = (
     ("crates/actions/src/broker.rs", "coding_jobs.create"),
     ("crates/actions/src/integrations/external.rs", "coding_jobs.create"),
@@ -86,6 +90,30 @@ def defined_tests(source: str) -> set[str]:
     return set(re.findall(r"(?m)^(?:async\s+)?fn\s+(\w+)\s*\(", source))
 
 
+def test_is_ignored(source: str, name: str) -> bool:
+    lines = source.splitlines()
+    for index, line in enumerate(lines):
+        if re.match(rf"^(?:async\s+)?fn\s+{re.escape(name)}\s*\(", line):
+            back = index - 1
+            while back >= 0:
+                stripped = lines[back].strip()
+                if not stripped or stripped.startswith("//"):
+                    back -= 1
+                    continue
+                if stripped.startswith("#["):
+                    if IGNORE_RE.search(stripped):
+                        return True
+                    back -= 1
+                    continue
+                break
+            return False
+    return True
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def outputs_index(snapshot: Path) -> list[dict]:
     path = snapshot.parent / "docs" / "outputs.js"
     text = read_text(path)
@@ -109,17 +137,32 @@ def self_test() -> None:
     )
     check_ids = {str(row.get("id")) for row in declared.get("check", [])}
     require(CHECK_ID in check_ids, f"the manifest has no check row {CHECK_ID!r}")
-    require(
-        CHECK_ID in (project.get("gate_checks") or []),
-        f"gate_checks does not name {CHECK_ID!r}",
-    )
+    require(CHECK_ID in (project.get("gate_checks") or []), f"gate_checks does not name {CHECK_ID!r}")
+
+    pins = json.loads(read_text(PINS))
+    require(pins.get("project") == "CODING-DRILL", "the pin file names another project")
+    pinned_files = pins.get("files") or {}
+    require(pinned_files, "the pin file pins no files")
+    for relative, expected in pinned_files.items():
+        path = ROOT / relative
+        require(path.is_file(), f"pinned file {relative} is missing")
+        actual = sha256(path)
+        require(
+            actual == expected,
+            f"{relative} changed since it was pinned ({actual[:12]} != {expected[:12]}); "
+            "update docs/evidence/rework/CODING-DRILL/test-pins.json in the same change",
+        )
+
     for clause, tests in CLAUSES.items():
         for relative, name in tests:
             path = ROOT / relative
             require(path.is_file(), f"clause {clause!r}: test file {relative} is missing")
+            require(relative in pinned_files, f"test file {relative} is not pinned")
+            source = read_text(path)
+            require(name in defined_tests(source), f"{relative} defines no test {name!r}")
             require(
-                name in defined_tests(read_text(path)),
-                f"{relative} defines no test {name!r}",
+                not test_is_ignored(source, name),
+                f"{relative}::{name} is ignored or missing — an ignored test proves nothing",
             )
     for relative, marker in ACTION_SOURCES:
         path = ROOT / relative
@@ -166,8 +209,8 @@ def self_test() -> None:
     require("retired once the probe concludes" in decision_text, f"{DECISION} lacks the retirement clause")
     print(
         f"ok: CODING-DRILL gate — {len(clauses)} clauses, "
-        f"{sum(len(v) for v in CLAUSES.values())} named tests, "
-        f"{len(cards)} board cards, active in tranche 14"
+        f"{sum(len(v) for v in CLAUSES.values())} pinned capability tests (not ignored), "
+        f"{len(cards)} board cards, active in tranche 14, epic output, accepted decision record"
     )
 
 

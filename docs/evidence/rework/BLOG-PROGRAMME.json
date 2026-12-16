@@ -3,7 +3,7 @@
     {
       "check": null,
       "command": "python3 -I scripts/check-blog-programme-gate.py --self-test",
-      "description": "the declared BLOG-PROGRAMME gate is discharged by the named blog pipeline tests and the ten plans + architecture register: check-blog-plans.py exits 0, every named test exists, and the register artefacts are present",
+      "description": "the declared BLOG-PROGRAMME gate is discharged by executed offline checks (check-blog-plans.py and model-artefacts.py --check --project BLOG-PROGRAMME, both exit 0), the ten area plans and register records, and six sha256-pinned non-ignored production-seam tests",
       "detail": "exit 0",
       "exit": 0,
       "id": "BLOG-PROGRAMME-capability-gate",
@@ -11,12 +11,12 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: BLOG-PROGRAMME gate \u2014 2 clauses, 14 named tests, 10 area plans, plan checker exit 0\n"
+      "stdout": "ok: BLOG-PROGRAMME gate \u2014 1 clause, 6 pinned seam tests (not ignored), 10 area plans, plan checker exit 0, register check exit 0\n"
     }
   ],
   "failures": [],
-  "gate": "Each article runs as a governed conveyor project: researched, authored, reviewed, published as one PR and verified on the merge SHA; the ten area plans and the architecture register exist and pass their offline checks",
-  "generated_at": "2026-12-16T16:46:44.889207+00:00",
+  "gate": "the blog production seam publishes a commissioned article end to end",
+  "generated_at": "2026-12-16T17:18:58.354139+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/BLOG-PROGRAMME.toml",
   "name": "BLOG-PROGRAMME \u2014 the conveyor-native blog programme",

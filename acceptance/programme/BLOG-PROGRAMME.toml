@@ -1,23 +1,27 @@
 [project]
 key = "BLOG-PROGRAMME"
 name = "BLOG-PROGRAMME — the conveyor-native blog programme"
-gate = "Each article runs as a governed conveyor project: researched, authored, reviewed, published as one PR and verified on the merge SHA; the ten area plans and the architecture register exist and pass their offline checks"
+gate = "the blog production seam publishes a commissioned article end to end"
 gate_checks = ["BLOG-PROGRAMME-capability-gate"]
 
-# BLOG-PROGRAMME-capability-gate — the project's declared gate (meta.desired_outcome and
-# docs/plans/blog/00-INDEX.md) bound to the named existing tests and records that prove it:
-#   * "research/author/review/publish as one PR/verify on the merge SHA" — the named tests in
-#     crates/actions/tests/blog_{ingestion,evidence,pipeline,render,review,review_converge,
-#     publish,verify_retrieval,pr_status}.rs exercise each stage of the article pipeline;
-#   * "the ten area plans and the architecture register exist and pass their offline checks" —
-#     docs/plans/blog/B01–B10, docs/architecture/blog-programme/{models,processes,artefacts}
-#     and scripts/ci/check-blog-plans.py, which this check runs (exit 0), plus the named
-#     blog_register.rs tests and the blog_programme_register.sh scenario tags.
+# BLOG-PROGRAMME-capability-gate — the project's declared gate (seed/programme.json meta.gate)
+# discharged by executable evidence:
+#   * the check EXECUTES scripts/ci/check-blog-plans.py (the B01–B10 + R plans against the
+#     plan contract) and scripts/model-artefacts.py --check --project BLOG-PROGRAMME (the
+#     published architecture register); both must exit 0;
+#   * the production seam's named Rust tests (crates/actions/tests/blog_seam.rs::
+#     seam_runs_end_to_end, replay_is_byte_identical; blog_seam_variable.rs::
+#     research_lane_drives_eight_items_through_real_actions,
+#     review_lane_drives_six_verifiers_through_real_actions; blog_verify_retrieval.rs::
+#     reads_merge_sha, retrieval_confirmed_after_merge) are pinned by sha256 in
+#     docs/evidence/rework/BLOG-PROGRAMME/test-pins.json and must not be #[ignore]d. Local
+#     Rust compilation is withheld (owner direction 2026-11-20): their execution route is
+#     CI's checks-shard; the pin makes a gutted or ignored test a red check.
 # Related open unit: #2811 (blog checker parity) keeps the homepage blog_check.py parity —
-# this manifest binds the existing checker, it does not claim parity.
+# this manifest runs the existing checker, it does not claim parity.
 [[check]]
 id = "BLOG-PROGRAMME-capability-gate"
 kind = "command"
 severity = "P0"
-description = "the declared BLOG-PROGRAMME gate is discharged by the named blog pipeline tests and the ten plans + architecture register: check-blog-plans.py exits 0, every named test exists, and the register artefacts are present"
+description = "the declared BLOG-PROGRAMME gate is discharged by executed offline checks (check-blog-plans.py and model-artefacts.py --check --project BLOG-PROGRAMME, both exit 0), the ten area plans and register records, and six sha256-pinned non-ignored production-seam tests"
 command = '''python3 -I scripts/check-blog-programme-gate.py --self-test'''
