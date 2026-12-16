@@ -156,9 +156,12 @@ test("the suite's only skips are the named ones", () => {
   // The named skips fire on the dev harness; under the deployed (OIDC) suite the presence specs
   // still skip, and the dev-principal conditionals below join them — never silently. #1456 adds
   // the status rail's claim-fixture skip (the live-run presence half needs the same seam), so it
-  // is named here rather than disappearing into the count.
+  // is named here rather than disappearing into the count. #2724's deployed sign-in scenario
+  // completes the real Keycloak form and needs the same E2E_USER/E2E_PASS precondition as the
+  // OIDC setup project, so its credential skip is named here too.
   const andon = skips.filter((skip) => skip.text.includes("programmes.items.length === 0"));
   const presence = skips.filter((skip) => skip.text.includes("claimEnabled"));
+  const oidcCreds = skips.filter((skip) => skip.text.includes("E2E_USER"));
   expect(andon.map((skip) => skip.file), "the Andon tab's dev-seed skip").toEqual([
     "operations.spec.ts",
   ]);
@@ -166,12 +169,18 @@ test("the suite's only skips are the named ones", () => {
     "presence.spec.ts",
     "shell-status.spec.ts",
   ]);
+  expect(oidcCreds.map((skip) => skip.file), "the deployed OIDC credential skips").toEqual([
+    "shell-login.spec.ts",
+  ]);
 
   // Every other skip site is the deployed-principal conditional (isDevAuth): the OIDC harness
   // has one principal, so a spec needing a second one can only run on the dev transport.
   const others = skips.filter(
     (skip) =>
-      !skip.text.includes("isDevAuth()") && !andon.includes(skip) && !presence.includes(skip),
+      !skip.text.includes("isDevAuth()") &&
+      !andon.includes(skip) &&
+      !presence.includes(skip) &&
+      !oidcCreds.includes(skip),
   );
   expect(others.map((skip) => `${skip.file}: ${skip.text.slice(0, 120)}`)).toEqual([]);
 });

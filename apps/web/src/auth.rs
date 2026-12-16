@@ -19,6 +19,7 @@ use crate::models::Me;
 
 const VERIFIER_KEY: &str = "conveyor.pkce.verifier";
 const STATE_KEY: &str = "conveyor.pkce.state";
+const RETURN_KEY: &str = "conveyor.pkce.return";
 const REDIRECT_PATH: &str = "/";
 
 #[derive(Clone, Debug, Deserialize)]
@@ -113,6 +114,7 @@ pub fn begin_login(config: &Config) -> Result<(), ApiError> {
     let storage = session_storage()?;
     storage.set_item(VERIFIER_KEY, &verifier).map_err(js)?;
     storage.set_item(STATE_KEY, &state).map_err(js)?;
+    storage.set_item(RETURN_KEY, &return_path()).map_err(js)?;
 
     let redirect = format!(
         "{}{}",
@@ -211,12 +213,39 @@ pub async fn complete_login(config: &Config) -> Result<Option<String>, ApiError>
         .ok_or_else(|| ApiError::Network("the token response has no access_token".into()))?
         .to_owned();
 
+    let return_to = storage.get_item(RETURN_KEY).map_err(js)?;
     let _ = storage.remove_item(VERIFIER_KEY);
     let _ = storage.remove_item(STATE_KEY);
+    let _ = storage.remove_item(RETURN_KEY);
+    let target = return_to
+        .filter(|path| is_safe_return_path(path))
+        .unwrap_or_else(|| REDIRECT_PATH.to_owned());
     let _ = window.history().and_then(|history| {
-        history.replace_state_with_url(&JsValue::NULL, "", Some(REDIRECT_PATH))
+        history.replace_state_with_url(&JsValue::NULL, "", Some(target.as_str()))
     });
     Ok(Some(token))
+}
+
+/// The path and query to restore after sign-in. The OIDC redirect URI stays the registered
+/// origin root, so the deep link rides in `sessionStorage` across the round trip instead of in
+/// `redirect_uri`.
+fn return_path() -> String {
+    let Some(window) = web_sys::window() else {
+        return REDIRECT_PATH.to_owned();
+    };
+    let location = window.location();
+    let path = location.pathname().unwrap_or_default();
+    let search = location.search().unwrap_or_default();
+    if is_safe_return_path(&path) {
+        format!("{path}{search}")
+    } else {
+        REDIRECT_PATH.to_owned()
+    }
+}
+
+/// Only a same-origin absolute path is a return target; `//host` would be another origin.
+fn is_safe_return_path(path: &str) -> bool {
+    path.starts_with('/') && !path.starts_with("//")
 }
 
 fn random_token(bytes: usize) -> Result<String, ApiError> {
