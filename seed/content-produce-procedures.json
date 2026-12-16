@@ -2093,6 +2093,347 @@
           "stage": "PR-P152"
         }
       ]
+    },
+    {
+      "id": "PR-P53",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "key": "merqi.cro_audit.cro_audit_slides",
+      "title": "Cro Audit \u2014 cro audit slides",
+      "description": "the cro_audit_slides stage executes its authored cro_audit_slides parameters; calls decks.render.",
+      "steps": [
+        {
+          "action": "decks.render",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the cro_audit_slides step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "deck": "{{run.inputs.deck}}",
+            "format": "{{run.inputs.format}}",
+            "base": "{{run.inputs.base}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "presenter_notes": "{{run.inputs.presenter_notes}}",
+            "captions_policy": "{{run.inputs.captions_policy}}",
+            "source": "{{run.inputs.source}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+          },
+          "stage": "PR-P53"
+        }
+      ]
+    },
+    {
+      "id": "PR-P80",
+      "blueprint": "generic",
+      "stage": "motion_graphics_gen",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.generic.motion_graphics_gen",
+      "title": "Generic \u2014 motion graphics gen",
+      "description": "the motion_graphics_gen stage executes its authored motion_graphics_gen parameters; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the motion_graphics_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "part_id": "{{run.inputs.part_id}}",
+            "motion_html": "{{run.inputs.motion_html}}",
+            "html": "{{run.inputs.motion_html}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "fps": "{{run.inputs.fps}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}",
+            "renderer": "media.record_browser"
+          },
+          "stage": "PR-P80"
+        }
+      ]
+    },
+    {
+      "id": "PR-P85",
+      "blueprint": "lesson",
+      "stage": "lesson_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "key": "merqi.lesson.lesson_slides",
+      "title": "Lesson \u2014 lesson slides",
+      "description": "the lesson_slides stage executes its authored lesson_slides parameters; calls decks.render.",
+      "steps": [
+        {
+          "action": "decks.render",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the lesson_slides step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "deck": "{{run.inputs.deck}}",
+            "format": "{{run.inputs.format}}",
+            "base": "{{run.inputs.base}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "presenter_notes": "{{run.inputs.presenter_notes}}",
+            "captions_policy": "{{run.inputs.captions_policy}}",
+            "source": "{{run.inputs.source}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+          },
+          "stage": "PR-P85"
+        }
+      ]
+    },
+    {
+      "id": "PR-P106",
+      "blueprint": "promo",
+      "stage": "promo_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "key": "merqi.promo.promo_slides",
+      "title": "Promo \u2014 promo slides",
+      "description": "the promo_slides stage executes its authored promo_slides parameters; calls decks.render.",
+      "steps": [
+        {
+          "action": "decks.render",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_slides step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "deck": "{{run.inputs.deck}}",
+            "format": "{{run.inputs.format}}",
+            "base": "{{run.inputs.base}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "presenter_notes": "{{run.inputs.presenter_notes}}",
+            "captions_policy": "{{run.inputs.captions_policy}}",
+            "source": "{{run.inputs.source}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+          },
+          "stage": "PR-P106"
+        }
+      ]
+    },
+    {
+      "id": "PR-P112",
+      "blueprint": "promo",
+      "stage": "motion_graphics_gen",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.promo.motion_graphics_gen",
+      "title": "Promo \u2014 motion graphics gen",
+      "description": "the motion_graphics_gen stage executes its authored motion_graphics_gen parameters; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the motion_graphics_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "part_id": "{{run.inputs.part_id}}",
+            "motion_html": "{{run.inputs.motion_html}}",
+            "html": "{{run.inputs.motion_html}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "fps": "{{run.inputs.fps}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}",
+            "allow_network": "{{run.inputs.allow_network}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}",
+            "renderer": "media.record_browser"
+          },
+          "stage": "PR-P112"
+        }
+      ]
+    },
+    {
+      "id": "PR-P119",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "key": "merqi.seo_audit.seo_audit_slides",
+      "title": "Seo Audit \u2014 seo audit slides",
+      "description": "the seo_audit_slides stage executes its authored seo_audit_slides parameters; calls decks.render.",
+      "steps": [
+        {
+          "action": "decks.render",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the seo_audit_slides step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "deck": "{{run.inputs.deck}}",
+            "format": "{{run.inputs.format}}",
+            "base": "{{run.inputs.base}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "presenter_notes": "{{run.inputs.presenter_notes}}",
+            "captions_policy": "{{run.inputs.captions_policy}}",
+            "source": "{{run.inputs.source}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+          },
+          "stage": "PR-P119"
+        }
+      ]
+    },
+    {
+      "id": "PR-P132",
+      "blueprint": "showcase",
+      "stage": "showcase_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "key": "merqi.showcase.showcase_slides",
+      "title": "Showcase \u2014 showcase slides",
+      "description": "the showcase_slides stage executes its authored showcase_slides parameters; calls decks.render.",
+      "steps": [
+        {
+          "action": "decks.render",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the showcase_slides step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "deck": "{{run.inputs.deck}}",
+            "format": "{{run.inputs.format}}",
+            "base": "{{run.inputs.base}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "presenter_notes": "{{run.inputs.presenter_notes}}",
+            "captions_policy": "{{run.inputs.captions_policy}}",
+            "source": "{{run.inputs.source}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+          },
+          "stage": "PR-P132"
+        }
+      ]
+    },
+    {
+      "id": "PR-P154",
+      "blueprint": "website_review",
+      "stage": "website_review_slide_plan",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "key": "merqi.website_review.website_review_slide_plan",
+      "title": "Website Review \u2014 website review slide plan",
+      "description": "the website_review_slide_plan stage executes its authored website_review_slide_plan parameters; calls analyse.assess.",
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the website_review_slide_plan step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}",
+            "slide_count": "{{run.inputs.slide_count}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "source": "{{run.inputs.source}}"
+          },
+          "stage": "PR-P154"
+        }
+      ]
+    },
+    {
+      "id": "PR-P155",
+      "blueprint": "website_review",
+      "stage": "website_review_slides",
+      "kind": "procedure",
+      "action": "decks.render",
+      "key": "merqi.website_review.website_review_slides",
+      "title": "Website Review \u2014 website review slides",
+      "description": "the website_review_slides stage executes its authored website_review_slides parameters; calls decks.render.",
+      "steps": [
+        {
+          "action": "decks.render",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the website_review_slides step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "deck": "{{run.inputs.deck}}",
+            "format": "{{run.inputs.format}}",
+            "base": "{{run.inputs.base}}",
+            "theme": "{{run.inputs.theme}}",
+            "aspect": "{{run.inputs.aspect}}",
+            "presenter_notes": "{{run.inputs.presenter_notes}}",
+            "captions_policy": "{{run.inputs.captions_policy}}",
+            "source": "{{run.inputs.source}}",
+            "title_card": "{{run.inputs.title_card}}",
+            "ken_burns": "{{run.inputs.ken_burns}}",
+            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
+            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+          },
+          "stage": "PR-P155"
+        }
+      ]
     }
   ],
   "procedures": [

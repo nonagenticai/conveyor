@@ -504,7 +504,28 @@
       "stage": "cro_audit_slides",
       "kind": "procedure",
       "action": "decks.render",
-      "params": {}
+      "params": {
+        "handler": "CroAuditSlidesStage",
+        "provider_slots": [],
+        "depends_on": [
+          "cro_audit_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 60,
+        "deck": "{{ run.inputs.phases.cro_audit_slides.deck }}",
+        "format": "{{ run.inputs.phases.cro_audit_slides.format }}",
+        "base": "{{ run.inputs.phases.cro_audit_slides.base }}",
+        "theme": "{{ run.inputs.phases.cro_audit_slides.theme }}",
+        "aspect": "{{ run.inputs.phases.cro_audit_slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.cro_audit_slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.cro_audit_slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.cro_audit_slides.source }}",
+        "title_card": "{{ run.inputs.phases.cro_audit_slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.cro_audit_slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.cro_audit_slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.cro_audit_slides.title_card_duration_ms }}"
+      }
     },
     {
       "id": "PR-P54",
@@ -935,7 +956,29 @@
       "stage": "motion_graphics_gen",
       "kind": "procedure",
       "action": "media.record_browser",
-      "params": {}
+      "params": {
+        "handler": "MotionGraphicsGenStage",
+        "provider_slots": [],
+        "depends_on": [
+          "script_draft"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1900,
+        "part_id": "{{ run.inputs.phases.motion_graphics_gen.part_id }}",
+        "motion_html": "{{ run.inputs.phases.motion_graphics_gen.motion_html }}",
+        "html": "{{ run.inputs.phases.motion_graphics_gen.motion_html }}",
+        "duration_ms": "{{ run.inputs.phases.motion_graphics_gen.duration_ms }}",
+        "fps": "{{ run.inputs.phases.motion_graphics_gen.fps }}",
+        "width": "{{ run.inputs.phases.motion_graphics_gen.width }}",
+        "height": "{{ run.inputs.phases.motion_graphics_gen.height }}",
+        "allow_network": "{{ run.inputs.phases.motion_graphics_gen.allow_network }}",
+        "title_card": "{{ run.inputs.phases.motion_graphics_gen.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.motion_graphics_gen.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.motion_graphics_gen.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.motion_graphics_gen.title_card_duration_ms }}",
+        "renderer": "media.record_browser"
+      }
     },
     {
       "id": "PR-P81",
@@ -1005,7 +1048,28 @@
       "stage": "lesson_slides",
       "kind": "procedure",
       "action": "decks.render",
-      "params": {}
+      "params": {
+        "handler": "LessonSlidesStage",
+        "provider_slots": [],
+        "depends_on": [
+          "lesson_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 60,
+        "deck": "{{ run.inputs.phases.lesson_slides.deck }}",
+        "format": "{{ run.inputs.phases.lesson_slides.format }}",
+        "base": "{{ run.inputs.phases.lesson_slides.base }}",
+        "theme": "{{ run.inputs.phases.lesson_slides.theme }}",
+        "aspect": "{{ run.inputs.phases.lesson_slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.lesson_slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.lesson_slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.lesson_slides.source }}",
+        "title_card": "{{ run.inputs.phases.lesson_slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.lesson_slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.lesson_slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.lesson_slides.title_card_duration_ms }}"
+      }
     },
     {
       "id": "PR-P86",
@@ -1411,7 +1475,28 @@
       "stage": "promo_slides",
       "kind": "procedure",
       "action": "decks.render",
-      "params": {}
+      "params": {
+        "handler": "PromoSlidesStage",
+        "provider_slots": [],
+        "depends_on": [
+          "promo_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 900,
+        "deck": "{{ run.inputs.phases.promo_slides.deck }}",
+        "format": "{{ run.inputs.phases.promo_slides.format }}",
+        "base": "{{ run.inputs.phases.promo_slides.base }}",
+        "theme": "{{ run.inputs.phases.promo_slides.theme }}",
+        "aspect": "{{ run.inputs.phases.promo_slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.promo_slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.promo_slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.promo_slides.source }}",
+        "title_card": "{{ run.inputs.phases.promo_slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.promo_slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.promo_slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.promo_slides.title_card_duration_ms }}"
+      }
     },
     {
       "id": "PR-P107",
@@ -1487,7 +1572,30 @@
       "stage": "motion_graphics_gen",
       "kind": "procedure",
       "action": "media.record_browser",
-      "params": {}
+      "params": {
+        "handler": "MotionGraphicsGenStage",
+        "provider_slots": [],
+        "depends_on": [
+          "promo_script",
+          "promo_motion_brief"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1900,
+        "part_id": "{{ run.inputs.phases.motion_graphics_gen.part_id }}",
+        "motion_html": "{{ run.inputs.phases.motion_graphics_gen.motion_html }}",
+        "html": "{{ run.inputs.phases.motion_graphics_gen.motion_html }}",
+        "duration_ms": "{{ run.inputs.phases.motion_graphics_gen.duration_ms }}",
+        "fps": "{{ run.inputs.phases.motion_graphics_gen.fps }}",
+        "width": "{{ run.inputs.phases.motion_graphics_gen.width }}",
+        "height": "{{ run.inputs.phases.motion_graphics_gen.height }}",
+        "allow_network": "{{ run.inputs.phases.motion_graphics_gen.allow_network }}",
+        "title_card": "{{ run.inputs.phases.motion_graphics_gen.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.motion_graphics_gen.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.motion_graphics_gen.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.motion_graphics_gen.title_card_duration_ms }}",
+        "renderer": "media.record_browser"
+      }
     },
     {
       "id": "PR-P113",
@@ -1607,7 +1715,28 @@
       "stage": "seo_audit_slides",
       "kind": "procedure",
       "action": "decks.render",
-      "params": {}
+      "params": {
+        "handler": "SeoAuditSlidesStage",
+        "provider_slots": [],
+        "depends_on": [
+          "seo_audit_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 60,
+        "deck": "{{ run.inputs.phases.seo_audit_slides.deck }}",
+        "format": "{{ run.inputs.phases.seo_audit_slides.format }}",
+        "base": "{{ run.inputs.phases.seo_audit_slides.base }}",
+        "theme": "{{ run.inputs.phases.seo_audit_slides.theme }}",
+        "aspect": "{{ run.inputs.phases.seo_audit_slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.seo_audit_slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.seo_audit_slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.seo_audit_slides.source }}",
+        "title_card": "{{ run.inputs.phases.seo_audit_slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.seo_audit_slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.seo_audit_slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.seo_audit_slides.title_card_duration_ms }}"
+      }
     },
     {
       "id": "PR-P120",
@@ -1773,7 +1902,29 @@
       "stage": "showcase_slides",
       "kind": "procedure",
       "action": "decks.render",
-      "params": {}
+      "params": {
+        "handler": "ShowcaseSlidesStage",
+        "provider_slots": [],
+        "depends_on": [
+          "reconcile_timeline",
+          "demo_video_narrate"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 1900,
+        "deck": "{{ run.inputs.phases.showcase_slides.deck }}",
+        "format": "{{ run.inputs.phases.showcase_slides.format }}",
+        "base": "{{ run.inputs.phases.showcase_slides.base }}",
+        "theme": "{{ run.inputs.phases.showcase_slides.theme }}",
+        "aspect": "{{ run.inputs.phases.showcase_slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.showcase_slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.showcase_slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.showcase_slides.source }}",
+        "title_card": "{{ run.inputs.phases.showcase_slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.showcase_slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.showcase_slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.showcase_slides.title_card_duration_ms }}"
+      }
     },
     {
       "id": "PR-P133",
@@ -2216,7 +2367,28 @@
       "stage": "website_review_slide_plan",
       "kind": "procedure",
       "action": "analyse.assess",
-      "params": {}
+      "params": {
+        "handler": "WebsiteReviewSlidePlanStage",
+        "provider_slots": [
+          "llm"
+        ],
+        "depends_on": [
+          "website_critique",
+          "website_review_script"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": null,
+        "document_id": "{{ run.inputs.phases.website_review_slide_plan.document_id }}",
+        "url": "{{ run.inputs.phases.website_review_slide_plan.url }}",
+        "rubric": "{{ run.inputs.phases.website_review_slide_plan.rubric }}",
+        "slide_count": "{{ run.inputs.phases.website_review_slide_plan.slide_count }}",
+        "theme": "{{ run.inputs.phases.website_review_slide_plan.theme }}",
+        "aspect": "{{ run.inputs.phases.website_review_slide_plan.aspect }}",
+        "title_card": "{{ run.inputs.phases.website_review_slide_plan.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.website_review_slide_plan.ken_burns }}",
+        "source": "{{ run.inputs.phases.website_review_slide_plan.source }}"
+      }
     },
     {
       "id": "PR-P155",
@@ -2224,7 +2396,29 @@
       "stage": "website_review_slides",
       "kind": "procedure",
       "action": "decks.render",
-      "params": {}
+      "params": {
+        "handler": "WebsiteReviewSlidesStage",
+        "provider_slots": [],
+        "depends_on": [
+          "website_review_script",
+          "website_review_slide_plan"
+        ],
+        "parallel_group": null,
+        "pause_after": false,
+        "timeout_seconds": 600,
+        "deck": "{{ run.inputs.phases.website_review_slides.deck }}",
+        "format": "{{ run.inputs.phases.website_review_slides.format }}",
+        "base": "{{ run.inputs.phases.website_review_slides.base }}",
+        "theme": "{{ run.inputs.phases.website_review_slides.theme }}",
+        "aspect": "{{ run.inputs.phases.website_review_slides.aspect }}",
+        "presenter_notes": "{{ run.inputs.phases.website_review_slides.presenter_notes }}",
+        "captions_policy": "{{ run.inputs.phases.website_review_slides.captions_policy }}",
+        "source": "{{ run.inputs.phases.website_review_slides.source }}",
+        "title_card": "{{ run.inputs.phases.website_review_slides.title_card }}",
+        "ken_burns": "{{ run.inputs.phases.website_review_slides.ken_burns }}",
+        "slide_durations_ms": "{{ run.inputs.phases.website_review_slides.slide_durations_ms }}",
+        "title_card_duration_ms": "{{ run.inputs.phases.website_review_slides.title_card_duration_ms }}"
+      }
     },
     {
       "id": "PR-P156",

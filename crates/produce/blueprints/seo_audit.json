@@ -20,7 +20,7 @@
     {
       "id": "slides",
       "action": "decks.render",
-      "params": {},
+      "params": {"deck": "{{ run.inputs.phases.slides.deck }}", "format": "{{ run.inputs.phases.slides.format }}", "base": "{{ run.inputs.phases.slides.base }}"},
       "when": {
         "op": "and",
         "of": [

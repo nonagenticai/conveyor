@@ -839,14 +839,14 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     let names = conveyor_actions::registry().names();
     let served: std::collections::BTreeSet<&str> = names.iter().copied().collect();
 
-    // All 59 stage rows exist once and name a registered action, and each has executable steps.
-    // The original M1 produce family is 24 rows; #2481 adds its seven new critique/QA bindings
-    // (its other three owned rows were already bound) and #2478 adds its 28 owned stage rows.
+    // All 68 stage rows exist once and name a registered action, and each has executable steps.
+    // The original M1 produce family is 24 rows; #2481 adds seven critique/QA bindings, #2478
+    // adds 28 capture/ingest/asset rows and #2479 adds nine slide/motion rows.
     let stages = document["stages"].as_array().expect("stages");
     assert_eq!(
         stages.len(),
-        59,
-        "the M1 produce family plus the #2481 and #2478 stage rows is 59 rows"
+        68,
+        "the M1 produce family plus the #2481, #2478 and #2479 stage rows is 68 rows"
     );
     let mut ids = std::collections::BTreeSet::new();
     for stage in stages {
@@ -921,7 +921,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
         }
     }
 
-    // Every one of the 59 rows is storable as a published process through the existing API: the
+    // Every one of the 68 rows is storable as a published process through the existing API: the
     // content is the seed, the database rows are what the run engine executes.
     let fixture = Fixture::new().await;
     for stage in stages {
@@ -942,7 +942,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     .await
     .expect("the published procedure count");
     assert_eq!(
-        published, 59,
+        published, 68,
         "every stage row is one published database-resident procedure"
     );
 }

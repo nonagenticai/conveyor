@@ -454,7 +454,16 @@ fn deck() -> Value {
             "slides": [{"layout": "title", "title": "Audit findings", "subtitle": null}]
         },
         "format": "pptx",
-        "base": "."
+        "base": ".",
+        "theme": "editorial",
+        "aspect": "16:9",
+        "presenter_notes": true,
+        "captions_policy": "burned_in",
+        "source": "script",
+        "title_card": false,
+        "ken_burns": false,
+        "slide_durations_ms": [4000],
+        "title_card_duration_ms": 2000
     })
 }
 
@@ -725,7 +734,17 @@ fn website_review_phases(page: &str) -> Value {
             "include_llm": false,
             "auth_info": null
         },
-        "slide_plan": {"document_id": page, "url": TARGET, "rubric": "site"},
+        "slide_plan": {
+            "document_id": page,
+            "url": TARGET,
+            "rubric": "site",
+            "slide_count": 6,
+            "theme": "editorial",
+            "aspect": "16:9",
+            "title_card": false,
+            "ken_burns": false,
+            "source": "script"
+        },
         "slides": deck(),
         "report": {"document_id": page, "claims": []}
     })
