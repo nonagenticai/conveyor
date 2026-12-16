@@ -206,8 +206,9 @@ async fn breaker_skips_consecutively_failing_provider() {
     let (a, hits_a) = start_stub(500, None).await;
     let (b, _) = start_stub(200, None).await;
     let yaml = format!(
-        "providers:\n{}default_chain: [p1, p2]\n",
-        format!("{}{}", provider("p1", a, ""), provider("p2", b, ""))
+        "providers:\n{}{}default_chain: [p1, p2]\n",
+        provider("p1", a, ""),
+        provider("p2", b, "")
     );
     let router = service(&yaml);
     for _ in 0..3 {
