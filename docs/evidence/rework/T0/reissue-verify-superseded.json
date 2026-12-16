@@ -1,0 +1,24 @@
+{
+  "approval_id": "01a23d06-39d4-7ad4-8b4e-8c4df9595645",
+  "approved_at": "2026-12-03T17:49:14.197434Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "the published snapshot at the re-close (main@d7293f96, 2026-11-21) and the deployed revision",
+    "compliance": "acceptance/programme/T0.toml is run by scripts/verify-project.py against the published snapshot; the record closes only on a green manifest at the published SHA. The A–D set is approved, the Phase-G review cites the published standing delegation, and the closure gate is decided by an approver other than its requester.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "acceptance/programme/T0.toml",
+    "retrospective": true
+  },
+  "enacting_actions": [],
+  "id": "01a23d06-3046-70df-8be3-371709edc644",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a28012-3ef3-7d95-a663-588323e082ce",
+  "supersedes_id": null,
+  "title": "Delivery contract — T0 Model and contracts (retrospective, U5a)",
+  "version": 3
+}

@@ -1,0 +1,21 @@
+== T10 ==
+PASS  T10-project  project T10 is active
+PASS  T10-baseline  baseline 01a20289-7be3-7e47-afe0-f6b1f82f1892 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  T10-charter  exit 0
+PASS  T10-closure-outputs  1 closure outputs published
+PASS  T10-contract  contract 01a28012-e26f-7e32-a2f9-c41bf4fa2df1 approved by board decision 01a28012-f2de-7fcb-922a-b55be7e2e31a about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  T10-review  review 01a28013-1360-7410-8210-ad3ce8517c2b (consistent) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b
+PASS  T10-closure-gate  latest closure gate 01a223fc-c31b-7d4a-9e7c-ef86b8adeae9 decided by a distinct approver
+PASS  T10-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  T10-pi-cadence  PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095 and refinement 01a202a2-2705-7392-a2d1-03ca2b3a174e for tranche-4
+PASS  T10-pi-plan  the tranche-4 PI plan is published
+PASS  T10-pi-objectives  the tranche-4 PI objectives are published
+PASS  T10-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  T10-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  T10-lessons  lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro
+FAIL  T10-product  1 open P0 package(s): pi_plan_missing:tranche-15
+FAIL  T10-artefact-standard  4 mandatory artefact package(s) open: std-safe-epic-t10:T10, std-pmp-closure-review-t10:T10, std-pmp-project-brief-t10:T10, std-togaf-architecture-artifact-t10:T10
+FAIL  T10-rework  2 unresolved P0/P1 package(s): std-safe-epic-t10:T10 (P1), seed_live_drift:T10 (P1)
+PASS  T10-cadence-gate  exit 0
+FAIL  gate  the gate check 'T10-product' did not pass; the gate check 'T10-artefact-standard' did not pass; the gate check 'T10-rework' did not pass
+T10: red — 19 checks, 4 failures, 0 warnings

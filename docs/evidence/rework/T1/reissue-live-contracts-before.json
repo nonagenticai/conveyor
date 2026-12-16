@@ -1,0 +1,130 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": "2026-12-04T05:44:45.593607Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "Intended use": "T1 builds the plan spine: `wbs_node`, `project_baseline`, `project_register_item`, `project_dependency`, programme `shared_config` and cadence, plus `programme_tranche`, `benefit_profile`, `benefit_link`, the programme-definition kinds, project types and the DoD. It turns the work hierarchy into typed rows.",
+        "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T1 gate: one project with a baseline, a change request and a refused self-approval; WSJF recomputes from its four typed inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names all five levels (output → capability → operational outcome → benefit/disbenefit → strategic objective).",
+        "Ownership": "T1 is the owning V2 delivery project; the PM job owns project creation, baselines and gates, the BCM owns each benefit and the SRO is accountable for the coherent capability and its benefits, and the programme board is the SRO's decision forum."
+      },
+      "enacting_actions": [],
+      "id": "01a23f95-56ae-7ea5-86ef-9c41f936b130",
+      "kind": "statement_of_intent",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Intent — T1",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23ac1-9108-7480-acbe-eb6a58dd4f8c",
+      "approved_at": "2026-12-03T07:14:57.844250Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "the live record at the rework snapshot 2026-11-21T18:51:39Z and the delivery commit e3d7c4eb (2026-11-17)",
+        "compliance": "T1 is assessed clause by clause against the SPEC_V2 §12 gate and the ten issue-#72 scenarios. Each scenario has one named real-Postgres test in crates/actions/tests/plan_spine.rs or crates/api/tests/approval_dual.rs, and the refusal slugs are stable: 409 dependency_cycle, 409 self_approval, 422 change_impact_missing, 422 benefit_profile_incomplete, 422 benefit_map_incomplete and 422 tranche_evidence_missing. The Phase-G review records the compliance level against this contract; the rework's acceptance instrument is acceptance/programme/T1.toml, and the closure gate is decided by an approver other than its requester.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T1.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a23ac1-6d59-7ac8-af94-89fbbc4d1910",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff8a-754f-70de-a63a-fa8d00596433",
+      "title": "Delivery contract — T1 Plan spine (retrospective, U5a)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23ac1-4a98-7ecd-999c-d66d9a8e1730",
+      "approved_at": "2026-12-03T07:14:39.898889Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The SPEC_V2 §12 T1 gate: one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels. The ten issue-#72 scenarios are proved by the named real-Postgres tests in crates/actions/tests/plan_spine.rs and crates/api/tests/approval_dual.rs; the rework's acceptance instrument is acceptance/programme/T1.toml. The A–D set is approved, the delivery contract is live and board-approved, the Phase-G review cites the standing delegation, and the closure gate is decided by an approver other than its requester.",
+        "assignment": "Rework the V2 slice T1 (SPEC_V2 §12, issue #72) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A–D artefacts, the charter and the delivery contract, take the project baseline with the one WBS deliverable, record the Phase-G compliance review, publish the project's expected outputs (`project-brief`, `evidence`) and the closure review, and re-close through the one gate.",
+        "responsibilities": {
+          "approver": "conveyor-approver",
+          "architecture board": "conveyor-architecture-board",
+          "programme architect": "conveyor-e2e"
+        },
+        "retrospective": true,
+        "scope": "the plan spine and programme-definition rows of SPEC_V2 §12: wbs_node, project_baseline, project_register_item, project_dependency, programme_cadence, programme_tranche, benefit_profile, benefit_link, benefit_transition, stakeholder_profile, programme_baseline, and the widened governed_asset kinds; the spine action families; and the requester/executor exclusion in approvals.decide. Out of scope: the decision ladder (T2), the PM job (T3), cadence materialisation and PI planning and the benefits-realization procedure (T10), metrics (T11), and any migration of V1's outline tree."
+      },
+      "enacting_actions": [],
+      "id": "01a23ac1-3973-7b09-961e-0acb53a86e47",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": "01a1ff89-02bd-7b6d-902e-ffa5902cc7f5",
+      "title": "Statement of Architecture Work — T1 Plan spine (retrospective, U5a)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a1ff8a-880f-7d08-b322-9656f2c5355f",
+      "approved_at": "2026-11-21T19:17:16.585724Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "the live record at the rework snapshot 2026-11-21T18:51:39Z and the delivery commit e3d7c4eb (2026-11-17)",
+        "compliance": "T1 is assessed clause by clause against the SPEC_V2 §12 gate and the ten issue-#72 scenarios. Each scenario has one named real-Postgres test in crates/actions/tests/plan_spine.rs or crates/api/tests/approval_dual.rs, and the refusal slugs are stable: 409 dependency_cycle, 409 self_approval, 422 change_impact_missing, 422 benefit_profile_incomplete, 422 benefit_map_incomplete and 422 tranche_evidence_missing. The Phase-G review records the compliance level against this contract; the rework's acceptance instrument is acceptance/programme/T1.toml, and the closure gate is decided by an approver other than its requester.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/T1.toml",
+        "retrospective": true
+      },
+      "enacting_actions": [],
+      "id": "01a1ff8a-754f-70de-a63a-fa8d00596433",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": "01a23ac1-6d59-7ac8-af94-89fbbc4d1910",
+      "supersedes_id": null,
+      "title": "Delivery contract — T1 Plan spine (retrospective, U5a)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a1ff89-1794-79d0-8707-f7614987ee7c",
+      "approved_at": "2026-11-21T19:15:42.114015Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The SPEC_V2 §12 T1 gate: one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels. The ten issue-#72 scenarios are proved by the named real-Postgres tests in crates/actions/tests/plan_spine.rs and crates/api/tests/approval_dual.rs; the rework's acceptance instrument is acceptance/programme/T1.toml. The A–D set is approved, the delivery contract is live and board-approved, the Phase-G review cites the standing delegation, and the closure gate is decided by an approver other than its requester.",
+        "assignment": "Rework the V2 slice T1 (SPEC_V2 §12, issue #72) by the reconstituted TOGAF/MSP lifecycle: produce and publish the seven mandatory Phase A–D artefacts, the charter and the delivery contract, take the project baseline with the one WBS deliverable, record the Phase-G compliance review, publish the project's expected outputs (`project-brief`, `evidence`) and the closure review, and re-close through the one gate.",
+        "responsibilities": {
+          "approver": "conveyor-approver",
+          "architecture board": "conveyor-architecture-board",
+          "programme architect": "conveyor-e2e"
+        },
+        "retrospective": true,
+        "scope": "the plan spine and programme-definition rows of SPEC_V2 §12: wbs_node, project_baseline, project_register_item, project_dependency, programme_cadence, programme_tranche, benefit_profile, benefit_link, benefit_transition, stakeholder_profile, programme_baseline, and the widened governed_asset kinds; the spine action families; and the requester/executor exclusion in approvals.decide. Out of scope: the decision ladder (T2), the PM job (T3), cadence materialisation and PI planning and the benefits-realization procedure (T10), metrics (T11), and any migration of V1's outline tree."
+      },
+      "enacting_actions": [],
+      "id": "01a1ff89-02bd-7b6d-902e-ffa5902cc7f5",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": "01a23ac1-3973-7b09-961e-0acb53a86e47",
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — T1 Plan spine (retrospective, U5a)",
+      "version": 3
+    }
+  ]
+}

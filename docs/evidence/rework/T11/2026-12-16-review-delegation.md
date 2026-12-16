@@ -50,3 +50,23 @@ review-update action in the registry. The write changed nothing: the read-back o
 Repair route (not taken here, outside this unit's scope): a governed action that can amend a
 review's evidence, or superseding the live delivery contract and recording a fresh contract and
 review; neither is authorised by issue #2891.
+
+## Repaired — governed contract re-issue under the published delegation (2026-12-16)
+
+The in-place repair remained blocked by the one-review-per-contract rule, so the repair route
+named above was taken: the delivery contract was re-issued under the matching published
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b` (`meta.reauthor_of.document_id = 01a1ff1f-e4ba-72dc-9c1a-13049933cf14`), approved by the Architecture
+Board under that delegation, and the unchanged `compliant` Phase-G review was recorded on the new
+live contract. All four governed steps through `scripts/programme-record.py` exited 0.
+
+- Contract: `01a23ac4-ddac-7870-ab0b-5a06df506635` (`superseded`) -> `01a28013-371c-7f9e-8eb9-71c57a5ae975` (`live` v2)
+- Board approval: `01a28013-4842-7d1b-92b9-ac566f33c188` (requester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver
+  `conveyor-approver` `01a1e8a7-8b23-76a9-9114-aafb95f7a545`)
+- Review: `01a23ac4-ee92-780e-b789-af636fcb214b` -> `01a28013-6841-78c1-b62d-3f03ca735ab5` (level `compliant`; `evidence.delegation_ref = 01a2757d-d272-74c5-ba5e-0c063c799f5b`)
+- Published delegation: `01a2757d-d272-74c5-ba5e-0c063c799f5b` ("Standing delegation extension — the U5 programme rework (2026-11-21)", active, published
+  2026-12-14T17:04:11.630730Z)
+- Evidence: `review-repair.md`, `reissue-*.json`, `reissue-verify-fresh-snapshot.txt`; receipt
+  `docs/evidence/rework/T11.json` refreshed from the fresh live snapshot (`T11-review` PASS).
+
+The note above recorded the gap as measured before the repair; the contract has since been
+re-issued and the gap is closed on the live record.
