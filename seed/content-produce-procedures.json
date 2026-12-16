@@ -856,6 +856,540 @@
           "stage": "PR-P148"
         }
       ]
+    },
+    {
+      "id": "PR-P19",
+      "blueprint": "action_reel",
+      "stage": "footage_probe",
+      "kind": "procedure",
+      "action": "media.probe_video",
+      "key": "merqi.action_reel.footage_probe",
+      "title": "Action Reel \u2014 footage probe",
+      "description": "probe the supplied footage; calls media.probe_video.",
+      "steps": [
+        {
+          "action": "media.probe_video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the footage_probe step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P19"
+        }
+      ]
+    },
+    {
+      "id": "PR-P24",
+      "blueprint": "action_reel",
+      "stage": "graphics_design",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.action_reel.graphics_design",
+      "title": "Action Reel \u2014 graphics design",
+      "description": "the overlay graphics design and render; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the graphics_design step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P24"
+        }
+      ]
+    },
+    {
+      "id": "PR-P35",
+      "blueprint": "audiobook",
+      "stage": "audiobook_plan",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.audiobook.audiobook_plan",
+      "title": "Audiobook \u2014 audiobook plan",
+      "description": "plan chapters, pacing and pronunciation; calls produce.script.",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the audiobook_plan step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}",
+            "tone": "{{run.inputs.tone}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "audience": "{{run.inputs.audience}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P35"
+        }
+      ]
+    },
+    {
+      "id": "PR-P42",
+      "blueprint": "course",
+      "stage": "course_outline",
+      "kind": "procedure",
+      "action": "produce.script",
+      "key": "merqi.course.course_outline",
+      "title": "Course \u2014 course outline",
+      "description": "outline the course syllabus and lessons; calls produce.script.",
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the course_outline step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}",
+            "tone": "{{run.inputs.tone}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "audience": "{{run.inputs.audience}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P42"
+        }
+      ]
+    },
+    {
+      "id": "PR-P51",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_scan",
+      "kind": "procedure",
+      "action": "analyse.site",
+      "key": "merqi.cro_audit.cro_audit_scan",
+      "title": "Cro Audit \u2014 cro audit scan",
+      "description": "scan the site for conversion findings; calls analyse.site.",
+      "steps": [
+        {
+          "action": "analyse.site",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the cro_audit_scan step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P51"
+        }
+      ]
+    },
+    {
+      "id": "PR-P55",
+      "blueprint": "cro_audit",
+      "stage": "cro_audit_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.cro_audit.cro_audit_record",
+      "title": "Cro Audit \u2014 cro audit record",
+      "description": "record the conversion audit walkthrough; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the cro_audit_record step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P55"
+        }
+      ]
+    },
+    {
+      "id": "PR-P57",
+      "blueprint": "demo_video",
+      "stage": "demo_video_gen",
+      "kind": "procedure",
+      "action": "media.run_gherkin",
+      "key": "merqi.demo_video.demo_video_gen",
+      "title": "Demo Video \u2014 demo video gen",
+      "description": "generate the BDD demo suite and narration spine; calls media.run_gherkin.",
+      "steps": [
+        {
+          "action": "media.run_gherkin",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}",
+            "tone": "{{run.inputs.tone}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "audience": "{{run.inputs.audience}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P57"
+        }
+      ]
+    },
+    {
+      "id": "PR-P88",
+      "blueprint": "lesson",
+      "stage": "lesson_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.lesson.lesson_record",
+      "title": "Lesson \u2014 lesson record",
+      "description": "record the lesson walkthrough; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the lesson_record step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P88"
+        }
+      ]
+    },
+    {
+      "id": "PR-P94",
+      "blueprint": "marketing_scorecard",
+      "stage": "marketing_scorecard_scan",
+      "kind": "procedure",
+      "action": "analyse.brand",
+      "key": "merqi.marketing_scorecard.marketing_scorecard_scan",
+      "title": "Marketing Scorecard \u2014 marketing scorecard scan",
+      "description": "scan the brand and marketing site; calls analyse.brand.",
+      "steps": [
+        {
+          "action": "analyse.brand",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the marketing_scorecard_scan step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P94"
+        }
+      ]
+    },
+    {
+      "id": "PR-P95",
+      "blueprint": "promo",
+      "stage": "promo_analyze",
+      "kind": "procedure",
+      "action": "analyse.content",
+      "key": "merqi.promo.promo_analyze",
+      "title": "Promo \u2014 promo analyze",
+      "description": "extract the typed insights from the brief; calls analyse.content.",
+      "steps": [
+        {
+          "action": "analyse.content",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_analyze step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P95"
+        }
+      ]
+    },
+    {
+      "id": "PR-P103",
+      "blueprint": "promo",
+      "stage": "promo_image_prompts",
+      "kind": "procedure",
+      "action": "media.generate_image",
+      "key": "merqi.promo.promo_image_prompts",
+      "title": "Promo \u2014 promo image prompts",
+      "description": "write the per-shot image prompts; calls media.generate_image.",
+      "steps": [
+        {
+          "action": "media.generate_image",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_image_prompts step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P103"
+        }
+      ]
+    },
+    {
+      "id": "PR-P111",
+      "blueprint": "promo",
+      "stage": "promo_motion_brief",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.promo.promo_motion_brief",
+      "title": "Promo \u2014 promo motion brief",
+      "description": "write the motion brief; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_motion_brief step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P111"
+        }
+      ]
+    },
+    {
+      "id": "PR-P117",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_scan",
+      "kind": "procedure",
+      "action": "analyse.site",
+      "key": "merqi.seo_audit.seo_audit_scan",
+      "title": "Seo Audit \u2014 seo audit scan",
+      "description": "scan the site for SEO findings; calls analyse.site.",
+      "steps": [
+        {
+          "action": "analyse.site",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the seo_audit_scan step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P117"
+        }
+      ]
+    },
+    {
+      "id": "PR-P121",
+      "blueprint": "seo_audit",
+      "stage": "seo_audit_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.seo_audit.seo_audit_record",
+      "title": "Seo Audit \u2014 seo audit record",
+      "description": "record the SEO audit walkthrough; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the seo_audit_record step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P121"
+        }
+      ]
+    },
+    {
+      "id": "PR-P123",
+      "blueprint": "showcase",
+      "stage": "demo_video_gen",
+      "kind": "procedure",
+      "action": "media.run_gherkin",
+      "key": "merqi.showcase.demo_video_gen",
+      "title": "Showcase \u2014 demo video gen",
+      "description": "generate the BDD demo suite and narration spine for the showcase; calls media.run_gherkin.",
+      "steps": [
+        {
+          "action": "media.run_gherkin",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_gen step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}",
+            "tone": "{{run.inputs.tone}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "audience": "{{run.inputs.audience}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P123"
+        }
+      ]
+    },
+    {
+      "id": "PR-P149",
+      "blueprint": "website_review",
+      "stage": "website_review_record",
+      "kind": "procedure",
+      "action": "media.record_browser",
+      "key": "merqi.website_review.website_review_record",
+      "title": "Website Review \u2014 website review record",
+      "description": "record the review; calls media.record_browser.",
+      "steps": [
+        {
+          "action": "media.record_browser",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the website_review_record step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "duration_ms": "{{run.inputs.duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P149"
+        }
+      ]
+    },
+    {
+      "id": "PR-P153",
+      "blueprint": "website_review",
+      "stage": "website_review_visual_director",
+      "kind": "procedure",
+      "action": "analyse.assess",
+      "key": "merqi.website_review.website_review_visual_director",
+      "title": "Website Review \u2014 website review visual director",
+      "description": "direct the visuals; calls analyse.assess.",
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the website_review_visual_director step returns its declared outputs"
+          ],
+          "outputs": [],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P153"
+        }
+      ]
     }
   ],
   "procedures": [
@@ -1139,6 +1673,418 @@
             "text": "{{steps.1.output.storyline}}"
           },
           "stage": "predecessor.narrative"
+        }
+      ]
+    },
+    {
+      "key": "merqi.action_reel.shot_analysis",
+      "title": "Action Reel \u2014 shot analysis",
+      "description": "analyse each shot for selection.",
+      "serves": [
+        "PR-P20"
+      ],
+      "steps": [
+        {
+          "action": "analyse.video",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the shot_analysis result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "shots"
+          ],
+          "input_template": {
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P20"
+        }
+      ]
+    },
+    {
+      "key": "merqi.action_reel.segment_select",
+      "title": "Action Reel \u2014 segment select",
+      "description": "select the segments from the analysis.",
+      "serves": [
+        "PR-P21"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the segment_select result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "segments"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P21"
+        }
+      ]
+    },
+    {
+      "key": "merqi.action_reel.cut_plan",
+      "title": "Action Reel \u2014 cut plan",
+      "description": "the cut plan over the selected segments.",
+      "serves": [
+        "PR-P23"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the cut_plan result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "cuts"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P23"
+        }
+      ]
+    },
+    {
+      "key": "merqi.audiobook.audiobook_segment",
+      "title": "Audiobook \u2014 audiobook segment",
+      "description": "segment the manuscript for synthesis.",
+      "serves": [
+        "PR-P36"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the audiobook_segment result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "segments"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P36"
+        }
+      ]
+    },
+    {
+      "key": "merqi.demo_video.script_doctor",
+      "title": "Demo Video \u2014 script doctor",
+      "description": "the script quality loop (evaluator over the line spine).",
+      "serves": [
+        "PR-P58"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the script_doctor result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "spine"
+          ],
+          "input_template": {
+            "topic": "{{run.inputs.topic}}",
+            "tone": "{{run.inputs.tone}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "audience": "{{run.inputs.audience}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "language": "{{run.inputs.language}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P58"
+        }
+      ]
+    },
+    {
+      "key": "merqi.demo_video.claim_finish",
+      "title": "Demo Video \u2014 claim finish",
+      "description": "the claim-softening loop before publish.",
+      "serves": [
+        "PR-P60",
+        "PR-P126"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the claim_finish result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "spine",
+            "claims"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P60"
+        }
+      ]
+    },
+    {
+      "key": "merqi.demo_video.retention_plan",
+      "title": "Demo Video \u2014 retention plan",
+      "description": "the hook/retention evaluator and its knowledge.",
+      "serves": [
+        "PR-P61",
+        "PR-P127"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the retention_plan result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "spine",
+            "retention"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P61"
+        }
+      ]
+    },
+    {
+      "key": "merqi.demo_video.reconcile_timeline",
+      "title": "Demo Video \u2014 reconcile timeline",
+      "description": "the timeline reconciliation between script, narration and footage.",
+      "serves": [
+        "PR-P62",
+        "PR-P128"
+      ],
+      "steps": [
+        {
+          "action": "analyse.assess",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the reconcile_timeline result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "spine",
+            "timing"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
+            "language": "{{run.inputs.language}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P62"
+        }
+      ]
+    },
+    {
+      "key": "merqi.demo_video.demo_video_footage_direction",
+      "title": "Demo Video \u2014 demo video footage direction",
+      "description": "the footage direction brief.",
+      "serves": [
+        "PR-P66",
+        "PR-P134"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_footage_direction result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "footage_direction"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P66"
+        }
+      ]
+    },
+    {
+      "key": "merqi.promo.promo_visual_director",
+      "title": "Promo \u2014 promo visual director",
+      "description": "direct the visuals.",
+      "serves": [
+        "PR-P105"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_visual_director result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "visual_direction"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P105"
+        }
+      ]
+    },
+    {
+      "key": "merqi.promo.promo_footage_direction",
+      "title": "Promo \u2014 promo footage direction",
+      "description": "direct the footage.",
+      "serves": [
+        "PR-P107"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_footage_direction result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "footage_direction"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P107"
+        }
+      ]
+    },
+    {
+      "key": "merqi.promo.promo_sound_director",
+      "title": "Promo \u2014 promo sound director",
+      "description": "direct the sound.",
+      "serves": [
+        "PR-P108"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the promo_sound_director result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "sound_direction"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P108"
+        }
+      ]
+    },
+    {
+      "key": "merqi.showcase.demo_video_sound_director",
+      "title": "Showcase \u2014 demo video sound director",
+      "description": "the sound direction brief.",
+      "serves": [
+        "PR-P133"
+      ],
+      "steps": [
+        {
+          "action": "produce.script",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the demo_video_sound_director result is non-empty and names its inputs"
+          ],
+          "outputs": [
+            "sound_direction"
+          ],
+          "input_template": {
+            "tone": "{{run.inputs.tone}}",
+            "pacing": "{{run.inputs.pacing}}",
+            "language": "{{run.inputs.language}}",
+            "source_refs": "{{run.inputs.source_refs}}",
+            "opt_in": "{{run.inputs.opt_in}}"
+          },
+          "stage": "PR-P133"
         }
       ]
     }

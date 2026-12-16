@@ -530,8 +530,9 @@ gh pr create --base main --head issue/N-<slug> \
   2026-12-15: a 5-entry queue produced four cumulative builds); the merge limits batch the
   landings, not the builds. The queue ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
-  `compare(<base branch>...head)` and the `ci`, `walk` and `web` classifiers diff from the base
-  branch merge-base — never `base_sha..head`, which sees only the last entry. `queue_alarm.py` resolves every entry from
+  `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
+  branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
+  classifier's identical change is deferred while its base Playwright suite fails. `queue_alarm.py` resolves every entry from
   that chain (subjects `(#<pr>)`) and labels `queue-red` only on the single implicated PR whose
   current head matches the queued content; ambiguous or unreadable groups comment without a
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.

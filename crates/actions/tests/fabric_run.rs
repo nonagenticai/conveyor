@@ -463,8 +463,8 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
     let names = conveyor_actions::registry().names();
     let loaded = manifest::load_all(&names).expect("the committed blueprints load");
 
-    // No committed production blueprint binds a procedure until the seed installs it by default,
-    // so every committed phase still compiles to an action node.
+    // The committed production blueprints already bind their published procedures (conveyor#2477):
+    // a phase naming a procedure key compiles to a procedure node, the others stay action nodes.
     for blueprint in loaded
         .blueprints
         .iter()
@@ -479,15 +479,30 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
         let definition = conveyor_produce::define::build(blueprint, &inputs)
             .unwrap_or_else(|error| panic!("{}: {error}", blueprint.key));
         for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
-            assert_eq!(
-                node.kind,
-                NodeKindTag::Action,
-                "{} phase {:?} stays an action node",
-                blueprint.key,
-                phase.id
-            );
-            assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
-            assert!(node.procedure_key.is_none());
+            match &phase.procedure_key {
+                Some(key) => {
+                    assert_eq!(
+                        node.kind,
+                        NodeKindTag::Procedure,
+                        "{} phase {:?} binds {key} and compiles to a procedure node",
+                        blueprint.key,
+                        phase.id
+                    );
+                    assert_eq!(node.procedure_key.as_deref(), Some(key.as_str()));
+                    assert!(node.action.is_none());
+                }
+                None => {
+                    assert_eq!(
+                        node.kind,
+                        NodeKindTag::Action,
+                        "{} phase {:?} stays an action node",
+                        blueprint.key,
+                        phase.id
+                    );
+                    assert_eq!(node.action.as_deref(), Some(phase.action.as_str()));
+                    assert!(node.procedure_key.is_none());
+                }
+            }
         }
     }
 
@@ -503,6 +518,14 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
             .find(|blueprint| blueprint.key == key)
             .unwrap_or_else(|| panic!("{key} is committed"))
             .clone();
+        // Phases the committed blueprint already binds to a published procedure (conveyor#2477)
+        // are procedure steps too; the list below rebinds the authoring phases under test.
+        let already_bound: Vec<String> = blueprint
+            .phases
+            .iter()
+            .filter(|phase| phase.procedure_key.is_some())
+            .map(|phase| phase.id.clone())
+            .collect();
         for id in &bound_ids {
             let phase = blueprint
                 .phases
@@ -521,19 +544,27 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
             .unwrap_or_else(|error| panic!("{key}: {error}"));
         assert_eq!(definition.nodes.len(), blueprint.phases.len());
         for (node, phase) in definition.nodes.iter().zip(&blueprint.phases) {
-            if bound_ids.contains(&phase.id.as_str()) {
+            if bound_ids.contains(&phase.id.as_str()) || already_bound.contains(&phase.id) {
                 assert_eq!(
                     node.kind,
                     NodeKindTag::Procedure,
-                    "phase {:?} binds {PROCEDURE:?} and runs as a procedure step, not an action node",
+                    "phase {:?} binds a published procedure and runs as a procedure step, not an action node",
                     node.id
                 );
-                assert_eq!(
-                    node.procedure_key.as_deref(),
-                    Some(PROCEDURE),
-                    "phase {:?} carries its procedure key",
-                    node.id
-                );
+                if bound_ids.contains(&phase.id.as_str()) {
+                    assert_eq!(
+                        node.procedure_key.as_deref(),
+                        Some(PROCEDURE),
+                        "phase {:?} carries its procedure key",
+                        node.id
+                    );
+                } else {
+                    assert!(
+                        node.procedure_key.is_some(),
+                        "phase {:?} carries its committed procedure key",
+                        node.id
+                    );
+                }
                 assert!(
                     node.inputs.is_some(),
                     "phase {:?} carries its caller input template",
@@ -613,10 +644,28 @@ async fn a_bound_blueprint_phase_executes_as_a_procedure_step() {
         .find(|phase| phase.id == "brief")
         .expect("action_reel has a brief phase")
         .procedure_key = Some(PROCEDURE.to_owned());
+    // An authored phase's params read the caller's own phase input (`run.inputs.phases.<id>.<key>`),
+    // so the run must carry one concrete value per authored field: the node's template is resolved
+    // at tick time and a missing path is refused.
     let inputs: BTreeMap<String, Value> = blueprint
         .phases
         .iter()
-        .map(|phase| (phase.id.clone(), json!({})))
+        .map(|phase| {
+            let own = format!("run.inputs.phases.{}", phase.id);
+            let fields: serde_json::Map<String, Value> = match &phase.params {
+                Value::Object(params) => params
+                    .iter()
+                    .filter_map(|(key, value)| {
+                        let template = value.as_str()?;
+                        template
+                            .contains(&own)
+                            .then(|| (key.clone(), json!(format!("{}-{key}", phase.id))))
+                    })
+                    .collect(),
+                _ => serde_json::Map::new(),
+            };
+            (phase.id.clone(), Value::Object(fields))
+        })
         .collect();
     let definition = define::build(&blueprint, &inputs).expect("the bound blueprint compiles");
     assert_eq!(definition.nodes[0].kind, NodeKindTag::Procedure);
@@ -629,7 +678,14 @@ async fn a_bound_blueprint_phase_executes_as_a_procedure_step() {
             idempotent: spec.idempotent,
         })
         .collect();
-    let procedures = vec![PROCEDURE.to_owned()];
+    let mut procedures = vec![PROCEDURE.to_owned()];
+    for phase in &blueprint.phases {
+        if let Some(key) = &phase.procedure_key
+            && !procedures.contains(key)
+        {
+            procedures.push(key.clone());
+        }
+    }
     validate_publish(
         &definition,
         &PublishFacts {

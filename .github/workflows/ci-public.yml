@@ -463,6 +463,14 @@ jobs:
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
 
+      - name: merge-queue attribution fixtures (#2839)
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/tests/test_queue_alarm.py
+          python3 scripts/ci/tests/queue-heal.py
+          bash scripts/ci/tests/queue_alarm_test.sh
+          bash scripts/ci/tests/queue_batch.sh
+
       - name: PR and queue gate equivalence fixtures
         run: bash scripts/ci/tests/ci_shard_contract.sh
 
