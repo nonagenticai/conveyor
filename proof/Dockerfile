@@ -1,4 +1,3 @@
-# syntax=mirror.gcr.io/docker/dockerfile:1
 #
 # conveyor-proof: one reproducible toolchain pin for Rust -> Lean extraction.
 #
@@ -39,18 +38,17 @@ ENV DEBIAN_FRONTEND=noninteractive \
 ENV PATH=${CARGO_HOME}/bin:$PATH
 
 # System packages: C/C++ toolchain, git/curl, OCaml build deps, Lean libgmp.
-# The archive mirror occasionally serves a half-synced index ("File has unexpected size ...
-# Mirror sync in progress?"); retry the index fetch boundedly before installing.
-RUN for attempt in 1 2 3 4 5; do \
-      apt-get update && break; \
-      [ "$attempt" = 5 ] && exit 1; \
-      sleep $((attempt * 5)); \
-    done \
- && apt-get install -y --no-install-recommends \
-      build-essential ca-certificates curl git unzip xz-utils bzip2 \
-      pkg-config m4 file python3 rsync \
-      opam libgmp-dev zlib1g-dev libssl-dev \
- && rm -rf /var/lib/apt/lists/*
+# The Ubuntu archive occasionally serves a stale index (404 on a withdrawn package version);
+# retry the update+install until the mirror is consistent.
+RUN ok=0; for attempt in 1 2 3 4 5; do \
+      if apt-get update \
+       && apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl git unzip xz-utils bzip2 \
+            pkg-config m4 file python3 rsync \
+            opam libgmp-dev zlib1g-dev libssl-dev \
+       && rm -rf /var/lib/apt/lists/*; then ok=1; break; fi; \
+      apt-get clean; sleep $((attempt * 15)); \
+    done; [ "$ok" = 1 ]
 
 # Rust: the pinned nightly with the components a rustc driver needs. rustfmt is
 # required because Charon's documented `make` formats before building.
