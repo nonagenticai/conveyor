@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "application_communication",
+  "authoring_key": "content-application_communication-v1",
+  "model": "models/c_hld.archimate.json",
+  "view": "view-app-communication",
+  "title": "CONTENT — Application communication",
+  "purpose": "The content-production application components and services: content core, document store, workflow, media and render runner, browser QA, sandbox build/verify, git delivery lane and channel adapters, with serving, realization and access relationships to the content data objects.",
+  "scope": "CONTENT — the application-layer runtime graph for content production.",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Application Communication",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}
