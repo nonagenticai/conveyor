@@ -118,11 +118,14 @@ fn required<'a>(field: &str, value: &'a str, what: &str) -> Result<&'a str, Acti
     Ok(trimmed)
 }
 
+/// `(approval_state, approved_by, approved_at)` as the governance rows carry them.
+type ApprovalFields = (String, Option<String>, Option<DateTime<Utc>>);
+
 fn approval(
     state: Option<&str>,
     approved_by: Option<&str>,
     approved_at: Option<DateTime<Utc>>,
-) -> Result<(String, Option<String>, Option<DateTime<Utc>>), ActionError> {
+) -> Result<ApprovalFields, ActionError> {
     let state = state
         .map(str::trim)
         .filter(|value| !value.is_empty())
