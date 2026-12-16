@@ -65,12 +65,12 @@
 .arch-chip.v1 {
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid #a4c2b0;
+  border: 1px solid #D9552F;
 }
 .arch-chip.v2 {
   color: var(--amber);
   background: var(--amber-soft);
-  border: 1px dashed #d6c69d;
+  border: 1px dashed #D9552F;
 }
 
 /* ---------------------------------------------------------------- figures */
@@ -194,31 +194,31 @@ figure[data-diagram="er-organisation-work"] .arch-frame img {
 }
 .arch-layer-motivation .arch-shape {
   fill: var(--purple-soft);
-  stroke: #cbbfe0;
+  stroke: #6F7F52;
 }
 .arch-layer-business .arch-shape {
   fill: var(--amber-soft);
-  stroke: #d6c69d;
+  stroke: #8E3320;
 }
 .arch-layer-application .arch-shape {
   fill: var(--accent-soft);
-  stroke: #a4c2b0;
+  stroke: #D9552F;
 }
 .arch-layer-technology .arch-shape {
   fill: var(--sunk);
-  stroke: #b4c2bc;
+  stroke: #5A5D52;
 }
 [data-theme="dark"] .arch-layer-motivation .arch-shape {
-  stroke: #7d6fa2;
+  stroke: #B8C88B;
 }
 [data-theme="dark"] .arch-layer-business .arch-shape {
-  stroke: #8f7d50;
+  stroke: #E9C9BC;
 }
 [data-theme="dark"] .arch-layer-application .arch-shape {
-  stroke: #5c8674;
+  stroke: #D9552F;
 }
 [data-theme="dark"] .arch-layer-technology .arch-shape {
-  stroke: #567066;
+  stroke: #B9B5A6;
 }
 .arch-shape-top {
   fill: none;
@@ -251,11 +251,11 @@ figure[data-diagram="er-organisation-work"] .arch-frame img {
 }
 .arch-status-chip.v1 {
   fill: var(--accent-soft);
-  stroke: #8aa596;
+  stroke: #D9552F;
 }
 .arch-status-chip.v2 {
   fill: var(--amber-soft);
-  stroke: #b9a77a;
+  stroke: #D9552F;
   stroke-dasharray: 3 2;
 }
 .arch-status-text {
@@ -395,7 +395,7 @@ figure[data-diagram="er-organisation-work"] .arch-frame img {
   margin: 2px 0;
 }
 .arch-record-list a {
-  color: var(--accent, #0b5d6b);
+  color: var(--accent, #B5432B);
   text-decoration: none;
 }
 .arch-record-list a:hover {

@@ -156,6 +156,16 @@ window.installV2 = function (api, enterprise) {
   })();
   const studyOn = () => consoleOn() || designStudy;
   const list = (value) => (Array.isArray(value) ? value : []);
+  // #2557 fix: a procedure's key and its owning process's key may differ only in case; compare
+  // exact first (fast path) then case-insensitively, treating a missing key as no match.
+  const sameProcKey = (left, right) =>
+    left != null &&
+    right != null &&
+    (left === right || String(left).toLowerCase() === String(right).toLowerCase());
+  const ownerProcessFor = (processes, key) =>
+    list(processes).find((item) => item && item.key === key) ||
+    list(processes).find((item) => item && sameProcKey(item.key, key)) ||
+    null;
   // A declared dependency is a bare key (the historical seed) or a typed edge
   // ({"to": <KEY>, "kind": …}); the readers render the key either way.
   const depKey = (dep) =>
@@ -224,6 +234,45 @@ window.installV2 = function (api, enterprise) {
   // drives the same functions with fixtures.
   const PORTFOLIO = window.CONVEYOR_PORTFOLIO || null;
   const consoleOn = () => !!(C && C.signedIn());
+  // The shell states the mode this page is actually in: the signed-in console (rows read and
+  // written through the app's actions), the published snapshot (rows published at build), or
+  // the offline design sandbox (local fixtures). `studio.js` repaints its topbar and footer
+  // from this, and its About dialog chooses its copy by the same state.
+  const modeName = () => (consoleOn() ? "console" : live ? "snapshot" : "sandbox");
+  const modeState = () => {
+    if (consoleOn()) {
+      const st = C && typeof C.status === "function" ? C.status() : {};
+      return {
+        mode: "console",
+        label: "SIGNED-IN CONSOLE",
+        tone: "green",
+        tenant: st.tenant || (C && C.tenant ? C.tenant() : "") || "",
+        name: st.name || "",
+        detail: st.tenant ? "tenant rows via the app" : "signed in",
+      };
+    }
+    if (live) {
+      return {
+        mode: "snapshot",
+        label: "PUBLISHED SNAPSHOT",
+        tone: staleLive ? "amber" : "green",
+        tenant: live.tenant || "",
+        generated_at: generatedAt,
+        deployed_at: deployedAt,
+        stale: staleLive,
+        sha: live.payload_sha256 || "",
+        detail: staleLive ? "snapshot predates the deployed build" : "published at build",
+      };
+    }
+    return {
+      mode: "sandbox",
+      label: "DESIGN SANDBOX",
+      tone: "orange",
+      designStudy,
+      signedOutOrigin: !!(C && typeof C.config === "function" && C.config()),
+      detail: designStudy ? "design study · local fixtures" : "local fixtures",
+    };
+  };
   const consoleAdmState = () => ({
     loaded: false,
     loading: false,
@@ -236,6 +285,40 @@ window.installV2 = function (api, enterprise) {
     skills: { items: [], loaded: false, loading: false, error: null },
     entries: {},
     links: {},
+  });
+  // #2557 C2: the Decision inbox reads the tenant's approvals and their decisions. `loaded`
+  // and `error` keep a refused read distinct from an empty tenant, and `actionError` is a
+  // decision refusal the page names without blanking the gates it could read.
+  const consoleApprovalsState = () => ({
+    items: [],
+    loaded: false,
+    loading: false,
+    error: null,
+    actionError: null,
+    next_cursor: null,
+  });
+  // #2557 C5: signed-in Operations reads the tenant's incident queue and published runbooks
+  // through their own top-level reads. Each half keeps its own gate so an absent capability, a
+  // refusal or a read in flight is named on that screen, never drawn as an empty tenant.
+  const consoleOpsState = () => ({
+    incidents: {
+      items: [],
+      loaded: false,
+      loading: false,
+      error: null,
+      missing: false,
+      next_cursor: null,
+    },
+    runbooks: {
+      items: [],
+      loaded: false,
+      loading: false,
+      error: null,
+      missing: false,
+      next_cursor: null,
+    },
+    loaded: false,
+    loading: false,
   });
   const cs = {
     loaded: false,
@@ -263,6 +346,10 @@ window.installV2 = function (api, enterprise) {
     adm: consoleAdmState(),
     proc: null,
     meetings: { items: [], loaded: false, loading: false, error: null, detail: {}, detailLoading: null },
+    // #2557 C2: the Decision inbox's approvals page and its loaded decisions.
+    approvals: consoleApprovalsState(),
+    // #2557 C5: the Operations destination's incident queue and published runbook set.
+    ops: consoleOpsState(),
     // #2165 slice 2: the delivery destination reads the tenant's own development units and the
     // programme's metrics. `error` is kept so the page can say the live read was refused rather
     // than render an empty tenant.
@@ -297,6 +384,13 @@ window.installV2 = function (api, enterprise) {
     card.issue != null ? card.issue : card.meta ? card.meta.issue : null;
   const consoleError = (error) =>
     (error && (error.detail || error.message)) || "The request failed.";
+  // #2557 C2: a refusal a reader can act on — the status and the problem title, then the
+  // detail. A page that says only "failed" hides whether the role lacks the capability (403)
+  // or the session ended (401).
+  const consoleRefusal = (error) => {
+    const head = [error && error.status, error && error.title].filter(Boolean).join(" ");
+    return head ? head + " · " + consoleError(error) : consoleError(error);
+  };
   const consoleRank = (key) =>
     /^S/.test(String(key)) ? 0 : /^T/.test(String(key)) ? 1 : 2;
   // #2165 slice 3: one read's outcome — its output as `{ out }` or its refusal as `{ error }`.
@@ -342,6 +436,8 @@ window.installV2 = function (api, enterprise) {
     cs.loadingAll = false;
     cs.adm = consoleAdmState();
     cs.proc = null;
+    cs.approvals = consoleApprovalsState();
+    cs.ops = consoleOpsState();
     cs.delivery = { units: [], metrics: null, loaded: false, loading: false, error: null };
     cs.control = {
       leases: null,
@@ -637,6 +733,53 @@ window.installV2 = function (api, enterprise) {
       cs.metering.loading = false;
       render();
     }
+  }
+
+  // #2557 C5: signed in, the Operations destination reads the tenant's incident queue
+  // (`incidents.list`) and its published runbook set (`runbooks.list`) through the top-level
+  // `limit` their schemas expose (never a nested page). Each half settles on its own: an
+  // absent capability makes no request and is named, and a refusal is kept on that half.
+  async function consoleLoadOps() {
+    const o = cs.ops;
+    if (!consoleOn() || o.loading || o.loaded) return;
+    if (!C.manifest()) return;
+    o.loading = true;
+    const load = (state, call) => {
+      state.loading = true;
+      state.error = null;
+      return consoleRead(call).then((result) => {
+        if (result.error) {
+          state.error = result.error;
+          state.items = [];
+          state.next_cursor = null;
+        } else {
+          const out = result.out;
+          state.items = list(out && out.items ? out.items : out);
+          state.next_cursor = (out && out.next_cursor) || null;
+        }
+        state.loaded = true;
+        state.loading = false;
+      });
+    };
+    const reads = [];
+    o.incidents.missing = !C.can("incidents.list");
+    if (!o.incidents.missing) {
+      reads.push(load(o.incidents, C.action("incidents.list", { limit: 50 })));
+    } else {
+      o.incidents.loaded = true;
+      o.incidents.loading = false;
+    }
+    o.runbooks.missing = !C.can("runbooks.list");
+    if (!o.runbooks.missing) {
+      reads.push(load(o.runbooks, C.action("runbooks.list", { limit: 50 })));
+    } else {
+      o.runbooks.loaded = true;
+      o.runbooks.loading = false;
+    }
+    await Promise.all(reads);
+    o.loaded = true;
+    o.loading = false;
+    render();
   }
 
   function consoleSelected() {
@@ -2502,6 +2645,38 @@ window.installV2 = function (api, enterprise) {
     }
   }
 
+  // #2557 C2: the Decision inbox reads the tenant's approval gates. The page's pagination is
+  // the top-level `limit`/`cursor` the action's schema exposes (never a nested `page`), and an
+  // absent `approvals.list` capability settles as an honest empty page, not a refused read.
+  async function consoleLoadApprovals(more = false) {
+    const a = cs.approvals;
+    if (!consoleOn() || a.loading) return;
+    if (a.loaded && !more) return;
+    if (!C.manifest()) return;
+    if (!C.can("approvals.list")) {
+      a.loaded = true;
+      a.error = null;
+      return;
+    }
+    a.loading = true;
+    try {
+      const page = await C.action("approvals.list", {
+        limit: 200,
+        ...(more && a.next_cursor ? { cursor: a.next_cursor } : {}),
+      });
+      const items = list(page.items);
+      a.items = more ? [...a.items, ...items] : items;
+      a.next_cursor = page.next_cursor || null;
+      a.loaded = true;
+      a.error = null;
+    } catch (error) {
+      a.error = error;
+    } finally {
+      a.loading = false;
+      render();
+    }
+  }
+
   // The admin's review queue: every draft whose author asked for publication. It is a
   // tenant-wide query, not the register's loaded page, so its count is honest at any size.
   async function consoleLoadRequests(more = false) {
@@ -2717,6 +2892,47 @@ window.installV2 = function (api, enterprise) {
     }
   }
 
+  // #2557 C2: the Decision inbox decides through its own dialog and cache. The run detail's
+  // handlers above refresh a trace; this pair refreshes the inbox it was invoked from, and a
+  // refusal is named on the page rather than only in the toast.
+  function consoleInboxDecideDialog(approvalId, decision) {
+    const label = decision === "approve" ? "Approve gate" : "Reject gate";
+    const body = `<div class="dialog-body console-dialog-body"><p class="muted">The decision is recorded against the gate, with this role as its actor. A gate that needs two decisions stays pending until its quorum is met.</p><label class="field full"><span>Note</span><textarea id="inbox-approval-note" rows="3" placeholder="Why you decided this"></textarea></label></div>`;
+    openDialog(
+      label,
+      body,
+      `${button(label, "inbox-approval-save", `data-id="${E(approvalId)}" data-decision="${E(decision)}"`, "primary", "shield")}${btn("Close", "close-dialog")}`,
+      true,
+    );
+  }
+
+  async function consoleInboxDecideSave(approvalId, decision) {
+    if (!consoleOn() || !C.can("approvals.decide")) {
+      toast("approvals.decide is not in this role's manifest");
+      return;
+    }
+    const note = (document.getElementById("inbox-approval-note") || {}).value || "";
+    try {
+      await C.action("approvals.decide", {
+        approval_id: approvalId,
+        decision,
+        note: note.trim() || null,
+      });
+      closeWorkspaceDialog();
+      toast(decision === "approve" ? "Gate approved" : "Gate rejected");
+      cs.approvals.loaded = false;
+      cs.approvals.items = [];
+      cs.approvals.next_cursor = null;
+      cs.approvals.error = null;
+      cs.approvals.actionError = null;
+      consoleLoadApprovals();
+    } catch (error) {
+      cs.approvals.actionError = error;
+      toast("Decision refused · " + consoleRefusal(error));
+      render();
+    }
+  }
+
   async function consoleStartRun(cardId, processKey) {
     if (!processKey) {
       toast("This card has no process binding");
@@ -2765,12 +2981,22 @@ window.installV2 = function (api, enterprise) {
       )}</div>`;
     }
     // A deep link (`#projects/<id>` or `#projects/<id>/wp/<cardId>`) wins over the in-page picker;
-    // an id that is not in this tenant falls back rather than rendering an empty page.
-    const current =
+    // an id that is not in this tenant falls back rather than rendering an empty page. #2557 C4:
+    // the route id is matched against the loaded rows by exact equality, so a non-UUID row id
+    // (`#projects/p-s02`) selects its project; the segment itself is never a selector.
+    const routeProjectId = routeSegments()[1] || "";
+    const routeMatch =
       rows.find((row) => row.id === routeUuid(1)) ||
+      rows.find((row) => row.id === routeProjectId);
+    const current =
+      routeMatch ||
       rows.find((row) => row.id === v.projectPage) ||
       rows.find((row) => /^S/.test(String(row.key))) ||
       rows[0];
+    const unknownProject =
+      routeProjectId && !routeMatch
+        ? `<p class="muted"><strong>Unknown project</strong> · <code>${E(routeProjectId)}</code> is not in this programme; showing ${E(current.key)} ${E(current.name)}.</p>`
+        : "";
     if (signed) {
       consoleLoadProject(current.id);
       consoleLoadOutputs(current.id);
@@ -2817,6 +3043,10 @@ window.installV2 = function (api, enterprise) {
         ],
         ["Repository", repo],
         ["Plan", plan ? `<a class="e-project-link" href="${E(plan)}">${E((current.meta || {}).plan)} ↗</a>` : `<span class="muted">—</span>`],
+        [
+          "Views",
+          `<a class="e-project-link" href="#outputs/${E(encodeURIComponent(current.id))}">Outputs</a> · <a class="e-project-link" href="#delivery/project/${E(encodeURIComponent(current.id))}">Delivery</a> · <a class="e-project-link" href="#plan">Plan &amp; WBS</a>`,
+        ],
         ["Linked issues", `${projectIssues(current).length}`],
         ["Download", downloads],
       ])}${
@@ -2832,7 +3062,7 @@ window.installV2 = function (api, enterprise) {
       "The programme's projects — each with its board, plan, issues, outputs and publish state. Live when signed in; a public snapshot otherwise.",
       actions,
       "PORTFOLIO & PLAN",
-    )}${head}${detail}</div>`;
+    )}${unknownProject}${head}${detail}</div>`;
   }
 
   /* ------------------------------------------------------------- outputs */
@@ -3047,7 +3277,24 @@ window.installV2 = function (api, enterprise) {
     const all = signed
       ? cs.register.items
       : list(pack.outputs).map((row) => ({ ...row, publishable: true }));
-    const projectFilter = v.outputsProject || "";
+    // #2557 C8: `#outputs/<projectId>` filters the register to that project. The route segment
+    // is user input, matched against the loaded rows by exact equality, never a selector; an id
+    // that is not loaded shows every output with a named note instead of an empty page.
+    const routeProjectId = routeSegments()[1] || "";
+    const projectRows = signed ? consoleProjects() : snapshotProjects();
+    const projectsLoaded = signed ? cs.loaded : true;
+    const routeProject = routeProjectId
+      ? projectRows.find((row) => row.id === routeProjectId) || null
+      : null;
+    const unknownRoute =
+      Boolean(routeProjectId) && !routeProject && projectsLoaded;
+    const projectFilter = unknownRoute
+      ? ""
+      : routeProject
+        ? routeProject.id
+        : v.outputsProject || "";
+    const activeProject =
+      routeProject || projectRows.find((row) => row.id === projectFilter) || null;
     const stateFilter = v.outputsState || "";
     const categoryFilter = v.outputsCategory || "";
     const unitFilter = v.outputsUnit || "";
@@ -3094,6 +3341,15 @@ window.installV2 = function (api, enterprise) {
           <span class="mono muted">${rows.length} of ${all.length} loaded</span>
         </div>`
       : "";
+    const projectChip = activeProject
+      ? `<div class="rail-chips"><span class="rail-chip"><b>Project</b> ${E(activeProject.key)} · ${E(activeProject.name)}</span><button type="button" class="btn small" data-v2="outputs-clear-project">Clear</button></div>`
+      : "";
+    const projectBanner = unknownRoute
+      ? note(
+          `<strong>Unknown project</strong> · <code>${E(routeProjectId)}</code> is not a loaded project; showing every output.`,
+          "bad",
+        )
+      : projectChip;
     const signedRows = rows.map((doc) => {
       const actions = [
         C.can("documents.get")
@@ -3175,7 +3431,7 @@ window.installV2 = function (api, enterprise) {
         ? "Documents read from the platform's own rows. Publishing is the output's own publishable flag; the public page follows on the next request."
         : "Published outputs only, read from the live outputs.js index.",
       signed ? true : list(pack.outputs).length > 0,
-    )}${filters}${signed ? reviewRequestsPanel() : ""}${
+    )}${projectBanner}${filters}${signed ? reviewRequestsPanel() : ""}${
       signed && cs.register.error
         ? note(`<strong>Read refused</strong> · ${E(consoleError(cs.register.error))}`, "bad")
         : ""
@@ -4331,7 +4587,7 @@ window.installV2 = function (api, enterprise) {
       missing.length
         ? `Still missing: <span class="mono">${missing.map(E).join(", ")}</span>`
         : "Every required section is present."
-    }</p><iframe class="console-preview" title="Output preview" sandbox srcdoc="${E(preview.html)}" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe><p class="muted">Author HTML is shown as text and a non-http(s)/mailto link is inert; the public page would serve exactly this.</p></div>`;
+    }</p><iframe class="console-preview" title="Output preview" sandbox srcdoc="${E(preview.html)}" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#FBF9F3"></iframe><p class="muted">Author HTML is shown as text and a non-http(s)/mailto link is inert; the public page would serve exactly this.</p></div>`;
     openDialog("Preview", body, btn("Close", "close-dialog"), true);
   }
 
@@ -5469,10 +5725,30 @@ window.installV2 = function (api, enterprise) {
     knowledge: enterprise.pages.knowledge,
     execution: enterprise.pages.execution,
   };
-  const v1Banner = (text) =>
-    `<div class="v2-ribbon" role="note"><strong>V1 SURFACE</strong><span>${text}</span><span class="v2-src">Retained · the V2 destination is linked</span></div>`;
-  const wrapLegacy = (fn, text) => () =>
-    fn().replace(/(<div class="page[^>]*">)/, `$1${v1Banner(text)}`);
+  // #2557 C6: every retained V1 surface names its V2 successor in the banner and links to it.
+  // This map is the one source of truth for that link and for the search exclusion; a wrapped
+  // page with no entry, or an entry whose successor is not a real destination, fails the
+  // design-pack check (check-v2.cjs STUDIOF.9). `constraints` is retained with no successor.
+  const LEGACY_SUCCESSOR = {
+    overview: "portfolio",
+    jobtypes: "jobs",
+    improvement: "improve",
+    tools: "toolkits",
+    knowledge: "knowledge-design",
+    agents: "jobs",
+    constraints: null,
+  };
+  const successorLabel = (page) =>
+    (enterprise && enterprise.titles && enterprise.titles[page]) || titles[page] || page;
+  const v1Banner = (key, text) => {
+    const successor = LEGACY_SUCCESSOR[key];
+    const action = successor
+      ? route(`Open ${successorLabel(successor)}`, successor, "small")
+      : "no V2 successor";
+    return `<div class="v2-ribbon" role="note"><strong>V1 SURFACE</strong><span>${text}</span><span class="v2-src">Retained · ${action}</span></div>`;
+  };
+  const wrapLegacy = (key, fn, text) => () =>
+    fn().replace(/(<div class="page[^>]*>)/, `$1${v1Banner(key, text)}`);
 
   // V2 §10.5: the run inspector gains a tools panel — which tool version was called,
   // with which credential alias, what it returned — plus the binding and release pin.
@@ -5651,7 +5927,26 @@ window.installV2 = function (api, enterprise) {
   const binding = () => F.bindings.find((b) => b.id === v.binding) || F.bindings[0];
   const toolkit = () => F.toolkits.find((t) => t.key === v.toolkit) || F.toolkits[0];
   const decision = () => F.decisionPolicies.find((d) => d.id === v.decision) || F.decisionPolicies[0];
-  const pending = () => db.decisions.filter((d) => d.state === "Pending").length;
+  // #2557 C2: the sidebar's count is the same source the inbox reads. Signed in it appears only
+  // once this role's own approvals page has loaded cleanly; on a snapshot only when the pack
+  // publishes approvals; in the study it counts the fixture. No source, no badge — never a zero.
+  const decisionBadge = () => {
+    if (consoleOn()) {
+      if (!C || !C.manifest() || !C.can("approvals.list")) return "";
+      const a = cs.approvals;
+      if (!a.loaded || a.error) return "";
+      const n = a.items.filter((row) => row.status === "pending").length;
+      return n > 0 ? String(n) : "";
+    }
+    if (live) {
+      const rows = list((live.work || {}).approvals);
+      if (!rows.length) return "";
+      const n = rows.filter((row) => row.status === "pending").length;
+      return n > 0 ? String(n) : "";
+    }
+    const n = db.decisions.filter((d) => d.state === "Pending").length;
+    return n > 0 ? String(n) : "";
+  };
   const wsjf = (b) =>
     ((b.value + b.criticality + b.risk) / b.size).toFixed(1);
 
@@ -5684,26 +5979,52 @@ window.installV2 = function (api, enterprise) {
 
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
+    const mode = modeState();
+    const footer =
+      mode.mode === "snapshot"
+        ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
+        : `<i class="dot orange"></i> DESIGN SANDBOX · local fixtures`;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   function sidebar() {
     if (!studyOn()) return publicSidebar();
+    const mode = modeState();
+    const footer =
+      mode.mode === "console"
+        ? `<i class="dot green"></i> SIGNED IN · ${E(mode.tenant || mode.name || "operator")}`
+        : mode.mode === "snapshot"
+          ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
+          : `<i class="dot orange"></i> DESIGN SANDBOX · local study`;
     const projectCount =
       consoleOn() && cs.projects.length
         ? cs.projects.length
         : live
           ? snapshotProjects().length
           : db.projects.length;
+    // #2557 C2: populate the inbox badge without making the reader visit the page. The loader
+    // owns the once-only guard (`loaded`/`loading`/`error`); this only asks for the first read.
+    if (
+      consoleOn() &&
+      C.manifest() &&
+      C.can("approvals.list") &&
+      !cs.approvals.loaded &&
+      !cs.approvals.loading &&
+      !cs.approvals.error
+    )
+      consoleLoadApprovals();
+    // #2557 C6: the retained V1 surfaces (overview, agents, knowledge) are not peers of their V2
+    // successors in the study sidebar. Their keys, pages and deep links stay; `constraints` stays
+    // because it is retained with no successor. A direct hash still renders the page and banner.
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("overview", "Programme control", "grid")}${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", pending())}${N("runs", "Run history", "clock")}</div>
-      <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("agents", "Agents", "agent")}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
-      <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("knowledge", "Sources &amp; retrieval", "book")}${N("memory", "Memory explorer", "layers")}</div>
+      <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
-      <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>SPEC_V2 design study</div></div>`;
+      <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   /* ------------------------------------------------------------------ Portfolio */
@@ -7706,6 +8027,13 @@ window.installV2 = function (api, enterprise) {
     }
     const projects = cov.projects || [];
     const screens = cov.screens || [];
+    // #2557 fix: a signed-in console links to the tenant's project ids it loaded, never the
+    // published snapshot's ids (a tenant id can differ, or a snapshot id may not exist there).
+    const signed = consoleOn();
+    const projectRows = signed ? consoleProjects() : snapshotProjects();
+    const projectIdByKey = new Map(
+      projectRows.filter((p) => p && p.key && p.id).map((p) => [p.key, p.id]),
+    );
     const tone = (status) =>
       status === "built" || status === "live" || status === "standing"
         ? "green"
@@ -7747,10 +8075,13 @@ window.installV2 = function (api, enterprise) {
           `Tranche ${tranche} · ${rows.length} project${rows.length === 1 ? "" : "s"}`,
           table(
             ["Project", "Track", "Status", "Measured t/a/m", "Units", "Blocked by", "Gap"],
-            rows.map(
-              (p) =>
-                `<tr><td><strong>${E(p.key)}</strong><small>${E(p.name)}</small></td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td><small>${p.gap ? E(p.gap) : "—"}</small></td></tr>`,
-            ),
+            rows.map((p) => {
+              const projectId = projectIdByKey.get(p.key);
+              const cell = projectId
+                ? `<a class="e-project-link" href="#projects/${E(encodeURIComponent(projectId))}"><strong>${E(p.key)}</strong></a><small>${E(p.name)}</small>`
+                : `<strong>${E(p.key)}</strong><small>${E(p.name)}</small>`;
+              return `<tr><td>${cell}</td><td>${E(p.track)}</td><td>${B(p.status, tone(p.status))}</td><td class="mono">${p.measured.tables[0]}/${p.measured.tables[1]} · ${p.measured.actions[0]}/${p.measured.actions[1]} · ${p.measured.modules[0]}/${p.measured.modules[1]}</td><td>${E(units(p.units))}</td><td>${p.blocked_by.length ? p.blocked_by.map((k) => `<code>${E(k)}</code>`).join(" ") : "—"}</td><td><small>${p.gap ? E(p.gap) : "—"}</small></td></tr>`;
+            }),
           ),
           B(`${rows.filter((p) => p.status === "built").length} built`, "green"),
         );
@@ -7758,10 +8089,12 @@ window.installV2 = function (api, enterprise) {
       .join("");
     const screenRows = table(
       ["Screen", "Status", "Evidence", "Gap"],
-      screens.map(
-        (s) =>
-          `<tr><td><strong>${E(s.title)}</strong><small>${E(s.key)}</small></td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td><small>${s.gap ? E(s.gap) : "—"}</small></td></tr>`,
-      ),
+      screens.map((s) => {
+        const cell = Object.prototype.hasOwnProperty.call(pages, s.key)
+          ? `<a class="e-project-link" href="#${E(s.key)}"><strong>${E(s.title)}</strong></a><small>${E(s.key)}</small>`
+          : `<strong>${E(s.title)}</strong><small>${E(s.key)}</small>`;
+        return `<tr><td>${cell}</td><td>${B(s.status, tone(s.status))}</td><td><small>${s.evidence.map((e) => `<code>${E(e)}</code>`).join(" ")}</small></td><td><small>${s.gap ? E(s.gap) : "—"}</small></td></tr>`;
+      }),
     );
     const actionRows = table(
       ["Action", "Invoked at"],
@@ -7776,6 +8109,14 @@ window.installV2 = function (api, enterprise) {
         : tab === "Screens"
           ? panel("Surfaces", `${screenRows}${note("Every row resolves in the pack; a missing page or an unknown status fails <span class='mono'>check-coverage.cjs</span>.")}`)
           : panel("Actions invoked by the pack", `${actionRows}${note("Every name resolves in the compiled registry dump <span class='mono'>docs/design/data/actions.json</span>.")}`);
+    const noSnapshotNote =
+      projectIdByKey.size === 0
+        ? note(
+            signed
+              ? "No tenant projects are loaded; project keys are shown without links to project pages."
+              : "No published snapshot projects are loaded; project keys are shown without links to project pages.",
+          )
+        : "";
     return `<div class="page enterprise">${heading(
       "Validation",
       "The programme measured against its own plans: every project's status with evidence, its tranche, its units and its gap; every screen's real-versus-proposed state.",
@@ -7783,7 +8124,7 @@ window.installV2 = function (api, enterprise) {
       "PLAN",
     )}${snapshotStatement(
       "Every status is derived from the slice frontmatter, the migrations, the compiled registry dump and this pack, published as <span class='mono'>docs/design/data/coverage.json</span>; <span class='mono'>check-coverage.cjs</span> is the gate.",
-    )}${summary}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
+    )}${summary}${noSnapshotNote}${tabs(["Programme", "Screens", "Actions"], tab, "validation")}${content}</div>`;
   }
 
   /* ------------------------------------------------------------------ Plan */
@@ -8817,7 +9158,12 @@ window.installV2 = function (api, enterprise) {
     const procedures = list(config.procedures);
     const processes = list(config.processes);
     const steps = list(config.process_steps);
-    const selectedId = v.procProcess || ((processes[0] || {}).id) || null;
+    const selectedProcedure = procedures.find((row) => row.id === v.procProcedure) || null;
+    const ownerProcess = selectedProcedure
+      ? ownerProcessFor(processes, selectedProcedure.key)
+      : null;
+    const selectedId =
+      v.procProcess || (ownerProcess ? ownerProcess.id : null) || ((processes[0] || {}).id) || null;
     const selected = processes.find((row) => row.id === selectedId) || null;
     const selectedSteps = steps
       .filter((step) => step.process_id === selectedId)
@@ -8835,7 +9181,7 @@ window.installV2 = function (api, enterprise) {
                   ["Key", "Title", "Status", "Version"],
                   procedures.map(
                     (row) =>
-                      `<tr><td class="mono">${E(row.key)}</td><td>${E(row.title)}</td><td>${B(row.status, procTone(row.status))}</td><td>v${E(row.version)}</td></tr>`,
+                      `<tr data-procedure-id="${E(row.id)}" class="${row.id === v.procProcedure ? "selected" : ""}"><td class="mono">${E(row.key)}</td><td>${E(row.title)}</td><td>${B(row.status, procTone(row.status))}</td><td>v${E(row.version)}</td></tr>`,
                   ),
                 )
               : note("No procedure row is in this snapshot.")
@@ -9173,13 +9519,58 @@ window.installV2 = function (api, enterprise) {
   // snapshot carries the service, severity, the four timestamps and the runbook/postmortem
   // titles. Read-only by the owner's decision — every write stays on the operator/agent path.
   function operations() {
+    if (consoleOn()) return operationsConsole();
     if (live && live.ops) return operationsLive();
     return operationsStudy();
   }
 
-  function operationsLive() {
-    const O = live.ops || {};
+  // #2557 C5: the signed-in Operations destination reads the tenant's own `incidents.list`
+  // and `runbooks.list` rows read-only. Each half's gate keeps the manifest, capability,
+  // load-in-flight and refusal states distinct, so a tab names the reason instead of an empty
+  // table. No write control is rendered here and the study fixtures are never consulted.
+  const consoleOpsGate = (state, name) => {
+    if (!C || !C.manifest()) return { loading: true };
+    if (state.missing || !C.can(name)) return { missing: true };
+    if (state.error) return { error: state.error };
+    if (state.loading || !state.loaded) return { loading: true };
+    return { ok: true };
+  };
+
+  function consoleOpsSource() {
+    const o = cs.ops;
+    const runbooks = list(o.runbooks.items);
+    const byId = new Map(runbooks.map((row) => [String(row.id), row]));
+    const incidents = list(o.incidents.items).map((row) => {
+      const runbook = row.runbook_procedure_id
+        ? byId.get(String(row.runbook_procedure_id))
+        : null;
+      return Object.assign({}, row, {
+        name:
+          row.name ||
+          [row.service || "Incident", row.severity || ""].filter(Boolean).join(" · "),
+        runbook_key: row.runbook_key || (runbook ? runbook.key : null),
+        runbook_title: row.runbook_title || (runbook ? runbook.title : ""),
+      });
+    });
+    return {
+      incidents,
+      runbooks,
+      incidentsGate: consoleOpsGate(o.incidents, "incidents.list"),
+      runbooksGate: consoleOpsGate(o.runbooks, "runbooks.list"),
+    };
+  }
+
+  function operationsConsole() {
+    const o = cs.ops;
+    if (consoleOn() && !o.loaded && !o.loading) consoleLoadOps();
+    return operationsLive(consoleOpsSource());
+  }
+
+  function operationsLive(source) {
+    const forConsole = !!source;
+    const O = source || (live && live.ops) || {};
     const incidents = list(O.incidents);
+    const consoleRunbooks = list(O.runbooks);
     const OPERATIONS_TABS = [
       "Incidents",
       "Runbooks",
@@ -9190,8 +9581,20 @@ window.installV2 = function (api, enterprise) {
     ];
     const tab = OPERATIONS_TABS.includes(v.tab.operations) ? v.tab.operations : "Incidents";
     // The state is derived from the four timestamps the lifecycle writes; never a guessed field.
+    // The console's IncidentOut carries the same lifecycle as `state` (open | triaged |
+    // mitigated | resolved), so that member wins when it is present.
     const stateOf = (i) =>
-      i.resolved_at ? "resolved" : i.mitigated_at ? "mitigated" : i.triaged_at ? "triaging" : "open";
+      i.state != null && i.state !== ""
+        ? i.state
+        : i.resolved_at
+          ? "resolved"
+          : i.mitigated_at
+            ? "mitigated"
+            : i.triaged_at
+              ? "triaging"
+              : "open";
+    const incidentGate = forConsole ? O.incidentsGate || { ok: true } : null;
+    const runbookGate = forConsole ? O.runbooksGate || { ok: true } : null;
     const toneOf = (state) =>
       state === "resolved"
         ? "green"
@@ -9205,97 +9608,174 @@ window.installV2 = function (api, enterprise) {
     const inc = incidents.find((i) => i.id === v.incident) || incidents[0] || null;
     let content = "";
     if (tab === "Incidents") {
-      const rows = incidents.map(
-        (i) =>
-          `<tr class="${inc && i.id === inc.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="incident" data-id="${E(i.id)}"><span><strong>${E(i.name)}</strong><small>${E(i.service || "—")}</small></span></button></td><td>${B(i.severity || "—", i.severity === "sev1" ? "bad" : "amber")}</td><td>${when(i.detected_at)}</td><td>${when(i.resolved_at)}</td><td>${B(stateOf(i), toneOf(stateOf(i)))}</td></tr>`,
-      );
-      content = inc
-        ? `<div class="v2-split"><div>${panel(
-            "Incidents",
-            `${table(["Incident", "Severity", "Detected", "Resolved", "State"], rows)}`,
-            B(`${incidents.length} incident${incidents.length === 1 ? "" : "s"}`, "green"),
-          )}</div><div>${panel(
-            E(inc.name),
-            `${kv([
-              ["Service", E(inc.service || "—")],
-              ["Severity", B(inc.severity || "—", inc.severity === "sev1" ? "bad" : "amber")],
-              ["State", B(stateOf(inc), toneOf(stateOf(inc)))],
-              ["Detected", when(inc.detected_at)],
-              ["Triaged", when(inc.triaged_at)],
-              ["Mitigated", when(inc.mitigated_at)],
-              ["Resolved", when(inc.resolved_at)],
-              [
-                "Runbook",
-                inc.runbook_key
-                  ? `<span class="mono">${E(inc.runbook_key)}</span> · ${E(inc.runbook_title || "")}`
-                  : "—",
-              ],
-              [
-                "Postmortem",
-                inc.postmortem_asset_id
-                  ? E(inc.postmortem_title || inc.postmortem_asset_id)
-                  : "—",
-              ],
-            ])}${note(
-              "Read-only: the lifecycle is written by <span class='mono'>ops.incident</span>, <span class='mono'>ops.triage</span>, <span class='mono'>ops.mitigate</span>, <span class='mono'>ops.postmortem</span> and <span class='mono'>ops.resolve</span>. The severity and the runbook selection come from the published set; a mitigation is a destructive action under the tenant's approvals.",
-            )}`,
-          )}</div></div>`
-        : panel(
-            "Incidents",
-            note(
-              "No incident is in the published record. An incident is opened by <span class='mono'>ops.incident</span>; this screen is the read side only.",
-            ),
-          );
+      if (forConsole && incidentGate.missing) {
+        content = panel(
+          "Incidents",
+          note(
+            "incidents.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed.",
+          ),
+        );
+      } else if (forConsole && incidentGate.loading) {
+        content = panel("Incidents", note("Loading the incident queue…"));
+      } else if (forConsole && incidentGate.error) {
+        content = panel(
+          "Incidents",
+          note(
+            `<strong>Read refused · ${E(consoleRefusal(incidentGate.error))}</strong>`,
+            "bad",
+          ),
+        );
+      } else {
+        const rows = incidents.map(
+          (i) =>
+            `<tr class="${inc && i.id === inc.id ? "selected" : ""}"><td><button class="e-project-link" data-v2="incident" data-id="${E(i.id)}"><span><strong>${E(i.name)}</strong><small>${E(i.service || "—")}</small></span></button></td><td>${B(i.severity || "—", i.severity === "sev1" ? "bad" : "amber")}</td><td>${when(i.detected_at)}</td><td>${when(i.resolved_at)}</td><td>${B(stateOf(i), toneOf(stateOf(i)))}</td></tr>`,
+        );
+        content = inc
+          ? `<div class="v2-split"><div>${panel(
+              "Incidents",
+              `${table(["Incident", "Severity", "Detected", "Resolved", "State"], rows)}`,
+              B(`${incidents.length} incident${incidents.length === 1 ? "" : "s"}`, "green"),
+            )}</div><div>${panel(
+              E(inc.name),
+              `${kv([
+                ["Service", E(inc.service || "—")],
+                ["Severity", B(inc.severity || "—", inc.severity === "sev1" ? "bad" : "amber")],
+                ["State", B(stateOf(inc), toneOf(stateOf(inc)))],
+                ["Detected", when(inc.detected_at)],
+                ["Triaged", when(inc.triaged_at)],
+                ["Mitigated", when(inc.mitigated_at)],
+                ["Resolved", when(inc.resolved_at)],
+                [
+                  "Runbook",
+                  inc.runbook_key
+                    ? `<span class="mono">${E(inc.runbook_key)}</span> · ${E(inc.runbook_title || "")}`
+                    : "—",
+                ],
+                [
+                  "Postmortem",
+                  inc.postmortem_asset_id
+                    ? E(inc.postmortem_title || inc.postmortem_asset_id)
+                    : "—",
+                ],
+              ])}${note(
+                "Read-only: the lifecycle is written by <span class='mono'>ops.incident</span>, <span class='mono'>ops.triage</span>, <span class='mono'>ops.mitigate</span>, <span class='mono'>ops.postmortem</span> and <span class='mono'>ops.resolve</span>. The severity and the runbook selection come from the published set; a mitigation is a destructive action under the tenant's approvals.",
+              )}`,
+            )}</div></div>`
+          : panel(
+              "Incidents",
+              note(
+                forConsole
+                  ? "No incident is in this tenant's queue. An incident is opened by ops.incident; this screen is the read side only."
+                  : "No incident is in the published record. An incident is opened by <span class='mono'>ops.incident</span>; this screen is the read side only.",
+              ),
+            );
+      }
     } else if (tab === "Runbooks") {
-      const groups = new Map();
-      incidents.forEach((i) => {
-        if (!i.runbook_procedure_id) return;
-        const row = groups.get(i.runbook_procedure_id) || {
-          key: i.runbook_key || i.runbook_procedure_id,
-          title: i.runbook_title || "",
-          count: 0,
-          last: i.detected_at || "",
-        };
-        row.count += 1;
-        if ((i.detected_at || "") > row.last) row.last = i.detected_at || "";
-        groups.set(i.runbook_procedure_id, row);
-      });
-      const rows = [...groups.values()].map(
-        (r) =>
-          `<tr><td class="mono">${E(r.key)}</td><td>${E(r.title || "—")}</td><td>${r.count}</td><td>${when(r.last)}</td></tr>`,
-      );
-      content = groups.size
-        ? panel(
-            "Runbooks",
-            `${table(["Runbook", "Procedure title", "Incidents", "Last detected"], rows)}${note(
-              "A runbook is a <strong>published procedure</strong> (SPEC_V2 §9.2). The incident records the selection; the procedure body stays on the Documents surface.",
-            )}`,
-          )
-        : panel(
+      if (forConsole) {
+        if (runbookGate.missing) {
+          content = panel(
             "Runbooks",
             note(
-              "No incident has selected a runbook yet. A triage names one published procedure; nothing else is a runbook.",
+              "runbooks.list is not in this role's manifest; the runbook set appears when a role holding processes:read is assumed.",
             ),
           );
+        } else if (runbookGate.loading) {
+          content = panel("Runbooks", note("Loading the runbooks…"));
+        } else if (runbookGate.error) {
+          content = panel(
+            "Runbooks",
+            note(
+              `<strong>Read refused · ${E(consoleRefusal(runbookGate.error))}</strong>`,
+              "bad",
+            ),
+          );
+        } else if (consoleRunbooks.length) {
+          const rows = consoleRunbooks.map(
+            (r) =>
+              `<tr><td class="mono">${E(r.key || r.id)}</td><td>${E(r.title || "—")}</td><td>v${E(r.version == null ? "—" : r.version)}</td><td>${B(r.status || "—", r.status === "published" ? "green" : "amber")}</td></tr>`,
+          );
+          content = panel(
+            "Runbooks",
+            table(["Runbook", "Procedure title", "Version", "Status"], rows),
+          );
+        } else {
+          content = panel(
+            "Runbooks",
+            note(
+              "No published runbook is in this tenant. Mark a published procedure a runbook with runbooks.mark.",
+            ),
+          );
+        }
+      } else {
+        const groups = new Map();
+        incidents.forEach((i) => {
+          if (!i.runbook_procedure_id) return;
+          const row = groups.get(i.runbook_procedure_id) || {
+            key: i.runbook_key || i.runbook_procedure_id,
+            title: i.runbook_title || "",
+            count: 0,
+            last: i.detected_at || "",
+          };
+          row.count += 1;
+          if ((i.detected_at || "") > row.last) row.last = i.detected_at || "";
+          groups.set(i.runbook_procedure_id, row);
+        });
+        const rows = [...groups.values()].map(
+          (r) =>
+            `<tr><td class="mono">${E(r.key)}</td><td>${E(r.title || "—")}</td><td>${r.count}</td><td>${when(r.last)}</td></tr>`,
+        );
+        content = groups.size
+          ? panel(
+              "Runbooks",
+              `${table(["Runbook", "Procedure title", "Incidents", "Last detected"], rows)}${note(
+                "A runbook is a <strong>published procedure</strong> (SPEC_V2 §9.2). The incident records the selection; the procedure body stays on the Documents surface.",
+              )}`,
+            )
+          : panel(
+              "Runbooks",
+              note(
+                "No incident has selected a runbook yet. A triage names one published procedure; nothing else is a runbook.",
+              ),
+            );
+      }
     } else if (tab === "Postmortems") {
-      const withPostmortem = incidents.filter((i) => i.postmortem_asset_id);
-      const rows = withPostmortem.map(
-        (i) =>
-          `<tr><td>${E(i.postmortem_title || i.postmortem_asset_id)}</td><td>${E(i.name)}</td><td>${when(i.resolved_at)}</td><td>${B(i.resolved_at ? "resolved" : "open", i.resolved_at ? "green" : "amber")}</td></tr>`,
-      );
-      content = withPostmortem.length
-        ? panel(
-            "Postmortems",
-            `${table(["Postmortem", "Incident", "Resolved", "State"], rows)}${note(
-              "One postmortem per incident: a governed asset linked from the card. A systemic finding opens exactly one kata candidate.",
-            )}`,
-          )
-        : panel(
-            "Postmortems",
-            note(
-              "No incident carries a postmortem yet. One closes each resolved incident, and only after a mitigation.",
-            ),
-          );
+      if (forConsole && incidentGate.missing) {
+        content = panel(
+          "Postmortems",
+          note(
+            "incidents.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed.",
+          ),
+        );
+      } else if (forConsole && incidentGate.loading) {
+        content = panel("Postmortems", note("Loading the incident queue…"));
+      } else if (forConsole && incidentGate.error) {
+        content = panel(
+          "Postmortems",
+          note(
+            `<strong>Read refused · ${E(consoleRefusal(incidentGate.error))}</strong>`,
+            "bad",
+          ),
+        );
+      } else {
+        const withPostmortem = incidents.filter((i) => i.postmortem_asset_id);
+        const rows = withPostmortem.map(
+          (i) =>
+            `<tr><td>${E(i.postmortem_title || i.postmortem_asset_id)}</td><td>${E(i.name)}</td><td>${when(i.resolved_at)}</td><td>${B(i.resolved_at ? "resolved" : "open", i.resolved_at ? "green" : "amber")}</td></tr>`,
+        );
+        content = withPostmortem.length
+          ? panel(
+              "Postmortems",
+              `${table(["Postmortem", "Incident", "Resolved", "State"], rows)}${note(
+                "One postmortem per incident: a governed asset linked from the card. A systemic finding opens exactly one kata candidate.",
+              )}`,
+            )
+          : panel(
+              "Postmortems",
+              note(
+                "No incident carries a postmortem yet. One closes each resolved incident, and only after a mitigation.",
+              ),
+            );
+      }
     } else if (tab === "On-call") {
       content =
         panel(
@@ -9319,8 +9799,11 @@ window.installV2 = function (api, enterprise) {
         )}${kv([["Scope", "tenant or programme"], ["Effect", "stops new runs · keeps the record · alerts on-call"], ["Release", "a person only"], ["Related", "a failed kata keeps the cord until released"]])}`,
       );
     }
+    const ribbonScope = forConsole
+      ? "The tenant's incident queue and published runbooks read from the platform's own rows. Read-only — writes stay on the operator/agent path."
+      : "The published incident record: service, severity, the four lifecycle timestamps, the runbook selection and the linked postmortem, read from the live snapshot. Read-only — writes stay on the operator/agent path.";
     return `<div class="page enterprise">${heading("Operations", "Incidents, on-call, runbooks, read-first k8s/git actions and postmortems — the platform perspective as a job family.", `${route("Improve", "improve", "", "chart")}${route("Tools", "toolkits", "", "tools")}`, "OPERATIONS")}${consoleRibbon(
-      "The published incident record: service, severity, the four lifecycle timestamps, the runbook selection and the linked postmortem, read from the live snapshot. Read-only — writes stay on the operator/agent path.",
+      ribbonScope,
       true,
     )}${tabs(OPERATIONS_TABS, tab, "operations")}${content}</div>`;
   }
@@ -10212,6 +10695,188 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       }</div>`;
   }
 
+  /* --------------------------------------------------------- decision inbox (#2557 C2) */
+  // The Decision inbox is the destination the sidebar's count points at. Signed in it reads the
+  // tenant's own `approvals.list` rows and decides a pending gate through `approvals.decide`; on
+  // the published snapshot it joins `work.approvals` to `work.approval_decisions` and is
+  // read-only; only the offline study keeps the fixture. An absent capability, a refused read or
+  // an empty tenant is a named sentence — never a zero, never a fixture row.
+  const approvalTarget = (row) =>
+    String((row && row.meta && row.meta.target) || (row && row.target) || "");
+  const approvalWhat = (row) =>
+    String((row && row.meta && row.meta.description) || (row && row.description) || "");
+  const approvalDecisions = (row, byApproval) => {
+    const embedded = list(row && row.decisions);
+    if (embedded.length) return embedded;
+    return byApproval ? list(byApproval.get(String((row && row.id) || ""))) : [];
+  };
+  // One recorded decision: what was decided, by whom, in what capacity, through which channel,
+  // when, and the note it carried. The snapshot's decision rows use `approver_name` and
+  // `created_at`; the console's embedded decisions use `approver` and `decided_at`.
+  const approvalDecisionLine = (row) => {
+    const via = (row && row.via) || {};
+    const channel = (via && via.channel) || "";
+    const note = (row && row.note) || (via && via.note) || "";
+    const when = short((row && (row.decided_at || row.created_at)) || "", 19);
+    const approver = (row && (row.approver || row.approver_name)) || "—";
+    const kind = (row && row.decided_by_kind) || "—";
+    return `<small><strong>${E((row && row.decision) || "—")}</strong> · ${E(approver)} · ${E(kind)} · ${E(channel || "—")} · ${E(when || "—")}${note ? " · " + E(note) : ""}</small>`;
+  };
+  const approvalRecorded = (row, byApproval) =>
+    row.approvals != null ? row.approvals : approvalDecisions(row, byApproval).length;
+  const approvalCells = (row, byApproval) =>
+    `<td class="mono">${E(row.gate || "—")}</td><td><strong>${E(approvalWhat(row) || "—")}</strong></td><td class="mono">${E(approvalTarget(row) || "—")}</td><td>${E(row.kind || "—")}</td><td>${row.required_decisions == null ? "—" : E(row.required_decisions) + " required"}</td><td>${E(approvalRecorded(row, byApproval))}</td><td><small>${E(short(row.created_at || "", 19) || "—")}</small></td>`;
+  const approvalsPendingTable = (rows, byApproval, decideOf) =>
+    table(
+      ["Gate", "What", "Target", "Kind", "Quorum", "Recorded", "Created", "Decide"],
+      rows.map((row) => `<tr>${approvalCells(row, byApproval)}<td>${decideOf(row)}</td></tr>`),
+    );
+  const approvalsHistoryTable = (rows, byApproval) =>
+    table(
+      ["Gate", "What", "Target", "Status", "Created", "Decision history"],
+      rows.map((row) => {
+        const decisions = approvalDecisions(row, byApproval);
+        const history = decisions.length
+          ? decisions.map((decision) => `<div>${approvalDecisionLine(decision)}</div>`).join("")
+          : "<small>No decision row is published for this gate.</small>";
+        const state = row.status || "—";
+        const tone =
+          state === "approved" ? "green" : state === "rejected" ? "bad" : state === "pending" ? "amber" : "";
+        return `<tr><td class="mono">${E(row.gate || "—")}</td><td><strong>${E(approvalWhat(row) || "—")}</strong></td><td class="mono">${E(approvalTarget(row) || "—")}</td><td>${B(state, tone)}</td><td><small>${E(short(row.created_at || "", 19) || "—")}</small></td><td>${history}</td></tr>`;
+      }),
+    );
+  const approvalLatestAt = (row, byApproval) => {
+    const times = approvalDecisions(row, byApproval)
+      .map((decision) => String((decision && (decision.decided_at || decision.created_at)) || ""))
+      .filter(Boolean);
+    if (times.length) return times.reduce((latest, at) => (at > latest ? at : latest), "");
+    return String((row && (row.updated_at || row.created_at)) || "");
+  };
+  const approvalsPanels = (rows, byApproval, decideOf) => {
+    const pending = rows.filter((row) => row.status === "pending");
+    const history = rows
+      .filter((row) => row.status !== "pending")
+      .map((row, index) => ({ row, index, at: approvalLatestAt(row, byApproval) }))
+      .sort((a, b) => {
+        if (a.at !== b.at) return a.at < b.at ? 1 : -1;
+        const aId = String((a.row && a.row.id) || "");
+        const bId = String((b.row && b.row.id) || "");
+        if (aId !== bId) return aId < bId ? 1 : -1;
+        return a.index - b.index;
+      })
+      .map((entry) => entry.row);
+    const shownHistory = history.slice(0, 100);
+    return `${panel(
+      "Needs your judgment",
+      pending.length
+        ? approvalsPendingTable(pending, byApproval, decideOf)
+        : note("No gate is waiting."),
+      pending.length ? B(`${pending.length} waiting`, "amber") : "",
+    )}${panel(
+      "Decision history",
+      history.length
+        ? approvalsHistoryTable(shownHistory, byApproval) +
+          (history.length > 100
+            ? note(`Showing the latest 100 of ${history.length} decided gates.`)
+            : "")
+        : note("No gate has been decided yet."),
+      B("Person / agent + channel"),
+    )}`;
+  };
+  const ladderDecisionsLink = () =>
+    `<div class="row" style="margin-top:16px"><a class="btn" href="/decisions">Ladder decisions ↗</a></div>`;
+  // The published snapshot's half: `live.work.approvals` joined by `approval_id` to
+  // `live.work.approval_decisions`. It is a published record, not a live API read.
+  function decisionsSnapshotPage() {
+    const work = (live && live.work) || {};
+    const approvals = list(work.approvals);
+    const byApproval = new Map();
+    for (const decision of list(work.approval_decisions)) {
+      if (!decision || decision.approval_id == null) continue;
+      const key = String(decision.approval_id);
+      byApproval.set(key, [...(byApproval.get(key) || []), decision]);
+    }
+    const readOnly = () => '<span class="muted">Read-only</span>';
+    return `<div class="page enterprise">${heading(
+      "Decisions",
+      "One inbox for the gates the published work waits on: every pending question and every recorded decision.",
+      "",
+      "PORTFOLIO & PLAN",
+    )}${consoleRibbon(
+      "Approvals and their decisions read from the published snapshot; read-only.",
+      true,
+    )}${
+      approvals.length
+        ? approvalsPanels(approvals, byApproval, readOnly)
+        : note("NOT MEASURED · No approvals are published on this pack.")
+    }${ladderDecisionsLink()}</div>`;
+  }
+  // The signed-in half: the tenant's own `approvals.list` rows, decided through
+  // `approvals.decide` only when this role's manifest holds it.
+  function decisionsConsolePage() {
+    const a = cs.approvals;
+    if (C.manifest() && C.can("approvals.list") && !a.loaded && !a.loading && !a.error)
+      consoleLoadApprovals();
+    const head = `${heading(
+      "Decisions",
+      "One inbox for the gates this tenant's work waits on: every pending question and every recorded decision.",
+      "",
+      "PORTFOLIO & PLAN",
+    )}${consoleRibbon(
+      "Approvals and their decisions read from the platform's own rows; a decision is an approvals.decide action when this role holds approvals:write.",
+      true,
+    )}`;
+    const ladder = ladderDecisionsLink();
+    const manifest = C && C.manifest();
+    if (!manifest) {
+      return `<div class="page enterprise">${head}${note("The action manifest has not loaded; no gate is shown here.")}${ladder}</div>`;
+    }
+    if (!C.can("approvals.list")) {
+      return `<div class="page enterprise">${head}${note("approvals.list is not in this role's manifest; no gate is shown here.")}${ladder}</div>`;
+    }
+    const notices = `${a.error ? note(`<strong>Read refused</strong> · ${E(consoleRefusal(a.error))}`, "bad") : ""}${a.actionError ? note(`<strong>Decision refused</strong> · ${E(consoleRefusal(a.actionError))}`, "bad") : ""}`;
+    const canDecide = !!C.can("approvals.decide");
+    const capabilityNote = canDecide
+      ? ""
+      : note(
+          "approvals.decide is not in this role's manifest; this role can read the gates but not decide them.",
+        );
+    const decideOf = canDecide
+      ? (row) =>
+          `<div class="console-actions">${button("Approve", "inbox-approval-approve", `data-id="${E(row.id)}"`, "small", "shield")}${button("Reject", "inbox-approval-reject", `data-id="${E(row.id)}"`, "small", "archive")}</div>`
+      : () => '<span class="muted">Read-only</span>';
+    let body;
+    if (a.loading && !a.loaded) body = note("Loading the tenant's approvals…");
+    else if (a.error) body = "";
+    else if (!a.items.length) body = note("No approval gate is in this tenant's records.");
+    else
+      body = `${capabilityNote}${approvalsPanels(a.items, null, decideOf)}${
+        a.next_cursor
+          ? `<div class="row" style="margin-top:12px">${button("Load more gates", "approvals-more", "", "small", "replay")}</div>`
+          : ""
+      }`;
+    return `<div class="page enterprise">${head}${notices}${body}${ladder}</div>`;
+  }
+  // The destination's one entry: signed out it is the design study's sign-in gate; signed in
+  // the console's own rows; on a published pack the snapshot; offline the labelled study
+  // fixture, with the real app route linked rather than a second fixture of the ladder.
+  function renderDecisions(fixturePage) {
+    if (!studyOn()) return signInGate("Decisions");
+    if (consoleOn()) return decisionsConsolePage();
+    if (live) return decisionsSnapshotPage();
+    const html = typeof fixturePage === "function" ? fixturePage() : "";
+    const banner = ribbon(
+      "Decision inbox: pending gates and decision history from the local study fixtures; not the tenant's record.",
+      false,
+    );
+    const anchored = html.includes('<div class="page">')
+      ? html.replace('<div class="page">', `<div class="page">${banner}`)
+      : `${banner}${html}`;
+    return anchored.endsWith("</div>")
+      ? anchored.slice(0, -"</div>".length) + ladderDecisionsLink() + "</div>"
+      : anchored + ladderDecisionsLink();
+  }
+
   const pages = {
     portfolio,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
@@ -10272,30 +10937,37 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     control: controlPage,
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
+      "overview",
       legacy.overview,
       "Programme control is the V1 programme surface. V2 adds the computed Portfolio and the Plan; open Portfolio for the in-flight set.",
     ),
     jobtypes: wrapLegacy(
+      "jobtypes",
       legacy.jobtypes,
       "Historical agent job catalogue — import material, not the live model. Open Jobs for the V2 catalogue, releases and bindings.",
     ),
     improvement: wrapLegacy(
+      "improvement",
       legacy.improvement,
       "V1 improvement campaigns. The V2 Improve destination adds the coach, kata six Gets, lessons and adoption.",
     ),
     tools: wrapLegacy(
+      "tools",
       toolPage,
       "V1 coding-action catalogue — reference for the coding toolkit import. n8n is reference only, never a tool. Open Tools for toolkits, bindings and the call ledger.",
     ),
     constraints: wrapLegacy(
+      "constraints",
       legacy.constraints,
-      "The TOC graph is an optional constraint-reasoning study. V2's method is SAFe/PMP/TOGAF plus the coach's closed triage and remedy sets.",
+      "The TOC graph is an optional constraint-reasoning study with no V2 successor. V2's method is SAFe/PMP/TOGAF plus the coach's closed triage and remedy sets.",
     ),
     knowledge: wrapLegacy(
+      "knowledge",
       legacy.knowledge,
       "V1 keeps the source, pack, retrieval and work-package memory path. The source transformation inspector, seven-state model, retrieval test and object-evaluation entry points are V2 · PROPOSED extensions; procedural knowledge adds the knowledge-pack pin and organisational memory adds reviewed lessons.",
     ),
     agents: wrapLegacy(
+      "agents",
       () => cataloguePage("agents"),
       "A run has one of two executor kinds — procedure or internal_agent (D46). This page configures the internal agent.",
     ),
@@ -10327,6 +10999,60 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     control: "Build control",
   };
 
+  // #2557 C3: every study-only destination carries ONE fixture boundary — a local fixture, not
+  // the tenant's record, its changes reset on reload — and links the live app route where the
+  // app has one. A destination that reads live or published rows is absent from this table and
+  // carries no notice: the notice is the absent-data path, never a new fetch.
+  const APP_ORIGIN = "https://conveyor.nonagentic.ai";
+  const FIXTURE_ROUTES = {
+    requirements: "/design/requirements",
+    principles: "/design/adm",
+    models: "/design/models",
+    processes: "/build/processes",
+    agents: "/agents",
+    work: "/plan",
+    evals: "/evals",
+    usage: "/measure/usage",
+    benchmarks: "/evals/benchmarks",
+    memory: "/knowledge/memory",
+    knowledge: "/knowledge",
+    "knowledge-design": "/knowledge",
+    runs: "/runs",
+    authoring: "/authoring",
+    improve: "/improve",
+    organisation: "/organisation",
+    jobs: "/jobs",
+    toolkits: "/tools",
+    types: "/project-types",
+    capabilities: null,
+    assurance: null,
+    hillclimb: null,
+    constraints: null,
+    overview: "/portfolio",
+    jobtypes: "/jobs",
+    improvement: "/evals/improvement",
+    tools: "/tools",
+    project: "/projects",
+  };
+  // A destination the shell gates behind sign-in is not a fixture on screen: the gate says what
+  // it is, and the boundary belongs only where the study actually renders. `types`, `runs` and
+  // their siblings are studio-local pages outside both tables; reached at all, they are fixtures.
+  const gatedNow = (key) =>
+    !studyOn() &&
+    !PUBLIC_PAGES.has(key) &&
+    (Object.prototype.hasOwnProperty.call(pages, key) ||
+      Object.prototype.hasOwnProperty.call(enterprise.titles || {}, key));
+  const unwiredNotice = (key) => {
+    if (!Object.prototype.hasOwnProperty.call(FIXTURE_ROUTES, key)) return "";
+    if (gatedNow(key)) return "";
+    const route = FIXTURE_ROUTES[key];
+    return `<div class="v2-ribbon fixture-boundary" role="note" data-fixture-boundary="${E(key)}" data-route="${E(route || "")}" data-source="study"><strong>LOCAL FIXTURE</strong><span>This page is a local study fixture, not the tenant's record. Changes are local and reset on reload.</span>${
+      route
+        ? `<a class="e-project-link" href="${E(APP_ORIGIN + route)}" target="_blank" rel="noopener">Live app route <span class="mono">${E(route)}</span> ↗</a>`
+        : `<span class="muted">No live app route for this page.</span>`
+    }<span class="v2-src">local fixture · not the record</span></div>`;
+  };
+
   // Signed out, a design-study destination is not part of the public site — even by direct
   // hash. The public pages are the programme; the rest is the operator console's after sign-in.
   const signInGate = (title) =>
@@ -10342,6 +11068,214 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   for (const key of PUBLIC_PAGES) {
     const inner = pages[key];
     pages[key] = () => (consoleOn() ? inner() : `${inner()}${dataPanel()}`);
+  }
+
+  /* ------------------------------------------------------------------ search (#2557 C4) */
+  // The workspace search reads the ACTIVE source and nothing else: the destinations the shell
+  // serves, then the rows this page already holds — the published snapshot, the signed-in
+  // tenant's loaded rows, or the labelled study fixtures. It fetches nothing: a search is a
+  // read of state already on screen, so a query never sends an API request.
+  const SEARCH_SOURCES = {
+    destination: "Destination",
+    snapshot: "Published snapshot",
+    console: "Signed-in console",
+    study: "Study fixture",
+  };
+  // A snapshot/outputs row's static page: only a `docs/…` path the publisher wrote is linked;
+  // anything else falls back to the same page name `outputs` renders, never an external URL.
+  const searchOutputHref = (row) => {
+    const path = String((row && row.path) || "");
+    if (/^docs\/[A-Za-z0-9._\/-]+$/.test(path)) return path;
+    return "docs/output-" + encodeURIComponent(String((row && row.id) || "")) + ".html";
+  };
+  const searchEntry = (name, kind, source, target) => ({
+    name: String(name || ""),
+    kind,
+    source,
+    sourceLabel: SEARCH_SOURCES[source],
+    target,
+  });
+  const searchDestinations = () => {
+    // Enterprise titles carry the studio + learning + V2 names after boot; the V2 map and any
+    // title map the shell passes through the API are merged behind it. First name per page wins
+    // — this keeps `knowledge` as the enterprise's "Knowledge & memory".
+    const merged = new Map();
+    const add = (table) => {
+      for (const [page, name] of Object.entries(table || {})) {
+        if (page === "project") continue; // the record detail, not a destination
+        if (!name || merged.has(page)) continue;
+        merged.set(page, String(name));
+      }
+    };
+    add(enterprise && enterprise.titles);
+    add(titles);
+    add(api && api.titles);
+    // #2557 C6: a retained V1 surface is not a peer of its V2 successor, so its key leaves the
+    // destination list and each successor it names is present once, under its successor title
+    // (`knowledge-design` is the learning pack's page). `constraints` has no successor and is
+    // simply withdrawn from search; its deep link still renders the page and its banner.
+    for (const key of Object.keys(LEGACY_SUCCESSOR)) merged.delete(key);
+    for (const successor of Object.values(LEGACY_SUCCESSOR)) {
+      if (!successor || merged.has(successor)) continue;
+      merged.set(successor, successorLabel(successor));
+    }
+    return [...merged.entries()].map(([page, name]) =>
+      searchEntry(name, "Page", "destination", { type: "page", page }),
+    );
+  };
+  const searchSnapshotRows = () => {
+    const entries = [];
+    for (const project of snapshotProjects()) {
+      entries.push(
+        searchEntry(project.name || project.key || project.id, "Project", "snapshot", {
+          type: "project",
+          id: project.id,
+          hash: "#projects/" + encodeURIComponent(project.id),
+        }),
+      );
+    }
+    for (const row of list((window.CONVEYOR_OUTPUTS || {}).outputs)) {
+      entries.push(
+        searchEntry(row.title || row.id, "Output", "snapshot", {
+          type: "href",
+          href: searchOutputHref(row),
+        }),
+      );
+    }
+    const config = (live && live.config) || {};
+    for (const row of list(config.procedures)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Procedure", "snapshot", {
+          type: "procedures",
+          select: "procedure",
+          id: row.id,
+        }),
+      );
+    }
+    for (const row of list(config.processes)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Process", "snapshot", {
+          type: "procedures",
+          select: "process",
+          id: row.id,
+        }),
+      );
+    }
+    return entries;
+  };
+  const searchConsoleRows = () => {
+    const entries = [];
+    for (const project of consoleProjects()) {
+      entries.push(
+        searchEntry(project.name || project.key || project.id, "Project", "console", {
+          type: "project",
+          id: project.id,
+          hash: "#projects/" + encodeURIComponent(project.id),
+        }),
+      );
+    }
+    for (const row of list(cs.register.items)) {
+      const publishable = !!row.publishable || /^docs\//.test(String(row.path || ""));
+      entries.push(
+        searchEntry(
+          row.title || row.id,
+          "Output",
+          "console",
+          publishable
+            ? { type: "href", href: searchOutputHref(row) }
+            : { type: "page", page: "outputs" },
+        ),
+      );
+    }
+    const proc = cs.proc || {};
+    for (const row of list(proc.procedures)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Procedure", "console", {
+          type: "procedures",
+          select: "procedure",
+          id: row.id,
+        }),
+      );
+    }
+    for (const row of list(proc.processes)) {
+      entries.push(
+        searchEntry(row.title || row.key || row.id, "Process", "console", {
+          type: "procedures",
+          select: "process",
+          id: row.id,
+        }),
+      );
+    }
+    return entries;
+  };
+  const searchStudyRows = () => {
+    const entries = [];
+    for (const project of list(db.projects)) {
+      entries.push(
+        searchEntry(project.name || project.id, "Project", "study", {
+          type: "page",
+          page: "project",
+          id: project.id,
+        }),
+      );
+    }
+    for (const key of ["types", "capabilities", "processes", "agents", "requirements", "principles", "models"]) {
+      for (const row of list(db[key])) {
+        entries.push(
+          searchEntry(row.name || row.title || row.id, key, "study", {
+            type: "page",
+            page: key,
+            id: row.id,
+          }),
+        );
+      }
+    }
+    return entries;
+  };
+  function searchEntries() {
+    const entries = searchDestinations();
+    if (consoleOn()) return entries.concat(searchConsoleRows());
+    if (live) return entries.concat(searchSnapshotRows());
+    if (designStudy) return entries.concat(searchStudyRows());
+    return entries;
+  }
+  // The result a reader picked, resolved in the source's own state. A project is found by exact
+  // id in the rows this mode holds; a procedure/process in the loaded lists. An entry that is no
+  // longer in state returns false and the click does nothing rather than guessing a route.
+  function openSearchEntry(entry) {
+    const target = (entry && entry.target) || null;
+    if (!target) return false;
+    if (target.type === "project") {
+      const rows = consoleOn() ? consoleProjects() : snapshotProjects();
+      const row = rows.find((item) => item && item.id === target.id);
+      if (!row) return false;
+      v.projectPage = row.id;
+      state.page = "projects";
+      location.hash = "#projects/" + encodeURIComponent(row.id);
+      render();
+      return true;
+    }
+    if (target.type === "procedures") {
+      const config = (live && live.config) || {};
+      const proc = cs.proc || {};
+      const procedures = consoleOn() ? list(proc.procedures) : list(config.procedures);
+      const processes = consoleOn() ? list(proc.processes) : list(config.processes);
+      const rows = target.select === "process" ? processes : procedures;
+      const row = rows.find((item) => item && item.id === target.id);
+      if (!row) return false;
+      if (target.select === "process") {
+        v.procProcess = row.id;
+        v.procProcedure = null;
+      } else {
+        v.procProcedure = row.id;
+        const owner = ownerProcessFor(processes, row.key);
+        v.procProcess = owner ? owner.id : null;
+      }
+      v.tab.procedures = "Workspace";
+      navigate("procedures");
+      return true;
+    }
+    return false;
   }
 
   /* ------------------------------------------------------------------ events */
@@ -10375,6 +11309,12 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     const outputsFilter = event.target.closest('[data-v2-input="outputs-filter"]');
     if (outputsFilter) {
       v[outputsFilter.dataset.key] = outputsFilter.value;
+      if (outputsFilter.dataset.key === "outputsProject") {
+        const target = outputsFilter.value
+          ? `#outputs/${encodeURIComponent(outputsFilter.value)}`
+          : "#outputs";
+        if (location.hash !== target) history.replaceState(null, "", target);
+      }
       render();
       return;
     }
@@ -10495,6 +11435,19 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       case "approval-save":
         consoleApprovalSave(d.id, d.decision);
         break;
+      /* #2557 C2: the Decision inbox's own decide pair and its cursor */
+      case "inbox-approval-approve":
+        consoleInboxDecideDialog(d.id, "approve");
+        break;
+      case "inbox-approval-reject":
+        consoleInboxDecideDialog(d.id, "reject");
+        break;
+      case "inbox-approval-save":
+        consoleInboxDecideSave(d.id, d.decision);
+        break;
+      case "approvals-more":
+        consoleLoadApprovals(true);
+        break;
       case "output-card":
         consoleOutputNew(d.project, d.id);
         break;
@@ -10571,6 +11524,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         break;
       case "outputs-more":
         consoleLoadRegister(true);
+        break;
+      case "outputs-clear-project":
+        v.outputsProject = "";
+        if (location.hash !== "#outputs") history.replaceState(null, "", "#outputs");
+        render();
         break;
       case "output-new-register":
         consoleOutputNew();
@@ -11121,11 +12079,23 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
 
   return {
     sidebar,
+    modeState,
     titles,
+    // #2557 C6: the retained V1 surface → V2 successor map, exported so callers read one map.
+    legacySuccessors: LEGACY_SUCCESSOR,
     pages,
+    // #2557 C4: the workspace search over the active source — destinations plus the rows this
+    // mode already holds, each labelled by its source. A query fetches nothing.
+    searchEntries,
+    openSearchEntry,
+    // #2557 C2: the Decision inbox destination the legacy page map reached as a fixture. The
+    // renderer chooses the signed-in console, the published snapshot or the labelled study.
+    renderDecisions,
     // The public/design boundary, exported so `studio.js` can gate the legacy pages it
     // merges into the same table (they predate this pack and are not in `pages`).
     publicPages: PUBLIC_PAGES,
+    // #2557 C3: the one fixture boundary notice `studio.js` inserts into a study-only page.
+    unwiredNotice,
     studyOn,
     gate: signInGate,
   };

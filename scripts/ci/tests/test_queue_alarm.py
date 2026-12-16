@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Unit tests for scripts/ci/queue_alarm.py — the parser, the ref, and the attribution rule.
 
+# @verify=ci-flow.queue-audit.1 an unreadable base branch returns ref-fallback, never last-entry compare
+# @verify=ci-flow.queue-audit.2 inherited-content files are unverifiable (None), not True
+# @verify=ci-flow.queue-audit.5 a subprocess timeout is rc 124 / RuntimeError, not a traceback
+# @verify=ci-flow.queue-audit.6 a PR with two chain commits is one entry spanning both
+
 The fixtures are the real shapes: a `checks-shard (2)` log line from run 46842798928 (the
 2026-12-02 tenant_erase red), the width-padded line from run 47272169340 (#1490), and the
 `##[error]` fallback a non-nextest job produces.
@@ -243,10 +248,12 @@ class GroupBlame(unittest.TestCase):
 
 
 class HeadMatchBaseModified(unittest.TestCase):
-    def test_a_base_modified_shared_file_is_not_a_false_stale(self):
+    def test_a_base_modified_shared_file_is_unverifiable_not_false_stale(self):
         entry = {"shared.txt": "merged-blob", "crates/foo/src.rs": "x"}
         pr = {"shared.txt": "pr-head-blob", "crates/foo/src.rs": "x"}
-        self.assertTrue(qa.head_matches_blobs(entry, pr, {"shared.txt"}))
+        # The queue blob is the merge result, so blob equality cannot verify the head:
+        # fail closed to None (no label, no heal) instead of returning True.
+        self.assertIsNone(qa.head_matches_blobs(entry, pr, {"shared.txt"}))
         # Mutation control: without the base-changed file set the same input reads stale.
         self.assertFalse(qa.head_matches_blobs(entry, pr, set()))
         # A changed-file list mismatch is still stale even with base changes.
@@ -254,10 +261,10 @@ class HeadMatchBaseModified(unittest.TestCase):
         self.assertIsNone(qa.head_matches_blobs(None, pr, set()))
         self.assertIsNone(qa.head_matches_blobs(entry, pr, None))
         # A later entry's merge can also differ from its PR head when an EARLIER entry touched
-        # the same file; the caller passes those earlier files in the ignored set too.
+        # the same file; that intersection is unverifiable too (fail closed None).
         earlier = {"shared.txt", "shared-by-entry1.md"}
-        self.assertTrue(qa.head_matches_blobs(entry, pr, {"shared.txt"}))
-        self.assertTrue(qa.head_matches_blobs(
+        self.assertIsNone(qa.head_matches_blobs(entry, pr, {"shared.txt"}))
+        self.assertIsNone(qa.head_matches_blobs(
             {"shared-by-entry1.md": "merged", "crates/foo/src.rs": "x"},
             {"shared-by-entry1.md": "pr2", "crates/foo/src.rs": "x"},
             earlier))
@@ -268,8 +275,8 @@ class HeadMatchBaseModified(unittest.TestCase):
         changed = {"shared.txt": "pr2-blob", "only2.rs": "x"}
         with mock.patch.object(qa, "entry_file_blobs", return_value=blobs), \
                 mock.patch.object(qa, "base_changed_files", return_value=set()) as bcf:
-            self.assertTrue(qa.entry_head_match("test/repo", entry, "e" * 40,
-                                                changed, extra_changed={"shared.txt"}))
+            self.assertIsNone(qa.entry_head_match("test/repo", entry, "e" * 40,
+                                                  changed, extra_changed={"shared.txt"}))
             # The base for the inherited-content diff is the entry's own parent commit, not the
             # run's ref suffix (which for an earlier entry is its own or a later commit).
             bcf.assert_called_with("test/repo", entry.parent, "e" * 40)
@@ -304,16 +311,57 @@ class ChainedGroup(unittest.TestCase):
         self.assertTrue(any(f"compare/{C1}...{C2}" in " ".join(c.args[0])
                             for c in fake2.call_args_list))
 
-    def test_a_base_branch_failure_falls_back_to_the_ref_base_compare(self):
+    def test_a_base_branch_failure_is_ref_fallback_and_never_compares_base_sha(self):
         payload = __import__("json").dumps(chained_two_pr_compare())
+        calls = []
         def fake_sh(args, timeout=180):
             cmd = " ".join(args)
+            calls.append(cmd)
             if "compare/main..." in cmd:
                 return subprocess.CompletedProcess(args, 1, "", "boom")
             return subprocess.CompletedProcess(args, 0, payload, "")
         with mock.patch.object(qa, "sh", side_effect=fake_sh):
-            group = qa.resolve_group("test/repo", 999, BASE, C2, base_branch="main")
-        self.assertEqual([e.pr for e in group.entries], [998, 999])
+            group = qa.resolve_group("test/repo", 999, C1, C2, base_branch="main")
+        self.assertEqual(group.source, "ref-fallback")
+        self.assertEqual([e.pr for e in group.entries], [999])
+        self.assertEqual(group.entries[0].commit, "")
+        self.assertFalse(any(f"compare/{C1}...{C2}" in c for c in calls), calls)
+
+    def test_an_empty_base_branch_compare_is_ref_fallback(self):
+        ok = subprocess.CompletedProcess(["gh"], 0, __import__("json").dumps(
+            {"commits": []}), "")
+        with mock.patch.object(qa, "sh", return_value=ok) as fake:
+            group = qa.resolve_group("test/repo", 999, C1, C2, base_branch="main")
+        self.assertEqual(group.source, "ref-fallback")
+        self.assertEqual(len(fake.call_args_list), 1)
+
+
+class TimeoutAndDedup(unittest.TestCase):
+    def test_timeout_is_reported_as_rc_124_and_gh_json_raises_runtime_error(self):
+        err = subprocess.TimeoutExpired(["gh", "api"], 120, output="", stderr="")
+        with mock.patch.object(qa.subprocess, "run", side_effect=err):
+            cp = qa.sh(["gh", "api", "x"], timeout=120)
+            self.assertEqual(cp.returncode, 124)
+            self.assertIn("timeout after 120s", cp.stderr)
+            with self.assertRaises(RuntimeError):
+                qa.gh_json(["api", "x"])
+
+    def test_a_pr_with_two_commits_is_one_entry_spanning_both(self):
+        base = "a" * 40
+        c1 = "b" * 40
+        c2 = "c" * 40
+        c3 = "d" * 40
+        payload = {"commits": [
+            {"sha": c1, "parents": [{"sha": base}], "commit": {"message": "one (#100)\n"}},
+            {"sha": c2, "parents": [{"sha": c1}], "commit": {"message": "one again (#100)\n"}},
+            {"sha": c3, "parents": [{"sha": c2}], "commit": {"message": "two (#101)\n"}},
+        ]}
+        entries = qa.entries_from_compare(101, base, payload)
+        self.assertEqual([e.pr for e in entries], [100, 101])
+        self.assertEqual(entries[0].commit, c2)
+        self.assertEqual(entries[0].parent, base)
+        self.assertEqual(entries[1].commit, c3)
+        self.assertEqual(entries[1].parent, c2)
 
 
 if __name__ == "__main__":

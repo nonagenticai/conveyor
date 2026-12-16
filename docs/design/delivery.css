@@ -725,10 +725,10 @@ a.kanban-open:hover {
   border-bottom: 1px dotted currentColor;
 }
 .std-link.absent {
-  color: #b45309;
+  color: var(--warn);
 }
 .std-link.partial {
-  color: #92400e;
+  color: var(--partial);
 }
 .std-state {
   font-size: 0.68rem;
@@ -746,7 +746,7 @@ a.kanban-open:hover {
   opacity: 0.75;
 }
 .std-stamp.stale {
-  color: #b91c1c;
+  color: var(--bad);
   opacity: 1;
   font-weight: 600;
 }
@@ -866,7 +866,7 @@ a.kanban-open:hover {
 .gantt-warn {
   font-size: 10px;
   font-weight: 600;
-  color: #b91c1c;
+  color: var(--bad);
 }
 /* An in-flight bar is observed activity to the snapshot clock, not a plan: dashed and hatched,
    distinct from the solid completed span. */
@@ -889,7 +889,7 @@ a.kanban-open:hover {
   display: block;
   font-family: var(--mono);
   letter-spacing: 0.06em;
-  color: #b91c1c;
+  color: var(--bad);
 }
 .assessment-empty p {
   margin: 6px 0 0;
@@ -948,7 +948,7 @@ a.kanban-open:hover {
 }
 .assess-tile.not-measured .assess-value {
   font-size: 13px;
-  color: #b45309;
+  color: var(--warn);
 }
 .assess-tile small {
   font-size: 10px;
@@ -984,13 +984,13 @@ a.kanban-open:hover {
   margin-left: auto;
 }
 .assess-flag.bad {
-  border-left-color: #b91c1c;
+  border-left-color: var(--bad);
 }
 .assess-flag.warn {
-  border-left-color: #b45309;
+  border-left-color: var(--warn);
 }
 .assess-flag.ok {
-  border-left-color: #15803d;
+  border-left-color: var(--ok);
 }
 .assess-flag.info {
   border-left-color: var(--faint);
@@ -1006,11 +1006,11 @@ a.kanban-open:hover {
   font-size: 12px;
 }
 .assess-plan.bad {
-  border-color: #b45309;
-  background: color-mix(in srgb, #b45309 6%, var(--panel));
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 6%, var(--panel));
 }
 .assess-plan.ok {
-  border-color: #15803d;
+  border-color: var(--ok);
 }
 .assess-plan strong {
   font-size: 11px;
@@ -1030,10 +1030,10 @@ a.kanban-open:hover {
   color: var(--muted);
 }
 .assess-provenance.bad {
-  border-top-color: #b91c1c;
+  border-top-color: var(--bad);
 }
 .assess-provenance.warn {
-  border-top-color: #b45309;
+  border-top-color: var(--warn);
 }
 .assess-provenance strong {
   color: var(--ink);
@@ -1054,13 +1054,13 @@ a.kanban-open:hover {
   white-space: nowrap;
 }
 .assess-tier.merged {
-  border-color: #15803d;
+  border-color: var(--ok);
 }
 .assess-tier.closed_unproven {
-  border-color: #b45309;
+  border-color: var(--warn);
 }
 .assess-tier.blocked {
-  border-color: #b91c1c;
+  border-color: var(--bad);
 }
 .delivery-levels {
   display: flex;
