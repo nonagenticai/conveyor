@@ -1,14 +1,13 @@
 //! The deterministic route hint: the abstract tier the router's rules would choose for a request.
 //!
-//! Shadow by default. In `shadow` the hint is computed in the handler and recorded on the
-//! ledger row beside the provider actually chosen, and selection never reads it. In `enforce`
-//! the handler ALSO hands the small tier to selection: a router-picked non-policy request gets
-//! the hinted alias first in its chain (commercial-access callers only), and a policy tenant
-//! resolves its declared `tier-small` first — both capacity-checked, both fail-open to today's
-//! route. `routing.rs` never reads this module.
+//! The hint is an observation, never a routing rule. In `shadow` and the compatibility
+//! `enforce` mode it is computed in the handler and recorded on the ledger row (and the Laya
+//! shadow row) beside the provider actually chosen; selection NEVER reads it, in particular
+//! never to reroute a request to the small tier from prompt length alone (#2842). `enforce` is
+//! kept parseable for the live deployment config but is record-only. `routing.rs` never reads
+//! this module.
 //!
-//! The vocabulary is the per-tenant policy's (`tier-small` / `tier-medium` / `tier-high`), so a
-//! future enforcement pass can hand a hint to `policy::resolve` unchanged.
+//! The vocabulary is the per-tenant policy's (`tier-small` / `tier-medium` / `tier-high`).
 
 use crate::config::RouteHintMode;
 use crate::contract::schemas::ChatCompletionRequest;
@@ -25,8 +24,8 @@ pub struct RouteHint {
 }
 
 impl RouteHint {
-    /// Whether the hint names the small tier — the only tier `enforce` acts on today (medium is
-    /// the default route already).
+    /// Whether the hint names the small tier. Recorded for analysis only; selection no longer
+    /// acts on this (#2842).
     pub fn is_small(&self) -> bool {
         self.tier == TIER_SMALL
     }
