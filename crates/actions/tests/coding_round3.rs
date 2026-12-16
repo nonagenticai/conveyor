@@ -168,6 +168,9 @@ fn coding_round3_create_schema() {
     }
 }
 
+/// @verify=CONV.COD.1 — the create schema validates the java/csharp profiles, the
+/// coverage/list_tests/race options, the graph/diagram/architecture kinds and the
+/// parity_schema/parity_behaviour contracts.
 /// @verify=CMIR-2 — the create schema mirrors the Java/CSharp profiles, the three new job
 /// options, the parity_schema/parity_behaviour contracts and input.intelligence.
 #[test]
