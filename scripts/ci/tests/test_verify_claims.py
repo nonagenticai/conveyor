@@ -425,6 +425,7 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,167 rows)
     # @verify=CLAIM-P1.1 — one row per published output in every category (2,167 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
@@ -501,6 +502,7 @@ class Claims(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     # @verify=CLAIM.10
+    # @verify=CLAIMS-SNAP.2 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
     # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author
