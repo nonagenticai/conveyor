@@ -428,7 +428,10 @@ test("@verify=U3.2 the run's Context panel shows the recorded fields and names t
   await expect(page.getByTestId("run-context-prompts")).toContainText("deadbeefcafe");
   await expect(page.getByTestId("run-context-manifest")).toContainText("knowledge_read@1");
   await expect(page.getByTestId("run-context-manifest")).toContainText("passage_reviewed");
-  expect(contextInputs).toEqual([{ id: runId }]);
+  // The panel's resource tracks the tenant signal, which resolves after the first render, so
+  // the read may run more than once; every call must carry the schema id.
+  expect(contextInputs.length).toBeGreaterThan(0);
+  for (const input of contextInputs) expect(input).toEqual({ id: runId });
 
   // A manifest without the action names the gate instead of inventing entries.
   const manifestResponse = await request.get("/api/actions", { headers: authFor("alice") });
