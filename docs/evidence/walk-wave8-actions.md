@@ -1,9 +1,9 @@
 # Wave 8 — the execution and settings floors act on their records — unit #2396 evidence
 
-Code head of record: `issue/2396-wave8-actions@5f913942f3` (the renderer fix `39373fede7` and
-the contract corrections `9da5abaff2`, refreshed evidence `b7e66007d8`, and two generated-ledger
-repairs for the main red — output claim ids `9cef0cb6e6` and closure carrier rows `fb4634a086` —
-merged through `origin/main` up to `3c9d19bc7a`; the evidence commit follows it). Baseline
+Code head of record: `issue/2396-wave8-actions@685bd1f872` (the renderer fix `39373fede7` and
+the contract corrections `9da5abaff2`, refreshed evidence `b7e66007d8`; earlier lane commits
+that repaired the then-red main ledgers were superseded when main's own green ledger was merged
+through `origin/main@5a1b6912f2`; the final lane diff is 7 files). Baseline
 `origin/main@08a4d91c1a`. Scenario ids `W8.1`–`W8.4` in the unit issue. Parity:
 `apps/walk/src/destinations/{execution,meetings,runs,approvals,settings,programme,validation,platform,search}.js`
 at `origin/main`.
@@ -118,7 +118,7 @@ handlers say otherwise, and the issue body was corrected to the measured contrac
 
 ## Verification
 
-Measured at the code heads through `5f913942f3`:
+Measured at the code heads through `685bd1f872`:
 
 - `preflight.yml`
   [49591562238](https://github.com/nonagenticai/conveyor/actions/runs/49591562238)
@@ -138,7 +138,7 @@ Measured at the code heads through `5f913942f3`:
 
 | Scenario | Result |
 |---|---|
-| W8.1 | PASS — `wave8_catalog` 9 tests in the native jobs of runs 49399821245, 49457906032 and 49496379683; coverage at the merged head `routes 71 · actions 956 · gaps 0` |
+| W8.1 | PASS — `wave8_catalog` 9 tests in the native jobs of runs 49399821245, 49457906032 and 49496379683; coverage at the merged head `routes 75 · actions 1002 · gaps 0` |
 | W8.2 | PASS — the `runs.cancel` row action sent the run row's `id`, drew no approval-id field and sent no `If-Match` and no `approval_id` |
 | W8.3 | PASS — the withheld `invites.revoke` drew no control and issued nothing; exactly the granted screen actions drew |
 | W8.4 | PASS — the signed-out demo drew no execution control and made zero `/api` requests |
@@ -184,17 +184,18 @@ The first fresh `validator-deep` pass returned NO on the pre-correction head `f1
 (two findings: the twelve destructive flags contradicted the handlers' `effect = "write"` and
 the parity rule, and the `service_endpoint.test` row action was dead over the `{services}`
 wrapper). Both were corrected at `9da5abaff2`. A fresh pass at `b7e66007d8` returned YES.
-The two generated-ledger repairs (`9cef0cb6e6`, `fb4634a086`) are verified by
-`verify-claims.py --check` (3376 observations, all evidenced) and `closure_reviews.sh` (125
-seeded reviews, 355 items, 0 unclassified); the PR's CI run is the final gate at the PR head.
+The wave-8 code is unchanged since that YES; main's green ledger was merged and the lane's
+earlier ledger repairs were superseded. On the merged tree `verify-claims.py --check`
+(3338 observations, all evidenced), `closure_reviews.sh` and `check-egress.py --check` pass;
+the PR's CI run is the final gate at the PR head.
 
 ## Non-compiling local gates
 
 `cargo fmt --all -- --check` 0 · `cargo metadata --locked` 0 · `bash
 scripts/ci/tests/walk_game_e2e.sh` 0 · `bash scripts/ci/tests/walk_wave8_e2e.sh` 0 · `git diff
---check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 71 · actions 956 ·
+--check` 0 · `python3 scripts/build-walk-coverage.py --check --game` `routes 75 · actions 1002 ·
 gaps 0` at the merged head · `python3 -I scripts/ci/walk-grounding-check.py --routes --record
-docs/evidence/walk-census.json` 71 routes grounded · `bash scripts/ci/tests/walk_grounding.sh`
+docs/evidence/walk-census.json` 75 routes grounded · `bash scripts/ci/tests/walk_grounding.sh`
 and `bash scripts/ci/tests/walk_coverage.sh` 0 · `python3 -I scripts/verify-claims.py --check`
 and `bash scripts/ci/tests/closure_reviews.sh` 0 after the ledger repairs · `wave8_catalog` 9
 passed in the native jobs of runs 49399821245, 49457906032 and 49496379683 (local compile
