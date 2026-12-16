@@ -5,11 +5,21 @@ gate = "The website-prospects CRM project holds its intake cards on its board; i
 gate_checks = ["WEBSITE-PROSPECTS-capability-gate"]
 
 # WEBSITE-PROSPECTS-capability-gate — the project's declared gate (docs/decisions/0039-website-
-# prospects-decision-record.md and the prospect-pipeline epic) bound to the checked-in snapshot
-# records and outputs index:
+# prospects-decision-record.md and the prospect-pipeline epic) discharged by executable
+# evidence:
 #   * "holds its intake cards on its board" — the snapshot row (crm, active, tranche 14), its
-#     board and the cards on it, including the intake card "Prospect intake on the website
-#     qualifies and converts inbound prospects";
+#     board and the 14 cards on it including the intake card "Prospect intake on the website
+#     qualifies and converts inbound prospects"; and the CRM machine write path tests in
+#     crates/actions/tests/crm_write_path.rs (five named tests, sha256-pinned in
+#     docs/evidence/rework/WEBSITE-PROSPECTS/test-pins.json and refused if #[ignore]d or
+#     changed without updating the pin): the five-lane CRM board with a lead move, a captured
+#     lead's source/email/company_name, the mcp capture grant refusal, the licence-token mcp
+#     channel and the idempotent connector prospect creation. The actions those tests invoke
+#     are held against their declarations (cards.create, cards.move, cards.comment,
+#     custom_fields.set_value, trace_links.create, channels.policy_set) and the crm_lead
+#     process type binds the four list-stage processes. Local Rust compilation is withheld
+#     (owner direction 2026-11-20): the tests' execution route is CI's checks-shard; the pin
+#     makes a gutted, ignored or renamed test a red check.
 #   * "publishes its prospect-pipeline epic" — the outputs index carries the epic output
 #     01a2759c-7411-7649-a805-2b907fe2e422 titled "Epic — WEBSITE-PROSPECTS the prospect pipeline";
 #   * "carries its tranche-14 accepted decision record" — ADR 0039 records status Accepted, the
@@ -18,5 +28,5 @@ gate_checks = ["WEBSITE-PROSPECTS-capability-gate"]
 id = "WEBSITE-PROSPECTS-capability-gate"
 kind = "command"
 severity = "P0"
-description = "the declared WEBSITE-PROSPECTS gate is discharged by the CRM snapshot row, its board's intake cards, the published prospect-pipeline epic and the accepted decision record"
+description = "the declared WEBSITE-PROSPECTS gate is discharged by five sha256-pinned non-ignored CRM capability tests, the declared CRM action names and crm_lead process type, the CRM snapshot row and its board's intake cards, the published prospect-pipeline epic and the accepted decision record"
 command = '''python3 -I scripts/check-website-prospects-gate.py --self-test'''
