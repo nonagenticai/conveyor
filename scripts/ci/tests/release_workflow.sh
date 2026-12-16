@@ -26,15 +26,15 @@ need '^  workflow_dispatch:$'
 # The full suite: unpartitioned nextest plus doctests, on the suite's image pins.
 need 'nextest run --no-tests=fail --color never --locked'
 need 'cargo test --doc --locked'
-need 'PG_IMAGE: postgres:19'
-need 'REDIS_IMAGE: library/redis:8.10.1-alpine'
+need 'PG_IMAGE: mirror.gcr.io/library/postgres:19'
+need 'REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine'
 
 # The supply-chain job exists and runs after verify; publish waits for both.
 need '^  supply-chain:$'
 need '^    needs: verify$'
 need '^    needs: \[verify, supply-chain\]$'
-need 'SYFT_IMAGE: anchore/syft:v1.57.2'
-need 'GRYPE_IMAGE: anchore/grype:v0.122.1'
+need 'SYFT_IMAGE: mirror.gcr.io/anchore/syft:v1.57.2'
+need 'GRYPE_IMAGE: mirror.gcr.io/anchore/grype:v0.122.1'
 need '--fail-on critical'
 
 # Every job (verify, supply-chain, publish) carries a timeout.
