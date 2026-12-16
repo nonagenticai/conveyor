@@ -365,7 +365,7 @@ async fn handover_writes_one_record_and_card_evidence() {
         .await
         .expect("handover_list");
     assert_eq!(listed.status, 200, "{}", listed.body);
-    let items = listed.body["items"].as_array().expect("items");
+    let items = output(&listed)["items"].as_array().expect("items");
     assert_eq!(items.len(), 1);
     assert_eq!(items[0]["handover_id"], json!(handover_id));
 }
@@ -596,7 +596,12 @@ async fn lead_handover_is_tenant_isolated() {
         .await
         .expect("list tenant B");
     assert_eq!(listed.status, 200, "{}", listed.body);
-    assert!(listed.body["items"].as_array().expect("items").is_empty());
+    assert!(
+        output(&listed)["items"]
+            .as_array()
+            .expect("items")
+            .is_empty()
+    );
 
     assert_eq!(
         row_count(&pg, a.tenant_id, "lead_qualification", card_id).await,
