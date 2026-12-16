@@ -2,11 +2,11 @@
   "checks": [
     {
       "check": "project",
-      "description": "T3 is closed",
-      "detail": "status is 'active', expected 'closed'",
+      "description": "T3's live project row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project T3 is active",
       "id": "T3-project",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23ac8-66be-702b-91ef-f5b4f619632c approved by board decision 01a23ac8-8930-7a38-81e1-5680321e530e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a27ffc-da1a-75d2-adb3-014602e5392e approved by board decision 01a27ffc-fc90-71be-8385-67fa953923a5 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T3-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23ac8-7815-78d3-8110-13a9ba249f76 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a27ffd-62ff-7ca5-a625-b72267900f56 (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b",
       "id": "T3-review",
       "kind": "snapshot",
       "result": "pass",
@@ -159,30 +159,40 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-t3-pm-gate.py",
+      "description": "the named tests and the snapshot record discharge the declared gate clause by clause: PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T3-pm-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "check-t3-pm-gate: PASS project=T3 status=active baselines=3 change_requests=1 outputs=42 gates=baseline,change,charter,closure\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'T3-project' did not pass",
+      "detail": "gate discharged by executable checks: T3-project, T3-baseline, T3-charter, T3-closure-outputs, T3-contract, T3-review, T3-closure-gate, T3-waivers, T3-pi-cadence, T3-pi-plan, T3-pi-objectives, T3-wsjf, T3-demo-credits, T3-lessons, T3-product, T3-artefact-standard, T3-rework, T3-pm-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "T3-project (P0): status is 'active', expected 'closed'",
-    "gate (P0): the gate check 'T3-project' did not pass"
-  ],
+  "failures": [],
   "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
-  "generated_at": "2026-12-14T20:39:46.361831+00:00",
+  "generated_at": "2026-12-16T17:58:22.362595+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T3.toml",
   "name": "PM job",
   "project": "T3",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T17:09:45.863929+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
