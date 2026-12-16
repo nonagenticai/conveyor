@@ -144,6 +144,40 @@ const controlFixture = (() => {
   };
 })();
 
+// #2495: the claims feed the coverage document carries. `rows` holds only the non-PROVEN rows,
+// each with the unit that will finish it; the counts carry distinct numbers per kind so the
+// Validation summary assertion binds every one of the five verdict cells, not a coincidental
+// total. One row is an output-category with a five-member sample of which two are PROVEN — the
+// page must show that sample and never claim the category beyond it.
+const claimsFixture = {
+  schema: "claims-feed/v1",
+  generated_at: "2026-12-13T00:00:00Z",
+  ledger_sha256: "0".repeat(64),
+  counts: {
+    output: { PROVEN: 7, FALSE: 3, UNPROVEN: 2, MISSING: 1, "HONEST-EMPTY": 0, total: 13, issue: "#2414" },
+    "output-category": { PROVEN: 0, FALSE: 0, UNPROVEN: 4, MISSING: 0, "HONEST-EMPTY": 0, total: 4, issue: "#2408" },
+    action: { PROVEN: 5, FALSE: 0, UNPROVEN: 6, MISSING: 1, "HONEST-EMPTY": 2, total: 14, issue: "#2408" },
+    project: { PROVEN: 2, FALSE: 0, UNPROVEN: 8, MISSING: 0, "HONEST-EMPTY": 3, total: 13, issue: "#2408" },
+    screen: { PROVEN: 12, FALSE: 0, UNPROVEN: 9, MISSING: 0, "HONEST-EMPTY": 0, total: 21, issue: "#2408" },
+    instrument: { PROVEN: 3, FALSE: 0, UNPROVEN: 0, MISSING: 0, "HONEST-EMPTY": 0, total: 3, issue: null },
+  },
+  // #2495 audit fix: `proven` lists the PROVEN ids; an id in neither list is never PROVEN.
+  proven: [{ id: "output:o-2", kind: "output" }],
+  rows: [
+    // A category claiming PROVEN beyond its sample must render UNPROVEN (the guard in
+    // `claimVerdict`); this row exercises that downgrade instead of assuming it.
+    { id: "output-cat:1", kind: "output-category", verdict: "PROVEN", reason: "the category's sample is not all proven", issue: "#2408", title: "Case study", category: "Case study", project_id: null, sample: { size: 5, proven: 2 } },
+    // #2495 audit fix: no recorded sample — the row must say so, never 0/0.
+    { id: "output-cat:2", kind: "output-category", verdict: "UNPROVEN", reason: "no sample recorded", issue: "#2408", title: "Process map", category: "Process map", project_id: null, sample: null },
+    { id: "output:o-1", kind: "output", verdict: "FALSE", reason: "the pages it claims are absent", issue: "#2414", title: "Published note", category: "Note", project_id: "p-1", sample: null },
+    // #2495 audit fix: the recorded issue closed; the live class unit replaced it, and the trace
+    // stays visible.
+    { id: "output:o-9", kind: "output", verdict: "UNPROVEN", reason: "re-authored under the live unit", issue: "#2414", recorded_issue: "#2408", issue_overridden: true, title: "Overridden note", category: "Note", project_id: null, sample: null },
+    { id: "project:S02", kind: "project", verdict: "UNPROVEN", reason: "no built artefact proves the project", issue: "#2408", title: "Skeleton", category: null, project_id: null, sample: null },
+    { id: "screen:outputs", kind: "screen", verdict: "UNPROVEN", reason: "the page reads a fixture", issue: "#2408", title: "Outputs", category: null, project_id: null, sample: null },
+  ],
+};
+
 // #2388: the landing band's fixtures. The assessment mirrors the issue's scenario (1,054
 // closed / 120 sampled / 118 linked / 2 unproven; verified NOT MEASURED; 0 of 44 dated) so the
 // landing assertion binds the same contract as the pure-renderer fixtures in check-delivery.
@@ -270,6 +304,13 @@ const controlStaleFixture = {
     await page.addInitScript(() => {
       window.CONVEYOR_QA_NO_SNAPSHOT = true;
     });
+    // #2495: on a publish branch the data step installs the live `data/snapshot.js` (19.5 MB).
+    // This page asserts the design fixtures (no-snapshot shape, #468), so the live payload is
+    // parsed and thrown away on every navigation; serve an empty script instead so the check
+    // stays inside its 300s surface deadline. A clean checkout has no snapshot.js anyway.
+    await page.route("**/data/snapshot.js", (route) =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+    );
     // #1568: serve the control snapshot to the page. Registered before the Standards stub so a
     // later wrapper delegates to this one; a test can replace the payload by setting
     // window.__CONTROL_FIXTURE__ in a later init script.
@@ -322,9 +363,12 @@ const controlStaleFixture = {
       count++;
       console.log("PASS " + label);
     };
+    let navSeq = 0;
     const nav = async (name, query = "") => {
-      await page.goto(`${base}${query}#${name}`);
-      await page.reload();
+      // A unique query makes goto a full document load. A hash-only goto is a same-document
+      // navigation, and the extra reload loaded the pack twice per nav (110 loads here).
+      navSeq += 1;
+      await page.goto(`${base}${query}${query ? "&" : "?"}__nav=${navSeq}#${name}`);
       await page.waitForSelector("h1");
     };
     const action = async (name, filter = "") =>
@@ -537,9 +581,35 @@ const controlStaleFixture = {
         })),
       );
     const rowsAt = async (href) => {
-      await page.goto(base + href);
-      await page.reload();
-      await page.waitForSelector("h1");
+      // #2495: navigate through the SPA hashchange route the chip itself uses instead of
+      // reloading the 14 MB standards record for each of the 70 chip destinations.
+      const rendered = await page.evaluate(
+        (target) =>
+          new Promise((resolve) => {
+            const main = document.querySelector("#main");
+            const hash = target.replace(/^#/, "");
+            if (!main) return resolve(false);
+            // A chip whose destination is the route already rendered needs no hashchange.
+            if (location.hash.slice(1) === hash) return resolve(true);
+            let done = false;
+            const obs = new MutationObserver(() => {
+              if (done) return;
+              done = true;
+              obs.disconnect();
+              resolve(true);
+            });
+            obs.observe(main, { childList: true, subtree: true });
+            location.hash = hash;
+            setTimeout(() => {
+              if (done) return;
+              done = true;
+              obs.disconnect();
+              resolve(false);
+            }, 5000);
+          }),
+        href,
+      );
+      if (!rendered) await page.waitForSelector("h1");
       const rows = await page.locator("#main table.e-table tbody tr").count();
       const showing = await page.evaluate(() => {
         const text = document.querySelector("#main")?.innerText || "";
@@ -1039,6 +1109,93 @@ const controlStaleFixture = {
       validation.includes(String(measuredTotal)),
       `the Validation page carries the measured ${measuredTotal} projects`,
     );
+    // #2495 P2: inject the claims feed into the coverage document and re-render the Validation
+    // page. The feed carries only the non-PROVEN rows; every row names its owning issue.
+    // @verify=P2.1 — each kind shows its PROVEN, FALSE, UNPROVEN, MISSING and HONEST-EMPTY counts.
+    // @verify=P2.2 — every unfinished claim row carries its e-project-link issue anchor.
+    // @verify=P2.3 — a category row shows its sample size and never outranks the sample.
+    await page.evaluate((claims) => {
+      window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
+    }, claimsFixture);
+    await page.locator('#sidebar [data-page="validation"]').first().click();
+    await page.waitForTimeout(200);
+    // P2.1: each kind shows its PROVEN, FALSE, UNPROVEN, MISSING and HONEST-EMPTY counts.
+    const claimGrid = await page.evaluate(() => {
+      const grid = {};
+      document.querySelectorAll("#validation-claim-record tr[data-kind]").forEach((tr) => {
+        const kind = tr.getAttribute("data-kind");
+        grid[kind] = {};
+        tr.querySelectorAll("td[data-verdict]").forEach((td) => {
+          grid[kind][td.getAttribute("data-verdict")] = td.textContent.trim();
+        });
+      });
+      return grid;
+    });
+    const verdictKeys = ["PROVEN", "FALSE", "UNPROVEN", "MISSING", "HONEST-EMPTY"];
+    for (const kind of Object.keys(claimsFixture.counts)) {
+      const record = claimsFixture.counts[kind];
+      const shown = claimGrid[kind] || {};
+      check(
+        verdictKeys.every((verdict) => shown[verdict] === String(record[verdict])),
+        `P2.1 the ${kind} kind shows its five verdict counts`,
+      );
+    }
+    // P2.2 / P2.3: the Unfinished tab lists every row grouped by issue, each with its link.
+    await page
+      .locator('[data-v2="tab"][data-key="validation"][data-value="Unfinished"]')
+      .first()
+      .click();
+    await page.waitForTimeout(200);
+    const unfinishedAnchors = await page
+      .locator("#validation-unfinished tbody a.e-project-link")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    check(
+      unfinishedAnchors.length === claimsFixture.rows.length,
+      `P2.2 every unfinished row carries its issue link (${unfinishedAnchors.length} of ${claimsFixture.rows.length})`,
+    );
+    check(
+      unfinishedAnchors.every((href) =>
+        /^https:\/\/github\.com\/nonagenticai\/conveyor\/issues\/\d+$/.test(href),
+      ),
+      "P2.2 every unfinished row's issue link is the conveyor issues URL",
+    );
+    const unfinishedText = await page.locator("#validation-unfinished").innerText();
+    check(
+      unfinishedText.includes("sample of 5") && unfinishedText.includes("sample proven 2"),
+      "P2.3 the category row shows its sample size and the proven part of it",
+    );
+    // #2495 audit fix: a null sample says "sample not recorded" and never a fabricated 0/0.
+    check(
+      unfinishedText.includes("sample not recorded"),
+      "P2.3 a category with no recorded sample says sample not recorded",
+    );
+    check(
+      !unfinishedText.includes("sample of 0") && !unfinishedText.includes("sample proven 0"),
+      "P2.3 a null sample never renders 0/0",
+    );
+    const caseVerdict = await page
+      .locator("#validation-unfinished tbody tr", { hasText: "Case study" })
+      .first()
+      .locator("td")
+      .nth(2)
+      .innerText();
+    check(
+      caseVerdict.trim() === "UNPROVEN",
+      `P2.3 a category claiming PROVEN beyond its sample renders UNPROVEN (got ${caseVerdict.trim()})`,
+    );
+    const caseRowText = await page
+      .locator("#validation-unfinished tbody tr", { hasText: "Case study" })
+      .first()
+      .innerText();
+    check(
+      caseRowText.includes("sample of 5") && caseRowText.includes("sample proven 2"),
+      "P2.3 the case-study row shows its sample alongside the downgraded verdict",
+    );
+    // #2495 audit fix: an overridden issue keeps its recorded trace beside the live anchor.
+    check(
+      unfinishedText.includes("recorded #2408") && unfinishedText.includes("tracked in #2414"),
+      "P2.2 an overridden row shows the recorded and the live issue",
+    );
     await nav("contribute");
     check(
       (await content()).includes("No ready unit is published right now"),
@@ -1183,6 +1340,56 @@ const controlStaleFixture = {
       (await page.locator('a[href="docs/output-o-1.html"]').count()) === 1,
       "the public Outputs page links the output's page",
     );
+    // #2495 P3: the Outputs page joins each output's claim by id and shows its verdict. A
+    // non-PROVEN output carries the owning issue; an id in `claims.proven` renders PROVEN; an id
+    // in neither list says "no claim" and is never upgraded to PROVEN.
+    // @verify=P3.1 — an output row shows its verdict and a non-PROVEN row links its owning issue.
+    await page.evaluate(
+      ({ claims, outputs }) => {
+        window.CONVEYOR_COVERAGE = Object.assign({}, window.CONVEYOR_COVERAGE || {}, { claims });
+        window.CONVEYOR_OUTPUTS = outputs;
+      },
+      {
+        claims: claimsFixture,
+        outputs: {
+          schema: "design-outputs/v1",
+          generated_at: "2026-11-13T00:00:00Z",
+          outputs: [
+            { id: "o-1", title: "Published note", project_id: "p-1", project_key: "S02", project_name: "Skeleton", path: "docs/output-o-1.html", updated_at: "2026-11-13T00:00:00Z" },
+            { id: "o-2", title: "Proven note", project_id: "p-1", project_key: "S02", project_name: "Skeleton", path: "docs/output-o-2.html", updated_at: "2026-11-13T00:00:00Z" },
+            { id: "o-3", title: "Unclaimed note", project_id: "p-1", project_key: "S02", project_name: "Skeleton", path: "docs/output-o-3.html", updated_at: "2026-11-13T00:00:00Z" },
+          ],
+        },
+      },
+    );
+    await page.locator('#sidebar [data-page="outputs"]').first().click();
+    await page.waitForTimeout(200);
+    check(
+      (await content()).includes("FALSE"),
+      "P3.1 the output row shows its ledger verdict",
+    );
+    check(
+      (await page
+        .locator(
+          '#main a.e-project-link[href="https://github.com/nonagenticai/conveyor/issues/2414"]',
+        )
+        .count()) >= 1,
+      "P3.1 a non-PROVEN output shows its owning issue",
+    );
+    // #2495 audit fix (a): a PROVEN id from claims.proven renders PROVEN with no issue anchor.
+    const provenRow = page.locator("#main tr", { hasText: "Proven note" });
+    check(
+      (await provenRow.innerText()).includes("PROVEN"),
+      "P3.1 a PROVEN output from claims.proven renders PROVEN",
+    );
+    check(
+      (await provenRow.locator('a.e-project-link[href*="/issues/"]').count()) === 0,
+      "P3.1 a PROVEN output carries no issue anchor",
+    );
+    // #2495 audit fix (d): an output in neither list says "no claim", never PROVEN.
+    const unclaimedText = await page.locator("#main tr", { hasText: "Unclaimed note" }).innerText();
+    check(unclaimedText.includes("no claim"), "P3.1 an unclaimed output says no claim");
+    check(!unclaimedText.includes("PROVEN"), "P3.1 an unclaimed output is never PROVEN");
 
     // 7b. Build Control (#1568) reads the publish-time snapshot: open pull requests grouped by
     // terminal state, with a cancelled run kept out of the failure group, holds, units by status,
@@ -2251,8 +2458,8 @@ const controlStaleFixture = {
     // linked-issues readiness cell opens that page. The older summary shape keeps its one line.
     // The unit route carries no h1, so it waits for the readiness panel itself.
     const unitNav = async (number) => {
-      await page.goto(`${base}#delivery/${number}`);
-      await page.reload();
+      navSeq += 1;
+      await page.goto(`${base}?__nav=${navSeq}#delivery/${number}`);
       await page.waitForFunction(() =>
         (document.querySelector("#main")?.innerText || "").includes("Readiness · SPEC_V2 §5.8"),
       );

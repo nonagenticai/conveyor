@@ -49,6 +49,9 @@ DATA=(
   "python3 -I scripts/claims/action-residuals.py --self-test"
   "python3 -I scripts/ci/tests/test_action_residuals.py"
   "python3 scripts/build-coverage.py --check"
+  # #2495: the coverage document's claim feed is held to the ledger and the open-unit registry.
+  "python3 -I scripts/ci/check-claims-feed.py"
+  "python3 -I scripts/ci/tests/test_claims_feed.py"
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
   # consistency with the record, and the skills' drift check. One source, both local gates.
