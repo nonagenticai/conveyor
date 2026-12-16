@@ -202,8 +202,9 @@ is enforced by the engine, not remembered by the session.
   The architecture-principles,
   artefact-standard, ADM-profile, maturity and skills categories (§12 T9) were published by #122's
   A7 as "proposed for P0 acceptance"; the typed rows behind them are T9's (#81).
-- The programme plan lists the programme's projects: `seed/programme.json` carries **70 projects**
-  and the 2026-12-15 live snapshot publishes **58** of them, across **17 tranches**; the published
+- The programme plan lists the programme's projects: `seed/programme.json` carries **71 projects**
+  (M8 registered 2026-12-16 by #2779) and the 2026-12-15 live snapshot publishes **58** of them,
+  across **17 tranches**; the published
   programme-level outputs still carry the historical baseline counts (see "Progress and the live
   record" below).
 - Every benefit has a profile with baseline, target, method and owner, and at least one benefits-map

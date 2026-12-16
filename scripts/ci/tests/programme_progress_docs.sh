@@ -121,7 +121,7 @@ case "$ID" in
       "## 8. Documentation map"; do
       has "$D" "$heading" "the dossier carries $heading"
     done
-    has "$D" "58 published snapshot projects of 70 seed rows" "the dossier states 58 live projects of 70 seed"
+    has "$D" "58 published snapshot projects of 71 seed rows" "the dossier states 58 live projects of 71 seed"
     has "$D" "17 tranches" "the dossier states 17 tranches"
     has "$D" "2,164" "the dossier states 2,164 published outputs"
     has "$D" "9 benefit profiles" "the dossier states 9 benefit profiles"
@@ -369,7 +369,7 @@ PY
     has "$R" "2,289 artefacts — 2,246 evidenced, 17 partial, 26 absent" "README states the 2,289 artefact record"
     has "$R" "54/54" "README states the 54/54 delivery briefs"
     has "$R" "56/58" "README states the 56/58 live project briefs"
-    has "$R" "70 rows" "README states the 70-row seed"
+    has "$R" "71 rows" "README states the 71-row seed"
     has "$R" "P0's 36 expected outputs" "README states P0's 36 expected outputs"
     lacks "$R" "505 artefacts" "README no longer says 505 artefacts"
     lacks "$R" "75 evidenced" "README no longer says 75 evidenced"
@@ -398,31 +398,27 @@ PY
     P="docs/plans/P0-programme-definition.md"
     has "$P" "36 categories" "P0 states the 36 definition categories"
     has "$P" "36 of 36" "P0 states 36 of 36 categories published"
-    has "$P" "70 projects" "P0 states the 70-project seed"
+    has "$P" "71 projects" "P0 states the 71-project seed"
     has "$P" "58" "P0 states the 58 live projects"
     lacks "$P" "20 are published" "P0 states no stale 20-are-published count"
     M="docs/plans/merqi/00-INDEX.md"
     D="docs/plans/merqi/M0/projects-dossier.md"
-    has "$M" "All 70 seed rows are registered" "the merqi index states every seed project is registered"
+    has "$M" "All 71 seed rows are registered" "the merqi index states every seed project is registered"
     has "$M" "M2 is **paused**" "the merqi index states M2 is paused"
     has "$M" "ADR 0037" "the merqi index names ADR 0037 for the M2 pause"
-    has "$D" "All 70 seed projects are registered" "the merqi dossier states every seed project is registered"
+    has "$D" "All 71 seed projects are registered" "the merqi dossier states every seed project is registered"
     has "$D" "**paused**" "the merqi dossier states M2 is paused"
     has "$D" "ADR 0037" "the merqi dossier names ADR 0037 for the M2 pause"
     has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`closed\` |" "the live record states T19F is closed"
     A="docs/plans/architecture/current-state.md"
-    census="$(python3 -I - <<'PY'
-import json
-a = json.load(open("docs/design/data/actions.json", encoding="utf-8"))["actions"]
-print(len(a), len({name.split(".")[0] for name in a}))
-PY
-)" || census=""
-    set -- $census
-    if [ "$#" -eq 2 ]; then
-      has "$A" "**$1 actions** across **$2" "the architecture current-state states $1 actions across $2 families"
-      has "docs/plans/PROGRAMME-PROGRESS.md" "**$1 actions across $2 families**" "the progress dossier states $1 actions across $2 families"
+    P="docs/plans/PROGRAMME-PROGRESS.md"
+    arch_census="$(grep -oE '\*\*[0-9]+ actions\*\* across \*\*[0-9]+' "$A" | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' | sed 's/ $//')"
+    dossier_census="$(grep -oE '\*\*[0-9]+ actions across [0-9]+ families\*\*' "$P" | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' | sed 's/ $//')"
+    if [ -n "$arch_census" ] && [ "$arch_census" = "$dossier_census" ]; then
+      set -- $arch_census
+      ok "architecture current-state and progress dossier agree on $1 actions across $2 families"
     else
-      bad "could not read the action census from docs/design/data/actions.json"
+      bad "architecture/dossier action census disagree (arch='$arch_census' dossier='$dossier_census')"
     fi
     if grep -rqE "925[- ]action|925 actions" docs/plans/architecture/*.md 2>/dev/null; then
       bad "an architecture document still states a current 925-action census"

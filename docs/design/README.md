@@ -256,7 +256,7 @@ Signed in, the New/Edit project dialogs take a **delivery class** and a **tranch
 resolved from `seed/output-standard.json`, and its due-now and at-closure sets are written to
 `meta.expected_outputs`/`meta.closure_outputs` through `projects.update`, so a project created here
 appears in the programme queue. The class picker is generated from the standard, so #221's added
-classes appear without a code change; the seed owns its own 70 rows (the 70-row seed is frozen)
+classes appear without a code change; the seed owns its own 71 rows (M8 registered 2026-12-16 by #2779)
 and a later `migrate --seed` restores their class and sets. An admin's publish sets the output's
 public bit; the live route serves it immediately. The old homepage mirror at `nonagentic.ai/design` was retired on
 2026-11-18: that path 308-redirects to the app-served pack, and the vendored copy is gone.

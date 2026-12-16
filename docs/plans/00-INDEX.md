@@ -23,7 +23,7 @@ unblocks T9 (#81), T10 (#82), T11 (#84) and T12 (#88). (Corrected 2026-12-16: th
 historical. P0 closed 2026-11-20 with 36 of 36 expected outputs published — the P0 class carries 36
 categories and all 36 have published P0 outputs in the 2026-12-15 snapshot; `tranche-review` was
 recorded via #503 (closed 2026-11-20); T0–T3 are closed; the gate units #302 (the closure gate) and
-#303 (the benefit/tranche retirement path) are closed. The live record carries 70 seed projects,
+#303 (the benefit/tranche retirement path) are closed. The live record carries 71 seed projects,
 58 published snapshot projects and 17 tranches — see
 [`docs/plans/PROGRAMME-PROGRESS.md`](PROGRAMME-PROGRESS.md) and
 `docs/plans/P0-programme-definition.md`.) `docs/design/data/coverage.json` is the measured status and tranche of every

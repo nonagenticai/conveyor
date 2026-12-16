@@ -28,26 +28,27 @@ from an older baseline.
 | Measure | Live value | Source |
 |---|---|---|
 | Live snapshot stamp | `2026-12-15T18:43:25.930425+00:00` · `git_sha` `393c8063bc9f2a1847b4eb5491250be94b6c1f92` · tenant `nonagentic` · `payload_sha256` `6c13a80e431c385e…` | `programme.json`, `snapshot.js` |
-| Projects | **58 published snapshot projects of 70 seed rows**; 2 snapshot-only keys (CODING-DRILL, WEBSITE-PROSPECTS); 14 seed/coverage-only keys | `programme.json`, `seed/programme.json` |
+| Projects | **58 published snapshot projects of 71 seed rows** (the 2026-12-15 snapshot carried 70; M8 registered 2026-12-16 by #2779); 2 snapshot-only keys (CODING-DRILL, WEBSITE-PROSPECTS); 15 seed/coverage-only keys | `programme.json`, `seed/programme.json` |
 | Tranches | **17** (0–16): 15 `closed`, 1 `authorised` (15), 1 `planned` (16); 2 with `review_missing` (15, 16) | `msp.json` |
 | Published outputs | **2,164** (`outputs.js`; 2,164 rendered `output-<id>.html` pages) | `outputs.js` |
 | Standards artefacts | **2,289**: 2,246 evidenced · 17 partial · 26 absent (standard version 7, scope through tranche 8, 5 findings) | generated standards record |
 | Benefits | **9 live benefit profiles** (B1–B8 + B-LOOP) · **27 measurements** · **9 transitions** · **9 realisation rows** (4 realised, 4 transitioned, 1 baselined) | `msp.json`, `programme_health` |
 | Typed dependencies | **176** project dependency rows · **176 typed dependencies** (`needs` edges; all 176 typed · 0 cycles · 0 untyped) | `msp.json` |
 | Closure debt | **117 closure reviews / 327 open items** (303 carried by issue, 24 historical) | `docs/evidence/closure-open-items.json` |
-| Claims ledger | **3,332 rows**: 2,990 PROVEN · 318 UNPROVEN · 16 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
+| Claims ledger | **3,338 rows**: 2,990 PROVEN · 323 UNPROVEN · 17 HONEST-EMPTY · 8 MISSING | `docs/evidence/claims.json` |
 | Project status (snapshot) | closed 49 · active 6 · draft 1 · paused 1 · archived 1 | `programme.json` |
 | Work record | 417 runs · 1,014 approvals · 900 approval decisions · 562 cards · 715 comments | `work.json` |
 | Governed assets | 303 (111 ADR-kind rows) | `artefacts.json` |
 | Provenance | **0 of 2,164 outputs** carry `provenance.commit` (2,164 unrecorded) | `outputs.js`, `programme_health.provenance` |
-| Issue registry (fallback) | 1,289 issues (1,201 closed · 88 open · max #2598), generated `2026-12-14T13:28:32Z` | `docs/design/data/issues.json` |
+| Issue registry (fallback) | 1,291 issues (1,201 closed · 90 open · max #2779), generated `2026-12-14T13:28:32Z` | `docs/design/data/issues.json` |
 
-The seed `seed/programme.json` carries 70 project rows; the live snapshot publishes
-58 of them, adds the two snapshot-only rows `CODING-DRILL` and `WEBSITE-PROSPECTS`, and the
+The seed `seed/programme.json` carries 71 project rows (M8 added 2026-12-16 by #2779); the
+2026-12-15 live snapshot publishes 58 of the 70 rows seeded at snapshot time, adds the two
+snapshot-only rows `CODING-DRILL` and `WEBSITE-PROSPECTS`, and the
 live work record records 710 register items, 141 project
 baselines, 115 WBS nodes, 60 cadences and 35 lessons.
 
-**In short:** 58 live snapshot projects of 70 seed rows, 17 tranches, 2,164 published outputs, 2,289 standards artefacts (2,246 evidenced / 17 partial / 26 absent), 9 benefit profiles with 27 measurements and 9 transitions, 176 typed dependencies, 117 closure reviews with 327 open items, and a 3,332-row claims ledger.
+**In short:** 58 live snapshot projects of 71 seed rows (70 at the 2026-12-15 snapshot), 17 tranches, 2,164 published outputs, 2,289 standards artefacts (2,246 evidenced / 17 partial / 26 absent), 9 benefit profiles with 27 measurements and 9 transitions, 176 typed dependencies, 117 closure reviews with 327 open items, and a 3,338-row claims ledger.
 
 ## 2. Definition set map (P0)
 
@@ -340,27 +341,28 @@ projects needing it, from `msp.dependencies.edges`) and project-brief presence (
 58 live projects carry a published `project-brief` output; the exceptions are
 `CODING-DRILL` and `WEBSITE-PROSPECTS` (both snapshot-only rows, one output each).
 
-**The 14 seed/coverage-only keys (not in the published snapshot).** The 70-row seed and the
-70-project coverage record contain these keys that the 58-project live snapshot does not publish:
+**The 15 seed/coverage-only keys (not in the published snapshot).** The 71-row seed and the
+71-project coverage record contain these keys that the 58-project live snapshot does not publish:
 
 | Key | Seed status | Seed tranche | Measured status | Seed track |
 |---|---|---|---|---|
-| `A1` | `closed` | 13 | `built` | `agent` |
-| `ASSET` | `active` | 15 | `proposed` | `programme` |
-| `C1` | `active` | 15 | `proposed` | `maturity` |
-| `M1` | `closed` | 14 | `built` | `merqi` |
-| `M3` | `active` | 15 | `proposed` | `merqi` |
-| `M4` | `active` | 15 | `proposed` | `merqi` |
-| `M5A` | `active` | 15 | `proposed` | `merqi` |
-| `M5B` | `active` | 15 | `proposed` | `merqi` |
-| `M5C` | `active` | 15 | `proposed` | `merqi` |
-| `M5T` | `active` | 15 | `proposed` | `merqi` |
-| `M5V` | `active` | 15 | `proposed` | `merqi` |
-| `M6` | `paused` | 15 | `proposed` | `merqi` |
-| `M7` | `draft` | 16 | `proposed` | `merqi` |
-| `W1` | `active` | 14 | `proposed` | `web` |
+| `A1` | `closed` | 13 | `unproven` | `agent` |
+| `ASSET` | `active` | 15 | `planned` | `programme` |
+| `C1` | `active` | 15 | `planned` | `maturity` |
+| `M1` | `closed` | 14 | `unproven` | `merqi` |
+| `M3` | `active` | 15 | `planned` | `merqi` |
+| `M4` | `active` | 15 | `planned` | `merqi` |
+| `M5A` | `active` | 15 | `planned` | `merqi` |
+| `M5B` | `active` | 15 | `planned` | `merqi` |
+| `M5C` | `active` | 15 | `planned` | `merqi` |
+| `M5T` | `active` | 15 | `planned` | `merqi` |
+| `M5V` | `active` | 15 | `unproven` | `merqi` |
+| `M6` | `paused` | 15 | `planned` | `merqi` |
+| `M7` | `draft` | 16 | `planned` | `merqi` |
+| `M8` | `active` | 15 | `planned` | `merqi` |
+| `W1` | `active` | 14 | `planned` | `web` |
 
-So the 58 live projects are the 56 keys shared with the seed (`70 − 14`) plus the two
+So the 58 live projects are the 56 keys shared with the seed (`71 − 15`) plus the two
 snapshot-only keys `CODING-DRILL` and `WEBSITE-PROSPECTS`.
 
 ## 5. Benefits
@@ -453,7 +455,7 @@ diagrams, 118 matrices, 7 principles catalogs); 762 links (413 derivation, 170 r
 dependency, 30 reuse); 269 contracts (118 delivery contracts, 105 statements of architecture work,
 41 statements of intent, 5 requests for architecture); 124 compliance reviews; 55 phase-progress
 rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile. The action
-census (`docs/design/data/actions.json`) holds **997 actions across 192 families**;
+census (`docs/design/data/actions.json`) holds **1002 actions across 193 families**;
 the largest families are architecture 42, blog 38, studio 24, media 23, benefits 22, book 21,
 ops 21, cards 20, models 16, documents 16, produce 15, tools 15, programmes 14, meetings 14,
 kata 14, projects 13, procedures 13, analyse 12, cadences 12, storyboards 12.
@@ -469,29 +471,29 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 
 ## 7. Evidence, claims and provenance
 
-**Claims verdict table (`docs/evidence/claims.json`, 3,332 rows).**
+**Claims verdict table (`docs/evidence/claims.json`, 3,338 rows).**
 
 | Verdict | Rows | Share |
 |---|---|---|
-| PROVEN | 2,990 | 89.74% |
-| UNPROVEN | 318 | 9.54% |
-| HONEST-EMPTY | 16 | 0.48% |
+| PROVEN | 2,990 | 89.57% |
+| UNPROVEN | 323 | 9.68% |
+| HONEST-EMPTY | 17 | 0.51% |
 | MISSING | 8 | 0.24% |
-| **Total** | **3,332** | 100.00% |
+| **Total** | **3,338** | 100.00% |
 
 | Kind | Rows | PROVEN | UNPROVEN | HONEST-EMPTY | MISSING |
 |---|---|---|---|---|---|
-| action | 993 | 702 | 281 | 2 | 8 |
+| action | 998 | 702 | 286 | 2 | 8 |
 | instrument | 3 | 3 | 0 | 0 | 0 |
 | output | 2,164 | 2,164 | 0 | 0 | 0 |
 | output-category | 71 | 71 | 0 | 0 | 0 |
-| project | 70 | 50 | 6 | 14 | 0 |
+| project | 71 | 50 | 6 | 15 | 0 |
 | screen | 31 | 0 | 31 | 0 | 0 |
 
-The ledger covers 2,164 outputs, 993 actions (against the
-997-action registry), 71 output categories,
-70 projects, 31 screens and 3
-instruments. Project rows are 50 PROVEN, 6 UNPROVEN and 14 HONEST-EMPTY; every screen row is
+The ledger covers 2,164 outputs, 998 actions (against the
+1002-action registry), 71 output categories,
+71 projects, 31 screens and 3
+instruments. Project rows are 50 PROVEN, 6 UNPROVEN and 15 HONEST-EMPTY; every screen row is
 UNPROVEN; all 2,164 output rows are PROVEN.
 
 **Closure debt.** `docs/evidence/closure-open-items.json` (generated from the published closure-review

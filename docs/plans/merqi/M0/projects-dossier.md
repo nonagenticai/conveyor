@@ -28,7 +28,7 @@ review_date: 2027-01-15
 | M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | registered; paused (reopens only on a measured M1 case) |
 | M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred until the capability exists (D10); the old applications untouched (D4) | registered; draft in tranche 16 |
 
-**Registration.** All 70 seed projects are registered rows in `seed/programme.json` (2026-12-13,
+**Registration.** All 71 seed projects are registered rows in `seed/programme.json` (M8 added by #2779) (2026-12-13,
 #2450); every project in this increment — M0–M7 and M5A–M5C, M5T, M5V — is registered and no
 dossier candidate remains awaiting a seed row. M0 (issue #1513) is active with its definition set
 published; M1 (issue #2079) is closed/delivered; M2 (issue #2104) has its design published and is

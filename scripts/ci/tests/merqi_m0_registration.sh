@@ -132,7 +132,7 @@ assert m5v_meta["track"] == "merqi"
 assert m5v_meta["plan"] == "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md"
 assert m5v_meta["tranche"] == 15
 assert m5v_meta["measured_status"] == "proposed"
-assert m5v_meta["issues"] == [1749]
+assert m5v_meta["issues"] == [1749, 2418]
 assert m5v_meta["depends_on"] == ["M0"]
 assert m5v_row["programme_stage"] == "delivery"
 assert {p["key"] for p in d["projects"] if p["key"].startswith("M")} >= {"M0","M1","M2","M3","M4","M5A","M5B","M5C","M6","M7"}

@@ -29,8 +29,8 @@ re-derived: it was read (`status`, `measured_status`, coverage `status`/`proof`)
 
 **Evidence rule.** Every statement is one of: a resolving path; a `file:line`; or a value read from
 a checked-in JSON at this worktree on 2026-12-16. Measured reads used here: `seed/programme.json`
-has 70 projects; `docs/design/data/actions.json` has 997 action names at `version: 1`;
-`docs/design/data/issues.json` has 1,289 issues (1,201 closed / 88 open, max #2598; generated `2026-12-14T13:28:32Z`). No runtime probe, no live service call and no
+has 71 projects; `docs/design/data/actions.json` has 1002 action names at `version: 1`;
+`docs/design/data/issues.json` has 1,291 issues (1,201 closed / 90 open, max #2779; generated `2026-12-14T13:28:32Z`). No runtime probe, no live service call and no
 private host, slug or credential appears. A resource that is "absent" means absent from the cited
 registry, not necessarily from the estate.
 
@@ -78,7 +78,7 @@ as defined.
 - **Resource:** the action family / application service (`R-A05` registry and the AS row).
 - **Capability:** C-10, C-11; business services BS-10, BS-11.
 - **Projects:** M3 (#2453), M4 (#2454), both seed `active`/`proposed`, tranche 15.
-- **Gap:** absent. `docs/design/data/actions.json` (997 names, version 1) has no `campaign.*`,
+- **Gap:** absent. `docs/design/data/actions.json` (1002 names, version 1) has no `campaign.*`,
   `lead.*` or `sales.*` family. The model records AS-31 and AS-33 as `ABSENT — gap`
   (`capability-model.md:235,237`) and lists them first among services needing a BDD
   (`:325-326`). BS-11 (Sales) therefore has **no** application service below it, and BS-10

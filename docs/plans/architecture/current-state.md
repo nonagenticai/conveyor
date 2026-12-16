@@ -24,7 +24,7 @@ Every current-state claim below is one of:
 
 1. **a resolving repository path** (verified with `test -e` at authoring time);
 2. **a named spec section** (`docs/SPEC_V2.md` §…);
-3. **a measured count** read from `docs/design/data/coverage.json` (70 project rows; vocabulary
+3. **a measured count** read from `docs/design/data/coverage.json` (71 project rows; vocabulary
    `built | partial | planned | absent | proposed | standing | archived | unproven`),
    `docs/design/data/actions.json` (the served-action census, build output, version 1) or
    `seed/organisation.json` (the seeded organisation spine).
@@ -67,7 +67,7 @@ organisation families: `industries.*` (3), `departments.*` (2), `jobs.*` (7), `j
 
 ### 2.2 Programmes and projects in the seed
 
-`seed/programme.json` holds **70 project rows** (`projects` array). The measured status breakdown
+`seed/programme.json` holds **71 project rows** (`projects` array; M8 added by #2779). The measured status breakdown
 from `docs/design/data/coverage.json` `summary.projects` is:
 
 | Measured status | Count |
@@ -90,7 +90,7 @@ two are not conflated: `closed` 51, `active` 14, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 997-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 1002-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
 
 | Business service | Capability | Served action family (census) |
@@ -155,7 +155,7 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **997 actions** across **192
+`docs/design/data/actions.json` (version 1, a build output) contains **1002 actions** across **193
 distinct family prefixes**. The largest measured families include: `architecture.*` 42, `blog.*` 38,
 `studio.*` 24, `media.*` 23, `benefits.*` 22, `book.*` 21, `ops.*` 21, `cards.*` 20, `models.*` 16,
 `documents.*` 16, `produce.*` 15, `tools.*` 15, `programmes.*` 14, `meetings.*` 14, `kata.*` 14,
@@ -341,7 +341,7 @@ state.
 
 ### 6.2 Application with no data owner
 
-- **28 of 70 project rows measure zero actions, zero modules and zero tables**; **39 of 70 measure
+- **29 of 71 project rows measure zero actions, zero modules and zero tables**; **40 of 71 measure
   zero actions** (`docs/design/data/coverage.json`). Where no action family exists, no served
   application service owns a data aggregate.
 - **Two executable-process vocabularies coexist.** `crates/workflow` (the V1 DAG engine, kept until
@@ -377,9 +377,9 @@ state.
 
 ### 6.5 Proof gap (the headline)
 
-**49 of 70 rows are `unproven`** by the coverage record's live-probe rule and **17 are `planned`**;
-only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-(997 actions) while the proven surface is narrow. The as-is baseline is therefore
+**12 of 71 rows are `unproven`** by the coverage record's live-probe rule and **17 are `planned`**;
+**40 are `built`**, **1 is `standing`** (PLATFORM) and **1 is `archived`**. The served surface is broad
+(1002 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -407,7 +407,7 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
-4. Whether the 997 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+4. Whether the 1002 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
