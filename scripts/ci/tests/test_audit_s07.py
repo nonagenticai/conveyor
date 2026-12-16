@@ -223,8 +223,12 @@ class DeclaredGateTests(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["S07-requirements-gate"]["result"], "pass")
-        self.assertEqual(by_id["S07-review"]["result"], "fail")
+        self.assertEqual(by_id["S07-review"]["result"], "pass")
         self.assertEqual(receipt.get("verdict"), "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertNotIn("S07-review", failures)
+        self.assertIn("std-safe-epic-s07:S07", failures)
+        self.assertIn("seed_live_drift:S07", failures)
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
 

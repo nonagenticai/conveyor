@@ -246,9 +246,14 @@ class DeclaredGateTests(unittest.TestCase):
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T10-cadence-gate"]["result"], "pass")
         self.assertEqual(by_id["T10-charter"]["result"], "pass")
-        self.assertEqual(by_id["T10-review"]["result"], "fail")
+        self.assertEqual(by_id["T10-review"]["result"], "pass")
         self.assertEqual(by_id["T10-product"]["result"], "fail")
         self.assertEqual(receipt.get("verdict"), "red")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertNotIn("T10-review", failures)
+        self.assertIn("pi_plan_missing:tranche-15", failures)
+        self.assertIn("std-safe-epic-t10:T10", failures)
+        self.assertIn("seed_live_drift:T10", failures)
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
 

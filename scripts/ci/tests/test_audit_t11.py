@@ -323,13 +323,18 @@ class StatusTruthTests(unittest.TestCase):
             f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
             f"gaps={gaps_recorded}",
         )
+        checks = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(checks.get("T11-review", {}).get("result"), "pass")
         if not p1_pass:
             self.assertEqual(row.get("status"), "active")
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("T11-review", failures)
+            self.assertNotIn("T11-review", failures)
+            self.assertIn("T11-project", failures)
+            self.assertIn("std-safe-epic-t11:T11", failures)
+            self.assertIn("seed_live_drift:T11", failures)
 
 
 if __name__ == "__main__":

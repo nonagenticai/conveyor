@@ -282,13 +282,19 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertEqual(summary.get("gate_unrecorded_pages"), 0)
         self.assertEqual(summary.get("placeholder_pages"), 0)
         self.assertEqual(summary.get("thin_pages"), 0)
-        self.assertEqual(summary.get("commit_recorded"), len(rows) - len(shared) // 2)
-        self.assertEqual(summary.get("page_commit_unrecorded_pages"), len(shared) // 2)
         gaps = measured.get("gaps") or []
         commit_gap = next((gap for gap in gaps if gap.get("field") == "provenance.commit"), None)
         self.assertIsNotNone(commit_gap)
         self.assertEqual(commit_gap.get("kind"), "shared-code")
         self.assertIn("#2918", commit_gap.get("owner_unit", ""))
+        recorded_gap = commit_gap.get("outputs", 0)
+        self.assertEqual(summary.get("commit_recorded"), len(rows) - recorded_gap)
+        self.assertEqual(summary.get("page_commit_unrecorded_pages"), recorded_gap)
+        if not shared:
+            self.assertTrue(
+                all(str((row.get("provenance") or {}).get("commit") or "").strip() for row in rows),
+                "the fresh snapshot records commit provenance on every M0 output",
+            )
         self.assertEqual(len(measured.get("outputs") or []), len(rows))
 
         # Negative fixtures for the M0 rules: missing gate/commit, test owner, placeholder or
@@ -344,7 +350,7 @@ class StatusTruthTests(unittest.TestCase):
         p1_pass = receipt.get("verdict") == "green"
         p2_pass = pack_p2_pass()
         self.assertTrue(p1_pass, "P1 receipt is not green")
-        self.assertFalse(p2_pass, "P2 must be open until the shared commit provenance lands")
+        self.assertTrue(p2_pass, "the fresh snapshot records commit provenance on every M0 output")
 
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))

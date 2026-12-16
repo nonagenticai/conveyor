@@ -292,17 +292,35 @@ class OutputProvenanceTests(unittest.TestCase):
                 shared_commit_mechanism_present(),
                 "the shared output-provenance mechanism is present but commits are unrecorded",
             )
+        else:
+            self.assertTrue(
+                all(
+                    str((row.get("provenance") or {}).get("commit") or "").strip()
+                    for row in rows
+                ),
+                "the fresh snapshot records commit provenance on every T13 output",
+            )
         self.assertTrue(PROVENANCE.is_file(), "the T13 output-provenance evidence is missing")
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         self.assertEqual(evidence.get("issue"), 2893)
         self.assertEqual(evidence.get("outputs_count"), 43)
-        self.assertEqual(evidence.get("missing_commit_count"), len(missing))
+        evidence_missing = [
+            row.get("id")
+            for row in evidence.get("outputs") or []
+            if not str(row.get("commit") or "").strip()
+        ]
+        self.assertEqual(evidence.get("missing_commit_count"), len(evidence_missing))
         self.assertTrue(evidence["assertions"]["every_t13_output_has_gate"])
         self.assertTrue(evidence["assertions"]["every_t13_output_has_real_owner"])
         self.assertTrue(evidence["assertions"]["no_gate_unrecorded"])
         self.assertTrue(evidence["assertions"]["no_placeholder_or_todo_marker"])
         self.assertTrue(evidence["assertions"]["no_thin_body"])
-        self.assertEqual(evidence.get("shared_gap", {}).get("blocks_p2"), bool(missing))
+        self.assertEqual(
+            evidence["assertions"]["every_t13_output_has_commit"], not evidence_missing
+        )
+        self.assertEqual(
+            evidence.get("shared_gap", {}).get("blocks_p2"), bool(evidence_missing)
+        )
 
         # The committed index and its pages agree, and the output check passes.
         check = subprocess.run(

@@ -265,10 +265,10 @@ class DeclaredGateTests(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["S05-board-gate"]["result"], "pass")
-        self.assertTrue(
-            any("S05-review" in failure for failure in receipt.get("failures") or []),
-            receipt.get("failures"),
-        )
+        self.assertEqual(by_id.get("S05-review", {}).get("result"), "pass")
+        failures = " ".join(receipt.get("failures") or [])
+        self.assertNotIn("S05-review", failures)
+        self.assertIn("std-safe-epic-s05:S05", failures)
 
 
 class OutputProvenanceTests(unittest.TestCase):
@@ -405,7 +405,8 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("S05-review", failures)
+            self.assertNotIn("S05-review", failures)
+            self.assertIn("std-safe-epic-s05:S05", failures)
 
 
 if __name__ == "__main__":

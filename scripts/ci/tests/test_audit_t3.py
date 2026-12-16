@@ -435,7 +435,14 @@ class OutputProvenanceTests(unittest.TestCase):
                     any("no recorded commit" in item for item in evidence["assertions"]["problems"])
                 )
             else:
-                self.assertEqual(set(raw_commits), {manifest_sha})
+                live_manifest = ROOT / "docs" / "design" / "data" / "manifest.json"
+                expected_sha = manifest_sha
+                if live_manifest.is_file():
+                    expected_sha = (
+                        json.loads(live_manifest.read_text(encoding="utf-8")).get("git_sha")
+                        or manifest_sha
+                    )
+                self.assertEqual(set(raw_commits), {expected_sha})
             real = run(["node", str(CHECK_OUTPUTS)])
             self.assertEqual(real.returncode, 0, real.stdout + real.stderr)
             self.assertIn("page(s) and the index agree", real.stdout)

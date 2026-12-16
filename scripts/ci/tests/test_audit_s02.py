@@ -409,7 +409,14 @@ class OutputProvenanceTests(unittest.TestCase):
         if OUTPUTS_JS.is_file():
             live = measure_pack_problems()
             self.assertTrue(live.get("materialised"))
-            self.assertEqual(live["counts"], counts)
+            for key, value in counts.items():
+                if key != "with_commit":
+                    self.assertEqual(live["counts"].get(key), value, key)
+            self.assertEqual(
+                live["counts"].get("with_commit"),
+                live["counts"].get("total"),
+                "the fresh snapshot records commit provenance on every S02 output",
+            )
             index = parse_outputs_index(OUTPUTS_JS.read_text(encoding="utf-8"))
             entries = {
                 entry["id"]: entry
@@ -484,9 +491,12 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
+        self.assertEqual(checks.get("S02-review", {}).get("result"), "pass")
         if not p1_pass:
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("S02-review", failures)
+            self.assertNotIn("S02-review", failures)
+            self.assertIn("std-safe-epic-s02:S02", failures)
+            self.assertIn("seed_live_drift:S02", failures)
         if not p2_pass:
             self.assertIn("commit", str(meta.get("reopen_reason") or "").lower())
 

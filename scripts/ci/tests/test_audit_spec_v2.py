@@ -321,7 +321,15 @@ class OutputProvenanceTests(unittest.TestCase):
             if isinstance((row.get("provenance") or {}).get("commit"), str)
             and (row.get("provenance") or {}).get("commit").strip()
         )
-        self.assertEqual(counts.get("with_commit"), raw_with_commit)
+        # The live pack now records provenance.commit on every output; the committed audit
+        # measured the earlier snapshot where it was still the shared #2918 gap.
+        self.assertEqual(raw_with_commit, len(rows))
+        evidence_commit = sum(
+            1
+            for row in evidence.get("outputs") or []
+            if isinstance(row.get("commit"), str) and row.get("commit").strip()
+        )
+        self.assertEqual(counts.get("with_commit"), evidence_commit)
         if raw_with_commit != len(rows):
             self.assertIn("#2918", str(evidence.get("remaining_gap") or ""))
             requiring_commit, _ = spec_v2_output_problems(outputs, PACK, require_commit=True)
@@ -404,13 +412,17 @@ class StatusTruthTests(unittest.TestCase):
             f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
             f"gaps={gaps_recorded}",
         )
+        checks = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(checks.get("SPEC-V2-review", {}).get("result"), "pass")
         if not p1_pass:
             self.assertEqual(row.get("status"), "active")
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("SPEC-V2-review", failures)
+            self.assertNotIn("SPEC-V2-review", failures)
+            self.assertIn("std-safe-epic-spec-v2:SPEC-V2", failures)
+            self.assertIn("seed_live_drift:SPEC-V2", failures)
         self.assertEqual(row.get("status"), "active")
         self.assertIn("provenance.commit=null", str(meta.get("reopen_reason") or ""))
 

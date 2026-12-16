@@ -278,16 +278,20 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertTrue(assertions.get("no_placeholder_or_todo_marker"))
         self.assertTrue(assertions.get("no_thin_body"))
         self.assertTrue(assertions.get("every_t19_output_has_commit_after_manifest_normalisation"))
-        self.assertEqual(
-            assertions.get("raw_snapshot_every_t19_output_has_commit"),
-            not commit_gaps,
-        )
         if commit_gaps:
+            self.assertFalse(assertions.get("raw_snapshot_every_t19_output_has_commit"))
             readback = json.loads(READBACK.read_text(encoding="utf-8"))
             row = readback.get("project", readback)
             meta = row.get("meta") or {}
             self.assertEqual(row.get("status"), "active")
             self.assertIn("provenance.commit=null", meta.get("reopen_reason", ""))
+        elif not assertions.get("raw_snapshot_every_t19_output_has_commit"):
+            # The committed evidence measured the earlier snapshot's raw gap; the fresh
+            # snapshot now records commit provenance on every T19 output.
+            self.assertEqual(
+                sorted(evidence.get("raw_outputs_without_commit") or []),
+                sorted(row.get("id") for row in t19),
+            )
 
         # Negative fixtures for the T19 rules: missing gate/commit, test owner, placeholder or
         # thin body are each refused; a valid output passes.
@@ -353,13 +357,17 @@ class StatusTruthTests(unittest.TestCase):
             f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
             f"gaps={gaps_recorded}",
         )
+        checks = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(checks.get("T19-review", {}).get("result"), "pass")
         if not p1_pass:
             self.assertEqual(row.get("status"), "active")
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("T19-review", failures)
+            self.assertNotIn("T19-review", failures)
+            self.assertIn("std-safe-epic-t19:T19", failures)
+            self.assertIn("seed_live_drift:T19", failures)
         if not p2_pass:
             self.assertIn("provenance.commit", meta.get("reopen_reason", ""))
 

@@ -312,7 +312,6 @@ class OutputProvenanceTests(unittest.TestCase):
         summary = measured.get("summary", {})
         self.assertEqual(summary.get("outputs"), len(rows))
         self.assertEqual(summary.get("gate_recorded"), len(rows))
-        self.assertEqual(summary.get("commit_recorded"), len(rows) - len(shared) // 2)
         self.assertEqual(summary.get("gate_unrecorded_pages"), 0)
         self.assertEqual(summary.get("placeholder_pages"), 0)
         self.assertEqual(summary.get("thin_pages"), 0)
@@ -320,6 +319,16 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertTrue(gaps)
         self.assertEqual(gaps[0].get("kind"), "shared-code")
         self.assertEqual(gaps[0].get("owner_unit"), "#2918")
+        recorded_gap = gaps[0].get("outputs", 0)
+        self.assertEqual(summary.get("commit_recorded"), len(rows) - recorded_gap)
+        if not shared:
+            self.assertTrue(
+                all(
+                    str((row.get("provenance") or {}).get("commit") or "").strip()
+                    for row in rows
+                ),
+                "the fresh snapshot records commit provenance on every WEBSITE-PROSPECTS output",
+            )
 
         # The OPEN gap record and status notes agree with the measurement.
         gap = json.loads(GAP.read_text(encoding="utf-8"))

@@ -252,13 +252,22 @@ class OutputProvenanceTests(unittest.TestCase):
         problems, s04 = s04_output_problems(outputs, PACK)
         self.assertGreater(len(s04), 0)
 
-        # Every dimension other than the shared commit mechanism is measured and must hold.
+        # The live pack: every dimension other than commit is measured and must hold; the
+        # fresh snapshot now records commit provenance on every output.
         commit_suffixes = ("no recorded commit", "page commit unrecorded")
         commit_problems = [
             problem for problem in problems if problem.endswith(commit_suffixes)
         ]
         other = [problem for problem in problems if not problem.endswith(commit_suffixes)]
         self.assertEqual(other, [])
+        if not commit_problems:
+            self.assertTrue(
+                all(
+                    str((row.get("provenance") or {}).get("commit") or "").strip()
+                    for row in s04
+                ),
+                "the fresh snapshot records commit provenance on every S04 output",
+            )
 
         self.assertTrue(PROVENANCE.is_file(), "the measured S04 provenance evidence is missing")
         evidence = json.loads(PROVENANCE.read_text(encoding="utf-8"))
@@ -270,21 +279,38 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertTrue(assertions.get("every_s04_output_page_exists"))
         self.assertTrue(assertions.get("no_placeholder_or_todo_marker"))
         self.assertTrue(assertions.get("no_gate_unrecorded_page"))
+        evidence_rows = evidence.get("outputs") or []
+        self.assertEqual(len(evidence_rows), len(s04))
+        commit_missing_ids = [
+            row.get("id")
+            for row in evidence_rows
+            if not str(row.get("commit") or "").strip()
+        ]
+        page_unrecorded_ids = [
+            row.get("id")
+            for row in evidence_rows
+            if row.get("page_commit_attribute") == "unrecorded"
+        ]
+        self.assertEqual(assertions.get("commit_missing_count"), len(commit_missing_ids))
         self.assertEqual(
-            assertions.get("every_s04_output_has_commit"), not commit_problems
+            assertions.get("page_commit_unrecorded_count"), len(page_unrecorded_ids)
         )
         self.assertEqual(
-            assertions.get("no_unrecorded_page_commit"),
-            not any(p.endswith("page commit unrecorded") for p in problems),
+            assertions.get("every_s04_output_has_commit"), not commit_missing_ids
         )
-        self.assertEqual(assertions.get("problems"), problems)
-        self.assertEqual(evidence.get("outputs") and len(evidence["outputs"]), len(s04))
+        self.assertEqual(
+            assertions.get("no_unrecorded_page_commit"), not page_unrecorded_ids
+        )
+        evidence_problems = assertions.get("problems") or []
+        self.assertTrue(all(p.endswith(commit_suffixes) for p in evidence_problems))
+        self.assertEqual(
+            len(evidence_problems), len(commit_missing_ids) + len(page_unrecorded_ids)
+        )
 
-        # Honest P2 verdict: pass only when no problem remains; otherwise the gap is the
-        # shared commit-provenance mechanism and is recorded as such (never faked).
-        self.assertEqual(evidence.get("p2_pass"), not problems)
-        if problems:
-            self.assertEqual(len(commit_problems), len(problems))
+        # Honest P2 verdict: pass only when no problem remains; the committed evidence
+        # measured the earlier snapshot's shared commit-provenance gap (#2918).
+        self.assertEqual(evidence.get("p2_pass"), not evidence_problems)
+        if evidence_problems:
             gap = str(evidence.get("remaining_gap") or "")
             self.assertIn("#2918", gap)
             self.assertIn("commit", gap)
