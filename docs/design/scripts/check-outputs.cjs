@@ -81,6 +81,19 @@ function evaluate(indexText, pageNames) {
     const resolved = path.join(root, entry.path);
     named.add(path.basename(resolved));
     if (!fs.existsSync(resolved)) failures.push(`an outputs entry names a missing page: ${entry.path}`);
+    // Every published output names the gate it was published under and the commit it was
+    // rendered from (#2857). An unrecorded gate or commit is a refusal, not a warning.
+    const provenance = entry.provenance;
+    if (!provenance || typeof provenance !== "object") {
+      failures.push(`an output carries no provenance: ${entry.path}`);
+    } else {
+      if (typeof provenance.gate !== "string" || !provenance.gate.trim()) {
+        failures.push(`an output carries no recorded gate: ${entry.path}`);
+      }
+      if (typeof provenance.commit !== "string" || !provenance.commit.trim()) {
+        failures.push(`an output carries no recorded commit: ${entry.path}`);
+      }
+    }
   }
   for (const name of pageNames) {
     if (!named.has(name)) failures.push(`a committed page has no outputs entry: ${name}`);
@@ -233,6 +246,18 @@ function selfTest() {
     ["output-orphan.html"],
   );
   expectFail("an unparsable index", "window.CONVEYOR_OUTPUTS = nope;\n", []);
+  // #2857: every output carries the gate it was published under and the commit it was rendered
+  // from. The fixture path resolves to this script inside the pack root.
+  const entry = (provenance) =>
+    'window.CONVEYOR_OUTPUTS = {"outputs":[{"path":"scripts/check-outputs.cjs"' +
+    (provenance === undefined ? "" : `,"provenance":${JSON.stringify(provenance)}`) +
+    "}]};\n";
+  expectPass("an output with a recorded gate and commit", entry({ gate: "g-1", commit: "abc123" }), []);
+  expectFail("an output with no provenance", entry(undefined), []);
+  expectFail("an output with no gate", entry({ commit: "abc123" }), []);
+  expectFail("an output with an empty gate", entry({ gate: "  ", commit: "abc123" }), []);
+  expectFail("an output with no commit", entry({ gate: "g-1" }), []);
+  expectFail("an output with an empty commit", entry({ gate: "g-1", commit: "" }), []);
   // #1568: the Build Control page's own fixtures — a cancelled check and a stale snapshot.
   cases.push(...controlCases());
   let passed = 0;

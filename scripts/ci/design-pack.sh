@@ -422,6 +422,9 @@ DATA=(
   "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
+  # #2857: output provenance — the commit backfill from a snapshot manifest's git_sha and the
+  # strict gate that refuses an unrecorded gate or commit.
+  "python3 -I scripts/normalize-outputs-provenance.py --self-test"
   # #2492: the M5T tool-estate spec catalogue mirrors the 325-row register, the BYO surface
   # names the seven live services and video_gen NOT-RUN, the M5V design carries the final
   # overlay/still/caption contract, and the fixture harness proves both negative arms.
