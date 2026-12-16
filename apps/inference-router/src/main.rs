@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use conveyor_inference_router::SERVICE_NAME;
 use conveyor_inference_router::catalog::Catalog;
-use conveyor_inference_router::config::Config;
+use conveyor_inference_router::config::{Config, RouteHintMode};
 use conveyor_inference_router::contract;
 use conveyor_inference_router::db;
 use conveyor_inference_router::router::{self, ROUTES};
@@ -117,8 +117,7 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         .enabled()
         .map(|provider| provider.name.clone())
         .collect();
-    let slot_wait = std::time::Duration::from_secs_f64(config.provider_slot_wait_seconds);
-    let router_service = RouterService::new(catalog, slot_wait)?;
+    let router_service = RouterService::from_config(catalog, &config)?;
     let pool = db::connect(&database_url, 5).await?;
     // The policy store polls `policy_epoch` and clears its cache when it moves; no LISTEN/NOTIFY
     // (the database is reached through a transaction-pooling pgbouncer).
@@ -129,12 +128,19 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(std::sync::Arc::clone(&policy).run_epoch_poller(
         std::time::Duration::from_secs_f64(config.policy_epoch_poll_seconds),
     ));
+    if config.route_hint_mode == RouteHintMode::Enforce {
+        tracing::warn!(
+            "INFERENCE_ROUTER_ROUTE_HINT=enforce is record-only; prompt length does not reroute"
+        );
+    }
     tracing::info!(
         environment = %config.environment,
         providers = %config.providers_config_path.display(),
         docs = config.docs_enabled,
         policy = ?config.policy_mode,
         budget_gate = ?config.budget_gate_mode,
+        chain_deadline_s = config.chain_deadline_seconds,
+        chain_min_hop_s = config.chain_min_hop_seconds,
         "serving"
     );
     // The Laya shadow is observation-only; a shadow armed without its licence token is a

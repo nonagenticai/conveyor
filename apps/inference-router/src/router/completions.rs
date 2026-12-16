@@ -159,8 +159,8 @@ pub async fn create_chat_completion(
     let x_provider = headers
         .get("x-provider")
         .and_then(|value| value.to_str().ok());
-    // The route hint is computed from the request alone: recorded on the row always, and passed
-    // to selection only in enforce mode (policy tenants below, non-policy tenants at dispatch).
+    // The route hint is computed from the request alone and recorded on the row; since #2842
+    // it is record-only and never passed to selection.
     let hint = crate::route_hint::compute(
         state.config().route_hint_mode,
         &request,
@@ -169,17 +169,15 @@ pub async fn create_chat_completion(
     // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
     // an observation row, never change or delay this request.
     crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
-    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
-    let decision =
-        match tenant_policy(&state, &identity, &effective, &request, x_provider, hint).await {
-            Ok(decision) => decision,
-            Err(refusal) => {
-                crate::metrics::record_unrouted("policy");
-                refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-                return refusal.into_response();
-            }
-        };
+    let decision = match tenant_policy(&state, &identity, &effective, &request, x_provider).await {
+        Ok(decision) => decision,
+        Err(refusal) => {
+            crate::metrics::record_unrouted("policy");
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
@@ -195,10 +193,7 @@ pub async fn create_chat_completion(
         refusal.log(&request.model, effective.tenant_id.as_deref(), None);
         return refusal.into_response();
     }
-    let outcome = state
-        .router()
-        .complete_hinted(&request, x_provider, hops, hinted_alias.as_deref())
-        .await;
+    let outcome = state.router().complete(&request, x_provider, hops).await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -231,37 +226,6 @@ pub async fn create_chat_completion(
             refusal.into_response()
         }
     }
-}
-
-/// The hinted catalog alias selection may prefer first, or `None`.
-///
-/// Enforce mode only, and only when the hinted alias's single enabled owner is declared
-/// `customer_eligible` in the catalog — the same flag the listing endpoints and policy authoring
-/// read, so the routing population cannot drift from the catalog's own rule. A caller on the
-/// estate's `COMMERCIAL_PLATFORM_TENANT_IDS` list keeps the fast tier even when the catalog flag is
-/// off (the early-access semantics #1386 shipped). Every other caller keeps today's route while the
-/// hint is still recorded; an unknown, shared or disabled owner answers `false` here and
-/// `hint_first` fails open to the chain.
-fn hinted_alias_for(
-    state: &AppState,
-    identity: &CallerIdentity,
-    effective: &EffectiveTenant,
-    hint: Option<crate::route_hint::RouteHint>,
-) -> Option<String> {
-    if !state.config().route_hint_mode.enforces() || !hint.is_some_and(|hint| hint.is_small()) {
-        return None;
-    }
-    let alias = &state.config().route_hint_small_alias;
-    let catalog_eligible = state
-        .router()
-        .catalog()
-        .alias_owner_is_customer_eligible(alias);
-    let commercial = auth::has_commercial_access(
-        &state.config().commercial_platform_tenant_ids,
-        identity,
-        effective.tenant_id.as_deref(),
-    );
-    (catalog_eligible || commercial).then(|| alias.clone())
 }
 
 /// The reference's token estimate: `max(1, chars // 4)` over the prompt text, where a
@@ -317,7 +281,6 @@ async fn tenant_policy(
     effective: &EffectiveTenant,
     request: &ChatCompletionRequest,
     x_provider: Option<&str>,
-    hint: Option<crate::route_hint::RouteHint>,
 ) -> Result<Option<PolicyDecision>, Refusal> {
     if state.config().policy_mode != PolicyMode::On {
         return Ok(None);
@@ -347,32 +310,9 @@ async fn tenant_policy(
         return Err(refusal);
     }
     let model_explicit = request.model != policy::DEFAULT_MODEL;
+    // The route hint is record-only (#2842): a policy tenant resolves strictly by its requested
+    // model/tier, never by prompt-length hint tier-small.
     let resolved = policy::resolve(&active.doc, &request.model, model_explicit, x_provider);
-    // Enforce mode: a router-pick request resolves its declared small tier first. The document's
-    // own inheritance already falls back within itself (`small -> medium -> high`), so a document
-    // with no small tier resolves exactly as today; a first hop with no free slot also falls back
-    // to the caller's own resolution. Fail-open by construction.
-    let enforce = state.config().route_hint_mode.enforces()
-        && hint.is_some_and(|hint| hint.is_small())
-        && crate::routing::router_picks(&request.model)
-        && x_provider.is_none();
-    let resolved = if enforce {
-        let hinted = policy::resolve(&active.doc, "tier-small", true, None);
-        match hinted {
-            Some(hops)
-                if hops.first().is_none_or(|hop| {
-                    state
-                        .router()
-                        .provider_has_capacity(&hop.hop.target.provider)
-                }) =>
-            {
-                Some(hops)
-            }
-            _ => resolved,
-        }
-    } else {
-        resolved
-    };
     match resolved {
         Some(hops) => Ok(Some(PolicyDecision {
             hops,
@@ -799,14 +739,13 @@ async fn stream_completion(
     // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
     // an observation row, never change or delay this request.
     crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
-    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
+    // The route hint is record-only (#2842); policy resolution never reads it.
     let decision = match tenant_policy(
         &state,
         &identity,
         &effective,
         &request,
         x_provider.as_deref(),
-        hint,
     )
     .await
     {
@@ -833,15 +772,9 @@ async fn stream_completion(
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
-    let open_hint = hinted_alias.clone();
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream_hinted(
-                &open_request,
-                x_provider.as_deref(),
-                open_hops.as_deref(),
-                open_hint.as_deref(),
-            )
+            .stream(&open_request, x_provider.as_deref(), open_hops.as_deref())
             .await
     });
 

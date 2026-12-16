@@ -8,7 +8,7 @@
 //! treats absent and null the same, so omission is the one spelling both engines accept.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use serde_json::{Map, Value, json};
@@ -21,7 +21,10 @@ use crate::contract::schemas::{
     ToolCall, Usage,
 };
 
-use super::{BoxFuture, BuildError, Provider, UpstreamBodies, UpstreamError, UpstreamResponse};
+use super::{
+    AttemptOptions, BoxFuture, BuildError, Provider, UpstreamBodies, UpstreamError,
+    UpstreamResponse,
+};
 
 /// The per-provider knobs that shape the upstream body. One value, so `chat_payload` stays a
 /// four-argument function and its two call sites (streaming and not) cannot drift apart.
@@ -94,6 +97,207 @@ impl OpenAiProvider {
             },
         })
     }
+
+    /// Acquire the provider's concurrency slot, clamped to the attempt deadline and honouring
+    /// an explicit slot-wait override (a zero wait sheds a saturated provider immediately).
+    async fn acquire_slot(
+        &self,
+        options: AttemptOptions,
+        deadline: Option<Instant>,
+    ) -> Result<Option<tokio::sync::OwnedSemaphorePermit>, UpstreamError> {
+        let Some(semaphore) = &self.slot else {
+            return Ok(None);
+        };
+        let configured = options.slot_wait.unwrap_or(self.slot_wait);
+        let wait = match deadline {
+            Some(deadline) => configured.min(deadline.saturating_duration_since(Instant::now())),
+            None => configured,
+        };
+        if wait.is_zero() {
+            return match semaphore.clone().try_acquire_owned() {
+                Ok(permit) => Ok(Some(permit)),
+                Err(_) => Err(UpstreamError::QueueRejected {
+                    provider: self.name.clone(),
+                }),
+            };
+        }
+        match tokio::time::timeout(wait, semaphore.clone().acquire_owned()).await {
+            Ok(Ok(permit)) => Ok(Some(permit)),
+            _ => Err(UpstreamError::QueueRejected {
+                provider: self.name.clone(),
+            }),
+        }
+    }
+
+    /// The upstream read timeout for this attempt: the provider's own timeout, clamped to what
+    /// remains before the attempt deadline. `None` means the deadline has already expired.
+    fn read_timeout(&self, deadline: Option<Instant>) -> Option<Duration> {
+        match deadline {
+            None => Some(self.timeout),
+            Some(deadline) => {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    None
+                } else {
+                    Some(self.timeout.min(remaining))
+                }
+            }
+        }
+    }
+
+    fn map_request_error(&self, error: reqwest::Error) -> UpstreamError {
+        if error.is_timeout() {
+            UpstreamError::Timeout {
+                provider: self.name.clone(),
+            }
+        } else {
+            UpstreamError::Transport {
+                provider: self.name.clone(),
+                message: describe_reqwest(&error),
+            }
+        }
+    }
+
+    async fn complete_inner(
+        &self,
+        request: &ChatCompletionRequest,
+        model_override: Option<&str>,
+        options: AttemptOptions,
+    ) -> Result<UpstreamResponse, UpstreamError> {
+        let model = model_override.unwrap_or(&self.model_id);
+        let payload = chat_payload(request, model, false, &self.render);
+        let body = serde_json::to_string(&payload).expect("the payload serializes");
+        let deadline = options.budget.map(|budget| Instant::now() + budget);
+
+        // The slot wait is OUTSIDE the HTTP timeout, exactly as the live service has it: a
+        // saturated provider sheds with `queue_rejected` instead of holding the caller. Both the
+        // wait and the read timeout are clamped to the attempt budget so one hop cannot overrun
+        // the chain deadline.
+        let _permit = self.acquire_slot(options, deadline).await?;
+        let Some(timeout) = self.read_timeout(deadline) else {
+            return Err(UpstreamError::Timeout {
+                provider: self.name.clone(),
+            });
+        };
+
+        let url = format!("{}/chat/completions", self.endpoint);
+        let mut builder = self
+            .client
+            .post(&url)
+            .header("content-type", "application/json")
+            .body(body.clone())
+            .timeout(timeout);
+        if let Some(key) = &self.api_key {
+            builder = builder.header("authorization", format!("Bearer {key}"));
+        }
+        let response = builder
+            .send()
+            .await
+            .map_err(|error| self.map_request_error(error))?;
+
+        let status = response.status();
+        let retry_after = retry_after_secs(response.headers());
+        let text = response
+            .text()
+            .await
+            .map_err(|error| self.map_request_error(error))?;
+        if !status.is_success() {
+            if status.as_u16() == 400 {
+                return Err(UpstreamError::BadRequest {
+                    provider: self.name.clone(),
+                    message: upstream_message(&text),
+                });
+            }
+            return Err(UpstreamError::Status {
+                provider: self.name.clone(),
+                status: status.as_u16(),
+                body: text,
+                retry_after,
+            });
+        }
+
+        let parsed: Value = serde_json::from_str(&text).map_err(|_| UpstreamError::Malformed {
+            provider: self.name.clone(),
+            body: text.clone(),
+        })?;
+        let response = parse_openai_response(&parsed, &request.model, model, &self.name)?;
+        Ok(UpstreamResponse {
+            response,
+            bodies: UpstreamBodies {
+                request_text: body,
+                response_text: text,
+            },
+        })
+    }
+
+    async fn stream_inner(
+        &self,
+        request: &ChatCompletionRequest,
+        model_override: Option<&str>,
+        options: AttemptOptions,
+    ) -> Result<super::ChunkStream, UpstreamError> {
+        let model = model_override.unwrap_or(&self.model_id);
+        let payload = chat_payload(request, model, true, &self.render);
+        let body = serde_json::to_string(&payload).expect("the payload serializes");
+        let deadline = options.budget.map(|budget| Instant::now() + budget);
+
+        // The slot is held for the whole stream, not just the open: dropping the permit when the
+        // future returned would free a slot while the upstream was still generating. It rides
+        // the stream state and releases when the stream is dropped. Both wait and open timeout
+        // are clamped to the attempt budget.
+        let permit = self.acquire_slot(options, deadline).await?;
+        let Some(timeout) = self.read_timeout(deadline) else {
+            return Err(UpstreamError::Timeout {
+                provider: self.name.clone(),
+            });
+        };
+
+        let url = format!("{}/chat/completions", self.endpoint);
+        let mut builder = self
+            .client
+            .post(&url)
+            .header("content-type", "application/json")
+            .header("accept", "text/event-stream")
+            .body(body)
+            .timeout(timeout);
+        if let Some(key) = &self.api_key {
+            builder = builder.header("authorization", format!("Bearer {key}"));
+        }
+        let response = builder
+            .send()
+            .await
+            .map_err(|error| self.map_request_error(error))?;
+
+        let status = response.status();
+        if !status.is_success() {
+            let retry_after = retry_after_secs(response.headers());
+            let text = response.text().await.unwrap_or_default();
+            if status.as_u16() == 400 {
+                return Err(UpstreamError::BadRequest {
+                    provider: self.name.clone(),
+                    message: upstream_message(&text),
+                });
+            }
+            return Err(UpstreamError::Status {
+                provider: self.name.clone(),
+                status: status.as_u16(),
+                body: text,
+                retry_after,
+            });
+        }
+
+        let source = response.bytes_stream().map(|item| {
+            item.map(|bytes| bytes.to_vec())
+                .map_err(|error| describe_reqwest(&error))
+        });
+        Ok(sse_stream(
+            source,
+            self.name.clone(),
+            self.model_id.clone(),
+            request.model.clone(),
+            permit,
+        ))
+    }
 }
 
 impl Provider for OpenAiProvider {
@@ -112,85 +316,16 @@ impl Provider for OpenAiProvider {
         request: &'a ChatCompletionRequest,
         model_override: Option<&'a str>,
     ) -> BoxFuture<'a, Result<UpstreamResponse, UpstreamError>> {
-        Box::pin(async move {
-            let model = model_override.unwrap_or(&self.model_id);
-            let payload = chat_payload(request, model, false, &self.render);
-            let body = serde_json::to_string(&payload).expect("the payload serializes");
+        self.complete_attempt(request, model_override, AttemptOptions::default())
+    }
 
-            // The slot wait is OUTSIDE the HTTP timeout, exactly as the live service has it: a
-            // saturated provider sheds with `queue_rejected` instead of holding the caller.
-            let _permit = match &self.slot {
-                Some(semaphore) => {
-                    match tokio::time::timeout(self.slot_wait, semaphore.clone().acquire_owned())
-                        .await
-                    {
-                        Ok(Ok(permit)) => Some(permit),
-                        _ => {
-                            return Err(UpstreamError::QueueRejected {
-                                provider: self.name.clone(),
-                            });
-                        }
-                    }
-                }
-                None => None,
-            };
-
-            let url = format!("{}/chat/completions", self.endpoint);
-            let mut builder = self
-                .client
-                .post(&url)
-                .header("content-type", "application/json")
-                .body(body.clone())
-                .timeout(self.timeout);
-            if let Some(key) = &self.api_key {
-                builder = builder.header("authorization", format!("Bearer {key}"));
-            }
-            let response = builder
-                .send()
-                .await
-                .map_err(|error| UpstreamError::Transport {
-                    provider: self.name.clone(),
-                    message: describe_reqwest(&error),
-                })?;
-
-            let status = response.status();
-            let retry_after = retry_after_secs(response.headers());
-            let text = response
-                .text()
-                .await
-                .map_err(|error| UpstreamError::Transport {
-                    provider: self.name.clone(),
-                    message: describe_reqwest(&error),
-                })?;
-            if !status.is_success() {
-                if status.as_u16() == 400 {
-                    return Err(UpstreamError::BadRequest {
-                        provider: self.name.clone(),
-                        message: upstream_message(&text),
-                    });
-                }
-                return Err(UpstreamError::Status {
-                    provider: self.name.clone(),
-                    status: status.as_u16(),
-                    body: text,
-                    retry_after,
-                });
-            }
-
-            let parsed: Value =
-                serde_json::from_str(&text).map_err(|_| UpstreamError::Malformed {
-                    provider: self.name.clone(),
-                    body: text.clone(),
-                })?;
-            let response = parse_openai_response(&parsed, &request.model, model, &self.name)?;
-            Ok(UpstreamResponse {
-                response,
-                bodies: UpstreamBodies {
-                    request_text: body,
-                    response_text: text,
-                },
-            })
-        })
+    fn complete_attempt<'a>(
+        &'a self,
+        request: &'a ChatCompletionRequest,
+        model_override: Option<&'a str>,
+        options: AttemptOptions,
+    ) -> BoxFuture<'a, Result<UpstreamResponse, UpstreamError>> {
+        Box::pin(async move { self.complete_inner(request, model_override, options).await })
     }
 
     fn stream<'a>(
@@ -198,79 +333,16 @@ impl Provider for OpenAiProvider {
         request: &'a ChatCompletionRequest,
         model_override: Option<&'a str>,
     ) -> BoxFuture<'a, Result<super::ChunkStream, UpstreamError>> {
-        Box::pin(async move {
-            let model = model_override.unwrap_or(&self.model_id);
-            let payload = chat_payload(request, model, true, &self.render);
-            let body = serde_json::to_string(&payload).expect("the payload serializes");
+        self.stream_attempt(request, model_override, AttemptOptions::default())
+    }
 
-            // The slot is held for the whole stream, not just the open: dropping the permit
-            // when the future returned would free a slot while the upstream was still
-            // generating. It rides the stream state and releases when the stream is dropped.
-            let permit = match &self.slot {
-                Some(semaphore) => {
-                    match tokio::time::timeout(self.slot_wait, semaphore.clone().acquire_owned())
-                        .await
-                    {
-                        Ok(Ok(permit)) => Some(permit),
-                        _ => {
-                            return Err(UpstreamError::QueueRejected {
-                                provider: self.name.clone(),
-                            });
-                        }
-                    }
-                }
-                None => None,
-            };
-
-            let url = format!("{}/chat/completions", self.endpoint);
-            let mut builder = self
-                .client
-                .post(&url)
-                .header("content-type", "application/json")
-                .header("accept", "text/event-stream")
-                .body(body)
-                .timeout(self.timeout);
-            if let Some(key) = &self.api_key {
-                builder = builder.header("authorization", format!("Bearer {key}"));
-            }
-            let response = builder
-                .send()
-                .await
-                .map_err(|error| UpstreamError::Transport {
-                    provider: self.name.clone(),
-                    message: describe_reqwest(&error),
-                })?;
-
-            let status = response.status();
-            if !status.is_success() {
-                let retry_after = retry_after_secs(response.headers());
-                let text = response.text().await.unwrap_or_default();
-                if status.as_u16() == 400 {
-                    return Err(UpstreamError::BadRequest {
-                        provider: self.name.clone(),
-                        message: upstream_message(&text),
-                    });
-                }
-                return Err(UpstreamError::Status {
-                    provider: self.name.clone(),
-                    status: status.as_u16(),
-                    body: text,
-                    retry_after,
-                });
-            }
-
-            let source = response.bytes_stream().map(|item| {
-                item.map(|bytes| bytes.to_vec())
-                    .map_err(|error| describe_reqwest(&error))
-            });
-            Ok(sse_stream(
-                source,
-                self.name.clone(),
-                self.model_id.clone(),
-                request.model.clone(),
-                permit,
-            ))
-        })
+    fn stream_attempt<'a>(
+        &'a self,
+        request: &'a ChatCompletionRequest,
+        model_override: Option<&'a str>,
+        options: AttemptOptions,
+    ) -> BoxFuture<'a, Result<super::ChunkStream, UpstreamError>> {
+        Box::pin(async move { self.stream_inner(request, model_override, options).await })
     }
 }
 

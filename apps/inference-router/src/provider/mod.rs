@@ -7,12 +7,27 @@
 
 use std::future::Future;
 use std::pin::Pin;
+use std::time::Duration;
 
 use crate::catalog::ProviderEntry;
 use crate::contract::chunks::ChatCompletionChunk;
 use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 
 pub mod openai;
+
+/// Per-attempt dispatch options. Defaulted to the provider's own timeout and slot wait so
+/// existing test fakes and the pinned path need no change.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AttemptOptions {
+    /// Whole-attempt wall-clock budget (slot wait + upstream open/read/first chunk), or `None`
+    /// to use the provider's own timeout. The router derives this from the cumulative chain
+    /// deadline and the reservation for later hops.
+    pub budget: Option<Duration>,
+    /// Override the provider's configured concurrency-slot wait for this attempt.
+    /// `Some(Duration::ZERO)` makes a saturated provider shed immediately as `queue_rejected`
+    /// so the router can fail over promptly to a free later hop.
+    pub slot_wait: Option<Duration>,
+}
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -52,6 +67,9 @@ pub enum UpstreamError {
     BadRequest { provider: String, message: String },
     #[error("provider {provider} is unreachable: {message}")]
     Transport { provider: String, message: String },
+    /// The provider attempt exhausted its per-attempt / chain-deadline budget.
+    #[error("provider {provider} timed out")]
+    Timeout { provider: String },
     #[error("provider {provider} returned malformed JSON: {body}")]
     Malformed { provider: String, body: String },
     #[error("provider {provider} returned no usable content")]
@@ -91,6 +109,7 @@ impl UpstreamError {
             },
             Self::BadRequest { .. } => "upstream_400",
             Self::Transport { .. } => "upstream_unreachable",
+            Self::Timeout { .. } => "upstream_timeout",
             Self::Malformed { .. } => "malformed_json",
             Self::Empty { .. } => "upstream_empty_response",
             Self::Unsupported { .. } => "stream_unsupported",
@@ -103,6 +122,7 @@ impl UpstreamError {
             | Self::Status { provider, .. }
             | Self::BadRequest { provider, .. }
             | Self::Transport { provider, .. }
+            | Self::Timeout { provider }
             | Self::Malformed { provider, .. }
             | Self::Empty { provider, .. }
             | Self::Unsupported { provider } => provider,
@@ -121,6 +141,7 @@ impl UpstreamError {
             }
             Self::BadRequest { message, .. } => message.clone(),
             Self::Transport { message, .. } => message.clone(),
+            Self::Timeout { .. } => "provider attempt timed out".to_owned(),
             Self::Malformed { .. } => "malformed JSON from upstream".to_owned(),
             Self::Empty { .. } => "upstream returned empty choices".to_owned(),
             Self::Unsupported { .. } => "provider does not implement streaming".to_owned(),
@@ -180,6 +201,41 @@ pub trait Provider: Send + Sync {
         request: &'a ChatCompletionRequest,
         model_override: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ChunkStream, UpstreamError>>;
+
+    /// Non-streaming dispatch with per-attempt budget/slot-wait options.
+    ///
+    /// The default keeps every existing implementor source-compatible: it honours a zero slot
+    /// wait as an immediate `queue_rejected` when the provider reports saturation, and otherwise
+    /// delegates to [`Provider::complete`]. The router wraps the call in an absolute deadline
+    /// timer regardless, so deadline enforcement does not depend on the provider
+    /// implementation.
+    fn complete_attempt<'a>(
+        &'a self,
+        request: &'a ChatCompletionRequest,
+        model_override: Option<&'a str>,
+        options: AttemptOptions,
+    ) -> BoxFuture<'a, Result<UpstreamResponse, UpstreamError>> {
+        if options.slot_wait == Some(Duration::ZERO) && self.available_slots() == Some(0) {
+            let provider = self.name().to_owned();
+            return Box::pin(async move { Err(UpstreamError::QueueRejected { provider }) });
+        }
+        self.complete(request, model_override)
+    }
+
+    /// Streaming dispatch with per-attempt budget/slot-wait options; see
+    /// [`Provider::complete_attempt`].
+    fn stream_attempt<'a>(
+        &'a self,
+        request: &'a ChatCompletionRequest,
+        model_override: Option<&'a str>,
+        options: AttemptOptions,
+    ) -> BoxFuture<'a, Result<ChunkStream, UpstreamError>> {
+        if options.slot_wait == Some(Duration::ZERO) && self.available_slots() == Some(0) {
+            let provider = self.name().to_owned();
+            return Box::pin(async move { Err(UpstreamError::QueueRejected { provider }) });
+        }
+        self.stream(request, model_override)
+    }
 
     /// Free execution slots right now; `None` when the provider has no concurrency bound.
     ///
