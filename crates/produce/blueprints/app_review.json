@@ -3,12 +3,88 @@
   "title": "An application assessment",
   "family": "analysis",
   "phases": [
-    {"id": "capture", "action": "analyse.app", "params": {}},
-    {"id": "inspect", "action": "analyse.inspect", "params": {}},
-    {"id": "analyse", "action": "analyse.assess", "params": {}},
-    {"id": "app_review_script", "action": "produce.script", "params": {"topic": "{{ run.inputs.phases.app_review_script.topic }}", "tone": "{{ run.inputs.phases.app_review_script.tone }}", "target_duration_ms": "{{ run.inputs.phases.app_review_script.target_duration_ms }}", "audience": "{{ run.inputs.phases.app_review_script.audience }}", "source_refs": "{{ run.inputs.phases.app_review_script.source_refs }}", "language": "{{ run.inputs.phases.app_review_script.language }}", "pacing": "{{ run.inputs.phases.app_review_script.pacing }}", "opt_in": "{{ run.inputs.phases.app_review_script.opt_in }}"}},
-    {"id": "app_review_record", "action": "media.record_browser", "params": {"source_refs": "{{ run.inputs.phases.app_review_record.source_refs }}", "duration_ms": "{{ run.inputs.phases.app_review_record.duration_ms }}", "language": "{{ run.inputs.phases.app_review_record.language }}", "pacing": "{{ run.inputs.phases.app_review_record.pacing }}", "opt_in": "{{ run.inputs.phases.app_review_record.opt_in }}"}},
-    {"id": "report", "action": "analyse.report", "params": {}}
+    {
+      "id": "capture",
+      "action": "analyse.app",
+      "params": {}
+    },
+    {
+      "id": "inspect",
+      "action": "analyse.inspect",
+      "params": {}
+    },
+    {
+      "id": "analyse",
+      "action": "analyse.assess",
+      "params": {
+        "document_id": "{{ run.inputs.phases.analyse.document_id }}",
+        "url": "{{ run.inputs.phases.analyse.url }}",
+        "rubric": "{{ run.inputs.phases.analyse.rubric }}",
+        "brand": "{{ run.inputs.phases.analyse.brand }}",
+        "claims": "{{ run.inputs.phases.analyse.claims }}",
+        "intent": "{{ run.inputs.phases.analyse.intent }}",
+        "include_llm": "{{ run.inputs.phases.analyse.include_llm }}",
+        "auth_info": "{{ run.inputs.phases.analyse.auth_info }}"
+      }
+    },
+    {
+      "id": "app_review_script",
+      "action": "produce.script",
+      "params": {
+        "topic": "{{ run.inputs.phases.app_review_script.topic }}",
+        "tone": "{{ run.inputs.phases.app_review_script.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.app_review_script.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.app_review_script.audience }}",
+        "source_refs": "{{ run.inputs.phases.app_review_script.source_refs }}",
+        "language": "{{ run.inputs.phases.app_review_script.language }}",
+        "pacing": "{{ run.inputs.phases.app_review_script.pacing }}",
+        "opt_in": "{{ run.inputs.phases.app_review_script.opt_in }}"
+      }
+    },
+    {
+      "id": "app_review_record",
+      "action": "media.record_browser",
+      "params": {
+        "source_refs": "{{ run.inputs.phases.app_review_record.source_refs }}",
+        "duration_ms": "{{ run.inputs.phases.app_review_record.duration_ms }}",
+        "language": "{{ run.inputs.phases.app_review_record.language }}",
+        "pacing": "{{ run.inputs.phases.app_review_record.pacing }}",
+        "opt_in": "{{ run.inputs.phases.app_review_record.opt_in }}"
+      }
+    },
+    {
+      "id": "report",
+      "action": "analyse.report",
+      "params": {}
+    },
+    {
+      "id": "growth_bundle",
+      "action": "documents.compose",
+      "params": {
+        "title": "{{ run.inputs.phases.growth_bundle.title }}",
+        "project_id": "{{ run.project_id }}",
+        "body": "{{ run.inputs.phases.growth_bundle.body }}",
+        "category": "evidence",
+        "meta": {
+          "procedure": "merqi.produce.growth_bundle",
+          "source_stage": "app_review_compile",
+          "inputs": {
+            "analysis_title": "{{ run.inputs.phases.growth_bundle.analysis_title }}",
+            "analysis_body": "{{ run.inputs.phases.growth_bundle.analysis_body }}",
+            "brief": "{{ run.inputs.phases.growth_bundle.brief }}",
+            "target_duration_ms": "{{ run.inputs.phases.growth_bundle.target_duration_ms }}",
+            "title": "{{ run.inputs.phases.growth_bundle.title }}"
+          },
+          "output_shape": [
+            "id",
+            "status",
+            "body",
+            "meta",
+            "category"
+          ]
+        }
+      }
+    }
   ],
   "unresolved": []
 }

@@ -1,0 +1,696 @@
+{
+  "failed": [
+    {
+      "code": 1,
+      "detail": "5-371217d16ef7\",\"publish_requested_at\":null,\"publishable\":false,\"published_at\":null,\"published_by\":null,\"published_by_name\":null,\"size_bytes\":3506,\"status\":\"active\",\"title\":\"Requirements Catalog \\u2014 T1 Plan spine (Phase A) - artifact document (2026-11-22)\",\"unit\":\"T1\",\"updated_at\":\"2026-12-15T18:38:52.989598Z\",\"updated_by\":\"01a1e8a7-8b23-76a9-9114-aafb95f7a545\",\"updated_by_name\":\"conveyor-approver\",\"version\":1}\ncommand terminated with exit code 137\nFAILED: documents.get: transport exited 137\n",
+      "source_id": "01a20215-0012-73e6-acdd-816a35a0226a",
+      "stage": "unpublish"
+    },
+    {
+      "code": 1,
+      "detail": "error: database: pool timed out while waiting for an open connection\ncommand terminated with exit code 1\nFAILED: documents.get: transport exited 1\n",
+      "source_id": "01a2021c-15a5-7754-8169-6f4dbdd4467a",
+      "stage": "read"
+    },
+    {
+      "code": 1,
+      "detail": "command terminated with exit code 137\nFAILED: documents.get: transport exited 137\n",
+      "source_id": "01a20242-2af9-75a4-9696-0de727c9b60f",
+      "stage": "read"
+    }
+  ],
+  "items": [
+    {
+      "published_at_after": null,
+      "source_id": "01a1fdd7-3199-73d9-a0b7-cef83e50ef8f",
+      "state": "unpublished",
+      "successor_gate": "01a26617-7134-7b6f-83a8-362be2c94084",
+      "successor_id": "01a26617-54ba-718a-8e3d-5d27b75bebd9",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a1fdd7-a5f1-76c9-b0c6-a86f157458f6",
+      "state": "unpublished",
+      "successor_gate": "01a26617-9d7e-7022-9a0c-96b028bcafa5",
+      "successor_id": "01a26617-8368-713f-bbaf-bb0f79e256f0",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a1fdd7-ce52-715c-8eb6-06a4c5c3b92e",
+      "state": "unpublished",
+      "successor_gate": "01a26617-ca51-72a5-aad8-d8ebf5c4abf1",
+      "successor_id": "01a26617-afd1-76be-9ccb-b576363da7ea",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a1fddc-0c1a-779f-85fb-b25f53c9b396",
+      "state": "unpublished",
+      "successor_gate": "01a26617-f62e-7135-bea9-a00af5dbfcbc",
+      "successor_id": "01a26617-dc82-7721-bd33-7bea2383c9a6",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20208-fd06-7665-a3ff-19226eaa15d8",
+      "state": "unpublished",
+      "successor_gate": "01a27593-ee29-729d-8918-2bff40475fda",
+      "successor_id": "01a27593-d2d5-7631-b206-2dcd07947876",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020a-dfc4-7320-8f4e-27fd93e323d4",
+      "state": "unpublished",
+      "successor_gate": "01a27594-5342-7f83-867c-bd61e34b52d3",
+      "successor_id": "01a27594-301e-749c-818c-37fe5889b203",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020b-4a65-7248-8838-bab1e2ac9d24",
+      "state": "unpublished",
+      "successor_gate": "01a27593-9293-741b-86fc-71d12b8c66da",
+      "successor_id": "01a27593-700b-774f-851a-440a9ade8c98",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020b-e08f-77ba-9c7b-da53115385ba",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-090f-7fac-8ca3-a196d5d5a207",
+      "successor_id": "01a2758e-dd36-74d7-9b55-8da0060364f3",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020d-0326-71a1-a2f5-1de597187dc4",
+      "state": "unpublished",
+      "successor_gate": "01a27592-5d14-7a2e-9442-29f3a54d02b7",
+      "successor_id": "01a2758f-27c5-75cd-8cd4-c286ce685d51",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020d-90d8-75eb-bd7f-b1581535c6fd",
+      "state": "unpublished",
+      "successor_gate": "01a27593-54a5-7455-bf63-7267498c36da",
+      "successor_id": "01a27593-3660-716e-ac14-395b07c1bc6e",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020e-030e-74dd-a454-e081a15063d7",
+      "state": "unpublished",
+      "successor_gate": "01a27593-51bb-7235-96cf-4ede815860ae",
+      "successor_id": "01a27593-35b6-7445-8e57-9599fb6eb38c",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020e-762a-74b3-9279-e2032b1b32d9",
+      "state": "unpublished",
+      "successor_gate": "01a27593-88b4-7be8-a2dd-1696f60ceae1",
+      "successor_id": "01a27593-6986-7074-ba02-fba41674a5eb",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020e-fba5-767d-bde1-604dbe585d79",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-bcac-7c97-8a0e-50564a52a331",
+      "successor_id": "01a2758e-90e7-72b6-b8cb-eaff1814fc59",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020f-667e-7133-a201-fed4d14f3ac0",
+      "state": "unpublished",
+      "successor_gate": "01a2758c-c193-7857-b480-423456c7b048",
+      "successor_id": "01a2758c-94bb-76a7-9b0f-2476d3c23104",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2020f-e70d-75de-8440-e60f75bd1542",
+      "state": "unpublished",
+      "successor_gate": "01a27593-9000-7cf8-a4e1-cf4fce0bccb7",
+      "successor_id": "01a27593-7042-77e2-ad6c-e91b51cb9e53",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20210-5a18-7733-a067-82bf81cf1713",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-0dbc-7393-ad59-577be6e242e0",
+      "successor_id": "01a2758e-e39c-7481-8d14-547f12bc63f6",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20211-4501-7552-8cc5-4a1020f328f2",
+      "state": "unpublished",
+      "successor_gate": "01a27594-52cf-7601-ba1d-d0d96af6bd92",
+      "successor_id": "01a27594-338f-70ea-a265-a238c7cfa51b",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20211-d85f-746e-9df3-7f3aceac6820",
+      "state": "unpublished",
+      "successor_gate": "01a27592-f85d-77a5-b7dc-59d74e41a812",
+      "successor_id": "01a2758f-37ae-7675-9e31-63d31777ee84",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20212-6f52-71ce-8f39-2caf70a78a6a",
+      "state": "unpublished",
+      "successor_gate": "01a27593-5354-76f6-9369-aa711ab89f9f",
+      "successor_id": "01a27593-35f2-73ab-b793-207136c8caba",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20215-7fe1-7123-b424-0e8427ca0bd4",
+      "state": "unpublished",
+      "successor_gate": "01a27593-8c48-7eed-9e00-cb63da03e05f",
+      "successor_id": "01a27593-6a2a-74fb-9ee5-3b4836051738",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20216-5c7d-7684-a323-9128fbce0f3c",
+      "state": "unpublished",
+      "successor_gate": "01a27593-f5fc-7e2e-b586-f4d2ee63b4d4",
+      "successor_id": "01a27593-d74b-71e6-a6bd-a161db0fadd7",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20217-139c-755c-8fbc-1b0dfd4c9cb2",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-c1c1-7125-bf0e-2ffbff9dd2b2",
+      "successor_id": "01a2758e-91d2-76c4-9088-761af8968413",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20217-fba5-721e-980d-4e1e7363e335",
+      "state": "unpublished",
+      "successor_gate": "01a2758c-cf0b-782f-ad70-7bfc8181d8be",
+      "successor_id": "01a2758c-a2b3-704f-90b6-1cd65c116456",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20218-e974-76a5-bacf-38b55d027d82",
+      "state": "unpublished",
+      "successor_gate": "01a27593-9f7b-7a08-874e-4d86cea97809",
+      "successor_id": "01a27593-7943-7165-9f09-53bf70645a59",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20219-aea9-7109-aeb9-2e87cb493639",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-0de0-7eae-94a3-3bbcbd6b7367",
+      "successor_id": "01a2758e-e3ae-7613-b596-261f65287716",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2021b-11b8-70ae-ba49-b720c4f5c327",
+      "state": "unpublished",
+      "successor_gate": "01a27592-7d10-73d1-8deb-667fae469138",
+      "successor_id": "01a2758f-3278-743f-8dd7-c2c12eb12b95",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2021b-a246-768f-9d1c-e19eff2de793",
+      "state": "unpublished",
+      "successor_gate": "01a27593-605d-7585-a0e8-8f7fb0d6f1c7",
+      "successor_id": "01a27593-3ac7-7006-8b91-23edfe63c213",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20231-de86-753d-aae5-e2a01dc7d404",
+      "state": "unpublished",
+      "successor_gate": "01a27593-ef03-725b-9474-87a72eafaa19",
+      "successor_id": "01a27593-d410-72f9-8940-c119954a8d60",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20232-827a-7098-a159-7cb23a396238",
+      "state": "unpublished",
+      "successor_gate": "01a27594-5706-7ae3-b45b-bb7f4ff45b99",
+      "successor_id": "01a27594-3312-71b0-80f2-6c1855fa8cdc",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20232-f1fd-77a1-9a29-c759b1336bf2",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-c1f6-7024-918a-8cd2e1372c15",
+      "successor_id": "01a2758e-9160-7289-a078-22ab6caaf0fb",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20233-5442-725b-8bce-1ead6655c8eb",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-7358-7cd7-b0f4-495349b2705e",
+      "successor_id": "01a2758e-00ef-7264-a4a0-d0500f1cb53e",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20233-bf61-76da-b4fd-51ed1bb05242",
+      "state": "unpublished",
+      "successor_gate": "01a27593-8dae-723a-87ab-66d9f5fd3d40",
+      "successor_id": "01a27593-6af8-75dc-bcc4-2655c4e4a6cf",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20234-1f04-7246-9596-ca031f763e6c",
+      "state": "unpublished",
+      "successor_gate": "01a27593-efd5-7be8-a2c4-d61eb4d8ea4d",
+      "successor_id": "01a27593-d295-73c2-8130-984626591bde",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20234-8dfb-76fa-9e33-b02ececedb94",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-055d-7a62-8945-043618883130",
+      "successor_id": "01a2758e-dd36-778f-bf9e-f5c27d31b533",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20235-5c65-7056-a17b-89f36847d925",
+      "state": "unpublished",
+      "successor_gate": "01a27594-4d48-7904-acfb-d8716278815f",
+      "successor_id": "01a27594-2cbb-734a-9029-f0266bc0acde",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20235-c37d-7769-ac95-51bfa7adc2e6",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-1976-7f4c-8a97-b69dbfc4062b",
+      "successor_id": "01a2758e-f15a-758d-852c-de1fd9c8fa09",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20236-26ed-73de-aa3f-626d849edcfe",
+      "state": "unpublished",
+      "successor_gate": "01a27593-53d8-7169-9d11-075476224c05",
+      "successor_id": "01a27593-3605-741c-b3b0-1bd432aca99e",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20236-8de6-71dc-af74-a733c76c03bc",
+      "state": "unpublished",
+      "successor_gate": "01a27592-9a9c-77f0-bf30-5cfd472d0c8d",
+      "successor_id": "01a2758f-340c-7795-972d-88d2f3419b64",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20237-56d9-764b-a751-a1e08070ab20",
+      "state": "unpublished",
+      "successor_gate": "01a27593-8d01-7d9f-8c78-39df550a6f66",
+      "successor_id": "01a27593-6be9-7638-8bb4-4d2c458d4423",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20238-0070-70b0-95cb-942b99f06ff2",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-c0e4-7c96-99d9-79e83727ef13",
+      "successor_id": "01a2758e-90c8-76fd-a284-cb15f360080c",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20239-5846-7654-ab36-84a47d8894f7",
+      "state": "unpublished",
+      "successor_gate": "01a2758c-b8d7-7435-a26d-8916c05f8094",
+      "successor_id": "01a2758c-8bde-704a-ab58-7f37721e38e9",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023a-7e66-74cb-8ac9-674702f30da2",
+      "state": "unpublished",
+      "successor_gate": "01a27593-f376-7f03-8264-9425ff19eb9e",
+      "successor_id": "01a27593-d7cf-720b-be57-a24fcf569394",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023b-4daf-7773-b1fd-c67a05c1ed06",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-0e11-7b96-a686-754d80740865",
+      "successor_id": "01a2758e-e39c-755b-94e8-2466cd2a0559",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023c-7116-75a6-91ad-0ba4eda4c118",
+      "state": "unpublished",
+      "successor_gate": "01a27594-5345-799c-9e2b-cc3bce925d35",
+      "successor_id": "01a27594-36df-74de-9377-94eddb2c2f5e",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023d-3f21-7255-934f-2af4d3b0061d",
+      "state": "unpublished",
+      "successor_gate": "01a27592-b982-7f48-833b-0a52ca1b5bcf",
+      "successor_id": "01a2758f-3398-7240-baf5-cf6d55aba03d",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023e-0777-734c-b057-e13ac6cd982f",
+      "state": "unpublished",
+      "successor_gate": "01a27593-5aeb-79bf-9ba5-ac5792743819",
+      "successor_id": "01a27593-36f8-778b-b7a0-6181b052c1a2",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023e-bacc-73c7-9a76-5b3da43a10cf",
+      "state": "unpublished",
+      "successor_gate": "01a27593-52ef-780f-8299-b4eda7de17e9",
+      "successor_id": "01a27593-35f3-74cb-bb1c-a56129f4bc16",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023f-6bf3-70e7-a62a-623b38e792e8",
+      "state": "unpublished",
+      "successor_gate": "01a27593-8a25-7ab5-a641-1caec3818e98",
+      "successor_id": "01a27593-6bc1-71fb-b06c-8262192869ca",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023f-ff14-7739-9e8e-bf97e655391b",
+      "state": "unpublished",
+      "successor_gate": "01a27593-b952-7a54-8851-8b1f2756dfa9",
+      "successor_id": "01a27593-9bdf-75ee-9c91-dde589adcb93",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20240-8780-77e1-ad20-efc6b45450dd",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-c1c1-711a-ab0f-be9949178c84",
+      "successor_id": "01a2758e-91c7-773e-9fbb-0624c0ead3dc",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20241-0409-76dd-be5f-e849dda60190",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-6fdd-79b9-990a-6ccd86d65049",
+      "successor_id": "01a2758e-0125-77fe-9d47-2744c52484fd",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20241-8fdd-70f4-849f-1f6fe2c5729d",
+      "state": "unpublished",
+      "successor_gate": "01a27593-ff48-765e-8855-b8f999a8082e",
+      "successor_id": "01a27593-df81-720c-9769-f35712184bff",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20242-db0c-76e6-a3a4-d3d3a5e694a6",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-0e12-7850-b147-7baa4a09d57a",
+      "successor_id": "01a2758e-e39c-728b-8db8-6b5b387e0ee1",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20243-be53-768a-b737-c8fddc3bae4b",
+      "state": "unpublished",
+      "successor_gate": "01a27592-d7cd-7d2d-b837-ec6ee08e3451",
+      "successor_id": "01a2758f-3396-74e7-88d0-04f3689d5dc7",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20244-2ab0-71df-bd74-c007948ba67b",
+      "state": "unpublished",
+      "successor_gate": "01a27593-5347-709f-881e-1aa6f5d13f0a",
+      "successor_id": "01a27593-3672-74c5-8d6e-cbd0ae0405e3",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20244-944d-70a7-a8b9-df0589ee4b24",
+      "state": "unpublished",
+      "successor_gate": "01a27593-5440-7c47-bf1d-94cac14c4489",
+      "successor_id": "01a27593-36f9-755a-8194-d0a985b76fb4",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20245-0dda-70b6-bd4e-377a72db8d35",
+      "state": "unpublished",
+      "successor_gate": "01a27593-8d11-7879-b230-fca14cff5785",
+      "successor_id": "01a27593-6beb-753f-a4ff-afbffe850297",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20245-7e19-75b9-8841-3a58fb1f858a",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-c95d-731d-a263-bca1e8d4f005",
+      "successor_id": "01a2758e-9aab-7474-8eac-d890093bbe01",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20245-e130-703b-bb58-040abe069625",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-805c-79e3-84cc-eb6ab09860ab",
+      "successor_id": "01a2758e-014e-73dc-90ed-f99661909ced",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20246-45c9-7378-96cb-b3f86d539caf",
+      "state": "unpublished",
+      "successor_gate": "01a27593-b958-7c87-838a-5244723e80a1",
+      "successor_id": "01a27593-9d4e-7220-9f4c-9e7fae85020b",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20246-a4cb-7219-a7bf-5787f4ee4d51",
+      "state": "unpublished",
+      "successor_gate": "01a2758f-0f50-7ec4-a1b5-fb110810ded6",
+      "successor_id": "01a2758e-e879-716e-814e-ce14a0238d52",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20247-8e74-7417-82d4-1905cf26d80a",
+      "state": "unpublished",
+      "successor_gate": "01a27593-1455-7e1b-9ce5-7b822ddec366",
+      "successor_id": "01a2758f-3976-74a0-a9ea-a10a00aae44d",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20247-fd9f-7585-b33b-b54fef765c6b",
+      "state": "unpublished",
+      "successor_gate": "01a27593-81d7-7623-bdff-b763f93a278f",
+      "successor_id": "01a27593-6645-73b2-aac2-f7d6fdffc9a6",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20248-5c36-72b4-adf5-8ad395290738",
+      "state": "unpublished",
+      "successor_gate": "01a27593-5c81-7c2e-9cd2-cf5ee105fd36",
+      "successor_id": "01a27593-3ac6-75da-858c-c211d87aedef",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20248-b9ab-760f-a467-40871e347cc7",
+      "state": "unpublished",
+      "successor_gate": "01a27593-9036-7eab-a29c-ed46cf6fbaed",
+      "successor_id": "01a27593-6bec-750c-89c2-4b7767a019cc",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20249-0fa4-759c-82d4-37831119dd7e",
+      "state": "unpublished",
+      "successor_gate": "01a27593-fe66-7d49-b3cc-a76fc5807663",
+      "successor_id": "01a27593-e35e-756e-8a22-0b54f0c338d3",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20249-65ae-702c-a9ad-09f094893360",
+      "state": "unpublished",
+      "successor_gate": "01a27594-57e2-7181-9833-305c0076fb1c",
+      "successor_id": "01a27594-3af9-7305-951b-306964439f74",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20249-beb3-76ae-8c45-e7845a44968a",
+      "state": "unpublished",
+      "successor_gate": "01a27593-ba79-7ecf-bc3b-6231f590d122",
+      "successor_id": "01a27593-9dba-7217-84e2-b5b4442d6524",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2024a-124d-7488-bad2-4e0f38bdb496",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-d3fe-74a0-8e2a-cd96d7e26448",
+      "successor_id": "01a2758e-9fea-779b-a3d2-6343e25302de",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2024a-699e-723e-ab74-9eeb2af52742",
+      "state": "unpublished",
+      "successor_gate": "01a2758e-7d2e-7bbd-a34b-be99547f0ca3",
+      "successor_id": "01a2758e-439c-7139-8b66-8abe4c3ed69d",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20259-98f8-77ec-a8e4-0bc731e6fa15",
+      "state": "unpublished",
+      "successor_gate": "01a274a7-26b0-72bc-801a-5651ad4f5ce2",
+      "successor_id": "01a274a7-04f5-72f3-a1e2-65c74e9fd785",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a20259-dbfe-73db-806c-31ca4890e227",
+      "state": "unpublished",
+      "successor_gate": "01a274a7-5e29-7be7-9729-d9756b256d47",
+      "successor_id": "01a274a7-3b85-765d-8499-f152f337a6f8",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2025a-1846-72d4-91b8-b99b16e266f8",
+      "state": "unpublished",
+      "successor_gate": "01a274a7-9137-7994-99d6-7450ee5dfa8a",
+      "successor_id": "01a274a7-748b-72e9-a08a-532168e71b27",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2025a-5044-7397-a27d-783a6992d2f2",
+      "state": "unpublished",
+      "successor_gate": "01a274a6-efc4-7a63-90fb-75af325c52d1",
+      "successor_id": "01a274a6-d2a5-7462-bf43-f834068ce90f",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2025a-826c-7025-8800-80fc007f61f7",
+      "state": "unpublished",
+      "successor_gate": "01a274a7-c304-7124-b44c-fcc03d8bb06c",
+      "successor_id": "01a274a7-a621-7117-9a7a-7a6491684f3f",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2025a-c1e1-704c-ac54-290418f04542",
+      "state": "unpublished",
+      "successor_gate": "01a274a7-f42b-7bd6-ba48-828f472ee87b",
+      "successor_id": "01a274a7-d77b-721a-b4c6-3f61ece18419",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2025a-f760-7757-9e80-e5ab32333ccb",
+      "state": "unpublished",
+      "successor_gate": "01a274a8-25ec-7ec2-b6df-28a66d3debbb",
+      "successor_id": "01a274a8-0846-76c9-88cd-55e478ef1511",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a249c2-3204-708c-b3b2-ba0d36bdbec4",
+      "state": "unpublished",
+      "successor_gate": "01a26618-2465-75b7-8489-7d3eb75d4a5a",
+      "successor_id": "01a26618-09ba-721b-bcdc-7a0394f41cf2",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a25c33-715a-72ea-87f7-f5330bbae5bc",
+      "state": "unpublished",
+      "successor_gate": "01a2757c-0bb3-7faa-9fff-c26f1e8c7543",
+      "successor_id": "01a2757b-ebc8-75d4-92db-6ad301db06e9",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2021a-6a4e-7101-b7b5-36ca2feb8563",
+      "state": "unpublished",
+      "successor_gate": "01a275bb-1481-7b85-ab68-b15638d8870a",
+      "successor_id": "01a275ba-f40b-70a8-8a45-0ba9ca418e51",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2023b-e169-75b3-a4e0-db05f6ece0a5",
+      "state": "unpublished",
+      "successor_gate": "01a275bb-0e9b-7c26-b856-ae55a97f3d0b",
+      "successor_id": "01a275ba-f4d5-7039-9bcb-57d7a46a577d",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a2024a-c166-744e-8934-e64f6027c08a",
+      "state": "unpublished",
+      "successor_gate": "01a2757c-b34a-7f39-bffd-1c1e40ddaa54",
+      "successor_id": "01a2757c-9199-7578-9358-31365340f499",
+      "version": 1
+    },
+    {
+      "published_at_after": null,
+      "source_id": "01a21f03-ff4d-71d8-90f1-9c8a7ff34486",
+      "state": "unpublished",
+      "successor_gate": "01a2757f-c2d5-7a0a-be5d-b8b33cdc4e9d",
+      "successor_id": "01a2757f-a3ea-77b6-a8cf-f378765be674",
+      "version": 1
+    }
+  ],
+  "schema": "unpublish-receipt/v1",
+  "skipped": [
+    {
+      "reason": "already unpublished",
+      "source_id": "01a1fdca-949a-7129-ab76-e6f7868826be",
+      "version": 1
+    }
+  ]
+}

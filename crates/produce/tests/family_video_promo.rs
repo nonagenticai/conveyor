@@ -41,12 +41,13 @@ fn promo_runs_the_full_stage_list() {
     let definition = compile("promo", &inputs);
     assert_publishable(&definition);
 
-    // The full stage list: the analysis and direction phases before the brief/script/render
-    // chain; the three direction phases bind their published procedures.
+    // The full stage list: the analysis and direction phases, the authored narration, the
+    // brief/script chain, the growth bundle and the render.
     let stages = [
         ("promo_analyze", Some("analyse.content")),
         ("brief", Some("produce.brief")),
         ("script", Some("produce.script")),
+        ("promo_narrate", Some("produce.speech")),
         ("promo_image_prompts", Some("media.generate_image")),
         ("promo_visual_director", None),
         ("promo_footage_direction", None),
@@ -54,13 +55,14 @@ fn promo_runs_the_full_stage_list() {
         ("promo_motion_brief", Some("media.record_browser")),
         ("source_ingest", Some("webscraper.scrape_bulk")),
         ("asset_search", Some("media_discovery.search")),
+        ("growth_bundle", Some("documents.compose")),
         ("slides", Some("decks.render")),
         ("render", Some("media.compile_video")),
     ];
     assert_eq!(
         definition.nodes.len(),
         stages.len(),
-        "the definition carries exactly the twelve declared promo stages"
+        "the definition carries exactly the fourteen declared promo stages"
     );
     for &(id, action) in &stages {
         let node = node(&definition, id);
@@ -150,11 +152,17 @@ fn promo_formats_and_caption_modes() {
                 Some("media.compile_video"),
                 "{format}/{captions}: the render stage compiles the video"
             );
-            assert_eq!(
-                render.input_template,
-                Some(json!("{{ run.inputs.phases.render }}")),
-                "{format}/{captions}: the render phase reads the caller's whole phase input"
-            );
+            let render_params = render
+                .input_template
+                .as_ref()
+                .expect("{format}/{captions}: the render phase carries its committed params");
+            for key in ["shots", "cadence", "width", "height", "name"] {
+                assert_eq!(
+                    render_params[key],
+                    json!(format!("{{{{ run.inputs.phases.render.{key} }}}}")),
+                    "{format}/{captions}: the render phase reads the caller's {key}"
+                );
+            }
 
             let run_inputs = define::run_inputs(&inputs);
             assert_eq!(

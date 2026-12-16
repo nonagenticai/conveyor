@@ -3,15 +3,123 @@
   "title": "A montage",
   "family": "production",
   "phases": [
-    {"id": "brief", "action": "produce.brief", "params": {"topic": "{{ run.inputs.phases.brief.topic }}", "tone": "{{ run.inputs.phases.brief.tone }}", "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}", "audience": "{{ run.inputs.phases.brief.audience }}", "source_refs": "{{ run.inputs.phases.brief.source_refs }}", "language": "{{ run.inputs.phases.brief.language }}", "pacing": "{{ run.inputs.phases.brief.pacing }}", "opt_in": "{{ run.inputs.phases.brief.opt_in }}", "goal": "{{ run.inputs.phases.brief.goal }}"}},
-    {"id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {}},
-    {"id": "asset_search", "action": "media_discovery.search", "params": {}},
-    {"id": "footage_probe", "action": "media.probe_video", "params": {"source_refs": "{{ run.inputs.phases.footage_probe.source_refs }}", "language": "{{ run.inputs.phases.footage_probe.language }}", "pacing": "{{ run.inputs.phases.footage_probe.pacing }}", "opt_in": "{{ run.inputs.phases.footage_probe.opt_in }}"}},
-    {"id": "shot_analysis", "action": "analyse.video", "params": {"source_refs": "{{ run.inputs.phases.shot_analysis.source_refs }}", "language": "{{ run.inputs.phases.shot_analysis.language }}", "pacing": "{{ run.inputs.phases.shot_analysis.pacing }}", "opt_in": "{{ run.inputs.phases.shot_analysis.opt_in }}"}, "procedure_key": "merqi.action_reel.shot_analysis"},
-    {"id": "segment_select", "action": "analyse.assess", "params": {"tone": "{{ run.inputs.phases.segment_select.tone }}", "pacing": "{{ run.inputs.phases.segment_select.pacing }}", "language": "{{ run.inputs.phases.segment_select.language }}", "source_refs": "{{ run.inputs.phases.segment_select.source_refs }}", "opt_in": "{{ run.inputs.phases.segment_select.opt_in }}"}, "procedure_key": "merqi.action_reel.segment_select"},
-    {"id": "cut_plan", "action": "analyse.assess", "params": {"tone": "{{ run.inputs.phases.cut_plan.tone }}", "pacing": "{{ run.inputs.phases.cut_plan.pacing }}", "target_duration_ms": "{{ run.inputs.phases.cut_plan.target_duration_ms }}", "language": "{{ run.inputs.phases.cut_plan.language }}", "opt_in": "{{ run.inputs.phases.cut_plan.opt_in }}"}, "procedure_key": "merqi.action_reel.cut_plan"},
-    {"id": "graphics_design", "action": "media.record_browser", "params": {"tone": "{{ run.inputs.phases.graphics_design.tone }}", "pacing": "{{ run.inputs.phases.graphics_design.pacing }}", "language": "{{ run.inputs.phases.graphics_design.language }}", "source_refs": "{{ run.inputs.phases.graphics_design.source_refs }}", "opt_in": "{{ run.inputs.phases.graphics_design.opt_in }}"}},
-    {"id": "render", "action": "media.compile_video", "params": {}}
+    {
+      "id": "brief",
+      "action": "produce.brief",
+      "params": {
+        "topic": "{{ run.inputs.phases.brief.topic }}",
+        "tone": "{{ run.inputs.phases.brief.tone }}",
+        "target_duration_ms": "{{ run.inputs.phases.brief.target_duration_ms }}",
+        "audience": "{{ run.inputs.phases.brief.audience }}",
+        "source_refs": "{{ run.inputs.phases.brief.source_refs }}",
+        "language": "{{ run.inputs.phases.brief.language }}",
+        "pacing": "{{ run.inputs.phases.brief.pacing }}",
+        "opt_in": "{{ run.inputs.phases.brief.opt_in }}",
+        "goal": "{{ run.inputs.phases.brief.goal }}"
+      }
+    },
+    {
+      "id": "source_ingest",
+      "action": "webscraper.scrape_bulk",
+      "params": {
+        "urls": "{{ run.inputs.phases.source_ingest.urls }}",
+        "max_depth": "{{ run.inputs.phases.source_ingest.max_depth }}",
+        "follow_links": "{{ run.inputs.phases.source_ingest.follow_links }}",
+        "auth_config": "{{ run.inputs.phases.source_ingest.auth_config }}",
+        "allow_network": "{{ run.inputs.phases.source_ingest.allow_network }}",
+        "scraper_type": "{{ run.inputs.phases.source_ingest.scraper_type }}"
+      }
+    },
+    {
+      "id": "asset_search",
+      "action": "media_discovery.search",
+      "params": {
+        "query": "{{ run.inputs.phases.asset_search.query }}",
+        "sources": "{{ run.inputs.phases.asset_search.sources }}",
+        "limit": "{{ run.inputs.phases.asset_search.limit }}",
+        "media_types": "{{ run.inputs.phases.asset_search.media_types }}",
+        "language": "{{ run.inputs.phases.asset_search.language }}",
+        "sort_by": "{{ run.inputs.phases.asset_search.sort_by }}"
+      }
+    },
+    {
+      "id": "footage_probe",
+      "action": "media.probe_video",
+      "params": {
+        "source_refs": "{{ run.inputs.phases.footage_probe.source_refs }}",
+        "language": "{{ run.inputs.phases.footage_probe.language }}",
+        "pacing": "{{ run.inputs.phases.footage_probe.pacing }}",
+        "opt_in": "{{ run.inputs.phases.footage_probe.opt_in }}"
+      }
+    },
+    {
+      "id": "shot_analysis",
+      "action": "analyse.video",
+      "params": {
+        "source_refs": "{{ run.inputs.phases.shot_analysis.source_refs }}",
+        "language": "{{ run.inputs.phases.shot_analysis.language }}",
+        "pacing": "{{ run.inputs.phases.shot_analysis.pacing }}",
+        "opt_in": "{{ run.inputs.phases.shot_analysis.opt_in }}"
+      },
+      "procedure_key": "merqi.action_reel.shot_analysis"
+    },
+    {
+      "id": "segment_select",
+      "action": "analyse.assess",
+      "params": {
+        "tone": "{{ run.inputs.phases.segment_select.tone }}",
+        "pacing": "{{ run.inputs.phases.segment_select.pacing }}",
+        "language": "{{ run.inputs.phases.segment_select.language }}",
+        "source_refs": "{{ run.inputs.phases.segment_select.source_refs }}",
+        "opt_in": "{{ run.inputs.phases.segment_select.opt_in }}"
+      },
+      "procedure_key": "merqi.action_reel.segment_select"
+    },
+    {
+      "id": "cut_plan",
+      "action": "analyse.assess",
+      "params": {
+        "tone": "{{ run.inputs.phases.cut_plan.tone }}",
+        "pacing": "{{ run.inputs.phases.cut_plan.pacing }}",
+        "target_duration_ms": "{{ run.inputs.phases.cut_plan.target_duration_ms }}",
+        "language": "{{ run.inputs.phases.cut_plan.language }}",
+        "opt_in": "{{ run.inputs.phases.cut_plan.opt_in }}"
+      },
+      "procedure_key": "merqi.action_reel.cut_plan"
+    },
+    {
+      "id": "graphics_design",
+      "action": "media.record_browser",
+      "params": {
+        "tone": "{{ run.inputs.phases.graphics_design.tone }}",
+        "pacing": "{{ run.inputs.phases.graphics_design.pacing }}",
+        "language": "{{ run.inputs.phases.graphics_design.language }}",
+        "source_refs": "{{ run.inputs.phases.graphics_design.source_refs }}",
+        "opt_in": "{{ run.inputs.phases.graphics_design.opt_in }}"
+      }
+    },
+    {
+      "id": "narrate",
+      "action": "produce.speech",
+      "params": {
+        "text": "{{ run.inputs.phases.narrate.text }}",
+        "voice": "{{ run.inputs.phases.narrate.voice }}",
+        "speed": "{{ run.inputs.phases.narrate.speed }}",
+        "voice_acting": "{{ run.inputs.phases.narrate.voice_acting }}",
+        "lexicon": "{{ run.inputs.phases.narrate.lexicon }}"
+      }
+    },
+    {
+      "id": "render",
+      "action": "media.compile_video",
+      "params": {
+        "shots": "{{ run.inputs.phases.render.shots }}",
+        "cadence": "{{ run.inputs.phases.render.cadence }}",
+        "width": "{{ run.inputs.phases.render.width }}",
+        "height": "{{ run.inputs.phases.render.height }}",
+        "name": "{{ run.inputs.phases.render.name }}"
+      }
+    }
   ],
   "unresolved": []
 }
