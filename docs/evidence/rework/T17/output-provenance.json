@@ -22,7 +22,7 @@
   "outputs": [
     {
       "category": "evidence",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a26611-fec1-7273-a165-a21524c13eb4",
       "hash": "bcbc25c7a5c2d5d1fa014fcfb7eec57a1b95916eaec7eeae97d3be870829b477",
       "id": "01a26611-dc4a-778c-a36d-f3b2f13566f6",
@@ -37,7 +37,7 @@
     },
     {
       "category": "compliance-review",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2661e-485f-738e-b6ad-e8eb69c77103",
       "hash": "238a3ffb5d4fa59a6fbabaf0244bdd9fd5ca8c9fb8e2d3db43901b019c3ede29",
       "id": "01a2661e-2bf3-743e-8ed6-a2a6f394822c",
@@ -52,7 +52,7 @@
     },
     {
       "category": "statement-of-architecture-work",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2661e-7d9c-7872-8c61-c4ca9d3acefa",
       "hash": "be839025e58a6374188d2bbc47701f5086e5050268b6ebf7ac94cd054566ea28",
       "id": "01a2661e-5c4e-7760-b398-9d616d4dd3ed",
@@ -67,7 +67,7 @@
     },
     {
       "category": "project-brief",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2757c-3bd4-7ca2-a573-a36c331ac5b5",
       "hash": "8f96cb63a6ddc6c55a8e6073f5e004ce1422fc660deac84746f95b0ff40c3ecf",
       "id": "01a2757c-1bb7-7465-97e3-a4033f6eefaf",
@@ -82,7 +82,7 @@
     },
     {
       "category": "architecture-design",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2757d-2748-7fc3-bc1b-e230727408b7",
       "hash": "0f2df7beb5c520a5f7d65fb4a9369aae9445b1ba7f5c25d61f68dd0d898bd358",
       "id": "01a2757d-06d5-7558-a231-5db11546f1f0",
@@ -97,7 +97,7 @@
     },
     {
       "category": "inception-analysis",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2757d-2796-7163-b001-34992b606c2a",
       "hash": "ab364e21781bad8ae1c0ef89fd113d0229469ef64fac21acce9825e94c99a5aa",
       "id": "01a2757d-07c9-745e-b89d-7797d103f2c3",
@@ -112,7 +112,7 @@
     },
     {
       "category": "evidence",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2757f-0c1d-7ae8-8b3c-1718744e2c54",
       "hash": "bcbc25c7a5c2d5d1fa014fcfb7eec57a1b95916eaec7eeae97d3be870829b477",
       "id": "01a2757e-ed3a-70bf-b987-17307f02720d",
@@ -127,7 +127,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-519f-7180-9414-3bb910939726",
       "hash": "44f9a55d70628b9ab7cacaf252468ac5012fbf3c8c9897f0f6dd7eb07f7a72a3",
       "id": "01a2758c-2347-732d-89ef-385b8acf11c7",
@@ -142,7 +142,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-510b-7c8a-93bc-ff8a3a5eb29c",
       "hash": "96d81363d1309d86e98aeae11c3a8987c9383e064c58388cf2d7535025dd4703",
       "id": "01a2758c-241a-7251-a2bc-925f26adc73c",
@@ -157,7 +157,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-5b6d-7b39-afcc-10dbfbb430bd",
       "hash": "983dfe87aead3c5eae369fe3949cb400f8501e609afc5bd65fa02cd1497ab01a",
       "id": "01a2758c-25ff-74e0-aed4-8a6d4508441b",
@@ -172,7 +172,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-68c0-7d4e-b144-4cc919ccc6ad",
       "hash": "8c802636346c769dd991367f39af9e5e6446b0cee640913ba9ea56f341d8101d",
       "id": "01a2758c-2610-77f9-bb0f-004839b42134",
@@ -187,7 +187,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-5be2-7052-8684-608f3aaf9fdd",
       "hash": "61a71148bc1a245f43d2a6fc8fdb0bb177f8650e04ab4ae476918f4a3b97bc28",
       "id": "01a2758c-2985-7460-8586-40e3aebdfc45",
@@ -202,7 +202,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-5e66-7c28-aa36-7c121c222497",
       "hash": "4c9f32591e160e9f5c5433d3b132e5bf27e0edd2500acf2ddb138b2f73f61075",
       "id": "01a2758c-2b0f-73d3-bd64-a8f2bc725b9d",
@@ -217,7 +217,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-73ad-78d8-a6ec-8a614443a93c",
       "hash": "c9d6233d36d6b4d6f8f615c58205cf0e76d040d343ce3d3297c1cea669b0a535",
       "id": "01a2758c-3757-720d-9f3c-be68baebdd79",
@@ -232,7 +232,7 @@
     },
     {
       "category": "architecture-artifact",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-9b51-7002-af05-43af22d5eb36",
       "hash": "42522753a5e2271d0b0282d26bd48970a8ac0d7770f0e41450545708c3a77310",
       "id": "01a2758c-7058-771a-9deb-4659c8a8878a",
@@ -247,7 +247,7 @@
     },
     {
       "category": "acceptance-criteria",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-a340-7474-9e79-c8746a528f6b",
       "hash": "c60d42fee4174a44280e354bcf9d41bf6ff991ac6b433b28038906769bae1292",
       "id": "01a2758c-721a-7610-b5b1-0987f7e65073",
@@ -262,7 +262,7 @@
     },
     {
       "category": "user-stories",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-a3a5-79a8-8b26-a827d2ae2e3c",
       "hash": "33febc173f3de2b67a9f7fd48b7fff90964aa2054e7fcf428db848965366be1c",
       "id": "01a2758c-7331-7739-a2fe-b81037b2b958",
@@ -277,7 +277,7 @@
     },
     {
       "category": "definition-of-ready",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-a34d-7fe1-9138-8a8c84d03a2f",
       "hash": "4a4316a952e3f06a0becfff3e1580e343cea26766d2622e6495d4846339a853c",
       "id": "01a2758c-7600-7514-a546-21103a68e5ef",
@@ -292,7 +292,7 @@
     },
     {
       "category": "definition-of-done",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-ac23-798b-ae60-9c0af1700611",
       "hash": "438d59e4b858e7b991f3c32216b5315290883e9ac72a6bf296cd365c9b09d752",
       "id": "01a2758c-7da2-74af-bce3-1b902c3f3fd5",
@@ -307,7 +307,7 @@
     },
     {
       "category": "compliance-review",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-ae27-76a2-92b1-4fd4b1c57d2e",
       "hash": "238a3ffb5d4fa59a6fbabaf0244bdd9fd5ca8c9fb8e2d3db43901b019c3ede29",
       "id": "01a2758c-7fde-715a-9ad2-d10ccd0f514e",
@@ -322,7 +322,7 @@
     },
     {
       "category": "statement-of-architecture-work",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2758c-b4b3-7239-a2fe-196e9898db02",
       "hash": "be839025e58a6374188d2bbc47701f5086e5050268b6ebf7ac94cd054566ea28",
       "id": "01a2758c-7fea-7178-9236-bb7acd1e28d5",
@@ -337,7 +337,7 @@
     },
     {
       "category": "architecture-analysis",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2759a-50b4-785c-9c27-446df9a9e7d4",
       "hash": "640e8476e1e970736f36753ab52dd0e9f924fc2bd7df204c28c272be52da447d",
       "id": "01a2759a-355e-7254-a6ac-e72a1bdafcfa",
@@ -352,7 +352,7 @@
     },
     {
       "category": "project-dossier",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2759c-3894-7680-8468-6cec8ed6bf2e",
       "hash": "13080d1509a058738186d2367460613f6da04aa4e160bab78cbb2f28ad65bff3",
       "id": "01a2759c-1c08-70ed-bad2-af9a43947840",
@@ -367,7 +367,7 @@
     },
     {
       "category": "delivery-contract",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ae-0b8b-77c4-bc26-9bc4963451c0",
       "hash": "44cc74bc081594c989b6db6e187734de42d66b462af68c8ca51cef87d5262dfe",
       "id": "01a275ad-ee05-760e-8b11-df35895f89f8",
@@ -382,7 +382,7 @@
     },
     {
       "category": "change-control",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ae-1496-7841-abea-11fee802afe9",
       "hash": "183eab3aba319e538c2a3d279a63d927e5678fab88ba119efb6855f6923488c4",
       "id": "01a275ad-ef6b-743d-979b-98f2ef0dd360",
@@ -397,7 +397,7 @@
     },
     {
       "category": "project-registers",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ae-1215-75a7-ae58-c4b1a95c9fd1",
       "hash": "017ab5f4b7437cf00bda8217a82d80e1926a057eea96b57617700e614a086c47",
       "id": "01a275ad-f0f1-741b-91a6-fd5231389f55",
@@ -412,7 +412,7 @@
     },
     {
       "category": "project-baseline",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ae-10bc-7cc2-a2a6-e8889d3a819d",
       "hash": "e5b2bae5c23ff4b6e9431eb7c0f4b583a3819c858d6a389a8e48564d203850f9",
       "id": "01a275ad-f21b-71d3-ad96-c8dd9b5774eb",
@@ -427,7 +427,7 @@
     },
     {
       "category": "project-wbs",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ae-0ff4-7b25-b5f8-5c2ac1d80db9",
       "hash": "2ac2467d93be6a558ec0ccaf3c52c890d2fbdac3033fe745d8d1d37c4b842fbd",
       "id": "01a275ad-f228-7346-a8d2-a226e27d0ea4",
@@ -442,7 +442,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275b0-d90b-7f68-b04e-03ab2a857d49",
       "hash": "a4c1de6ac2d09d699cd30ef6923ebd78d3003c3d59b8938a48d2ea635352cd1a",
       "id": "01a275b0-be8b-73a4-acd8-8e9c0031db2e",
@@ -457,7 +457,7 @@
     },
     {
       "category": "waiver",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275b1-ef56-7ec2-a666-4c745f650eea",
       "hash": "8512b7bd6522525940b9efe7c3b5bcc6e504fc1017273a5bc19fd80f0d77c12e",
       "id": "01a275b1-cbd4-7210-8697-a70c36c7c9ed",
@@ -472,7 +472,7 @@
     },
     {
       "category": "statement-of-intent",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275b4-72df-7d6b-a0d3-2bbc7e2186aa",
       "hash": "0b1e8ed848766325c6f26a5efeea58e48d0184b4786fd4028d226c85be7f108e",
       "id": "01a275b4-5624-721c-b16d-564e52aee1c9",
@@ -487,7 +487,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ba-d1c6-731f-bbee-198066617097",
       "hash": "ee43fa63e9c4c0e935319af8f1de2d2abb16c548f994bd9e43566e5eed5e6715",
       "id": "01a275ba-b559-767b-8a3c-70abc029eea0",
@@ -502,7 +502,7 @@
     },
     {
       "category": "architecture-artifact-instance",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a275ba-d1db-7efd-ad79-42d29712d09f",
       "hash": "362c3a2d22903717158cf2f3a215a6f44d8fbf12a0080a3b25e1a3f7cc3e5c32",
       "id": "01a275ba-b559-768d-986a-c1b493d92df9",
@@ -517,7 +517,7 @@
     },
     {
       "category": "closure-review",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a27afb-0a48-7045-b05e-722b943f869e",
       "hash": "0622b5bfd11565a0c414b1e12681abe549befad95f7714e4d6c6268c7f144481",
       "id": "01a27afa-efa7-74d1-bcd1-c404428bbae9",
@@ -532,7 +532,7 @@
     },
     {
       "category": "closure-review",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a27afb-0a7b-7c6e-b5a3-ea7df1e9a0b9",
       "hash": "0622b5bfd11565a0c414b1e12681abe549befad95f7714e4d6c6268c7f144481",
       "id": "01a27afa-f017-7235-8c70-77d43f0b5c7b",
@@ -547,7 +547,7 @@
     },
     {
       "category": "epic",
-      "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+      "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
       "gate": "01a2805f-ba2a-7e3e-b2c6-725da9d529e6",
       "hash": "8cf6058af54810ad446e8c296dc3754db9567a94d996960a2deb2ca6a3dc1e7a",
       "id": "01a2805f-9931-719e-ac7d-0f419cd11cd3",
@@ -562,7 +562,7 @@
     }
   ],
   "pack": {
-    "manifest_git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+    "manifest_git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "outputs_count": 2199,
     "outputs_index": "docs/design/docs/outputs.js",
     "t17_outputs_count": 36
@@ -573,10 +573,10 @@
   "shared_gap": {
     "issue": 2918,
     "status": "closed",
-    "description": "Output commit provenance is recorded on every output: provenance.commit and the rendered data-provenance-commit equal the snapshot git_sha 5bdd9cc49f975c5bc883581adc17b4b706ea2787."
+    "description": "Output commit provenance is recorded on every output: provenance.commit and the rendered data-provenance-commit equal the snapshot git_sha 72c77c5a27489948b2b6206ed51f05f20bb28f02."
   },
   "snapshot": {
     "generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787"
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02"
   }
 }

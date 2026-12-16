@@ -164,15 +164,15 @@
   ],
   "failures": [],
   "gate": "At the end, an MCP client that declares `io.modelcontextprotocol/tasks` calls `projects.execute`, receives `resultType:\"task\"`, polls `tasks/get` through a project that waits on an approval, answers it with `tasks/update`, and reads a terminal result \u2014 with no Python service in the path and no new table.",
-  "generated_at": "2026-12-16T20:07:23.928058+00:00",
+  "generated_at": "2026-12-16T22:31:41.516589+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06c.toml",
   "name": "MCP tasks \u2014 a long-running project asks for input",
   "project": "S06c",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+    "generated_at": "2026-12-16T22:26:36.728977+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "path": "docs/design/data"
   },
   "verdict": "green",

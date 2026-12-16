@@ -164,15 +164,15 @@
   ],
   "failures": [],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-12-16T20:09:59.761451+00:00",
+  "generated_at": "2026-12-16T22:32:29.417956+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",
   "project": "T19",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+    "generated_at": "2026-12-16T22:26:36.728977+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "path": "docs/design/data"
   },
   "verdict": "green",

@@ -164,15 +164,15 @@
   ],
   "failures": [],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-16T20:09:43.953148+00:00",
+  "generated_at": "2026-12-16T22:32:23.782823+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
   "project": "T14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+    "generated_at": "2026-12-16T22:26:36.728977+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "path": "docs/design/data"
   },
   "verdict": "green",

@@ -21,7 +21,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26624-2a04-7461-9f7e-95e1a3f247ff",
         "hash": "179a948771d17794b389aedb09e49da71ebe46233ea0d0b1c6212831b0e8485d",
         "kind": "closure-review",
@@ -41,7 +41,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26624-586a-7049-94e0-92a359592f39",
         "hash": "81c80bf10cdaf8485e3645ec1824fea77928df95e94a06c0b7fff5063b0456e9",
         "kind": "compliance-review",
@@ -61,7 +61,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26624-8cbe-786d-9572-8e13d999b0d3",
         "hash": "f1c3611fcacd18419c9e7ab14719be5f70605b04c265917e626211053817c910",
         "kind": "statement-of-architecture-work",
@@ -81,7 +81,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26643-7856-70e7-8d4d-1272c48cbb39",
         "hash": "d55716a9b1764c2eaa99200fd074a31c159fbb99d6f5521a2e64ddcb104212ed",
         "kind": "evidence",
@@ -101,7 +101,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2757c-80e6-7d20-90da-d1d35de8801c",
         "hash": "d55716a9b1764c2eaa99200fd074a31c159fbb99d6f5521a2e64ddcb104212ed",
         "kind": "evidence",
@@ -121,7 +121,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-a59f-7975-b6c8-01bafe73d39e",
         "hash": "ce8e0729cb428cf4b7ad627a802487b79221504163984b09f6059a983a3e9536",
         "kind": "architecture-artifact-instance",
@@ -141,7 +141,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-a9b6-7bd4-b2a2-1e89d090bc63",
         "hash": "10022392846d3a3a095010851a97e02459675c79c7f679f499692a6f6f47622c",
         "kind": "architecture-artifact-instance",
@@ -161,7 +161,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-aac1-7d5b-865a-86914538af48",
         "hash": "ac2468b352c9717e60bd727879bf12c7a024590c7a6d365ba11e90dc8e9c6bd4",
         "kind": "architecture-artifact-instance",
@@ -181,7 +181,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-ac4f-733e-956a-ad40d1e009a6",
         "hash": "a164eb25dcadd5e12ff95786b5f3dc786fc2330d4620a3ef85f64224f0635441",
         "kind": "architecture-artifact-instance",
@@ -201,7 +201,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-af7a-7e34-a57d-c83ae7178b67",
         "hash": "7b05e3ad4977d2f67b58df9acd73bf228af9bfdc6480f0021eecab04f13505c9",
         "kind": "architecture-artifact-instance",
@@ -221,7 +221,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-c315-712f-a4a8-fd1b40cf37b5",
         "hash": "20d0b2a07ae0fb040f4cbef5d67cc787bd754b5e3639c37a6d23738dedd51621",
         "kind": "architecture-artifact-instance",
@@ -241,7 +241,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-cb42-7507-b98e-f7e9cccbf808",
         "hash": "4f2e5a9093dc39cabfcc9c9a9d6cd610516825bdfced41de8ed689447dfc7e86",
         "kind": "architecture-artifact-instance",
@@ -261,7 +261,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-cfce-7b71-89b6-ace6b846b783",
         "hash": "5711125af8e1461ab370abf7ef1cdd409eb6aeb09ba5bda22e12e92aa5db11c2",
         "kind": "user-stories",
@@ -281,7 +281,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-d660-7ff3-84a5-587b206f16b3",
         "hash": "8169a81f404a7267c339bac5e8d26c1802386bebe335a646bdfda8d0b248b2cb",
         "kind": "architecture-artifact",
@@ -301,7 +301,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-df02-7e12-a524-ca7d27b60c40",
         "hash": "a971c267cdf37734ab47ff58cab060554a970c6c585c8ec16a7b787d2e010e5c",
         "kind": "acceptance-criteria",
@@ -321,7 +321,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-e26b-7ad4-8ec0-61f1c1ab319a",
         "hash": "8b086b70fcd9daec7eb05eeaaf955c8f6f5e06fec1ca7462bc465bd181a214d4",
         "kind": "definition-of-ready",
@@ -341,7 +341,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-ea0c-7cd6-bfb5-3b17c7fe2229",
         "hash": "1dcc3742361aaa3ca95f7a23e16d8c33809e7b176ea0fb444a2f4922e79347e7",
         "kind": "definition-of-done",
@@ -361,7 +361,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-ea0e-77bc-a70d-527a5161b81f",
         "hash": "ad78075ef8ede68f8f6319f7b4f9ad02a45ec332f35a9f3b6ebc8df99dab714c",
         "kind": "inception-analysis",
@@ -381,7 +381,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-ec19-76db-87ba-e7fae7b81bea",
         "hash": "ce6b1127b1c048aec934928730f8c496113c6fc438c4294b0b54eb70cd91e28b",
         "kind": "architecture-analysis",
@@ -401,7 +401,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27591-ecff-798e-bb13-f6a272aeed47",
         "hash": "9870edebc782e35bdba7d84637e840acd149b84d2cfb80e2a106e6c8c3bda385",
         "kind": "architecture-design",
@@ -421,7 +421,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27592-06a4-7a9d-bef9-3b2fbe6d5cd6",
         "hash": "179a948771d17794b389aedb09e49da71ebe46233ea0d0b1c6212831b0e8485d",
         "kind": "closure-review",
@@ -441,7 +441,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27592-09c1-7f76-ac01-4e3de965b24e",
         "hash": "59aa326c8c013e75423ed0d06d0eaa80e18274add9b68c22de49312997adbe97",
         "kind": "project-brief",
@@ -461,7 +461,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27592-151f-7012-90b8-f1e021d46275",
         "hash": "81c80bf10cdaf8485e3645ec1824fea77928df95e94a06c0b7fff5063b0456e9",
         "kind": "compliance-review",
@@ -481,7 +481,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a27592-1d54-7af6-82d0-e135d5230fa7",
         "hash": "f1c3611fcacd18419c9e7ab14719be5f70605b04c265917e626211053817c910",
         "kind": "statement-of-architecture-work",
@@ -501,7 +501,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2759b-f232-7fc0-9733-b093318c82d9",
         "hash": "051ffd07613d94bf59f0990cc0310866d053d4c66904789e8dc5107628b6cc3a",
         "kind": "project-dossier",
@@ -521,7 +521,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275af-5154-7c11-b722-6d3e36a68fb4",
         "hash": "8f5725cd0c3d2f1f73b83d230d99b3bbdcd7505ff75702e75445dd0486aac6b1",
         "kind": "delivery-contract",
@@ -541,7 +541,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275af-4b94-7713-bec6-71fdf93a0965",
         "hash": "340e0ef607637b40fefcdeefe0536be826e6cdb84c50bc4d8c6e02d296892ef1",
         "kind": "project-registers",
@@ -561,7 +561,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275af-53bf-7106-b143-291fbabd16b2",
         "hash": "7d3d23bf2df635287e34aa7e02232e35497cb47da2707fa458fe82c6b8e2e67d",
         "kind": "change-control",
@@ -581,7 +581,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275af-4d8c-7d57-9b00-8457aa3759d8",
         "hash": "b1e8022ee3e0a8a8e50e1f778958af67172ad1079c5b29f60bec0daa563f4926",
         "kind": "project-baseline",
@@ -601,7 +601,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275af-4a9d-7671-8be8-b48f894af694",
         "hash": "60a441457553ec137e956b230ec071ee78e2112c588dd2b5b4be96968f4f22f6",
         "kind": "project-wbs",
@@ -621,7 +621,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275b0-db4a-75e3-881b-104bcd0838ee",
         "hash": "149860d87cfe5098f82a74786395e771ef73460e1adac0d840a6acbdb013b470",
         "kind": "architecture-artifact-instance",
@@ -641,7 +641,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275b1-4eec-791d-9e7f-791e4ebee31d",
         "hash": "56bcdc73181d8db0583e36bb27d72b828692525ab869518ce8a616661f20f8f3",
         "kind": "waiver",
@@ -661,7 +661,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275b4-46ef-77a7-b864-9ee9c7250bed",
         "hash": "e39815de294e4fde5099114f70d1ea46769fb2b97a47fa53206f4b8c4fd6333e",
         "kind": "statement-of-intent",
@@ -681,7 +681,7 @@
       "page_is_rendered_svg": true,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275bb-94e7-74d6-ad0b-9808fb38f1ff",
         "hash": "c2771f963bc41099f6ed1e7ff54e3614dff99534e0621492cd1297d88b4af34e",
         "kind": "architecture-artifact-instance",
@@ -701,7 +701,7 @@
       "page_is_rendered_svg": true,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275bb-9c28-7079-9fcd-9615fdbccd39",
         "hash": "b3cf62746d5f5cc592ddd72257663c074173827690045912a14821fbe30fd618",
         "kind": "architecture-artifact-instance",
@@ -721,7 +721,7 @@
       "page_is_rendered_svg": false,
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2805e-270d-7b43-b2a8-49a969af2bf1",
         "hash": "83c28d2d3687135df91e6a4e04fcb9416d349a60afb65f380afa81b08d015d6c",
         "kind": "epic",
@@ -739,7 +739,7 @@
   "schema": "output-provenance-measurement/v1",
   "snapshot": {
     "generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "path": "docs/design/data"
   }
 }

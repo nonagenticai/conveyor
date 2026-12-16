@@ -30,7 +30,7 @@
       "path": "docs/output-01a26618-5ef1-703f-b063-1cbbf3aa20bf.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26618-7d09-76f2-9aa1-dd40e9b0d0b4",
         "hash": "af02cf6f7dcd61cbdaaa4630f01b344a0c5518f796ad6d208cb472582e098b68",
         "kind": "statement-of-architecture-work",
@@ -51,7 +51,7 @@
       "path": "docs/output-01a26618-8fa0-707f-8e28-8001bdcb7a01.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26618-aa0e-7a17-a3d8-0aa3817b8d35",
         "hash": "486d17cd69dcd42f853d95906ab7cb712cc771d1d52f33d641e22b49d57df7af",
         "kind": "closure-review",
@@ -72,7 +72,7 @@
       "path": "docs/output-01a26618-bd74-7045-9cce-8bdeb6e3408c.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26618-d816-7dda-9e3c-f4a6390f1eb4",
         "hash": "bc235667e6235afe1286abf371ba8a678cc2a91b879c0c47ab22f0e8c2a8db41",
         "kind": "compliance-review",
@@ -93,7 +93,7 @@
       "path": "docs/output-01a26642-53a1-73bb-9acd-888c21567dfb.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a26642-6e1c-7c80-9c22-b05f67217c33",
         "hash": "b65e5088feabb0bedeaab5dab30cfa4804f7dc62066c46fbdd44ca5fb564db00",
         "kind": "evidence",
@@ -114,7 +114,7 @@
       "path": "docs/output-01a2757c-573c-714b-af0c-e25ebf8e9146.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2757c-7e92-7d4a-a672-ab4c27a2fd7f",
         "hash": "b65e5088feabb0bedeaab5dab30cfa4804f7dc62066c46fbdd44ca5fb564db00",
         "kind": "evidence",
@@ -135,7 +135,7 @@
       "path": "docs/output-01a2758a-e17c-761f-978a-c7fd62bfe27c.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758a-ff88-795f-8331-e5d4bd8daa15",
         "hash": "27db4982974e788ed3da7e77ee577481e853e5559f40e3206b599f301ac1bd9c",
         "kind": "architecture-artifact-instance",
@@ -156,7 +156,7 @@
       "path": "docs/output-01a2758a-e7ba-7476-a4ba-939e7dd06b9f.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-0638-7ef4-ab31-3b25f1ec528d",
         "hash": "448b663f7cd184f23cdc02431ece55775266c2483583d7febb9ad4304f0d27b0",
         "kind": "architecture-artifact-instance",
@@ -177,7 +177,7 @@
       "path": "docs/output-01a2758a-e96a-7545-ba5c-d71f418e0e8a.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-0a76-73b5-9793-e0e4352985de",
         "hash": "234a1623fef3821d5c8284e2f4da60a88689368939cbc998a716dfd0319ba8b8",
         "kind": "architecture-artifact-instance",
@@ -198,7 +198,7 @@
       "path": "docs/output-01a2758a-eea5-747a-8a41-47872d4db875.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-10b5-786b-b772-14d67a613c50",
         "hash": "6a8cb0e6068e922bef2490f936c1a0fb0af2b075fafede98a8152f38e7b97e24",
         "kind": "architecture-artifact-instance",
@@ -219,7 +219,7 @@
       "path": "docs/output-01a2758a-ef72-7218-a3c7-933b74c80d98.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-1082-7ceb-941a-cf147e61b024",
         "hash": "138caa242b7c9c1ae287194c092b0aa2a09363995aaffcd28ecccfc7cd20af06",
         "kind": "architecture-artifact-instance",
@@ -240,7 +240,7 @@
       "path": "docs/output-01a2758a-f1a4-7401-9a78-06e0eb0dd5f8.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-109c-7469-80ac-e2b05bd7086d",
         "hash": "7b7dc9c176bba45bb508570ee20266b847fd54db785aee3cb5374496116669df",
         "kind": "architecture-artifact-instance",
@@ -261,7 +261,7 @@
       "path": "docs/output-01a2758a-f7ec-77b0-9fd0-971fa4777c55.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-182d-7ee9-9c90-ea5d4888f1d1",
         "hash": "826c38f995cbf95ee9b514191d5fb97a40c9ea78efe7fb7438ef41d3447e4e03",
         "kind": "architecture-artifact-instance",
@@ -282,7 +282,7 @@
       "path": "docs/output-01a2758a-fce3-7350-a575-64bb343e3a0f.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-1f08-7d19-873c-0d36f7a5916f",
         "hash": "cd6e3334ca6dcc7dacd98627a429056f667322734a8cb3a7a9407941a5574df7",
         "kind": "architecture-artifact",
@@ -303,7 +303,7 @@
       "path": "docs/output-01a2758b-15f4-75b3-9763-5d0dbeffbf1f.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-331d-7bef-b59c-d1731444ebaf",
         "hash": "3fcb7788a96a90ebeeb15cd81183de138e934da204ccac957d9c563a2f358f53",
         "kind": "user-stories",
@@ -324,7 +324,7 @@
       "path": "docs/output-01a2758b-1da5-7491-a883-d13d563ee7b8.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-3a4a-7dce-b092-ede9c37c2cf1",
         "hash": "76b7c43ddde568c3c8d68c77887b88858a3699a3b7c760bad60bb52e6c6e1e9e",
         "kind": "acceptance-criteria",
@@ -345,7 +345,7 @@
       "path": "docs/output-01a2758b-1f19-77c6-ba51-23662ed8bf6b.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-4001-7b97-8c38-e17ac66b713c",
         "hash": "dea2ff91e720a5a6866534a6d719fcd9e2284f6a66fff19dd7c61baf69d993d2",
         "kind": "definition-of-ready",
@@ -366,7 +366,7 @@
       "path": "docs/output-01a2758b-24f6-7685-adeb-72b4a27619c8.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-4456-7db2-ac54-7db6d858c099",
         "hash": "a4ee0ab7b42e22db1f53c94d98a6a0b79d0d01fea979e0b35ed6b847d9d48749",
         "kind": "inception-analysis",
@@ -387,7 +387,7 @@
       "path": "docs/output-01a2758b-25f4-7257-8460-868f428fcfbc.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-4493-7e1f-a804-2d8a8497c65f",
         "hash": "24827b0cc99587c61da62c1776b9bc2f09ed93dafd7e7204b5bc5167c328445e",
         "kind": "definition-of-done",
@@ -408,7 +408,7 @@
       "path": "docs/output-01a2758b-2852-74c8-8159-1e5d2628131b.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-4577-7a26-b26e-0e6eba887775",
         "hash": "faec2aea852b5f619bdfc3cca189e26a0ec24006dc0f2817dedce4f3d94761e6",
         "kind": "architecture-analysis",
@@ -429,7 +429,7 @@
       "path": "docs/output-01a2758b-2d91-707e-bbe5-fd7606dd374e.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-4bc5-7b50-918e-f581b1089575",
         "hash": "94857cec3ad4b57636da5ed4fc50fc3cfcfd47a88eaae15fc57f165041598104",
         "kind": "architecture-design",
@@ -450,7 +450,7 @@
       "path": "docs/output-01a2758b-3396-71f1-9a94-def0b2b94360.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-5228-7ac3-9251-42b7dd2d80ad",
         "hash": "af02cf6f7dcd61cbdaaa4630f01b344a0c5518f796ad6d208cb472582e098b68",
         "kind": "statement-of-architecture-work",
@@ -471,7 +471,7 @@
       "path": "docs/output-01a2758b-4a41-7414-a7d1-e2de8ac59db0.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-6acb-7c72-b4d3-e1b15f454ee5",
         "hash": "486d17cd69dcd42f853d95906ab7cb712cc771d1d52f33d641e22b49d57df7af",
         "kind": "closure-review",
@@ -492,7 +492,7 @@
       "path": "docs/output-01a2758b-4fd6-72f7-9003-235c7a95d501.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-71b1-79b5-ad99-5dc69a13fe64",
         "hash": "386fc7365bd7b7c69ea9561ec573c31fdedf728019614b711a3d7a7c23f18098",
         "kind": "project-brief",
@@ -513,7 +513,7 @@
       "path": "docs/output-01a2758b-57f0-73e5-90d7-92090da86fef.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2758b-7692-7ae7-b5cc-eb4fd6ddedbf",
         "hash": "bc235667e6235afe1286abf371ba8a678cc2a91b879c0c47ab22f0e8c2a8db41",
         "kind": "compliance-review",
@@ -534,7 +534,7 @@
       "path": "docs/output-01a2759b-b007-75a0-ac85-d59e666b9051.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2759b-cd90-7b37-a166-ddffd20c811e",
         "hash": "4908bc4494594e1f570cd97578e8211ea075ef80e36c846fb2bb71420d723102",
         "kind": "project-dossier",
@@ -555,7 +555,7 @@
       "path": "docs/output-01a275ac-e5db-7128-bce2-361b6a702f1a.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275ad-0506-718b-9d1d-ac4edb2992bf",
         "hash": "57bdeeb00c60836a1de291b7801d7783f3c24dc297fa7e8e2b714e97f2088de1",
         "kind": "delivery-contract",
@@ -576,7 +576,7 @@
       "path": "docs/output-01a275ac-e5f5-73f9-a227-f384d0b3b613.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275ad-0938-71c6-a919-f915aeef1390",
         "hash": "cc146dbf4e0da72e10d4925844ece864ecee1903d3fe4bbb97485416ba612544",
         "kind": "project-baseline",
@@ -597,7 +597,7 @@
       "path": "docs/output-01a275ac-e70b-76a5-b1d5-c006cf874cdb.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275ad-06a3-75db-abc8-b71d1ac40f6c",
         "hash": "20512b5814dfd3420fc1a67a31bf245bdc86201f734e6e59e546d5f06c6f0106",
         "kind": "project-registers",
@@ -618,7 +618,7 @@
       "path": "docs/output-01a275ac-e724-7064-a9c9-3646c3846e40.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275ad-069b-76fa-b9e5-a9a343ba3ab3",
         "hash": "31e227353dab52ae91b00e7697aff5891b2d0c83c2ced33a2c5573227a7576a5",
         "kind": "project-wbs",
@@ -639,7 +639,7 @@
       "path": "docs/output-01a275ac-e895-75bd-86e5-839d15b5d9ca.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275ad-11ed-78f8-903f-cffe7ce78cb2",
         "hash": "0c8c3483a605b68229bc6e0327cf33454fcadfbc08702d227792b28d177f5b63",
         "kind": "change-control",
@@ -660,7 +660,7 @@
       "path": "docs/output-01a275b1-1e01-73e3-a1dc-67b5122e7736.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275b1-3a93-7a42-809f-308b2b82cf18",
         "hash": "d4095ed80a8f51dbcc099e0a5b8fb559771c1ce458963bf66644c735d3ff0a56",
         "kind": "waiver",
@@ -681,7 +681,7 @@
       "path": "docs/output-01a275b4-022d-70df-a96d-ebd178f2a54b.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275b4-1dd4-7127-aa69-e32b2f059bc4",
         "hash": "bf7a57004a3ae2d3c380ddb7f29e45c3fde7909b038d12877da0db928bf9914e",
         "kind": "statement-of-intent",
@@ -702,7 +702,7 @@
       "path": "docs/output-01a275bb-27cf-7690-9dfc-545f71e82a89.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275bb-434e-77b3-bd4e-2cfae0c4702d",
         "hash": "5645b2a88e448ebd559e0567c7b4de64fd5ffaffe318a23f4ad3f53f6531bdb8",
         "kind": "architecture-artifact-instance",
@@ -723,7 +723,7 @@
       "path": "docs/output-01a275bb-27df-719e-8e6b-2f9d8bbcb30c.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a275bb-427e-76ce-81a5-e9e322ad244b",
         "hash": "292768d87863d70b6c4e8d5dbb45b3ac3d1c893b10ad31065cfc0c011c98c1c6",
         "kind": "architecture-artifact-instance",
@@ -744,7 +744,7 @@
       "path": "docs/output-01a2805d-a156-7537-a50b-f697406c75e0.html",
       "placeholder_hits": [],
       "provenance": {
-        "commit": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
         "gate": "01a2805d-bea3-7a71-a95d-606f5560a0fa",
         "hash": "1efbf99657e04a4ddf91d82f2322390109fab96bc0ddb7e077d9d3b533c5b22f",
         "kind": "epic",
@@ -758,7 +758,7 @@
   "pack": {
     "index_outputs": 2199,
     "manifest_generated_at": "2026-12-16T19:42:30.894189+00:00",
-    "manifest_git_sha": "5bdd9cc49f975c5bc883581adc17b4b706ea2787",
+    "manifest_git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
     "source_ref": "refs/heads/design-pack-data",
     "s07_outputs": 35
   },
