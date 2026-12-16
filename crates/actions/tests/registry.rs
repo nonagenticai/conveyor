@@ -203,6 +203,9 @@ use serde_json::{Value, json};
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`,
 /// #2377's capability/domain, site, lead, email and book actions, and #2679's 37 external
 /// `github.*` actions at the 2026-12-16 merge: **1030 actions, 946 internal + 84 external**.
+// The generated mirror exceeds clippy's large-const-array threshold once the registry
+// passes a thousand actions; it is the test's static expected set, so keep it as a const.
+#[allow(clippy::large_const_arrays)]
 const EXPECTED: [&str; 1030] = [
     "actions.available",
     "actions.describe",
