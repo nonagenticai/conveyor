@@ -353,6 +353,11 @@ CASES = [
     ("design-pack", "a push to main still selects design-pack", False, "false", "false", "push", True),
     ("image", "a push still selects image", False, "false", "false", "push", True),
     ("service-image", "a push still selects service-image", False, "false", "false", "push", True),
+    # #2803: on a PR the service-image job runs only when service_image_needed is true (the
+    # default in these inputs is false, so the PR case skips it); merge_group and private skip.
+    ("service-image", "a pull request skips service-image when service_image_needed is false", False, "false", "false", "pull_request", False),
+    ("service-image", "a merge_group skips service-image at job level", False, "false", "false", "merge_group", False),
+    ("service-image", "a private repository skips service-image", True, "false", "false", "pull_request", False),
     (
         "publish-service-images",
         "a push to main still selects publish-service-images",
@@ -454,6 +459,7 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         "needs.classify.outputs.design_needed": "false",
         "needs.classify.outputs.merge_proven": "false",
         "needs.classify.outputs.image_needed": "false",
+        "needs.classify.outputs.service_image_needed": "false",
         "needs.classify.outputs.service_matrix": '{"include":[{"image":"conveyor-licences"}]}',
         # The shard waits on the fast gates (#B3) — `policy` and `no-private-refs` only;
         # #2470 folded lint, dco, the ratchet and the governance gate into `policy`.
@@ -487,6 +493,7 @@ def base_case(event: str = "push", **overrides):
         "needs.classify.outputs.lean_needed": "false",
         "needs.classify.outputs.merge_proven": "false",
         "needs.classify.outputs.image_needed": "false",
+        "needs.classify.outputs.service_image_needed": "false",
         "needs.classify.outputs.service_matrix": '{"include":[{"image":"conveyor-licences"}]}',
         "needs.pr-contract.result": "skipped",
         "needs.design-precheck.result": "success",
@@ -524,11 +531,84 @@ if lean_proven is not True:
     problems += 1
 else:
     print("ok: lean-model is never skipped by merge_proven")
+# #2803: service_image_needed gates service-image on a pull request only; push stays always-on
+# even when false, merge_group skips at job level, and non-PR events keep today's selection.
+# @verify=ci-flow.service-image-gate.4 a pull request selects service-image only when service_image_needed is true
+# @verify=ci-flow.service-image-gate.5 push stays always-on and merge_group skips service-image
+service_image_cases = [
+    (
+        "a pull request selects service-image when service_image_needed is true",
+        {
+            "github.event_name": "pull_request",
+            "needs.classify.outputs.service_image_needed": "true",
+        },
+        True,
+    ),
+    (
+        "a pull request skips service-image when service_image_needed is false",
+        {
+            "github.event_name": "pull_request",
+            "needs.classify.outputs.service_image_needed": "false",
+        },
+        False,
+    ),
+    (
+        "a docs-only pull request skips service-image even when service_image_needed is true",
+        {
+            "github.event_name": "pull_request",
+            "needs.classify.outputs.docs_only": "true",
+            "needs.classify.outputs.service_image_needed": "true",
+        },
+        False,
+    ),
+    (
+        "a private repository skips service-image even when service_image_needed is true",
+        {
+            "github.event.repository.private": True,
+            "github.event_name": "pull_request",
+            "needs.classify.outputs.service_image_needed": "true",
+        },
+        False,
+    ),
+    (
+        "a push to main selects service-image even when service_image_needed is false",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.service_image_needed": "false",
+        },
+        True,
+    ),
+    (
+        "a merge_group skips service-image at job level even when service_image_needed is true",
+        {
+            "github.event_name": "merge_group",
+            "needs.classify.outputs.service_image_needed": "true",
+        },
+        False,
+    ),
+    (
+        "a workflow_dispatch selects service-image even when service_image_needed is false",
+        {
+            "github.event_name": "workflow_dispatch",
+            "needs.classify.outputs.service_image_needed": "false",
+        },
+        True,
+    ),
+]
+for name, overrides, want in service_image_cases:
+    actual = evaluate(conditions["service-image"], base_case(**overrides))
+    if actual != want:
+        print(f"FAIL: #2803 service-image: {name}: expected {want}, got {actual}")
+        problems += 1
+    else:
+        print(f"ok: #2803 service-image: {name}")
 if problems:
     raise SystemExit(1)
 PY
 then
   ok "the condition matrix: the PR/push/queue select the shards, the queue selects the aggregate"
+  echo "ok: ci-flow.service-image-gate.4 a pull request selects service-image only when service_image_needed is true"
+  echo "ok: ci-flow.service-image-gate.5 push stays always-on and merge_group skips service-image"
 else
   bad "the condition matrix (P1.1/P3.1/merge-gate) -- see the FAIL lines above"
 fi

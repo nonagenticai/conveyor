@@ -81,6 +81,8 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
+      # #2803: on a pull request the service-image job runs only when its inputs changed.
+      service_image_needed: ${{ steps.classify.outputs.service_image_needed }}
       # #2470: the two heavy conditional jobs run only when their inputs changed (or on main).
       design_needed: ${{ steps.classify.outputs.design_needed }}
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
@@ -111,6 +113,8 @@ jobs:
             # Fail safe: an unreadable or empty diff builds the image. Only a readable diff
             # whose paths touch nothing packaging-related may skip it on a pull request.
             echo "image_needed=true"
+            # #2803 fail safe: an unreadable or empty diff runs the service template build.
+            echo "service_image_needed=true"
             # #2470 fail safe: an unreadable or empty diff keeps both heavy jobs. A gate that
             # cannot see the diff has not seen that the paths are untouched.
             echo "design_needed=true"
@@ -179,6 +183,7 @@ jobs:
           {
             echo "design_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py design)"
             echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
+            echo "service_image_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py service-image)"
           } >> "$GITHUB_OUTPUT"
           generated_only=true
           while IFS= read -r path; do
@@ -2211,9 +2216,11 @@ jobs:
   # job never exercises: that job builds the deployable, this one builds one package's binary
   # through the template every absorbed service will ship with. The probe needs no database, so
   # the smoke is "build, start, answer /health".
+  # #2803: a pull_request runs it only when classify's service_image_needed predicate saw a
+  # Dockerfile.service input change; push stays always-on and merge_group skips at job level.
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
