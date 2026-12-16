@@ -71,7 +71,8 @@ pub use contract::{
 };
 pub use finding::{Finding, Severity};
 pub use manifest::{
-    BLOG_KEYS, ManifestParseReport, ParsedManifest, SITE_KEYS, manifest_parse, parse_manifest,
+    BLOG_KEYS, CONDITIONAL_KEYS, EXEMPT_DOSSIERS, ManifestParseReport, ParsedManifest, SITE_KEYS,
+    is_exempt_dossier, manifest_parse, parse_manifest,
 };
 pub use vocabulary::{LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary};
 

@@ -95,6 +95,12 @@ pub mod rules {
     pub const RESEARCH_MISSING: &str = "research.missing";
     /// `research.required`
     pub const RESEARCH_REQUIRED: &str = "research.required";
+    /// `research.exempt` — `research-exempt:` on a slug outside the reviewed exemption list.
+    pub const RESEARCH_EXEMPT: &str = "research.exempt";
+    /// `research.artefacts` — §13 row 5: the article cites a PR/repo its dossier does not name.
+    pub const RESEARCH_ARTEFACTS: &str = "research.artefacts";
+    /// `research.rq_stance` — the manifest `rqs:` ids and the dossier `meta.rqs` ids differ.
+    pub const RESEARCH_RQ_STANCE: &str = "research.rq_stance";
     /// `scripts.basename`
     pub const SCRIPTS_BASENAME: &str = "scripts.basename";
     /// `share.length`
@@ -117,12 +123,6 @@ pub mod rules {
     pub const WORDS_RANGE: &str = "words.range";
     /// `a11y.heading_label` — `<h2>` text that is a beat label and not a question (§8.1).
     pub const A11Y_HEADING_LABEL: &str = "a11y.heading_label";
-}
-
-/// The research dossier became mandatory from this publication date (the checker's
-/// `RESEARCH_SINCE`). Earlier articles are not retro-fitted.
-fn research_since() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 12, 7).expect("a valid date")
 }
 
 /// One article to check: its slug, its bytes and, optionally, its committed OG card.
@@ -638,26 +638,39 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     verdicts.insert("published/updated".to_string(), verdict(dates_ok));
 
     // -- research dossier (path + presence; the ledger lives in B06) --------
+    // Every article names its dossier or carries the reviewed exemption; there is no date gate
+    // (homepage `scripts/blog_check.py:493-530` at 22b1cc1a).
     let research = get("research").trim();
+    let exempt = get("research-exempt").trim();
     let mut research_ok = true;
-    if !research.is_empty() {
-        if !valid_research_path(research) {
-            collector.push(
-                rules::RESEARCH_PATH,
-                Severity::Error,
-                format!("research: '{research}' must be a relative path under research/*.toml"),
-            );
-            research_ok = false;
-        }
-    } else if let Some(published) = published
-        && published >= research_since()
-    {
+    if !exempt.is_empty() && !crate::manifest::is_exempt_dossier(slug) {
+        collector.push(
+            rules::RESEARCH_EXEMPT,
+            Severity::Error,
+            format!(
+                "research-exempt is not available for '{slug}' — the exemption list is a \
+                 reviewed constant in scripts/blog_check.py, not a manifest field"
+            ),
+        );
+        research_ok = false;
+    }
+    if research.is_empty() && exempt.is_empty() {
         collector.push(
             rules::RESEARCH_REQUIRED,
             Severity::Error,
             format!(
-                "an article published from {} must name its dossier in research:",
-                research_since()
+                "no research: dossier — every article names its evidence file \
+                 (docs/blog/research/{slug}.toml; see scripts/research.py)"
+            ),
+        );
+        research_ok = false;
+    }
+    if !research.is_empty() && !valid_research_path(research) {
+        collector.push(
+            rules::RESEARCH_PATH,
+            Severity::Error,
+            format!(
+                "research: '{research}' must be a relative path under docs/blog/research/*.toml"
             ),
         );
         research_ok = false;
@@ -1037,7 +1050,7 @@ fn csv(value: &str) -> Vec<String> {
         .collect()
 }
 
-fn pairs(value: &str) -> Vec<(String, String)> {
+pub(crate) fn pairs(value: &str) -> Vec<(String, String)> {
     csv(value)
         .into_iter()
         .map(|item| match item.split_once(':') {
@@ -1876,8 +1889,29 @@ pub fn check_pinned(
         ),
     }
 
-    // -- research dossier: path / existence / required (the ledger is B06's) --
+    // -- research dossier: exemption / required / path / existence (ledger is B06's) --
     let dossier_rel = get("research").trim();
+    let exempt = get("research-exempt").trim();
+    if !exempt.is_empty() && !crate::manifest::is_exempt_dossier(slug) {
+        bad(
+            &mut findings,
+            rules::RESEARCH_EXEMPT,
+            format!(
+                "research-exempt is not available for '{slug}' — the exemption list is a \
+                 reviewed constant in scripts/blog_check.py, not a manifest field"
+            ),
+        );
+    }
+    if dossier_rel.is_empty() && exempt.is_empty() {
+        bad(
+            &mut findings,
+            rules::RESEARCH_REQUIRED,
+            format!(
+                "no research: dossier — every article names its evidence file \
+                 (docs/blog/research/{slug}.toml; see scripts/research.py)"
+            ),
+        );
+    }
     if !dossier_rel.is_empty() {
         if !valid_research_path(dossier_rel) {
             bad(
@@ -1894,15 +1928,6 @@ pub fn check_pinned(
                 format!("research: '{dossier_rel}' does not exist"),
             );
         }
-    } else if published.is_some_and(|published| published >= research_since()) {
-        bad(
-            &mut findings,
-            rules::RESEARCH_REQUIRED,
-            format!(
-                "an article published from {} must name its dossier in research:",
-                research_since()
-            ),
-        );
     }
 
     // -- scripts ------------------------------------------------------------

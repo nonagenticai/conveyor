@@ -24,9 +24,10 @@ use regex::Regex;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::contract::{check_pinned, rules};
+use crate::contract::{check_pinned, pairs, rules};
 use crate::finding::{Finding, Severity};
-use crate::model::Dossier;
+use crate::manifest::parse_manifest;
+use crate::model::{Dossier, Meta};
 use crate::validate::{ArticleCitations, ValidateInput, validate};
 use crate::vocabulary::Vocabulary;
 
@@ -127,6 +128,7 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
         push_dossier_ledger(
             &mut findings,
             &input.slug,
+            &input.source,
             toml,
             input.sources_toml.as_deref(),
             &pinned.body,
@@ -174,6 +176,7 @@ fn transfer_section_text(body: &str) -> Option<String> {
 fn push_dossier_ledger(
     findings: &mut Vec<Finding>,
     slug: &str,
+    source: &str,
     dossier_toml: &str,
     sources_toml: Option<&str>,
     body: &str,
@@ -254,6 +257,143 @@ fn push_dossier_ledger(
             });
         }
     }
+    // §13 row 5: the article's typed PR/issue references and nonagenticai repo links must be
+    // named by an `[[artefact]]` ref in its dossier.
+    for problem in check_artefacts_cover_body(&dossier, source) {
+        findings.push(Finding {
+            rule: rules::RESEARCH_ARTEFACTS.to_string(),
+            level: Severity::Error,
+            slug: slug.to_string(),
+            message: problem,
+        });
+    }
+    // The manifest's `rqs:` ids and the dossier's `meta.rqs` ids must be the same set.
+    let parsed = parse_manifest(source);
+    let manifest_rqs = parsed
+        .as_ref()
+        .and_then(|parsed| parsed.fields.get("rqs"))
+        .map(String::as_str)
+        .unwrap_or("");
+    if let Some(mismatch) = rq_stance_mismatch(manifest_rqs, &dossier.meta) {
+        findings.push(Finding {
+            rule: rules::RESEARCH_RQ_STANCE.to_string(),
+            level: Severity::Error,
+            slug: slug.to_string(),
+            message: mismatch,
+        });
+    }
+}
+
+/// The homepage checker's `check_artefacts_cover_body` (§13 row 5): every typed PR/issue
+/// reference (`PR #215`, `pull request #215`, `issue #900`, `repo#938`) and every
+/// `github.com/nonagenticai/<repo>` link in the article text must be named by a dossier
+/// `[[artefact]]` ref. Numeric HTML entities (`&#8212;`) are dropped before scanning.
+///
+/// Mirrors `scripts/blog_check.py:100-128` at homepage commit `22b1cc1a` (blob
+/// `fe454bde268f557f30c2a918c873a3d0e10fe294`).
+pub fn check_artefacts_cover_body(dossier: &Dossier, text: &str) -> Vec<String> {
+    let refs = dossier
+        .artefact
+        .iter()
+        .map(|artefact| artefact.reference.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut problems = Vec::new();
+    let body = entity_regex().replace_all(text, "");
+    for number in pr_ref_regex()
+        .captures_iter(&body)
+        .filter_map(|caps| caps.get(1).map(|matched| matched.as_str().to_string()))
+        .collect::<BTreeSet<_>>()
+    {
+        if !refs_cover_number(&refs, &number) {
+            problems.push(format!(
+                "cites PR #{number} but no dossier artefact names it (§13 row 5)"
+            ));
+        }
+    }
+    for repo in gh_repo_regex()
+        .captures_iter(&body)
+        .filter_map(|caps| caps.get(1).map(|matched| matched.as_str().to_string()))
+        .collect::<BTreeSet<_>>()
+    {
+        if !refs.contains(&repo) {
+            problems.push(format!(
+                "links github.com/nonagenticai/{repo}, which no dossier artefact names \
+                 (§13 row 5)"
+            ));
+        }
+    }
+    problems
+}
+
+/// `#<number>` in `refs`, not followed by a digit (`#19` is not covered by `#194`).
+fn refs_cover_number(refs: &str, number: &str) -> bool {
+    let needle = format!("#{number}");
+    let mut start = 0;
+    while let Some(offset) = refs[start..].find(&needle) {
+        let after = start + offset + needle.len();
+        let next_is_digit = refs[after..]
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_digit());
+        if !next_is_digit {
+            return true;
+        }
+        start = after;
+    }
+    false
+}
+
+/// The homepage checker's `rq_stance_mismatch` (`scripts/blog_check.py:85-97`): the manifest
+/// `rqs:` ids and the dossier `meta.rqs` ids must be the same list, sorted.
+pub fn rq_stance_mismatch(manifest_rqs: &str, meta: &Meta) -> Option<String> {
+    let mut have: Vec<String> = pairs(manifest_rqs).into_iter().map(|(id, _)| id).collect();
+    have.sort();
+    let mut want: Vec<String> = meta
+        .rqs
+        .iter()
+        .map(|entry| entry.split(':').next().unwrap_or("").to_string())
+        .collect();
+    want.sort();
+    if have != want {
+        Some(format!(
+            "rqs: {} but the dossier records {}",
+            python_str_list(&have),
+            python_str_list(&want)
+        ))
+    } else {
+        None
+    }
+}
+
+/// Python's `repr` of a list of strings: `['a', 'b']`.
+fn python_str_list(values: &[String]) -> String {
+    let inner = values
+        .iter()
+        .map(|value| format!("'{value}'"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("[{inner}]")
+}
+
+fn entity_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"&#\d+;").expect("numeric HTML entity regex"))
+}
+
+fn pr_ref_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)(?:\b(?:PR|pull request|issue)\s*|\b[a-z][a-z0-9_-]*[a-z0-9])#(\d{2,4})\b")
+            .expect("the homepage PR_REF_RE compiles")
+    })
+}
+
+fn gh_repo_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"github\.com/nonagenticai/([A-Za-z0-9_.-]+)").expect("the homepage GH_REPO_RE")
+    })
 }
 
 /// Map a [`crate::validate`] error code onto the B06 rule id the workflow branches on.
