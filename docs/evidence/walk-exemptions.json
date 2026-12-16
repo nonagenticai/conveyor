@@ -1463,6 +1463,90 @@
    "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
    "signer": "conveyor#2606 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "capabilities.bind_knowledge",
+   "disposition": "plan",
+   "reason": "web-first: the console's knowledge workbench reads and writes through capabilities.bind_knowledge (conveyor#2736); the walk has no knowledge workbench yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "capabilities.get",
+   "disposition": "plan",
+   "reason": "web-first: the console's knowledge workbench reads and writes through capabilities.get (conveyor#2736); the walk has no knowledge workbench yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "job_catalogue.update",
+   "disposition": "plan",
+   "reason": "web-first: the console's knowledge workbench reads and writes through job_catalogue.update (conveyor#2736); the walk has no knowledge workbench yet",
+   "signer": "conveyor#2736 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "kata.list",
+   "disposition": "plan",
+   "reason": "web-first: the console's Improve screen lists the Six Gets' kata programmes through kata.list (#2728); the walk renders no Improve wing yet",
+   "signer": "conveyor#2728 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "meetings.schedule",
+   "disposition": "plan",
+   "reason": "web-first: the console's Meetings surface schedules a meeting from its type through meetings.schedule and #2723 names the action in the console's manifest-driven idempotency rule; the walk's Meetings destination lists meetings and runs the room but carries no schedule control yet",
+   "signer": "conveyor#2723 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "plan",
+   "reason": "web-only: the console's Metrics & maturity tab reads metrics.maturity (conveyor#2734); the walk's Measure wing has no maturity view yet",
+   "signer": "conveyor#2734 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.activate",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project activate lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.archive",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project archive lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.close",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project close lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.pause",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project pause lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.update",
+   "disposition": "plan",
+   "reason": "web-first: the console's projects index carries the project update lifecycle control (#2726); the walk's Projects destination does not carry those controls yet",
+   "signer": "conveyor#2726 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "secrets.list",
+   "disposition": "plan",
+   "reason": "web-first: the console's tools page lists BYO credential profiles through secrets.list (#2733); the walk has no tools destination yet",
+   "signer": "conveyor#2733 delivery author",
+   "expires": "2027-03-15"
   }
  ]
 }
