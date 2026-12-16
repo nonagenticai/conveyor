@@ -1,9 +1,9 @@
 //! Data quality rules, read-time measures and data incidents — conveyor#2782 (C2 H1-D2).
 //!
-//! `@verify=DATA-GOV.3` — a seeded quality rule is measured read time from the target rows
+//! Data-GOV.3 scenario — a seeded quality rule is measured read time from the target rows
 //! (no stored metric table; D37), the threshold is versioned, and a breach names the recorded
 //! data incident.
-//! `@verify=DATA-GOV.4` — a systemic breach's incident closes linking a kata (the improvement
+//! Data-GOV.4 scenario — a systemic breach's incident closes linking a kata (the improvement
 //! path) and the unit's catalogue/migration table set adds no metric table.
 
 mod support;
@@ -218,7 +218,7 @@ async fn seed_kata(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
     kata
 }
 
-/// `@verify=DATA-GOV.3`
+/// Data-GOV.3 scenario
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident() {
     assert_no_stored_metric_table();
@@ -454,7 +454,7 @@ async fn data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident()
     );
 }
 
-/// `@verify=DATA-GOV.4`
+/// Data-GOV.4 scenario
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table() {
     assert_no_stored_metric_table();

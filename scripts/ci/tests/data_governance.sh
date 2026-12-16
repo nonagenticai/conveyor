@@ -242,5 +242,54 @@ if [ -f "$QUALITY" ]; then
   fi
 fi
 
+# ── DATA-GOV.6 — the governance actions are served operations ────────────────────────────────
+# @verify=DATA-GOV.6  the ownership, classification, retention, quality and incident actions are
+#         served data.* operations in the action registry and the OpenAPI lock, and the #2796
+#         Data governance destination invokes them when the screen is present
+check_gov6() {
+  python3 -I - <<'PY'
+import json
+import pathlib
+import sys
+
+actions = set(json.loads(pathlib.Path("docs/design/data/actions.json").read_text())["actions"])
+operations = json.loads(pathlib.Path("served-spec.lock.json").read_text())["operations"]
+required = [
+    "data.ownership_set", "data.ownership_list",
+    "data.classification_set", "data.classification_list",
+    "data.retention_set", "data.retention_list",
+    "data.quality_rule_set", "data.quality_rule_list", "data.quality_rule_measure",
+    "data.incident_open", "data.incident_close", "data.incident_list",
+]
+missing_actions = [name for name in required if name not in actions]
+missing_ops = [
+    name for name in required
+    if f"POST /api/actions/{name}/invocations" not in operations
+]
+if missing_actions:
+    print("actions.json lacks governance operations:", ", ".join(missing_actions))
+if missing_ops:
+    print("served-spec.lock.json lacks governance operations:", ", ".join(missing_ops))
+if missing_actions or missing_ops:
+    sys.exit(1)
+screen = pathlib.Path("apps/web/src/screens/data_governance.rs")
+if screen.is_file():
+    text = screen.read_text(encoding="utf-8")
+    reads = [
+        "data.ownership_list", "data.classification_list", "data.retention_list",
+        "data.quality_rule_list", "data.quality_rule_measure", "data.incident_list",
+    ]
+    absent = [name for name in reads if f'"{name}"' not in text]
+    if absent:
+        print("the #2796 Data governance screen does not invoke:", ", ".join(absent))
+        sys.exit(1)
+PY
+}
+if check_gov6; then
+  verdict DATA-GOV.6 "the governance actions are served data.* operations in the registry and the OpenAPI lock and the #2796 destination invokes them" 0
+else
+  verdict DATA-GOV.6 "the governance actions are served data.* operations in the registry and the OpenAPI lock and the #2796 destination invokes them" 1
+fi
+
 printf 'data_governance: passed=%d failed=%d\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
