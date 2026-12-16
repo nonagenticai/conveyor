@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "0b9c223f582f7a753dc017ee3c6e717c161ffba326312996348cb53b912007df",
+    "GET /api/actions": "0b0ece9408e7eec2dc4b872cf3448f098f4f996d54fca701cd52ee8ec5453828",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -853,8 +853,10 @@
     "POST /api/actions/service_endpoint.test/invocations": "4367885634bff6c176cf6035d8c65df44c20d956a1bd89417d97275134269e75",
     "POST /api/actions/sheets.export/invocations": "9dd8f6c9c896e6a107938eef65190f73f899c06ab5e9fde69ac66e7d1097d323",
     "POST /api/actions/sheets.import/invocations": "cbe3ac9584784beebd7c5589f9043384c034adb46302f4007677d15ca4b0b662",
+    "POST /api/actions/site.inventory_list/invocations": "c2609d762036146e1461560760a1b075fd63cc71b872a848dec9f4a22c8a6664",
     "POST /api/actions/site.plan/invocations": "6045d0ab3e45879b2edeb56ea953a2db5e09ea4e1541b382f2d5b22fe83a831a",
     "POST /api/actions/site.publish/invocations": "dba7afe12297e51910629ed7dc5db5ef33eed8a21b153005c3d018647f469cd0",
+    "POST /api/actions/site.publish_page/invocations": "0eac4710d5fe4f80474898baf3e402bdac49c0a83f4482bd249b1b94958b0079",
     "POST /api/actions/site.verify/invocations": "d2d9aa90874193ece311b694d7fa4b3e6a0afafe9f1203cd31518c3949a760d7",
     "POST /api/actions/speech.voices/invocations": "47c3d4065ce242bb9c28a6a37fc86dde33660ed79650d0c7754f42978c54a484",
     "POST /api/actions/stakeholders.create/invocations": "d6eac4ed02ebf6e0fa29b3109088da721e9d50501558cbf29d7c7292018bf737",
