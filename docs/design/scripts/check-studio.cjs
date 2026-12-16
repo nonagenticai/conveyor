@@ -64,8 +64,98 @@ let browser;
   };
   const has = async (t) =>
     (await page.locator("#main").innerText()).includes(t);
+  // The identity palette's computed values and WCAG contrast, read from the rendered page.
+  const palette = () =>
+    page.evaluate(() => {
+      const rgb = (value) => {
+        const m = (value || "").match(/rgba?\(([^)]+)\)/);
+        if (!m) return null;
+        return m[1].split(",").slice(0, 3).map((v) => Number.parseFloat(v));
+      };
+      const luminance = (c) => {
+        const [r, g, b] = c.map((v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a, b) => {
+        const [hi, lo] =
+          luminance(a) > luminance(b)
+            ? [luminance(a), luminance(b)]
+            : [luminance(b), luminance(a)];
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const style = (selector) =>
+        getComputedStyle(document.querySelector(selector));
+      const body = getComputedStyle(document.body);
+      const muted = style(".page-head p");
+      const primary = style(".btn.primary");
+      return {
+        bg: body.backgroundColor,
+        fg: body.color,
+        muted: muted.color,
+        primaryBg: primary.backgroundColor,
+        mutedContrast: contrast(rgb(muted.color), rgb(body.backgroundColor)),
+        primaryContrast: contrast(rgb(primary.color), rgb(primary.backgroundColor)),
+      };
+    });
   await nav("overview");
   await page.evaluate(() => document.fonts.ready);
+  // C1: the shell and About state the sandbox the file:// pack actually runs in.
+  ok(
+    (await page.locator("#mode-label").innerText()).includes("DESIGN SANDBOX"),
+    "the shell label states the design sandbox",
+  );
+  ok(
+    (await page.locator("#site-status").innerText()).includes("Design sandbox"),
+    "the footer states the design sandbox",
+  );
+  await old("about");
+  const aboutText = await page.locator("#dialog").innerText();
+  ok(
+    aboutText.includes("local, interactive design study"),
+    "About keeps the local study copy in the sandbox",
+  );
+  ok(
+    aboutText.includes("resets on reload"),
+    "About states work data resets on reload in the sandbox",
+  );
+  ok(
+    aboutText.includes("No backend"),
+    "About states no backend is connected in the sandbox",
+  );
+  await close();
+  // @verify=RESTYLE.1 — the light palette is the homepage identity — paper, ink and a rust accent — and
+  // the muted text and primary button meet WCAG AA on their own backgrounds.
+  const light = await palette();
+  ok(light.bg === "rgb(251, 249, 243)", "RESTYLE.1 light body paper is #FBF9F3");
+  ok(light.fg === "rgb(28, 30, 25)", "RESTYLE.1 light body ink is #1C1E19");
+  ok(light.muted === "rgb(90, 93, 82)", "RESTYLE.1 light muted text is #5A5D52");
+  ok(
+    light.primaryBg === "rgb(181, 67, 43)",
+    "RESTYLE.1 primary button is rust #B5432B",
+  );
+  ok(
+    light.mutedContrast >= 4.5,
+    "RESTYLE.1 muted on paper meets AA (" +
+      light.mutedContrast.toFixed(2) +
+      ":1)",
+  );
+  ok(
+    light.primaryContrast >= 4.5,
+    "RESTYLE.1 primary text meets AA (" +
+      light.primaryContrast.toFixed(2) +
+      ":1)",
+  );
+  for (const [width, name] of [
+    [1280, "conveyor-restyle-light-1280.png"],
+    [390, "conveyor-restyle-light-390.png"],
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.screenshot({ path: shot(name), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   ok(
     (await page.locator(".e-programme").count()) === 3,
     "three concurrent programmes",
@@ -365,7 +455,10 @@ let browser;
     await has("capability_not_ready"),
     "missing required pack refuses run before execution",
   );
-  await old("navigate", '[data-page="knowledge"]');
+  // #2557 C6: the retained knowledge surface is no longer a sidebar peer of Knowledge design,
+  // so the return trip is the page's direct hash (the boot allow-list route) rather than a nav
+  // click. The pack-outage → publish flow below still exercises the same retained page.
+  await nav("knowledge");
   await action("pack-outage");
   await action("knowledge-tab", '[data-value="Packs & bindings"]');
   await action("pack-review");
@@ -408,11 +501,17 @@ let browser;
   await nav("overview");
   await old("search");
   await page.locator("#global-search").fill("Knowledge");
+  const knowledgeResults = await page.locator("#search-results").innerText();
   ok(
-    (await page.locator("#search-results").innerText()).includes(
-      "Knowledge & memory",
-    ),
-    "global search includes new destinations",
+    knowledgeResults.includes("Knowledge design"),
+    "global search includes the V2 Knowledge design successor",
+  );
+  // #2557 C6: the retained V1 knowledge surface is withdrawn from the destination list, so it is
+  // no longer a search peer of its successor. This replaces the old "Knowledge & memory"
+  // expectation with the stronger pair: the successor is found AND the V1 surface is absent.
+  ok(
+    !knowledgeResults.includes("Knowledge & memory"),
+    "global search excludes the retained V1 knowledge surface",
   );
   await close();
   // @verify=BUILDSTATE.3 the ?design=1 sidebar carries the Standards destination.
@@ -540,10 +639,65 @@ let browser;
     (await page.locator("html").getAttribute("data-theme")) === "dark",
     "dark theme remains available",
   );
+  // @verify=RESTYLE.2 — the authored dark palette — deep paper, warm ink, rust-light accent — keeps the
+  // primary button's text at AA on its own fill.
+  await nav("overview");
+  const dark = await palette();
+  ok(dark.bg === "rgb(20, 23, 15)", "RESTYLE.2 dark body paper is #14170F");
+  ok(dark.fg === "rgb(243, 239, 228)", "RESTYLE.2 dark body ink is #F3EFE4");
+  ok(
+    dark.primaryBg === "rgb(233, 201, 188)",
+    "RESTYLE.2 dark primary button is #E9C9BC",
+  );
+  ok(
+    dark.primaryContrast >= 4.5,
+    "RESTYLE.2 dark primary text meets AA (" +
+      dark.primaryContrast.toFixed(2) +
+      ":1)",
+  );
+  for (const [width, name] of [
+    [1280, "conveyor-restyle-dark-1280.png"],
+    [390, "conveyor-restyle-dark-390.png"],
+  ]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.screenshot({ path: shot(name), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1600, height: 1100 });
   await page.screenshot({
     path: shot("conveyor-enterprise-dark.png"),
     fullPage: true,
   });
+  // #2557 C3: every study-only destination states the one fixture boundary and its live route.
+  // The full registry is walked by check-console.cjs (STUDIOF.5); this is the smoke set.
+  for (const [id, route] of [
+    ["types", "/project-types"],
+    ["work", "/plan"],
+    ["organisation", "/organisation"],
+    ["knowledge", "/knowledge"],
+    ["runs", "/runs"],
+  ]) {
+    await nav(id);
+    const boundary = page.locator(`#main [data-fixture-boundary="${id}"]`);
+    ok(
+      (await boundary.count()) === 1,
+      id + " states the fixture boundary exactly once",
+    );
+    const notice = await boundary.innerText();
+    ok(
+      notice.toLowerCase().includes("local fixture") &&
+        notice.includes("not the tenant's record") &&
+        notice.includes("reset on reload"),
+      id + " states the local fixture, the not-the-record boundary and the reload reset",
+    );
+    ok(
+      (await page.locator(`#main a[href="https://conveyor.nonagentic.ai${route}"]`).count()) ===
+        1,
+      id + " links its live app route " + route,
+    );
+  }
+  await nav("overview");
+  // @verify=RESTYLE.3 — the restyle changes colour, not structure: the structural and runtime
+  // assertions in this check are unchanged and must pass with no browser error.
   ok(errors.length === 0, "no browser runtime errors: " + errors.join("; "));
   ok(failed.length === 0, "no failed assets: " + failed.join("; "));
   ok(external.length === 0, "no external network dependencies");

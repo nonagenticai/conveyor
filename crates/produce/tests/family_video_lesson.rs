@@ -75,15 +75,23 @@ fn lesson_compiles_a_child_lesson() {
         );
     }
 
-    // The script phase carries empty committed params, so it reads the caller's whole phase input:
-    // the course-child markers reach it at that path.
+    // The script phase carries its authored params as the node template: the course-child
+    // markers reach it through the template's own paths.
     let script = node(&definition, "script");
     assert_eq!(script.action.as_deref(), Some("produce.script"));
     assert_eq!(
         script.input_template,
-        Some(json!("{{ run.inputs.phases.script }}")),
-        "the script phase reads the caller's whole phase input"
+        Some(family_support::phase_params(&blueprint, "script")),
+        "the script phase carries its authored params as the node template"
     );
+    let script_template = script.input_template.as_ref().expect("the script template");
+    for key in ["audience", "course_id", "source_script"] {
+        assert_eq!(
+            script_template[key],
+            json!(format!("{{{{ run.inputs.phases.script.{key} }}}}")),
+            "the script template reads the caller's {key}"
+        );
+    }
 
     // The record phase declares its params over the caller's phase input, so each recording value
     // reaches the declared param that names it.

@@ -221,8 +221,13 @@ def plan(entry: HealClass) -> str:
 
 def sh(cmd: list[str], cwd: str | None = None, stdin: str | None = None,
        timeout: int = 300, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, input=stdin, capture_output=True, text=True,
-                          cwd=cwd, timeout=timeout, env=env)
+    try:
+        return subprocess.run(cmd, input=stdin, capture_output=True, text=True,
+                              cwd=cwd, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", "replace")
+        err = exc.stderr if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
+        return subprocess.CompletedProcess(cmd, 124, out, (err or "") + f"\ntimeout after {timeout}s")
 
 
 def gh_json(args: list[str]) -> object:
@@ -288,7 +293,9 @@ def choose_heal_pr(entries: tuple[queue_alarm.GroupEntry, ...],
     else:
         match = None
     if match is not True:
-        return None, (
+        # Return the implicated PR (not None) so the refusal comment lands on the PR that was
+        # implicated, never on the ref PR which may be a victim.
+        return entry.pr, (
             f"PR #{entry.pr} is implicated but its current head does not match the queued "
             "commit (or could not be verified); nothing is pushed")
     return entry.pr, ""
