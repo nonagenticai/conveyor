@@ -1,33 +1,33 @@
 //! `POST /api/search` — a non-contract extension: one query against a web-search
-//! HTML endpoint, parsed into titled http(s) results.
+//! provider, parsed into titled http(s) results.
 //!
 //! This is deliberately NOT part of the captured webscraper contract (`ROUTES`
 //! and `openapi()` stay exactly the six captured operations). It is the estate's
 //! reusable "search the web" primitive for callers that already reach this
 //! service: query in, bounded result list out, nothing else.
 //!
-//! The fetch goes through the same SSRF-guarded `fetch::fetch_form_post` as a
+//! The fetch goes through the same SSRF-guarded `fetch::fetch_page` as a
 //! scrape, so the configured endpoints obey the same address rules and body cap.
-//! The primary provider is Bing's HTML endpoint (a form POST with `q=`) and the
-//! fallback is DuckDuckGo's HTML endpoint; a failed primary is retried once on
-//! the fallback, and every provider failing is an honest `502`.
+//! The primary provider is Seznam's HTML endpoint (a GET with `q=` and
+//! `lang=en`) and the fallback is Mwmbl's JSON search API (a GET with `s=`);
+//! a failed primary is retried once on the fallback, and every provider failing
+//! is an honest `502`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use base64::Engine as _;
-use scraper::{Html, Selector};
+use scraper::{ElementRef, Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::fetch::{FetchOptions, fetch_form_post};
+use crate::fetch::{FetchOptions, fetch_page};
 
-/// The Bing HTML endpoint used as the primary provider. A form-encoded `q` is
-/// posted to it by [`search_web`].
-pub const DEFAULT_SEARCH_BASE_URL: &str = "https://www.bing.com/search";
-/// The DuckDuckGo HTML endpoint used as the fallback provider.
-pub const DEFAULT_SEARCH_FALLBACK_URL: &str = "https://html.duckduckgo.com/html/";
+/// The Seznam HTML endpoint used as the primary provider. A query is appended
+/// as form-encoded `q=<query>&lang=en` and fetched with GET.
+pub const DEFAULT_SEARCH_BASE_URL: &str = "https://search.seznam.cz/";
+/// The Mwmbl JSON API used as the fallback provider (`s=<query>`).
+pub const DEFAULT_SEARCH_FALLBACK_URL: &str = "https://mwmbl.org/api/v1/search/";
 /// Longest accepted query, in characters.
 pub const MAX_QUERY_CHARS: usize = 200;
 /// Results returned when the caller does not name a limit.
@@ -42,8 +42,8 @@ const CACHE_TTL: Duration = Duration::from_secs(300);
 const MAX_CACHE_ENTRIES: usize = 100;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_SNIPPET_CHARS: usize = 300;
-// Both endpoints serve their HTML result list to a desktop browser UA; a bare
-// bot UA can get an empty or challenge page.
+// Both providers serve their result list to a desktop browser UA; a bare bot UA
+// can get an empty or challenge page.
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 #[derive(Debug, Clone, Deserialize)]
@@ -87,22 +87,22 @@ impl std::error::Error for SearchError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ProviderKind {
-    Bing,
-    DuckDuckGo,
+    Seznam,
+    Mwmbl,
 }
 
 impl ProviderKind {
     fn engine_name(self) -> &'static str {
         match self {
-            Self::Bing => "bing",
-            Self::DuckDuckGo => "duckduckgo",
+            Self::Seznam => "seznam",
+            Self::Mwmbl => "mwmbl",
         }
     }
 
-    fn parse(self, html: &str, limit: usize) -> Vec<SearchResult> {
+    fn parse(self, body: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
         match self {
-            Self::Bing => parse_bing_results(html, limit),
-            Self::DuckDuckGo => parse_results(html, limit),
+            Self::Seznam => Ok(parse_seznam_results(body, limit)),
+            Self::Mwmbl => parse_mwmbl_results(body, limit),
         }
     }
 }
@@ -129,34 +129,23 @@ pub fn validate(query: &str, limit: Option<usize>) -> Result<(String, usize), St
     Ok((trimmed.to_string(), resolved))
 }
 
-/// Parse Bing's HTML result list into deduplicated http(s) results.
+/// Parse Seznam's HTML result list into deduplicated http(s) results.
 ///
-/// Each `li.b_algo` block carries a `h2 a` title link (or `a.tilk` as a
-/// fallback) and a `.b_caption` snippet. Result hrefs may be Bing
-/// `bing.com/ck/a?...&u=a1<base64url>` redirectors; the target URL is decoded
-/// and anything that does not resolve to an http(s) URL is skipped.
-pub fn parse_bing_results(html: &str, limit: usize) -> Vec<SearchResult> {
+/// Each organic result carries an `a[data-e-a="heading"]` title link inside a
+/// result card; the card also holds a `div.e69e8d` snippet. Anything that does
+/// not resolve to an external http(s) URL is skipped.
+pub fn parse_seznam_results(html: &str, limit: usize) -> Vec<SearchResult> {
     let document = Html::parse_document(html);
-    let block_selector = Selector::parse("li.b_algo").expect("static selector");
-    let title_selector = Selector::parse("h2 a").expect("static selector");
-    let site_selector = Selector::parse("a.tilk").expect("static selector");
-    let snippet_paragraph_selector = Selector::parse(".b_caption p").expect("static selector");
-    let snippet_block_selector = Selector::parse(".b_caption").expect("static selector");
+    let heading_selector = Selector::parse("a[data-e-a=\"heading\"]").expect("static selector");
+    let snippet_selector = Selector::parse("div.e69e8d").expect("static selector");
 
     let mut results: Vec<SearchResult> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    for block in document.select(&block_selector) {
+    for anchor in document.select(&heading_selector) {
         if results.len() >= limit {
             break;
         }
-        let Some(anchor) = block
-            .select(&title_selector)
-            .next()
-            .or_else(|| block.select(&site_selector).next())
-        else {
-            continue;
-        };
         let title = collapse(&anchor.text().collect::<Vec<_>>().join(" "));
         if title.is_empty() {
             continue;
@@ -164,16 +153,19 @@ pub fn parse_bing_results(html: &str, limit: usize) -> Vec<SearchResult> {
         let Some(href) = anchor.value().attr("href") else {
             continue;
         };
-        let Some(url) = decode_bing_href(href) else {
+        let Some(url) = decode_seznam_href(href) else {
             continue;
         };
         if !seen.insert(url.clone()) {
             continue;
         }
-        let snippet = block
-            .select(&snippet_paragraph_selector)
-            .next()
-            .or_else(|| block.select(&snippet_block_selector).next())
+        let card = anchor
+            .parent()
+            .and_then(ElementRef::wrap)
+            .and_then(|heading| heading.parent())
+            .and_then(ElementRef::wrap);
+        let snippet = card
+            .and_then(|card| card.select(&snippet_selector).next())
             .map(|element| collapse(&element.text().collect::<Vec<_>>().join(" ")))
             .unwrap_or_default();
         results.push(SearchResult {
@@ -186,46 +178,49 @@ pub fn parse_bing_results(html: &str, limit: usize) -> Vec<SearchResult> {
     results
 }
 
-/// Parse the DuckDuckGo HTML result list into deduplicated http(s) results.
+#[derive(Debug, Deserialize)]
+struct MwmblText {
+    #[serde(default)]
+    value: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct MwmblItem {
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    title: Vec<MwmblText>,
+    #[serde(default)]
+    extract: Vec<MwmblText>,
+}
+
+/// Parse Mwmbl's JSON result array into deduplicated http(s) results.
 ///
-/// Each `div.result` block carries one `a.result__a` link and one
-/// `.result__snippet`; links may be relative protocol links through
-/// `duckduckgo.com/l/?uddg=<encoded target>`. Anything that does not resolve to
-/// an http(s) URL is skipped, never emitted as a broken result.
-pub fn parse_results(html: &str, limit: usize) -> Vec<SearchResult> {
-    let document = Html::parse_document(html);
-    let block_selector = Selector::parse("div.result").expect("static selector");
-    let link_selector = Selector::parse("a.result__a, a.result__url").expect("static selector");
-    let snippet_selector = Selector::parse(".result__snippet").expect("static selector");
+/// Each item carries `url`, a `title` array of `{value}` fragments and an
+/// `extract` snippet array in the same shape. Malformed JSON is a provider
+/// error so the chain can fall back instead of returning an empty success.
+pub fn parse_mwmbl_results(body: &str, limit: usize) -> Result<Vec<SearchResult>, String> {
+    let items: Vec<MwmblItem> =
+        serde_json::from_str(body).map_err(|error| format!("invalid JSON: {error}"))?;
 
     let mut results: Vec<SearchResult> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    for block in document.select(&block_selector) {
+    for item in items {
         if results.len() >= limit {
             break;
         }
-        let Some(anchor) = block.select(&link_selector).next() else {
-            continue;
-        };
-        let title = collapse(&anchor.text().collect::<Vec<_>>().join(" "));
+        let title = collapse(&join_mwmbl_text(&item.title));
         if title.is_empty() {
             continue;
         }
-        let Some(href) = anchor.value().attr("href") else {
-            continue;
-        };
-        let Some(url) = decode_href(href) else {
+        let Some(url) = decode_mwmbl_href(&item.url) else {
             continue;
         };
         if !seen.insert(url.clone()) {
             continue;
         }
-        let snippet = block
-            .select(&snippet_selector)
-            .next()
-            .map(|element| collapse(&element.text().collect::<Vec<_>>().join(" ")))
-            .unwrap_or_default();
+        let snippet = collapse(&join_mwmbl_text(&item.extract));
         results.push(SearchResult {
             title: truncate(&title, MAX_TITLE_CHARS),
             url,
@@ -233,38 +228,20 @@ pub fn parse_results(html: &str, limit: usize) -> Vec<SearchResult> {
         });
     }
 
-    // A layout without `div.result` blocks still exposes the anchors; keep the
-    // titles and URLs rather than returning nothing for a markup tweak.
-    if results.is_empty() {
-        for anchor in document.select(&link_selector) {
-            if results.len() >= limit {
-                break;
-            }
-            let title = collapse(&anchor.text().collect::<Vec<_>>().join(" "));
-            let Some(href) = anchor.value().attr("href") else {
-                continue;
-            };
-            let Some(url) = decode_href(href) else {
-                continue;
-            };
-            if title.is_empty() || !seen.insert(url.clone()) {
-                continue;
-            }
-            results.push(SearchResult {
-                title: truncate(&title, MAX_TITLE_CHARS),
-                url,
-                snippet: String::new(),
-            });
-        }
-    }
-
-    results
+    Ok(results)
 }
 
-/// Resolve a Bing result href to an absolute http(s) URL, unwrapping
-/// `bing.com/ck/a?...&u=a1<base64url>` redirectors. Returns `None` for
-/// anything else, including Bing-internal links.
-fn decode_bing_href(href: &str) -> Option<String> {
+fn join_mwmbl_text(parts: &[MwmblText]) -> String {
+    let mut out = String::new();
+    for part in parts {
+        out.push_str(&part.value);
+    }
+    out
+}
+
+/// Resolve a Seznam result href to an absolute external http(s) URL. Returns
+/// `None` for anything else, including Seznam-internal links.
+fn decode_seznam_href(href: &str) -> Option<String> {
     let trimmed = href.trim();
     if trimmed.is_empty() {
         return None;
@@ -275,40 +252,19 @@ fn decode_bing_href(href: &str) -> Option<String> {
         trimmed.to_string()
     };
     let parsed = Url::parse(&absolute).ok()?;
-    let target = if is_bing(&parsed) && parsed.path().starts_with("/ck/") {
-        let encoded = parsed
-            .query_pairs()
-            .find(|(name, _)| name == "u")
-            .map(|(_, value)| value.into_owned())?;
-        decode_bing_redirect(&encoded)?
-    } else {
-        absolute
-    };
-    let target_url = Url::parse(&target).ok()?;
-    if !matches!(target_url.scheme(), "http" | "https") {
+    if !matches!(parsed.scheme(), "http" | "https") {
         return None;
     }
-    target_url.host_str()?;
-    if is_bing(&target_url) {
+    parsed.host_str()?;
+    if is_seznam(&parsed) {
         return None;
     }
-    Some(target_url.to_string())
+    Some(parsed.to_string())
 }
 
-/// Decode Bing's `u=a1<base64url>` redirect payload. The `a1` prefix is
-/// Bing's marker; accept an unprefixed payload too so a variant still decodes.
-fn decode_bing_redirect(value: &str) -> Option<String> {
-    let encoded = value.strip_prefix("a1").unwrap_or(value);
-    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
-        .decode(encoded)
-        .or_else(|_| base64::engine::general_purpose::URL_SAFE.decode(encoded))
-        .ok()?;
-    String::from_utf8(bytes).ok()
-}
-
-/// Resolve a DuckDuckGo result href to an absolute http(s) URL, unwrapping
-/// DuckDuckGo's `/l/?uddg=` redirector. Returns `None` for anything else.
-fn decode_href(href: &str) -> Option<String> {
+/// Resolve an Mwmbl result URL to an absolute external http(s) URL. Returns
+/// `None` for anything else, including Mwmbl-internal links.
+fn decode_mwmbl_href(href: &str) -> Option<String> {
     let trimmed = href.trim();
     if trimmed.is_empty() {
         return None;
@@ -319,40 +275,30 @@ fn decode_href(href: &str) -> Option<String> {
         trimmed.to_string()
     };
     let parsed = Url::parse(&absolute).ok()?;
-    let target =
-        if is_duckduckgo(&parsed) && (parsed.path().starts_with("/l/") || parsed.path() == "/l") {
-            parsed
-                .query_pairs()
-                .find(|(name, _)| name == "uddg" || name == "u")
-                .map(|(_, value)| value.into_owned())?
-        } else {
-            absolute
-        };
-    let target_url = Url::parse(&target).ok()?;
-    if !matches!(target_url.scheme(), "http" | "https") {
+    if !matches!(parsed.scheme(), "http" | "https") {
         return None;
     }
-    target_url.host_str()?;
-    if is_duckduckgo(&target_url) {
+    parsed.host_str()?;
+    if is_mwmbl(&parsed) {
         return None;
     }
-    Some(target_url.to_string())
+    Some(parsed.to_string())
 }
 
-fn is_duckduckgo(url: &Url) -> bool {
+fn is_seznam(url: &Url) -> bool {
     url.host_str()
         .map(|host| {
             let host = host.to_ascii_lowercase();
-            host == "duckduckgo.com" || host.ends_with(".duckduckgo.com")
+            host == "seznam.cz" || host.ends_with(".seznam.cz")
         })
         .unwrap_or(false)
 }
 
-fn is_bing(url: &Url) -> bool {
+fn is_mwmbl(url: &Url) -> bool {
     url.host_str()
         .map(|host| {
             let host = host.to_ascii_lowercase();
-            host == "bing.com" || host.ends_with(".bing.com")
+            host == "mwmbl.org" || host.ends_with(".mwmbl.org")
         })
         .unwrap_or(false)
 }
@@ -390,10 +336,10 @@ fn truncate(value: &str, max: usize) -> String {
 }
 
 fn provider_kind(url: &str) -> ProviderKind {
-    if url.to_ascii_lowercase().contains("duckduckgo") {
-        ProviderKind::DuckDuckGo
+    if url.to_ascii_lowercase().contains("mwmbl") {
+        ProviderKind::Mwmbl
     } else {
-        ProviderKind::Bing
+        ProviderKind::Seznam
     }
 }
 
@@ -416,11 +362,32 @@ fn providers(base_url: &str, fallback_url: &str) -> Vec<(ProviderKind, String)> 
     out
 }
 
+fn build_query_url(kind: ProviderKind, base_url: &str, query: &str) -> Result<Url, String> {
+    let mut url = Url::parse(base_url).map_err(|error| {
+        format!(
+            "{}: search base url is invalid: {error}",
+            kind.engine_name()
+        )
+    })?;
+    match kind {
+        ProviderKind::Seznam => {
+            url.query_pairs_mut()
+                .append_pair("q", query)
+                .append_pair("lang", "en");
+        }
+        ProviderKind::Mwmbl => {
+            url.query_pairs_mut().append_pair("s", query);
+        }
+    }
+    Ok(url)
+}
+
 fn search_headers() -> BTreeMap<String, String> {
     let mut headers = BTreeMap::new();
     headers.insert(
         "accept".to_string(),
-        "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8".to_string(),
+        "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7"
+            .to_string(),
     );
     headers.insert("accept-language".to_string(), "en-US,en;q=0.9".to_string());
     headers
@@ -468,15 +435,9 @@ async fn query_provider(
     headers: &BTreeMap<String, String>,
     allowed_hosts: &[String],
 ) -> Result<Vec<SearchResult>, String> {
-    let url = Url::parse(base_url).map_err(|error| {
-        format!(
-            "{}: search base url is invalid: {error}",
-            kind.engine_name()
-        )
-    })?;
-    let page = fetch_form_post(
+    let url = build_query_url(kind, base_url, query)?;
+    let page = fetch_page(
         url.as_str(),
-        query,
         &FetchOptions {
             timeout_seconds,
             user_agent: Some(USER_AGENT),
@@ -495,7 +456,9 @@ async fn query_provider(
             page.status_code
         ));
     }
-    let results = kind.parse(&page.html_content, limit);
+    let results = kind
+        .parse(&page.html_content, limit)
+        .map_err(|error| format!("{}: {error}", kind.engine_name()))?;
     if results.is_empty() && looks_like_challenge(&page.html_content) {
         return Err(format!("{}: returned a challenge page", kind.engine_name()));
     }
@@ -503,9 +466,10 @@ async fn query_provider(
 }
 
 /// One query against the primary provider, falling back once to the secondary
-/// provider when the primary fails or refuses. Both providers receive a
-/// form-encoded `POST` with `q=<query>`. Successful answers are cached for five
-/// minutes per (query, limit), including the engine that answered.
+/// provider when the primary fails or refuses. The Seznam primary receives a
+/// GET with `q=<query>&lang=en`; the Mwmbl fallback receives a GET with
+/// `s=<query>`. Successful answers are cached for five minutes per (query,
+/// limit), including the engine that answered.
 pub async fn search_web(
     query: &str,
     limit: usize,
@@ -565,28 +529,12 @@ pub async fn search_web(
 mod tests {
     use super::*;
 
-    const FIXTURE: &str = include_str!("../tests/fixtures/search/ddg.html");
-    const BING_FIXTURE: &str = include_str!("../tests/fixtures/search/bing.html");
+    const SEZNAM_FIXTURE: &str = include_str!("../tests/fixtures/search/seznam.html");
+    const MWMBL_FIXTURE: &str = include_str!("../tests/fixtures/search/mwmbl.json");
 
     #[test]
-    fn parses_redirect_links_dedupes_and_honours_the_limit() {
-        let results = parse_results(FIXTURE, 5);
-        assert_eq!(results.len(), 2, "{results:?}");
-        assert_eq!(results[0].url, "https://example.com/sourdough");
-        assert_eq!(results[0].title, "Sourdough Bakery — Example");
-        assert_eq!(results[0].snippet, "Fresh sourdough baked daily.");
-        assert_eq!(results[1].url, "https://second.example/menu");
-    }
-
-    #[test]
-    fn the_limit_caps_the_list() {
-        assert_eq!(parse_results(FIXTURE, 1).len(), 1);
-        assert_eq!(parse_bing_results(BING_FIXTURE, 1).len(), 1);
-    }
-
-    #[test]
-    fn bing_parses_redirect_and_direct_links_and_skips_unsafe_ones() {
-        let results = parse_bing_results(BING_FIXTURE, 5);
+    fn parses_seznam_cards_dedupes_and_honours_the_limit() {
+        let results = parse_seznam_results(SEZNAM_FIXTURE, 5);
         assert_eq!(results.len(), 2, "{results:?}");
         assert_eq!(results[0].url, "https://example.com/sourdough");
         assert_eq!(results[0].title, "Sourdough Bakery — Example");
@@ -594,6 +542,26 @@ mod tests {
         assert_eq!(results[1].url, "https://second.example/menu");
         assert_eq!(results[1].title, "Second Bakery Menu");
         assert_eq!(results[1].snippet, "Rye loaves and pastries.");
+        assert_eq!(parse_seznam_results(SEZNAM_FIXTURE, 1).len(), 1);
+    }
+
+    #[test]
+    fn parses_mwmbl_json_dedupes_and_honours_the_limit() {
+        let results = parse_mwmbl_results(MWMBL_FIXTURE, 5).expect("valid JSON");
+        assert_eq!(results.len(), 2, "{results:?}");
+        assert_eq!(results[0].url, "https://example.com/sourdough");
+        assert_eq!(results[0].title, "Sourdough Bakery — Example");
+        assert_eq!(results[0].snippet, "Fresh sourdough baked daily.");
+        assert_eq!(results[1].url, "https://second.example/menu");
+        assert_eq!(results[1].title, "Second Bakery Menu");
+        assert_eq!(results[1].snippet, "Rye loaves and pastries.");
+        assert_eq!(
+            parse_mwmbl_results(MWMBL_FIXTURE, 1)
+                .expect("valid JSON")
+                .len(),
+            1
+        );
+        assert!(parse_mwmbl_results("not json", 5).is_err());
     }
 
     #[test]
@@ -611,43 +579,58 @@ mod tests {
 
     #[test]
     fn non_http_and_internal_links_are_skipped() {
-        assert!(decode_href("javascript:alert(1)").is_none());
-        assert!(decode_href("https://duckduckgo.com/y.js?u=1").is_none());
+        assert!(decode_seznam_href("javascript:alert(1)").is_none());
+        assert!(decode_seznam_href("https://www.seznam.cz/").is_none());
+        assert!(decode_seznam_href("https://search.seznam.cz/?q=x").is_none());
         assert_eq!(
-            decode_href("//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa&amp;rut=x"),
+            decode_seznam_href("https://example.com/a"),
             Some("https://example.com/a".to_string())
         );
         assert_eq!(
-            decode_href("//duckduckgo.com/l/?u=https%3A%2F%2Fexample.com%2Fb"),
+            decode_seznam_href("//example.com/b"),
             Some("https://example.com/b".to_string())
         );
 
-        assert!(decode_bing_href("javascript:alert(1)").is_none());
-        assert!(decode_bing_href("https://www.bing.com/ck/a?p=missing").is_none());
-        assert!(
-            decode_bing_href(
-                "https://www.bing.com/ck/a?u=a1aHR0cHM6Ly93d3cuYmluZy5jb20vY2svYT94PTE"
-            )
-            .is_none()
-        );
+        assert!(decode_mwmbl_href("javascript:alert(1)").is_none());
+        assert!(decode_mwmbl_href("https://mwmbl.org/about").is_none());
         assert_eq!(
-            decode_bing_href(
-                "https://www.bing.com/ck/a?!&&u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9zb3VyZG91Z2g&ntb=1"
-            ),
+            decode_mwmbl_href("https://example.com/sourdough"),
             Some("https://example.com/sourdough".to_string())
         );
     }
 
     #[test]
+    fn query_urls_carry_the_expected_parameters() {
+        let seznam = build_query_url(
+            ProviderKind::Seznam,
+            DEFAULT_SEARCH_BASE_URL,
+            "history of bread",
+        )
+        .expect("url");
+        let pairs: HashMap<_, _> = seznam.query_pairs().into_owned().collect();
+        assert_eq!(pairs.get("q").map(String::as_str), Some("history of bread"));
+        assert_eq!(pairs.get("lang").map(String::as_str), Some("en"));
+
+        let mwmbl = build_query_url(
+            ProviderKind::Mwmbl,
+            DEFAULT_SEARCH_FALLBACK_URL,
+            "history of bread",
+        )
+        .expect("url");
+        let pairs: HashMap<_, _> = mwmbl.query_pairs().into_owned().collect();
+        assert_eq!(pairs.get("s").map(String::as_str), Some("history of bread"));
+    }
+
+    #[test]
     fn provider_kinds_and_challenge_pages_are_classified() {
-        assert_eq!(provider_kind(DEFAULT_SEARCH_BASE_URL), ProviderKind::Bing);
+        assert_eq!(provider_kind(DEFAULT_SEARCH_BASE_URL), ProviderKind::Seznam);
         assert_eq!(
             provider_kind(DEFAULT_SEARCH_FALLBACK_URL),
-            ProviderKind::DuckDuckGo
+            ProviderKind::Mwmbl
         );
         assert!(looks_like_challenge(
             "<html><title>Making sure you're not a bot!</title></html>"
         ));
-        assert!(!looks_like_challenge(BING_FIXTURE));
+        assert!(!looks_like_challenge(SEZNAM_FIXTURE));
     }
 }
