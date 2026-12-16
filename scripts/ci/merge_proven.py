@@ -8,8 +8,9 @@ lookup behind `classify`'s `merge_proven` output: it prints `true` ONLY when eve
 required context on `main` is green at `--sha` in the `merge_group` runs at that head SHA:
 
   * the queue aggregate run and green: `checks` success, `policy`, `secret-scan`,
-    `no-private-refs`, `checks-fast`, `image` and `service-image` success;
-    `design-pack` / `design-precheck` success or skipped;
+    `no-private-refs`, `checks-fast` success; `image` and `service-image` success or skipped
+    (the merge queue skips both at job level by design, #2674/#2844 — a red, cancelled or
+    missing job is NOT proven); `design-pack` / `design-precheck` success or skipped;
   * `checks-merge` success and the four `checks-shard` jobs all success (or all skipped on the
     generated-only queue path);
   * `checks-fast` success (or skipped only on the generated-only path);
@@ -62,9 +63,11 @@ ALWAYS_SUCCESS = (
     "no-private-refs",
     "checks-fast",
     "checks-merge",
-    "image",
-    "service-image",
 )
+# The merge queue skips both jobs at job level by design (#2674): their proof is the PR build
+# and the push-main build, never a queue re-run. `success` stays accepted if the queue ever
+# runs them; `failure`, `cancelled` or a missing job is unproven (#2844).
+DESIGNED_SKIP = ("image", "service-image")
 PATH_GATED = ("design-pack", "design-precheck")
 # Required context -> the workflow display name that reports it (`name:` in web.yml / walk.yml).
 SIBLING_CONTEXTS = {"web-gate": "web", "walk-gate": "walk"}
@@ -144,6 +147,14 @@ def evaluate_proof(
         if name == "checks-fast" and generated_only and job["conclusion"] == "skipped":
             continue
         if job["conclusion"] != "success":
+            reasons.append(f"{name} finished {job['conclusion']!r} in the merge_group run")
+
+    for name in DESIGNED_SKIP:
+        job = _job(jobs, name)
+        if job is None:
+            reasons.append(f"no {name} job in the merge_group run")
+            continue
+        if job["conclusion"] not in ("success", "skipped"):
             reasons.append(f"{name} finished {job['conclusion']!r} in the merge_group run")
 
     for name in PATH_GATED:
@@ -239,6 +250,14 @@ def self_test() -> int:
          siblings, sha, False, "image"),
         ("a red service-image is not proven",
          _replace_job(ok, "service-image", "failure"), siblings, sha, False, "service-image"),
+        ("a skipped image is proven (designed merge_group skip)",
+         _replace_job(ok, "image", "skipped"), siblings, sha, True, ""),
+        ("a skipped service-image is proven (designed merge_group skip)",
+         _replace_job(ok, "service-image", "skipped"), siblings, sha, True, ""),
+        ("a cancelled image is not proven",
+         _replace_job(ok, "image", "cancelled"), siblings, sha, False, "image"),
+        ("a missing service-image is not proven",
+         _drop_job(ok, "service-image"), siblings, sha, False, "service-image"),
         ("a red web-gate at the same sha is not proven",
          ok, {**siblings, "web-gate": _replace_job(web, "web-gate", "failure")},
          sha, False, "web-gate"),
@@ -283,6 +302,7 @@ def self_test() -> int:
         failed += 1
     covered = (
         set(ALWAYS_SUCCESS)
+        | set(DESIGNED_SKIP)
         | {"checks", *PATH_GATED}
         | set(SIBLING_CONTEXTS)
     )

@@ -80,6 +80,12 @@ fn the_capture_stages_carry_the_capture_fields() {
             "fps": 25,
             "width": 1280,
             "height": 720,
+            "part_id": "motion-1",
+            "motion_html": "<html><body>motion page</body></html>",
+            "title_card": true,
+            "ken_burns": {"from": {"scale": 1.0}, "to": {"scale": 1.08}},
+            "slide_durations_ms": [3200, 4100],
+            "title_card_duration_ms": 1800,
         });
         let inputs: BTreeMap<String, Value> = blueprint
             .phases

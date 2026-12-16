@@ -105,6 +105,16 @@ pub enum ManifestError {
     /// An unresolved declaration repeats a phase.
     #[error("blueprint `{blueprint}` declares phase `{phase}` unresolved twice")]
     DuplicateUnresolved { blueprint: String, phase: String },
+    /// A media compile/render phase does not bind the input its executor reads.
+    #[error(
+        "blueprint `{blueprint}` phase `{phase}` ({action}) is missing its input binding `{input}`"
+    )]
+    MissingInput {
+        blueprint: String,
+        phase: String,
+        action: String,
+        input: String,
+    },
     /// The document is not JSON in the manifest shape.
     #[error("blueprint document is not a valid manifest: {0}")]
     InvalidDocument(#[from] serde_json::Error),
@@ -162,21 +172,44 @@ pub fn load(json: &str, registered: &[&str]) -> Result<LoadedBlueprint, Manifest
     let known: BTreeSet<&str> = registered.iter().copied().collect();
     let mut unresolved = Vec::new();
     for phase in &document.phases {
-        if known.contains(phase.action.as_str()) {
-            continue;
-        }
-        if !declared.contains(&phase.id) {
-            return Err(ManifestError::UnknownAction {
+        if !known.contains(phase.action.as_str()) {
+            if !declared.contains(&phase.id) {
+                return Err(ManifestError::UnknownAction {
+                    blueprint: document.key.clone(),
+                    phase: phase.id.clone(),
+                    action: phase.action.clone(),
+                });
+            }
+            unresolved.push(UnresolvedPhase {
                 blueprint: document.key.clone(),
                 phase: phase.id.clone(),
                 action: phase.action.clone(),
             });
+            continue;
         }
-        unresolved.push(UnresolvedPhase {
-            blueprint: document.key.clone(),
-            phase: phase.id.clone(),
-            action: phase.action.clone(),
-        });
+        // A compile/render phase must carry the input binding its executor reads; an empty
+        // params object (or one without the binding) is refused by name, never treated as an
+        // empty phase that could silently run with no media input.
+        let required_input = match phase.action.as_str() {
+            "media.compile_video" => Some("shots"),
+            "media.render_timeline" => Some("plan"),
+            _ => None,
+        };
+        if let Some(input) = required_input {
+            let bound = phase
+                .params
+                .as_object()
+                .and_then(|params| params.get(input))
+                .is_some_and(|value| !value.is_null());
+            if !bound {
+                return Err(ManifestError::MissingInput {
+                    blueprint: document.key.clone(),
+                    phase: phase.id.clone(),
+                    action: phase.action.clone(),
+                    input: input.to_owned(),
+                });
+            }
+        }
     }
 
     Ok(LoadedBlueprint {

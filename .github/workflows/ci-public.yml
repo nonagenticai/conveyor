@@ -84,6 +84,8 @@ jobs:
       # #2470: the two heavy conditional jobs run only when their inputs changed (or on main).
       design_needed: ${{ steps.classify.outputs.design_needed }}
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
+      # The game touch Playwright JUnit `test:web` scenarios need at a walk change.
+      game_touch: ${{ steps.classify.outputs.game_touch }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
@@ -113,6 +115,9 @@ jobs:
             # cannot see the diff has not seen that the paths are untouched.
             echo "design_needed=true"
             echo "lean_needed=true"
+            # Fail safe: an unreadable or empty diff runs the game touch JUnit job, so its
+            # `test:web` scenarios cannot be skipped by a failed diff read.
+            echo "game_touch=true"
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
@@ -156,6 +161,19 @@ jobs:
             esac
           done <<< "$changed"
           echo "image_needed=$image_needed" >> "$GITHUB_OUTPUT"
+          # The walk-game touch JUnit job (scenario `test:web` proof) is path-gated on game
+          # changes; a docs-only or unrelated PR skips it and the attestation still guards its
+          # own scenarios.
+          game_touch=false
+          while IFS= read -r path; do
+            if [ -z "$path" ]; then
+              continue
+            fi
+            case "$path" in
+              crates/walk-game/*|crates/walk-world/*|web/*) game_touch=true ;;
+            esac
+          done <<< "$changed"
+          echo "game_touch=$game_touch" >> "$GITHUB_OUTPUT"
           # #2470: one tested predicate decides the two conditional heavy jobs. It is fail-safe
           # on its own input and its `--self-test` carries the mutation control.
           {
@@ -457,6 +475,14 @@ jobs:
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
+
+      - name: merge-queue attribution fixtures (#2839)
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/tests/test_queue_alarm.py
+          python3 scripts/ci/tests/queue-heal.py
+          bash scripts/ci/tests/queue_alarm_test.sh
+          bash scripts/ci/tests/queue_batch.sh
 
       - name: PR and queue gate equivalence fixtures
         run: bash scripts/ci/tests/ci_shard_contract.sh
@@ -1368,15 +1394,96 @@ jobs:
           bash -c "$DISK_ACCOUNT" || true
           exit 0
 
+  # THE WALK-GAME TOUCH JUNIT (`GEMBA-TOUCH.*`). The game's Playwright interaction specs are
+  # `test:web` scenarios, and scenario-attest reads the Playwright JUnit at this PR head. The
+  # service image builds the same release wasm (CR-WALK-005 flags); the full game suite stays in
+  # bevy.yml (dispatch/issue pushes), while this path-gated job runs only the tagged touch specs
+  # against the static game host and uploads `junit-touch` for the attestation. A non-game PR
+  # skips it; a game PR that fails the build or a spec uploads no passing cases, so the
+  # attestation refuses rather than skipping the scenarios.
+  walk-game-touch:
+    needs: classify
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.game_touch == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The JUnit artefact is attested at this exact head, never the synthetic merge.
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-wasm
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+      - name: build the game wasm
+        run: |
+          set -euo pipefail
+          # Verbatim bevy.yml / the image build (CR-WALK-005 measured flags).
+          RUSTFLAGS="-C opt-level=s -C codegen-units=1" \
+            cargo build --release --locked -p walk-game --target wasm32-unknown-unknown
+          mkdir -p web/pkg
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-bindgen" --target web --no-typescript \
+            --out-dir web/pkg --out-name walk_game \
+            target/wasm32-unknown-unknown/release/walk_game.wasm
+          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+      - name: install the e2e dependencies and browser
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: the GEMBA-TOUCH Playwright scenarios
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+          E2E_PROFILE: full
+          E2E_PROJECT: interaction
+          E2E_GREP: GEMBA-TOUCH
+          E2E_TIMEOUT_SCALE: "20"
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          # A game PR whose tree carries no tagged touch spec yet is not a red build; the
+          # attestation still refuses any `test:web` scenario with no passing JUnit case.
+          npm run e2e -- --pass-with-no-tests
+      - name: upload the Playwright JUnit for scenario attestation
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-touch
+          path: crates/walk-game/e2e/test-results/junit-touch.xml
+          if-no-files-found: ignore
+          retention-days: 1
+
   # THE SCENARIO ATTESTATION (#2472). The DoD's evidence was prose: `pr_contract.py` matched a
   # backtick as a "command" and `pass` as a "result". This job proves each scenario's `@verify` id
-  # against the test that actually ran: the four shards publish JUnit, and `scenario_attest.py`
-  # refuses an id whose test is absent, skipped or failed. No compile: it reads the shards.
+  # against the test that actually ran: the four shards publish Rust JUnit, `walk-game-touch`
+  # publishes the Playwright JUnit for `test:web`, and `scenario_attest.py` refuses an id whose
+  # test is absent, skipped or failed.
   # Like `checks-shard`, a `merge_group` run is skipped by design (the queue proves the merged
   # diff once in `checks-merge`); `checks` accepts that skip on exactly that event.
   scenario-attest:
     name: Scenario attestation
-    needs: [classify, checks-shard]
+    needs: [classify, checks-shard, walk-game-touch]
     # `always()` + explicit need results: `checks-shard` runs past a path-gated skip of
     # `design-pack` (its own `if` uses `always()`), but a `pull_request` job without a status
     # function gets GitHub's implicit `success()`, which skipped this job whenever an ancestor
@@ -1564,7 +1671,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-fast, checks-shard, scenario-attest, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-fast, checks-shard, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1601,6 +1708,7 @@ jobs:
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
           SCENARIO_RESULT: ${{ needs.scenario-attest.result }}
+          TOUCH_RESULT: ${{ needs.walk-game-touch.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
           POLICY_RESULT: ${{ needs.policy.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
@@ -1671,6 +1779,12 @@ jobs:
           # legitimate; a failure reds `checks` and names itself rather than a bare skipped shard.
           if [ "${DESIGN_PRECHECK_RESULT}" != "success" ] && [ "${DESIGN_PRECHECK_RESULT}" != "skipped" ] && [ "${DESIGN_PRECHECK_RESULT}" != "cancelled" ]; then
             echo "::error::design-precheck finished '${DESIGN_PRECHECK_RESULT}', not 'success'"
+            exit 1
+          fi
+          # The game touch JUnit job is path-gated on game changes and skipped elsewhere, but a
+          # failed touch suite must red the PR even when the issue has no `test:web` scenario.
+          if [ "${TOUCH_RESULT}" != "success" ] && [ "${TOUCH_RESULT}" != "skipped" ] && [ "${TOUCH_RESULT}" != "cancelled" ]; then
+            echo "::error::walk-game-touch finished '${TOUCH_RESULT}', not 'success'"
             exit 1
           fi
           # The PR contract is read before the docs-only/generated short-circuit on purpose: a
