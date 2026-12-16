@@ -55,14 +55,14 @@ use super::render;
 /// #2418, whose §10.4 studio row lists the three per-clip operations; merged with main's
 /// #2099 amendment, #2423 and #2359: the model is unchanged, so this is a spec re-pin, not a
 /// model edit. §5.8's acceptance-route table (#2512) re-pins it over the merged main; the
-/// model is still unchanged, so this remains a spec re-pin. Re-pinned at #2650 for the owner's
-/// scope statement rescued verbatim into the document's title area; the model is unchanged,
-/// so this is a spec re-pin, not a model edit. Re-pinned at #2691 for the owner amendment of
-/// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
-/// `card_done` derivation, classified `asserted`), and again over the #2787 C2 registration
-/// changes to the merged spec; the model is unchanged, so this is a spec re-pin, not a model
-/// edit.
-pub const SPEC_V2_SHA256: &str = "653b725d4fbf545e731209c9d1d0326e83922f9f7756e8a29259dcf667b157e2";
+/// produced-acceptance producer contract (#2539) re-pins it again, and #2650 re-pins it for
+/// the owner's scope statement rescued verbatim into the document's title area. Re-pinned at
+/// #2691 for the owner amendment of 2026-12-15 to §5.8 (the bound agent step's recorded
+/// scenario keys in the automatic `card_done` derivation, classified `asserted`). Re-pinned at
+/// #2718, whose §11.3 step 3 aligns the schema-refusal sentence with AS-25 svc-25.2 (no
+/// `tool_call` row), and over the #2787 C2 registration changes to the merged spec; the merged
+/// model is unchanged, so this remains a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "8adf58e0b15c06c703c50f1a1eb8d9a35145dc0b5b75125b4ed6c5ff7e91b271";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

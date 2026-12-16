@@ -177,6 +177,14 @@ pub async fn rules_tx(
     project_type_code: &str,
 ) -> Result<CardTypeRules, ActionError> {
     let matrix = matrix_tx(&mut *conn, tenant, project_type_code).await?;
+    rules_from_matrix(card_type, project_type_code, matrix)
+}
+
+fn rules_from_matrix(
+    card_type: &CardType,
+    project_type_code: &str,
+    matrix: Value,
+) -> Result<CardTypeRules, ActionError> {
     let code = Code::parse(project_type_code)
         .map_err(|error| refused(format!("the project's type code is unusable: {error}")))?;
     let entry = CatalogueEntry {
@@ -191,6 +199,38 @@ pub async fn rules_tx(
         version: Version::INITIAL,
     };
     CardTypeRules::from_entry(&entry, card_type).map_err(|error| refused(error.to_string()))
+}
+
+/// Resolve the matrix for one move, including the same-kind reorder case.
+///
+/// A move that keeps the kind (a reorder inside a lane or between two lanes of one kind) is not
+/// a transition: its destination kind is its own when the lane's row exists. The fact is still
+/// handed to the one decision kernel (`may_move` / `decide_move`), which decides archived,
+/// card-type, row-presence and destination legality; cards.rs never decides a move itself.
+pub async fn rules_for_move_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_type: &CardType,
+    project_type_code: &str,
+    from: ListKind,
+    to: ListKind,
+) -> Result<CardTypeRules, ActionError> {
+    let mut matrix = matrix_tx(&mut *conn, tenant, project_type_code).await?;
+    if from == to
+        && let Some(rows) = matrix
+            .get_mut(card_type.code.as_str())
+            .and_then(Value::as_object_mut)
+        && let Some(Value::Array(destinations)) = rows.get_mut(from.as_str())
+    {
+        let label = to.as_str();
+        if !destinations
+            .iter()
+            .any(|destination| destination.as_str() == Some(label))
+        {
+            destinations.push(json!(label));
+        }
+    }
+    rules_from_matrix(card_type, project_type_code, matrix)
 }
 
 /// `may_move`, with a denial mapped to the one wire code.

@@ -63,7 +63,11 @@ AGENT_TYPE_RULE = "Every dispatch names a type the session already lists"
 # already drifted once (#2145). `issue-deliver` routes to `issue-verify`; it does not restate the
 # gate command, because a session that can copy the command runs it and never loads the card.
 CONTENT_ABSENT: dict[str, tuple[str, ...]] = {
-    "issue-deliver": ("bash scripts/ci/gate-affected.sh",),
+    "issue-deliver": ("bash scripts/ci/gate-affected.sh", "Prefer a merge commit"),
+    "conveyor-git": ("branch pushes run no CI", "Branch pushes run no CI", "Branch pushes run **no CI**"),
+    "issue-pickup": ("`dco` is a required context",),
+    "queue-operations": ("The body-edit (`edited_only`) trap",),
+    "issue-verify": ("CI always runs them",),
 }
 # The one number that must not be restated in prose (#2048): the active-lane cap lives in
 # `scripts/ci/wip.py` and is enforced by `block-over-cap-lane.py`. Two of the three highest-load
@@ -146,6 +150,8 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "conveyor-ship",
         "conveyor-lane-handoff",
         "conveyor-git",
+        "gh pr merge <n> --auto",
+        "queue-operations",
     ),
     # The owner's commit/push card (#2242): one copy of the commit contract, the three push
     # events, the pre-push check and the failure route. The tokens are the measured shapes
@@ -157,6 +163,10 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "never force-push",
         "to see CI",
         "dispatch conveyor-git-doctor",
+        "preflight.yml",
+        "early-gate.sh",
+        "install-hooks.sh",
+        "queue-operations",
     ),
     "issue-sweep": (
         "register",
@@ -216,14 +226,52 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "10 min",
         "conveyor-ship",
         "conveyor-acceptance",
+        "design_needed",
+        "preflight.yml",
     ),
     # The wait and its triage are one card (#2145): 1,924 waits across 58 sessions were
     # hand-rolled while the instrument existed. The route must name the dispatch, and the
     # single `--wait` stays the command it runs.
-    "queue-operations": ("conveyor-ship", "--wait 600"),
+    "queue-operations": (
+        "conveyor-ship",
+        "--wait 600",
+        "checks-merge",
+        "ALLGREEN",
+        "live PR body",
+        "#1434",
+    ),
     # The claim card ends at the claim; the delivery card must be named or the session at 231
     # pickups a cycle never reaches the 57 deliveries (#2145).
-    "issue-pickup": ("issue-deliver", "conveyor-lane-handoff", "conveyor-git"),
+    "issue-pickup": (
+        "issue-deliver",
+        "conveyor-lane-handoff",
+        "conveyor-git",
+        "id: dco",
+        "policy",
+        "preflight.yml",
+    ),
+    # The BDD overlay names the scenario proof/rewrite gates (#2472/#2512).
+    "bdd-delivery": (
+        "scenario_attest.py",
+        "unit_scenario_unverified",
+        "unit_scenario_rewritten",
+    ),
+    # The live CI flow (#2847): tiered checks, proven-push skip, queue batching and main as the
+    # single integration branch.
+    "conveyor-ci-flow": (
+        "checks-fast",
+        "checks-shard",
+        "checks-merge",
+        "merge_proven.py",
+        "queue batching",
+        "2 full",
+        "No local Rust",
+        "single integration branch",
+        "ALLGREEN",
+        "#2803",
+        "#2804",
+        "#2805",
+    ),
     "issue-create": ("issue-deliver",),
     # The failure catalog (#2032): one row per measured shape -- the thrash guard's three
     # refusals, the busy gate, and the CLI failures that are not refusals. A row without its
@@ -231,6 +279,12 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
     "conveyor-refusals": (
         "block-session-thrash",
         "block-unfinished-push",
+        "block-shared-root-commit",
+        "block-unissued-pr",
+        "block-over-cap-lane",
+        "block-ungated-pr",
+        "block-unsigned-commit",
+        "block-pr-flags",
         "unfinished commits",
         "conveyor-git-doctor",
         "GATE BUSY",
@@ -240,6 +294,10 @@ CONTENT_RULES: dict[str, tuple[str, ...]] = {
         "invalid command code",
         "exceeds maximum allowed size",
         "modified since read",
+        "WIP_OVERRIDE",
+        "DOR_OVERRIDE",
+        "GATE_OVERRIDE",
+        "early-gate",
     ),
     # Owner ruling 2026-12-11: a closure review carrying ANY open item is not a closure — an item
     # deferred to a later tranche or named as a follow-up is still open. Pinned so the rule cannot
@@ -777,6 +835,16 @@ def self_test() -> int:
         passed += 1
         root = tree({"issue-deliver": "The gate is `issue-verify` §1."})
         assert not any("restates" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # Stale skill instructions are pinned out by CONTENT_ABSENT (#2847).
+        root = tree({"conveyor-git": "Branch pushes run no CI."})
+        assert any("restates" in finding for finding in run(root)), run(root)
+        passed += 1
+
+        # Required live-flow content is pinned by CONTENT_RULES (#2847).
+        root = tree({"conveyor-ci-flow": "checks-fast only."})
+        assert any("required content" in finding for finding in run(root)), run(root)
         passed += 1
 
         # The typed-dispatch rule is pinned, not advice (#2145): dropping it reddens the check.

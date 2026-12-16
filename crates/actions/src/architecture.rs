@@ -744,8 +744,8 @@ fn target_artifacts_delete(input: &ArtifactIdIn) -> Result<String, String> {
 
 /// `architecture.artifacts_delete` — hard-deletes a duplicate artefact row.
 ///
-/// The delete half of delete-or-supersede: a row that is evidence is kept (usually as
-/// `superseded` through `architecture.artifacts_supersede`), while a duplicate that carries no
+/// The delete half of delete-or-supersede: a row that is evidence is kept (retired as
+/// `superseded` through `architecture.artifacts_retire`), while a duplicate that carries no
 /// decision is removed here. The row's entries and links cascade; a row that still names this
 /// one keeps its history with the pointer cleared. The expected version guards the write like
 /// every other artefact write.
