@@ -409,6 +409,7 @@ async fn compose(
     id
 }
 
+// @verify=PROV.2
 #[tokio::test(flavor = "multi_thread")]
 async fn the_live_window_serves_published_rows_and_hides_the_rest() {
     let pg = support::Pg::fresh().await;

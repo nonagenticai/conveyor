@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# conveyor#2918 — the strict output-provenance contract of check-outputs.cjs (PROV.3).
+# conveyor#2918 — the strict output-provenance contract of check-outputs.cjs.
+# @verify=PROV.3
 #
 # Builds a fixture pack in a temp directory (docs/outputs.js + docs/output-out-1.html) and
 # drives `check-outputs.cjs --require-provenance --pack <dir>`:

@@ -24,6 +24,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
+// @verify=PROV.1
 #[tokio::test]
 async fn only_published_outputs_are_public_and_rendered_safely() {
     let db = common::TestDb::fresh().await;
