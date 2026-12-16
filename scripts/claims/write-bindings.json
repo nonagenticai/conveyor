@@ -1913,6 +1913,24 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "analyse.assess": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "app_review.capture": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "app_review.start": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "architecture.artifacts_delete": {
       "class": "destructive",
       "reason": "the action landed at 2214ac3d40 2026-12-12T05:40:49Z and is absent from the 2026-12-12T06:35:56Z deployed manifest (868 actions); its test crates/api/tests/architecture_artifacts.rs::a_duplicate_is_deleted_and_the_superseded_row_retained is not in a recorded ci-public run; re-probe after the next deploy",
@@ -1937,6 +1955,18 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "authority.autonomy_set": {
+      "class": "destructive",
+      "reason": "the deployed manifest serves this action as destructive; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "authority.halt_set": {
+      "class": "destructive",
+      "reason": "the deployed manifest serves this action as destructive; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
     "benchmark_runs.cancel": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
@@ -1946,6 +1976,24 @@
     "benchmark_runs.promote": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "benefits.baseline": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "benefits.close": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "benefits.transition": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -1961,9 +2009,201 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "book.asset_import": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_finalize": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_message": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_reap": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.coaching_start": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_audio_mint": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_consume": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_expire": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.downloads_issue": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.editions_ensure": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.followup_run": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.followup_schedule": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.interview_event": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.request_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "book.waitlist_backfill": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "cadences.demo": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "cadences.plan": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "cadences.refine": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "cadences.retro": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.design": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.publish": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.retire": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "capabilities.update": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "capability_domains.update": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.apply": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.import": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "job_catalogue.retire": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "lead.capture": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "media.export_captions": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "media.render_segment": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "media.render_timeline": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -2045,6 +2285,24 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "produce.deck": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "produce.publish_youtube": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "produce.render": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "programmes.project_unassign": {
       "class": "write",
       "reason": "parity sample asserts a refusal; no successful execution exists",
@@ -2069,9 +2327,99 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "run.gate": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "schedules.upsert": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "site.publish_page": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.caption_transcribe": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "studio.caption_update": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.media_generate": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "studio.media_import": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.preview_render": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "studio.project_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.proposal_decide": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.render_finalize": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.render_start": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "studio.timeline_apply": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.timeline_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.timeline_restore": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.timeline_revert": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -2084,6 +2432,24 @@
     "tenants.update_settings": {
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tools.absence_probe": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tools.drop_sign": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding, or re-probe/disposition after the next deploy",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "tools.publish": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -2109,6 +2475,18 @@
       "class": "write",
       "reason": "parity sample only (status unasserted); no dedicated execution test",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "webdesign.redesign": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "webdesign.refine": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend with no execution binding or recorded run; effect spend: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "programme owner",
       "review_at": "2027-01-12"
     }
   },
