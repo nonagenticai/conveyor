@@ -37,6 +37,11 @@
 # @verify=ci-flow.push-proof.3 — a proven push main skips the proven gate jobs and checks names merge-verdict
 # @verify=ci-flow.push-proof.4 — an unproven push keeps every gate and lean-model is never skipped
 # @verify=ci-flow.push-proof.6 — a generated-only merge_group skip of checks-fast is accepted; otherwise it is required
+# @verify=ci-flow.affected-shards.5 — full/global diffs keep four legs; affected diffs run only their
+#                                      planned legs with the selection passed to shard_packages.py;
+#                                      the plan marker names the expected set; mutation controls
+#                                      dropping a planned leg, forcing affected on a global path or
+#                                      ignoring a failed selection are refused
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -66,7 +71,8 @@ def fail(message: str) -> "NoReturn":
 
 
 workflow, outdir = Path(sys.argv[1]), Path(sys.argv[2])
-lines = workflow.read_text(encoding="utf-8").splitlines()
+workflow_text = workflow.read_text(encoding="utf-8")
+lines = workflow_text.splitlines()
 
 
 def job_condition(job: str, *, require_if: bool = True) -> tuple[str | None, int]:
@@ -117,16 +123,43 @@ image_condition, _ = job_condition("image")
 service_image_condition, _ = job_condition("service-image")
 publish_images_condition, _ = job_condition("publish-service-images")
 
-# #2575: `checks-merge` is the queue's thin aggregate over the four `checks-shard` jobs.
+# #2575: `checks-merge` is the queue's thin aggregate over the planned `checks-shard` jobs.
 merge_start = next(
     i for i, line in enumerate(lines) if line.strip() == "checks-merge:"
 )
 merge_block = lines[merge_start:_merge_end]
 merge_text = "\n".join(merge_block)
-if "needs: [classify, policy, checks-shard]" not in merge_text:
-    fail("checks-merge does not depend on checks-shard")
+if "needs: [classify, policy, checks-shard, shard-plan]" not in merge_text:
+    fail("checks-merge does not depend on checks-shard and shard-plan")
 if "gate-affected.sh" in merge_text or "nextest" in merge_text or "cargo " in merge_text:
     fail("checks-merge still carries a compile/gate step; it must be a thin aggregate")
+
+# #2805: classify emits the fail-closed plan, the scan marker job names the expected shard set,
+# and the shard matrix comes from the plan instead of a literal [1, 2, 3, 4].
+for needle, message in (
+    ("shard_plan: ${{ steps.classify.outputs.shard_plan }}",
+     "classify does not emit shard_plan"),
+    ("shard_of: ${{ steps.classify.outputs.shard_of }}",
+     "classify does not emit shard_of"),
+    ("shard_matrix: ${{ steps.classify.outputs.shard_matrix }}",
+     "classify does not emit shard_matrix"),
+    ("shard_plan_matrix: ${{ steps.classify.outputs.shard_plan_matrix }}",
+     "classify does not emit shard_plan_matrix"),
+    ("shard_packages: ${{ steps.classify.outputs.shard_packages }}",
+     "classify does not emit shard_packages"),
+    ("name: shard-plan (${{ matrix.label }})",
+     "the shard-plan marker job does not name the plan label"),
+    ("matrix: ${{ fromJSON(needs.classify.outputs.shard_plan_matrix) }}",
+     "the shard-plan marker job matrix is not from classify"),
+    ('python3 scripts/ci/affected.py --fail-closed --range "$diff_range"',
+     "classify does not run the fail-closed affected selection"),
+    ("python3 scripts/ci/shard_packages.py --plan --github-output",
+     "classify does not build the shard plan from the selection"),
+    ('--packages "$selection"',
+     "classify does not pass the selection into the shard plan"),
+):
+    if needle not in workflow_text:
+        fail(message)
 
 # No `if:` inside the shard job may re-introduce a pull_request exemption: a step that skips the
 # suite on a PR would make the job's selection a lie. The job ends at the next two-space key.
@@ -134,11 +167,15 @@ shard_start = next(
     i for i, line in enumerate(lines) if line.strip() == "checks-shard:"
 )
 shard_text = "\n".join(lines[shard_start:shard_end])
-if not re.search(r"^\s+shard:\s*\[1,\s*2,\s*3,\s*4\]\s*$", shard_text, re.M):
-    fail("checks-shard does not run the four matrix shards [1, 2, 3, 4]")
+if "matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}" not in shard_text:
+    fail("checks-shard does not take its matrix from classify's shard plan")
+if re.search(r"^\s+shard:\s*\[1,\s*2,\s*3,\s*4\]\s*$", shard_text, re.M):
+    fail("checks-shard still hard-codes the four matrix shards")
 # #2657: the shards wait on the fast precheck, never on the full design pack.
-if "needs: [classify, policy, no-private-refs, design-precheck]" not in shard_text:
-    fail("checks-shard does not need design-precheck")
+if "needs: [classify, policy, no-private-refs, design-precheck, shard-plan]" not in shard_text:
+    fail("checks-shard does not need design-precheck and shard-plan")
+if "needs.shard-plan.result == 'success'" not in (shard_condition or ""):
+    fail("checks-shard does not require the shard-plan marker job to succeed")
 if "needs.design-pack.result" in shard_condition:
     fail("checks-shard still waits on the full design-pack")
 exemptions = [
@@ -159,7 +196,7 @@ if len(names) != 1:
     fail(f"expected one aggregate step, found {len(names)}")
 runs = [
     i
-    for i in range(names[0], min(names[0] + 20, len(lines)))
+    for i in range(names[0], min(names[0] + 40, len(lines)))
     if lines[i].strip() == "run: |"
 ]
 if not runs:
@@ -202,7 +239,7 @@ if len(merge_names) != 1:
     fail(f"expected one checks-merge aggregate step, found {len(merge_names)}")
 merge_runs = [
     i
-    for i in range(merge_names[0], min(merge_names[0] + 20, len(lines)))
+    for i in range(merge_names[0], min(merge_names[0] + 40, len(lines)))
     if lines[i].strip() == "run: |"
 ]
 if not merge_runs:
@@ -410,6 +447,20 @@ CASES = [
         "success",
         "failure",
     ),
+    # #2805: a red shard-plan marker job skips the shards before any compile is paid.
+    (
+        "checks-shard",
+        "a failed shard-plan skips checks-shard",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "success",
+        "success",
+        "failure",
+    ),
     # #2684: checks-fast runs on the merge queue and on a proven push main the gate jobs skip.
     ("checks-fast", "a merge_group selects checks-fast", False, "false", "false", "merge_group", True),
     (
@@ -466,6 +517,7 @@ for job, name, private, docs, gen, event, expected, *contract in CASES:
         # is the precheck result, contract[2] the design-pack result (default success).
         "needs.design-precheck.result": contract[1] if len(contract) > 1 else "success",
         "needs.design-pack.result": contract[2] if len(contract) > 2 else "success",
+        "needs.shard-plan.result": contract[3] if len(contract) > 3 else "success",
         "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -491,11 +543,27 @@ def base_case(event: str = "push", **overrides):
         "needs.pr-contract.result": "skipped",
         "needs.design-precheck.result": "success",
         "needs.design-pack.result": "success",
+        "needs.shard-plan.result": "success",
         "needs.policy.result": "success",
         "needs.no-private-refs.result": "success",
     }
     case.update(overrides)
     return case
+
+# Mutation control (#2805): removing the shard-plan result clause from checks-shard must let
+# the failed-marker case select the shards, so the condition case above is load-bearing.
+mutated_shard = (shard_condition or "").replace(" && needs.shard-plan.result == 'success'", "")
+if "needs.shard-plan.result" in mutated_shard:
+    print("FAIL: mutation control could not remove the shard-plan clause")
+    problems += 1
+elif evaluate(mutated_shard, base_case(**{
+    "github.event_name": "pull_request",
+    "needs.shard-plan.result": "failure",
+})) is not True:
+    print("FAIL: mutation control removing the shard-plan clause was not detected")
+    problems += 1
+else:
+    print("ok: mutation control: removing checks-shard's shard-plan clause is refused")
 
 # #2684 P2: a push main with merge_proven=true skips the six proven gate jobs; an unproven
 # push (merge_proven false) keeps them; lean-model is never gated on merge_proven.
@@ -578,6 +646,9 @@ BASE=(
   NO_PRIVATE_REFS_RESULT=success
   DESIGN_PRECHECK_RESULT=success
   DESIGN_PACK_RESULT=success
+  SHARD_PLAN_RESULT=success
+  SHARD_PLAN=full
+  SHARD_OF=4
 )
 
 run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
@@ -672,17 +743,42 @@ run_case 1 "a failed lean-model aggregate is red" "lean-model" \
 run_case 0 "a superseded need cancelled is not a verdict" "" \
   "${BASE[@]}" POLICY_RESULT=cancelled FAST_RESULT=cancelled SHARD_RESULT=cancelled
 
-# #2575: the queue's thin aggregate requires the four package-partitioned shards to pass.
-# #2635 CI-COST.4: the four matrix legs ([1, 2, 3, 4], pinned above) run on the merged tree and
-# their aggregate, `checks-merge`, is red unless all four succeeded.
+# #2805: the required aggregate requires the plan marker on non-push events; an affected plan
+# with its planned shard count is green; a missing/unknown marker or a full plan with a wrong
+# count is red and named.
+run_case 0 "a PR with an affected plan marker is green" "" \
+  "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
+run_case 0 "a merge_group with an affected plan marker is green" "merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped \
+  SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
+run_case 1 "a PR whose shard-plan marker failed is red and named" "shard-plan" \
+  "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN_RESULT=failure
+run_case 1 "a PR with an unknown shard plan is red and named" "unknown shard plan" \
+  "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=affected:9
+run_case 1 "a full shard plan with the wrong shard count is red and named" "full shard plan" \
+  "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=full SHARD_OF=2
+run_case 1 "an affected shard plan with a mismatched shard count is red and named" "disagrees" \
+  "${BASE[@]}" SHARD_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=3
+
+# #2575: the queue's thin aggregate requires the planned package-partitioned shards to pass.
+# #2635 CI-COST.4: the four matrix legs (full plan) run on the merged tree and their aggregate,
+# `checks-merge`, is red unless all succeeded; #2805 allows an affected plan's planned count.
 run_script_case "$tmp/merge_aggregate.sh" 0 "a merge_group whose shards passed is green" "" \
-  SHARD_RESULT=success GENERATED_ONLY=false
+  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards failed is red" "checks-shard" \
-  SHARD_RESULT=failure GENERATED_ONLY=false
+  SHARD_RESULT=failure GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group whose shards were skipped is red" "checks-shard" \
-  SHARD_RESULT=skipped GENERATED_ONLY=false
+  SHARD_RESULT=skipped GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
 run_script_case "$tmp/merge_aggregate.sh" 0 "a generated-only merge_group passes with skipped shards" "" \
-  SHARD_RESULT=skipped GENERATED_ONLY=true
+  SHARD_RESULT=skipped GENERATED_ONLY=true SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 0 "an affected merge_group plan is green" "" \
+  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:2 SHARD_OF=2
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with a failed shard-plan is red" "shard-plan" \
+  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=failure SHARD_PLAN=full SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group with an unknown shard plan is red" "unknown shard plan" \
+  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=affected:9 SHARD_OF=4
+run_script_case "$tmp/merge_aggregate.sh" 1 "a merge_group full plan with the wrong count is red" "full shard plan" \
+  SHARD_RESULT=success GENERATED_ONLY=false SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=2
 
 # ── CI-COST.2: each shard leg passes only its assigned package and test-target arguments ─────
 if python3 - "$WF" <<'PY'
@@ -715,9 +811,17 @@ end = next(
 step = "\n".join(lines[start:end])
 required = [
     (
-        'scripts/ci/shard_packages.py --shard "$SHARD" --of 4',
-        "the step does not ask the splitter for its shard",
+        'scripts/ci/shard_packages.py --shard "$SHARD" --of "$SHARD_OF"',
+        "the step does not ask the splitter for its planned shard",
     ),
+    (
+        '--packages "$SHARD_PACKAGES"',
+        "the step does not pass the affected package selection",
+    ),
+    ("SHARD_OF: ${{ needs.classify.outputs.shard_of }}",
+     "the step does not take the planned shard count"),
+    ("SHARD_PACKAGES: ${{ needs.classify.outputs.shard_packages }}",
+     "the step does not take the selected packages"),
     ("--no-tests=fail", "the step dropped --no-tests=fail"),
     (
         'for arg_line in "${arg_lines[@]}"',
@@ -822,14 +926,47 @@ for group in assignment["groups"]:
 
 # A shard that selects no test must fail, not silently pass.
 empty = subprocess.run(
-    [sys.executable, "-I", "scripts/ci/shard_packages.py", "--shard", "1000", "--of", "1000"],
+    [sys.executable, "-I", "scripts/ci/shard_packages.py", "--shard", "4", "--of", "4",
+     "--packages", '["conveyor-actions-derive"]'],
     capture_output=True,
     text=True,
     check=False,
 )
 if empty.returncode == 0:
     fail("a shard with no selected target exited 0")
+# #2805 fail-closed: a global/CI/empty selection yields the full four-leg plan, never an
+# affected plan that drops legs; a selection failure leaves classify's full defaults.
+affected = "scripts/ci/affected.py"
+for path in (".github/workflows/ci-public.yml", "scripts/ci/classify_paths.py",
+             "crates/platform/src/lib.rs", "seed/programme.json", ""):
+    selection = subprocess.run(
+        [sys.executable, affected, "--fail-closed", "--files", path],
+        capture_output=True, text=True, check=False,
+    )
+    if selection.returncode != 0:
+        fail(f"fail-closed selection failed for {path!r}: {selection.stderr.strip()[:200]}")
+    plan = subprocess.run(
+        [sys.executable, "-I", "scripts/ci/shard_packages.py", "--plan",
+         "--packages", selection.stdout.strip()],
+        capture_output=True, text=True, check=False,
+    )
+    if plan.returncode != 0:
+        fail(f"plan failed for {path!r}: {plan.stderr.strip()[:200]}")
+    data = json.loads(plan.stdout)
+    if data.get("mode") != "full" or data.get("of") != 4 \
+            or data.get("shards") != [1, 2, 3, 4]:
+        fail(f"forcing affected on global/unowned/empty path {path!r} was accepted: {data}")
+# A failed selection (unreadable workspace metadata / git range) is caught by classify's
+# `|| true`: the fail-safe defaults are full, and no affected plan can be produced from empty
+# output. Check the workflow's classify block contains the fail-safe defaults and the `|| true`.
+classify_block = workflow.split("      - id: classify", 1)[1].split("      # #2684:", 1)[0]
+for needle in ('echo "shard_plan=full"', 'echo "shard_of=4"',
+               'echo \'shard_matrix={"shard":[1,2,3,4]}\'',
+               '|| true'):
+    if needle not in classify_block:
+        fail(f"classify block lost the fail-safe plan defaults or failure guard: {needle}")
 print("ok: every shard leg passes only its assigned package and test-target arguments; an empty shard fails")
+print("ok: ci-flow.affected-shards.5 full/global/CI/unowned/empty diffs keep four legs and a failed selection keeps full defaults")
 PY
 then
   :

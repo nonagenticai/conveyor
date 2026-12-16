@@ -8,12 +8,18 @@ its self-test); both are shims that delegate here. The contract is unchanged:
     aggregate; a failed, cancelled or skipped shard is red and is named with its run
     exit 0 green, 1 red, 2 unreadable input
 
-Since #2635 a push to main skips `checks-shard` (the merge queue already proved the same four
+Since #2635 a push to main skips `checks-shard` (the merge queue already proved the planned
 shards on the merged commit). With `--push-main-skip`, an absent or all-skipped push-run shard is
 not treated as green by itself: the verdict then requires the `merge_group` `ci` run at the same
-head SHA, with the queue's `checks-merge` aggregate successful and either all four shards
+head SHA, with the queue's `checks-merge` aggregate successful and either every planned shard
 successful or all skipped (the generated-only path the aggregate accepts). A failed shard in the
 push run stays red, a partial skip stays red, and a missing merge-queue verdict is red.
+
+Since #2805 the expected shard set comes from the `shard-plan (full|affected:N)` marker job
+(`classify`'s fail-closed plan). Every plan-bound run must carry exactly one marker; a missing or
+unknown marker, a missing planned shard, an extra/unplanned shard, or a duplicate is red. A full
+plan requires all four shards; an affected plan requires exactly `checks-shard (1..N)`. The
+generated-only all-skipped path still passes only with its marker and `checks-merge` green.
 
 `flatten_jobs` accepts the jobs API's `{"total_count": N, "jobs": [...]}` page wrapper, a slurped
 list of pages, a bare page and a bare job dict — the first live verdict reded an all-green run
@@ -53,7 +59,8 @@ class InputError(RuntimeError):
     """The verdict could not read its input (unreadable/malformed JSON, missing run)."""
 
 
-SHARD_RE = re.compile(r"^checks-shard(?: \(\d+\))?$")
+SHARD_RE = re.compile(r"^checks-shard(?: \((\d+)\))?$")
+PLAN_RE = re.compile(r"^shard-plan \((full|affected:([1-4]))\)$")
 REQUIRED_CONCLUSION = "success"
 DOCS_ONLY_CONCLUSIONS = frozenset({"success", "skipped"})
 
@@ -83,6 +90,59 @@ def select_shards(jobs) -> list[dict]:
     return [job for job in jobs if SHARD_RE.match(str(job.get("name", "")).strip())]
 
 
+def parse_plan(jobs) -> tuple[str | None, set[int] | None, dict | None, list[str]]:
+    """The single `shard-plan (full|affected:N)` marker: label, expected shards, reasons."""
+    markers = [
+        job
+        for job in jobs
+        if str(job.get("name", "")).strip().startswith("shard-plan")
+    ]
+    if not markers:
+        return None, None, None, ["no shard-plan marker job in the run"]
+    if len(markers) > 1:
+        names = ", ".join(str(job.get("name", "")) for job in markers)
+        return None, None, None, [f"multiple shard-plan marker jobs in the run: {names}"]
+    marker = markers[0]
+    name = str(marker.get("name", "")).strip()
+    match = PLAN_RE.match(name)
+    if not match:
+        return None, None, marker, [f"unknown shard-plan marker {name!r}"]
+    label = match.group(1)
+    expected = {1, 2, 3, 4} if label == "full" else set(range(1, int(match.group(2)) + 1))
+    reasons: list[str] = []
+    if marker.get("conclusion") != REQUIRED_CONCLUSION:
+        reasons.append(f"{name} finished {marker.get('conclusion')!r}")
+    return label, expected, marker, reasons
+
+
+def _shard_set_reasons(
+    shards: list[dict], label: str | None, expected: set[int] | None, origin: str
+) -> list[str]:
+    """Reasons the observed shard jobs are not exactly the planned set."""
+    if expected is None:
+        return []
+    reasons: list[str] = []
+    seen: dict[int, str] = {}
+    for shard in shards:
+        name = str(shard.get("name", "")).strip()
+        match = SHARD_RE.match(name)
+        if not match:
+            reasons.append(f"{name} is not a numbered checks-shard job in {origin}")
+            continue
+        number = int(match.group(1)) if match.group(1) else 1
+        if number in seen:
+            reasons.append(f"checks-shard ({number}) appears more than once in {origin}")
+        else:
+            seen[number] = name
+    missing = sorted(expected - set(seen))
+    extra = sorted(set(seen) - expected)
+    for number in missing:
+        reasons.append(f"missing planned checks-shard ({number}) for plan {label} in {origin}")
+    for number in extra:
+        reasons.append(f"unplanned checks-shard ({number}) for plan {label} in {origin}")
+    return reasons
+
+
 def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list[dict], list[str]]:
     """The merge-queue verdict at the push head SHA: shards and reasons (empty = green)."""
     if merge_queue is None:
@@ -107,16 +167,20 @@ def _evaluate_merge_queue(merge_queue: dict | None, head_sha: str) -> tuple[list
         reasons.append(f"no checks-merge job in {mq_origin}: the queue aggregate did not run")
     elif merge_job["conclusion"] != REQUIRED_CONCLUSION:
         reasons.append(f"checks-merge finished {merge_job['conclusion']!r} in {mq_origin}")
+    label, expected, _marker, plan_reasons = parse_plan(merge_queue["jobs"])
+    reasons.extend(plan_reasons)
+    reasons.extend(_shard_set_reasons(mq_shards, label, expected, mq_origin))
     if mq_shards:
-        # The generated-only queue path skips all four shards; checks-merge itself proves the
-        # generated-only classification before exiting 0. Otherwise every shard must be success.
+        # The generated-only queue path skips all planned shards; checks-merge itself proves the
+        # generated-only classification before exiting 0. Otherwise every planned shard must be
+        # success. A partial skip stays red.
         if not all(shard["conclusion"] == "skipped" for shard in mq_shards):
             for shard in mq_shards:
                 if shard["conclusion"] != REQUIRED_CONCLUSION:
                     reasons.append(
                         f"{shard['name']} finished {shard['conclusion']!r} in {mq_origin}"
                     )
-    elif merge_job is None or merge_job["conclusion"] != REQUIRED_CONCLUSION:
+    else:
         reasons.append(f"no checks-shard job in {mq_origin}: the merged tree was not tested")
     return mq_shards, reasons
 
@@ -142,8 +206,11 @@ def evaluate(
         return shards, reasons
     if push_main_skip and (not shards or all(shard["conclusion"] == "skipped" for shard in shards)):
         return _evaluate_merge_queue(merge_queue, head_sha)
+    label, expected, _marker, plan_reasons = parse_plan(jobs)
+    reasons.extend(plan_reasons)
     if not shards:
         reasons.append(f"no checks-shard job in {origin}: the test job did not run")
+    reasons.extend(_shard_set_reasons(shards, label, expected, origin))
     allowed = frozenset({REQUIRED_CONCLUSION})
     for shard in shards:
         if shard["conclusion"] not in allowed:
@@ -164,10 +231,11 @@ class Case:
     head_sha: str = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
 
 
-def _jobs(conclusions: list[str]) -> list[dict]:
+def _jobs(conclusions: list[str], plan: str = "full") -> list[dict]:
     return [
         {"name": "classify", "conclusion": "success"},
         {"name": "checks", "conclusion": "success"},
+        {"name": f"shard-plan ({plan})", "conclusion": "success"},
         *(
             {"name": f"checks-shard ({index})", "conclusion": conclusion}
             for index, conclusion in enumerate(conclusions, 1)
@@ -175,12 +243,17 @@ def _jobs(conclusions: list[str]) -> list[dict]:
     ]
 
 
-def _page(conclusions: list[str]) -> dict:
-    jobs = _jobs(conclusions)
+def _page(conclusions: list[str], plan: str = "full") -> dict:
+    jobs = _jobs(conclusions, plan)
     return {"total_count": len(jobs), "jobs": jobs}
 
 
 _GREEN = ["success", "success", "success", "success"]
+
+
+def _without_marker(jobs: list[dict]) -> list[dict]:
+    return [job for job in jobs if not job["name"].startswith("shard-plan")]
+
 
 CASES = (
     Case("the API page wrapper (the first live run's defect)", [_page(_GREEN)], "green"),
@@ -203,8 +276,51 @@ CASES = (
         ("checks-shard (2)", "skipped"),
     ),
     Case("every shard success is green", _jobs(_GREEN), "green"),
-    Case("no shard job is not green", _jobs([]), "red", ("did not run",)),
-    Case("a docs-only push with no shard job is green", _jobs([]), "green", docs_only=True),
+    Case("no shard job is not green", _jobs([], "full"), "red", ("did not run",)),
+    Case(
+        "an affected plan with its planned shards is green",
+        _jobs(["success", "success"], "affected:2"),
+        "green",
+    ),
+    Case(
+        "a full plan with fewer than four shards is red and names the missing shard",
+        _jobs(["success", "success"], "full"),
+        "red",
+        ("missing planned checks-shard (3)", "missing planned checks-shard (4)"),
+    ),
+    Case(
+        "an affected plan with an extra unplanned shard is red and names it",
+        _jobs(["success", "success", "success"], "affected:2"),
+        "red",
+        ("unplanned checks-shard (3)",),
+    ),
+    Case(
+        "a missing plan marker is red and named",
+        _without_marker(_jobs(_GREEN, "full")),
+        "red",
+        ("no shard-plan marker",),
+    ),
+    Case(
+        "an unknown plan marker is red and named",
+        [{"name": "shard-plan (affected:9)", "conclusion": "success"}]
+        + _without_marker(_jobs(_GREEN, "full")),
+        "red",
+        ("unknown shard-plan marker",),
+    ),
+    Case(
+        "a red plan marker is red and named",
+        [{"name": "shard-plan (full)", "conclusion": "failure"}]
+        + _without_marker(_jobs(_GREEN, "full")),
+        "red",
+        ("shard-plan (full)", "failure"),
+    ),
+    Case(
+        "a duplicate shard job is red",
+        _jobs(_GREEN, "full") + [{"name": "checks-shard (1)", "conclusion": "success"}],
+        "red",
+        ("appears more than once",),
+    ),
+    Case("a docs-only push with no shard job is green", _jobs([], "full"), "green", docs_only=True),
     Case(
         "a docs-only push's skipped shard is green",
         _jobs(["skipped", "skipped", "skipped", "skipped"]),
@@ -352,6 +468,12 @@ def verdict(
         push_main_skip=push_main_skip,
         merge_queue=merge_queue_record if uses_merge_queue else None,
     )
+    plan_jobs = (
+        merge_queue_record["jobs"]
+        if uses_merge_queue and merge_queue_record
+        else run_record["jobs"]
+    )
+    plan_label, planned, _marker, _plan_reasons = parse_plan(plan_jobs)
     record = {
         "schema": SCHEMA,
         "repo": repo,
@@ -361,6 +483,8 @@ def verdict(
         "docs_only": docs_only,
         "push_main_skip": push_main_skip,
         "source": "merge_queue" if uses_merge_queue else "push",
+        "plan": plan_label or "",
+        "planned_shards": sorted(planned or []),
         "shards": [{"name": shard["name"], "conclusion": shard["conclusion"]} for shard in shards],
         "merge_queue": (
             {

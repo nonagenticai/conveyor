@@ -60,4 +60,136 @@ out=$($A --files "Cargo.lock" --apps)
 check_has "--apps keeps apps packages" "$out" "conveyor-server"
 check_lacks "--apps drops crates packages" "$out" "conveyor-domain"
 
+# ── #2805 fail-closed selection ──────────────────────────────────────────────────────────────
+# @verify=ci-flow.affected-shards.1
+# @verify=ci-flow.affected-shards.2
+python3 - "$total" <<'PY'
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+total = int(sys.argv[1])
+failures = []
+
+
+def ok(name):
+    print(f"ok: {name}")
+
+
+def bad(name, detail):
+    failures.append(name)
+    print(f"FAIL: {name}: {detail}")
+
+
+def run(args, script=None):
+    cmd = [sys.executable, str(script or "scripts/ci/affected.py"), *args]
+    cp = subprocess.run(cmd, cwd=root, capture_output=True, text=True, check=False)
+    if cp.returncode != 0:
+        raise RuntimeError(f"{cmd} exited {cp.returncode}: {cp.stderr.strip()[:300]}")
+    return json.loads(cp.stdout)
+
+
+def expect_full(name, args):
+    plan = run(["--fail-closed", *args])
+    if plan.get("mode") == "full" and len(plan.get("packages") or []) == total:
+        ok(name)
+    else:
+        bad(name, f"expected full/{total} packages, got mode={plan.get('mode')!r} "
+                   f"count={len(plan.get('packages') or [])} reasons={plan.get('reasons')}")
+
+
+# .1 empty, unreadable, global/CI and unowned paths select every package.
+expect_full("fail-closed empty diff selects every package", ["--files", ""])
+expect_full("fail-closed unreadable diff selects every package",
+            ["--base", "refs/heads/does-not-exist-2805", "--head", "HEAD"])
+for path in (
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "Dockerfile",
+    ".dockerignore",
+    ".cargo/config.toml",
+    "docker/Dockerfile.service",
+    ".github/workflows/ci-public.yml",
+    "scripts/ci/classify_paths.py",
+    "crates/platform/src/lib.rs",
+):
+    expect_full(f"fail-closed global/CI path {path} selects every package",
+                ["--files", path])
+for path in ("seed/programme.json", "README.md", "contract/example.json"):
+    expect_full(f"fail-closed unowned path {path} selects every package",
+                ["--files", path])
+
+# .2 a crate change selects its reverse-dependency closure only.
+domain = run(["--fail-closed", "--files", "crates/domain/src/lib.rs"])
+packages = set(domain.get("packages") or [])
+expect = {"conveyor-domain", "conveyor-store", "conveyor-server"}
+if domain.get("mode") == "affected" and expect <= packages:
+    ok("crates/domain selects domain, store and server")
+else:
+    bad("crates/domain selects domain, store and server",
+        f"mode={domain.get('mode')!r} missing={sorted(expect - packages)}")
+unrelated = {"conveyor-actions-derive", "conveyor-billing-shim"}
+if domain.get("mode") == "affected" and not (unrelated & packages):
+    ok("crates/domain does not select unrelated packages")
+else:
+    bad("crates/domain does not select unrelated packages",
+        f"mode={domain.get('mode')!r} unexpected={sorted(unrelated & packages)}")
+server = run(["--fail-closed", "--files", "apps/server/src/lib.rs"])
+server_packages = set(server.get("packages") or [])
+if server.get("mode") == "affected" and "conveyor-server" in server_packages \
+        and "conveyor-domain" not in server_packages:
+    ok("apps/server does not select conveyor-domain")
+else:
+    bad("apps/server does not select conveyor-domain",
+        f"mode={server.get('mode')!r} packages={sorted(server_packages)}")
+
+# Default local behavior stays byte-compatible: an empty diff still prints nothing.
+legacy = subprocess.run(["bash", "scripts/ci/affected.sh", "--files", ""],
+                        cwd=root, capture_output=True, text=True, check=False)
+if legacy.returncode == 0 and legacy.stdout.strip() == "":
+    ok("default mode keeps the empty-diff contract")
+else:
+    bad("default mode keeps the empty-diff contract",
+        f"rc={legacy.returncode} stdout={legacy.stdout!r}")
+
+# Mutation controls: removing the platform global or the empty-diff guard must break a case.
+source = (root / "scripts/ci/affected.py").read_text(encoding="utf-8")
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    mutant_global = tmp / "affected_global.py"
+    mutated = source.replace('    "crates/platform/",\n', "")
+    if mutated == source:
+        bad("mutation control: platform global prefix is present", "prefix line not found")
+    else:
+        mutant_global.write_text(mutated, encoding="utf-8")
+        result = run(["--fail-closed", "--files", "crates/platform/src/lib.rs"], mutant_global)
+        if result.get("mode") != "full" or len(result.get("packages") or []) != total:
+            ok("mutation control: removing the platform global is refused by the global case")
+        else:
+            bad("mutation control: removing the platform global is refused by the global case",
+                "mutant still selected every package")
+    mutant_empty = tmp / "affected_empty.py"
+    mutated = source.replace("    if not files:\n", "    if False:\n", 1)
+    if mutated == source:
+        bad("mutation control: empty-diff guard is present", "guard not found")
+    else:
+        mutant_empty.write_text(mutated, encoding="utf-8")
+        result = run(["--fail-closed", "--files", ""], mutant_empty)
+        if result.get("mode") != "full" or len(result.get("packages") or []) != total:
+            ok("mutation control: removing the empty-diff guard is refused")
+        else:
+            bad("mutation control: removing the empty-diff guard is refused",
+                "mutant still selected every package")
+
+if failures:
+    sys.exit(1)
+PY
+rc=$?
+if [ "$rc" -ne 0 ]; then fail=1; fi
+
 exit "$fail"

@@ -12,6 +12,10 @@
 # @verify=ci-flow.merge-proven-skip.1
 # @verify=ci-flow.merge-proven-skip.2
 # @verify=ci-flow.merge-proven-skip.3
+# @verify=ci-flow.affected-shards.7 — marked full and affected merge_group plans are proven;
+#                                      missing/unknown marker, unplanned/fewer/red/extra shards
+#                                      are false; the generated-only all-skipped path stays
+#                                      proven; a pre-marker capture is not proven.
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -34,7 +38,8 @@ ci_jobs = [
     {"name": n, "conclusion": "success"}
     for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
               "checks-merge", "image", "service-image", "design-pack", "design-precheck")
-] + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 5)]
+] + [{"name": "shard-plan (full)", "conclusion": "success"}] \
+  + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 5)]
 green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": ci_jobs}
 web_green = {
     "id": 2, "head_sha": sha, "status": "completed", "conclusion": "success",
@@ -68,6 +73,43 @@ write("cancelledimage.json", replace_job(green, "image", "cancelled"))
 write("designed-skip.json", replace_job(
     replace_job(green, "image", "skipped"), "service-image", "skipped"))
 
+def without_job(run, job):
+    return {**run, "jobs": [j for j in run["jobs"] if j["name"] != job]}
+
+def with_jobs(run, jobs):
+    return {**run, "jobs": jobs}
+
+def affected_run(of):
+    base = [
+        j for j in ci_jobs
+        if not j["name"].startswith("checks-shard") and j["name"] != "shard-plan (full)"
+    ]
+    base.append({"name": f"shard-plan (affected:{of})", "conclusion": "success"})
+    base += [{"name": f"checks-shard ({i})", "conclusion": "success"}
+             for i in range(1, of + 1)]
+    return {**green, "id": 4, "jobs": base}
+
+affected = affected_run(2)
+write("affected.json", affected)
+write("affected-extra.json", with_jobs(
+    affected, affected["jobs"] + [{"name": "checks-shard (3)", "conclusion": "success"}]))
+write("affected-missing.json", with_jobs(
+    affected, [j for j in affected["jobs"] if j["name"] != "checks-shard (2)"]))
+write("affected-red.json", replace_job(affected, "checks-shard (2)", "failure"))
+write("no-marker.json", without_job(green, "shard-plan (full)"))
+write("unknown-marker.json", with_jobs(green, [
+    {**j, "name": "shard-plan (affected:9)"} if j["name"] == "shard-plan (full)" else j
+    for j in green["jobs"]
+]))
+write("fewer-full.json", with_jobs(green, [
+    j for j in green["jobs"] if j["name"] not in ("checks-shard (3)", "checks-shard (4)")
+]))
+write("generated.json", with_jobs(green, [
+    {**j, "conclusion": "skipped"}
+    if (j["name"] == "checks-fast" or j["name"].startswith("checks-shard")) else j
+    for j in green["jobs"]
+]))
+
 web_red_gate = write("web-red-gate.json", replace_job(web_green, "web-gate", "failure"))
 web_other_sha = write("web-other-sha.json", {**web_green, "head_sha": other_sha})
 web_failed_run = write(
@@ -98,6 +140,15 @@ rc, out, err = run(tmp / "designed-skip.json", web_green_path, walk_green_path)
 assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.merge-proven-skip.1 the designed merge_group skip of image and service-image is proven")
 
+# #2805: marked full and affected plans are proven; generated-only all-skipped stays proven.
+release = "9f" * 20  # not used; sha stays the fixture's
+rc, out, err = run(tmp / "affected.json", web_green_path, walk_green_path)
+assert rc == 0 and out == "true", ("affected plan", rc, out, err)
+print("ok: ci-flow.affected-shards.7 a marked affected plan with its planned shards is proven")
+rc, out, err = run(tmp / "generated.json", web_green_path, walk_green_path)
+assert rc == 0 and out == "true", ("generated-only", rc, out, err)
+print("ok: ci-flow.affected-shards.7 the generated-only all-skipped marked plan remains proven")
+
 # MERGEPROOF.1 — a red web-gate at the same SHA is not proven and names web-gate.
 rc, out, err = run(green_path, web_red_gate, walk_green_path)
 assert rc == 0 and out == "false" and "web-gate" in err, (rc, out, err)
@@ -118,6 +169,16 @@ negative = [
     ("web run at another SHA", (green_path, web_other_sha, walk_green_path), 0),
     ("failed web run conclusion", (green_path, web_failed_run, walk_green_path), 0),
     ("walk run at another SHA", (green_path, web_green_path, walk_other_sha), 0),
+    ("missing plan marker", (tmp / "no-marker.json", web_green_path, walk_green_path), 0),
+    ("unknown plan marker", (tmp / "unknown-marker.json", web_green_path, walk_green_path), 0),
+    ("affected plan with an extra shard",
+     (tmp / "affected-extra.json", web_green_path, walk_green_path), 0),
+    ("affected plan missing a planned shard",
+     (tmp / "affected-missing.json", web_green_path, walk_green_path), 0),
+    ("affected plan with a red planned shard",
+     (tmp / "affected-red.json", web_green_path, walk_green_path), 0),
+    ("full plan with fewer than four shards",
+     (tmp / "fewer-full.json", web_green_path, walk_green_path), 0),
     ("unreadable web run", (green_path, tmp / "unreadable.json", walk_green_path), 2),
     ("missing ci run file", (tmp / "absent.json", web_green_path, walk_green_path), 2),
 ]
@@ -133,7 +194,9 @@ print("ok: ci-flow.merge-proven-skip.2 a red, cancelled or missing image/service
 print("ok: MERGEPROOF.3 missing, other-SHA, red or unreadable required input returns false")
 
 # ci-flow.merge-proven-skip.3 — the captured live merge_group run 49750978760 (head 5bf209fce9)
-# has image=skipped and service-image=skipped by design and evaluates proven true.
+# predates the #2805 plan marker, so under the fail-closed rule it is NOT proven (missing
+# `shard-plan` marker); the recorded capture is kept unedited as that negative case, while the
+# marked designed-skip run above proves image/service-image skips. Evidence is never rewritten.
 fixtures = Path("scripts/ci/tests/fixtures/merge_proven")
 live_sha = "5bf209fce928dc6d1620036d64d7ac6b48e8a487"
 rc, out, err = run(
@@ -142,6 +205,6 @@ rc, out, err = run(
     fixtures / "walk_run_49750978848.json",
     at=live_sha,
 )
-assert rc == 0 and out == "true", (rc, out, err)
-print("ok: ci-flow.merge-proven-skip.3 the captured live merge_group run 49750978760 is proven")
+assert rc == 0 and out == "false" and "shard-plan" in err, (rc, out, err)
+print("ok: ci-flow.merge-proven-skip.3 the pre-marker live run is not proven without its plan marker; marked designed-skip runs are proven")
 PY
