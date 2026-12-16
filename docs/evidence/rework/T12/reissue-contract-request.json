@@ -1,0 +1,68 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b; the Phase-G review records the level consistent for the record set at the 2026-11-28 snapshot, and the closure decision is taken by an approver other than the requester.",
+    "commitments": "T12 delivers V2's acceptance as one traceable loop: one tenant drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions, every transition lands one `audit_event`, spend is summed from `inference_call` at call grain with the pinned price version, and one benefit is baselined before its transition and measured after it with the operational area attributable. The harness adds no production surface.",
+    "compliance": "Compliance is judged at the pinned 2026-11-28 snapshot against the record and the tree. The record carries T12 active with `meta.measured_status: built`, `meta.adm_phase: G`, `meta.plateau: capability`, expected outputs project-brief and evidence, and closure output closure-review. The tree carries `apps/server/tests/organisation_loop.rs` with its twelve scenarios, merged as PR #670 (`64f3d6e`). The design's rollout names `rbuild --gate`; rbuild was retired by the owner on 2026-11-20, so this contract records the repository's GitHub-hosted preflight as the compile verdict and claims no run of a retired command.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/T12.toml \u2014 the gate's manifest for this project; re-issued alongside the executable T12-loop-gate capability check and with no closed status pin.",
+    "retrospective": "This delivery contract is authored retrospectively for the tranche-13 rework. The build carried no contemporaneous contract, so the commitments are read from the inception pair, the evidence document, the record and the tree at the 2026-11-28 snapshot, and they are not presented as an earlier agreement.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, which superseded 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23ac7-81d9-7bd8-9272-0471ef489c68"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+  "title": "Delivery Contract \u2014 T12 One organisation loop (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b; the Phase-G review records the level consistent for the record set at the 2026-11-28 snapshot, and the closure decision is taken by an approver other than the requester.",
+    "commitments": "T12 delivers V2's acceptance as one traceable loop: one tenant drives request \u2192 PM \u2192 delivery jobs \u2192 coach interruption \u2192 kata \u2192 development project \u2192 deploy \u2192 operations incident \u2192 lesson through the registered actions, every transition lands one `audit_event`, spend is summed from `inference_call` at call grain with the pinned price version, and one benefit is baselined before its transition and measured after it with the operational area attributable. The harness adds no production surface.",
+    "compliance": "Compliance is judged at the pinned 2026-11-28 snapshot against the record and the tree. The record carries T12 active with `meta.measured_status: built`, `meta.adm_phase: G`, `meta.plateau: capability`, expected outputs project-brief and evidence, and closure output closure-review. The tree carries `apps/server/tests/organisation_loop.rs` with its twelve scenarios, merged as PR #670 (`64f3d6e`). The design's rollout names `rbuild --gate`; rbuild was retired by the owner on 2026-11-20, so this contract records the repository's GitHub-hosted preflight as the compile verdict and claims no run of a retired command.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/T12.toml \u2014 the gate's manifest for this project; re-issued alongside the executable T12-loop-gate capability check and with no closed status pin.",
+    "retrospective": "This delivery contract is authored retrospectively for the tranche-13 rework. The build carried no contemporaneous contract, so the commitments are read from the inception pair, the evidence document, the record and the tree at the 2026-11-28 snapshot, and they are not presented as an earlier agreement.",
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b, which superseded 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23ac7-81d9-7bd8-9272-0471ef489c68"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27ff9-e2d4-77bd-bdff-ff1443a34b77",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d36-7de8-891c-4d3dcf110cf5",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23ac7-81d9-7bd8-9272-0471ef489c68",
+  "title": "Delivery Contract \u2014 T12 One organisation loop (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
