@@ -13,7 +13,7 @@ use axum::{Json, Router};
 use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
 use conveyor_inference_router::routing::{CHAIN_DEADLINE_EXCEEDED, RouterService};
-use serde_json::{Value, json};
+use serde_json::json;
 use tokio::sync::Notify;
 
 #[derive(Clone)]
