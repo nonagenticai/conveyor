@@ -1,0 +1,27 @@
+== check: architecture.contracts_get ==
+{
+  "approval_id": "01a23d01-fd0d-72f9-a807-3b09e7493f7a",
+  "approved_at": "2026-12-03T17:44:36.265570Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, and the record carries the approver's own decision rather than an inference from its silence.",
+    "commitments": "The delivery commits to the six requirements the Requirements Catalog states, each with its owning check in `acceptance/programme/S16.toml`, and to the boundary the Statement of Architecture Work draws: no screen, no cache endpoint, no cost event and no second writer. The retrospective nature of the contract is declared, not concealed.",
+    "compliance": "Compliance is demonstrated by running the manifest at the pinned snapshot and reading the receipt. A requirement whose check cannot run \u2014 the live-router rehearsal without a router token \u2014 is recorded as deferred rather than passed, and the Phase-G review's level is set with that distinction in view.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "`acceptance/programme/S16.toml` is the manifest of record. Its gate checks name the baseline, the charter, the contract, the review, the waivers, the PI artefacts, the WBS deliverable, the demo credits, the lessons row, the product check, the artefact standard and the rework package count.",
+    "retrospective": "This contract is written after delivery. It records the terms the project was built to, reconstructed from the slice plan, the shipped tests and the snapshot, and it explicitly does not claim that those terms were agreed before the build."
+  },
+  "enacting_actions": [],
+  "id": "01a23d01-f3cf-7000-a761-5bd967c4914e",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a28011-8331-7778-a686-494f3a1a965d",
+  "supersedes_id": null,
+  "title": "Delivery Contract \u2014 S16 Inference Ledger and Prompt Audit (Phase F, retrospective)",
+  "version": 3
+}

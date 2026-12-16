@@ -52,3 +52,15 @@ still reds `S17-review`.
 Repair route (not taken here, outside this unit's scope): a governed action that can amend a
 review's evidence, or superseding the live delivery contract and recording a fresh contract
 and review; neither is authorised by issue #2882.
+
+## Repair completed (2026-12-16)
+
+The earlier note named `01a2757d-d272-74c5-ba5e-0c063c799f5b` as the replacement. Live
+title/re-author match shows that decision re-authors `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`
+(the extension, which is the project's `meta.reopen_decision_ref`), while the review evidence
+cited `01a2021d-cca2-757c-bfc2-21bd4e4b6d85`, whose published re-authoring is `01a2757e-5905-778d-bf46-25155d50a106`.
+
+The live delivery contract was re-issued as `01a28011-cbd3-7aa8-8e12-2e71253f8654` (superseding `01a23d02-8a87-7918-9cf8-de456c32fb5b`), approved
+by board decision `01a28011-dcc9-7fef-9724-6b0b52adbb87` under `01a2757e-5905-778d-bf46-25155d50a106`, and the unchanged `compliant`
+Phase-G review was recorded on the new live contract as `01a28012-05b2-7dc5-91ac-5349167d176a` citing `01a2757e-5905-778d-bf46-25155d50a106`.
+See `review-repair.md`; `S17-review` and `S17-contract` pass on a fresh read-only live snapshot.

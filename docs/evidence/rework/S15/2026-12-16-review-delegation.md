@@ -52,3 +52,15 @@ review-update action in the registry. The write changed nothing: the read-back o
 Repair route (not taken here, outside this unit's scope): a governed action that can amend a
 review's evidence, or superseding the live delivery contract and recording a fresh contract and
 review; neither is authorised by issue #2880.
+
+## Repair completed (2026-12-16)
+
+The earlier note named `01a2757d-d272-74c5-ba5e-0c063c799f5b` as the replacement. Live
+title/re-author match shows that decision re-authors `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`
+(the extension, which is the project's `meta.reopen_decision_ref`), while the review evidence
+cited `01a2021d-cca2-757c-bfc2-21bd4e4b6d85`, whose published re-authoring is `01a2757e-5905-778d-bf46-25155d50a106`.
+
+The live delivery contract was re-issued as `01a28011-388b-7aa9-9b60-7d4f67c94e35` (superseding `01a23d01-5a7d-7d80-bba0-3cccb31968bc`), approved
+by board decision `01a28011-49c1-77ae-9cb3-f0f28118c724` under `01a2757e-5905-778d-bf46-25155d50a106`, and the unchanged `consistent`
+Phase-G review was recorded on the new live contract as `01a28011-738c-7acf-a5e1-29e4c3342c8f` citing `01a2757e-5905-778d-bf46-25155d50a106`.
+See `review-repair.md`; `S15-review` and `S15-contract` pass on a fresh read-only live snapshot.

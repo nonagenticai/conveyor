@@ -1,0 +1,53 @@
+== check: architecture.reviews_get ==
+{
+  "contract_id": "01a28010-3d59-7972-ad2f-96fb0e581873",
+  "evidence": {
+    "audit": "the per-spec empty/error/happy table read at 9ef678e0f (the audit begun in #965)",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "harness": "apps/web/playwright.config.ts; oidc.setup.ts",
+    "manifest": "acceptance/programme/S12.toml",
+    "parity": "scripts/check-parity.py --require-native \u2014 signed, 1300 rows, native map present",
+    "re_record": {
+      "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cfe-f8a2-72ae-99da-dafce8b273ec; the reviewed subject is the contract that is live",
+      "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+      "source_contract_id": "01a22b5a-934e-7e56-b818-034eb537bd5d",
+      "source_review_id": "01a22b5c-66cd-7d6c-a741-e4f9339e9778",
+      "source_reviewed_at": "2026-11-30T07:30:05.164591+00:00"
+    },
+    "repoint": {
+      "manifest": "acceptance/programme/S12.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28010-3d59-7972-ad2f-96fb0e581873 superseding 01a23cfe-f8a2-72ae-99da-dafce8b273ec so the review cites the published replacement",
+      "source_contract_id": "01a23cfe-f8a2-72ae-99da-dafce8b273ec",
+      "source_review_id": "01a2420e-3f44-7cb7-b38e-9c20cca3fe4f",
+      "superseded_delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+    },
+    "sha": "3b18ffbd6e910c8402fe31ba7d2e5cf767d4b753",
+    "suite": "apps/web/e2e/*.spec.ts (52 files at 9ef678e0f; 22 for the declared screens)"
+  },
+  "findings": [
+    {
+      "code": "PG-1",
+      "note": "The gate's coverage half is met: the parity contract is signed and its native map present; check-parity --require-native is green."
+    },
+    {
+      "code": "PG-2",
+      "note": "The gate's state half is met at `9ef678e0f`: #965 (PR #973) repaired the three happy-path-only specs, the six missing an empty state, the two missing a rendered refusal and added screen 16's dedicated eval-run.spec.ts. Four empty tests are dev-auth-gated \u2014 the gate command's own mode."
+    },
+    {
+      "code": "PG-3",
+      "note": "The record's closed row has no published closure review and no declared closure outputs; this pack authors the closure and its review, and the factory's steps 3/8/11 declare, publish and decide them."
+    },
+    {
+      "code": "PG-4",
+      "note": "On 2026-12-16 the delivery contract was re-issued (01a28010-3d59-7972-ad2f-96fb0e581873 superseding 01a23cfe-f8a2-72ae-99da-dafce8b273ec) to carry the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict and findings are unchanged."
+    }
+  ],
+  "id": "01a28010-7671-73f2-a476-747d0ba5f01f",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+  "reviewed_at": "2026-12-16T18:14:51.959683Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

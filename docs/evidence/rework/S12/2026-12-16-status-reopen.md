@@ -81,3 +81,12 @@ no page renders `Gate unrecorded` or placeholders, and the two short pages are t
 (#2918 / batch branch) fills it from the snapshot manifest, and 14 outputs are retrospective
 bulk authoring; `node docs/design/scripts/check-outputs.cjs` currently reports 2,167
 page(s) and the index agree.
+
+## Phase-G review delegation repair (2026-12-16)
+
+The live delivery contract `01a23cfe-f8a2-72ae-99da-dafce8b273ec` was re-issued as `01a28010-3d59-7972-ad2f-96fb0e581873` (superseding the
+predecessor), approved by board decision `01a28010-4d07-70ba-8b54-3ea392749aa0` under the published replacement
+`01a2757d-b30b-7256-990c-b6bed029befa` (the re-authoring of the review's cited `01a1fb9f-ac2d-732d-b274-1079be3dd2b3`), and the unchanged
+`consistent` Phase-G review was recorded on the new live contract as `01a28010-7671-73f2-a476-747d0ba5f01f`
+citing `01a2757d-b30b-7256-990c-b6bed029befa`. `S12-review` and `S12-contract` pass on a fresh read-only live snapshot;
+see `review-repair.md`.

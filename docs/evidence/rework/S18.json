@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S18's live project row is recorded; it is closed only when the measured acceptance is green",
-      "detail": "project S18 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
+      "detail": "project S18 is active",
       "id": "S18-project",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23d03-271b-7424-9b7e-27c87ae9e65b approved by board decision 01a23d03-308a-704a-9940-419a7673b914 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a28012-152f-769d-a596-01be59460570 approved by board decision 01a28012-2465-7e48-a98c-29574a8a5f51 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S18-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,10 +43,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+      "detail": "review 01a28012-4c32-7967-9981-49677fd78b63 (consistent) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "S18-review",
       "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -155,39 +155,26 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S18-review' did not pass",
+      "detail": "gate discharged by executable checks: S18-project, S18-baseline, S18-charter, S18-contract, S18-review, S18-waivers, S18-pi-cadence, S18-pi-plan, S18-pi-objectives, S18-lessons, S18-wsjf, S18-demo-credits, S18-product, S18-artefact-standard, S18-rework, S18-kata-gate",
       "id": "gate",
       "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     }
   ],
-  "failures": [
-    "S18-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
-    "gate (P0): the gate check 'S18-review' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
-  ],
+  "failures": [],
   "gate": "The end-to-end proof is one real katas-tenant iteration: a candidate `capability_agent` version, one run, a comparison against the promoted baseline under a metric declared on the run before it starts (`graded` or `all_cases`), and a recorded keep/revert \u2014 with the screen showing the same numbers.",
-  "generated_at": "2026-12-16T17:29:27.433277+00:00",
+  "generated_at": "2026-12-16T18:19:47.155423+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S18.toml",
   "name": "Kata continuous improvement",
   "project": "S18",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T14:38:59.448137+00:00",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
-    "path": "docs/design/data"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "579427eac60a7eb868461076feea5de905400071",
+    "path": "retained-snapshot/579427eac60a7eb868461076feea5de905400071"
   },
-  "verdict": "red",
+  "verdict": "green",
   "warnings": []
 }
