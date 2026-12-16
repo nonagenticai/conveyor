@@ -542,8 +542,22 @@ test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook 
   await expect(preview).toContainText("executes nothing");
 
   // Nothing was executed: the preview issued no action invocation and the incident is unchanged.
+  // The shell's status rail and role preset read in the background on SSE replay; those are not
+  // the preview's calls, so ignore only those shell reads when attributing the click.
   await page.waitForTimeout(200);
-  expect(invoked.length, "the dry-run preview invokes no action").toBe(before);
+  const backgroundShellReads = new Set([
+    "andon.state",
+    "approvals.list",
+    "departments.list",
+    "documents.list",
+    "meetings.list",
+    "notifications.list",
+    "positions.list",
+    "presence.list",
+    "review.inbox",
+  ]);
+  const leaked = invoked.slice(before).filter((name) => !backgroundShellReads.has(name));
+  expect(leaked, "the dry-run preview invokes no action").toEqual([]);
   const writes = invoked.filter((name) =>
     [
       "ops.mitigate",
