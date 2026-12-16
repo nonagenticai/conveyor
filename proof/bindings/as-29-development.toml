@@ -1,0 +1,92 @@
+# AS-29 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "a claimed unit on a pushed lane"
+[step.emit]
+kind = "precondition"
+name = "claimed_unit_pushed_lane"
+
+[[step]]
+kind = "given"
+pattern = "a lane with no passing verdict at its head"
+[step.emit]
+kind = "precondition"
+name = "lane_no_passing_verdict"
+
+[[step]]
+kind = "given"
+pattern = "a release that fails its live probe"
+[step.emit]
+kind = "precondition"
+name = "release_fails_probe"
+
+[[step]]
+kind = "given"
+pattern = "no claimed issue and no pushed lane"
+[step.emit]
+kind = "precondition"
+name = "no_claim_no_lane"
+
+[[step]]
+kind = "when"
+pattern = "dev.verify records a green verdict at the lane head"
+[step.emit]
+kind = "when"
+action = "dev.verify"
+
+[[step]]
+kind = "then"
+pattern = "the merge is recorded against that exact head"
+[step.emit]
+kind = "clause"
+name = "field_equals"
+[step.emit.args]
+entity = "merge"
+field = "head"
+value = "exact"
+
+[[step]]
+kind = "then"
+pattern = "the unit's evidence names the verdict"
+[step.emit]
+kind = "clause"
+name = "evidence_names"
+[step.emit.args]
+subject = "verdict"
+
+[[step]]
+kind = "then"
+pattern = "no merge row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "merge"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the previous revision is restored"
+[step.emit]
+kind = "clause"
+name = "restored_revision"
+
+[[step]]
+kind = "then"
+pattern = "the failed revision is recorded, not erased"
+[step.emit]
+kind = "clause"
+name = "recorded_not_erased"
+[step.emit.args]
+entity = "revision"
+
+[[step]]
+kind = "then"
+pattern = "no lane or claim row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "lane_or_claim"
+count = 0

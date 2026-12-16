@@ -9,8 +9,8 @@ The proof tier proves pure leaves extracted with Charon → Aeneas, and the trac
 hand-written predicates over one observed run. Neither takes the service acceptance criteria
 (`docs/plans/architecture/services/AS-*.md`, 57 `@verify=svc-*` scenarios) as input:
 `proof/vocabulary.toml` matches exact sentences and carries a hand-written Lean statement per
-scenario, and the audit records 0 of the 57 proven (33 extraction-wall, 13 unimplemented,
-11 contradicted).
+scenario, and the audit records 1 of the 57 proven (43 extraction-wall, 13 unimplemented,
+0 contradicted).
 
 ## The four objects
 
@@ -51,7 +51,9 @@ scenario, and the audit records 0 of the 57 proven (33 extraction-wall, 13 unimp
 
 Deterministic: sources sorted by path, contracts and gaps by `verify`, two-space JSON with a
 trailing newline, no timestamps or absolute paths. One row per `@verify` id, either in
-`contracts` or in `gaps`.
+`contracts` or in `gaps`. A scenario may carry several When steps (`And` after `When` inherits
+`When`, e.g. `svc-06.1` and `svc-29.1`); `action` is the first action (kept for compatibility)
+and `actions` lists every resolved When action in authored order (`actions[0] == action`).
 
 ## Bindings (`proof/bindings/*.toml`)
 
@@ -120,7 +122,7 @@ pass as `refined`.
 Each contract is `proved`, `traced`, `contradicted` (code violates the criterion; generated
 witness), `unimplemented` (no action/handler), `extraction-wall` (no adapter covers it),
 `unformalised` (binding/theory gap) or `spec-mismatch` (theory does not entail the contract).
-The 11 contradicted and 13 unimplemented rows from #2581 are the first expected output.
+The 13 unimplemented rows (and the eleven contradicted rows that #2718 fixed and reclassified `extraction-wall`) from #2581 are the first expected output.
 
 ## Build order
 

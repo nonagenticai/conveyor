@@ -1,0 +1,101 @@
+# AS-08 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an authorised project manager in a tenant scope"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "project_manager"
+scope = "tenant"
+tenancy = "tenant"
+
+[[step]]
+kind = "given"
+pattern = "a PM job that produced the plan for a gate"
+[step.emit]
+kind = "precondition"
+name = "gate_plan_by_job"
+
+[[step]]
+kind = "given"
+pattern = "an approved project baseline"
+[step.emit]
+kind = "precondition"
+name = "baseline_approved"
+
+[[step]]
+kind = "given"
+pattern = "a project whose closure review records an open item"
+[step.emit]
+kind = "precondition"
+name = "closure_open_item"
+
+[[step]]
+kind = "when"
+pattern = "pm.charter is invoked with a valid request and sponsor seat"
+[step.emit]
+kind = "when"
+action = "pm.charter"
+
+[[step]]
+kind = "when"
+pattern = "that same job attempts to approve the gate"
+[step.emit]
+kind = "when"
+action = "approvals.decide"
+
+[[step]]
+kind = "when"
+pattern = "a baseline change is attempted without a change request"
+[step.emit]
+kind = "when"
+action = "projects.baseline"
+
+[[step]]
+kind = "then"
+pattern = "its charter artefact is linked by pinned id"
+[step.emit]
+kind = "clause"
+name = "linked_by_pinned_id"
+[step.emit.args]
+entity = "project"
+field = "charter_artifact"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with a 403 or 409"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+statuses = [403, 409]
+
+[[step]]
+kind = "then"
+pattern = "the baseline row is unchanged"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "baseline"
+
+[[step]]
+kind = "then"
+pattern = "the call is refused with 409 closure_open_items_present"
+[step.emit]
+kind = "clause"
+name = "refused"
+[step.emit.args]
+status = "409"
+code = "closure_open_items_present"
+
+[[step]]
+kind = "then"
+pattern = "the project stays open"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "project"
