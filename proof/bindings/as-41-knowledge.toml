@@ -1,0 +1,99 @@
+# AS-41 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "a capability bound to a published knowledge pack"
+[step.emit]
+kind = "precondition"
+name = "capability_bound_pack"
+
+[[step]]
+kind = "given"
+pattern = "a capability with no published pack binding"
+[step.emit]
+kind = "precondition"
+name = "capability_unbound"
+
+[[step]]
+kind = "given"
+pattern = "strata is unreachable or its credential alias is missing"
+[step.emit]
+kind = "precondition"
+name = "strata_unavailable"
+
+[[step]]
+kind = "given"
+pattern = "a pack owned by a different tenant"
+[step.emit]
+kind = "precondition"
+name = "pack_other_tenant"
+
+[[step]]
+kind = "when"
+pattern = "knowledge.query is invoked for that capability"
+[step.emit]
+kind = "when"
+action = "knowledge.query"
+
+[[step]]
+kind = "when"
+pattern = "a caller in this tenant queries it"
+[step.emit]
+kind = "when"
+action = "knowledge.query"
+
+[[step]]
+kind = "then"
+pattern = "the hit carries the pack and layer metadata"
+[step.emit]
+kind = "clause"
+name = "response_contains"
+[step.emit.args]
+items = ["pack", "layer"]
+
+[[step]]
+kind = "then"
+pattern = "the upstream hit is returned unchanged"
+[step.emit]
+kind = "clause"
+name = "computed_equals"
+[step.emit.args]
+subject = "hit"
+over = "upstream"
+
+[[step]]
+kind = "then"
+pattern = "no query reaches the knowledge service"
+[step.emit]
+kind = "clause"
+name = "effect_count"
+[step.emit.args]
+effect = "knowledge_query"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call fails before returning a hit"
+[step.emit]
+kind = "clause"
+name = "failed_closed"
+[step.emit.args]
+before = "hit"
+
+[[step]]
+kind = "then"
+pattern = "the error names the missing endpoint or credential"
+[step.emit]
+kind = "clause"
+name = "error_names"
+[step.emit.args]
+subject = "endpoint_or_credential"
+
+[[step]]
+kind = "then"
+pattern = "no bytes from that pack are returned"
+[step.emit]
+kind = "clause"
+name = "no_bytes"
+[step.emit.args]
+source = "pack"

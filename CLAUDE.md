@@ -17,9 +17,25 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
   CI budget is **2 full runs per issue**: the PR's full CI and its merge, plus at most one fix run
   after a red; preflight dispatches are the compile loop and are not counted.
 - Work in `.worktrees/issue-<n>`; never commit in this shared root checkout.
-- Two repo-level guards enforce the two rules (`.claude/settings.json`): a `git commit` in the
-  shared root is denied, and `gh pr create` is denied unless the head is `issue/<n>-*` and the body
-  carries `Closes #<n>`. Both fail open on an unparseable command; the text above is authoritative.
+- Install the checked-in git hooks once per clone: `python3 scripts/install-hooks.sh` sets
+  `core.hooksPath=.githooks`. `.githooks/pre-commit` runs `scripts/ci/early-gate.sh` (~2–3 s
+  offline static checks: shell/Python syntax, actionlint when installed, the merge_proven,
+  commit_msg_signoff and board fixtures), `.githooks/commit-msg` enforces the `Signed-off-by:`
+  trailer, and `.githooks/pre-push` chains the shared pre-push hook. A push to `issue/**`,
+  `lane/**` or `slice/**` automatically runs `preflight.yml` — the free compile/lint loop (no
+  required status); the PR suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and
+  `push: main` only.
+- The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (nine):
+  `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
+  (issue head + `Closes #<n>` + the four delivery headings), `block-over-cap-lane.py` (WIP cap
+  fifty, `WIP_OVERRIDE`), `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`),
+  `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
+  through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,
+  `PUSH_OVERRIDE`), `block-session-thrash.py` (no poll loops/filler sleeps/8th repeat,
+  `THRASH_OVERRIDE`), `block-ungated-pr.py` (no PR without a `gate-affected.sh` stamp at HEAD,
+  `GATE_OVERRIDE` audited), and `block-pr-flags.py` (denies `gh pr create --draft` and
+  `gh pr merge --squash`/`--delete-branch`; allows `gh pr merge <n> --auto`). They fail open on
+  an unparseable command; the text above is authoritative.
 - Stopping before merge? Write the `<!-- handoff -->` comment from `03-DELIVERY.md`. Never end
   on a verbal status.
 
@@ -30,7 +46,10 @@ A hook refused you — that is the control working. The full catalog with the ex
 
 | Refusal | Sanctioned route |
 |---|---|
-| `BLOCKED: bare \`cargo test\` compiles locally` | `~/.claude/scripts/cargo-guard.py test <same args>`; the verdict is `preflight.yml` |
+| `BLOCKED: bare \`cargo test\` compiles locally` | no local Rust compile: `preflight.yml` is the compile/lint verdict (automatic on a branch push to `issue/**`/`lane/**`/`slice/**`, or `gh workflow run preflight.yml --ref <branch>`); `~/.claude/scripts/cargo-guard.py` is interactive-only on m4, never a gate |
+| `FAIL: shell syntax` / `FAIL: python syntax` / `FAIL: fixture …` from `.githooks/pre-commit` | the early-gate pre-commit refusal: fix the named check, verify with `bash scripts/ci/early-gate.sh`, retry the same commit; never `--no-verify` |
+| push rejected because the branch is in the merge queue | dequeue (`dequeuePullRequest`), push the fix, re-enqueue with `gh pr merge <n> --auto`; load `queue-operations` |
+| `PR denied: … --draft` or `PR merge denied: … --squash` / `--delete-branch` | open non-draft; enqueue with `gh pr merge <n> --auto` (no `--squash`, no `--delete-branch`); delete the branch separately after `MERGED` |
 | `Refused: … threw the exit code away` | keep the status: `set -o pipefail` / `PIPESTATUS`; report the exit you measured |
 | `Blocked: sleep N followed by: …` | `Monitor` with an until-loop, or `run_in_background: true` |
 | `#NNNN was MERGED … covers this work` | `gh pr view NNNN`; same unit → report where it is, different → `FLEET_CLAIM_OVERRIDE="why"` |
@@ -79,6 +98,7 @@ this repository does not reach the cluster (conveyor#803).
 | Charter, advance, gate and close a delivery unit as a `development_project` row | `delivery-unit` |
 | Reconcile issue/PR/CI facts into the unit record; never invent the live digest | `programme-sync` |
 | Commit and push mechanics on a lane; the failure table and its recovery route | `conveyor-git` |
+| Tiered CI, the preflight compile loop, proven-push skip, queue batching, main as the single integration branch | `conveyor-ci-flow` |
 
 A delivery is one issue, one lane and one unit row: `delivery-unit` owns the row,
 `issue-deliver` owns the git/PR mechanics inside it, and `programme-sync` repairs the row from
@@ -94,7 +114,7 @@ and the human signs. A question is an approval, and its decision records who dec
 ## Agents — dispatch the one that answers the question
 
 An agent is a card: one question, one artifact, a bounded budget. Its `tools:` line is its surface,
-and it returns `DONE` / `BLOCKED` / `NEEDS-SPLIT` — never a fix it was not asked for.
+and it returns `NEEDS-SPLIT` plus its card's own verdicts — never a fix it was not asked for.
 
 | Question | Agent |
 |---|---|

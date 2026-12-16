@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """PreToolUse hook: deny an unsigned `git commit` in conveyor.
 
-`ci-public.yml` runs DCO 1.1 over every non-merge commit in a pull request and `dco` is a required
-context. Measured 2026-12-10 on conveyor#2022: the eight work commits carried `Signed-off-by:` and
-the one *claim marker* commit did not, so a green branch was unmergeable. The marker was created by
-copying `issue-pickup`'s claim block, which did not pass `--signoff`.
+`ci-public.yml` runs DCO 1.1 over every non-merge commit in a pull request as step `id: dco`
+inside the `policy` job; it reaches the required `checks` context through `policy` (it is not a
+standalone required context). Measured 2026-12-10 on conveyor#2022: the eight work commits carried
+`Signed-off-by:` and the one *claim marker* commit did not, so a green branch was unmergeable. The
+marker was created by copying `issue-pickup`'s claim block, which did not pass `--signoff`.
 
 DENIED in this repo: a `git commit` whose message will not carry a `Signed-off-by:` trailer —
 no `--signoff`/`-s`, no `Signed-off-by:` in the command text, and not routed through
@@ -278,8 +279,9 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if not _signs_off(args, command):
             return False, (
                 "git commit denied: no `Signed-off-by:` trailer.\n"
-                "The repo requires DCO 1.1 on every non-merge commit and `dco` is a required "
-                "context, so an unsigned commit makes the PR unmergeable (measured: "
+                "The repo requires DCO 1.1 on every non-merge commit as step `id: dco` in the "
+                "`policy` job, required through `checks` (not a standalone required context); an "
+                "unsigned commit makes `policy` and therefore the PR unmergeable (measured: "
                 "conveyor#2022's claim marker).\n"
                 "Fix: add `--signoff` (or `-s`), or write through "
                 "`~/.claude/scripts/commit-with-retry.sh \"<msg>\"`, which signs off by default.\n"

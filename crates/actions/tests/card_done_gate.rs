@@ -275,7 +275,7 @@ async fn a_card_with_a_definition_cannot_enter_done_without_its_gate() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a card type with a Definition of Done must not enter done unproven");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_criteria_unmet");
 }
 
@@ -324,7 +324,7 @@ async fn an_approved_gate_with_no_evidence_or_waiver_is_refused() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("an empty Definition-of-Done gate proves nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_evidence_missing");
 }
 
@@ -688,7 +688,7 @@ async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("every scenario needs its own evidence before done");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-second-part"),
@@ -784,7 +784,7 @@ async fn step_scoped_evidence() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a step that carries no key verifies nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -876,7 +876,7 @@ async fn a_failed_attempt_is_not_evidence_for_the_retry() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("the failed attempt's row verifies nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
 }
 
@@ -919,7 +919,7 @@ async fn a_scenario_evidenced_by_another_cards_run_reads_unverified_and_is_refus
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("another card's run never verifies this card's scenario");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -965,7 +965,7 @@ async fn a_numeric_run_id_is_never_evidence() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a numeric id cannot name a run");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -1139,7 +1139,7 @@ async fn a_waiver_does_not_excuse_a_missing_spec() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a waiver excuses evidence, never the spec");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("no spec"),
@@ -2085,4 +2085,299 @@ async fn an_unbound_agent_step_does_not_prove_a_scenario() {
         "the refusal names the uncovered scenario: {}",
         refused.detail
     );
+}
+
+// ── proof-bridge acceptance (issue #2718) ─────────────────────────────────────────────────
+
+/// @verify=PBF-10.4 — AS-10 svc-10.4: completion without evidence is refused with 409 and the
+/// card is not marked done.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn done_without_evidence_is_refused_with_409_and_the_card_is_not_done() {
+    let (pg, seeded) = fixture().await;
+    set_dod(
+        &pg,
+        &seeded,
+        json!({ "acceptance": ["DONE: the work is finished"] }),
+    )
+    .await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card(&pg, &seeded, &board, &active).await;
+
+    let refused = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("a card with no evidence linked is refused with 409");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card_done_criteria_unmet");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let stored: (Uuid, i64) =
+        sqlx::query_as("SELECT list_id, version FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the card after the refusal");
+    assert_eq!(
+        stored.0,
+        Uuid::parse_str(&active).expect("active uuid"),
+        "the card is still in its active lane"
+    );
+    assert_eq!(stored.1, version, "the refused move wrote nothing");
+    assert_ne!(
+        stored.0,
+        Uuid::parse_str(&done).expect("done uuid"),
+        "the card is not marked done"
+    );
+}
+
+/// @verify=PBF-10.4-KERNEL — AS-10 svc-10.4: every cards.move refusal is the extracted kernel's
+/// decision mapped to 409 and no card change is stored; cards.rs carries no duplicate
+/// archived-card refusal and does not bypass the kernel for a same-kind move.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_cards_move_refusal_is_the_kernel_decision() {
+    let (pg, seeded) = fixture().await;
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+
+    // Read every lane kind the delivery board carries, and add a waiting lane for the
+    // missing-matrix-row case and a second active lane for the same-kind case.
+    let board_doc = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "boards.get", json!({"id": board})),
+    )
+    .await
+    .expect("read the board");
+    assert_eq!(board_doc.status, 200, "{}", board_doc.body);
+    let lists = output(&board_doc.body)["lists"]
+        .as_array()
+        .expect("lists")
+        .clone();
+    let lane = |kind: &str| {
+        lists
+            .iter()
+            .find(|row| row["list"]["kind"] == kind)
+            .map(|row| text(&row["list"], "id"))
+            .unwrap_or_else(|| panic!("no {kind} lane in {}", board_doc.body))
+    };
+    let intake = lane("intake");
+    let waiting = lane("waiting");
+    let created_second_active = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "lists.create",
+            json!({"board_id": board, "name": "Second active", "kind": "active", "after_id": active}),
+        ),
+    )
+    .await
+    .expect("create the second active lane");
+    assert_eq!(
+        created_second_active.status, 201,
+        "{}",
+        created_second_active.body
+    );
+    let second_active = text(output(&created_second_active.body), "id");
+
+    // 1. archived card: the kernel's Archived decision maps to 409 card-move-not-allowed.
+    let (archived_card, archived_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    sqlx::query("UPDATE card SET archived_at = now() WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&archived_card).expect("card uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive the card");
+    let before = card_row_state(&pg, seeded.tenant_id, &archived_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": archived_card, "list_id": done}),
+            Some(Precondition::Version(archived_version)),
+        ),
+    )
+    .await
+    .expect_err("an archived card is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert!(refused.detail.contains("archived"), "{}", refused.detail);
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &archived_card).await,
+        before,
+        "no card change stored"
+    );
+
+    // 2. unknown card type (the matrix resolved for another type): 409, nothing stored.
+    let orphan_type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'orphan_kernel', 'Orphan kernel type') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the orphan card type");
+    let (unknown_card, unknown_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "orphan_kernel").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &unknown_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": unknown_card, "list_id": done}),
+            Some(Precondition::Version(unknown_version)),
+        ),
+    )
+    .await
+    .expect_err("a card whose type has no rules is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &unknown_card).await,
+        before,
+        "no card change stored"
+    );
+    let _ = orphan_type_id;
+
+    // 3. missing matrix row (a bug card leaving a waiting lane the bug matrix omits).
+    let (missing_row_card, missing_row_version) =
+        create_card_of_type(&pg, &seeded, &board, &waiting, "bug").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &missing_row_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": missing_row_card, "list_id": active}),
+            Some(Precondition::Version(missing_row_version)),
+        ),
+    )
+    .await
+    .expect_err("a lane with no matrix row is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &missing_row_card).await,
+        before,
+        "no card change stored"
+    );
+
+    // 4. disallowed destination (active → intake is not listed).
+    let (disallowed_card, disallowed_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &disallowed_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": disallowed_card, "list_id": intake}),
+            Some(Precondition::Version(disallowed_version)),
+        ),
+    )
+    .await
+    .expect_err("a destination the matrix does not list is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &disallowed_card).await,
+        before,
+        "no card change stored"
+    );
+
+    // 5. same-kind move (active → another active lane): a reorder is still routed through
+    // the kernel, which allows it when the row exists and the card is movable.
+    let (same_kind_card, same_kind_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &same_kind_card).await;
+    let moved = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": same_kind_card, "list_id": second_active}),
+            Some(Precondition::Version(same_kind_version)),
+        ),
+    )
+    .await
+    .expect("a same-kind reorder is allowed through the kernel");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    let after = card_row_state(&pg, seeded.tenant_id, &same_kind_card).await;
+    assert_eq!(
+        after.0,
+        Uuid::parse_str(&second_active).expect("second active uuid"),
+        "the reordered card lands in the second active lane"
+    );
+    assert_eq!(after.1, before.1 + 1, "the allowed move bumps the version");
+
+    // A same-kind move on an archived card is the kernel's Archived decision: 409 and no
+    // change stored (cards.rs carries no local archived-card refusal).
+    let (archived_same_kind, archived_same_kind_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    sqlx::query("UPDATE card SET archived_at = now() WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&archived_same_kind).expect("card uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive the card");
+    let before = card_row_state(&pg, seeded.tenant_id, &archived_same_kind).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": archived_same_kind, "list_id": second_active}),
+            Some(Precondition::Version(archived_same_kind_version)),
+        ),
+    )
+    .await
+    .expect_err("an archived card cannot reorder");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert!(refused.detail.contains("archived"), "{}", refused.detail);
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &archived_same_kind).await,
+        before,
+        "no card change stored"
+    );
+
+    // The source carries no duplicate archived-card refusal and calls the kernel before any
+    // kind-change branch.
+    let source = include_str!("../src/board/cards.rs");
+    assert!(
+        !source.contains("an archived card must be restored before it can move"),
+        "cards.rs must not duplicate the kernel's archived-card refusal"
+    );
+    let move_body = source
+        .split("async fn cards_move(")
+        .nth(1)
+        .expect("cards_move in source");
+    let kernel = move_body
+        .find("matrix::ensure_move(&current.card, from.list.kind, to.list.kind, &rules)?;")
+        .expect("cards_move calls the kernel");
+    let kind_branch = move_body
+        .find("if from.list.kind != to.list.kind")
+        .expect("cards_move has the kind-change branch");
+    assert!(
+        kernel < kind_branch,
+        "cards_move must route every move through the kernel before the kind-change branch"
+    );
+}
+
+async fn card_row_state(pg: &support::Pg, tenant_id: Uuid, card: &str) -> (Uuid, i64) {
+    sqlx::query_as("SELECT list_id, version FROM card WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant_id)
+        .bind(Uuid::parse_str(card).expect("card uuid"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the card state")
 }
