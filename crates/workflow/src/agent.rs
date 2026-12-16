@@ -11,8 +11,9 @@
 //! 1200 s; a caller may lower one, never raise it above the ceiling, and hitting one fails **typed**
 //! (`agent.turn_limit`, `agent.tool_limit`, `agent.timeout`) — never a silent stop (S13 §8 trap 5).
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
@@ -33,6 +34,66 @@ pub const MAX_TIMEOUT_MS: i64 = 1_200_000;
 pub const DEFAULT_TIMEOUT_MS: i64 = 300_000;
 /// Agent→agent depth: an `agent.run` inside an `agent.run` is refused (S13 §9.5).
 pub const MAX_DEPTH: u8 = 0;
+/// The prompt size (serialized char count of messages plus tools) a step input gets when it names
+/// no [`ContextBudget`].
+pub const DEFAULT_MAX_PROMPT_CHARS: usize = 60_000;
+/// The prompt-size ceiling; a [`ContextBudget`] may not exceed it.
+pub const MAX_PROMPT_CHARS: usize = 200_000;
+/// The tool-result size a step input gets when it names no [`ContextBudget`].
+pub const DEFAULT_MAX_TOOL_RESULT_CHARS: usize = 8_000;
+/// The tool-result ceiling; a [`ContextBudget`] may not exceed it.
+pub const MAX_TOOL_RESULT_CHARS: usize = 40_000;
+
+/// The deterministic context budget a loop runs under: how large the prompt sent to the model may
+/// be, and how large one tool result fed back into the conversation may be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ContextBudget {
+    /// Maximum serialized char count of the messages plus tool schemas on a model call.
+    #[serde(default = "default_max_prompt_chars")]
+    pub max_prompt_chars: usize,
+    /// Maximum char count of one tool result kept in the conversation.
+    #[serde(default = "default_max_tool_result_chars")]
+    pub max_tool_result_chars: usize,
+}
+
+impl Default for ContextBudget {
+    fn default() -> Self {
+        Self {
+            max_prompt_chars: DEFAULT_MAX_PROMPT_CHARS,
+            max_tool_result_chars: DEFAULT_MAX_TOOL_RESULT_CHARS,
+        }
+    }
+}
+
+fn default_max_prompt_chars() -> usize {
+    DEFAULT_MAX_PROMPT_CHARS
+}
+
+fn default_max_tool_result_chars() -> usize {
+    DEFAULT_MAX_TOOL_RESULT_CHARS
+}
+
+/// The deterministic size of one model-call prompt: the serialized JSON character count of every
+/// message plus every tool schema. Character counts, never bytes, so a multibyte body does not
+/// blow a budget by encoding width.
+pub fn prompt_chars(messages: &[Message], tools: &[Value]) -> usize {
+    let messages_chars = messages
+        .iter()
+        .map(|message| serialized_chars(message))
+        .fold(0usize, usize::saturating_add);
+    let tools_chars = tools
+        .iter()
+        .map(|tool| serialized_chars(tool))
+        .fold(0usize, usize::saturating_add);
+    messages_chars.saturating_add(tools_chars)
+}
+
+fn serialized_chars<T: Serialize + ?Sized>(value: &T) -> usize {
+    match serde_json::to_string(value) {
+        Ok(serialized) => serialized.chars().count(),
+        Err(_) => 0,
+    }
+}
 
 /// One chat message in the normalised shape the loop records and replays.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -100,6 +161,10 @@ pub struct Caps {
     pub timeout_ms: i64,
     /// Agent→agent depth; anything above [`MAX_DEPTH`] is refused.
     pub depth: u8,
+    /// Resolved maximum serialized char count of a model-call prompt.
+    pub prompt_budget_chars: usize,
+    /// Resolved maximum char count of one tool result kept in the conversation.
+    pub tool_result_chars: usize,
 }
 
 impl Default for Caps {
@@ -109,6 +174,8 @@ impl Default for Caps {
             tool_calls: DEFAULT_TOOL_CALLS,
             timeout_ms: DEFAULT_TIMEOUT_MS,
             depth: MAX_DEPTH,
+            prompt_budget_chars: DEFAULT_MAX_PROMPT_CHARS,
+            tool_result_chars: DEFAULT_MAX_TOOL_RESULT_CHARS,
         }
     }
 }
@@ -168,6 +235,9 @@ pub struct AgentConfig {
     /// Agent→agent depth; absent is 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub depth: Option<u8>,
+    /// The deterministic context budget; absent takes the defaults.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_budget: Option<ContextBudget>,
 }
 
 impl AgentConfig {
@@ -208,11 +278,29 @@ impl AgentConfig {
                 cap: 0,
             });
         }
+        let budget = self.context_budget.unwrap_or_default();
+        if budget.max_prompt_chars == 0 || budget.max_prompt_chars > MAX_PROMPT_CHARS {
+            return Err(AgentError::CapInvalid {
+                field: "context_budget.max_prompt_chars",
+                value: i64::try_from(budget.max_prompt_chars).unwrap_or(i64::MAX),
+                cap: i64::try_from(MAX_PROMPT_CHARS).unwrap_or(i64::MAX),
+            });
+        }
+        if budget.max_tool_result_chars == 0 || budget.max_tool_result_chars > MAX_TOOL_RESULT_CHARS
+        {
+            return Err(AgentError::CapInvalid {
+                field: "context_budget.max_tool_result_chars",
+                value: i64::try_from(budget.max_tool_result_chars).unwrap_or(i64::MAX),
+                cap: i64::try_from(MAX_TOOL_RESULT_CHARS).unwrap_or(i64::MAX),
+            });
+        }
         Ok(Caps {
             turns,
             tool_calls,
             timeout_ms,
             depth,
+            prompt_budget_chars: budget.max_prompt_chars,
+            tool_result_chars: budget.max_tool_result_chars,
         })
     }
 }
@@ -260,6 +348,14 @@ pub enum AgentError {
         /// The depth the input asked for.
         depth: u8,
     },
+    /// The smallest prompt the loop must send (protected prefix plus tools) exceeds its budget.
+    #[error("the agent prompt needs {needed} chars; its context budget is {budget} chars")]
+    ContextBudget {
+        /// The minimum prompt size the loop cannot drop below.
+        needed: usize,
+        /// The resolved prompt budget.
+        budget: usize,
+    },
 }
 
 impl AgentError {
@@ -271,6 +367,7 @@ impl AgentError {
             Self::ToolLimit { .. } => "agent.tool_limit",
             Self::Timeout { .. } => "agent.timeout",
             Self::Depth { .. } => "agent.depth",
+            Self::ContextBudget { .. } => "agent.context_budget",
         }
     }
 }
@@ -365,6 +462,12 @@ pub struct AgentOutput {
     /// `<name>@<version>` the executor rendered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt_ref: Option<String>,
+    /// Old exchanges dropped to keep every model-call prompt within the configured budget.
+    #[serde(default)]
+    pub context_trimmed: u32,
+    /// Tool results truncated to the configured per-result cap.
+    #[serde(default)]
+    pub tool_results_truncated: u32,
 }
 
 /// What the caller must do next.
@@ -413,6 +516,8 @@ pub struct Agent {
     records: Vec<ToolCallRecord>,
     pending: VecDeque<ToolCall>,
     usage: Option<Value>,
+    context_trimmed: u32,
+    tool_results_truncated: u32,
     phase: Phase,
 }
 
@@ -420,7 +525,7 @@ impl Agent {
     /// Validate the step input and say what the caller must do first.
     pub fn start(config: AgentConfig) -> Result<(Self, Plan), AgentError> {
         let caps = config.caps()?;
-        let agent = Self {
+        let mut agent = Self {
             caps,
             model: config.model,
             tools: config.tools,
@@ -436,6 +541,8 @@ impl Agent {
             records: Vec::new(),
             pending: VecDeque::new(),
             usage: None,
+            context_trimmed: 0,
+            tool_results_truncated: 0,
             phase: Phase::Model,
         };
         let plan = agent.next();
@@ -509,9 +616,8 @@ impl Agent {
 
     /// Report the reply to the pending plan and say what comes next.
     pub fn apply(&mut self, reply: Reply) -> Plan {
-        match &self.phase {
-            Phase::Done(_) | Phase::Failed(_) => return self.next(),
-            _ => {}
+        if matches!(&self.phase, Phase::Done(_) | Phase::Failed(_)) {
+            return self.next();
         }
         match reply {
             Reply::Elapsed { elapsed_ms } => {
@@ -523,7 +629,7 @@ impl Agent {
                 }
             }
             Reply::Model(reply) => {
-                if !matches!(self.phase, Phase::Model) {
+                if !matches!(&self.phase, Phase::Model) {
                     return self.next();
                 }
                 self.turns = self.turns.saturating_add(1);
@@ -545,6 +651,8 @@ impl Agent {
                         usage: self.usage.clone(),
                         capability_agent_id: self.capability_agent_id,
                         prompt_ref: self.prompt_ref.clone(),
+                        context_trimmed: self.context_trimmed,
+                        tool_results_truncated: self.tool_results_truncated,
                     });
                 } else if self.turns >= self.caps.turns {
                     // There is no model call left to answer the tools, so running them would be
@@ -567,7 +675,7 @@ impl Agent {
                 }
             }
             Reply::Tool(reply) => {
-                if !matches!(self.phase, Phase::Tool) {
+                if !matches!(&self.phase, Phase::Tool) {
                     return self.next();
                 }
                 if self.pending.front().map(|call| call.id.as_str()) != Some(reply.id.as_str()) {
@@ -585,8 +693,15 @@ impl Agent {
                     is_error: reply.is_error,
                     invocation_id: reply.invocation_id,
                 });
-                self.messages
-                    .push(Message::tool_result(&call, reply.content));
+                let (content, truncated) = truncate_tool_result(
+                    &reply.content,
+                    self.caps.tool_result_chars,
+                    reply.invocation_id,
+                );
+                if truncated {
+                    self.tool_results_truncated = self.tool_results_truncated.saturating_add(1);
+                }
+                self.messages.push(Message::tool_result(&call, content));
                 if self.pending.is_empty() {
                     self.phase = Phase::Model;
                 }
@@ -595,23 +710,155 @@ impl Agent {
         self.next()
     }
 
-    fn next(&self) -> Plan {
+    fn next(&mut self) -> Plan {
+        if matches!(&self.phase, Phase::Model) {
+            return self.call_model_plan();
+        }
+        if matches!(&self.phase, Phase::Tool) {
+            if let Some(call) = self.pending.front() {
+                return Plan::CallTool(call.clone());
+            }
+            return self.call_model_plan();
+        }
         match &self.phase {
-            Phase::Model => Plan::CallModel {
-                model: self.model.clone(),
-                messages: self.messages.clone(),
-                tools: self.tools.clone(),
-            },
-            Phase::Tool => match self.pending.front() {
-                Some(call) => Plan::CallTool(call.clone()),
-                None => Plan::CallModel {
-                    model: self.model.clone(),
-                    messages: self.messages.clone(),
-                    tools: self.tools.clone(),
-                },
-            },
             Phase::Done(output) => Plan::Finished(output.clone()),
             Phase::Failed(error) => Plan::Failed(error.clone()),
+            Phase::Model | Phase::Tool => unreachable!("handled above"),
         }
     }
+
+    /// Build a model-call plan with the oldest droppable exchanges removed until the prompt fits
+    /// the configured budget. A protected minimum (leading system messages, the first non-system
+    /// message and the tools) that is already over budget fails the loop typed — the model is
+    /// never called over budget.
+    fn call_model_plan(&mut self) -> Plan {
+        match self.bounded_messages() {
+            Ok((messages, dropped)) => {
+                self.context_trimmed = self.context_trimmed.max(dropped);
+                Plan::CallModel {
+                    model: self.model.clone(),
+                    messages,
+                    tools: self.tools.clone(),
+                }
+            }
+            Err(error) => {
+                self.phase = Phase::Failed(error.clone());
+                Plan::Failed(error)
+            }
+        }
+    }
+
+    fn bounded_messages(&self) -> Result<(Vec<Message>, u32), AgentError> {
+        let prefix_end = protected_prefix_len(&self.messages);
+        let prefix = &self.messages[..prefix_end];
+        let exchanges = group_exchanges(&self.messages[prefix_end..]);
+        let minimum = prompt_chars(prefix, &self.tools);
+        if minimum > self.caps.prompt_budget_chars {
+            return Err(AgentError::ContextBudget {
+                needed: minimum,
+                budget: self.caps.prompt_budget_chars,
+            });
+        }
+        let mut dropped = 0usize;
+        loop {
+            let mut kept = Vec::with_capacity(
+                prefix.len()
+                    + exchanges[dropped..]
+                        .iter()
+                        .map(|exchange| exchange.len())
+                        .sum::<usize>(),
+            );
+            kept.extend_from_slice(prefix);
+            for exchange in &exchanges[dropped..] {
+                kept.extend_from_slice(exchange);
+            }
+            if prompt_chars(&kept, &self.tools) <= self.caps.prompt_budget_chars {
+                return Ok((kept, u32::try_from(dropped).unwrap_or(u32::MAX)));
+            }
+            if dropped >= exchanges.len() {
+                return Err(AgentError::ContextBudget {
+                    needed: prompt_chars(&kept, &self.tools),
+                    budget: self.caps.prompt_budget_chars,
+                });
+            }
+            dropped += 1;
+        }
+    }
+}
+
+/// How many leading messages are protected from trimming: every leading system message plus the
+/// first non-system message (the user task).
+fn protected_prefix_len(messages: &[Message]) -> usize {
+    let mut index = 0;
+    while index < messages.len() && messages[index].role == "system" {
+        index += 1;
+    }
+    if index < messages.len() {
+        index += 1;
+    }
+    index
+}
+
+/// Group droppable messages into indivisible exchanges. An assistant message that called tools is
+/// kept together with the contiguous tool messages answering those call ids; every other message
+/// is its own exchange.
+fn group_exchanges(messages: &[Message]) -> Vec<&[Message]> {
+    let mut exchanges = Vec::new();
+    let mut index = 0;
+    while index < messages.len() {
+        let message = &messages[index];
+        if message.role == "assistant" && !message.tool_calls.is_empty() {
+            let call_ids: BTreeSet<&str> = message
+                .tool_calls
+                .iter()
+                .map(|call| call.id.as_str())
+                .collect();
+            let mut end = index + 1;
+            while end < messages.len()
+                && messages[end].role == "tool"
+                && messages[end]
+                    .tool_call_id
+                    .as_deref()
+                    .is_some_and(|id| call_ids.contains(id))
+            {
+                end += 1;
+            }
+            exchanges.push(&messages[index..end]);
+            index = end;
+        } else {
+            exchanges.push(&messages[index..index + 1]);
+            index += 1;
+        }
+    }
+    exchanges
+}
+
+/// Truncate one tool result to `budget` characters, appending an explicit marker carrying the
+/// original char count and, when known, the invocation id. When the budget cannot hold the whole
+/// marker the marker itself is truncated deterministically to `budget` characters.
+fn truncate_tool_result(
+    content: &str,
+    budget: usize,
+    invocation_id: Option<Uuid>,
+) -> (String, bool) {
+    let original = content.chars().count();
+    if original <= budget {
+        return (content.to_owned(), false);
+    }
+    let marker = match invocation_id {
+        Some(id) => {
+            format!("\n...[truncated: original {original} chars; full result invocation {id}]")
+        }
+        None => format!("\n...[truncated: original {original} chars]"),
+    };
+    let marker_chars = marker.chars().count();
+    let truncated = if budget >= marker_chars {
+        let keep = budget - marker_chars;
+        let mut output: String = content.chars().take(keep).collect();
+        output.push_str(&marker);
+        output
+    } else {
+        marker.chars().take(budget).collect()
+    };
+    (truncated, true)
 }

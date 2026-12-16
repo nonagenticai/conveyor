@@ -28,8 +28,8 @@ use conveyor_domain::inference::CallerKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_store as store;
 use conveyor_workflow::agent::{
-    Agent, AgentConfig, AgentError, MAX_TURNS, Message, ModelReply, Plan, Reply, ToolCall,
-    ToolReply,
+    Agent, AgentConfig, AgentError, ContextBudget, MAX_TURNS, Message, ModelReply, Plan, Reply,
+    ToolCall, ToolReply,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -101,6 +101,9 @@ pub struct AgentRunIn {
     /// Wall clock; absent takes the contract default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_ms: Option<i64>,
+    /// Prompt and tool-result budget; absent takes the contract default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_budget: Option<ContextBudget>,
     /// The `capability_agent` this was resolved from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capability_agent_id: Option<Uuid>,
@@ -153,6 +156,7 @@ impl AgentRunIn {
             max_turns: self.max_turns,
             max_tool_calls: self.max_tool_calls,
             timeout_ms: self.timeout_ms,
+            context_budget: self.context_budget,
             capability_agent_id: self.capability_agent_id,
             prompt_ref: self.prompt_ref,
             // The direct input path has no compiled prompt; `resolve` fills these from the
@@ -210,6 +214,12 @@ pub struct AgentRunOut {
     /// actually asked for, never a re-resolution of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_ref: Option<String>,
+    /// Old exchanges dropped to keep every model-call prompt within the context budget.
+    #[serde(default)]
+    pub context_trimmed: u32,
+    /// Tool results truncated to the per-result context cap.
+    #[serde(default)]
+    pub tool_results_truncated: u32,
 }
 
 impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
@@ -233,6 +243,8 @@ impl From<conveyor_workflow::agent::AgentOutput> for AgentRunOut {
             prompt_version: None,
             prompt_sha256: None,
             model_ref: None,
+            context_trimmed: output.context_trimmed,
+            tool_results_truncated: output.tool_results_truncated,
         }
     }
 }
@@ -481,6 +493,186 @@ fn scalar_placeholder(member: &Value) -> Value {
         Some("array") => serde_json::json!([]),
         Some("object") => serde_json::json!({}),
         _ => serde_json::json!("<value>"),
+    }
+}
+
+/// How deep the model-facing schema expands before a recursive schema falls back to its declared
+/// shape. The canonical schema is still what validates the call.
+const MODEL_SCHEMA_DEPTH_CAP: usize = 8;
+
+/// The longest example quoted into a tool description; an oversized explicit example is omitted
+/// rather than cut into invalid JSON.
+const MODEL_TOOL_EXAMPLE_CHARS: usize = 4_000;
+
+/// One model-facing function tool: the wire name, a truthful description with the argument
+/// contract and nested example, and a normalized schema that resolves `$ref`/`$defs` for the
+/// model. `canonical_schema` stays the validation source in the executor.
+fn projected_tool(wire: &str, canonical: &str, canonical_schema: &Value) -> Value {
+    let parameters = model_facing_schema(canonical_schema);
+    let example = call_example(canonical_schema);
+    let example = if example.chars().count() > MODEL_TOOL_EXAMPLE_CHARS {
+        String::new()
+    } else {
+        example
+    };
+    let mut description = format!(
+        "{canonical}. The arguments ARE this action's input document: pass one JSON object that \
+         matches `parameters` at the top level (do not wrap the whole document in another object \
+         and do not send it as a JSON string). Preserve every nested object exactly as declared: \
+         do not flatten, hoist, or remove nested objects."
+    );
+    if !example.is_empty() {
+        description.push_str(&format!(" Example: {example}"));
+    }
+    json!({
+        "type": "function",
+        "function": {
+            "name": wire,
+            "description": description,
+            "parameters": parameters,
+        }
+    })
+}
+
+/// The model-facing form of a schema: `$ref` is resolved from the document root, a nullable
+/// `anyOf`/`oneOf` wrapper is unwrapped, and `$defs`/metadata keys the model does not need are
+/// dropped. Alternatives with several real options stay alternatives, and depth-bounded
+/// recursion keeps a recursive schema finite.
+fn model_facing_schema(schema: &Value) -> Value {
+    normalize_schema(schema, schema, 0)
+}
+
+fn normalize_schema(root: &Value, schema: &Value, depth: usize) -> Value {
+    if depth >= MODEL_SCHEMA_DEPTH_CAP {
+        return fallback_schema(schema);
+    }
+    if let Some(reference) = schema.get("$ref").and_then(Value::as_str)
+        && let Some(resolved) = root.pointer(reference.trim_start_matches('#'))
+    {
+        let mut value = normalize_schema(root, resolved, depth + 1);
+        if let Some(description) = schema.get("description").and_then(Value::as_str)
+            && let Some(object) = value.as_object_mut()
+            && !object.contains_key("description")
+        {
+            object.insert("description".to_owned(), json!(description));
+        }
+        return value;
+    }
+    if let Some(options) = schema
+        .get("anyOf")
+        .or_else(|| schema.get("oneOf"))
+        .and_then(Value::as_array)
+    {
+        let non_null: Vec<&Value> = options
+            .iter()
+            .filter(|option| !is_null_only(option))
+            .collect();
+        if non_null.len() == 1 && non_null.len() < options.len() {
+            let mut value = normalize_schema(root, non_null[0], depth + 1);
+            if let Some(object) = value.as_object_mut() {
+                for key in ["description", "default", "examples", "title"] {
+                    if !object.contains_key(key)
+                        && let Some(sibling) = schema.get(key)
+                    {
+                        object.insert(key.to_owned(), sibling.clone());
+                    }
+                }
+            }
+            return value;
+        }
+        let key = if schema.get("anyOf").is_some() {
+            "anyOf"
+        } else {
+            "oneOf"
+        };
+        let mut object = serde_json::Map::new();
+        object.insert(
+            key.to_owned(),
+            Value::Array(
+                options
+                    .iter()
+                    .map(|option| normalize_schema(root, option, depth + 1))
+                    .collect(),
+            ),
+        );
+        if let Some(description) = schema.get("description") {
+            object.insert("description".to_owned(), description.clone());
+        }
+        return Value::Object(object);
+    }
+    let mut object = serde_json::Map::new();
+    for (key, value) in schema.as_object().into_iter().flatten() {
+        match key.as_str() {
+            "$schema"
+            | "$id"
+            | "$defs"
+            | "definitions"
+            | "properties"
+            | "items"
+            | "additionalProperties"
+            | "allOf"
+            | "$ref"
+            | "anyOf"
+            | "oneOf" => {}
+            _ => {
+                object.insert(key.clone(), value.clone());
+            }
+        }
+    }
+    if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
+        let mut out = serde_json::Map::new();
+        for (name, property) in properties {
+            out.insert(name.clone(), normalize_schema(root, property, depth + 1));
+        }
+        object.insert("properties".to_owned(), Value::Object(out));
+    }
+    if let Some(items) = schema.get("items") {
+        object.insert("items".to_owned(), normalize_schema(root, items, depth + 1));
+    }
+    if let Some(additional) = schema.get("additionalProperties") {
+        let normalized = match additional {
+            Value::Object(_) => normalize_schema(root, additional, depth + 1),
+            _ => additional.clone(),
+        };
+        object.insert("additionalProperties".to_owned(), normalized);
+    }
+    if let Some(options) = schema.get("allOf").and_then(Value::as_array) {
+        object.insert(
+            "allOf".to_owned(),
+            Value::Array(
+                options
+                    .iter()
+                    .map(|option| normalize_schema(root, option, depth + 1))
+                    .collect(),
+            ),
+        );
+    }
+    Value::Object(object)
+}
+
+/// The bounded fallback for a schema expanded past [`MODEL_SCHEMA_DEPTH_CAP`]: its declared
+/// type/const/enum and description, never a recursive expansion.
+fn fallback_schema(schema: &Value) -> Value {
+    let mut object = serde_json::Map::new();
+    let kind = declared_type(schema).or_else(|| {
+        if schema.get("properties").is_some() {
+            Some("object")
+        } else {
+            None
+        }
+    });
+    if let Some(kind) = kind {
+        object.insert("type".to_owned(), json!(kind));
+    }
+    for key in ["const", "enum", "description"] {
+        if let Some(value) = schema.get(key) {
+            object.insert(key.to_owned(), value.clone());
+        }
+    }
+    if object.is_empty() {
+        json!({"type": "object"})
+    } else {
+        Value::Object(object)
     }
 }
 
@@ -752,13 +944,13 @@ async fn resolve_bound(
                 format!("{name} is not a registered action"),
             ));
         };
-        let parameters = serde_json::to_value(spec.input_schema())
-            .unwrap_or_else(|_| json!({"type": "object", "additionalProperties": true}));
+        let canonical_schema = spec.input_schema();
         projected.insert(spec.name.to_string());
-        tools.push(json!({
-            "type": "function",
-            "function": {"name": spec.name, "parameters": parameters}
-        }));
+        tools.push(projected_tool(
+            spec.name.as_ref(),
+            spec.name.as_ref(),
+            &canonical_schema,
+        ));
     }
 
     // SPEC_V2 §4.5: the agent's Tools source is "the curated list of tools bound to this job,
@@ -839,24 +1031,9 @@ async fn resolve_bound(
                     format!("the projected tool {wire:?} collides with an allowed action"),
                 ));
             }
-            let parameters = tool.input_schema.clone();
-            broker_schemas.insert(wire.clone(), parameters.clone());
-            let description = format!(
-                "{canonical}. The arguments ARE this action's input document: pass one JSON \
-                 object that matches `parameters` at the top level (do not wrap the whole \
-                 document in another object and do not send it as a JSON string). Preserve every \
-                 nested object exactly as declared: do not flatten, hoist, or remove nested \
-                 objects. Example: {}",
-                call_example(&parameters)
-            );
-            tools.push(json!({
-                "type": "function",
-                "function": {
-                    "name": wire,
-                    "description": description,
-                    "parameters": parameters,
-                }
-            }));
+            let canonical_schema = tool.input_schema.clone();
+            broker_schemas.insert(wire.clone(), canonical_schema.clone());
+            tools.push(projected_tool(&wire, &canonical, &canonical_schema));
             broker_tools.insert(wire, canonical);
         }
 
@@ -932,29 +1109,36 @@ async fn resolve_bound(
         );
     }
 
-    let input = AgentRunIn {
-        model: effective_model,
-        messages,
-        tools,
-        max_turns: Some(max_turns),
-        max_tool_calls,
-        timeout_ms: Some(timeout_ms),
-        capability_agent_id: Some(agent_id),
-        prompt_ref: effective_prompt,
-        run_id: Some(run_id),
-        run_step_id,
-        // The producer's trusted case id rides the step input; a bound agent does not own it.
-        benchmark_case_id: match node_input.get("benchmark_case_id") {
-            None | Some(Value::Null) => None,
-            Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
-                config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
-            })?),
-            Some(_) => {
-                return Err(config_invalid("benchmark_case_id must be a uuid string"));
-            }
-        },
-        depth: Some(0),
-    };
+    let input =
+        AgentRunIn {
+            model: effective_model,
+            messages,
+            tools,
+            max_turns: Some(max_turns),
+            max_tool_calls,
+            timeout_ms: Some(timeout_ms),
+            context_budget: match node_input.get("context_budget") {
+                None | Some(Value::Null) => None,
+                Some(value) => Some(serde_json::from_value(value.clone()).map_err(|error| {
+                    config_invalid(format!("context_budget is invalid: {error}"))
+                })?),
+            },
+            capability_agent_id: Some(agent_id),
+            prompt_ref: effective_prompt,
+            run_id: Some(run_id),
+            run_step_id,
+            // The producer's trusted case id rides the step input; a bound agent does not own it.
+            benchmark_case_id: match node_input.get("benchmark_case_id") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(raw)) => Some(Uuid::parse_str(raw).map_err(|error| {
+                    config_invalid(format!("benchmark_case_id is not a uuid: {error}"))
+                })?),
+                Some(_) => {
+                    return Err(config_invalid("benchmark_case_id must be a uuid string"));
+                }
+            },
+            depth: Some(0),
+        };
     let mut config = input.into_config();
     config.broker_tools = broker_tools;
     config.broker_schemas = broker_schemas;
@@ -1848,6 +2032,144 @@ mod tests {
         let example: Value =
             serde_json::from_str(&call_example(&schema)).expect("the example is valid JSON");
         assert_eq!(example, json!({"payload": {"nested": {"flag": true}}}));
+    }
+
+    #[test]
+    fn model_facing_schema_resolves_refs_and_drops_definitions() {
+        let schema = json!({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$defs": {
+                "Source": {
+                    "type": "object",
+                    "description": "Where the code comes from.",
+                    "required": ["url"],
+                    "properties": {"url": {"type": "string"}}
+                }
+            },
+            "type": "object",
+            "required": ["source"],
+            "properties": {
+                "source": {"$ref": "#/$defs/Source"},
+                "note": {"description": "Kept verbatim.", "type": "string"}
+            }
+        });
+        let normalized = model_facing_schema(&schema);
+        assert!(normalized.get("$defs").is_none(), "{normalized}");
+        assert!(normalized.get("$schema").is_none(), "{normalized}");
+        assert!(
+            normalized.pointer("/properties/source/$ref").is_none(),
+            "the $ref is resolved: {normalized}"
+        );
+        assert_eq!(
+            normalized.pointer("/properties/source/description"),
+            Some(&json!("Where the code comes from."))
+        );
+        assert_eq!(
+            normalized.pointer("/properties/source/properties/url/type"),
+            Some(&json!("string"))
+        );
+        assert_eq!(
+            normalized.pointer("/properties/note/description"),
+            Some(&json!("Kept verbatim."))
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_unwraps_a_nullable_union() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "ref": {"anyOf": [{"type": "string"}, {"type": "null"}]}
+            }
+        });
+        let normalized = model_facing_schema(&schema);
+        assert_eq!(
+            normalized.pointer("/properties/ref"),
+            Some(&json!({"type": "string"}))
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_keeps_a_real_union() {
+        let schema = json!({
+            "type": "object",
+            "properties": {
+                "kind": {"oneOf": [{"const": "check"}, {"const": "test"}]}
+            }
+        });
+        let normalized = model_facing_schema(&schema);
+        assert_eq!(
+            normalized.pointer("/properties/kind/oneOf"),
+            Some(&json!([{"const": "check"}, {"const": "test"}])),
+            "both real alternatives survive: {normalized}"
+        );
+    }
+
+    #[test]
+    fn model_facing_schema_terminates_on_a_recursive_schema() {
+        let schema = json!({
+            "$defs": {"loop": {"type": "object", "properties": {"next": {"$ref": "#/$defs/loop"}}}},
+            "type": "object",
+            "properties": {"root": {"$ref": "#/$defs/loop"}}
+        });
+        let normalized = model_facing_schema(&schema);
+        assert!(
+            normalized.is_object(),
+            "the recursive schema remains finite"
+        );
+    }
+
+    #[test]
+    fn a_projected_tool_states_the_contract_and_carries_a_nested_example() {
+        let schema = json!({
+            "type": "object",
+            "examples": [{
+                "input": {"source": {"kind": "git", "url": "https://github.com/owner/repo"}}
+            }],
+            "required": ["input"],
+            "properties": {
+                "input": {
+                    "type": "object",
+                    "required": ["source"],
+                    "properties": {
+                        "source": {
+                            "type": "object",
+                            "required": ["kind", "url"],
+                            "properties": {
+                                "kind": {"const": "git"},
+                                "url": {"type": "string"}
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let tool = projected_tool("coding_jobs_create", "coding.jobs.create", &schema);
+        let function = &tool["function"];
+        assert_eq!(function["name"], json!("coding_jobs_create"));
+        let description = function["description"]
+            .as_str()
+            .expect("a tool description");
+        assert!(
+            description.starts_with("coding.jobs.create."),
+            "{description}"
+        );
+        assert!(
+            description.contains("Preserve every nested object"),
+            "{description}"
+        );
+        assert!(
+            description.contains("do not send it as a JSON string"),
+            "{description}"
+        );
+        assert!(
+            description.contains("{\"input\":{\"source\":{\"kind\":\"git\""),
+            "the explicit example is rendered with its nesting: {description}"
+        );
+        assert!(
+            function["parameters"].get("examples").is_some(),
+            "the model schema keeps the explicit example"
+        );
     }
 
     #[test]
