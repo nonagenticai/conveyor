@@ -259,9 +259,22 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.3
     def test_an_unproven_screen_is_published_as_unproven(self) -> None:
-        result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+        json_path = ROOT / "docs" / "design" / "data" / "coverage.json"
+        js_path = ROOT / "docs" / "design" / "data" / "coverage.js"
+        if not (json_path.exists() and js_path.exists()):
+            # Both are gitignored build outputs: scripts/ci/build-design-pack.sh materialises them
+            # before checking, so a clean checkout (the scenario-attest runner included) has
+            # neither. Generate to the same fixpoint (up to 3 rounds) before --check must pass.
+            for _ in range(3):
+                generated = run(sys.executable, "-I", "scripts/build-coverage.py")
+                self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+                result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+                if result.returncode == 0:
+                    break
+        else:
+            result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
+        record = json.loads(json_path.read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
                 # A live screen is proven by a PROVEN design-pack probe or by its production
@@ -1051,6 +1064,7 @@ class WriteProofs(unittest.TestCase):
 
     # @verify=WRITE.1
     # @verify=INTAKE.8
+    # @verify=ci-flow.verify-claims-remeasure.1
     def test_every_measured_write_claim_is_bound_or_named(self) -> None:
         module = load_verify_claims()
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
@@ -1074,7 +1088,9 @@ class WriteProofs(unittest.TestCase):
             # (`capabilities.create|update` replace them) and `site.publish` is one write
             # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
             # 41 destructive, 15 spend.
-            {"write": 456, "destructive": 41, "spend": 15},
+            # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
+            # action claims against named owners): 513 writes, 44 destructive, 22 spend.
+            {"write": 513, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1130,6 +1146,7 @@ class WriteProofs(unittest.TestCase):
         self.assertIn("no binding and no residual", result.stderr)
 
     # @verify=WRITE.2
+    # @verify=ci-flow.verify-claims-remeasure.2
     def test_an_unresolved_binding_target_is_refused(self) -> None:
         document = write_bindings()
         document["bindings"]["widgets.create"]["target"] = (
@@ -1169,11 +1186,13 @@ class WriteProofs(unittest.TestCase):
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
         # #2377's retired business_capabilities rows and #2779's strategy actions; 476
         # bindings and 34 residuals reproduce from the merged tree.
+        # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
+        # claims against named owners): 476 bindings and 97 residuals reproduce from the tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("476 bindings and 34 residuals reproduce", generated.stdout)
+        self.assertIn("476 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

@@ -1589,6 +1589,11 @@ async fn workflow_start(
     .map_err(|error| {
         if error.status >= 500 {
             JobFailure::retryable(error.to_string())
+        } else if error.code == "live_run_exists" {
+            // A scheduled occurrence whose project/card already holds its one live run is
+            // waiting for the slot, not failing permanently: defer it on the same attempt so
+            // catch-up keeps the job pending instead of consuming the occurrence with no run.
+            JobFailure::deferred(error.to_string(), RETRY_AFTER)
         } else {
             JobFailure::permanent(error.to_string())
         }
