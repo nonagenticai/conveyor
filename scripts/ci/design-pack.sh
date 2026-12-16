@@ -193,6 +193,12 @@ DATA=(
   # the offline checker verifies the migration/catalogue set adds no metric table (D37).
   "python3 -I scripts/check-data-quality.py --self-test"
   "python3 -I scripts/check-data-quality.py --check"
+  # #2782: data governance — ownership, classification and retention rows, the coverage read
+  # model and the refusal of a retention policy with no enforcing path; the fixture harness
+  # proves the @verify scenarios.
+  "python3 scripts/check-data-governance.py --self-test"
+  "python3 scripts/check-data-governance.py --check"
+  "bash scripts/ci/tests/data_governance.sh"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
@@ -473,6 +479,9 @@ PRECHECK=(
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/claims/action-residuals.py --check"
   "python3 scripts/check-data-architecture.py --check"
+  # conveyor#2782: the governance coverage gate and its fixture harness (cheap, offline).
+  "python3 scripts/check-data-governance.py --check"
+  "bash scripts/ci/tests/data_governance.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-outputs.cjs"
   "node docs/design/scripts/check-vocabulary.cjs"

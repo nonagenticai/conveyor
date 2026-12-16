@@ -37,6 +37,8 @@
   "tenancy_allowlist": {
     "app_user": "global identity row; the tenant scope is carried by membership",
     "commercial_price": "global commercial price list; shared by every tenant",
+    "data_classification_class": "global closed classification vocabulary; shared by every tenant, like gate_kind",
+    "data_retention_class": "global closed retention-class vocabulary; shared by every tenant, like gate_kind",
     "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
@@ -374,6 +376,12 @@
       "definition": "The `approval_policy` table stores Approval policy records in the spine bounded context.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "approval_state",
+      "definition": "Approval state of a governance row: pending, approved or rejected.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "approve_each_round",
@@ -1522,6 +1530,12 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
+      "term": "classification",
+      "definition": "The closed-vocabulary data classification assigned to a table or column.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "client_msg_id",
       "definition": "Client-supplied idempotency identifier for a conversation turn.",
       "owner": "conveyor-work-data-owner",
@@ -1586,6 +1600,12 @@
       "definition": "The Color business attribute recorded on a row.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "column_name",
+      "definition": "A catalogued column name within a table.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "comment",
@@ -1924,6 +1944,24 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "data_asset_ownership",
+      "definition": "Data ownership rows assigning an owner and steward per domain, context, table or column.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "data_classification",
+      "definition": "Classification assignments giving a table or column a closed-vocabulary class and personal-data flag.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "data_classification_class",
+      "definition": "One entry of the closed data classification vocabulary.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "data_incident",
       "definition": "The `data_incident` table stores recorded data-quality breaches and defects with owner, severity and resolution, linking an existing `kata` and/or `project_register_item` when relevant rather than a second incident store.",
       "owner": "conveyor-operations-data-owner",
@@ -1940,6 +1978,18 @@
       "definition": "The `data_quality_threshold` table stores versioned quality-rule thresholds (one row per tenant, rule and version), mirroring `metric_threshold`. A change is a new version, never an edit; threshold configuration only, never a stored measured value.",
       "owner": "conveyor-operations-data-owner",
       "steward": "conveyor-operations-data-steward"
+    },
+    {
+      "term": "data_retention_class",
+      "definition": "One entry of the closed data retention-class vocabulary.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "data_retention_policy",
+      "definition": "A retention policy assigning a retention class to a table, object or knowledge class with its enforcing path and evidence.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "dataset",
@@ -2510,6 +2560,12 @@
       "definition": "Timestamp recorded for Ends on on a row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "enforcing_path",
+      "definition": "The implementing deletion or prune path that enforces a retention class.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "engaged",
@@ -4918,6 +4974,18 @@
       "steward": "conveyor-operations-data-steward"
     },
     {
+      "term": "personal_data",
+      "definition": "Whether a table or column carries personal data.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "personal_data_default",
+      "definition": "The default personal-data flag for a classification class.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "personas",
       "definition": "The persona content of a strategy set.",
       "owner": "conveyor-knowledge-data-owner",
@@ -4994,6 +5062,12 @@
       "definition": "The `platform_admin` table stores Platform admin records in the spine bounded context.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "policy",
+      "definition": "A stable named data retention policy.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "policy_id",
@@ -6106,6 +6180,12 @@
       "steward": "conveyor-inference-data-steward"
     },
     {
+      "term": "retention_class",
+      "definition": "The closed-vocabulary retention class assigned to a table, column or policy.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "retired_at",
       "definition": "Timestamp recorded for Retired at on a row.",
       "owner": "conveyor-data-owner",
@@ -6436,6 +6516,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "scope_name",
+      "definition": "The scoped subject name of a data ownership row.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "score",
       "definition": "The Score business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
@@ -6518,6 +6604,12 @@
       "definition": "The Sensitivities business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "sensitivity_rank",
+      "definition": "The ordering of a classification class from least to most sensitive.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "sent_at",
@@ -6862,6 +6954,12 @@
       "steward": "conveyor-work-data-steward"
     },
     {
+      "term": "steward",
+      "definition": "The data steward responsible for a scoped subject.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "stop_reason",
       "definition": "The Stop reason business attribute recorded on a row.",
       "owner": "conveyor-eval-data-owner",
@@ -7024,6 +7122,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "subject_name",
+      "definition": "The name of a retention policy's subject.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
+    },
+    {
       "term": "subject_run_id",
       "definition": "Identifier of the Subject run associated with a row.",
       "owner": "conveyor-eval-data-owner",
@@ -7118,6 +7222,12 @@
       "definition": "Flag marking a quality breach as systemic; a systemic incident must link an improvement kata when closed.",
       "owner": "conveyor-operations-data-owner",
       "steward": "conveyor-operations-data-steward"
+    },
+    {
+      "term": "table_name",
+      "definition": "A catalogued table name.",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward"
     },
     {
       "term": "tags",
@@ -21681,6 +21791,461 @@
       ]
     },
     {
+      "table": "data_asset_ownership",
+      "context": "architecture",
+      "created_in": "0208_data_governance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `data_asset_ownership` table stores the data ownership rows (owner and steward per domain, context, table or column) in the architecture bounded context.",
+      "glossary_term": "data_asset_ownership",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the governance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, scope_kind, scope_name)"
+          ],
+          "definition": "Tenant that owns the governance row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "scope_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( scope_kind <> 'column' OR position('.' IN scope_name) > 1 )",
+            "check: (scope_kind IN ('domain', 'context', 'table', 'column'))",
+            "unique (tenant_id, scope_kind, scope_name)"
+          ],
+          "definition": "Scope level of the ownership row: domain, context, table or column.",
+          "glossary_term": "scope_kind",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "scope_name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: ( scope_kind <> 'column' OR position('.' IN scope_name) > 1 )",
+            "check: (btrim(scope_name) <> '')",
+            "unique (tenant_id, scope_kind, scope_name)"
+          ],
+          "definition": "Scoped name: a domain, catalogue context, catalogued table or table.column.",
+          "glossary_term": "scope_name",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(owner) <> '')"
+          ],
+          "definition": "Accountable data owner for the scoped subject.",
+          "glossary_term": "owner",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "steward",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(steward) <> '')"
+          ],
+          "definition": "Data steward responsible for the scoped subject's day-to-day governance.",
+          "glossary_term": "steward",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_state",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
+            "check: (approval_state IN ('pending', 'approved', 'rejected'))"
+          ],
+          "definition": "Approval state of the governance row: pending, approved or rejected.",
+          "glossary_term": "approval_state",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_by",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "Who approved the governance row, when approved.",
+          "glossary_term": "approved_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "When the governance row was approved, when approved.",
+          "glossary_term": "approved_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation timestamp of the row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last update timestamp of the row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "data_classification",
+      "context": "architecture",
+      "created_in": "0208_data_governance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `data_classification` table stores per table/column classification assignments (class and personal-data flag) in the architecture bounded context.",
+      "glossary_term": "data_classification",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "data_classification_class",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the governance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, table_name, column_name)"
+          ],
+          "definition": "Tenant that owns the governance row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "table_name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(table_name) <> '')",
+            "unique (tenant_id, table_name, column_name)"
+          ],
+          "definition": "Catalogued table the classification assignment governs.",
+          "glossary_term": "table_name",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "column_name",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: (column_name = '' OR btrim(column_name) <> '')",
+            "unique (tenant_id, table_name, column_name)"
+          ],
+          "definition": "Catalogued column the assignment governs; empty string means table-level.",
+          "glossary_term": "column_name",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "classification",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references data_classification_class(code)"
+          ],
+          "definition": "Closed-vocabulary classification code assigned to the table or column.",
+          "glossary_term": "classification",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "personal_data",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Whether the assigned table or column carries personal data.",
+          "glossary_term": "personal_data",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_state",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
+            "check: (approval_state IN ('pending', 'approved', 'rejected'))"
+          ],
+          "definition": "Approval state of the governance row: pending, approved or rejected.",
+          "glossary_term": "approval_state",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_by",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "Who approved the governance row, when approved.",
+          "glossary_term": "approved_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "When the governance row was approved, when approved.",
+          "glossary_term": "approved_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation timestamp of the row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last update timestamp of the row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "data_classification_class",
+      "context": "architecture",
+      "created_in": "0208_data_governance.sql",
+      "tenancy": "none",
+      "lifecycle_class": "configuration",
+      "definition": "The `data_classification_class` table stores the closed classification vocabulary in the architecture bounded context.",
+      "glossary_term": "data_classification_class",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "",
+      "relationships": [],
+      "columns": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (code IN ('public', 'internal', 'confidential', 'restricted'))",
+            "primary key"
+          ],
+          "definition": "Stable code of the vocabulary entry.",
+          "glossary_term": "code",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(label) <> '')"
+          ],
+          "definition": "Human-readable label of the vocabulary entry.",
+          "glossary_term": "label",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(description) <> '')"
+          ],
+          "definition": "Authored description of the vocabulary entry.",
+          "glossary_term": "description",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "personal_data_default",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "Default personal-data flag for a classification class.",
+          "glossary_term": "personal_data_default",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "sensitivity_rank",
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (sensitivity_rank >= 1)",
+            "unique"
+          ],
+          "definition": "Ordering of the classification class from least to most sensitive.",
+          "glossary_term": "sensitivity_rank",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation timestamp of the row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
       "table": "data_incident",
       "context": "operations",
       "created_in": "0209_data_quality.sql",
@@ -22317,6 +22882,288 @@
           "owner": "conveyor-operations-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "data_retention_class",
+      "context": "architecture",
+      "created_in": "0208_data_governance.sql",
+      "tenancy": "none",
+      "lifecycle_class": "configuration",
+      "definition": "The `data_retention_class` table stores the closed retention-class vocabulary in the architecture bounded context.",
+      "glossary_term": "data_retention_class",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "permanent",
+      "core": false,
+      "notes": "",
+      "relationships": [],
+      "columns": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (code IN ('permanent', 'tenant-lifetime', 'operational', 'snapshot-window', 'external-policy'))",
+            "primary key"
+          ],
+          "definition": "Stable code of the vocabulary entry.",
+          "glossary_term": "code",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(label) <> '')"
+          ],
+          "definition": "Human-readable label of the vocabulary entry.",
+          "glossary_term": "label",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(description) <> '')"
+          ],
+          "definition": "Authored description of the vocabulary entry.",
+          "glossary_term": "description",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation timestamp of the row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        }
+      ]
+    },
+    {
+      "table": "data_retention_policy",
+      "context": "architecture",
+      "created_in": "0208_data_governance.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `data_retention_policy` table stores retention policies with their enforcing path and evidence in the architecture bounded context.",
+      "glossary_term": "data_retention_policy",
+      "owner": "conveyor-architecture-data-owner",
+      "classification": "internal",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "data_retention_class",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the governance row.",
+          "glossary_term": "id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)",
+            "unique (tenant_id, policy)",
+            "unique (tenant_id, subject_kind, subject_name)"
+          ],
+          "definition": "Tenant that owns the governance row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "policy",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(policy) <> '')",
+            "unique (tenant_id, policy)"
+          ],
+          "definition": "Stable retention policy name, unique per tenant.",
+          "glossary_term": "policy",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_kind",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (subject_kind IN ('table', 'object', 'knowledge_class'))",
+            "unique (tenant_id, subject_kind, subject_name)"
+          ],
+          "definition": "Kind of retention subject: table, object or knowledge_class.",
+          "glossary_term": "subject_kind",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(subject_name) <> '')",
+            "unique (tenant_id, subject_kind, subject_name)"
+          ],
+          "definition": "Name of the retention subject (table, object class or knowledge class).",
+          "glossary_term": "subject_name",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "retention_class",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "references data_retention_class(code)"
+          ],
+          "definition": "Closed-vocabulary retention class assigned by the policy.",
+          "glossary_term": "retention_class",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "enforcing_path",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(enforcing_path) <> '')"
+          ],
+          "definition": "Implementing deletion or prune path that enforces the retention class.",
+          "glossary_term": "enforcing_path",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "evidence",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(evidence) <> '')"
+          ],
+          "definition": "Test or artefact evidencing the enforcing path.",
+          "glossary_term": "evidence",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approval_state",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
+            "check: (approval_state IN ('pending', 'approved', 'rejected'))"
+          ],
+          "definition": "Approval state of the governance row: pending, approved or rejected.",
+          "glossary_term": "approval_state",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_by",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "Who approved the governance row, when approved.",
+          "glossary_term": "approved_by",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
+          ],
+          "definition": "When the governance row was approved, when approved.",
+          "glossary_term": "approved_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Creation timestamp of the row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Last update timestamp of the row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-architecture-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
