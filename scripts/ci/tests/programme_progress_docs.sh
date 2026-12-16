@@ -178,7 +178,8 @@ PY
     has "$V" "data-progress=\"benefit-profile-doc\"" "a profile with a published output links its page"
     has "$V" "benefit-profile" "the profile document match requires a benefit-profile output"
     has "$V" "not measured" "a missing baseline keeps the honest not-measured wording"
-    has_re "$V" "mspSnapshotSource|mspSource" "the snapshot source carries the realisation rows"
+    has "$V" "realisation: list(M.benefit_realisation)" "the snapshot source carries the realisation rows"
+    has "$V" "measurements: list(M.benefit_measurements)" "the snapshot source carries the measurement rows"
     has "docs/design/scripts/check-v2-progress.cjs" "benefit profiles render no [object Object]" "the progress check asserts no [object Object]"
     browser_progress_check || true
     ;;

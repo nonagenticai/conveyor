@@ -13,7 +13,7 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-15** installed design-pack-data bundle
-**0d8ccfcbce** (first installed as `923d557ac7`; same 2026-12-15 snapshot; snapshot `generated_at` **2026-12-15T18:43:25.930425+00:00**, `git_sha`
+**0d8ccfcbce** (first installed as `923d557ac7`, same 2026-12-15 snapshot: `generated_at` **2026-12-15T18:43:25.930425+00:00**, `git_sha`
 **393c8063bc9f2a1847b4eb5491250be94b6c1f92**; bundle manifest `generated_at`
 2026-12-15T18:43:25.930425+00:00 / `git_sha` 393c8063bc9f2a1847b4eb5491250be94b6c1f92, migration
 **187** `master data`, tenant `nonagentic`). No database URL, host name or secret is recorded here,

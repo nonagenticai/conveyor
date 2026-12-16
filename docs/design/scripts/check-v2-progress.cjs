@@ -17,6 +17,14 @@ const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
 const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), name);
 const dataDir = path.resolve(__dirname, "../data");
 const docsDir = path.resolve(__dirname, "../docs");
+for (const name of ["programme.json", "msp.json", "artefacts.json"]) {
+  if (!fs.existsSync(path.join(dataDir, name))) {
+    console.error(
+      `check-v2-progress: docs/design/data/${name} is missing — run scripts/ci/fetch-design-pack.sh first`,
+    );
+    process.exit(2);
+  }
+}
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(dataDir, name), "utf8"));
 
 const programme = readJson("programme.json");
@@ -180,9 +188,15 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       ),
       "the definition set excludes PI plans/objectives, demos, inspect-adapt, tranche summaries and waivers",
     );
+    const dossier = fs.readFileSync(
+      path.resolve(__dirname, "../../plans/PROGRAMME-PROGRESS.md"),
+      "utf8",
+    );
+    const dossierSection = dossier.split("## 2. Definition set map")[1].split("## 3.")[0];
+    const dossierRows = (dossierSection.match(/^\| `/gm) || []).length;
     check(
-      defState.rows === 147 && defState.count.includes("147 definition documents of 201 P0 documents"),
-      `the definition set matches the dossier definition map (${defState.rows} rows)`,
+      defState.rows === dossierRows && Number(countMatch[2]) === p0Docs.length,
+      `the definition set matches the dossier definition map (${defState.rows} rows, ${countMatch[2]} P0 documents)`,
     );
     check(
       defState.links.length === defState.rows &&
