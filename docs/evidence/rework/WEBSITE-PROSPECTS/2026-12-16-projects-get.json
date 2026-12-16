@@ -1,0 +1,28 @@
+{
+  "boards": [
+    {
+      "id": "01a260ea-fd83-732e-b418-5514487c7ebc",
+      "name": "Board",
+      "project_id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "",
+    "id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+    "key": "WEBSITE-PROSPECTS",
+    "meta": {
+      "output_class": "none",
+      "tranche": 14
+    },
+    "name": "Website prospects",
+    "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "crm",
+    "repo_url": null,
+    "status": "active",
+    "version": 4
+  }
+}

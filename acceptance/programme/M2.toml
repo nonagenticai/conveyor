@@ -34,15 +34,17 @@ print("M2.1: the architecture design carries the contract version and approval a
 '
 '''
 
-# M2.2 — the brief's Verify line verbatim, except that the brief's own path
-# (docs/plans/merqi/M2-target-architecture.md) does not exist; the plan document is the brief
-# at docs/plans/merqi/M0/briefs/M2-target-architecture.md (the project row's meta.plan).
+# M2.2 — the brief's Verify line for the M2 plan document, docs/plans/merqi/M2/architecture-design.md:
+# the plan that names the typed model lifecycle and passes the modelling-skills gate. The brief's
+# own Verify line named docs/plans/merqi/M2-target-architecture.md (a path that never existed);
+# the brief points at the design plan once and the check runs the same command against it.
+# design-validation.md V4 records this command PASS on the live artefacts.
 [[check]]
 id = "M2.2"
 kind = "command"
 severity = "P0"
-description = "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan <the M2 brief> --require-model"
-command = '''python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M0/briefs/M2-target-architecture.md --require-model'''
+description = "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model"
+command = '''python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model'''
 
 # M2.3 — the brief's Verify line for docs/plans/merqi/M2/client-surface-map.md: "one row per
 # capability screen, each naming an existing apps/web or walk destination, and no new walk

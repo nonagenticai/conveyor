@@ -1,0 +1,13 @@
+{
+  "commit_recorded": 0,
+  "gate_recorded": 53,
+  "issue": 2854,
+  "measured_on": "2026-12-16",
+  "note": "P2 is not discharged by this lane: commit provenance is unrecorded on every output and the strict check-outputs gate lands in #2918; recorded open, not closed.",
+  "outputs": 53,
+  "owner": "#2918 (issue/2918-output-provenance, PR #2923) \u2014 Lane A output provenance",
+  "project": "BLOG-PROGRAMME",
+  "schema": "p2-provenance-gap/v1",
+  "source": "docs/design/docs/outputs.js from design-pack-live manifest git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92 generated_at 2026-12-15T18:43:25.930425+00:00",
+  "state": "OPEN"
+}

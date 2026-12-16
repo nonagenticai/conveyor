@@ -1,0 +1,22 @@
+[project]
+key = "WEBSITE-PROSPECTS"
+name = "Website prospects"
+gate = "The website-prospects CRM project holds its intake cards on its board; it publishes its prospect-pipeline epic; it carries its tranche-14 accepted decision record"
+gate_checks = ["WEBSITE-PROSPECTS-capability-gate"]
+
+# WEBSITE-PROSPECTS-capability-gate — the project's declared gate (docs/decisions/0039-website-
+# prospects-decision-record.md and the prospect-pipeline epic) bound to the checked-in snapshot
+# records and outputs index:
+#   * "holds its intake cards on its board" — the snapshot row (crm, active, tranche 14), its
+#     board and the cards on it, including the intake card "Prospect intake on the website
+#     qualifies and converts inbound prospects";
+#   * "publishes its prospect-pipeline epic" — the outputs index carries the epic output
+#     01a2759c-7411-7649-a805-2b907fe2e422 titled "Epic — WEBSITE-PROSPECTS the prospect pipeline";
+#   * "carries its tranche-14 accepted decision record" — ADR 0039 records status Accepted, the
+#     project id, tranche 14 and the 14 intake cards.
+[[check]]
+id = "WEBSITE-PROSPECTS-capability-gate"
+kind = "command"
+severity = "P0"
+description = "the declared WEBSITE-PROSPECTS gate is discharged by the CRM snapshot row, its board's intake cards, the published prospect-pipeline epic and the accepted decision record"
+command = '''python3 -I scripts/check-website-prospects-gate.py --self-test'''

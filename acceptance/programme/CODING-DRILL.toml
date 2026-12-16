@@ -1,0 +1,24 @@
+[project]
+key = "CODING-DRILL"
+name = "coding-drill — the live ladder proof"
+gate = "An agent provisions a repository through the coding tool: the coding job and workspace actions dispatch to the coding service with the caller's tenant; the project row stays active in tranche 14 for the live ladder probe; its decision record is accepted"
+gate_checks = ["CODING-DRILL-capability-gate"]
+
+# CODING-DRILL-capability-gate — the project's declared gate (docs/decisions/0035-coding-drill-
+# decision-record.md and the project description) bound to the named existing tests and
+# checked-in snapshot records that prove it:
+#   * "provisions a repository through the coding tool" — crates/actions/tests/coding_jobs.rs
+#     and coding_workspaces.rs exercise the coding job/workspace actions with the caller's
+#     tenant, and the action names coding_jobs.create / coding_workspaces.apply are declared in
+#     crates/actions/src/broker.rs and integrations/external.rs;
+#   * "stays active in tranche 14 for the live ladder probe" — the snapshot row (active,
+#     tranche 14), its board card "coding-drill: provision repo through the coding tool" and
+#     its published epic output;
+#   * "its decision record is accepted" — ADR 0035 records status Accepted, the project id,
+#     tranche 14 and the retirement clause.
+[[check]]
+id = "CODING-DRILL-capability-gate"
+kind = "command"
+severity = "P0"
+description = "the declared CODING-DRILL gate is discharged by the named coding job/workspace tests, the active tranche-14 project row and board card, the epic output and the accepted decision record"
+command = '''python3 -I scripts/check-coding-drill-gate.py --self-test'''

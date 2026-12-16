@@ -1,0 +1,23 @@
+[project]
+key = "BLOG-PROGRAMME"
+name = "BLOG-PROGRAMME — the conveyor-native blog programme"
+gate = "Each article runs as a governed conveyor project: researched, authored, reviewed, published as one PR and verified on the merge SHA; the ten area plans and the architecture register exist and pass their offline checks"
+gate_checks = ["BLOG-PROGRAMME-capability-gate"]
+
+# BLOG-PROGRAMME-capability-gate — the project's declared gate (meta.desired_outcome and
+# docs/plans/blog/00-INDEX.md) bound to the named existing tests and records that prove it:
+#   * "research/author/review/publish as one PR/verify on the merge SHA" — the named tests in
+#     crates/actions/tests/blog_{ingestion,evidence,pipeline,render,review,review_converge,
+#     publish,verify_retrieval,pr_status}.rs exercise each stage of the article pipeline;
+#   * "the ten area plans and the architecture register exist and pass their offline checks" —
+#     docs/plans/blog/B01–B10, docs/architecture/blog-programme/{models,processes,artefacts}
+#     and scripts/ci/check-blog-plans.py, which this check runs (exit 0), plus the named
+#     blog_register.rs tests and the blog_programme_register.sh scenario tags.
+# Related open unit: #2811 (blog checker parity) keeps the homepage blog_check.py parity —
+# this manifest binds the existing checker, it does not claim parity.
+[[check]]
+id = "BLOG-PROGRAMME-capability-gate"
+kind = "command"
+severity = "P0"
+description = "the declared BLOG-PROGRAMME gate is discharged by the named blog pipeline tests and the ten plans + architecture register: check-blog-plans.py exits 0, every named test exists, and the register artefacts are present"
+command = '''python3 -I scripts/check-blog-programme-gate.py --self-test'''

@@ -1,0 +1,23 @@
+[project]
+key = "M0"
+name = "Programme registration — merqi consolidation increment"
+gate = "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it; the M0 definition-set registration is executable through its named acceptance scenarios"
+gate_checks = ["M0-definition-set-gate"]
+
+# M0-definition-set-gate — the project's declared gate (seed/programme.json meta.gate) bound to
+# the definition-set records and the named acceptance scenarios that prove it:
+#   * "the definition set is published and adopted at the tranche-14 review" — the M0 pack
+#     (mandate, programme brief, blueprint delta, projects dossier, governance, stakeholders,
+#     reuse map, as-is evidence register, analysis plan, session playbook, decision register
+#     D1–D9 and briefs M1–M7) exists under docs/plans/merqi/;
+#   * "no M1–M7 unit is claimed before it" — every registered M* row in seed/programme.json
+#     carries its merqi plan and a numeric tranche, and the M0 row carries this gate;
+#   * "the M0 definition-set registration is executable through its named acceptance scenarios"
+#     — scripts/ci/tests/merqi_m0_registration.sh declares its ten scenarios and this check
+#     binds them. The check is offline and does not run the build-docs step of that script.
+[[check]]
+id = "M0-definition-set-gate"
+kind = "command"
+severity = "P0"
+description = "the declared M0 gate is discharged by the definition-set records and the named merqi_m0_registration.sh scenarios: the pack exists, every M* seed row names a merqi plan and tranche, M0 is in tranche 14, and the registration test declares its ten scenarios"
+command = '''python3 -I scripts/check-m0-definition-set-gate.py --self-test'''
