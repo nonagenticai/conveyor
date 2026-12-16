@@ -5,7 +5,8 @@
 # @verify=EARLYGATE.2 a seeded shell/python/fixture/workflow defect fails naming the check
 # @verify=EARLYGATE.3 absent actionlint is skipped fail-open with exit 0
 # @verify=EARLYGATE.4 the pre-commit hook refuses a seeded defect and still runs a shared hook
-# @verify=EARLYGATE.5 scripts/install-hooks.sh installs both checked-in hooks
+# @verify=EARLYGATE.5 scripts/install-hooks.sh installs the checked-in hooks
+# @verify=claude-flow.hooks.1 the installer places .githooks/pre-push and it chains the shared pre-push hook
 #
 # No network, no compile, no browser. The hook/installer cases use throwaway repositories; the
 # real checkout's git config is never touched.
@@ -67,9 +68,10 @@ fixture_repo() {
   mkdir -p "$dir/.githooks" "$dir/scripts/ci/tests" "$dir/.github/workflows"
   cp "$REPO/.githooks/pre-commit" "$dir/.githooks/pre-commit"
   cp "$REPO/.githooks/commit-msg" "$dir/.githooks/commit-msg"
+  cp "$REPO/.githooks/pre-push" "$dir/.githooks/pre-push"
   cp "$REPO/scripts/install-hooks.sh" "$dir/scripts/install-hooks.sh"
   cp "$REPO/scripts/ci/early-gate.sh" "$dir/scripts/ci/early-gate.sh"
-  chmod +x "$dir/.githooks/pre-commit" "$dir/.githooks/commit-msg" "$dir/scripts/install-hooks.sh" "$dir/scripts/ci/early-gate.sh"
+  chmod +x "$dir/.githooks/pre-commit" "$dir/.githooks/commit-msg" "$dir/.githooks/pre-push" "$dir/scripts/install-hooks.sh" "$dir/scripts/ci/early-gate.sh"
   cat >"$dir/scripts/ci/ok.sh" <<'SH'
 #!/usr/bin/env bash
 echo ok
@@ -128,7 +130,7 @@ else
   printf '%s\n' "--- defect ---"; cat "$tmp/defect.out" || true
 fi
 
-# ---- EARLYGATE.5: installer installs both checked-in hooks ----------------------------------
+# ---- EARLYGATE.5: installer installs the checked-in hooks ----------------------------------
 inst_repo="$tmp/installer-repo"
 mkdir -p "$inst_repo"
 git -C "$inst_repo" init -q
@@ -138,16 +140,54 @@ git -C "$inst_repo" config commit.gpgsign false
 mkdir -p "$inst_repo/.githooks" "$inst_repo/scripts"
 cp "$REPO/.githooks/commit-msg" "$inst_repo/.githooks/commit-msg"
 cp "$REPO/.githooks/pre-commit" "$inst_repo/.githooks/pre-commit"
+cp "$REPO/.githooks/pre-push" "$inst_repo/.githooks/pre-push"
 cp "$REPO/scripts/install-hooks.sh" "$inst_repo/scripts/install-hooks.sh"
 inst_rc=0
 ( cd "$inst_repo" && bash scripts/install-hooks.sh ) >"$tmp/install.out" 2>&1 || inst_rc=$?
 hooks_path="$(git -C "$inst_repo" config --local --get core.hooksPath || true)"
 if [ "$inst_rc" -eq 0 ] && [ "$hooks_path" = ".githooks" ] \
-   && [ -x "$inst_repo/.githooks/commit-msg" ] && [ -x "$inst_repo/.githooks/pre-commit" ]; then
-  ok "EARLYGATE.5 scripts/install-hooks.sh installs both checked-in hooks"
+   && [ -x "$inst_repo/.githooks/commit-msg" ] && [ -x "$inst_repo/.githooks/pre-commit" ] \
+   && [ -x "$inst_repo/.githooks/pre-push" ]; then
+  ok "EARLYGATE.5 scripts/install-hooks.sh installs the checked-in hooks"
 else
   bad "EARLYGATE.5 installer case failed (rc=$inst_rc hooksPath=${hooks_path:-unset})"
   cat "$tmp/install.out" || true
+fi
+
+# ---- claude-flow.hooks.1: pre-push installed and chained to the shared hook -----------------
+# A shared hook lives in <git-common-dir>/hooks/pre-push; setting core.hooksPath=.githooks must
+# not disable it, so .githooks/pre-push forwards the ref arguments to it.
+prepush_repo="$tmp/prepush-repo"
+mkdir -p "$prepush_repo"
+git -C "$prepush_repo" init -q
+git -C "$prepush_repo" config user.email test@example.invalid
+git -C "$prepush_repo" config user.name "test"
+git -C "$prepush_repo" config commit.gpgsign false
+mkdir -p "$prepush_repo/.githooks" "$prepush_repo/scripts"
+cp "$REPO/.githooks/commit-msg" "$prepush_repo/.githooks/commit-msg"
+cp "$REPO/.githooks/pre-commit" "$prepush_repo/.githooks/pre-commit"
+cp "$REPO/.githooks/pre-push" "$prepush_repo/.githooks/pre-push"
+cp "$REPO/scripts/install-hooks.sh" "$prepush_repo/scripts/install-hooks.sh"
+cat >"$prepush_repo/.git/hooks/pre-push" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" > "$PWD/shared-push-ran"
+exit 0
+SH
+chmod +x "$prepush_repo/.git/hooks/pre-push"
+pre_rc=0
+( cd "$prepush_repo" && bash scripts/install-hooks.sh ) >"$tmp/prepush-install.out" 2>&1 || pre_rc=$?
+push_rc=0
+( cd "$prepush_repo" && bash .githooks/pre-push origin https://example.invalid/repo ) \
+  >"$tmp/prepush-run.out" 2>&1 || push_rc=$?
+if [ "$pre_rc" -eq 0 ] && [ "$push_rc" -eq 0 ] \
+   && [ -x "$prepush_repo/.githooks/pre-push" ] \
+   && [ -f "$prepush_repo/shared-push-ran" ] \
+   && grep -q '^origin https://example.invalid/repo$' "$prepush_repo/shared-push-ran"; then
+  ok "claude-flow.hooks.1 the installer installs pre-push and it chains the shared pre-push hook"
+else
+  bad "claude-flow.hooks.1 pre-push install/chain failed (install_rc=$pre_rc push_rc=$push_rc)"
+  cat "$tmp/prepush-install.out" || true
+  cat "$tmp/prepush-run.out" || true
 fi
 
 if [ "$fail" -ne 0 ]; then

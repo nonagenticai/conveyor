@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S06 is active",
-      "detail": "project S06 is active",
+      "detail": "project S06 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
       "id": "S06-project",
       "kind": "snapshot",
       "result": "pass",
@@ -34,7 +34,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a2282c-bc53-7053-b3cf-3ba75a7ad2e0 approved by board decision 01a2282c-c7f3-7ba5-a852-517ab25004e6 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "detail": "contract 01a23cf9-3ffb-70dc-9a98-3386d161aacc approved by board decision 01a23cf9-51fa-7313-bc35-01559c17a7c4 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S06-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2282e-403b-75ff-acbe-1a1a270bc583 (compliant) of the live contract cites the published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "detail": "review 01a23fc4-9a2f-7c64-b914-4ccc67a98247 (compliant) of the live contract cites the published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
       "id": "S06-review",
       "kind": "snapshot",
       "result": "pass",
@@ -151,16 +151,16 @@
   ],
   "failures": [],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-11-29T16:45:41.641216+00:00",
+  "generated_at": "2026-12-14T20:37:09.099008+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
   "project": "S06",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-11-29T16:45:20.362971+00:00",
-    "git_sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2",
-    "path": "retained-snapshot/9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
+    "generated_at": "2026-12-13T12:36:18.572809+00:00",
+    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
   },
   "verdict": "green",
   "warnings": []

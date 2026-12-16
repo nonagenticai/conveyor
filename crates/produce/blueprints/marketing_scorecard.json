@@ -3,14 +3,25 @@
   "title": "A scored campaign read",
   "family": "analysis",
   "phases": [
-    { "id": "gather", "action": "analyse.brand", "params": {} },
-    { "id": "score", "action": "analyse.content", "params": {} },
+    {
+      "id": "gather",
+      "action": "analyse.brand",
+      "params": {}
+    },
+    {
+      "id": "score",
+      "action": "analyse.content",
+      "params": {}
+    },
     {
       "id": "report",
       "action": "analyse.report",
       "params": {
         "document_id": "{{ run.inputs.phases.gather.document_id }}",
-        "reports": ["{{ nodes.gather.output }}", "{{ nodes.score.output }}"],
+        "reports": [
+          "{{ nodes.gather.output }}",
+          "{{ nodes.score.output }}"
+        ],
         "html": true
       }
     },

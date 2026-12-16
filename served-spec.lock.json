@@ -235,7 +235,7 @@
     "POST /api/actions/cadences.refine/invocations": "9c2fdef48ab4948c3004c4b92a1c6d2ede2b183547fcc35a0c87cd63e8b38162",
     "POST /api/actions/cadences.retro/invocations": "2357a595c1fbb96312c456700f3fd17a507241b358dab7acd675ac4e6d7c7283",
     "POST /api/actions/cadences.update/invocations": "8cf9739010d4c0cd625ff4c696b7aa7e7b3460cb1a052ccb1b68d6fb9f33c069",
-    "POST /api/actions/capabilities.bind_knowledge/invocations": "cc6dc3414dbf20376def006df311fce534f419d1b1354c58da33f0c62071d880",
+    "POST /api/actions/capabilities.bind_knowledge/invocations": "155bef137eb7652e24df16a5212d047c0bdcca5e8850a2de680200da394912c8",
     "POST /api/actions/capabilities.create/invocations": "06444301d7244772bd807a0c92cd15eb9a36b966580ce84e0596dc03fe89ae0d",
     "POST /api/actions/capabilities.design/invocations": "1a0a4e74ddbab54eb8272c614b445c93364aab9daff662d00896ca62fddef3ef",
     "POST /api/actions/capabilities.get/invocations": "807d4b34f87f028f27d4145479404078bd14e3adcfc506ad28c54b9775037947",

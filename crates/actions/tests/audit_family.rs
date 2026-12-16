@@ -454,7 +454,16 @@ fn deck() -> Value {
             "slides": [{"layout": "title", "title": "Audit findings", "subtitle": null}]
         },
         "format": "pptx",
-        "base": "."
+        "base": ".",
+        "theme": "editorial",
+        "aspect": "16:9",
+        "presenter_notes": true,
+        "captions_policy": "burned_in",
+        "source": "script",
+        "title_card": false,
+        "ken_burns": false,
+        "slide_durations_ms": [4000],
+        "title_card_duration_ms": 2000
     })
 }
 
@@ -715,10 +724,37 @@ async fn assert_video_delivery(
 fn website_review_phases(page: &str) -> Value {
     json!({
         "capture": {"document_id": page, "url": TARGET},
-        "analyse": {"document_id": page, "url": TARGET, "rubric": "site"},
-        "slide_plan": {"document_id": page, "url": TARGET, "rubric": "site"},
+        "analyse": {
+            "document_id": page,
+            "url": TARGET,
+            "rubric": "site",
+            "brand": null,
+            "claims": [],
+            "intent": null,
+            "include_llm": false,
+            "auth_info": null
+        },
+        "slide_plan": {
+            "document_id": page,
+            "url": TARGET,
+            "rubric": "site",
+            "slide_count": 6,
+            "theme": "editorial",
+            "aspect": "16:9",
+            "title_card": false,
+            "ken_burns": false,
+            "source": "script"
+        },
         "slides": deck(),
-        "report": {"document_id": page, "claims": []}
+        "report": {"document_id": page, "claims": []},
+        "growth_bundle": {
+            "title": "Growth snippets",
+            "body": "# Growth bundle\n\nThe snippet pack.",
+            "analysis_title": "Analysis",
+            "analysis_body": "# Analysis\n\nThe site scores well.",
+            "brief": "a growth bundle brief",
+            "target_duration_ms": 3000
+        }
     })
 }
 
@@ -747,15 +783,22 @@ async fn seo_audit_runs_the_narrated_chain_and_stores_the_deliverable() {
             "analyse": {"document_id": page, "url": TARGET, "rubric": "site", "intent": INTENT},
             "script": {"brief": "A narrated summary of the SEO audit findings", "target_duration_ms": 3000},
             "slides": deck(),
-            "narrate": {"text": "The SEO audit found pages to improve."},
-            "record": {
-                "html": "<p>SEO audit walkthrough</p>",
-                "duration_ms": 1000,
-                "width": 1280,
-                "height": 720,
-                "part_id": "seo-broll"
+            "narrate": {
+                "text": "The SEO audit found pages to improve.",
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": []
             },
-            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4"}
+            "record": {
+                "url": TARGET,
+                "session": null,
+                "duration_ms": 1000,
+                "fps": 25,
+                "width": 1280,
+                "height": 720
+            },
+            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
     )
     .await;
@@ -833,15 +876,22 @@ async fn include_llm_and_generate_video_variants() {
             "analyse": {"document_id": page, "url": TARGET, "rubric": "site", "include_llm": false},
             "script": {"brief": "A narrated summary of the SEO audit findings", "target_duration_ms": 3000},
             "slides": deck(),
-            "narrate": {"text": "The SEO audit found pages to improve."},
-            "record": {
-                "html": "<p>SEO audit walkthrough</p>",
-                "duration_ms": 1000,
-                "width": 1280,
-                "height": 720,
-                "part_id": "seo-broll"
+            "narrate": {
+                "text": "The SEO audit found pages to improve.",
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": []
             },
-            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4"}
+            "record": {
+                "url": TARGET,
+                "session": null,
+                "duration_ms": 1000,
+                "fps": 25,
+                "width": 1280,
+                "height": 720
+            },
+            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "seo-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
     )
     .await;
@@ -1033,15 +1083,22 @@ async fn cro_audit_ai_intent_and_video_toggle() {
             },
             "script": {"brief": "A narrated summary of the CRO audit findings", "target_duration_ms": 3000},
             "slides": deck(),
-            "narrate": {"text": "The CRO audit found conversion fixes."},
-            "record": {
-                "html": "<p>CRO audit walkthrough</p>",
-                "duration_ms": 1000,
-                "width": 1280,
-                "height": 720,
-                "part_id": "cro-broll"
+            "narrate": {
+                "text": "The CRO audit found conversion fixes.",
+                "voice": "af_heart",
+                "speed": 1.0,
+                "voice_acting": "warm, measured",
+                "lexicon": []
             },
-            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "cro-audit.mp4"}
+            "record": {
+                "url": TARGET,
+                "session": null,
+                "duration_ms": 1000,
+                "fps": 25,
+                "width": 1280,
+                "height": 720
+            },
+            "compile": {"shots": [{"id": "clip", "seconds": 1.5}], "name": "cro-audit.mp4", "width": 1280, "height": 720, "cadence": 30}
         }),
     )
     .await;
@@ -1144,7 +1201,10 @@ async fn website_review_opt_ins() {
         "document_id": page,
         "url": TARGET,
         "rubric": "app",
+        "brand": null,
+        "claims": [],
         "intent": "site critique",
+        "include_llm": false,
         "auth_info": {"secret": "site-login-auth"}
     });
     let project = fixture.create_project("website_review").await;
@@ -1161,6 +1221,7 @@ async fn website_review_opt_ins() {
             ("store", "documents.compose"),
             ("critique", "analyse.assess"),
             ("critique_store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "website_review: critique opt-in",
     );
@@ -1201,6 +1262,7 @@ async fn website_review_opt_ins() {
             ("store", "documents.compose"),
             ("redesign", "produce.redesign"),
             ("redesign_store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "website_review: redesign opt-in",
     );
@@ -1234,14 +1296,14 @@ async fn website_review_opt_ins() {
     });
     phases["narrate"] = json!({"text": "This is the site walkthrough."});
     phases["record"] = json!({
-        "html": "<p>site walkthrough</p>",
+        "url": TARGET,
+        "session": null,
         "duration_ms": 1000,
+        "fps": 25,
         "width": 1280,
-        "height": 720,
-        "part_id": "site-broll"
+        "height": 720
     });
-    phases["compile"] =
-        json!({"shots": [{"id": "clip", "seconds": 1.5}], "name": "site-review.mp4"});
+    phases["compile"] = json!({"shots": [{"id": "clip", "seconds": 1.5}], "name": "site-review.mp4", "width": 1280, "height": 720, "cadence": 30});
     let project = fixture.create_project("website_review").await;
     let run = start_run(&fixture, "website_review", &project, phases).await;
     let trace = drive_run(&fixture, run, "website_review").await;
@@ -1258,6 +1320,7 @@ async fn website_review_opt_ins() {
             ("narrate", "produce.speech"),
             ("record", "media.record_browser"),
             ("compile", "media.compile_video"),
+            ("growth_bundle", "documents.compose"),
             ("deliver", "produce.deliver"),
         ],
         "website_review: video opt-in",
@@ -1356,7 +1419,15 @@ async fn marketing_scorecard_and_growth_bundle_run_and_store() {
         json!({
             "crawl": {"document_id": page, "url": TARGET},
             "analyse": {"document_id": page, "url": TARGET, "rubric": "site"},
-            "score": {"document_ids": [page]}
+            "score": {"document_ids": [page]},
+            "growth_bundle": {
+                "title": "Growth snippets",
+                "body": "# Growth bundle\n\nThe snippet pack.",
+                "analysis_title": "Analysis",
+                "analysis_body": "# Analysis\n\nThe site scores well.",
+                "brief": "a growth bundle brief",
+                "target_duration_ms": 3000
+            }
         }),
     )
     .await;
@@ -1369,6 +1440,7 @@ async fn marketing_scorecard_and_growth_bundle_run_and_store() {
             ("score", "analyse.content"),
             ("report", "analyse.report"),
             ("store", "documents.compose"),
+            ("growth_bundle", "documents.compose"),
         ],
         "growth_bundle",
     );

@@ -33,6 +33,15 @@ pub mod storyboard;
 pub mod deliver;
 pub mod qc;
 
+// #2481 (M5T U5): critique and QA gates. Pure module: judges a critique against its authored
+// thresholds and typed gate code so a failing critique is never a silent pass.
+pub mod critique;
+
+// #2483: the delivery and publish handoffs. Pure: the delivery phase binds the manifest to the
+// project's deliverable record and the publish phase hands a publishable deliverable to
+// `youtube.upload`.
+pub mod handoff;
+
 // #1725 S11: the model-backed redesign. Pure: the prompt, the answer shape and its validation;
 // the action in `conveyor-actions` owns the transport.
 pub mod redesign;

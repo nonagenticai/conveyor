@@ -1,0 +1,106 @@
+# AS-40 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "a page spec that has passed its review gate"
+[step.emit]
+kind = "precondition"
+name = "page_spec_reviewed"
+
+[[step]]
+kind = "given"
+pattern = "a page spec with no review approval"
+[step.emit]
+kind = "precondition"
+name = "page_spec_unreviewed"
+
+[[step]]
+kind = "given"
+pattern = "the shared harness is unreachable"
+[step.emit]
+kind = "precondition"
+name = "harness_unreachable"
+
+[[step]]
+kind = "given"
+pattern = "a page that already has a served version"
+[step.emit]
+kind = "precondition"
+name = "page_served"
+[step.emit.args]
+version = true
+
+[[step]]
+kind = "when"
+pattern = "publish.start is invoked by an authorised owner"
+[step.emit]
+kind = "when"
+action = "publish.start"
+
+[[step]]
+kind = "when"
+pattern = "a corrected spec is published"
+[step.emit]
+kind = "when"
+action = "publish.start"
+
+[[step]]
+kind = "then"
+pattern = "a publish is started with its own version"
+[step.emit]
+kind = "clause"
+name = "published"
+[step.emit.args]
+version = "own"
+
+[[step]]
+kind = "then"
+pattern = "publish.status reports the served revision"
+[step.emit]
+kind = "clause"
+name = "served_revision"
+
+[[step]]
+kind = "then"
+pattern = "no publish is started"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "publish"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the publish reports failure through publish.status"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+via = "publish.status"
+name = "failed"
+
+[[step]]
+kind = "then"
+pattern = "no partial revision is reported as served"
+[step.emit]
+kind = "clause"
+name = "served_revision"
+[step.emit.args]
+partial = false
+
+[[step]]
+kind = "then"
+pattern = "a new version is served"
+[step.emit]
+kind = "clause"
+name = "published"
+[step.emit.args]
+version = "new"
+
+[[step]]
+kind = "then"
+pattern = "the prior version remains retrievable"
+[step.emit]
+kind = "clause"
+name = "prior_retrievable"
