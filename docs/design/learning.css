@@ -1,11 +1,11 @@
 /* Capability context and measurement share the programme studio's local design system. */
 .learning {
-  --l-blue: #547caa;
-  --l-blue-soft: #edf2f9;
+  --l-blue: #4F5C3A;
+  --l-blue-soft: #E4E9D5;
 }
 :root[data-theme="dark"] .learning {
-  --l-blue: #94b5de;
-  --l-blue-soft: #253748;
+  --l-blue: #B8C88B;
+  --l-blue-soft: #343A2B;
 }
 .learning .page-head p {
   max-width: 760px;
@@ -788,7 +788,7 @@
   overflow-wrap: anywhere;
 }
 .l-row-conflict td {
-  background: color-mix(in srgb, var(--amber, #b07a2c) 8%, transparent);
+  background: color-mix(in srgb, var(--amber, #8E3320) 8%, transparent);
 }
 @media (max-width: 1100px) {
   .l-workflow-steps {

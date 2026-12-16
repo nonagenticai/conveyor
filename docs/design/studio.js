@@ -1000,7 +1000,7 @@
 <div class="nav-group"><div class="nav-label">OPERATE</div>${navButton("overview", "Overview", "grid")}${navButton("projects", "Projects", "projects", db.projects.length)}${navButton("decisions", "Decisions", "inbox", pending().length || "")}${navButton("runs", "Runs & activity", "run")}</div>
 <div class="nav-group"><div class="nav-label">DESIGN YOUR CONVEYOR</div>${navButton("types", "Project types", "layers")}${navButton("capabilities", "Capabilities", "grid")}${navButton("processes", "Processes", "flow")}${navButton("agents", "Agents", "agent")}${navButton("tools", "Tools & actions", "tools")}</div>
 <div class="nav-group"><div class="nav-label">GOVERN & MODEL</div>${navButton("requirements", "Requirements", "file")}${navButton("principles", "Principles", "shield")}${navButton("models", "Architecture & UML", "model")}</div>
-<div class="nav-group"><div class="nav-label">LEARN</div>${navButton("evals", "Evaluations", "chart")}${navButton("usage", "Usage & audit", "clock")}</div></nav><div class="sidebar-bottom"><b>A system that gets better.</b>Your processes. Your agents. Your work.<div class="row"><i class="dot" style="color:#9fb59d"></i>Local design study <span class="grow"></span><button data-action="about" aria-label="About this design" style="color:inherit">↗</button></div></div>`;
+<div class="nav-group"><div class="nav-label">LEARN</div>${navButton("evals", "Evaluations", "chart")}${navButton("usage", "Usage & audit", "clock")}</div></nav><div class="sidebar-bottom"><b>A system that gets better.</b>Your processes. Your agents. Your work.<div class="row"><i class="dot" style="color:#6F7F52"></i>Local design study <span class="grow"></span><button data-action="about" aria-label="About this design" style="color:inherit">↗</button></div></div>`;
   }
   function stats() {
     const running = db.projects.filter((p) => p.status === "Running").length;
@@ -1032,7 +1032,7 @@
     ]
       .map(
         ([n, l, s, c]) =>
-          `<div class="metric"><div class="label"><i class="dot ${c}"></i>${l}</div><div class="metric-number">${n}</div><small>${s}</small><svg viewBox="0 0 75 30" aria-hidden="true"><path d="M0 26 8 22 15 24 24 14 31 18 40 12 48 15 56 5 64 9 75 1" fill="none" stroke="${c === "orange" ? "#dba16b" : c === "purple" ? "#b3a3cd" : "#9db7a4"}" stroke-width="1.5"/></svg></div>`,
+          `<div class="metric"><div class="label"><i class="dot ${c}"></i>${l}</div><div class="metric-number">${n}</div><small>${s}</small><svg viewBox="0 0 75 30" aria-hidden="true"><path d="M0 26 8 22 15 24 24 14 31 18 40 12 48 15 56 5 64 9 75 1" fill="none" stroke="${c === "orange" ? "#D9552F" : c === "purple" ? "#B8C88B" : "#4F5C3A"}" stroke-width="1.5"/></svg></div>`,
       )
       .join("")}</div>`;
   }
@@ -1158,7 +1158,7 @@
       [262, 224],
       [30, 224],
     ];
-    return `<div class="canvas-viewport"><div class="canvas" style="zoom:${state.zoom / 100};height:${Math.max(389, 397 + 173 * Math.ceil(Math.max(0, proc.steps.length - 6) / 3))}px"><span class="lane-label" style="left:30px;top:21px">01 / UNDERSTAND & EXECUTE</span><span class="lane-label" style="left:30px;top:196px">02 / VERIFY & HAND OVER</span><svg class="graph-connections" viewBox="0 0 720 389" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="arrowhead" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 5 2.5 0 5" fill="#91aa9a" stroke="none"/></marker></defs>${proc.steps.length > 1 ? '<path d="M226 112H262" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 2 ? '<path d="M458 112H494" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 3 ? '<path d="M690 112h15v173h-15" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 4 ? '<path d="M494 285H458" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 5 ? '<path class="future" d="M262 285H226" marker-end="url(#arrowhead)"/>' : ""}</svg>${proc.steps
+    return `<div class="canvas-viewport"><div class="canvas" style="zoom:${state.zoom / 100};height:${Math.max(389, 397 + 173 * Math.ceil(Math.max(0, proc.steps.length - 6) / 3))}px"><span class="lane-label" style="left:30px;top:21px">01 / UNDERSTAND & EXECUTE</span><span class="lane-label" style="left:30px;top:196px">02 / VERIFY & HAND OVER</span><svg class="graph-connections" viewBox="0 0 720 389" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="arrowhead" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 5 2.5 0 5" fill="#6F7F52" stroke="none"/></marker></defs>${proc.steps.length > 1 ? '<path d="M226 112H262" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 2 ? '<path d="M458 112H494" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 3 ? '<path d="M690 112h15v173h-15" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 4 ? '<path d="M494 285H458" marker-end="url(#arrowhead)"/>' : ""}${proc.steps.length > 5 ? '<path class="future" d="M262 285H226" marker-end="url(#arrowhead)"/>' : ""}</svg>${proc.steps
       .map((s, i) => {
         const status = nodeStatus(i, p),
           pos = positions[i] || [
@@ -1516,7 +1516,7 @@
           : k.includes("application") || k === "data_object"
             ? "application"
             : "technology";
-    return `<svg class="model-svg" id="model-svg" viewBox="0 0 600 ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(view?.name || m.name)}"><title>${esc(m.language + " model: " + m.name)}</title><defs><marker id="model-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="m0 0 7 3.5-7 3.5" fill="none" stroke="#758b7d"/></marker></defs>${m.relationships
+    return `<svg class="model-svg" id="model-svg" viewBox="0 0 600 ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(view?.name || m.name)}"><title>${esc(m.language + " model: " + m.name)}</title><defs><marker id="model-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="m0 0 7 3.5-7 3.5" fill="none" stroke="#5A5D52"/></marker></defs>${m.relationships
       .filter((r) => coords.has(r.source) && coords.has(r.target))
       .map((r) => {
         const a = coords.get(r.source),
@@ -1531,7 +1531,7 @@
       .join("")}${elements
       .map((e) => {
         const { x, y } = coords.get(e.id);
-        return `<g class="model-node ${state.modelElement === e.id ? "selected" : ""}" data-action="model-element" data-id="${e.id}" tabindex="0" role="button" aria-label="Inspect ${esc(e.name)}"><rect class="el ${m.language === "ArchiMate" ? color(e.kind) : ""}" x="${x}" y="${y}" width="210" height="84" rx="${e.kind === "business_process" ? 25 : 3}"/><text x="${x + 13}" y="${y + 20}" font-size="8" opacity=".65">${esc(m.language === "UML" ? "«" + e.kind + "»" : e.kind.replaceAll("_", " "))}</text><text x="${x + 13}" y="${y + 41}" font-size="12" font-weight="500">${esc(e.name.slice(0, 28))}</text>${m.language === "UML" ? `<line x1="${x}" y1="${y + 50}" x2="${x + 210}" y2="${y + 50}" stroke="#b6c7bc"/><text x="${x + 13}" y="${y + 68}" font-size="8">${esc((e.documentation || "").split("\n")[0])}</text>` : `<text x="${x + 13}" y="${y + 63}" font-size="8" opacity=".65">${e.asset ? "↗ " + esc(db.requirements.find((r) => r.id === e.asset)?.key || db.principles.find((r) => r.id === e.asset)?.key || "governed asset") : "Model element"}</text>`}</g>`;
+        return `<g class="model-node ${state.modelElement === e.id ? "selected" : ""}" data-action="model-element" data-id="${e.id}" tabindex="0" role="button" aria-label="Inspect ${esc(e.name)}"><rect class="el ${m.language === "ArchiMate" ? color(e.kind) : ""}" x="${x}" y="${y}" width="210" height="84" rx="${e.kind === "business_process" ? 25 : 3}"/><text x="${x + 13}" y="${y + 20}" font-size="8" opacity=".65">${esc(m.language === "UML" ? "«" + e.kind + "»" : e.kind.replaceAll("_", " "))}</text><text x="${x + 13}" y="${y + 41}" font-size="12" font-weight="500">${esc(e.name.slice(0, 28))}</text>${m.language === "UML" ? `<line x1="${x}" y1="${y + 50}" x2="${x + 210}" y2="${y + 50}" stroke="#D9D4C5"/><text x="${x + 13}" y="${y + 68}" font-size="8">${esc((e.documentation || "").split("\n")[0])}</text>` : `<text x="${x + 13}" y="${y + 63}" font-size="8" opacity=".65">${e.asset ? "↗ " + esc(db.requirements.find((r) => r.id === e.asset)?.key || db.principles.find((r) => r.id === e.asset)?.key || "governed asset") : "Model element"}</text>`}</g>`;
       })
       .join("")}</svg>`;
   }
@@ -1582,12 +1582,70 @@ Candidate: draft procedure v8
 Decision: pending held-out measurement</div>${btn("Inspect process", "open-definition", 'data-kind="processes" data-id="feature"', "small", "flow")}</div></section></div></div>`;
   }
   function usagePage() {
-    return `<div class="page">${header("Usage & audit", "Follow model costs to the work that incurred them. Audit proposals stay reviewable.", btn("Export sample ledger", "export-usage", "", "", "download"), "LEARN / INFERENCE LEDGER")}${stats()}<div class="split"><section class="panel"><div class="panel-head"><h2>Provider prompt cache</h2>${badge("Illustrative")}</div><div class="panel-body stack"><div class="between"><span class="muted">Hit ratio</span><span style="font-size:32px">75%</span></div><div style="display:flex;height:16px;border-radius:4px;overflow:hidden"><span style="width:69.2%;background:#6c9f87"></span><span style="width:23.1%;background:#c3cebf"></span><span style="width:5.1%;background:#d5ac77"></span><span style="width:2.6%;background:#a89bb9"></span></div><dl class="kv"><dt>Hits / misses</dt><dd>108 / 36</dd><dt>Writes / unknown</dt><dd>8 / 4</dd></dl><div class="info-note">108 ÷ (108 + 36). Writes and unknown calls are excluded from the ratio. Agent-platform inference is its own product and outside this ledger.</div></div></section><section class="panel"><div class="panel-head"><h2>Prompt audit proposal</h2>${badge("Review required", "amber")}</div><div class="panel-body stack"><h3>Reuse the stable procedure prefix</h3><p class="muted" style="font-size:12px">The draft repeats dynamic work-package text ahead of the stable process context. Move the pinned procedure and role sources before project data.</p><div class="code">Recipe: implementation_role@4
+    return `<div class="page">${header("Usage & audit", "Follow model costs to the work that incurred them. Audit proposals stay reviewable.", btn("Export sample ledger", "export-usage", "", "", "download"), "LEARN / INFERENCE LEDGER")}${stats()}<div class="split"><section class="panel"><div class="panel-head"><h2>Provider prompt cache</h2>${badge("Illustrative")}</div><div class="panel-body stack"><div class="between"><span class="muted">Hit ratio</span><span style="font-size:32px">75%</span></div><div style="display:flex;height:16px;border-radius:4px;overflow:hidden"><span style="width:69.2%;background:#4F5C3A"></span><span style="width:23.1%;background:#B8C88B"></span><span style="width:5.1%;background:#D9552F"></span><span style="width:2.6%;background:#8E3320"></span></div><dl class="kv"><dt>Hits / misses</dt><dd>108 / 36</dd><dt>Writes / unknown</dt><dd>8 / 4</dd></dl><div class="info-note">108 ÷ (108 + 36). Writes and unknown calls are excluded from the ratio. Agent-platform inference is its own product and outside this ledger.</div></div></section><section class="panel"><div class="panel-head"><h2>Prompt audit proposal</h2>${badge("Review required", "amber")}</div><div class="panel-body stack"><h3>Reuse the stable procedure prefix</h3><p class="muted" style="font-size:12px">The draft repeats dynamic work-package text ahead of the stable process context. Move the pinned procedure and role sources before project data.</p><div class="code">Recipe: implementation_role@4
 Finding: cache-hostile ordering
 Proposal: reorder source classes
 Effect: no changes applied automatically</div>${btn("Inspect agent context", "open-definition", 'data-kind="agents" data-id="builder"', "small", "agent")}</div></section></div></div>`;
   }
+  // The shell states the mode the page is actually in. `v2Pack.modeState()` is the pack's one
+  // source of truth — the signed-in console, the published snapshot, or the design sandbox —
+  // and the About dialog chooses its copy from the same state. Without a V2 pack the pre-mode
+  // snapshot-only footer is kept, so an absent pack degrades rather than inventing a mode.
+  function paintMode() {
+    const mode =
+      v2Pack && typeof v2Pack.modeState === "function" ? v2Pack.modeState() : null;
+    const label = document.getElementById("mode-label");
+    const status = document.getElementById("site-status");
+    if (mode) {
+      if (label) {
+        label.innerHTML = `<i></i> ${esc(mode.label)}`;
+        label.dataset.mode = mode.mode;
+      }
+      if (status) {
+        if (mode.mode === "console") {
+          status.innerHTML = `<i class="dot green"></i> Signed in · ${esc(
+            mode.tenant || mode.name || "operator",
+          )} · tenant rows from the app`;
+        } else if (mode.mode === "snapshot") {
+          status.innerHTML = mode.stale
+            ? `<i class="dot orange"></i> STALE snapshot <span class="footer-extra">· ${esc(
+                mode.tenant || "tenant",
+              )} · ${esc(mode.generated_at)} · predates deployed build ${esc(
+                mode.deployed_at,
+              )}</span>`
+            : `<i class="dot green"></i> LIVE · programme from Postgres <span class="footer-extra">· ${esc(
+                mode.tenant || "tenant",
+              )} · ${esc(String(mode.generated_at || "").slice(0, 19))}</span>`;
+        } else {
+          status.innerHTML = `<i class="dot orange"></i> Design sandbox <span class="footer-extra">· ${
+            mode.designStudy ? "design study" : "no snapshot"
+          } · local fixtures</span>`;
+        }
+        status.dataset.mode = mode.mode;
+      }
+      return;
+    }
+    const snapshot = window.CONVEYOR_SNAPSHOT;
+    const liveSite = snapshot && snapshot.schema === "design-snapshot/v1";
+    if (status) {
+      status.innerHTML = liveSite
+        ? `<i class="dot green"></i> LIVE · programme from Postgres <span class="footer-extra">· ${esc(
+            snapshot.tenant || "tenant",
+          )} · ${esc(String(snapshot.generated_at || "").slice(0, 19))}</span>`
+        : `<i class="dot orange"></i> No snapshot <span class="footer-extra">· sign in at the app origin</span>`;
+      status.dataset.mode = liveSite ? "snapshot" : "sandbox";
+    }
+  }
+  // #2557 C2: the pack is installed at boot (below), after this declaration; a page renderer
+  // may consult it for the destinations the legacy map still names. It is null until boot, so
+  // a render that somehow precedes installation falls back to the legacy page.
+  let v2Pack = null;
+  // #2557 C4: the search results currently on screen, in render order. A search-go click is an
+  // INDEX into this array, never a page/id read back from the DOM: the rows are the source of
+  // truth for where a click goes.
+  let searchShown = [];
   function render() {
+    paintMode();
     renderSidebar();
     const titles = {
       overview: "Overview",
@@ -1622,12 +1680,23 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
           project: projectPage,
           tools: toolPage,
           models: modelsPage,
-          decisions: decisionsPage,
+          // #2557 C2: the Decision inbox reads the tenant's approvals signed in, the published
+          // snapshot on a live pack, and only the labelled study fixture offline.
+          decisions: () =>
+            v2Pack && v2Pack.renderDecisions ? v2Pack.renderDecisions(decisionsPage) : decisionsPage(),
           runs: runsPage,
           evals: evalPage,
           usage: usagePage,
         }[state.page] || overview
       )();
+    // #2557 C3: a study-only destination states its one fixture boundary inside the page
+    // wrapper; a live-wired destination, and the signed-out sign-in gate, carries none.
+    const boundary = v2Pack && v2Pack.unwiredNotice ? v2Pack.unwiredNotice(state.page) : "";
+    if (boundary && !html.includes("data-fixture-boundary")) {
+      html = /<div class="page[^>]*>/.test(html)
+        ? html.replace(/(<div class="page[^>]*>)/, (_, open) => open + boundary)
+        : boundary + html;
+    }
     $("#main").innerHTML = html;
   }
   // The operator console signs in and out after boot. Re-render through the normal path, and
@@ -1692,6 +1761,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     ].map((page) => [page, page]),
   );
   window.addEventListener("conveyor-console", () => {
+    paintMode();
     const page = CONSOLE_PAGES.get(location.hash.slice(1).split("/")[0]);
     if (page) state.page = page;
     render();
@@ -2624,67 +2694,38 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     );
   }
   function search() {
-    const entries = [
-      ...(enterprise?.searchEntries() || []),
-      ...Object.entries(catalogueInfo).map(([page, i]) => ({
-        name: i.title,
-        page,
-        kind: "Destination",
-      })),
-      ...[
-        "overview",
-        "projects",
-        "decisions",
-        "tools",
-        "requirements",
-        "principles",
-        "models",
-        "evals",
-        "usage",
-      ].map((page) => ({
-        name:
-          {
-            models: "Architecture & UML",
-            evals: "Evaluations",
-            tools: "Tools & actions",
-            usage: "Usage & audit",
-          }[page] || page,
-        page,
-        kind: "Destination",
-      })),
-      ...db.projects.map((p) => ({
-        name: p.name,
-        page: "project",
-        id: p.id,
-        kind: "Project",
-      })),
-      ...[
-        "types",
-        "capabilities",
-        "processes",
-        "agents",
-        "requirements",
-        "principles",
-        "models",
-      ].flatMap((page) =>
-        db[page].map((x) => ({ name: x.name, page, id: x.id, kind: page })),
-      ),
-    ];
+    // #2557 C4: the pack owns the search over the ACTIVE source — the destinations plus the
+    // published snapshot's rows, the signed-in tenant's loaded rows, or the labelled study
+    // fixtures. The fallback is the pre-pack destination list for a shell without the pack.
+    const entries =
+      v2Pack && v2Pack.searchEntries
+        ? v2Pack.searchEntries()
+        : enterprise?.searchEntries() || [];
     openDialog(
       "Search your workspace",
       `<div class="dialog-body"><label class="input-search">${icon("search")}<input id="global-search" placeholder="Projects, definitions, requirements…" autocomplete="off" aria-label="Search workspace content"></label><div class="search-results" id="search-results"></div></div>`,
     );
     function results(q) {
+      searchShown = entries
+        .filter((e) => String(e.name || "").toLowerCase().includes(q.toLowerCase()))
+        .slice(0, 16);
+      const targetOf = (e) =>
+        e.target || { type: "page", page: e.page, id: e.id };
       $("#search-results").innerHTML =
-        entries
-          .filter((e) => e.name.toLowerCase().includes(q.toLowerCase()))
-          .slice(0, 16)
-          .map(
-            (e) =>
-              `<button class="search-result" data-action="search-go" data-page="${e.page}" data-id="${e.id || ""}">${icon("search")}<span>${esc(e.name)}</span><small>${esc(e.kind)}</small></button>`,
-          )
+        searchShown
+          .map((e, i) => {
+            const source = e.source || "destination";
+            const label = e.sourceLabel || e.kind || "Destination";
+            const target = targetOf(e);
+            // A static page (a published output) is an anchor: the browser opens the file and
+            // no navigation handler runs. Every other result navigates by its index.
+            if (target.type === "href") {
+              return `<a class="search-result" data-source="${esc(source)}" href="${esc(target.href)}" target="_blank" rel="noopener">${icon("search")}<span>${esc(e.name)}</span><small>${esc(label)} · ${esc(e.kind)}</small></a>`;
+            }
+            return `<button class="search-result" data-action="search-go" data-index="${i}" data-source="${esc(source)}">${icon("search")}<span>${esc(e.name)}</span><small>${esc(label)} · ${esc(e.kind)}</small></button>`;
+          })
           .join("") ||
-        '<div class="empty">No matching workspace records.</div>';
+        '<div class="empty">No matching record in this source.</div>';
     }
     results("");
     $("#global-search").addEventListener("input", (e) =>
@@ -2693,9 +2734,31 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     $("#global-search").focus();
   }
   function about() {
+    const mode =
+      v2Pack && typeof v2Pack.modeState === "function" ? v2Pack.modeState() : null;
+    const tenant = mode && mode.tenant ? esc(mode.tenant) : "";
+    const studyIntro =
+      "This is a local, interactive design study. Work data resets on reload; only the color theme is remembered. No backend, model, coding workspace or repository is connected.";
+    const studyClosing = `The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Definitions, publication, grants, validation and decisions are UI simulations. Semantic modelling validation and production readiness enforcement remain server responsibilities.`;
+    let intro = studyIntro;
+    let closing = studyClosing;
+    if (mode && mode.mode === "console") {
+      intro = `Signed in to the operator console${tenant ? " · tenant " + tenant : ""}. The tenant's rows are read through the app's actions and writes go to the record. Pages that still render study fixtures carry a boundary notice.`;
+      closing = `The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Tenant rows are read and written through the app's actions; a control that cannot be called is not rendered. Semantic modelling validation and production readiness enforcement remain server responsibilities.`;
+    } else if (mode && mode.mode === "snapshot") {
+      intro = `This is the published programme snapshot${tenant ? " for " + tenant : ""}${
+        mode.generated_at ? ", generated " + esc(mode.generated_at) : ""
+      }. It is read-only: the rows were published at build time and this page makes no live API read.${
+        mode.stale ? " The snapshot predates the deployed build and is marked STALE." : ""
+      }`;
+      closing = `The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Definitions, publication, grants, validation and decisions are rendered from the published snapshot; this page is read-only and makes no live API read. Semantic modelling validation and production readiness enforcement remain server responsibilities.`;
+    } else if (mode && mode.mode === "sandbox" && mode.signedOutOrigin) {
+      intro =
+        "Not signed in. This origin is the operator console: sign in at the top of the page to read and operate the tenant's rows. Until then this is the local design study; work data resets on reload and only the color theme is remembered.";
+    }
     openDialog(
       "A tenant’s entire conveyor",
-      `<div class="dialog-body stack"><p>This is a local, interactive design study. Work data resets on reload; only the color theme is remembered. No backend, model, coding workspace or repository is connected.</p><div class="info-note">Operate many projects. Define project types → capabilities → processes → agents → tools. Govern intent with principles and requirements; connect it to ArchiMate/UML models and views.</div><p style="font-size:12px" class="muted">Influences: ChatDev’s workflow canvas, DeepSeek Harness’s workbench, the Care Bus agent console, fr’s tenant catalogue and PM matrix, w2v’s stage input/output inspector, and requirements_management’s model/view distinction.</p><p style="font-size:12px" class="muted">The coding catalogue is extracted from the local n8n-nodes-coding OpenAPI snapshot: ${coding.count} operations. Definitions, publication, grants, validation and decisions are UI simulations. Semantic modelling validation and production readiness enforcement remain server responsibilities.</p><div class="row" style="flex-wrap:wrap"><a href="docs/design/STUDIO-SPEC.html">Design rationale ↗</a><a href="docs/SPEC.html">Product spec ↗</a></div></div>`,
+      `<div class="dialog-body stack"><p>${intro}</p><div class="info-note">Operate many projects. Define project types → capabilities → processes → agents → tools. Govern intent with principles and requirements; connect it to ArchiMate/UML models and views.</div><p style="font-size:12px" class="muted">Influences: ChatDev’s workflow canvas, DeepSeek Harness’s workbench, the Care Bus agent console, fr’s tenant catalogue and PM matrix, w2v’s stage input/output inspector, and requirements_management’s model/view distinction.</p><p style="font-size:12px" class="muted">${closing}</p><div class="row" style="flex-wrap:wrap"><a href="docs/design/STUDIO-SPEC.html">Design rationale ↗</a><a href="docs/SPEC.html">Product spec ↗</a></div></div>`,
     );
   }
   function saveGrant(form) {
@@ -2749,14 +2812,33 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
       case "search":
         search();
         break;
-      case "search-go":
+      case "search-go": {
         modal.close();
-        if (d.page === "project") navigate("project", d.id);
-        else if (d.page === "models" && d.id) {
-          state.selected.models = d.id;
-          navigate("models");
-        } else navigate(d.page, d.id);
+        // #2557 C4: the result is looked up by its numeric index in the rendered array; the
+        // DOM's data strings are never navigation input.
+        const entry = searchShown[Number(d.index)];
+        if (!entry) break;
+        const target = entry.target || {
+          type: "page",
+          page: entry.page,
+          id: entry.id,
+        };
+        if (target.type === "page") {
+          // Only a page in the router's constant map is navigable. A known destination with an
+          // id keeps it (`project`, and the study's definition pages select by id).
+          if (target.page && CONSOLE_PAGES.has(target.page))
+            navigate(target.page, target.id);
+        } else if (
+          (target.type === "project" || target.type === "procedures") &&
+          v2Pack &&
+          v2Pack.openSearchEntry
+        ) {
+          // The pack resolves the row in the source's own state and moves the route itself; a
+          // row that is no longer loaded is ignored rather than guessed.
+          v2Pack.openSearchEntry(entry);
+        }
         break;
+      }
       case "close-dialog":
         modal.close();
         break;
@@ -3053,7 +3135,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
           "style",
         );
         style.textContent =
-          "text{fill:#172c2b;font-family:Arial,sans-serif}.el{fill:#fff;stroke:#b8c8bd;stroke-width:1.3}.motivation{fill:#eee9f6;stroke:#cbbfe0}.business{fill:#fff5df;stroke:#d6c69d}.application{fill:#e4f0e8;stroke:#a4c2b0}.technology{fill:#edf1ef;stroke:#b4c2bc}.edge{stroke:#74877b;stroke-width:1.2;fill:none}";
+          "text{fill:#1C1E19;font-family:Arial,sans-serif}.el{fill:#FBF9F3;stroke:#D9D4C5;stroke-width:1.3}.motivation{fill:#E4E9D5;stroke:#6F7F52}.business{fill:#F4E5DB;stroke:#8E3320}.application{fill:#E4E9D5;stroke:#D9552F}.technology{fill:#EFEBDF;stroke:#5A5D52}.edge{stroke:#5A5D52;stroke-width:1.2;fill:none}";
         svg.prepend(style);
         download(
           "conveyor-model-view.svg",
@@ -3438,7 +3520,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
   Object.assign(enterprise.titles, learning.titles);
   // SPEC_V2 pack: owns the sidebar and the organisation, plan, authoring, operations,
   // tools and metering destinations. It composes the existing editors instead of forking them.
-  const v2Pack = window.installV2 ? window.installV2(studioApi, enterprise) : null;
+  v2Pack = window.installV2 ? window.installV2(studioApi, enterprise) : null;
   if (v2Pack) {
     const legacyPages = Object.keys(enterprise.pages);
     Object.assign(enterprise.pages, v2Pack.pages);
@@ -3479,6 +3561,9 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     [
       "overview",
       "projects",
+      // #2557 C3: the project destination is in CONSOLE_PAGES but was missing here, so a
+      // pasted `#project` deep link booted on Portfolio and never reached the fixture.
+      "project",
       "types",
       "capabilities",
       "processes",
@@ -3495,18 +3580,8 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
     ].includes(initial)
   )
     state.page = initial;
-  // The status bar says what the reader is looking at: the live programme or an empty pack.
-  {
-    const snapshot = window.CONVEYOR_SNAPSHOT;
-    const liveSite = snapshot && snapshot.schema === "design-snapshot/v1";
-    const status = document.getElementById("site-status");
-    if (status) {
-      status.innerHTML = liveSite
-        ? `<i class="dot green"></i> LIVE · programme from Postgres <span class="footer-extra">· ${esc(
-            snapshot.tenant || "tenant",
-          )} · ${esc(String(snapshot.generated_at || "").slice(0, 19))}</span>`
-        : `<i class="dot orange"></i> No snapshot <span class="footer-extra">· sign in at the app origin</span>`;
-    }
-  }
+  // The status bar and the topbar label state the mode the pack is in; every render repaints
+  // them, and the console's sign-in/out event re-renders through the same path.
+  paintMode();
   render();
 })();
