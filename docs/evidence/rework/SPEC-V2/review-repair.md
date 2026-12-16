@@ -65,3 +65,7 @@ docs/evidence/rework` (live transport env). It exits 1 (red: 17 checks, 3 failur
 both the reopen and these live writes and still carries the old live contract/review and the
 `closed` row. The live reads above show the repaired state; the next published design-pack
 bundle will carry the repaired rows.
+
+## Fresh-snapshot receipt (18:02Z) and remaining gaps
+
+The live repair was verified on the fresh read-only snapshot `/private/tmp/snap-2887/data` (generated 2026-12-16T18:02:57Z): the project row is `active`, the live contract is the repaired successor above, and the Phase-G review is `pass` citing the published delegation. The regenerated receipt `docs/evidence/rework/SPEC-V2.json` records that pass and the remaining open package gaps `std-safe-epic-spec-v2:SPEC-V2` and `seed_live_drift:SPEC-V2` (campaign-wide rework-register packages, recorded open — not part of this repair). The installed `docs/design/data` bundle (14:38Z) predates the live writes; the next published pack carries the repaired rows.
