@@ -108,11 +108,13 @@ Signed in it composes, edits with `If-Match`, requests or decides publication, r
 attaches a file, downloads and deletes; signed out it lists the published index only. A project's
 workspace adds its tranche, `blocked_by`, measured status and evidence from `data/coverage.json`,
 groups its outputs by unit and category, and shows **Expected outputs** — the project's own
-checklist from `meta.expected_outputs`: P0's eight definition artefacts, or a delivery project's
-brief and, for V2, its inception analysis and architecture design. Each row is absent,
-present-private or published; the first missing row is marked **next** and carries its compose
-template. P0's brief artefact is a computed `project briefs N/47` coverage row across the delivery
-projects. A missing output is a visible gap; it is not a backend gate. An admin's **Review
+checklist from `meta.expected_outputs`: P0's 36 expected outputs (its definition set), or a
+delivery project's brief and, for V2, its inception analysis and architecture design. Each row is
+absent, present-private or published; the first missing row is marked **next** and carries its
+compose template. P0's brief artefact is a computed `project briefs 54/54` coverage row across
+54/54 delivery projects; across all 58 live projects, 56/58 live projects have a brief at the
+2026-12-15 snapshot (the two missing are `CODING-DRILL` and `WEBSITE-PROSPECTS`). A missing output
+is a visible gap; it is not a backend gate. An admin's **Review
 requests** panel lists every draft whose author asked for publication
 (`documents.list {publish_requested: true}`) and publishes it in place; publication is the same
 `documents.publish` action as the register's, and there is no separate approve/deny action.
@@ -148,7 +150,7 @@ scorecard and the L2 rails read those sections plus the `rework` register, whose
 come from `governance/conformance.json`, not from the view.
 
 **The MSP, TOGAF, SAFe and PMP artefacts are generated documents.** `seed/output-standard.json`
-v3 names, for every artefact, its standard, level, subject kind (programme, project, tranche,
+v7 names, for every artefact, its standard, level, subject kind (programme, project, tranche,
 benefit, capability, phase, artifact or card), mandatory flag, SPEC clause and the source each
 required section derives from. `scripts/generate-standards.py` resolves every applicable artefact
 against the snapshot, its published documents and the gap register, then publishes
@@ -164,10 +166,10 @@ declared A–H phase in `seed/programme.json` produces its own phase page even b
 exists (Preliminary is the programme-level capability, not a per-project phase); and every
 `architecture_artifact` row is its own typed page (catalog, matrix or diagram)
 with its metadata, entries, links and document, rather than one summary page per project. The
-result is a larger and more honest record: at the committed snapshot it is **505 artefacts — 75
-evidenced, 57 partial, 373 absent** — where the earlier generator omitted the absent ones and a
-single unfiltered contract made 48 statements of architecture work look evidenced. Absence is the
-work queue, not a failure of the page.
+result is a larger and more honest record: at the 2026-12-15 snapshot (bundle 923d557ac7) it is
+**2,289 artefacts — 2,246 evidenced, 17 partial, 26 absent** — where the earlier generator omitted
+the absent ones and a single unfiltered contract made 48 statements of architecture work look
+evidenced. Absence is the work queue, not a failure of the page.
 
 **The findings are the rework register.** Each unresolved mandatory artefact is a finding with a
 specific Definition of Done — the missing heading, the exact snapshot container or document that
@@ -226,7 +228,7 @@ output is **next**. The **Programme queue** on Portfolio is the programme-level 
 project's published vs expected outputs, its closure count and its next output, ordered by tranche.
 The public project page shows published counts only; the public queue never counts a private draft.
 
-**The authoring standard** (`seed/output-standard.json` version 3) carries a `templates` map: one
+**The authoring standard** (`seed/output-standard.json` version 7) carries a `templates` map: one
 entry per category with its required headings, optional headings, a Markdown skeleton and the
 standards metadata the generator reads. The category list is the shared vocabulary: the output
 classes' due-now/closure sets use it, and the standards catalogue marks the artefact categories it
@@ -254,9 +256,9 @@ Signed in, the New/Edit project dialogs take a **delivery class** and a **tranch
 resolved from `seed/output-standard.json`, and its due-now and at-closure sets are written to
 `meta.expected_outputs`/`meta.closure_outputs` through `projects.update`, so a project created here
 appears in the programme queue. The class picker is generated from the standard, so #221's added
-classes appear without a code change; the seed owns its own 48 rows and a later `migrate --seed`
-restores their class and sets. An admin's publish sets the output's public bit; the live route
-serves it immediately. The old homepage mirror at `nonagentic.ai/design` was retired on
+classes appear without a code change; the seed owns its own 70 rows (the 70-row seed is frozen)
+and a later `migrate --seed` restores their class and sets. An admin's publish sets the output's
+public bit; the live route serves it immediately. The old homepage mirror at `nonagentic.ai/design` was retired on
 2026-11-18: that path 308-redirects to the app-served pack, and the vendored copy is gone.
 
 The **Execution room** lists the tenant's runs (`runs.list`), renders one run's steps, tool calls,
@@ -279,7 +281,11 @@ A V2 slice whose deliverable is behaviour (T18's routes and their specs) is a cu
 claim `built` only with a non-empty `delivered` path list, which `check-coverage.cjs` resolves, so a
 bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
-the eight pack checks and `build-docs.py --check`.
+the eight companion data checkers (`check-data`, `check-game`, `check-seo`, `check-delivery`,
+`check-standards`, `check-outputs`, `check-docs`, `check-vocabulary`) and `build-docs.py --check`,
+plus its eight Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
+`check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) —
+17 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the

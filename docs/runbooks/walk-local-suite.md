@@ -1,7 +1,7 @@
 # The walk suite, locally
 
 `scripts/walk-local.sh` runs the walk's Playwright suite against a real conveyor server,
-Postgres 18 and Redis on loopback, then feeds the suite's JSON report to the P6 coverage
+Postgres 19 and Redis on loopback, then feeds the suite's JSON report to the P6 coverage
 instrument. It exists so a spec or world change gets its first verdict in about 1.4 minutes
 instead of after a full CI cycle. The values are copied from the walk CI job
 (`.github/workflows/walk.yml`): same images, ports, roles file, app env and instrument

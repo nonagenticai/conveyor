@@ -13,26 +13,29 @@ review_date: 2027-01-15
 
 ## 1. The projects
 
-| Key | Project | Tranche | Depends on | Output | Registers when |
+| Key | Project | Tranche | Depends on | Output | Registration |
 |---|---|---|---|---|---|
-| M0 | Programme registration & definition | 14 | — | This pack; M0 seed row; tranche plan 14–16 | now (issue #1513) |
-| M1 | As-is capability audit | 14 | M0 | Evidenced capability inventory + disposition register (keep/refactor/drop/reuse) for the sales, marketing and growth applications, the CRM and the w2v stack — read-only inputs (D4); measured baselines | its first unit is opened |
-| M2 | Full capability design | 14 | M0, M1 | The one architecture contract and typed ArchiMate/UML/BPMN artefacts: every flow, action family, aggregate/table, procedure, tool, schema and licence gate; the client-surface reuse map; the input-only confirmation; the fresh-agent validation | its first unit is opened |
-| M5T | Content tool estate — content analysis and creation | 15 | M0 | The per-tenant service endpoint registry, the production/analysis tools and the platform exposure and licences, run as a full SAFe project (D10) | now (issue #1725) |
-| M3 | Sales capability in conveyor (Rust) | 15 | M2, M5A | The agentic sales pipeline as conveyor actions, procedures, typed lead cards and documents | its first unit is opened |
-| M4 | Marketing capability in conveyor (Rust) | 15 | M2, M5A | The pull-based marketing engine on analysis, scraping, inference and runs | its first unit is opened |
-| M5A | Content creation — text, stills, audio | 15 | M2 | `produce.still`, the text/asset phases, the audio path, the converted production procedures and the per-programme budget | its first unit is opened |
-| M5B | Content analysis — QC, performance, research | 15 | M2 | `produce.qc`, `analyse.*`/`webscraper.*` wiring, the analysis procedures and their documents | its first unit is opened |
-| M5C | Website review and redesign | 15 | M2 | The review report and the redesign specification/mockup as documents; no live site change | its first unit is opened |
-| M5V | Video editing studio — the multi-track NLE | 15 | M5T | The multi-track NLE and its documents | its first unit is opened |
-| M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | its first unit is opened |
-| M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred until the capability exists (D10); the old applications untouched (D4) | its first unit is opened |
+| M0 | Programme registration & definition | 14 | — | This pack; M0 seed row; tranche plan 14–16 | registered (issue #1513); seed status `active`, definition set published (`measured_status=built`) |
+| M1 | As-is capability audit | 14 | M0 | Evidenced capability inventory + disposition register (keep/refactor/drop/reuse) for the sales, marketing and growth applications, the CRM and the w2v stack — read-only inputs (D4); measured baselines | registered; closed/delivered (issue #2079) |
+| M2 | Full capability design | 14 | M0, M1 | The one architecture contract and typed ArchiMate/UML/BPMN artefacts: every flow, action family, aggregate/table, procedure, tool, schema and licence gate; the client-surface reuse map; the input-only confirmation; the fresh-agent validation | registered (issue #2104); design published; **paused** in tranche 14 by ADR 0037 (2026-12-15), not closed |
+| M5T | Content tool estate — content analysis and creation | 15 | M0 | The per-tenant service endpoint registry, the production/analysis tools and the platform exposure and licences, run as a full SAFe project (D10) | registered (issue #1725) |
+| M3 | Sales capability in conveyor (Rust) | 15 | M2, M5A | The agentic sales pipeline as conveyor actions, procedures, typed lead cards and documents | registered; first unit open |
+| M4 | Marketing capability in conveyor (Rust) | 15 | M2, M5A | The pull-based marketing engine on analysis, scraping, inference and runs | registered; first unit open |
+| M5A | Content creation — text, stills, audio | 15 | M2 | `produce.still`, the text/asset phases, the audio path, the converted production procedures and the per-programme budget | registered; unit in flight |
+| M5B | Content analysis — QC, performance, research | 15 | M2 | `produce.qc`, `analyse.*`/`webscraper.*` wiring, the analysis procedures and their documents | registered; unit in flight |
+| M5C | Website review and redesign | 15 | M2 | The review report and the redesign specification/mockup as documents; no live site change | registered; unit in flight |
+| M5V | Video editing studio — the multi-track NLE | 15 | M5T | The multi-track NLE and its documents | registered (issue #1749) |
+| M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | registered; paused (reopens only on a measured M1 case) |
+| M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred until the capability exists (D10); the old applications untouched (D4) | registered; draft in tranche 16 |
 
-**Registration staging.** M0 (issue #1513), M5T (issue #1725) and M5V (issue #1749) are seed rows
-today. M5T registers now because D10 (2026-12-06) authorises its definition/SAFe unit; its delivery
-is the one `M5T` work package. The design-pack gate
-(`docs/design/scripts/check-coverage.cjs`) refuses a non-built project with no open unit, so every
-other candidate registers when its first unit exists — never with a placeholder issue.
+**Registration.** All 70 seed projects are registered rows in `seed/programme.json` (2026-12-13,
+#2450); every project in this increment — M0–M7 and M5A–M5C, M5T, M5V — is registered and no
+dossier candidate remains awaiting a seed row. M0 (issue #1513) is active with its definition set
+published; M1 (issue #2079) is closed/delivered; M2 (issue #2104) has its design published and is
+**paused** in tranche 14 pending M0's gate per ADR 0037 (2026-12-15), not closed. M5T (issue
+#1725) registers under D10's authorisation; M5V (issue #1749) under D11. The design-pack gate
+(`docs/design/scripts/check-coverage.cjs`) refuses a non-built project with no open unit, and every
+non-built registered project carries its open unit.
 
 ## 2. Outputs per project
 

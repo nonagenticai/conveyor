@@ -81,8 +81,8 @@ cargo test --doc --locked
 cargo audit
 ```
 
-The tests need Postgres 18 and Redis. The `checks` job shows the exact container commands; the
-wrapper `scripts/ci/gate.sh` runs the same commands with an ephemeral Postgres 18 and Redis on
+The tests need Postgres 19 and Redis. The `checks` job shows the exact container commands; the
+wrapper `scripts/ci/gate.sh` runs the same commands with an ephemeral Postgres 19 and Redis on
 random local ports, and removes them on exit.
 
 A docs-only change does not need the Rust suite. CI still runs `secret-scan`, `no-private-refs`,

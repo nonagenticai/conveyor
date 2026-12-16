@@ -90,7 +90,7 @@ two are not conflated: `closed` 51, `active` 14, `draft` 2, `paused` 2, `archive
 
 The capability model names 17 business services across 17 capabilities
 (`docs/plans/architecture/capability-model.md` §5). A service is counted here as **served** only
-when its action family is present in the 925-action census (`docs/design/data/actions.json`); the
+when its action family is present in the 966-action census (`docs/design/data/actions.json`); the
 proof that it runs live is the coverage record's, and only S08 and S10 are `built`/`PROVEN`.
 
 | Business service | Capability | Served action family (census) |
@@ -155,11 +155,11 @@ its Rust side is `crates/walk-world` through the `crates/*` glob.
 
 ### 3.2 Action families served
 
-`docs/design/data/actions.json` (version 1, a build output) contains **925 actions** across **182
-distinct family prefixes**. The largest measured families include: `architecture.*` 42, `blog.*` 33,
-`media.*` 22, `benefits.*` 22, `studio.*` 21, `ops.*` 21, `cards.*` 20, `models.*` 16,
-`documents.*` 16, `produce.*` 15, `programmes.*` 14, `meetings.*` 14, `kata.*` 14, `projects.*` 13,
-`procedures.*` 13, `tools.*` 10, `metrics.*` 10.
+`docs/design/data/actions.json` (version 1, a build output) contains **966 actions** across **188
+distinct family prefixes**. The largest measured families include: `architecture.*` 42, `blog.*` 38,
+`studio.*` 24, `media.*` 23, `benefits.*` 22, `ops.*` 21, `cards.*` 20, `models.*` 16,
+`documents.*` 16, `produce.*` 15, `tools.*` 15, `programmes.*` 14, `meetings.*` 14, `kata.*` 14,
+`projects.*` 13, `procedures.*` 13, `analyse.*` 12, `cadences.*` 12, `storyboards.*` 12.
 
 This is broader than the spec's §10.4 table because V1 process, research, media, blog and
 studio surfaces are retained alongside the V2 families. §10.4 is the normative family table; the
@@ -347,7 +347,7 @@ state.
 
 **49 of 70 rows are `unproven`** by the coverage record's live-probe rule and **17 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
-(925 actions) while the proven surface is narrow. The as-is baseline is therefore
+(966 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is
 `to measure`.
 
@@ -375,7 +375,7 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
 3. The live table count (coverage sums are per-project sightings, not a deduplicated schema).
-4. Whether the 925 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
+4. Whether the 966 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and

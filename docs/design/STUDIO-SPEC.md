@@ -227,7 +227,7 @@ and projects), `work` (boards, lists, cards, runs and `project_activity`) and `m
   `architecture.phase_progress`; L1 carries a scorecard and L2 the corresponding rails. An
   artefact that needs a decision nobody made is published as absent, never invented.
 - **The MSP/TOGAF/SAFe/PMP artefact set is generated as documents.** `seed/output-standard.json`
-  v3 names each artefact's standard, level, subject, mandatory flag, SPEC clause and section
+  v7 names each artefact's standard, level, subject, mandatory flag, SPEC clause and section
   sources; `scripts/generate-standards.py` publishes `data/standards.json` and one page per
   artefact under `docs/standards/`. A section renders its named rows or document, or the fixed
   absent line naming the record that would satisfy it. The four levels link to their artefacts;
@@ -1009,11 +1009,12 @@ the signed-in pack is asserted to send the intake/move/comment/claim/release req
 401/412 paths are asserted to be rendered rather than retried. `check-studio.cjs` keeps asserting
 zero external network dependencies for the offline study.
 
-Runs, steps, gates and text outputs are wired. The live tenant still has no run and no approval
-row, so the Execution room renders an honest empty queue until one starts; binary artefacts and
-object storage remain a separate unit. Native dialogs, text-labelled status, keyboard
-navigation, reduced motion and internal scrolling support the interaction study. Wider WBS tables,
-models, timelines and graphs keep internal scroll.
+Runs, steps, gates and text outputs are wired. The live record is not empty: the 2026-12-15
+snapshot (`docs/design/data/work.json`) carries **417 runs**, **1,014 approvals**,
+**900 approval decisions**, **562 cards** and **715 comments**, so the Execution room renders the
+tenant's measured queue; binary artefacts and object storage remain a separate unit. Native
+dialogs, text-labelled status, keyboard navigation, reduced motion and internal scrolling support
+the interaction study. Wider WBS tables, models, timelines and graphs keep internal scroll.
 
 Regenerate the historical snapshot with:
 

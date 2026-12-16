@@ -3,6 +3,12 @@
 **Status:** design note for #783 — no code in this unit. Claim baseline `main@e6f4c3ac9`
 (2026-11-27). The owner's decision (P4) is the merge gate and is not self-issued.
 
+**Current figures (2026-12-15 bundle 923d557ac7):** the 2026-11-27 measurements below are
+historical. The current generated record, `docs/design/data/standards.json`, carries **2,289
+artefacts** — 2,246 evidenced, 17 partial, 26 absent — and the derived rework register carries
+**5 open rework packages** (0 suppressed, 0 duplicates folded), regenerated from the installed
+2026-12-15 snapshot (`docs/design/data/snapshot.js`).
+
 **Why this note exists.** Three Python generators still build the programme's own conformance
 record from a mixture of live rows, committed files and published pages, and then write files
 back. This note inventories every invariant they enforce, names one owner for each — a live
