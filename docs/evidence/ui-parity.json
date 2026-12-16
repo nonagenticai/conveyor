@@ -4,7 +4,7 @@
     "backend-absent": 1,
     "live": 33,
     "pack-only": 1,
-    "partial": 13
+    "partial": 12
   },
   "rows": [
     {
@@ -251,9 +251,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:32",
+        "apps/web/src/screens/knowledge.rs:165",
         "apps/web/e2e/knowledge.spec.ts",
-        "3 action literal(s) in apps/web/src/screens/knowledge.rs"
+        "7 action literal(s) in apps/web/src/screens/knowledge.rs"
       ],
       "id": "knowledge",
       "note": "",
@@ -407,9 +407,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:246",
+        "apps/web/src/screens/tools.rs:271",
         "apps/web/e2e/tools.spec.ts",
-        "18 action literal(s) in apps/web/src/screens/tools.rs"
+        "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
       "id": "toolkits",
       "note": "",
@@ -420,9 +420,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/tools.rs:246",
+        "apps/web/src/screens/tools.rs:271",
         "apps/web/e2e/tools.spec.ts",
-        "18 action literal(s) in apps/web/src/screens/tools.rs"
+        "21 action literal(s) in apps/web/src/screens/tools.rs"
       ],
       "id": "tools",
       "note": "",
@@ -490,18 +490,6 @@
       "owner": 2673,
       "section": "walk-read",
       "title": "Improve",
-      "verdict": "partial"
-    },
-    {
-      "evidence": [
-        "apps/web/src/screens/knowledge.rs (KnowledgeScreen)",
-        "crates/walk-game/data/screens.json"
-      ],
-      "id": "/knowledge",
-      "note": "walk reads not named by the console screen: capabilities.list",
-      "owner": 2673,
-      "section": "walk-read",
-      "title": "Knowledge",
       "verdict": "partial"
     },
     {
@@ -624,7 +612,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/knowledge.rs:32",
+        "apps/web/src/screens/knowledge.rs:165",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "effective-configuration",
@@ -648,7 +636,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/memory.rs:19",
+        "apps/web/src/screens/memory.rs:33",
         "apps/web/e2e/acceptance.spec.ts"
       ],
       "id": "memory",
@@ -672,7 +660,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/sources.rs:20",
+        "apps/web/src/screens/sources.rs:60",
         "apps/web/e2e/knowledge.spec.ts"
       ],
       "id": "sources-retrieval",

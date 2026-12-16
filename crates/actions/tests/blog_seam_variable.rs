@@ -20,7 +20,7 @@
 //!   `blog.cores_compose`, `blog.check_merge_plan`, `blog.check_shape` and `blog.render` are the
 //!   **real actions**; the five writers, the judge and the synthesiser are **recorded** in their
 //!   production shape (`{"output": "<model JSON text>"}`). The scheduler drives the whole lane
-//!   through `synthesise`, `render` and `shape_guard`. Publish preparation proves the refusal order
+//!   through `synthesise`, `shape_guard` and `render`, in that order. Publish preparation proves the refusal order
 //!   (`publish_not_configured` before the transport) and the idempotent beat→claim evidence write;
 //!   a replay proves the article bytes and dossier identity.
 //!
@@ -31,9 +31,11 @@ mod blog_support;
 mod support;
 
 use base64::Engine as _;
-use conveyor_actions::{invoke, registry};
+use conveyor_actions::{ActionError, invoke, registry};
+use conveyor_blog::model::Dossier;
+use conveyor_blog::slice::claim_ids;
+use conveyor_blog::{ArticleSections, ClaimMapResult, ClaimState, FixerRequest, SentenceMapping};
 use conveyor_domain::template::{StepOutcome, TemplateCtx};
-use conveyor_workflow::Engine;
 use conveyor_workflow::blog::{
     DRAFT_BEATS, WORKFLOW_KEY as AUTHORING_KEY, divergent_authoring_definition,
 };
@@ -43,6 +45,7 @@ use conveyor_workflow::blog_research::{
 use conveyor_workflow::blog_review::{WORKFLOW_KEY as REVIEW_KEY, review_definition};
 use conveyor_workflow::engine::RecordedStep;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions, apply, plan as sched_plan};
+use conveyor_workflow::{Engine, RunStatus};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -92,6 +95,11 @@ async fn invoke_action(
 
 fn b64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+/// The arithmetic-free scalar rendering of an rqs list for the outline prompt.
+fn rqs_csv(rqs: &[String]) -> String {
+    rqs.join(", ")
 }
 
 /// Store one captured source document through `documents.create` and return its id.
@@ -162,10 +170,15 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
         .map(|i| format!("RQ-{i}:supports"))
         .collect();
     let inputs = json!({
+        "slug": "research-pipeline",
         "claim": "The bounded queue sets the pace of the whole line.",
         "rqs": rqs,
+        "rqs_text": rqs_csv(&rqs),
         "sources": sources,
         "artefacts": Vec::<String>::new(),
+        "series": "origins",
+        "audience": "engineering leaders",
+        "word_target": 1800,
     });
 
     // One captured source document per plan item; the deterministic plan places sorted source `k`
@@ -252,6 +265,40 @@ async fn drive_research(pg: &support::Pg, seeded: &support::Seeded) -> ResearchR
                             first_merge = output.clone();
                         }
                         output
+                    }
+                    "outline" => {
+                        // The real merge wrote the dossier TOML; the outline planner binds its
+                        // stable claim ids across the beats. Its output is the production agent
+                        // shape: `{"output": "<model JSON text>"}`.
+                        let toml = first_merge["dossier"]["toml"]
+                            .as_str()
+                            .expect("the merge output carries the dossier TOML");
+                        let dossier = Dossier::parse_toml(toml).expect("the merged dossier parses");
+                        let ids = claim_ids(&dossier);
+                        assert!(
+                            ids.len() >= 7,
+                            "seven beats need distinct stable claim ids: {ids:?}"
+                        );
+                        let outline = json!({
+                            "outline": "The seven-beat article outline.",
+                            "beat_claims": {
+                                "claim": [ids[0]],
+                                "classical": [ids[4]],
+                                "transfer": [ids[1]],
+                                "mechanism": [ids[2]],
+                                "evidence": [ids[5]],
+                                "frontier": [ids[3]],
+                                "action": [ids[6]],
+                            }
+                        });
+                        json!({
+                            "output": serde_json::to_string(&outline).expect("outline json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        })
+                    }
+                    "slices" => {
+                        invoke_action(pg, seeded, "blog.beat_slices", request.input.clone()).await
                     }
                     other => panic!("unexpected research node {other}"),
                 };
@@ -691,6 +738,1172 @@ async fn review_lane_drives_six_verifiers_through_real_actions() {
     assert_eq!(pass_rows, 1, "certify wrote exactly one pass row");
 }
 
+// ── review re-check chain on the seeded graph ────────────────────────────────────────────────
+
+/// Parse the seeded `blog.review` workflow from `seed/processes/workflows/catalogue.yaml`.
+fn seeded_review_definition() -> conveyor_workflow::Definition {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        workflows: Vec<Spec>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Spec {
+        key: String,
+        definition: conveyor_workflow::Definition,
+    }
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes/workflows/catalogue.yaml");
+    let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the catalogue parses");
+    envelope
+        .workflows
+        .into_iter()
+        .find(|spec| spec.key == REVIEW_KEY)
+        .expect("blog.review is seeded")
+        .definition
+}
+
+/// The repeating filler sentence (7 words) that keeps the rendered review fixture inside the
+/// pinned `research` series word band (1000–1800) on every attempt: the fixer replaces only the
+/// `transfer` beat, so the other six beats carry the padding.
+const FILLER: &str = "The queue bounds the work in flight.";
+
+/// The citation the simulated fixer adds to the passing attempt; it is the one source the review
+/// contract declares (`sources: msp-5`).
+const REVIEW_CITE_SUFFIX: &str = " It cites {{cite:msp-5, ch. 4, pp. 1-2}}.";
+
+fn review_fill(times: usize) -> String {
+    std::iter::repeat_n(FILLER, times)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The review article's initial sections: the claim equals the contract claim and the seven
+/// beats are in order. Only `transfer` changes during the fix loop, and the padding keeps the
+/// rendered visible word count inside the pinned research band at every attempt.
+fn review_sections() -> ArticleSections {
+    let mut beats = std::collections::BTreeMap::new();
+    for beat in DRAFT_BEATS {
+        let text = match beat {
+            "claim" => format!("{CLAIM} {}", review_fill(30)),
+            "transfer" => "the transfer beat".to_owned(),
+            _ => review_fill(31),
+        };
+        beats.insert(beat.to_owned(), text);
+    }
+    ArticleSections {
+        order: DRAFT_BEATS.iter().map(|beat| (*beat).to_owned()).collect(),
+        beats,
+    }
+}
+
+/// A clean authored article: the same seven padded beats, with the declared source cited in the
+/// `evidence` beat so the real `blog.check` passes on the authored draft.
+fn review_clean_sections() -> ArticleSections {
+    let mut sections = review_sections();
+    let evidence = sections
+        .beats
+        .get("evidence")
+        .cloned()
+        .expect("the evidence beat exists");
+    sections.beats.insert(
+        "evidence".to_owned(),
+        format!("{evidence}{REVIEW_CITE_SUFFIX}"),
+    );
+    sections
+}
+
+/// The `blog.render` draft for an `ArticleSections` value and the fixture's questions.
+fn review_draft(sections: &ArticleSections) -> Value {
+    json!({
+        "sections": sections
+            .order
+            .iter()
+            .map(|id| json!({"id": id, "text": sections.beats.get(id).cloned().unwrap_or_default()}))
+            .collect::<Vec<_>>(),
+        "questions": review_questions(),
+    })
+}
+
+fn review_questions() -> Value {
+    json!([
+        {"question": "Why a queue?", "answer": "It bounds the work in flight."},
+        {"question": "What breaks it?", "answer": "An unbounded producer."},
+        {"question": "How is it measured?", "answer": "By queue depth and wait time."}
+    ])
+}
+
+const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
+));
+const HOMEPAGE_ROLE_MAP: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/role-map.md"
+));
+const HOMEPAGE_RESEARCH_QUESTIONS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/research-questions.md"
+));
+const HOMEPAGE_SOURCES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/sources.toml"
+));
+const HOMEPAGE_BUILD_PY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/build.py"
+));
+
+/// The pinned homepage vocabulary the real `blog.check` judges the rendered fixture against; no
+/// synthetic id sets — the checker's own taxonomy, role map, RQ register and source registry.
+fn review_vocabulary() -> Value {
+    let input = conveyor_blog::VocabularyInput {
+        content_ref: "e181075b3bc3b1cce6c9fdb9193610d8a51f4afd".to_owned(),
+        taxonomy_json: HOMEPAGE_TAXONOMY.to_owned(),
+        role_map_md: HOMEPAGE_ROLE_MAP.to_owned(),
+        research_questions_md: HOMEPAGE_RESEARCH_QUESTIONS.to_owned(),
+        sources_toml: HOMEPAGE_SOURCES.to_owned(),
+        build_py: HOMEPAGE_BUILD_PY.to_owned(),
+    };
+    serde_json::to_value(
+        conveyor_blog::load_vocabulary(&input).expect("the pinned vocabulary loads"),
+    )
+    .expect("the vocabulary serialises")
+}
+
+/// The render contract for the seeded review fixture, valid against the pinned vocabulary for
+/// slug `seeded-review`: series `research` (word band 1000–1800), one declared source (`msp-5`),
+/// the article's own dossier path and the declared OG card `blog-seeded-review`.
+fn review_contract() -> Value {
+    json!({
+        "title": "The Bounded Queue",
+        "description": "x".repeat(120),
+        "claim": CLAIM,
+        "series": "research",
+        "audience": "leader",
+        "roles": "principal-admin:primary",
+        "topics": "throughput, determinism",
+        "rqs": "RQ-1:supports",
+        "evidence": "measured",
+        "sources": "msp-5",
+        "research": "research/seeded-review.toml",
+        "published": "2026-12-09",
+        "updated": "2026-12-09",
+        "og_slug": "blog-seeded-review",
+        "share_text": "A bounded queue sets the pace of the whole line and bounds the work in flight. #throughput"
+    })
+}
+
+/// One production-shaped editor verdict.
+fn editor_verdict(row: &str, verdict: &str, quote: &str, reason: &str) -> Value {
+    json!({
+        "row": row,
+        "verdict": verdict,
+        "quote": quote,
+        "reason": reason
+    })
+}
+
+fn editor_pass() -> Value {
+    editor_verdict(
+        "transfer",
+        "pass",
+        "The bounded queue sets the pace of the whole line.",
+        "rows 3, 6 and 12 are met",
+    )
+}
+
+fn editor_fail(row: &str, quote: &str) -> Value {
+    editor_verdict(row, "fail", quote, "the judged row is not met")
+}
+
+fn editor_unverifiable() -> Value {
+    editor_verdict(
+        "transfer",
+        "unverifiable",
+        "The bounded queue sets the pace of the whole line.",
+        "the evidence cannot settle the row",
+    )
+}
+
+/// The per-beat slice document body stored for the review fixture: one small dossier per beat.
+fn review_beat_slice_body(beat: &str) -> String {
+    format!(
+        "[meta]\nslug = \"seeded-review\"\ntitle = \"slice {beat}\"\n\n[[source]]\nid = \"msp-5\"\n\n[[source.claim]]\ntext = \"the {beat} slice claim\"\nchapters = \"ch. 4\"\n"
+    )
+}
+
+struct SeededReviewRun {
+    emitted: Vec<String>,
+    rows: Vec<RecordedStep>,
+    status: RunStatus,
+    refusal: Option<ActionError>,
+    render_inputs: std::collections::BTreeMap<String, Value>,
+    render_outputs: std::collections::BTreeMap<String, Value>,
+    check_inputs: std::collections::BTreeMap<String, Value>,
+    recheck_inputs: std::collections::BTreeMap<String, Value>,
+    editor_inputs: std::collections::BTreeMap<String, Value>,
+    fix_inputs: std::collections::BTreeMap<String, Value>,
+    apply_inputs: std::collections::BTreeMap<String, Value>,
+}
+
+/// Drive the **seeded** `blog.review` graph through the engine. `blog.check`, `blog.review_target`,
+/// `blog.review_fix`, `blog.render`, `blog.review_recheck`, `blog.review_certify` and
+/// `blog.split_refuse` are the real actions; the agents are a fake inference returning
+/// production-shaped JSON text. `sections` is the authored draft; `initial_editor` is the
+/// pre-fix verdict; `attempt_editors` are the fresh post-fix editor verdicts for attempts 1..3.
+/// `check_cite_at` names the attempt whose fixer adds the contract's one declared citation (so the
+/// real checker passes there); all other attempts leave the article uncited.
+async fn drive_seeded_review(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    sections: ArticleSections,
+    initial_editor: Value,
+    attempt_editors: [Value; 3],
+    check_cite_at: Option<u32>,
+) -> SeededReviewRun {
+    let definition = seeded_review_definition();
+    let run_id = Uuid::now_v7();
+    // A non-UUID authoring run id: the review's rejected outcome records no run parent when the
+    // authoring run is not a row in this harness (the real article run names a UUID row).
+    let writer_run = "seeded-review-writer".to_owned();
+    let initial_sections = sections;
+    // The per-beat slice documents the research child hands over (body text, as `store_slice`
+    // writes them — never object-store bytes the fixer target could not read as TOML).
+    let mut beat_slices = std::collections::BTreeMap::new();
+    for beat in DRAFT_BEATS {
+        let body = review_beat_slice_body(beat);
+        let outcome = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            blog_support::request(
+                "documents.compose",
+                seeded.user_id,
+                json!({"title": format!("slice {beat}"), "body": body}),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| {
+            panic!(
+                "documents.compose refused: {} — {}",
+                error.code, error.detail
+            )
+        });
+        assert_eq!(outcome.status, 201, "{}", outcome.body);
+        let document_id = outcome.body["output"]["id"]
+            .as_str()
+            .expect("document id")
+            .to_owned();
+        beat_slices.insert(beat.to_owned(), document_id);
+    }
+    // The initial article the review starts from is a real render of the fixture sections; its
+    // `blog.check` run is real too.
+    let initial = invoke_action(
+        pg,
+        seeded,
+        "blog.render",
+        json!({
+            "contract": review_contract(),
+            "draft": review_draft(&initial_sections),
+        }),
+    )
+    .await;
+    let initial_html = initial["html"]
+        .as_str()
+        .expect("the initial render carries html")
+        .to_owned();
+    let inputs = json!({
+        "vocabulary": review_vocabulary(),
+        "article": {
+            "slug": "seeded-review",
+            "source": initial_html,
+            "og_cards": ["blog-seeded-review"],
+            "dossier_present": true
+        },
+        "slug": "seeded-review",
+        "body": "The bounded queue sets the pace of the whole line.",
+        "dossier_toml": REVIEW_DOSSIER,
+        "beat_slices": beat_slices,
+        "writer_run": writer_run,
+        "sections": initial_sections,
+        "contract": review_contract(),
+        "questions": review_questions(),
+    });
+
+    // One unresolved sentence so the sentence loop runs one iteration (a zero-item loop has no
+    // `loops.sentences.outputs` binding), and the real convergence sees its passing verdict.
+    let claim_map = ClaimMapResult {
+        slug: "seeded-review".to_owned(),
+        sentences: vec![SentenceMapping {
+            text: "The bounded queue sets the pace of the whole line.".to_owned(),
+            state: ClaimState::Unresolved,
+            claim_id: None,
+            artefact: None,
+            candidates: Vec::new(),
+            reason: None,
+        }],
+        slice_claim_ids: vec!["c000000000001".to_owned()],
+    };
+    let claim_map_value = serde_json::to_value(&claim_map).expect("claim map serialises");
+
+    let mut engine = Engine::new(&definition).expect("the seeded review graph starts");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut emitted: Vec<String> = Vec::new();
+    let mut refusal: Option<ActionError> = None;
+    let mut render_inputs = std::collections::BTreeMap::new();
+    let mut render_outputs = std::collections::BTreeMap::new();
+    let mut check_inputs = std::collections::BTreeMap::new();
+    let mut recheck_inputs = std::collections::BTreeMap::new();
+    let mut editor_inputs = std::collections::BTreeMap::new();
+    let mut fix_inputs = std::collections::BTreeMap::new();
+    let mut apply_inputs = std::collections::BTreeMap::new();
+
+    for _ in 0..512 {
+        let c = ctx(run_id, REVIEW_KEY, &inputs, &rows);
+        let positions = Positions::new(&rows);
+        let step = sched_plan(&definition, &mut engine, run_id, &c, &positions)
+            .expect("plans a seeded review step");
+        match step {
+            Plan::Execute(request) => {
+                emitted.push(request.node_id.clone());
+                let result = match request.node_id.as_str() {
+                    "check" => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.check", request.input.clone()).await,
+                    ),
+                    "claim_map" => HostResult::succeeded(claim_map_value.clone()),
+                    "review_plan" => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.review_plan", request.input.clone()).await,
+                    ),
+                    "converge" => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.review_converge", request.input.clone())
+                            .await,
+                    ),
+                    "verify" => {
+                        let verdict = json!({
+                            "sentence": "The bounded queue sets the pace of the whole line.",
+                            "verdict": "pass",
+                            "reason": "a dated artefact supports it",
+                            "artefact": null
+                        });
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&verdict).expect("verdict json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    "editor" => {
+                        editor_inputs.insert("editor".to_owned(), request.input.clone());
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&initial_editor).expect("editor json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    id if id.starts_with("editor") => {
+                        editor_inputs.insert(id.to_owned(), request.input.clone());
+                        let attempt: usize = id
+                            .trim_start_matches("editor")
+                            .parse()
+                            .expect("editorN names its attempt");
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&attempt_editors[attempt - 1])
+                                .expect("editor json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    "certify" => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.review_certify", request.input.clone())
+                                .await;
+                        HostResult::succeeded(output)
+                    }
+                    id if id.starts_with("target") => HostResult::succeeded(
+                        invoke_action(pg, seeded, "blog.review_target", request.input.clone())
+                            .await,
+                    ),
+                    id if id.starts_with("fix") => {
+                        fix_inputs.insert(id.to_owned(), request.input.clone());
+                        let attempt: u32 = id
+                            .trim_start_matches("fix")
+                            .parse()
+                            .expect("fixN names its attempt");
+                        let prompt = request.input["messages"][1]["content"]
+                            .as_str()
+                            .expect("the fixer user prompt");
+                        let beat = prompt
+                            .split_once("Failing beat: ")
+                            .and_then(|(_, rest)| rest.split_once(". Verdict:"))
+                            .map(|(beat, _)| beat.trim().to_owned())
+                            .expect("the fixer prompt names the derived failing beat");
+                        let mut replacement =
+                            format!("The {beat} beat fixed at attempt {attempt}.");
+                        if check_cite_at == Some(attempt) {
+                            replacement.push_str(REVIEW_CITE_SUFFIX);
+                        }
+                        let fixer = FixerRequest {
+                            failing_beat: beat,
+                            replacement,
+                            slice_claim_ids: vec!["c000000000001".to_owned()],
+                        };
+                        HostResult::succeeded(json!({
+                            "output": serde_json::to_string(&fixer).expect("fixer json"),
+                            "turns": 1,
+                            "tool_calls": []
+                        }))
+                    }
+                    id if id.starts_with("apply") => {
+                        apply_inputs.insert(id.to_owned(), request.input.clone());
+                        HostResult::succeeded(
+                            invoke_action(pg, seeded, "blog.review_fix", request.input.clone())
+                                .await,
+                        )
+                    }
+                    id if id.starts_with("render") => {
+                        let output =
+                            invoke_action(pg, seeded, "blog.render", request.input.clone()).await;
+                        render_inputs.insert(id.to_owned(), request.input.clone());
+                        render_outputs.insert(id.to_owned(), output.clone());
+                        HostResult::succeeded(output)
+                    }
+                    id if id.starts_with("check") => {
+                        check_inputs.insert(id.to_owned(), request.input.clone());
+                        HostResult::succeeded(
+                            invoke_action(pg, seeded, "blog.check", request.input.clone()).await,
+                        )
+                    }
+                    id if id.starts_with("recheck") => {
+                        recheck_inputs.insert(id.to_owned(), request.input.clone());
+                        HostResult::succeeded(
+                            invoke_action(pg, seeded, "blog.review_recheck", request.input.clone())
+                                .await,
+                        )
+                    }
+                    id if id.starts_with("terminal_refuse")
+                        || matches!(
+                            id,
+                            "unaccepted_refuse" | "convergence_refuse" | "split_refuse"
+                        ) =>
+                    {
+                        match invoke(
+                            &pg.runtime,
+                            registry(),
+                            seeded.tenant,
+                            blog_support::request(
+                                "blog.split_refuse",
+                                seeded.user_id,
+                                request.input.clone(),
+                            ),
+                        )
+                        .await
+                        {
+                            Ok(outcome) => panic!(
+                                "{id} refused the review but answered {}: {}",
+                                outcome.status, outcome.body
+                            ),
+                            Err(error) => {
+                                let class = error.code.to_owned();
+                                refusal = Some(error);
+                                HostResult::refused(class)
+                            }
+                        }
+                    }
+                    "clean" | "fixable" => {
+                        let value = nodes_condition_value(&definition, &request, &c)
+                            .expect("condition evaluates");
+                        HostResult::succeeded(json!(value))
+                    }
+                    other => panic!("unexpected seeded review node {other}"),
+                };
+                let row = apply(&definition, &mut engine, &request, result)
+                    .expect("applies the seeded review outcome");
+                rows.push(row);
+            }
+            Plan::Recorded(row) => rows.push(row),
+            Plan::Finished(status) => {
+                return SeededReviewRun {
+                    emitted,
+                    rows,
+                    status,
+                    refusal,
+                    render_inputs,
+                    render_outputs,
+                    check_inputs,
+                    recheck_inputs,
+                    editor_inputs,
+                    fix_inputs,
+                    apply_inputs,
+                };
+            }
+            other => panic!("unexpected seeded review plan {other:?}"),
+        }
+    }
+    panic!("the seeded review run did not finish within 512 steps");
+}
+
+/// Evaluate a condition node's predicate against the current context (the scheduler records
+/// condition rows in-process; the host needs the same boolean for its simulator).
+fn nodes_condition_value(
+    definition: &conveyor_workflow::Definition,
+    request: &conveyor_workflow::scheduler::NodeRequest,
+    ctx: &TemplateCtx,
+) -> Option<bool> {
+    let node = definition.node(&request.node_id)?;
+    conveyor_workflow::nodes::evaluate(node, ctx).ok()
+}
+
+fn fix_prompt(input: &Value) -> String {
+    input["messages"][1]["content"]
+        .as_str()
+        .expect("the agent user prompt")
+        .to_owned()
+}
+
+/// (a) A clean article (real `blog.check` ok + editor pass) renders immediately at `render_clean`
+/// with zero fixer, target or re-check runs.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_clean_article_renders_without_any_fixer() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-clean", "alice", "Alice").await;
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        review_clean_sections(),
+        editor_pass(),
+        [editor_pass(), editor_pass(), editor_pass()],
+        None,
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.refusal.is_none(), "{:?}", run.refusal);
+    for ran in ["editor", "certify", "render_clean"] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the clean path runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    for skipped in [
+        "target1",
+        "fix1",
+        "apply1",
+        "render1",
+        "check1",
+        "editor1",
+        "recheck1",
+        "render_final1",
+    ] {
+        assert!(
+            !run.emitted.contains(&skipped.to_string()),
+            "a clean article never runs {skipped}: {:?}",
+            run.emitted
+        );
+    }
+    let check_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check")
+        .expect("the initial check ran");
+    assert_eq!(
+        check_row.output["ok"],
+        json!(true),
+        "the authored fixture is clean: {}",
+        check_row.output
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_clean");
+    assert!(last.output["document_id"].is_string(), "{}", last.output);
+    assert_eq!(
+        run.render_inputs["render_clean"]["draft"]["sections"][2]["text"],
+        json!("the transfer beat"),
+        "the clean render draws the authored sections untouched"
+    );
+}
+
+/// (b) An editor FAIL on the authored draft enters `fix1` with the structural beat derived from
+/// the editor's row (evidence, not always transfer) and the minimal per-beat slice, never the
+/// whole dossier. (d) Fixing that non-transfer beat leaves the authored transfer text intact.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_editor_fail_derives_the_evidence_beat_and_its_slice() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-evidence", "alice", "Alice").await;
+    let authored = review_clean_sections();
+    let authored_transfer = authored
+        .beats
+        .get("transfer")
+        .cloned()
+        .expect("the authored transfer beat");
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        authored.clone(),
+        editor_fail("evidence", "The measurement holds."),
+        [editor_pass(), editor_pass(), editor_pass()],
+        Some(1),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    let target1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "target1")
+        .expect("target1 ran");
+    assert_eq!(
+        target1.output["beat"],
+        json!("evidence"),
+        "the editor's evidence row selects the evidence beat: {}",
+        target1.output
+    );
+    assert_eq!(target1.output["source"], json!("editor_row"));
+    let prompt = fix_prompt(&run.fix_inputs["fix1"]);
+    assert!(
+        prompt.contains("Failing beat: evidence"),
+        "fix1 is told to change the evidence beat: {prompt}"
+    );
+    assert!(
+        !prompt.contains("Failing beat: transfer"),
+        "fix1 is not hardcoded to transfer: {prompt}"
+    );
+    assert!(
+        prompt.contains("slice evidence") && prompt.contains("the evidence slice claim"),
+        "fix1 receives the evidence beat's minimal slice: {prompt}"
+    );
+    assert!(
+        !prompt.contains("Variable review") && !prompt.contains("title = \"slice transfer\""),
+        "fix1 never receives the whole dossier or another beat's slice: {prompt}"
+    );
+    assert!(
+        prompt.contains("Failing beat: evidence") && !prompt.contains(REVIEW_DOSSIER),
+        "the full dossier is absent from the fixer prompt"
+    );
+
+    let apply1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "apply1")
+        .expect("apply1 ran");
+    assert_eq!(
+        apply1.output["changed_beats"],
+        json!(["evidence"]),
+        "only the derived beat changes: {}",
+        apply1.output
+    );
+    assert_eq!(
+        run.apply_inputs["apply1"]["sections"]["beats"]["transfer"],
+        json!(authored_transfer),
+        "the fixer starts from the authored sections: {}",
+        run.apply_inputs["apply1"]
+    );
+    let render_final = run
+        .render_inputs
+        .get("render_final1")
+        .expect("the terminal render ran");
+    assert_eq!(
+        render_final["draft"]["sections"][2]["text"],
+        json!(authored_transfer),
+        "the authored transfer beat is byte-identical after an evidence fix"
+    );
+    assert_eq!(
+        render_final["draft"]["sections"][4]["text"],
+        json!(format!(
+            "The evidence beat fixed at attempt 1.{REVIEW_CITE_SUFFIX}"
+        )),
+        "the evidence beat carries the fix"
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final1");
+}
+
+/// (c) After a fix, the editor re-runs on the fixed text; a check-clean article whose fresh
+/// editor verdict still fails drives `Recheck` to the next fix, and a later pass renders.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_l2_failure_on_fixed_text_drives_retry() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-retry-l2", "alice", "Alice").await;
+    let attempt1_fail = editor_fail("transfer", "The transfer beat fixed at attempt 1.");
+    let attempt2_pass = editor_pass();
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        review_clean_sections(),
+        editor_fail("transfer", "the transfer beat"),
+        [attempt1_fail, attempt2_pass.clone(), attempt2_pass],
+        None,
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    for ran in [
+        "target1",
+        "fix1",
+        "check1",
+        "editor1",
+        "recheck1",
+        "target2",
+        "fix2",
+        "check2",
+        "editor2",
+        "recheck2",
+        "render_final2",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the L2 retry chain runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    let check1_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(
+        check1_row.output["ok"],
+        json!(true),
+        "the mechanical check passes attempt 1: {}",
+        check1_row.output
+    );
+    let editor1_prompt = fix_prompt(&run.editor_inputs["editor1"]);
+    assert!(
+        editor1_prompt.contains("fixed at attempt 1."),
+        "editor1 re-runs on the fixed article text: {editor1_prompt}"
+    );
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(
+        recheck1.output["decision"],
+        json!("Recheck"),
+        "a check-clean article with a failing fresh editor verdict still rechecks: {}",
+        recheck1.output
+    );
+    assert_eq!(recheck1.output["state"]["last"], json!("fail"));
+    assert!(
+        run.recheck_inputs["recheck1"]["verdict"]
+            .as_str()
+            .is_some_and(|text| text.contains("\"verdict\":\"fail\"")),
+        "recheck1 consumes editor1's fresh failing verdict, not the pre-fix one: {}",
+        run.recheck_inputs["recheck1"]["verdict"]
+    );
+    let editor2_prompt = fix_prompt(&run.editor_inputs["editor2"]);
+    assert!(
+        editor2_prompt.contains("fixed at attempt 2."),
+        "editor2 re-runs on the second fixed text: {editor2_prompt}"
+    );
+    let recheck2 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck2")
+        .expect("recheck2 ran");
+    assert_eq!(recheck2.output["decision"], json!("Passed"));
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final2");
+    assert_eq!(
+        run.render_inputs["render_final2"]["draft"]["sections"][2]["text"],
+        json!("The transfer beat fixed at attempt 2."),
+    );
+}
+
+/// (c, terminal half) Three failing attempts end at the typed Terminal refusal naming the last
+/// verdict; the fresh editor ran on every fixed attempt and no terminal render runs.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_three_failing_attempts_refuse_with_the_last_verdict() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-terminal", "alice", "Alice").await;
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        review_sections(),
+        editor_fail("transfer", "the transfer beat"),
+        [
+            editor_fail("transfer", "the transfer beat fixed at attempt 1."),
+            editor_fail("transfer", "the transfer beat fixed at attempt 2."),
+            editor_fail("transfer", "the transfer beat fixed at attempt 3."),
+        ],
+        None,
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    for ran in [
+        "target1",
+        "fix1",
+        "editor1",
+        "recheck1",
+        "target2",
+        "fix2",
+        "editor2",
+        "recheck2",
+        "target3",
+        "fix3",
+        "editor3",
+        "recheck3",
+        "terminal_refuse3",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the bounded chain runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    for attempt in 1..=3 {
+        let editor_prompt = fix_prompt(&run.editor_inputs[&format!("editor{attempt}")]);
+        assert!(
+            editor_prompt.contains(&format!("fixed at attempt {attempt}.")),
+            "editor{attempt} judges the fixed article text: {editor_prompt}"
+        );
+    }
+    assert!(
+        !run.emitted.iter().any(|id| id.starts_with("render_final")),
+        "no terminal hand-off renders a failed article: {:?}",
+        run.emitted
+    );
+    let recheck3 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck3")
+        .expect("recheck3 ran");
+    assert_eq!(
+        recheck3.output["decision"]["Terminal"]["last_verdict"],
+        json!("fail"),
+        "the terminal decision names the last verdict: {}",
+        recheck3.output
+    );
+    assert_eq!(
+        recheck3.output["decision"]["Terminal"]["attempts"],
+        json!(3)
+    );
+    assert_eq!(recheck3.output["state"]["attempts"], json!(3));
+
+    for attempt in 1..=3 {
+        let node_id = format!("check{attempt}");
+        let row = run
+            .rows
+            .iter()
+            .find(|row| row.node_id == node_id)
+            .unwrap_or_else(|| panic!("{node_id} ran"));
+        assert_eq!(
+            row.output["ok"],
+            json!(false),
+            "{node_id} fails the real checker: {}",
+            row.output
+        );
+        assert!(
+            row.output["findings"]
+                .as_array()
+                .is_some_and(|findings| findings
+                    .iter()
+                    .any(|finding| finding["rule"] == "sources.declared_not_cited")),
+            "{node_id} carries the real finding: {}",
+            row.output
+        );
+    }
+
+    let refusal = run.refusal.expect("the terminal refusal failed the run");
+    assert_eq!(refusal.status, 422, "{}", refusal.detail);
+    assert_eq!(
+        refusal.code, "review_terminal_fail",
+        "the typed refusal code names the last verdict: {}",
+        refusal.detail
+    );
+    assert!(
+        refusal.detail.contains("the last verdict was fail"),
+        "the refusal detail names the last verdict: {}",
+        refusal.detail
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "terminal_refuse3");
+}
+
+/// A check failing while the editor passes still enters the fix loop; the first attempt that adds
+/// the declared citation passes both checks and renders its terminal output.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_first_recheck_passed_renders_terminal_output() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-pass", "alice", "Alice").await;
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        review_sections(),
+        editor_fail("transfer", "the transfer beat"),
+        [editor_pass(), editor_pass(), editor_pass()],
+        Some(1),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    assert!(run.refusal.is_none());
+    for ran in [
+        "target1",
+        "fix1",
+        "apply1",
+        "render1",
+        "check1",
+        "editor1",
+        "recheck1",
+        "render_final1",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the first passing attempt runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    for skipped in [
+        "fix2",
+        "apply2",
+        "recheck2",
+        "render_final2",
+        "terminal_refuse1",
+    ] {
+        assert!(
+            !run.emitted.contains(&skipped.to_string()),
+            "a first-attempt Passed skips {skipped}: {:?}",
+            run.emitted
+        );
+    }
+
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Passed"));
+    assert_eq!(recheck1.output["state"]["attempts"], json!(1));
+    assert_eq!(recheck1.output["state"]["passed"], json!(true));
+    assert_eq!(
+        run.recheck_inputs["recheck1"]["check"]["ok"],
+        json!(true),
+        "recheck1 consumed the typed check report"
+    );
+    assert!(
+        run.recheck_inputs["recheck1"]["verdict"]
+            .as_str()
+            .is_some_and(|text| text.contains("\"verdict\":\"pass\"")),
+        "recheck1 consumed the fresh editor's production-shaped JSON text: {}",
+        run.recheck_inputs["recheck1"]["verdict"]
+    );
+    let check1 = &run.check_inputs["check1"];
+    assert_eq!(check1["vocabulary"], review_vocabulary());
+    assert_eq!(check1["article"]["slug"], json!("seeded-review"));
+    assert_eq!(
+        check1["article"]["source"], run.render_outputs["render1"]["html"],
+        "check1 checks the HTML render1 produced"
+    );
+    assert_eq!(check1["article"]["og_cards"], json!(["blog-seeded-review"]));
+    assert_eq!(check1["article"]["dossier_present"], json!(true));
+    let check1_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(
+        check1_row.output["ok"],
+        json!(true),
+        "the real blog.check passes the rendered attempt: {}",
+        check1_row.output
+    );
+    assert_eq!(
+        check1_row.output["findings"],
+        json!([]),
+        "the rendered article carries no finding: {}",
+        check1_row.output
+    );
+    assert_eq!(
+        run.render_inputs["render1"]["draft"]["sections"][2]["text"],
+        json!(format!(
+            "The transfer beat fixed at attempt 1.{REVIEW_CITE_SUFFIX}"
+        )),
+        "render1 rendered the corrected sections"
+    );
+    assert!(
+        fix_prompt(&run.editor_inputs["editor1"]).contains("fixed at attempt 1."),
+        "editor1 re-ran on the fixed article text"
+    );
+
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final1");
+    assert!(last.output["document_id"].is_string(), "{}", last.output);
+    assert!(last.output["sha256"].is_string(), "{}", last.output);
+    assert!(
+        last.output["html"]
+            .as_str()
+            .is_some_and(|html| html.contains("The transfer beat fixed at attempt 1.")),
+        "the hand-off renders the corrected article: {}",
+        last.output["html"]
+    );
+}
+
+/// A fix that still fails derives `Recheck`: the next fix runs, the fresh editor re-runs on the
+/// fixed text, and a later passing check + editor ends at that attempt's terminal render.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_failing_fix_rechecks_then_continues_to_the_next_fix() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-retry", "alice", "Alice").await;
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        review_sections(),
+        editor_fail("transfer", "the transfer beat"),
+        [
+            editor_fail("transfer", "the transfer beat fixed at attempt 1."),
+            editor_pass(),
+            editor_pass(),
+        ],
+        Some(2),
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Succeeded, "{:?}", run.emitted);
+    for ran in [
+        "fix1",
+        "recheck1",
+        "fix2",
+        "apply2",
+        "render2",
+        "check2",
+        "editor2",
+        "recheck2",
+        "render_final2",
+    ] {
+        assert!(
+            run.emitted.contains(&ran.to_string()),
+            "the retrying chain runs {ran}: {:?}",
+            run.emitted
+        );
+    }
+    let fix2_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "fix2")
+        .expect("fix2");
+    let recheck1_at = run
+        .emitted
+        .iter()
+        .position(|id| id == "recheck1")
+        .expect("recheck1");
+    assert!(recheck1_at < fix2_at, "{:?}", run.emitted);
+    assert!(
+        !run.emitted.contains(&"fix3".to_string()),
+        "the passing second attempt skips the third fix: {:?}",
+        run.emitted
+    );
+    assert!(
+        !run.emitted.contains(&"render_final1".to_string()),
+        "a Recheck at attempt 1 does not render a hand-off: {:?}",
+        run.emitted
+    );
+
+    let recheck1 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck1")
+        .expect("recheck1 ran");
+    assert_eq!(recheck1.output["decision"], json!("Recheck"));
+    assert_eq!(recheck1.output["state"]["attempts"], json!(1));
+    assert_eq!(recheck1.output["state"]["last"], json!("fail"));
+    let recheck2 = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "recheck2")
+        .expect("recheck2 ran");
+    assert_eq!(recheck2.output["decision"], json!("Passed"));
+    assert_eq!(recheck2.output["state"]["attempts"], json!(2));
+
+    let check1_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check1")
+        .expect("check1 ran");
+    assert_eq!(
+        check1_row.output["ok"],
+        json!(false),
+        "attempt 1 fails the real checker: {}",
+        check1_row.output
+    );
+    assert!(
+        check1_row.output["findings"]
+            .as_array()
+            .is_some_and(|findings| findings
+                .iter()
+                .any(|finding| finding["rule"] == "sources.declared_not_cited")),
+        "the failing rule is the declared source never cited: {}",
+        check1_row.output
+    );
+    let check2_row = run
+        .rows
+        .iter()
+        .find(|row| row.node_id == "check2")
+        .expect("check2 ran");
+    assert_eq!(
+        check2_row.output["ok"],
+        json!(true),
+        "attempt 2 passes the real checker: {}",
+        check2_row.output
+    );
+
+    assert_eq!(
+        run.check_inputs["check2"]["article"]["source"],
+        run.render_outputs["render2"]["html"]
+    );
+    assert!(
+        fix_prompt(&run.editor_inputs["editor2"]).contains("fixed at attempt 2."),
+        "editor2 judges the second fixed article"
+    );
+    assert_eq!(
+        run.render_inputs["render_final2"]["draft"]["sections"][2]["text"],
+        json!(format!(
+            "The transfer beat fixed at attempt 2.{REVIEW_CITE_SUFFIX}"
+        ))
+    );
+    let last = run.rows.last().expect("rows exist");
+    assert_eq!(last.node_id, "render_final2");
+    assert!(
+        last.output["html"]
+            .as_str()
+            .is_some_and(|html| html.contains("The transfer beat fixed at attempt 2.")),
+        "{}",
+        last.output["html"]
+    );
+}
+
+/// An unverifiable editor verdict is neither a pass nor a derivable fix beat: the graph refuses
+/// typed and never runs a fixer or a render.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_review_unverifiable_editor_refuses_without_a_fixer() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-seeded-review-unverifiable", "alice", "Alice").await;
+    let run = drive_seeded_review(
+        &pg,
+        &seeded,
+        review_clean_sections(),
+        editor_unverifiable(),
+        [editor_pass(), editor_pass(), editor_pass()],
+        None,
+    )
+    .await;
+
+    assert_eq!(run.status, RunStatus::Failed, "{:?}", run.emitted);
+    assert!(run.emitted.contains(&"unaccepted_refuse".to_string()));
+    assert!(
+        !run.emitted.iter().any(|id| id.starts_with("target")
+            || id.starts_with("fix")
+            || id.starts_with("render")),
+        "an unverifiable verdict runs no fixer and no render: {:?}",
+        run.emitted
+    );
+    let refusal = run
+        .refusal
+        .expect("the unverifiable refusal failed the run");
+    assert_eq!(refusal.status, 422, "{}", refusal.detail);
+    assert_eq!(refusal.code, "review_terminal_unverifiable", "{refusal:?}");
+}
+
 // ── authoring lane ──────────────────────────────────────────────────────────────────────────
 
 const AUTHORING_N: usize = 5;
@@ -724,6 +1937,7 @@ fn authoring_contract() -> Value {
         "rqs": "rq1:supports",
         "evidence": "measurement",
         "sources": SOURCE_ID,
+        "research": format!("research/{SLUG}.toml"),
         "published": "2026-12-09",
         "updated": "2026-12-09",
         "og_slug": SLUG,
@@ -843,8 +2057,9 @@ struct AuthoringRun {
 /// and the synthesiser are recorded. Every recorded agent output uses its production shape,
 /// `{"output": "<model JSON text>"}`: the writer outputs are parsed by `cores_compose` and
 /// `check_merge_plan`, the judge output is embedded as a scalar in the synthesiser prompt and
-/// parsed by `check_merge_plan`, and the synthesiser output is parsed by `check_shape` and
-/// `render`. The scheduler therefore drives the whole lane to `shape_guard`.
+/// parsed by `check_merge_plan`, and the synthesiser output is parsed by `check_shape` and then
+/// `render` (the shape guard refuses before anything renders). The scheduler therefore drives
+/// the whole lane through `shape_guard` to `render`.
 async fn drive_authoring(
     pg: &support::Pg,
     seeded: &support::Seeded,

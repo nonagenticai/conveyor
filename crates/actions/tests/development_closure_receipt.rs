@@ -1,22 +1,21 @@
-//! #1480 P1 and #1764 P1/P2/P3 — the closure receipt resolves what it certifies.
+//! #1480 P1, #1764 and #2310 Design A — the closure receipt resolves what it certifies.
 //!
 //! #1480: the CI run and the merge ancestry resolve against GitHub.
 //! CR.1 `a_fabricated_run_id_is_refused`
 //! CR.2 `a_merge_sha_outside_main_is_refused`
 //! guard `a_resolved_run_and_merge_close`
 //!
-//! #1764: the deployed digest resolves to the registry manifest and the serving probe, the live
-//! check is re-observed, and a closure with no delivery evidence is refused.
-//! CRR.1 `an_unserved_digest_is_refused`
-//! CRR.2 `the_digest_resolves_to_the_registry_and_probe`
-//! CRR.3 `the_live_check_is_reobserved`
-//! CRR.4 `an_unreproducible_live_check_is_refused`
+//! #2310 Design A: the serving service reports its deployment-injected digest on the public
+//! `/health` route and the close re-observes the recorded `check_url` unauthenticated; no
+//! registry manifest or `project.meta.receipt_sources` source is consulted.
+//! PDR.2 `the_public_digest_route_confirms_the_closure_without_receipt_sources`
+//! PDR.3 `an_unreproducible_live_check_is_refused`
+//! PDR.4 `a_live_check_without_a_check_url_is_refused`
+//! PDR.5 `an_unusable_check_url_is_a_typed_refusal`
 //! CRR.5 `a_closure_without_delivery_evidence_is_refused`
 //!
-//! The GitHub API, the registry and the live check are stubs (`support::{GitHubStub,
-//! RegistryStub, ProbeStub}`). The close action reads the GitHub token and base from the
-//! transport (`config_with_github`), and the registry source from the chartered project row's
-//! `meta`, never the process environment.
+//! The GitHub API and the public digest route are stubs (`support::{GitHubStub, ProbeStub}`).
+//! The close action reads the GitHub token and base from the transport (`config_with_github`).
 
 mod support;
 
@@ -28,11 +27,10 @@ const REVIEWER: &str = support::REVIEWER;
 const RUN_ID: &str = "run-1480";
 const HEAD: &str = "abcdef1";
 const MERGE_SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-/// The digest the deploy and the live check record; every source serves it unless a scenario
-/// deliberately makes one disagree.
+/// The digest the deploy and the live check record; the public route serves it unless a
+/// scenario deliberately makes it disagree.
 const DIGEST: &str = "sha256:serving";
-const REGISTRY_REPO: &str = "nonagenticai/conveyor";
-const REGISTRY_REFERENCE: &str = "latest";
+const REPO: &str = "nonagenticai/conveyor";
 
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
@@ -55,7 +53,7 @@ async fn refused(
 ) -> (u16, Value) {
     let (status, body) = running.invoke(action, token, input, None, None, None).await;
     assert!(
-        (400..500).contains(&status),
+        (400..600).contains(&status),
         "{action} must be refused: {status} {body}"
     );
     (status, body)
@@ -91,41 +89,27 @@ struct Prepared {
     running: support::Running,
     seeded: support::Seeded,
     dev: String,
-    // Kept alive for the close action's calls; the scenarios that inspect them read the
-    // observations from the closure instead.
-    _registry: support::RegistryStub,
     probe: support::ProbeStub,
 }
 
 /// Drive one development project to the live check. The close is the caller's call, so each
 /// scenario chooses whether the run exists and what the compare answers.
 async fn prepared(compare: &str) -> Prepared {
-    prepared_with(compare, DIGEST, 200, DIGEST).await
+    prepared_with(compare, 200, DIGEST).await
 }
 
-/// [`prepared`] with the registry and probe answers a scenario needs. The deploy and live check
-/// always record [`DIGEST`]; a scenario makes a source disagree with it deliberately.
-async fn prepared_with(
-    compare: &str,
-    registry_digest: &str,
-    probe_status: u16,
-    probe_digest: &str,
-) -> Prepared {
+/// [`prepared`] with the public digest route's answers a scenario needs. The deploy and live
+/// check always record [`DIGEST`]; a scenario makes the route disagree with it deliberately.
+async fn prepared_with(compare: &str, probe_status: u16, probe_digest: &str) -> Prepared {
     let probe = support::ProbeStub::start(probe_status, probe_digest).await;
-    prepared_with_probe(compare, registry_digest, probe).await
+    prepared_with_probe(compare, probe).await
 }
 
 /// [`prepared_with`] with an already-started probe, for scenarios whose response body is
 /// deliberately not the stub's JSON digest.
-async fn prepared_with_probe(
-    compare: &str,
-    registry_digest: &str,
-    probe: support::ProbeStub,
-) -> Prepared {
+async fn prepared_with_probe(compare: &str, probe: support::ProbeStub) -> Prepared {
     let pg = support::Pg::fresh().await;
     let github = support::GitHubStub::start(compare).await;
-    let registry =
-        support::RegistryStub::start(REGISTRY_REPO, REGISTRY_REFERENCE, registry_digest).await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(support::config_with_github(&pg, &github.base)).await;
@@ -136,8 +120,8 @@ async fn prepared_with_probe(
         "development_projects.charter",
         json!({
             "title": format!("Closure receipt {}", Uuid::now_v7().simple()),
-            "repo": REGISTRY_REPO,
-            "lane": format!("issue/1764-{}", Uuid::now_v7().simple()),
+            "repo": REPO,
+            "lane": format!("issue/2310-{}", Uuid::now_v7().simple()),
             "implementer_id": seeded.user_id,
             "acceptance_command": "true",
         }),
@@ -152,7 +136,7 @@ async fn prepared_with_probe(
         &running,
         &dev,
         "branch",
-        json!({"name": "issue/1764-closure-digest-live-check", "base": "main"}),
+        json!({"name": "issue/2310-public-digest-route", "base": "main"}),
     )
     .await;
     record(
@@ -246,21 +230,9 @@ async fn prepared_with_probe(
             "serving_digest": DIGEST,
             "acceptance_command": "true",
             "acceptance_exit": 0,
-            // #1764: the URL the close re-observes.
+            // #2310 Design A: the public digest route the close re-observes.
             "check_url": probe.check_url(),
         }),
-    )
-    .await;
-
-    // #1764: the registry source is tenant data on the chartered project row, sealed as a tenant
-    // secret; it is never an action input.
-    support::point_receipt_sources(
-        &pg,
-        seeded.tenant,
-        &dev,
-        &registry.base,
-        REGISTRY_REPO,
-        REGISTRY_REFERENCE,
     )
     .await;
 
@@ -270,7 +242,6 @@ async fn prepared_with_probe(
         running,
         seeded,
         dev,
-        _registry: registry,
         probe,
     }
 }
@@ -297,6 +268,20 @@ async fn stored_closure(p: &Prepared) -> Value {
     .fetch_one(&p.pg.super_pool)
     .await
     .expect("the closure row")
+}
+
+async fn project_meta(p: &Prepared) -> Value {
+    sqlx::query_scalar(
+        "SELECT p.meta
+           FROM project p
+           JOIN development_project d ON d.project_id = p.id
+          WHERE d.tenant_id = $1 AND d.id = $2",
+    )
+    .bind(p.seeded.tenant_id)
+    .bind(Uuid::parse_str(&p.dev).expect("a development project uuid"))
+    .fetch_one(&p.pg.super_pool)
+    .await
+    .expect("the chartered project row")
 }
 
 /// @verify=CR.1 — a fabricated run id is refused, and no closure is written.
@@ -380,38 +365,19 @@ async fn a_resolved_run_and_merge_close() {
     );
 }
 
-/// @verify=CRR.1 — a digest the registry does not serve is refused, and no closure is written.
+/// @verify=PDR.2 — no registry receipt sources are needed; the public digest route confirms the
+/// closure and its observation is recorded.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_unserved_digest_is_refused() {
-    // The deploy and the live check record DIGEST; the registry serves a different manifest.
-    let p = prepared_with("ahead", "sha256:registry-other", 200, DIGEST).await;
-    p.github.add_run(RUN_ID, "success", HEAD);
-    let (status, body) = refused(
-        &p.running,
-        ALICE,
-        "development_projects.close",
-        json!({"development_project_id": p.dev}),
-    )
-    .await;
-    assert_eq!(status, 409, "{body}");
-    assert_eq!(body["type"], json!("digest_not_in_registry"), "{body}");
-    let detail = body["detail"].as_str().unwrap_or_default();
-    assert!(
-        detail.contains(DIGEST),
-        "the refusal names the recorded digest: {body}"
-    );
-    assert!(
-        detail.contains("sha256:registry-other"),
-        "the refusal names the observed manifest: {body}"
-    );
-    assert_eq!(closure_count(&p).await, 0, "no closure is written");
-}
-
-/// @verify=CRR.2 — a digest both sources serve resolves, and the observed values are recorded.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_digest_resolves_to_the_registry_and_probe() {
+async fn the_public_digest_route_confirms_the_closure_without_receipt_sources() {
     let p = prepared("ahead").await;
     p.github.add_run(RUN_ID, "success", HEAD);
+
+    let meta = project_meta(&p).await;
+    assert!(
+        meta.get("receipt_sources").is_none(),
+        "the project carries no receipt_sources: {meta}"
+    );
+
     let closure = ok(
         &p.running,
         ALICE,
@@ -421,34 +387,17 @@ async fn the_digest_resolves_to_the_registry_and_probe() {
     .await;
     assert_eq!(closure["deployed_digest"], json!(DIGEST), "{closure}");
     assert_eq!(
-        closure["closure"]["registry_digest"],
-        json!(DIGEST),
-        "the registry manifest the close observed: {closure}"
-    );
-    assert_eq!(
         closure["closure"]["serving_digest"],
         json!(DIGEST),
         "the probe digest the close observed: {closure}"
     );
+    assert!(
+        closure["closure"].get("registry_digest").is_none(),
+        "no registry source is consulted under Design A: {closure}"
+    );
 
     let stored = stored_closure(&p).await;
-    assert_eq!(stored["registry_digest"], json!(DIGEST), "{stored}");
     assert_eq!(stored["serving_digest"], json!(DIGEST), "{stored}");
-}
-
-/// @verify=CRR.3 — the live check is re-observed and its status, digest and time are stored.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_live_check_is_reobserved() {
-    let p = prepared("ahead").await;
-    p.github.add_run(RUN_ID, "success", HEAD);
-    ok(
-        &p.running,
-        ALICE,
-        "development_projects.close",
-        json!({"development_project_id": p.dev}),
-    )
-    .await;
-    let stored = stored_closure(&p).await;
     let observed = &stored["live_check_observed"];
     assert_eq!(observed["status"], json!(200), "{stored}");
     assert_eq!(observed["digest"], json!(DIGEST), "{stored}");
@@ -468,15 +417,16 @@ async fn the_live_check_is_reobserved() {
     assert_eq!(
         p.probe.hits.get(),
         1,
-        "the close actually re-observed the live check"
+        "the close actually re-observed the public digest route unauthenticated"
     );
 }
 
-/// @verify=CRR.4 — a live check that answers a different digest is refused and named.
+/// @verify=PDR.3 — a route that answers another digest, a non-200, or no digest refuses the
+/// closure with the typed `live_check_unreproducible` and writes nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unreproducible_live_check_is_refused() {
-    // The registry agrees with the recorded digest; the probe serves a different one.
-    let p = prepared_with("ahead", DIGEST, 200, "sha256:not-serving").await;
+    // The public route serves a different digest.
+    let p = prepared_with("ahead", 200, "sha256:not-serving").await;
     p.github.add_run(RUN_ID, "success", HEAD);
     let (status, body) = refused(
         &p.running,
@@ -498,12 +448,8 @@ async fn an_unreproducible_live_check_is_refused() {
     );
     assert_eq!(closure_count(&p).await, 0, "no closure is written");
 
-    // A 200 body that merely contains the digest — not a JSON `digest`, no
-    // `Docker-Content-Digest` header — is not an observation: the close must be refused.
-    let echo_probe =
-        support::ProbeStub::start_with_body(200, &format!("deployed image {DIGEST} on the node"))
-            .await;
-    let q = prepared_with_probe("ahead", DIGEST, echo_probe).await;
+    // A non-200 answer is not an observation even when its body carries the digest.
+    let q = prepared_with("ahead", 503, DIGEST).await;
     q.github.add_run(RUN_ID, "success", HEAD);
     let (status, body) = refused(
         &q.running,
@@ -514,11 +460,147 @@ async fn an_unreproducible_live_check_is_refused() {
     .await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], json!("live_check_unreproducible"), "{body}");
+    assert!(
+        body["detail"].as_str().unwrap_or_default().contains("503"),
+        "the refusal names the observed status: {body}"
+    );
+    assert_eq!(closure_count(&q).await, 0, "no closure is written");
+
+    // An unstamped deployment serves `{"status":"ok"}` with no digest: the close refuses.
+    let without = support::ProbeStub::start_without_digest(200).await;
+    let r = prepared_with_probe("ahead", without).await;
+    r.github.add_run(RUN_ID, "success", HEAD);
+    let (status, body) = refused(
+        &r.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": r.dev}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("live_check_unreproducible"), "{body}");
     assert_eq!(
-        closure_count(&q).await,
+        closure_count(&r).await,
+        0,
+        "a route with no digest does not close"
+    );
+
+    // A 200 body that merely contains the digest — not a JSON `digest`, no
+    // `Docker-Content-Digest` header — is not an observation: the close must be refused.
+    let echo_probe =
+        support::ProbeStub::start_with_body(200, &format!("deployed image {DIGEST} on the node"))
+            .await;
+    let s = prepared_with_probe("ahead", echo_probe).await;
+    s.github.add_run(RUN_ID, "success", HEAD);
+    let (status, body) = refused(
+        &s.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": s.dev}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("live_check_unreproducible"), "{body}");
+    assert_eq!(
+        closure_count(&s).await,
         0,
         "a body that only mentions the digest does not close"
     );
+}
+
+/// @verify=PDR.4 — `live_verify` requires a `check_url` at record time, and a legacy row without
+/// one still refuses the closure with the typed `live_check_unreproducible`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_live_check_without_a_check_url_is_refused() {
+    let p = prepared("ahead").await;
+    let (status, body) = refused(
+        &p.running,
+        ALICE,
+        "development_projects.record_step",
+        json!({
+            "development_project_id": p.dev,
+            "step": "live_verify",
+            "evidence": {
+                "health_status": 200,
+                "serving_digest": DIGEST,
+                "acceptance_command": "true",
+                "acceptance_exit": 0,
+            },
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], json!("action-invalid-input"), "{body}");
+    assert!(
+        body["errors"][0]["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("check_url"),
+        "the recording refusal names check_url: {body}"
+    );
+
+    // Reproduce a legacy row: a step recorded once, without check_url (the immutable row cannot
+    // be corrected), so the close refuses it.
+    let q = prepared("ahead").await;
+    q.github.add_run(RUN_ID, "success", HEAD);
+    sqlx::query(
+        "UPDATE development_step
+            SET evidence = evidence - 'check_url'
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'live_verify'",
+    )
+    .bind(q.seeded.tenant_id)
+    .bind(Uuid::parse_str(&q.dev).expect("a development project uuid"))
+    .execute(&q.pg.super_pool)
+    .await
+    .expect("blank the legacy live check's check_url");
+    let (status, body) = refused(
+        &q.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": q.dev}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("live_check_unreproducible"), "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("check_url"),
+        "the closure refusal names check_url: {body}"
+    );
+    assert_eq!(closure_count(&q).await, 0, "no closure is written");
+}
+
+/// @verify=PDR.5 — an unusable `check_url` (not http(s)) is the typed resolution refusal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unusable_check_url_is_a_typed_refusal() {
+    let p = prepared("ahead").await;
+    p.github.add_run(RUN_ID, "success", HEAD);
+    sqlx::query(
+        "UPDATE development_step
+            SET evidence = evidence || '{\"check_url\":\"ftp://conveyor.invalid/health\"}'::jsonb
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'live_verify'",
+    )
+    .bind(p.seeded.tenant_id)
+    .bind(Uuid::parse_str(&p.dev).expect("a development project uuid"))
+    .execute(&p.pg.super_pool)
+    .await
+    .expect("point the live check at an unusable URL");
+    let (status, body) = refused(
+        &p.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": p.dev}),
+    )
+    .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("receipt_resolution_unavailable"),
+        "{body}"
+    );
+    assert_eq!(closure_count(&p).await, 0, "no closure is written");
 }
 
 /// @verify=CRR.5 — a closure with no run, merge or digest is refused and names what is missing.
