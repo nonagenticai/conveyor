@@ -2528,7 +2528,9 @@ def probe_actions(
     output schema, and only with a receipt (command, exit, body hash, deployed revision,
     verifier). A 422 is a rejected input; a required field the probe cannot resolve is
     `input fixture absent (<field>)`. Writes, destructive and spend actions are not invoked: their
-    round trip belongs to the scratch tenant (#2084) and stays `UNPROVEN` here.
+    round trip belongs to the scratch tenant (#2084). A non-read row already PROVEN by its bound
+    write run or a live scratch probe is left untouched; an unproven non-read row records its
+    manifest effect so the write-binding map owns it; an operator-transport proof is preserved.
 
     The sweep is concurrent because a Keycloak access token lives minutes: a serial 360-call
     sweep measured 2026-12-10 ran past its bearer's expiry and recorded 189 false 401s. The
@@ -2552,6 +2554,25 @@ def probe_actions(
     if limit is not None:
         rows = rows[:limit]
     reads = [row for row in rows if (manifest.get(row["subject"]) or {}).get("effect") == "read"]
+    # The sweep covers read actions, declared-but-unserved actions (carried as MISSING), and
+    # UNPROVEN non-read actions (classified by manifest effect for the write-binding map). A
+    # write/destructive/spend row already PROVEN by its bound write run or live probe, and any
+    # operator-transport proof, is left untouched.
+    def swept(row: dict) -> bool:
+        # A row proven through the operator transport (author `conveyor admin action invoke`,
+        # e.g. the scratch-tenant reads) is not an HTTP sweep row; leave that receipt intact.
+        detail = (row.get("evidence") or {}).get("detail") or {}
+        if isinstance(detail, dict) and detail.get("transport") == "operator":
+            return False
+        item = manifest.get(row["subject"])
+        if item is None or item.get("effect") == "read":
+            return True
+        # A write/destructive/spend/send row that is already PROVEN keeps its proof (the bound
+        # write run or live probe). An unproven non-read row is classified by its manifest
+        # effect so it is owned by the write-binding map, never left as an unclassified residual.
+        return row.get("verdict") != "PROVEN"
+
+    sweep_rows = [row for row in rows if swept(row)]
     expiry = jwt_expiry(token)
     if expiry is not None:
         remaining = (expiry - dt.datetime.now(dt.timezone.utc)).total_seconds()
@@ -2665,9 +2686,13 @@ def probe_actions(
     failures = 0
     unauthorised = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        for row, verdict, reason, detail, body in pool.map(probe, rows):
+        for row, verdict, reason, detail, body in pool.map(probe, sweep_rows):
             row["verdict"] = verdict
             row["reason"] = reason
+            # A proven row carries no remediation pointer; a non-PROVEN row keeps its owner link
+            # (stamped by --remediate-residuals) and is never left pointing at a closed unit.
+            if verdict == "PROVEN":
+                row["remediation_issue"] = None
             row["verified_by"] = "verify-claims --actions (read proof)"
             evidence: dict = {
                 "probe_id": "read-proof",
@@ -4501,11 +4526,11 @@ def main() -> None:
     parser.add_argument(
         "--remediate-residuals",
         action="store_true",
-        help="stamp the remediation issue on every non-PROVEN action row (#2496: the feed's link)",
+        help="stamp the remediation issue on every non-PROVEN action row (#2596: the feed's link)",
     )
     parser.add_argument(
         "--residual-issue",
-        default="2496",
+        default="2596",
         help="with --remediate-residuals: the owning unit every non-PROVEN action row names",
     )
     parser.add_argument(
@@ -4724,7 +4749,7 @@ def main() -> None:
         return
 
     if args.remediate_residuals:
-        # #2496: every non-PROVEN action row names its owning unit in the studio claims feed. The
+        # #2596: every non-PROVEN action row names its owning unit in the studio claims feed. The
         # two typed-503 rows stay HONEST-EMPTY (an honest absence, not a gap) and are left alone;
         # a PROVEN row is never stamped (it has no remediation). Idempotent: a second run is a no-op.
         issue = args.residual_issue if str(args.residual_issue).startswith("#") else f"#{args.residual_issue}"

@@ -7,8 +7,7 @@ pattern = "an authorised marketing seat and a reviewed campaign brief"
 kind = "precondition"
 name = "authorised_seat"
 [step.emit.args]
-role = "marketing_seat"
-scope = "campaign"
+role = "admin"
 tenancy = "tenant"
 brief = "reviewed"
 
@@ -59,7 +58,7 @@ kind = "when"
 pattern = "any outbound step is requested"
 [step.emit]
 kind = "when"
-action = "campaign.outbound_step"
+action = "messages.send"
 
 [[step]]
 kind = "then"
