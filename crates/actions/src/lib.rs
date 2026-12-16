@@ -76,7 +76,8 @@ pub mod governance;
 pub mod handlers;
 pub mod sheets;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
-// `site.publish` renders it.
+// `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
+// publish seam into the external shared website harness under `site.page_spec`.
 pub mod site;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.

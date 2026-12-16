@@ -140,8 +140,14 @@ fn no_handler_calls_a_service_directly() {
     //     transport. One bounded POST with a timeout, a typed error mapping, the suppression
     //     check and its own `email_send` + `usage_event` ledger rows; the token is the tenant's
     //     sealed sender credential, never an input value. Added 2026-12-14.
+    //   * `page_spec.rs` — W1's governed publish seam into the shared website harness (`site.publish_page`,
+    //     conveyor#2652): one bounded content-bundle POST from a reviewed, versioned page spec.
+    //     The handler owns its timeout (`HARNESS_TIMEOUT`), maps every harness failure to a typed
+    //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
+    //     `HandlerRef::External` passthrough because it writes the publish event in the same
+    //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 22] = [
+    const ALLOWED: [&str; 23] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -164,6 +170,7 @@ fn no_handler_calls_a_service_directly() {
         "run_gate.rs",
         "usage.rs",
         "email.rs",
+        "page_spec.rs",
     ];
 
     let mut offenders = Vec::new();

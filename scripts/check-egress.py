@@ -61,6 +61,9 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/channel/connectors/webhook.rs": "declared transport: channel webhook",
     "crates/actions/src/control/channels.rs": "declared transport: channel control",
     "crates/actions/src/control/run_gate.rs": "declared transport: the per-step run gate's tenant gate endpoint",
+    # W1 (conveyor#2652): the one publish seam into the shared website harness — one bounded
+    # content-bundle POST from the reviewed page spec, with its own timeout and error mapping.
+    "crates/actions/src/site/page_spec.rs": "declared transport: W1 publish seam into the shared website harness",
     # The integrations are the product's declared external clients; each carries its own
     # timeout and is exercised through the engine's audit path.
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
