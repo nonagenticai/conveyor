@@ -27,6 +27,7 @@
     "GET /health": "eedd8a4883d6e164f772b67ed3dd877eeaceef4773d93be67f78ccc94dd04c92",
     "GET /health/live": "225981809685ef457b72ae9d7cbf2a197c45a3f18b0d1b5be563c99a167723d3",
     "GET /health/ready": "28116dc75d10817f83e05dbe1ce0dc1c3aea24ff25212b1dc0a1921831193595",
+    "GET /version": "2c26848f126c56f1f6e85a54ee6663923edc44fa61a7fb04c6ebc71c3b33eb46",
     "POST /api/actions/actions.available/invocations": "d0733983820aa896cc3091b0f01d1aa6582ae20076ce6aefa10bc413dbb4407b",
     "POST /api/actions/actions.describe/invocations": "72374ae29bff572b287ecd09905c5e5024abd61978c5f69aa2e47d971815cd53",
     "POST /api/actions/actions.list/invocations": "a33bd00906f5f50099e3cf8e1f2f5ea1856cc8f88332cac187919863f4ab4a0f",
