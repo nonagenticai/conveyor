@@ -1538,18 +1538,26 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
         h,
         id,
         "deploy",
-        json!({"digest": d.digest, "migration_generation": 70}),
+        json!({
+            "digest": d.digest,
+            "migration_generation": 70,
+            "namespace": "conveyor",
+            "deployment": "conveyor",
+        }),
     )
     .await;
+    // A release whose live probe fails; the rollback restores the previous revision through
+    // ops.rollback and records the failed revision.
     record_step(
         h,
         id,
         "live_verify",
         json!({
-            "health_status": 200,
+            "health_status": 503,
             "serving_digest": d.digest,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "probe /health at the named digest",
-            "acceptance_exit": 0,
+            "acceptance_exit": 1,
         }),
     )
     .await;
@@ -1572,10 +1580,10 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
     {
         h.github.add_run(&run_id, "success", &head_sha);
     }
-    // #1764: the close resolves the deploy digest against the registry and re-observes the live
-    // check; the fixture's sources serve the recorded digest.
-    let _receipt =
-        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
+    // #2310 Design A: the close re-observes the public digest route; the fixture's probe serves
+    // the recorded digest.
+    let _probe =
+        support::seed_live_check_probe(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     created(
         h,
         ALICE,
@@ -1587,6 +1595,7 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
 
 #[tokio::test]
 async fn development_project_deploy_and_live_verify() {
+    let _env = OPS_ENV.lock().await;
     let h = harness().await;
     let d = development_project(&h, "eval:development-loop-v1").await;
     let id = d.id;
@@ -1623,8 +1632,7 @@ async fn development_project_deploy_and_live_verify() {
     decide(&h, &id_of(&review, "approval_id")).await;
     let merge = development_gate(&h, "development_projects.merge_gate", id).await;
     decide(&h, &id_of(&merge, "approval_id")).await;
-    let merge_sha = format!("{:040x}", Uuid::now_v7().as_u128());
-    record_step(&h, id, "merge", json!({"merge_sha": merge_sha})).await;
+    record_step(&h, id, "merge", json!({"merge_sha": head})).await;
     record_step(
         &h,
         id,
@@ -1645,7 +1653,12 @@ async fn development_project_deploy_and_live_verify() {
         &h,
         id,
         "deploy",
-        json!({"digest": d.digest, "migration_generation": 70}),
+        json!({
+            "digest": d.digest,
+            "migration_generation": 70,
+            "namespace": "conveyor",
+            "deployment": "conveyor",
+        }),
     )
     .await;
     record_step(
@@ -1653,14 +1666,19 @@ async fn development_project_deploy_and_live_verify() {
         id,
         "live_verify",
         json!({
-            "health_status": 200,
+            "health_status": 503,
             "serving_digest": d.digest,
+            "check_url": "https://conveyor.invalid/health",
             "acceptance_command": "probe /health at the named digest",
-            "acceptance_exit": 0,
+            "acceptance_exit": 1,
         }),
     )
     .await;
-    // The rollback is exercised: a different digest served, health 200 after restoring.
+    // The rollback is exercised after the failed probe: ops.rollback restores the previous
+    // revision and the failed revision is recorded.
+    let (base, _patches) = ops_stub().await;
+    support::set_env("OPS_API_URL", &base);
+    support::set_env("OPS_TOKEN", "loop-token");
     let exercised = created(
         &h,
         ALICE,
@@ -1682,10 +1700,10 @@ async fn development_project_deploy_and_live_verify() {
     {
         h.github.add_run(&run_id, "success", &head_sha);
     }
-    // #1764: the close resolves the deploy digest against the registry and re-observes the live
-    // check; the fixture's sources serve the recorded digest.
-    let _receipt =
-        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
+    // #2310 Design A: the close re-observes the public digest route; the fixture's probe serves
+    // the recorded digest.
+    let _probe =
+        support::seed_live_check_probe(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     let closure = created(
         &h,
         ALICE,
@@ -1698,7 +1716,10 @@ async fn development_project_deploy_and_live_verify() {
         closure["live_check"]["serving_digest"], d.digest,
         "the live check names the deployed digest: {closure}"
     );
-    assert_eq!(closure["live_check"]["health_status"], 200, "{closure}");
+    assert_eq!(
+        closure["live_check"]["health_status"], 503,
+        "the failed revision's live check is recorded, not erased: {closure}"
+    );
     assert_eq!(
         closure["closure"]["rollback_plan"]["tested"], true,
         "{closure}"
@@ -1747,30 +1768,53 @@ async fn ops_stub() -> (String, Arc<AtomicUsize>) {
             }
         }
     })));
-    let app = Router::new().route(
-        "/apis/apps/v1/namespaces/conveyor/deployments/conveyor",
-        get({
-            let deployment = deployment.clone();
-            move || {
+    let replica_sets = json!({
+        "items": [{
+            "metadata": {
+                "name": "conveyor-previous",
+                "annotations": {"deployment.kubernetes.io/revision": "1"},
+                "ownerReferences": [{"kind": "Deployment", "name": "conveyor"}],
+            },
+            "spec": {
+                "template": {
+                    "metadata": {"labels": {"app": "conveyor"}},
+                    "spec": {"containers": [{"name": "serve", "image": "conveyor:previous"}]},
+                },
+            },
+        }],
+    });
+    let app = Router::new()
+        .route(
+            "/apis/apps/v1/namespaces/conveyor/deployments/conveyor",
+            get({
                 let deployment = deployment.clone();
-                async move { axum::Json(deployment.lock().expect("stub lock").clone()) }
-            }
-        })
-        .patch({
-            let deployment = deployment.clone();
-            let patches = patches.clone();
-            move |body: axum::Json<Value>| {
+                move || {
+                    let deployment = deployment.clone();
+                    async move { axum::Json(deployment.lock().expect("stub lock").clone()) }
+                }
+            })
+            .patch({
                 let deployment = deployment.clone();
                 let patches = patches.clone();
-                async move {
-                    patches.fetch_add(1, Ordering::SeqCst);
-                    let mut current = deployment.lock().expect("stub lock");
-                    merge(&mut current, &body.0);
-                    axum::Json(current.clone())
+                move |body: axum::Json<Value>| {
+                    let deployment = deployment.clone();
+                    let patches = patches.clone();
+                    async move {
+                        patches.fetch_add(1, Ordering::SeqCst);
+                        let mut current = deployment.lock().expect("stub lock");
+                        merge(&mut current, &body.0);
+                        axum::Json(current.clone())
+                    }
                 }
-            }
-        }),
-    );
+            }),
+        )
+        .route(
+            "/apis/apps/v1/namespaces/{namespace}/replicasets",
+            get(move || {
+                let replica_sets = replica_sets.clone();
+                async move { axum::Json(replica_sets) }
+            }),
+        );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind the ops stub");
@@ -2310,10 +2354,10 @@ async fn every_loop_transition_audited() {
         .await;
     assert_eq!(status, 201, "the loop's adoption: {body}");
     let dev = development_project(&h, &kata.kata_id.to_string()).await;
-    complete_development(&h, &dev).await;
     let (base, patches) = ops_stub().await;
     support::set_env("OPS_API_URL", &base);
     support::set_env("OPS_TOKEN", "loop-token");
+    complete_development(&h, &dev).await;
     let incident = open_incident(&h, board_id, lane_id).await;
     mitigate(&h, &incident, &patches).await;
     // A systemic postmortem opens a kata run, which needs the kata process published (§9.2).

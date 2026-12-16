@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-15",
-    "git_sha": "1cf086d3df35e83d668d1d944dbbc12882f0889d",
+    "date": "2026-12-16",
+    "git_sha": "8dfd0f00fc729a9bdeb6695a018547ae96751365",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 72,
-    "actions": 956,
-    "attrs": 901,
+    "routes": 75,
+    "actions": 1002,
+    "attrs": 947,
     "manual": 55
   },
   "provenance": {
-    "app_sha256": "77a1785f6e2d99dddfa90322876c7c6a65b71d464331a4f4b0b36314750c8f8f",
-    "actions_sha256": "7ffb228c19edbd9d21b77e8a8464120a2c5ed651b0c96426a9698b4584a71f7b",
-    "actions_json_sha256": "3a886f02040f2f036f9ab4a4c586604e8e5cef2da45726910ea54fb2f25066b4",
+    "app_sha256": "6e373146d71ee5ba0ec746cbfc7dc04e393269187e3fd652e718a7ec12e1c9d7",
+    "actions_sha256": "40ff7545f32aa59bb857c724a364098637535b5fc1cf039d6fcd1ec053752885",
+    "actions_json_sha256": "fa4ed0fce18e5423e7c2b2925a51b8f3845f824d1e11184eee7eb825f7a2f66d",
     "scope_map_entries": 83
   },
   "routes": [
@@ -56,6 +56,15 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/architecture.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/audit",
+      "walk": "/audit",
+      "view": "AuditScreen",
+      "room": "governance",
+      "owner": "U2",
+      "spec": "e2e/procedures-governance/audit.spec.ts",
       "status": "absent"
     },
     {
@@ -137,15 +146,6 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/copilot.spec.ts",
-      "status": "absent"
-    },
-    {
-      "pattern": "/data",
-      "walk": "/data",
-      "view": "DataGovernanceScreen",
-      "room": "governance",
-      "owner": "T15",
-      "spec": "e2e/procedures-governance/data-governance.spec.ts",
       "status": "absent"
     },
     {
@@ -284,6 +284,15 @@
       "status": "absent"
     },
     {
+      "pattern": "/halt",
+      "walk": "/halt",
+      "view": "HaltScreen",
+      "room": "operations",
+      "owner": "U2",
+      "spec": "e2e/measure-operations-utilities/halt.spec.ts",
+      "status": "absent"
+    },
+    {
       "pattern": "/improve",
       "walk": "/improve",
       "view": "Improve",
@@ -380,6 +389,15 @@
       "room": "measure",
       "owner": "S3",
       "spec": "e2e/measure-operations-utilities/metering.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/modes",
+      "walk": "/modes",
+      "view": "ModesScreen",
+      "room": "governance",
+      "owner": "U2",
+      "spec": "e2e/procedures-governance/modes.spec.ts",
       "status": "absent"
     },
     {
@@ -608,6 +626,15 @@
       "status": "absent"
     },
     {
+      "pattern": "/spend",
+      "walk": "/spend",
+      "view": "SpendScreen",
+      "room": "measure",
+      "owner": "U2",
+      "spec": "e2e/measure-operations-utilities/spend.spec.ts",
+      "status": "absent"
+    },
+    {
       "pattern": "/storyboards",
       "walk": "/storyboards",
       "view": "Storyboards",
@@ -779,6 +806,21 @@
       "status": "absent"
     },
     {
+      "name": "analyse.compare",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "jobs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "analyse.content",
       "source": "attr",
       "kind": "internal",
@@ -809,6 +851,21 @@
       "status": "absent"
     },
     {
+      "name": "analyse.fixes_rank",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "jobs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "analyse.inspect",
       "source": "manual",
       "kind": "external",
@@ -832,6 +889,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "analyse.report_pdf",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "jobs:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -1917,10 +1989,55 @@
       "status": "absent"
     },
     {
+      "name": "authority.autonomy",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.autonomy_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "authority.grant",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authority.halt_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
@@ -2556,6 +2673,22 @@
       "status": "absent"
     },
     {
+      "name": "blog.beat_slices",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read",
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.check",
       "source": "attr",
       "kind": "internal",
@@ -2641,6 +2774,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.contract_build",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -2829,7 +2977,7 @@
       "name": "blog.publish",
       "source": "attr",
       "kind": "internal",
-      "effect": "write",
+      "effect": "publish",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,
@@ -2962,6 +3110,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.review_target",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.rq",
       "source": "attr",
       "kind": "internal",
@@ -3039,6 +3202,36 @@
       "status": "absent"
     },
     {
+      "name": "blog.verify_start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.vocabulary_fetch",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.vocabulary_load",
       "source": "attr",
       "kind": "internal",
@@ -3084,22 +3277,38 @@
       "status": "absent"
     },
     {
-      "name": "business_capabilities.create",
+      "name": "book.asset_import",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
-        "portfolio:write"
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
     },
     {
-      "name": "business_capabilities.get",
+      "name": "book.coaching_finalize",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write",
+        "messages:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.coaching_get",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -3108,13 +3317,58 @@
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
-        "portfolio:read"
+        "cards:read"
       ],
       "metadata_complete": true,
       "status": "absent"
     },
     {
-      "name": "business_capabilities.list",
+      "name": "book.coaching_message",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "messages:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.coaching_reap",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "messages:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.coaching_start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "messages:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.coaching_stats",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -3123,13 +3377,43 @@
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
-        "portfolio:read"
+        "cards:read"
       ],
       "metadata_complete": true,
       "status": "absent"
     },
     {
-      "name": "business_capabilities.update",
+      "name": "book.coaching_transcript_read",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.delivery_read",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.downloads_audio_mint",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
@@ -3138,7 +3422,172 @@
       "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
-        "portfolio:write"
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.downloads_consume",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.downloads_expire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.downloads_issue",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.downloads_read",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.editions_ensure",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.editions_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.followup_run",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "cards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.followup_schedule",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.interview_event",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.request_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "book.waitlist_backfill",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -3339,6 +3788,21 @@
       "status": "absent"
     },
     {
+      "name": "capabilities.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "capabilities.design",
       "source": "attr",
       "kind": "internal",
@@ -3391,6 +3855,36 @@
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capabilities.retire",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capabilities.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:write"
@@ -3469,6 +3963,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capability_domains.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "capability_domains.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -4406,6 +4930,66 @@
       "status": "absent"
     },
     {
+      "name": "data.catalog_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.catalog_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.glossary_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.glossary_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "decision_options.create",
       "source": "attr",
       "kind": "internal",
@@ -5235,6 +5819,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "email.send",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "send",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "messages:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7082,6 +7681,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lead.capture",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "cards:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12499,6 +13113,21 @@
       "status": "absent"
     },
     {
+      "name": "site.inventory_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "site.plan",
       "source": "attr",
       "kind": "internal",
@@ -12524,6 +13153,21 @@
       "timeout_ms": 120000,
       "scopes": [
         "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "site.publish_page",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -12959,6 +13603,81 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.brand_identity_set",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.claim_add",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.claim_use",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 15000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.set_create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "strategy.set_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"

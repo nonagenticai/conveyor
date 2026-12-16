@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
+use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest, invoke};
 use crate::registry::registry;
 
 use super::{list_error, store_error};
@@ -103,7 +103,7 @@ pub async fn wip_pull(
         .map_err(|error| store_error(error, action))?;
         selected = page
             .into_iter()
-            .map(|record| (record.card.id, record.card.version.get()))
+            .map(|record| (record.card.id, record.card.version.get(), record.position))
             .collect::<Vec<_>>();
     }
     tx.commit().await.map_err(|error| {
@@ -116,7 +116,14 @@ pub async fn wip_pull(
         limit,
         ..PullOutcome::default()
     };
-    for (card_id, version) in selected {
+    let restore_lane = RestoreLane {
+        board_id,
+        active_list_id: active.list.id,
+        intake_list_id: intake.list.id,
+        intake_wip_limit: intake.list.wip_limit,
+    };
+    let mut moved = Vec::new();
+    for (card_id, version, original_position) in selected {
         let request = InvokeRequest {
             credential_alias: None,
             action: "cards.move".to_owned(),
@@ -140,12 +147,19 @@ pub async fn wip_pull(
             usage: None,
         };
         match invoke(pool, registry(), tenant, request).await {
-            Ok(_) => outcome.moved += 1,
+            Ok(_) => {
+                outcome.moved += 1;
+                moved.push((card_id, original_position));
+            }
             Err(error) => {
                 // A matrix refusal is a real answer about that card (e.g. a phase gate);
                 // skipping it is correct. A transport failure is the job's problem and the
-                // worker maps the status.
+                // worker maps the status; any cards already moved this pull are put back so a
+                // failed pull strands nothing in Active.
                 if error.status >= 500 {
+                    if !moved.is_empty() {
+                        restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
+                    }
                     return Err(error);
                 }
                 tracing::warn!(%error, %card_id, "wip.pull: the move was refused");
@@ -156,13 +170,147 @@ pub async fn wip_pull(
     // #2609: moving cards toward active is a handoff — call the one project-start seam once
     // this pull actually moved a card. A project whose start was pending starts its start
     // process once when the content is ready; otherwise the seam records the named pending
-    // prerequisite, so no card is left moved with neither a run nor a reason. A refusal other
-    // than a pending prerequisite, or a database failure, is surfaced.
-    if outcome.moved > 0 {
-        crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
-            .await?;
+    // prerequisite. A refusal other than a pending prerequisite is surfaced; because the seam
+    // runs after the moves, the moved cards are put back in intake first (#2654 P2), so a
+    // refusal never leaves a card in Active with neither a live run nor a pending reason.
+    if outcome.moved > 0
+        && let Err(error) =
+            crate::board::projects::handoff_project_start(pool, app_key, tenant, board.project_id)
+                .await
+    {
+        restore_moved_cards(pool, app_key, tenant, &restore_lane, &moved).await;
+        return Err(error);
     }
     Ok(outcome)
+}
+
+/// The lanes a rejected handoff's moved cards are returned to.
+struct RestoreLane {
+    board_id: Uuid,
+    active_list_id: Uuid,
+    intake_list_id: Uuid,
+    intake_wip_limit: Option<i32>,
+}
+
+/// Put the cards a rejected handoff moved back into the intake lane.
+///
+/// One tenant-scoped transaction under the board's advisory lock (the same lock `cards.move`
+/// takes). Each card that is still in the active lane is moved back to its original intake
+/// position through [`store::card::move_card_tx`] — the same store writer `cards.move` uses, so
+/// the version bump and `prev_list_id` match — and a `card.moved` event plus the flow inputs
+/// are recorded exactly as a `cards.move` reversal would. A card that changed lane meanwhile is
+/// left alone and a per-card failure is logged without stopping the others; the caller still
+/// returns the original handoff refusal.
+async fn restore_moved_cards(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    lane: &RestoreLane,
+    moved: &[(Uuid, rust_decimal::Decimal)],
+) {
+    let action = "wip.pull";
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::error!(%error, "wip.pull: open the compensation transaction");
+            return;
+        }
+    };
+    if let Err(error) = store::position::lock_board_tx(&mut tx, tenant, lane.board_id).await {
+        tracing::error!(%error, "wip.pull: lock the board for the compensation");
+        return;
+    }
+    let ctx = crate::executor::service_ctx(tenant, None, app_key, action);
+    for (card_id, original_position) in moved {
+        match restore_one_moved_card(&mut tx, &ctx, tenant, lane, *card_id, *original_position)
+            .await
+        {
+            Ok(true) => {}
+            Ok(false) => {
+                tracing::info!(
+                    %card_id,
+                    "wip.pull: the moved card changed lane; not restoring it"
+                );
+            }
+            Err(error) => {
+                tracing::error!(%error, %card_id, "wip.pull: restore the moved card");
+            }
+        }
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(%error, "wip.pull: commit the compensation");
+    }
+}
+
+/// Move one card back from the active lane to its original intake position, or `Ok(false)` when
+/// it is no longer in the active lane.
+async fn restore_one_moved_card(
+    conn: &mut sqlx::PgConnection,
+    ctx: &HandlerCtx,
+    tenant: TenantId,
+    lane: &RestoreLane,
+    card_id: Uuid,
+    original_position: rust_decimal::Decimal,
+) -> Result<bool, ActionError> {
+    let action = "wip.pull";
+    for attempt in 0..2 {
+        let before = store::card::get_card_record_tx(&mut *conn, tenant, card_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| ActionError::resource_not_found("card"))?;
+        if before.card.list_id != lane.active_list_id || before.card.archived_at.is_some() {
+            return Ok(false);
+        }
+        match store::card::move_card_tx(
+            &mut *conn,
+            tenant,
+            card_id,
+            lane.intake_list_id,
+            original_position,
+            before.card.version,
+        )
+        .await
+        .map_err(|error| crate::board::cards::card_store_error(error, action))?
+        {
+            Some(_) => {
+                let after = store::card::get_card_record_tx(&mut *conn, tenant, card_id)
+                    .await
+                    .map_err(|error| store_error(error, action))?
+                    .ok_or_else(|| ActionError::resource_not_found("card"))?;
+                crate::board::events::card_event(
+                    &mut *conn,
+                    ctx,
+                    &after,
+                    crate::board::events::CARD_MOVED,
+                    json!({
+                        "card_id": after.card.id,
+                        "from_list_id": lane.active_list_id,
+                        "to_list_id": after.card.list_id,
+                        "position": crate::board::views::position_f64(after.position),
+                    }),
+                    crate::board::cards::card_json(&after),
+                    crate::board::cards::card_json(&before),
+                )
+                .await?;
+                crate::coach::flow_inputs_after_move(
+                    &mut *conn,
+                    ctx.clone(),
+                    after.card.id,
+                    ListKind::Active,
+                    ListKind::Intake,
+                    lane.intake_wip_limit,
+                    lane.intake_list_id,
+                )
+                .await;
+                return Ok(true);
+            }
+            // A concurrent edit bumped the version between the read and the conditional UPDATE;
+            // re-read once and retry. A second miss leaves the card as another writer set it.
+            None if attempt == 0 => continue,
+            None => return Ok(false),
+        }
+    }
+    Ok(false)
 }
 
 /// The process `err.card` starts on the failed run's card (S13 §5.8).
@@ -190,8 +338,31 @@ pub struct ErrCardOutcome {
     /// started, or the one that was already there (then `coach_skipped` is true).
     pub coach_run_id: Option<Uuid>,
     /// True when no coach was started: a live root run already held the card, or the recursion
-    /// guard refused (a coach about a coach, a closed project, the chain cap).
+    /// guard refused (a coach about a coach, a closed project, the chain cap), or the project's
+    /// start authority refused the coach root run.
     pub coach_skipped: bool,
+    /// The named reason `coach_skipped` is true: a project-start authority refusal code
+    /// (`project_not_active`, `blocked_by`, `inception_missing`, `tranche_not_authorised`) or the
+    /// recursion guard's own name for the skip. `None` when a coach was started or the start was
+    /// not refused by name (for example a repeat signature escalated to a human).
+    pub coach_skip_reason: Option<&'static str>,
+}
+
+/// The project-start authority refusals `err.card` accepts as a skipped coach.
+///
+/// These are the `409` codes `assert_project_can_start` (and the root `process_runs.start` gate
+/// that calls it) returns: the project is paused/not active, its tranche is unauthorised, a
+/// typed `blocks` dependency is open, or its inception outputs are not published. They are a
+/// real answer about starting work, not a transport failure: the failure card still blocks and
+/// comments, and only the coach root run is skipped. Every other error — including a 5xx, a
+/// transport failure and a different 4xx — is returned so the job retries or fails as before.
+fn project_start_refusal_code(error: &ActionError) -> Option<&'static str> {
+    (error.status == 409
+        && matches!(
+            error.code,
+            "project_not_active" | "tranche_not_authorised" | "blocked_by" | "inception_missing"
+        ))
+    .then_some(error.code)
 }
 
 /// Run the `err.card` computed handler for one failed run.
@@ -336,34 +507,60 @@ pub async fn err_card(
             tracing::error!(error = %error, "err.card: read the card type");
             ActionError::internal()
         })?;
-    let coach_refusal = if is_coach_card {
-        Some("the card is a coach card")
+    let mut coach_refusal: Option<&'static str> = None;
+    let mut coach_skip_reason: Option<&'static str> = None;
+    if is_coach_card {
+        coach_refusal = Some("the card is a coach card");
+        coach_skip_reason = Some("coach_card");
     } else if failed_process_key
         .as_deref()
         .is_some_and(|key| key.starts_with(store::run::COACH_PROCESS_FAMILY))
     {
-        Some("no coach about a coach")
+        coach_refusal = Some("no coach about a coach");
+        coach_skip_reason = Some("about_a_coach");
     } else if project_status
         .as_deref()
         .is_some_and(|status| matches!(status, "closed" | "archived"))
     {
-        Some("the card's project is closed")
+        coach_refusal = Some("the card's project is closed");
+        coach_skip_reason = Some("project_closed");
     } else {
-        None
-    };
+        // #2654 P7: the coach is a root `process_runs.start`, gated by the project-start
+        // authority. A paused, dependency-blocked, tranche-unauthorised or inception-gated
+        // project is a named answer, not an `err.card` job failure: record the skip and still
+        // move and comment on the card. Any other error from the authority is a real failure
+        // and propagates.
+        match crate::programme::assert_project_can_start(&mut tx, tenant, board.project_id).await {
+            Ok(()) => {}
+            Err(error) => match project_start_refusal_code(&error) {
+                Some(code) => {
+                    coach_refusal = Some("the card's project may not start");
+                    coach_skip_reason = Some(code);
+                }
+                None => return Err(error),
+            },
+        }
+    }
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "err.card: close the read transaction");
         ActionError::internal()
     })?;
 
     if let Some(reason) = coach_refusal {
-        tracing::info!(%run_id, %card_id, reason, "err.card: the coach is refused");
+        tracing::info!(
+            %run_id,
+            %card_id,
+            reason,
+            skip = coach_skip_reason,
+            "err.card: the coach is refused"
+        );
     }
 
     let mut outcome = ErrCardOutcome {
         card_id: Some(card_id),
         coach_run_id: live.as_ref().map(|run| run.id),
         coach_skipped: coach_refusal.is_some(),
+        coach_skip_reason,
         ..ErrCardOutcome::default()
     };
 
@@ -435,7 +632,29 @@ pub async fn err_card(
             json!({ "run_id": run_id }),
             format!("err.card:coach:{run_id}"),
         );
-        let started = invoke(pool, registry(), tenant, request).await?;
+        let started = match invoke(pool, registry(), tenant, request).await {
+            Ok(started) => started,
+            // The project-start authority can refuse between the read above and the coach root
+            // start inside `coach.interrupt` (a project paused or blocked concurrently). That
+            // refusal is the same clean skip as the read-side check, not a permanent job error;
+            // `coach.interrupt`'s transaction rolled back, so no coach card or interruption
+            // remains. A real transport/5xx failure still propagates.
+            Err(error) => match project_start_refusal_code(&error) {
+                Some(code) => {
+                    outcome.coach_skipped = true;
+                    outcome.coach_skip_reason = Some(code);
+                    tracing::info!(
+                        %run_id,
+                        %card_id,
+                        reason = code,
+                        detail = %error.detail,
+                        "err.card: the coach start is refused by the project-start authority"
+                    );
+                    return Ok(outcome);
+                }
+                None => return Err(error),
+            },
+        };
         let output = started.body.get("output").cloned().unwrap_or(Value::Null);
         // A repeat signature is a legitimate answer with NO run: the interruption escalated to a
         // human instead of starting a second coach. T4 P2.

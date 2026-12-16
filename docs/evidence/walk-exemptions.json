@@ -240,11 +240,25 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "blog.beat_slices",
+   "disposition": "exempt",
+   "reason": "workflow-internal: slices the merged dossier once per beat for the authoring workflow; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
    "surface": "blog.claims_query",
    "disposition": "exempt",
    "reason": "agent-facing ledger read: cross-article claim query; no walk route",
    "signer": "conveyor#1979 delivery author",
    "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.contract_build",
+   "disposition": "exempt",
+   "reason": "workflow-internal: validates the outline manifest against the pinned vocabulary and emits the RenderContract; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
   },
   {
    "surface": "blog.cores_compose",
@@ -282,11 +296,186 @@
    "expires": "2027-06-10"
   },
   {
+   "surface": "blog.review_target",
+   "disposition": "exempt",
+   "reason": "workflow-internal: derives the failing beat and its minimal dossier slice for the review fixer; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
    "surface": "blog.split_refuse",
    "disposition": "exempt",
    "reason": "workflow-internal: the terminal typed refusal for a split plan",
    "signer": "conveyor#1979 delivery author",
    "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.verify_start",
+   "disposition": "exempt",
+   "reason": "workflow-internal: the post-merge verify entry that reads the publish PR and starts blog.verify_retrieval; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
+   "surface": "blog.vocabulary_fetch",
+   "disposition": "exempt",
+   "reason": "workflow-internal: reads the five pinned homepage vocabulary files for the review child; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
+   "surface": "boards.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.asset_import",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_finalize",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_get",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_message",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_reap",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_start",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_stats",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.coaching_transcript_read",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.delivery_read",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.downloads_audio_mint",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.downloads_consume",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.downloads_expire",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.downloads_issue",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.downloads_read",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.editions_ensure",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.editions_list",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.followup_run",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.followup_schedule",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.interview_event",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.request_create",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "book.waitlist_backfill",
+   "disposition": "plan",
+   "reason": "the book campaign's conveyor surface (#2377 U2) is API/console-first; the walk destination adopts it when U4/U7 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
   },
   {
    "surface": "cadences.approve_plan",
@@ -373,11 +562,25 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "capabilities.bind_knowledge",
+   "disposition": "exempt",
+   "reason": "web-only: the console's knowledge workbench binds knowledge to a capability (#2736); the walk's Knowledge wing has no capability-binding control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "capabilities.design",
    "disposition": "exempt",
    "reason": "server-side: \u00a710.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
    "signer": "conveyor#2331 delivery author",
    "expires": "2027-03-12"
+  },
+  {
+   "surface": "capabilities.get",
+   "disposition": "exempt",
+   "reason": "web-only: the console's knowledge workbench reads the capability depth through capabilities.get (#2736); the walk's Knowledge wing has no capability editor",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   },
   {
    "surface": "capabilities.publish",
@@ -399,6 +602,13 @@
    "reason": "web-only: the Agents screen's use columns (runs by outcome, last run, bound tool grants, principal); the walk does not visit the usage view",
    "signer": "conveyor#1921 delivery author",
    "expires": "2027-03-09"
+  },
+  {
+   "surface": "card_types.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
   },
   {
    "surface": "cards.comment",
@@ -462,6 +672,34 @@
    "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
    "signer": "conveyor#2568 delivery author",
    "expires": "2027-03-14"
+  },
+  {
+   "surface": "data.catalog_get",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.catalog_list",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.glossary_get",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "data.glossary_list",
+   "disposition": "plan",
+   "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+   "signer": "conveyor#2781 delivery author",
+   "expires": "2027-03-15"
   },
   {
    "surface": "decisions.list",
@@ -583,6 +821,13 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "email.send",
+   "disposition": "plan",
+   "reason": "governed outbound is a server-side send (#2377 U3); no walk destination",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "eval_audits.get",
    "disposition": "plan",
    "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
@@ -702,6 +947,13 @@
    "expires": "2027-03-09"
   },
   {
+   "surface": "job_catalogue.update",
+   "disposition": "exempt",
+   "reason": "web-only: the console's knowledge workbench edits the job catalogue through job_catalogue.update (#2736); the walk's Knowledge wing has no catalogue editor",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "jobs.create",
    "disposition": "exempt",
    "reason": "server-side: \u00a710.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
@@ -744,6 +996,20 @@
    "expires": "2027-03-11"
   },
   {
+   "surface": "kata.list",
+   "disposition": "exempt",
+   "reason": "web-only: the console's improve screen reads kata.list for its Six Gets and adoption flows (#2728); the walk has no improve destination",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "lead.capture",
+   "disposition": "plan",
+   "reason": "lead capture is invoked from the public site form channel (#2377 U3); the walk destination arrives with U5",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "me.get",
    "disposition": "exempt",
    "reason": "web-only: the M5V editor reads the signed-in identity to attribute presence and proposal decisions (conveyor#1749 W8); the walk hosts no editing surface",
@@ -779,6 +1045,13 @@
    "expires": "2027-03-10"
   },
   {
+   "surface": "meetings.schedule",
+   "disposition": "exempt",
+   "reason": "app-only: the console's idempotency rule names meetings.schedule as a non-idempotent write (#2723); the walk's Meetings destination schedules from a forum policy without a direct action call in its source",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "messages.list",
    "disposition": "plan",
    "reason": "web-first: the studio's thread surface; the walk's organisation wing adopts it with the meeting destination",
@@ -812,6 +1085,13 @@
    "reason": "web-only: metrics.flow is the console's live flow KPI; the walk reads programme metrics",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "metrics.maturity",
+   "disposition": "exempt",
+   "reason": "web-only: the console's metering page reads metrics.maturity for its maturity tab (#2734); the walk has no metering destination for it",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   },
   {
    "surface": "metrics.programme",
@@ -947,6 +1227,48 @@
    "expires": "2027-03-14"
   },
   {
+   "surface": "projects.activate",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index activates a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.archive",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index archives a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.close",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index closes a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "projects.pause",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index pauses a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.update",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index edits a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "prompt_recipes.activate",
    "disposition": "exempt",
    "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
@@ -1031,6 +1353,13 @@
    "expires": "2027-03-12"
   },
   {
+   "surface": "secrets.list",
+   "disposition": "exempt",
+   "reason": "web-only: the console's tools page reads secrets.list for its credential profiles (#2733); the walk has no tools or credential destination",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
    "surface": "service_endpoint.delete",
    "disposition": "plan",
    "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry delete with its settings destination",
@@ -1050,6 +1379,27 @@
    "reason": "web-first: /settings/services (#1725) replaces the inference-only settings screen; the walk's Utilities wing (GEMBA-WALK S3) adopts the endpoint-registry write with its settings destination",
    "signer": "conveyor#1725 delivery author",
    "expires": "2027-03-08"
+  },
+  {
+   "surface": "site.plan",
+   "disposition": "plan",
+   "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "site.publish",
+   "disposition": "plan",
+   "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
+   "surface": "site.verify",
+   "disposition": "plan",
+   "reason": "site authoring is API-first (#2377 U3); the walk's studio destination adopts it when U5 lands",
+   "signer": "conveyor#2377 delivery author",
+   "expires": "2027-03-14"
   },
   {
    "surface": "stakeholders.profile_create",
@@ -1161,6 +1511,41 @@
    "disposition": "exempt",
    "reason": "web-only: the storyboard panel board / per-line voice-over review screen; the walk renders no storyboard artefact",
    "signer": "conveyor#1804 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.brand_identity_set",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (brand_identity_grounded_and_approved)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.claim_add",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (claim_requires_cited_source)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.claim_use",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (claim_person_approval_gates_use)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.set_create",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (strategy_set_carries_elements)",
+   "signer": "conveyor#2779 delivery author",
+   "expires": "2027-03-04"
+  },
+  {
+   "surface": "strategy.set_get",
+   "disposition": "exempt",
+   "reason": "M8 strategy capability (#2779) has no walk destination: the strategy set is a governed document that appears in studio Documents, and a dedicated strategy console screen is a later unit; the integration proof is crates/actions/tests/strategy_capability.rs (strategy_set_carries_elements)",
+   "signer": "conveyor#2779 delivery author",
    "expires": "2027-03-04"
   },
   {
@@ -1442,27 +1827,6 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
-  },
-  {
-   "surface": "boards.get",
-   "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
-  },
-  {
-   "surface": "card_types.list",
-   "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
-  },
-  {
-   "surface": "projects.get",
-   "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
   }
  ]
 }

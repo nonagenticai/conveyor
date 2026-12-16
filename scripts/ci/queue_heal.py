@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -220,8 +221,13 @@ def plan(entry: HealClass) -> str:
 
 def sh(cmd: list[str], cwd: str | None = None, stdin: str | None = None,
        timeout: int = 300, env: dict | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, input=stdin, capture_output=True, text=True,
-                          cwd=cwd, timeout=timeout, env=env)
+    try:
+        return subprocess.run(cmd, input=stdin, capture_output=True, text=True,
+                              cwd=cwd, timeout=timeout, env=env)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", "replace")
+        err = exc.stderr if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
+        return subprocess.CompletedProcess(cmd, 124, out, (err or "") + f"\ntimeout after {timeout}s")
 
 
 def gh_json(args: list[str]) -> object:
@@ -237,19 +243,84 @@ def pr_state(repo: str, n: int) -> dict:
                               "comments,labels"])
 
 
-def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str] | None:
-    """(pr, head sha, failing step, class) from a failed ci run, or None when it is not one.
+def heal_implicated(entries: tuple[queue_alarm.GroupEntry, ...], step: str,
+                    log_text: str, changed_by_pr: dict[int, dict[str, str] | None]) -> list[int]:
+    """PRs in a batch whose diff contains the mechanical file the failing class fixes.
 
-    Two events reach the heal. A `merge_group` run names its PR only through the queue ref
-    (`gh-readonly-queue/main/pr-<n>-<sha>`); a `pull_request` run names it in the run object
-    itself. A red is healed at whichever event saw it first — the PR's own run — so the fix lands
-    before the PR is ever enqueued, and the merge-group path is the fallback for a red that only
-    the synthetic merge commit shows.
+    Zero hits (or the class is unclassified) is ambiguous; the caller heals only exactly one.
+    """
+    entry_class = class_for_step(step)
+    if entry_class is None:
+        return []
+    out: list[int] = []
+    for entry in entries:
+        files = changed_by_pr.get(entry.pr) or {}
+        names = set(files.keys())
+        if entry_class.name == "served-spec-lock":
+            if "served-spec.lock.json" in names:
+                out.append(entry.pr)
+        elif entry_class.name == "fmt":
+            paths = {m.strip() for m in re.findall(r"Diff in (\S+\.rs)", log_text or "")}
+            if any(p.lstrip("/").endswith(name) or name.endswith(p.lstrip("/"))
+                   for p in paths for name in names):
+                out.append(entry.pr)
+        elif entry_class.name == "generated-data" and any(
+                name.startswith(("docs/design/data/", "docs/design/docs/"))
+                or name == "seed/programme.json" for name in names):
+            out.append(entry.pr)
+    return out
+
+
+def choose_heal_pr(entries: tuple[queue_alarm.GroupEntry, ...],
+                   changed_by_pr: dict[int, dict[str, str] | None],
+                   entry_blobs_by_pr: dict[int, dict[str, str] | None],
+                   step: str, log_text: str, *,
+                   head_matches: dict[int, bool | None] | None = None
+                   ) -> tuple[int | None, str]:
+    """(pr, refusal): the one implicated batch member with a verified head, else a refusal."""
+    implicated = heal_implicated(entries, step, log_text, changed_by_pr)
+    if len(implicated) != 1:
+        named = ", ".join(f"#{n}" for n in implicated) or "none"
+        return None, (
+            f"the run was a batch of {len(entries)} PRs and the mechanical fix implicates "
+            f"{named}; refusing to push to any branch")
+    entry = next(e for e in entries if e.pr == implicated[0])
+    if head_matches is not None and entry.pr in head_matches:
+        match = head_matches[entry.pr]
+    elif entry.commit:
+        match = queue_alarm.blobs_match(entry_blobs_by_pr.get(entry.pr),
+                                        changed_by_pr.get(entry.pr))
+    else:
+        match = None
+    if match is not True:
+        # Return the implicated PR (not None) so the refusal comment lands on the PR that was
+        # implicated, never on the ref PR which may be a victim.
+        return entry.pr, (
+            f"PR #{entry.pr} is implicated but its current head does not match the queued "
+            "commit (or could not be verified); nothing is pushed")
+    return entry.pr, ""
+
+
+def pr_head_sha(repo: str, n: int) -> str | None:
+    """The PR's current head sha, or None when unreadable."""
+    cp = sh(["gh", "api", f"repos/{repo}/pulls/{n}", "--jq", ".head.sha"])
+    if cp.returncode != 0:
+        return None
+    sha = (cp.stdout or "").strip().strip('"').lower()
+    return sha or None
+
+
+def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str, str] | None:
+    """(pr, head sha, failing step, class, refusal) from a failed ci run, or None.
+
+    A `merge_group` run's ref names only the last entry and the base commit; the group's members
+    come from `queue_alarm.resolve_group`. A batch is healable only when exactly one entry's diff
+    contains the mechanical file the failing class fixes and its current head matches the queued
+    commit; otherwise the refusal is returned (the caller comments and pushes nothing).
 
     The sha is returned only for a `pull_request` run, where `head_sha` IS the PR's head. A
-    merge-group ref's sha is the queue group's synthetic tip, not the PR's head; returning it
-    would make the stale-head guard refuse every queue heal, so it is left empty and the caller
-    heals the PR's CURRENT head instead — which is the head the next queue entry will measure.
+    merge-group heal targets the resolved PR's current head (left empty), whose content was
+    verified against the queued commit.
     """
     data = gh_json(["api", f"repos/{repo}/actions/runs/{run_id}"])
     event = data.get("event") or ""
@@ -258,23 +329,62 @@ def derive_from_run(repo: str, run_id: str) -> tuple[int, str, str, str] | None:
     if (data.get("conclusion") or "") != "failure":
         return None
     sha = ""
-    if event == "merge_group":
-        m = queue_alarm.REF_RE.search(data.get("head_branch") or "")
-        if not m:
-            return None
-        pr = int(m.group("n"))
-    else:
+    if event == "pull_request":
         prs = data.get("pull_requests") or []
         if not prs:
             return None
         pr = int(prs[0].get("number"))
         sha = (data.get("head_sha") or "").lower()
+        cp = sh(["gh", "run", "view", str(run_id), "-R", repo, "--log-failed"], timeout=300)
+        cls, step, _reason = queue_alarm.classify(cp.stdout or "")
+        return pr, sha, step, cls, ""
+    m = queue_alarm.REF_RE.search(data.get("head_branch") or "")
+    if not m:
+        return None
+    ref_pr = int(m.group("n"))
+    base_sha = m.group("sha")
+    base_branch = m.group("base")
+    head_sha = (data.get("head_sha") or "").lower()
+    group = queue_alarm.resolve_group(repo, ref_pr, base_sha, head_sha,
+                                      base_branch=base_branch)
     cp = sh(["gh", "run", "view", str(run_id), "-R", repo, "--log-failed"], timeout=300)
-    cls, step, _reason = queue_alarm.classify(cp.stdout or "")
-    return pr, sha, step, cls
+    log_text = cp.stdout or ""
+    cls, step, _reason = queue_alarm.classify(log_text)
+    if cls == "infra":
+        return ref_pr, "", step, cls, ""
+    if group.source == "ref-fallback":
+        return ref_pr, "", step, cls, (
+            "the merge group could not be resolved from the queue commit; refusing to heal")
+    if len(group.entries) == 1:
+        entry = group.entries[0]
+        if not entry.commit:
+            return entry.pr, "", step, cls, (
+                "the entry's queued commit could not be resolved; refusing to heal")
+        changed = queue_alarm.pr_file_blobs(repo, entry.pr)
+        pr_head = pr_head_sha(repo, entry.pr) or ""
+        match = queue_alarm.entry_head_match(repo, entry, pr_head, changed)
+        if match is not True:
+            return entry.pr, "", step, cls, (
+                "the PR's current head does not match the queued commit (or could not be "
+                "verified); nothing is pushed")
+        return entry.pr, "", step, cls, ""
+    changed_by_pr = {e.pr: queue_alarm.pr_file_blobs(repo, e.pr) for e in group.entries}
+    entry_blobs_by_pr = {e.pr: queue_alarm.entry_file_blobs(repo, e) for e in group.entries}
+    head_matches: dict[int, bool | None] = {}
+    earlier_changed: set[str] = set()
+    for e in group.entries:
+        changed = changed_by_pr.get(e.pr)
+        head_matches[e.pr] = queue_alarm.entry_head_match(
+            repo, e, pr_head_sha(repo, e.pr) or "", changed,
+            extra_changed=earlier_changed)
+        if changed:
+            earlier_changed |= set(changed)
+    pr, refusal = choose_heal_pr(group.entries, changed_by_pr, entry_blobs_by_pr, step,
+                                 log_text, head_matches=head_matches)
+    return (pr if pr is not None else ref_pr), "", step, cls, refusal
 
 
-def refuse(args, state: dict, reason: str, step: str) -> int:
+def refuse(args, state: dict, reason: str, step: str, *, add_label: bool = True) -> int:
     """Push nothing; comment and label only when a heal class was actually refused.
 
     An UNCLASSIFIED red is not this script's business: the alarm already reported the failing
@@ -282,6 +392,8 @@ def refuse(args, state: dict, reason: str, step: str) -> int:
     on every PR. So an unclassified step prints and stops. A matched class that could not push
     (fork, repeat, gate failure) does comment, because the reader is left wondering why the
     mechanical fix did not arrive — and it keeps `queue-red`, so the janitor does not re-enqueue.
+    `add_label=False` is for a batch/ambiguous refusal: the alarm owns labelling and the ref PR
+    may be a victim, so the refusal only comments.
     """
     entry = class_for_step(step)
     if entry is None:
@@ -291,7 +403,9 @@ def refuse(args, state: dict, reason: str, step: str) -> int:
             print("nothing pushed; one comment only for a matched class")
         return 0
     fix = f"The fix, when a session runs it, is `{' '.join(entry.fix)}`."
-    body = ("**Queue heal refused.** Nothing was pushed and `queue-red` stays.\n\n"
+    label_note = ("and `queue-red` stays." if add_label
+                  else "and no `queue-red` label is applied by this refusal.")
+    body = (f"**Queue heal refused.** Nothing was pushed {label_note}\n\n"
             f"- failing step: `{step or '(unknown)'}`\n"
             f"- reason: {reason}\n"
             f"- {fix}")
@@ -301,7 +415,7 @@ def refuse(args, state: dict, reason: str, step: str) -> int:
         print(f"queue_heal: would refuse — {reason}", file=sys.stderr)
         return 0
     names = [l.get("name") for l in state.get("labels") or []]
-    if "queue-red" not in names:
+    if add_label and "queue-red" not in names:
         sh(["gh", "label", "create", "queue-red", "-R", args.repo, "--color", "B60205",
             "--description", "merge-group build failed at this head; not re-enqueued"])
         sh(["gh", "pr", "edit", str(args.pr), "-R", args.repo, "--add-label", "queue-red"])
@@ -395,6 +509,7 @@ def main(argv: list[str]) -> int:
 
     sha = ""
     step = args.step or ""
+    derived_refusal = ""
     if args.run:
         try:
             derived = derive_from_run(args.repo, args.run)
@@ -404,7 +519,7 @@ def main(argv: list[str]) -> int:
         if derived is None:
             print(f"queue_heal: run {args.run} is not a failed merge-group run — nothing to heal")
             return 0
-        pr, sha, derived_step, cls = derived
+        pr, sha, derived_step, cls, derived_refusal = derived
         args.pr = args.pr or pr
         step = step or derived_step
         if cls == "infra":
@@ -420,6 +535,10 @@ def main(argv: list[str]) -> int:
         print(f"queue_heal: cannot read PR #{args.pr}: {exc}", file=sys.stderr)
         return 2
 
+    if derived_refusal:
+        # A batch/ambiguous refusal owns no PR: check it before head_guard so a closed/fork ref
+        # PR cannot turn it into a labelled refusal on the wrong PR.
+        return refuse(args, state, derived_refusal, step, add_label=False)
     refusal = head_guard(state, args.pr)
     if refusal:
         return refuse(args, state, refusal, step)

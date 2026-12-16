@@ -10,6 +10,7 @@
 
 use serde::Deserialize;
 
+use crate::idempotency::{IdempotencyEntry, resolve_idempotency_key};
 use crate::schema::ActionSpec;
 use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
@@ -26,6 +27,9 @@ pub const DESCRIBE_TIMEOUT_MS: u32 = 15_000;
 pub struct Client {
     pub token: Option<String>,
     pub tenant: Option<String>,
+    /// The role-filtered manifest's idempotency declarations. Every invocation reads the
+    /// `Idempotency-Key` rule from these (conveyor#2723).
+    pub idempotency: Vec<IdempotencyEntry>,
 }
 
 /// RFC 9457 problem document, as the API emits it.
@@ -148,8 +152,23 @@ pub struct Manifest {
     pub generated_at: Option<String>,
 }
 
-/// One manifest row. Deliberately the exact server field set (S04 §5.1): no input schema,
-/// no `effect`, no precondition flag — those live on `actions.describe`.
+impl Manifest {
+    /// The idempotency declarations the invocation path reads. A missing flag reads as false:
+    /// only an explicit `idempotent = true` is a promise the write is safe to repeat.
+    pub fn idempotency_entries(&self) -> Vec<IdempotencyEntry> {
+        self.actions
+            .iter()
+            .map(|action| IdempotencyEntry {
+                name: action.name.clone(),
+                idempotent: action.idempotent,
+            })
+            .collect()
+    }
+}
+
+/// One manifest row: the server's manifest field set (S04 §5.1) plus the effect and confirm
+/// columns the registry now serves, so a console can render the effect without a describe call.
+/// Input schema and precondition still live on `actions.describe`.
 #[allow(dead_code)]
 #[derive(Clone, Debug, Deserialize)]
 pub struct ActionEntry {
@@ -166,6 +185,13 @@ pub struct ActionEntry {
     pub idempotent: bool,
     #[serde(default)]
     pub timeout_ms: u32,
+    /// `read | write | spend | destructive` — the manifest carries it so a console can render the
+    /// action's effect without a per-action describe call.
+    #[serde(default)]
+    pub effect: String,
+    /// `none | card | card-typed`.
+    #[serde(default)]
+    pub confirm: String,
 }
 
 #[allow(dead_code)]
@@ -257,6 +283,9 @@ impl Client {
     }
 
     /// `POST /api/actions/{name}/invocations`.
+    ///
+    /// A write the manifest does not declare idempotent carries a fresh `Idempotency-Key`
+    /// unless the caller supplied one; an idempotent action carries none (conveyor#2723).
     pub async fn invoke(
         &self,
         name: &str,
@@ -275,6 +304,7 @@ impl Client {
         options: InvokeOptions,
         deadline_ms: Option<u32>,
     ) -> Result<Invocation, ApiError> {
+        let options = self.with_manifest_idempotency_key(name, options);
         let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = self
@@ -299,6 +329,7 @@ impl Client {
         input: Value,
         options: InvokeOptions,
     ) -> Result<Invocation, (ApiError, Problem)> {
+        let options = self.with_manifest_idempotency_key(name, options);
         let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = match self.send("POST", &path, Some(body), &headers).await {
@@ -324,8 +355,8 @@ impl Client {
         name: &str,
         input: Value,
     ) -> Result<(u16, Value), ApiError> {
-        let body = serde_json::json!({ "input": input }).to_string();
-        let headers = [("content-type", "application/json".to_owned())];
+        let options = self.with_manifest_idempotency_key(name, InvokeOptions::default());
+        let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
         if raw.text.trim().is_empty() {
@@ -376,8 +407,8 @@ impl Client {
     /// errors folded into the sentence.
     #[allow(dead_code)]
     pub async fn invoke_refusal(&self, name: &str, input: Value) -> Result<Invocation, ApiError> {
-        let body = serde_json::json!({ "input": input }).to_string();
-        let headers = [("content-type", "application/json".to_owned())];
+        let options = self.with_manifest_idempotency_key(name, InvokeOptions::default());
+        let (body, headers) = invocation_request(&input, &options);
         let path = format!("/api/actions/{name}/invocations");
         let raw = self.send("POST", &path, Some(body), &headers).await?;
         if !(200..300).contains(&raw.status) {
@@ -421,6 +452,23 @@ impl Client {
             duration_ms: envelope.get("duration_ms").and_then(Value::as_f64),
             etag: raw.etag,
         })
+    }
+
+    /// Apply the manifest's idempotency rule to one invocation's options: a caller-supplied key
+    /// is kept; a non-idempotent manifest action with no key gets a fresh one; an idempotent
+    /// action gets none (conveyor#2723).
+    fn with_manifest_idempotency_key(
+        &self,
+        name: &str,
+        mut options: InvokeOptions,
+    ) -> InvokeOptions {
+        options.idempotency_key = resolve_idempotency_key(
+            &self.idempotency,
+            name,
+            options.idempotency_key.take(),
+            fresh_idempotency_key,
+        );
+        options
     }
 
     async fn send(
@@ -507,6 +555,23 @@ impl Client {
             .dyn_into()
             .map_err(|_| ApiError::Network("fetch did not return a Response".into()))
     }
+}
+
+/// A fresh replay-safe key for one non-idempotent invocation: 16 random bytes from WebCrypto as
+/// 32 lowercase hex digits. The time/random fallback keeps the key non-empty rather than
+/// blocking a write if `crypto` is unavailable.
+fn fresh_idempotency_key() -> String {
+    if let Some(crypto) = web_sys::window().and_then(|window| window.crypto().ok()) {
+        let mut bytes = [0u8; 16];
+        if crypto.get_random_values_with_u8_array(&mut bytes).is_ok() {
+            return bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+        }
+    }
+    format!(
+        "{:x}{:016x}",
+        js_sys::Date::now() as u64,
+        (js_sys::Math::random() * 1.0e16) as u64
+    )
 }
 
 /// The body and headers one invocation posts: `{"input": …}`, with the approval beside it and

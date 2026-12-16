@@ -1,0 +1,50 @@
+%% Data master and metadata layers - docs/plans/architecture/data-architecture-review.md, data-maturity-roadmap.md
+%% v1 = exists at main (measured 2026-12-15); v2 = proposed by the roadmap (no row or action yet);
+%% ext = external store outside the record catalogue; the join is a pinned reference, never a copy.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart TB
+  subgraph META["Metadata layers — today to target"]
+    PHYS["Physical schema<br/>migrations/*.sql · 183 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
+    CAT["Table catalogue<br/>data-entities.json v1 · 239 tables<br/>13 contexts · 8 global allowlist"]:::v1
+    DICT["Column dictionary (H0, proposed)<br/>column · type · nullable · default<br/>business definition · glossary term"]:::v2
+    GLOSS["Business glossary (H0, proposed)<br/>term · definition · owner · steward"]:::v2
+    ANNOT["Governance annotations (H1, proposed)<br/>owner · steward · classification<br/>retention class · quality rule"]:::v2
+    LIN["Lineage graph (H1, proposed)<br/>recorded edges from ledgers and refs<br/>declared edges from the models"]:::v2
+    MAT["Data maturity read model (H3, proposed)<br/>dimensions and levels computed from rows"]:::v2
+  end
+
+  PHYS -->|"replay + drift gate (check-data-architecture.py)"| CAT
+  CAT -->|"extend schema data-entities/v2"| DICT
+  DICT --> GLOSS
+  CAT -->|"annotate every table and column"| ANNOT
+  DICT --> LIN
+  PHYS -.->|"declared schema lineage"| LIN
+  ANNOT --> MAT
+  LIN --> MAT
+
+  subgraph MASTER["Master entities — systems of record in the record DB"]
+    M_TENANT["tenant · slug<br/>the scoping root"]:::v1
+    M_USER["app_user · global identity<br/>scoped by membership"]:::v1
+    M_ORG["industry · department · position<br/>job_catalogue · job_release"]:::v1
+    M_PROJ["portfolio · programme · project<br/>natural keys: key / slug"]:::v1
+    M_CAP["capability · job_binding<br/>release_hash pinned"]:::v1
+    M_TOOL["tool · toolkit<br/>versioned, pinned"]:::v1
+    M_DOC["document · content hash<br/>bytes in MinIO"]:::v1
+    REG["Master entity register (H2, proposed)<br/>canonical key · system of record · owner"]:::v2
+    XWALK["Identity crosswalk (H2, proposed)<br/>record ref <-> external id<br/>strata pack / leaf · router model<br/>licence · repository / issue"]:::v2
+    EXT["External stores (ext)<br/>strata · inference router · licensing<br/>GitHub / CI · cluster"]:::ext
+  end
+
+  M_TENANT --> REG
+  M_USER --> REG
+  M_ORG --> REG
+  M_PROJ --> REG
+  M_CAP --> REG
+  M_TOOL --> REG
+  M_DOC --> REG
+  REG --> XWALK
+  XWALK -->|"pinned reference, never a copy"| EXT
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24

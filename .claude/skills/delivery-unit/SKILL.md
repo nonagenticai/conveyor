@@ -91,9 +91,10 @@ call `channels.*` — a grant change is a person's act, made once by the operato
      additive, name `"restore_path"` and never plan an application-only rollback.
    - `deploy` — `{"digest":"sha256:…","migration_generation":<max applied version>}`
    - `live_verify` — `{"health_status":200,"serving_digest":"<== the deploy digest>",
-     "acceptance_command":"…","acceptance_exit":0}`
-   A predecessor that is missing is `409 step_out_of_order`; the same step twice is
-   `409 step_already_recorded`.
+     "check_url":"https://<deployed-host>/health","acceptance_command":"…","acceptance_exit":0}`
+     — `check_url` is required and must be an http(s) URL; it is the public digest route the
+     close re-observes (see step 7). A predecessor that is missing is `409 step_out_of_order`;
+     the same step twice is `409 step_already_recorded`.
 
 4. **Open the review gate** after the PR and CI steps exist: `review_gate` with the project id.
    It returns (or reuses) an `approval` row of kind `development`. **A person other than the
@@ -110,15 +111,22 @@ call `channels.*` — a grant change is a person's act, made once by the operato
    `409 rollback_untested`). Open `deploy_gate`; a person decides it (§9.3 — a separate decision
    from the merge).
 
-7. **Deploy and prove it.** Record `deploy` with the digest and the max applied migration
-   generation, then `live_verify` with `/health` = 200, `serving_digest` equal to the deploy's
-   digest, the acceptance scenario's `Verify:` command and its exit code 0. A different digest is
-   a refused live check, not a pass.
+7. **Deploy and prove it.** The deployment injects the serving image digest as
+   `CONVEYOR_DEPLOYED_DIGEST`; the service's public `GET /health` answers `200` with
+   `{"status":"ok","digest":"sha256:…"}` (an unstamped process omits `digest` and still answers
+   `200`). Record `deploy` with the digest and the max applied migration generation, then
+   `live_verify` with `/health` = 200, `serving_digest` equal to the deploy's digest, `check_url`
+   pointing at that public `/health` route, the acceptance scenario's `Verify:` command and its
+   exit code 0. A different, missing or non-200 digest is a refused live check, not a pass.
+   **No registry manifest or `project.meta.receipt_sources` is required** (#2310 Design A):
+   `development_projects.close` re-observes `check_url` unauthenticated and compares its JSON
+   `digest` with the recorded deployed digest.
 
 8. **Close and read back.** `close` requires `branch, pull_request, ci, merge, rollback_plan,
-   deploy, live_verify` (`409 steps_missing` lists what is absent). The closure names
-   `pr_url`, `ci_run_id`, `reviewer_id`, `merge_sha`, `deployed_digest` and `live_check` — paste
-   that row in the issue's evidence table. Read it back with `development_projects.get`.
+   deploy, live_verify` (`409 steps_missing` lists what is absent). It re-observes the live
+   check's `check_url` (200 plus the deployed digest). The closure names `pr_url`, `ci_run_id`,
+   `reviewer_id`, `merge_sha`, `deployed_digest` and `live_check` (with `live_check_observed`) —
+   paste that row in the issue's evidence table. Read it back with `development_projects.get`.
    **No closure with an open item** (owner ruling 2026-12-11): any open scenario, question,
    dependency, risk or missing evidence keeps the unit open; a closure review carrying an open
    item is not a closure.
@@ -154,8 +162,11 @@ call `channels.*` — a grant change is a person's act, made once by the operato
 - **Refused: a deploy with no tested rollback plan (`rollback_plan_missing`,
   `rollback_untested`), or an application-only rollback for a non-additive migration
   (`schema_restore_required`).**
-- **Refused: closing with a step missing (`steps_missing`), or a live check at a digest other
-  than the deployed one.**
+- **Refused: closing with a step missing (`steps_missing`), a `live_verify` without a usable
+  http(s) `check_url` (`422 invalid_value` at record; `409 live_check_unreproducible` for a
+  legacy row at close), a live check whose route answers non-200 or another/absent digest
+  (`409 live_check_unreproducible`), or a probe that cannot be observed
+  (`503 receipt_resolution_unavailable`).**
 - Never write `owner`, `approved_by`, `SRO` or an approval decision on the owner's behalf.
 
 ## Handoffs

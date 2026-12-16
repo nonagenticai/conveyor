@@ -1,0 +1,137 @@
+{
+ "schema": "conveyor-rework-owner-decisions/v1",
+ "date": "2026-12-15",
+ "unit": "conveyor#2487",
+ "owner_answers": {
+  "tranche_14": "continue \u2014 authorise delivery (closes tranche 14, authorises tranche 15)",
+  "placement": "CODING-DRILL and WEBSITE-PROSPECTS placed in tranche 14",
+  "decision_records": "one approved ADR per project for BLOG-PROGRAMME, CODING-DRILL, M0, M2, T20 and WEBSITE-PROSPECTS"
+ },
+ "tranche_review": {
+  "id": "01a27956-49c7-70ef-96a9-f24b3e79e6a3",
+  "tranche_id": "01a249bc-72b2-7dbc-9d64-14e3fb7f962e",
+  "tranche_number": 14,
+  "decision": "continue",
+  "document_id": "01a27955-12d1-739e-a0cb-12ec4b80819b",
+  "approval_id": "01a27955-d4c0-762c-9dc7-7b54c934df71",
+  "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+  "decided_by": "conveyor-approver",
+  "reviewed_at": "2026-12-15T10:53:46.086440Z",
+  "tranche_14_state": "closed",
+  "tranche_15_state": "authorised",
+  "tranche_15_id": "01a249bc-72cf-700f-b323-eea5181a52b8",
+  "tranche_15_authorisation_review_id": "01a27956-49c7-70ef-96a9-f24b3e79e6a3"
+ },
+ "placements": {
+  "CODING-DRILL": {
+   "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+   "tranche": 14,
+   "version_after": 4,
+   "status": "active"
+  },
+  "WEBSITE-PROSPECTS": {
+   "id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+   "tranche": 14,
+   "version_after": 4,
+   "status": "active"
+  }
+ },
+ "decision_records": [
+  {
+   "project": "BLOG-PROGRAMME",
+   "project_id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+   "adr_key": "adr-0034",
+   "adr_id": "01a27953-c7ff-7458-a01c-b739bccfd414",
+   "source": "docs/decisions/0034-blog-programme-decision-record.md",
+   "status": "approved",
+   "version": 4
+  },
+  {
+   "project": "CODING-DRILL",
+   "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+   "adr_key": "adr-0035",
+   "adr_id": "01a27953-cff7-7be1-863b-e7dc32694e45",
+   "source": "docs/decisions/0035-coding-drill-decision-record.md",
+   "status": "approved",
+   "version": 4
+  },
+  {
+   "project": "M0",
+   "project_id": "01a249bc-6ac5-7a1d-afc3-1dca46207ebf",
+   "adr_key": "adr-0036",
+   "adr_id": "01a27953-d74d-7a4b-81c3-b7fd140387dc",
+   "source": "docs/decisions/0036-m0-programme-registration-decision-record.md",
+   "status": "approved",
+   "version": 4
+  },
+  {
+   "project": "M2",
+   "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+   "adr_key": "adr-0037",
+   "adr_id": "01a27953-dec0-79b3-83b5-eed3d108978b",
+   "source": "docs/decisions/0037-m2-full-capability-design-decision-record.md",
+   "status": "approved",
+   "version": 4
+  },
+  {
+   "project": "T20",
+   "project_id": "01a249bc-6380-7de8-bf09-8367397aa880",
+   "adr_key": "adr-0038",
+   "adr_id": "01a27953-e5e9-7701-a4fe-357b590586ce",
+   "source": "docs/decisions/0038-t20-org-charts-decision-record.md",
+   "status": "approved",
+   "version": 4
+  },
+  {
+   "project": "WEBSITE-PROSPECTS",
+   "project_id": "01a260ea-fd7a-7009-ae83-c715ac36d787",
+   "adr_key": "adr-0039",
+   "adr_id": "01a27953-ed29-740c-ae76-65b9c2996921",
+   "source": "docs/decisions/0039-website-prospects-decision-record.md",
+   "status": "approved",
+   "version": 4
+  }
+ ],
+ "pi_record": {
+  "pi_plan_document_id": "01a27957-5356-7671-a755-269a53f65193",
+  "pi_objectives_document_id": "01a27957-5a37-766a-9872-ba947130ed92",
+  "retro_cadence_id": "01a27957-cb44-76c6-a2a9-7e82169f856b",
+  "retro_period": "tranche-14",
+  "lesson_id": "01a27957-e68d-71d2-81c5-6527a8c45edc",
+  "lesson_finding_key": "tranche-14-close"
+ },
+ "packages": {
+  "open_before": [
+   "project_in_unauthorised_tranche:M0",
+   "project_in_unauthorised_tranche:CODING-DRILL",
+   "project_in_unauthorised_tranche:WEBSITE-PROSPECTS",
+   "project_decision_record:BLOG-PROGRAMME",
+   "project_decision_record:CODING-DRILL",
+   "project_decision_record:M0",
+   "project_decision_record:M2",
+   "project_decision_record:T20",
+   "project_decision_record:WEBSITE-PROSPECTS"
+  ],
+  "open_after": 0,
+  "register_packages_before": 9,
+  "register_packages_after": 0,
+  "register_summary_after": {
+   "open": 0,
+   "resolved": 233,
+   "packages": 0,
+   "subjects": 0,
+   "suppressed": 0,
+   "duplicates": 0
+  }
+ },
+ "snapshot_after": {
+  "generated_at": "2026-12-15T10:55:20.249029+00:00",
+  "outputs": 2251,
+  "adr_rows": 111,
+  "manifest_sha256": "b7d9d50f7aa85a3c5e2d69e23f17dbfc92614b354c717585029f75910c001239"
+ },
+ "live_bundle": {
+  "ref": "refs/heads/design-pack-data",
+  "sha": "41b2e21c4778e14baa41597ca79168c87f937329"
+ }
+}

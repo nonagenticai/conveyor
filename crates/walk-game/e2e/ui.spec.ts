@@ -19,6 +19,7 @@ type Ui = {
   modal: string | null;
   widgets: string[];
   values: Record<string, string>;
+  texts: Record<string, string>;
   toasts: { kind: string; text: string }[];
   zoom: number;
   contrast: string;
@@ -41,6 +42,7 @@ type Ui = {
 type State = {
   floor: number;
   avatar: [number, number];
+  firstPerson: boolean;
   selected: string | null;
   sheetOpen: boolean;
   frame: number;
@@ -56,7 +58,7 @@ declare global {
 }
 
 /** The per-level room counts (the mock's seed, in this crate's top-down level order). */
-const ROOMS: number[] = [5, 3, 15, 10, 10, 16, 4, 4, 4];
+const ROOMS: number[] = [5, 3, 15, 10, 10, 17, 4, 4, 4];
 
 async function openGame(page: Page): Promise<void> {
   await page.goto("/");
@@ -241,6 +243,56 @@ async function tap(page: Page, key: string): Promise<void> {
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
+test("@verify=GEMBA-TOUCH.3 the walk HUD keeps navigation and display controls reachable in a compact viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 540, height: 720 });
+  await openGame(page);
+  await expect(page.locator("#game-loading")).toBeHidden();
+
+  for (const key of ["hud.directory", "hud.inbox", "hud.palette", "hud.settings", "hud.map", "platform.signin"]) {
+    await waitNode(page, key);
+    const [x, y, width, height] = await nodeRect(page, key);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(540);
+    expect(y + height).toBeLessThanOrEqual(720);
+  }
+
+  await clickNode(page, "hud.settings");
+  await waitUi(page, { modal: "controls", focus: "controls.close" });
+  await clickNode(page, "hud.view");
+  await expect.poll(async () => (await state(page)).firstPerson).toBe(true);
+  await clickNode(page, "hud.zoom-in");
+  await expect.poll(async () => (await snapshot(page)).texts["controls.display"]).toContain("110% zoom");
+  await tap(page, "Escape");
+  await waitUi(page, { modal: null });
+  await tap(page, "[");
+  await clickNode(page, "hud.map");
+  await waitUi(page, { modal: "building-map", focus: "map.floors" });
+  await tap(page, "Escape");
+
+  const before = await nodeRect(page, "hud.minimap.player");
+  await page.keyboard.down("KeyW");
+  try {
+    await expect.poll(async () => (await nodeRect(page, "hud.minimap.player"))[1]).toBeLessThan(before[1] - 1);
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
+
+  await tap(page, "KeyM");
+  await waitUi(page, { modal: "building-map" });
+  await waitNode(page, "map.plan");
+  const [x, y, width, height] = await nodeRect(page, "map.plan");
+  const [avatarX, avatarZ] = (await state(page)).avatar;
+  const targetZ = avatarZ + 3;
+  await page.mouse.move(x + width * (avatarX + 16) / 32, y + height * (targetZ + 9) / 21.6);
+  await page.waitForTimeout(140);
+  await page.mouse.down();
+  await page.waitForTimeout(140);
+  await page.mouse.up();
+  await waitUi(page, { modal: null });
+  await expect.poll(async () => (await state(page)).avatar[1]).toBeGreaterThan(avatarZ + 1);
+});
+
 test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   test.setTimeout(t(180_000));
   await openGame(page);
@@ -420,7 +472,7 @@ test("@verify=W1970.P4.3 a bracket typed into a field is not a zoom", async ({ p
 });
 
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
-  // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
+  // 9 floors and 72 rooms, each reopening the directory: the traversal is cost-bound at
   // ~1 s/frame (56 rooms took 60 min in run 47428364105) and missed even a 90-min budget on
   // the software renderer, so it is in the FRAME_BOUND set and runs only in the `frame`
   // project (default: false); it passes in ~48 s on GPU Chrome. The enforced budget is below.

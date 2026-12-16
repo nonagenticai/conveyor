@@ -96,7 +96,7 @@ select_const_tests() {
 # same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
 # and check 2b then runs no test target (#1678).
 affected_test_packages() {
-  bash scripts/ci/affected.sh --base "$1" --head "$2" 2>/dev/null || true
+  bash scripts/ci/affected.sh --base "$1" --head "$2"
 }
 
 # Published migration files this diff changed or deleted, from `git diff --name-status` lines
@@ -601,7 +601,7 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
 # this host; CI's checks-shard still runs it.
 RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
-  grep -Ev '^(\.github/|\.claude/|scripts/|docs/)|\.md$' || true)"
+  grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
@@ -708,9 +708,12 @@ if [ -f scripts/check-registry-invariants.py ]; then
 fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py)$'; then
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
   echo "check 5: claims ledger"; python3 -I scripts/verify-claims.py --check || failed=1
   echo "check 5: claims ledger tests"; python3 -I scripts/ci/tests/test_verify_claims.py || failed=1
+  # #2495: the published coverage document's claim feed is held to the ledger and the registry.
+  echo "check 5: claims feed"; python3 -I scripts/ci/check-claims-feed.py || failed=1
+  echo "check 5: claims feed tests"; python3 -I scripts/ci/tests/test_claims_feed.py || failed=1
   # #2496: every non-PROVEN action row is proven or owned — the residual set is exact, and each
   # residual names a class, an owner and a review date. The self-test proves the pure rules (an
   # unowned / PROVEN-as-residual / honest-empty-as-residual entry is refused) and the test drives
@@ -785,8 +788,12 @@ fi
 # sufficient: cargo rebuilds every dependent itself once a dependency's mtime moves (#1033).
 TOUCH_FILES="$(git diff --name-only "$BASE...$HEAD" -- '*.rs' 'Cargo.toml' 'Cargo.lock')"
 if [ -n "$TOUCH_FILES" ]; then
-  TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')" 2>/dev/null || true)"
-  if [ -n "$TOUCH_PKGS" ]; then
+  if ! TOUCH_PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$TOUCH_FILES" | tr '\n' ' ')")"; then
+    echo "REFUSED check 0b: scripts/ci/affected.sh failed to map the changed sources"
+    failed=1; record_failure "check 0b: affected closure"
+    TOUCH_PKGS=""
+  fi
+  if [ -n "${TOUCH_PKGS:-}" ]; then
     echo "check 0b: invalidated $(invalidate_packages $TOUCH_PKGS) root file(s) for $TOUCH_PKGS"
   fi
 fi
@@ -864,7 +871,11 @@ run_package_tests() {
 # `scripts/ci/` stays a GLOBAL_PREFIX inside affected.py for *selection*; it just no longer
 # drags a compile when the diff changes no Rust, manifest or build input.
 if [ -n "$RUST_SURFACE" ]; then
-  PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD" 2>/dev/null || true)"
+  if ! PKGS="$(bash scripts/ci/affected.sh --base "$BASE" --head "$HEAD")"; then
+    echo "REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure"
+    failed=1; record_failure "check 1: affected closure"
+    PKGS=""
+  fi
   if [ -n "$PKGS" ]; then
     if [ -x "$GUARD" ]; then
       args=(); for p in $PKGS; do args+=(-p "$p"); done
@@ -874,7 +885,7 @@ if [ -n "$RUST_SURFACE" ]; then
       echo "REFUSED check 1: cargo-guard.py is required for a local compile; install it or use gate.sh"
       failed=1; record_failure "check 1: clippy (cargo-guard missing)"
     fi
-  else
+  elif [ "$failed" -eq 0 ]; then
     echo "check 1: no Rust package is affected"
   fi
 else
@@ -940,8 +951,11 @@ $files"
       echo "REFUSED check 2: these tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
       failed=1; record_failure "check 2: changed-constant tests (no TEST_DATABASE_URL)"
     else
-      PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')" 2>/dev/null || true)"
-      if [ -z "$PKGS" ]; then
+      if ! PKGS="$(bash scripts/ci/affected.sh --files "$(printf '%s' "$MATCHES" | tr '\n' ' ')")"; then
+        echo "REFUSED check 2: scripts/ci/affected.sh failed to map the matching tests to a package"
+        failed=1; record_failure "check 2: affected closure"
+        PKGS=""
+      elif [ -z "$PKGS" ]; then
         echo "REFUSED check 2: could not map the matching tests to a package"
         failed=1; record_failure "check 2: changed-constant tests (unmapped package)"
       else
@@ -966,8 +980,21 @@ fi
 # `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
 # the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
 if [ -n "$CHANGED" ]; then
-  TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
-  if [ -n "$TEST_PKGS" ]; then
+  TEST_PKGS=""
+  test_closure_failed=0
+  if ! TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"; then
+    test_closure_failed=1
+  fi
+  if [ "$test_closure_failed" -ne 0 ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      # No Rust source/manifest/build input changed, so check 2b is skipped by design and the
+      # closure tool is not needed; CI's checks-shard covers the diff.
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    else
+      echo "REFUSED check 2b: scripts/ci/affected.sh failed to compute the affected packages"
+      failed=1; record_failure "check 2b: affected closure"
+    fi
+  elif [ -n "$TEST_PKGS" ]; then
     if [ -z "$RUST_SURFACE" ]; then
       echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
     elif [ -z "${TEST_DATABASE_URL:-}" ]; then
@@ -977,7 +1004,7 @@ if [ -n "$CHANGED" ]; then
       echo "check 2b: $TEST_PKGS; disk free $(df -Pk / | awk 'NR==2 {printf "%.1f GB", $4/1048576}')"
       run_check "check 2b: affected tests" run_package_tests "$TEST_PKGS"
     fi
-  else
+  elif [ "$failed" -eq 0 ]; then
     echo "check 2b: no Rust package is affected"
   fi
 else

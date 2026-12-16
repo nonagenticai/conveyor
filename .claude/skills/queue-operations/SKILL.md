@@ -5,8 +5,11 @@ description: Diagnose a conveyor PR that will not enter or leave the merge queue
 
 # queue-operations
 
-One command, then the measured rules. `gh` hides two of the failures below: a required context that
-never reported, and a `code_scanning` rule with no analysis on the head. Both look green on the PR.
+One command, then the measured rules. `gh` hides failures below: a required context that never
+reported, and — when a ruleset declares a `code_scanning` rule — an analysis missing on the head.
+Live on 2026-12-16 ruleset **27178695** carries only the `merge_queue` rule, so the required
+contexts come from classic branch protection on `main` (nine contexts); `pr_state.py` reads
+classic protection and the ruleset together and prints any `code_scanning` rule when present.
 
 ## The reporter
 
@@ -23,22 +26,27 @@ loop; never add `gh run watch` beside it. When the wait and the triage together 
 context, dispatch `conveyor-ship` with the PR number; it runs the single `--wait` and returns
 CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
-It is read-only (GET calls only) and fetches the ruleset — never hard-code the required set:
-`gh api repos/nonagenticai/conveyor/rulesets` (ruleset **27178695**, `main`). It prints state,
-`mergeStateStatus`, `mergeable`, auto-merge, the GraphQL `mergeQueueEntry`, every required
-context's latest conclusion on the head with `ABSENT` marked, the `code_scanning` tool's state,
-and `compare/main...<branch>` divergence. Fixtures: `bash scripts/ci/tests/pr_state.sh`.
+It is read-only (GET calls only) and fetches classic protection plus the ruleset — never
+hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695` (verified
+2026-12-16) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`, `max_entries_to_build: 3`,
+`min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
+`max_entries_to_merge: 5`); the nine required contexts come from classic protection on `main`.
+It prints state, `mergeStateStatus`, `mergeable`, auto-merge, the GraphQL `mergeQueueEntry`,
+every required context's latest conclusion on the head with `ABSENT` marked, any `code_scanning`
+tool state a ruleset declares, and `compare/main...<branch>` divergence. Fixtures:
+`bash scripts/ci/tests/pr_state.sh`.
 
 ## Enqueue refusal classes
 
 | Symptom in the report | Cause | Fix |
 |---|---|---|
-| `ABSENT <context>` | no check run of that name on the head. The `checks` job in `.github/workflows/ci-public.yml` exists precisely so a failed job reports red rather than a missing context; its comment records that an absent required context leaves “every queued PR in AWAITING_CHECKS forever” | make the workflow that owns the context run on `pull_request` (or `always()`, as `checks` does), then push a head that produces it |
-| `code scanning (CodeQL) is pending` / `missing` | the ruleset's `code_scanning` rule requires CodeQL (`alerts_threshold=errors`, `security_alerts_threshold=high_or_higher`); a paths-filtered or failed CodeQL run leaves no analysis | re-run or fix `codeql.yml` on the branch; a green `gh pr checks` list is not this answer |
+| `ABSENT <context>` | no check run of that name on the head. The `checks` job in `.github/workflows/ci-public.yml` runs on `pull_request`, `merge_group` and `push: main` (with `always()`), so a failed job reports red rather than a missing context; its comment records that an absent required context leaves “every queued PR in AWAITING_CHECKS forever” | make the workflow that owns the context run on `pull_request` (or `always()`, as `checks` does), then push a head that produces it |
+| `code scanning (CodeQL) is pending` / `missing` | only when a ruleset declares a `code_scanning` rule (`alerts_threshold=errors`, `security_alerts_threshold=high_or_higher`); live ruleset 27178695 carries only `merge_queue`, so this is not live today — a paths-filtered or failed CodeQL run would leave no analysis | re-run or fix `codeql.yml` on the branch; a green `gh pr checks` list is not this answer |
 | `required context ... is PENDING/FAIL` | ordinary red/pending | fix, push the same branch |
 
-An `ABSENT` context that the `merge_group` run produces (the `checks` aggregator) is absent on the
-PR head by design — read the queue entry for those, not the head.
+Event shapes: `checks` runs on `pull_request`, `merge_group` and `push: main`; `checks-fast` runs
+on `pull_request` and `merge_group`; `checks-merge` is the `merge_group`-only aggregate and never
+appears on a PR head. Read the queue entry for `merge_group`-only verdicts, not the PR head.
 
 ## `--auto` without a queue entry
 
@@ -65,6 +73,18 @@ git push origin HEAD:issue/<n>-<slug>
 # 3. re-enqueue only when pr_state.py shows no blockers
 gh pr merge <n> --auto
 ```
+
+## Batched queue entries and red attribution
+
+The merge queue groups entries (`min_entries_to_merge` in ruleset 27178695). The queue ref
+`gh-readonly-queue/<base>/pr-<n>-<sha>` names only the **last** PR of the group and `<sha>` is the
+group's base commit — never assume the named PR is the culprit. `scripts/ci/queue_alarm.py`
+resolves all entries from the merge-group squash chain (`compare(base...head)`; each squash subject
+ends `(#<pr>)`), comments a blame table on every entry, and applies `queue-red` only when exactly
+one PR's diff touches the failing package and its current head carries the queued blob shas. An
+ambiguous or unresolvable group gets comments and no label. `scripts/ci/queue_heal.py --run`
+pushes only when exactly one entry is implicated and verified; otherwise it refuses and keeps
+`queue-red` for a session. A skipped `image`/`service-image` context on `merge_group` is by design.
 
 ## `UNMERGEABLE` queue entries
 
@@ -93,17 +113,15 @@ bash scripts/ci/tests/walk_coverage.sh             # walk census gate
 Then commit the regenerated bytes. Hand-merging a generated file defeats the pin and fails the
 gate again.
 
-## The body-edit (`edited_only`) trap
+## Editing the PR body — read live on rerun (#1434)
 
-`checks` / `pr-contract` read `PR_BODY` from `${{ github.event.pull_request.body }}` in
-`.github/workflows/ci-public.yml` — the payload captured when the event fired. Default
-`pull_request` types exclude `edited`, so editing the body triggers nothing, and
-`gh run rerun --failed` replays the old payload forever. To make a body fix visible, fire a fresh
-event with an empty signed commit on the branch:
+`pr-contract` and `scenario-attest` read the **live PR body** at run time (`gh api
+repos/<repo>/pulls/<n> --jq .body`, and `gh pr view <n> --json body --jq .body`), not the
+`pull_request` event payload captured when the event fired. Editing the body and re-running the
+failed job is enough; a fresh event (an empty signed commit on the branch) is not needed.
 
 ```bash
-git commit --allow-empty --signoff -m "ci: re-fire the PR body event"
-git push origin HEAD:issue/<n>-<slug>
+gh run rerun <run-id> --failed
 ```
 
 Validate the body locally first: `python3 scripts/ci/pr_contract.py --pr-body <body> --issue-body

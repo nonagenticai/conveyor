@@ -33,6 +33,214 @@ window.ArchitecturePack = (function () {
 
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
+    "data-full-scope": `%% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
+%% v1 = store in the record catalogue (239 tables, 13 contexts, 183 migrations);
+%% ext = external store or surface outside the record catalogue (measured 2026-12-15);
+%% the join between systems is a typed action or a pinned reference, never a cross-database join.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart TB
+  subgraph RECORD["Record DB — 239 tables · 13 contexts · 183 migrations (v1)"]
+    R_SPINE["spine (37)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
+    R_DELIVERY["delivery (43)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
+    R_WORK["work (26) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
+    R_ARCH["architecture (25) · knowledge (26)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
+    R_INFRA["inference (23) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
+    R_INSTR["eval (12) · benchmark (4) · kata (7)<br/>operations (6) · licensing (3)"]:::v1
+  end
+
+  subgraph EXTSTORE["External service stores (ext) — 4 services · 24 migration files · 88 tables"]
+    E_RESEARCH["research — 10 tables<br/>media · discovery"]:::ext
+    E_LIC["licensing — 22 tables<br/>apps · bundles · licences · tokens"]:::ext
+    E_ROUTER["inference-router — 9 tables<br/>policy · replay · inference_call ledger"]:::ext
+    E_SCI["scientific — 47 tables<br/>reviews · corpus · screening · evidence"]:::ext
+  end
+
+  STRATA["strata (ext)<br/>packs · stores · leaves · document chunks · embeddings<br/>pinned by capability_knowledge · knowledge_pack_ref<br/>document.external_ref · work_package_memory"]:::ext
+
+  MINIO["MinIO (ext) — bucket conveyor-documents<br/>tenant/&lt;tenant_id&gt;/… · SSE · sha256<br/>document.object_key + content_hash<br/>runner_artefact.object_key + sha256"]:::ext
+
+  subgraph SERVED["Served record and design pack (v1)"]
+    SNAP["record_snapshot · record_state · record_refresh<br/>version · source_sha · json (newest two kept)"]:::v1
+    RPAGE["record_page<br/>version · path · content bytea · sha256"]:::v1
+    OUTPAGE["published outputs and design pack<br/>output-&lt;document-id&gt;.html · standards pages<br/>provenance hash = document.content_hash"]:::v1
+  end
+
+  subgraph EXEC["Execution surfaces (ext)"]
+    GH["GitHub repositories · issues · PRs · CI runs<br/>pinned: repository · development_step evidence<br/>card.meta.issue · issue_ref"]:::ext
+    K8S["Kubernetes jobs and namespaces<br/>pinned: runner_run · tool_binding.meta.namespace"]:::ext
+    FLEET["coding fleet · tool backends<br/>pinned: tool_call · tool_id · toolkit_version"]:::ext
+  end
+
+  R_SPINE -->|"typed actions (no cross-DB join)"| E_RESEARCH
+  R_SPINE -->|"licence sync client"| E_LIC
+  R_SPINE -->|"completions.create / inference.chat"| E_ROUTER
+  R_WORK -->|"scientific_stats.* / scientific_formal.*"| E_SCI
+  R_ARCH -->|"knowledge.query · ingest.* (pinned packs)"| STRATA
+  R_WORK -->|"memory.consolidate · memory.recall"| STRATA
+  R_ARCH -->|"document bytes (tenant prefix, hash)"| MINIO
+  R_INFRA -->|"runner_artefact bytes"| MINIO
+  R_DELIVERY -->|"worker writes snapshot + pages (one tx)"| SNAP
+  SNAP -->|"page bytes at snapshot version"| RPAGE
+  R_ARCH -->|"render output-&lt;id&gt;.html from document row"| OUTPAGE
+  RPAGE -->|"standards pages served"| OUTPAGE
+  R_DELIVERY -->|"pinned reference"| GH
+  R_INFRA -->|"runner_run · tool_binding"| K8S
+  R_INFRA -->|"tool_call via broker"| FLEET
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "data-lineage-chain": `%% End-to-end data lineage chain - docs/plans/architecture/data-architecture-review.md DA-R02 and DA-R09
+%% Solid edges are recorded today (FK, stored id/hash/version/ref) and can be joined by hand;
+%% dashed edges are the named missing links the lineage read model must close or report.
+%% v1 = record object that exists at main (measured 2026-12-15); ext = external store/surface.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart LR
+  SRC["source / intake (ext)<br/>document · URL · SOP · RDF · conversation<br/>tool response · model response"]:::ext
+  ACT["action_invocation<br/>actor · action · input_hash · outcome · trace_id"]:::v1
+  RUN["run · run_step · decision · approval<br/>approval_decision · card_ledger"]:::v1
+  LEDGER["ledgers<br/>tool_call · inference_call · knowledge_retrieval<br/>eval_trace · audit_event · gate_refusal"]:::v1
+  REC["record rows<br/>typed FKs + loose refs (run_id, trace_id, …)"]:::v1
+  EV["event (outbox) · revision · trace_link"]:::v1
+  DOC["document<br/>id · content_hash · object_key · external_ref"]:::v1
+  OBJ["MinIO object (ext)<br/>sha256 verified on read"]:::ext
+  STRATA["strata pack / store / document (ext)<br/>pins: capability_knowledge · knowledge_pack_ref"]:::ext
+  SNAP["record_snapshot<br/>version · source_sha · json"]:::v1
+  RPAGE["record_page<br/>version · path docs/standards/&lt;id&gt;.html · sha256"]:::v1
+  OUT["output-&lt;document-id&gt;.html<br/>provenance hash = document.content_hash"]:::v1
+  TRACE["trace_links.view (bounded)<br/>requirement/run → card → run → step<br/>→ artefact → tool_call; capped"]:::v1
+
+  SRC -->|"action call"| ACT
+  ACT -->|"invocation recorded"| LEDGER
+  RUN -->|"run/step refs"| ACT
+  RUN -->|"run_id / step_id (loose)"| LEDGER
+  LEDGER -->|"FK where typed (tool_call, decision)"| REC
+  ACT -->|"audit_event, event"| EV
+  REC -->|"mutations bump record_state"| SNAP
+  REC -->|"FK / id"| DOC
+  DOC -->|"content_hash + object_key"| OBJ
+  REC -->|"pins"| STRATA
+  SNAP -->|"pages inserted in the same tx"| RPAGE
+  DOC -->|"id in filename + provenance hash"| OUT
+  RPAGE -->|"standards pages"| OUT
+  REC -->|"trace_link edges"| TRACE
+
+  RPAGE -.->|"missing: no document_id, no snapshot FK, no per-page source_sha"| DOC
+  OUT -.->|"missing: no recorded row-level source edge"| REC
+  LEDGER -.->|"missing: loose run_id/trace_id, no FK"| RUN
+  ACT -.->|"missing: input body not retained (input_hash only)"| SRC
+  STRATA -.->|"missing: leaf_ids fetched live, never persisted"| REC
+  SNAP -.->|"missing: source_sha is a git commit, not source rows"| REC
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "data-master-metadata": `%% Data master and metadata layers - docs/plans/architecture/data-architecture-review.md, data-maturity-roadmap.md
+%% v1 = exists at main (measured 2026-12-15); v2 = proposed by the roadmap (no row or action yet);
+%% ext = external store outside the record catalogue; the join is a pinned reference, never a copy.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart TB
+  subgraph META["Metadata layers — today to target"]
+    PHYS["Physical schema<br/>migrations/*.sql · 183 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
+    CAT["Table catalogue<br/>data-entities.json v1 · 239 tables<br/>13 contexts · 8 global allowlist"]:::v1
+    DICT["Column dictionary (H0, proposed)<br/>column · type · nullable · default<br/>business definition · glossary term"]:::v2
+    GLOSS["Business glossary (H0, proposed)<br/>term · definition · owner · steward"]:::v2
+    ANNOT["Governance annotations (H1, proposed)<br/>owner · steward · classification<br/>retention class · quality rule"]:::v2
+    LIN["Lineage graph (H1, proposed)<br/>recorded edges from ledgers and refs<br/>declared edges from the models"]:::v2
+    MAT["Data maturity read model (H3, proposed)<br/>dimensions and levels computed from rows"]:::v2
+  end
+
+  PHYS -->|"replay + drift gate (check-data-architecture.py)"| CAT
+  CAT -->|"extend schema data-entities/v2"| DICT
+  DICT --> GLOSS
+  CAT -->|"annotate every table and column"| ANNOT
+  DICT --> LIN
+  PHYS -.->|"declared schema lineage"| LIN
+  ANNOT --> MAT
+  LIN --> MAT
+
+  subgraph MASTER["Master entities — systems of record in the record DB"]
+    M_TENANT["tenant · slug<br/>the scoping root"]:::v1
+    M_USER["app_user · global identity<br/>scoped by membership"]:::v1
+    M_ORG["industry · department · position<br/>job_catalogue · job_release"]:::v1
+    M_PROJ["portfolio · programme · project<br/>natural keys: key / slug"]:::v1
+    M_CAP["capability · job_binding<br/>release_hash pinned"]:::v1
+    M_TOOL["tool · toolkit<br/>versioned, pinned"]:::v1
+    M_DOC["document · content hash<br/>bytes in MinIO"]:::v1
+    REG["Master entity register (H2, proposed)<br/>canonical key · system of record · owner"]:::v2
+    XWALK["Identity crosswalk (H2, proposed)<br/>record ref <-> external id<br/>strata pack / leaf · router model<br/>licence · repository / issue"]:::v2
+    EXT["External stores (ext)<br/>strata · inference router · licensing<br/>GitHub / CI · cluster"]:::ext
+  end
+
+  M_TENANT --> REG
+  M_USER --> REG
+  M_ORG --> REG
+  M_PROJ --> REG
+  M_CAP --> REG
+  M_TOOL --> REG
+  M_DOC --> REG
+  REG --> XWALK
+  XWALK -->|"pinned reference, never a copy"| EXT
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    "data-maturity-roadmap": `%% Data maturity roadmap - docs/plans/architecture/data-maturity-roadmap.md
+%% Dimensions -> horizons -> units. v1 = unit filed from the roadmap; v2 = later horizon (proposed);
+%% ext = the measured as-is. Status is the queue and the coverage record, never this diagram.
+%% Every node is declared; every edge endpoint is a declared node id.
+flowchart LR
+  subgraph DIMS["Maturity dimensions (10) — docs/plans/architecture/data-maturity-roadmap.md section 2"]
+    D_ARCH["Data architecture and modelling"]:::v1
+    D_META["Metadata management"]:::v1
+    D_GOV["Data governance and ownership"]:::v1
+    D_LIN["Data lineage and provenance"]:::v1
+    D_MDM["Master and reference data"]:::v1
+    D_QUAL["Data quality"]:::v1
+    D_SEC["Security, tenancy and classification"]:::v1
+    D_LIFE["Lifecycle and retention"]:::v1
+    D_INT["Integration and dissemination"]:::v1
+    D_MEAS["Measurement and improvement"]:::v1
+  end
+
+  ASIS["Measured as-is (2026-12-15)<br/>architecture L3 · metadata L2 · lineage L2<br/>governance L1 · master data L1 · quality L1<br/>tenancy L3 (classification absent)<br/>lifecycle L2 · integration L3 · measurement L1"]:::ext
+
+  subgraph H0["H0 — catalogue truth"]
+    U1["U1 metadata management<br/>column dictionary · glossary<br/>owner · classification · retention fields<br/>drift gate refuses an undescribed column"]:::v1
+  end
+
+  subgraph H1["H1 — policy and provenance"]
+    U2["U2 data governance<br/>ownership, classification, quality measures,<br/>retention policy rows and gate"]:::v1
+    U3["U3 data lineage<br/>end-to-end lineage read model<br/>and provenance query over ledgers and refs"]:::v1
+  end
+
+  subgraph H2["H2 — identity"]
+    U4["U4 master data management<br/>master entity register · source-of-truth matrix<br/>cross-system identity crosswalk · no-copy gate"]:::v1
+  end
+
+  subgraph H3["H3 — standing measured loop (owner decision)"]
+    FOLLOW["Data maturity read model from rows<br/>quality and retention measures · thresholds<br/>data incidents · C1 improvement loop"]:::v2
+  end
+
+  ASIS --> H0
+  D_ARCH --> U1
+  D_META --> U1
+  D_GOV --> U2
+  D_QUAL --> U2
+  D_SEC --> U2
+  D_LIFE --> U2
+  D_LIN --> U3
+  D_MDM --> U4
+  D_INT --> FOLLOW
+  D_MEAS --> FOLLOW
+
+  H0 --> H1
+  U1 --> U2
+  U1 -.-> U3
+  H1 --> H2
+  H2 --> H3
+
+  classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
+  classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
+  classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
     "plateau-roadmap": `%% Plateau roadmap - docs/plans/architecture/plateau-plan.md sections 2-4
 %% Programme plateaus -> tranche plateaus -> seed projects (seed/programme.json meta.tranche).
 %% v1 = a delivery plateau, tranche or project with no declared PSA/HLD/SD artefact obligation
@@ -1875,6 +2083,30 @@ erDiagram
   };
 
   const DIAGRAMS = {
+    "data-full-scope": {
+      title: "Full-scope data landscape — record, external stores, objects and served record",
+      spec: "data review §2–§3",
+      caption:
+        "Every store the conveyor reads or writes: the 239-table record catalogue, the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+    },
+    "data-lineage-chain": {
+      title: "Data lineage chain — what is recorded today and what is missing",
+      spec: "data review §3.5, DA-R02, DA-R09",
+      caption:
+        "Solid edges are recorded (FK, stored id, hash, version or ref) and can be joined by hand today; dashed edges are the named missing links the lineage read model must close or report: record page to document, output page to source rows, loose ledger refs, fetched-not-persisted leaf ids.",
+    },
+    "data-master-metadata": {
+      title: "Master data and metadata layers — today to target",
+      spec: "data roadmap §3–§4",
+      caption:
+        "The metadata layers from the physical migrations to the table catalogue (today) and the column dictionary, glossary, governance annotations, lineage graph and maturity read model (H0–H3, proposed). The master entities keep their system of record in the record DB; cross-system identity is a pinned crosswalk, never a copy.",
+    },
+    "data-maturity-roadmap": {
+      title: "Data maturity roadmap — dimensions, as-is and the four horizons",
+      spec: "data roadmap §2–§3",
+      caption:
+        "The ten data-management dimensions map to four horizons: H0 metadata catalogue truth, H1 governance and lineage, H2 master data and identity, H3 the standing measured loop. Status is the queue and the coverage record, never this diagram.",
+    },
     context: {
       title: "Component and context",
       spec: "§10.1, §10.6",
@@ -1990,7 +2222,7 @@ erDiagram
       title: "Canonical data model",
       spec: "§8.1, Phase C",
       caption:
-        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 179-table catalogue is its source, never a hand-drawn sketch.",
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 239-table catalogue is its source, never a hand-drawn sketch.",
       tall: true,
     },
     "knowledge-pipeline": {
@@ -2021,7 +2253,7 @@ erDiagram
       title: "Architecture → studio destinations",
       spec: "§10.5, STUDIO-SPEC destination map",
       caption:
-        "Each destination is a view over one or more aggregates; V1 surfaces carry no ribbon, V2 previews never claim a write path. The table below covers every sidebar destination.",
+        "Each destination is a view over one or more aggregates; retained V1 surfaces carry a V1 SURFACE ribbon that names and links their V2 successor, V2 previews never claim a write path, and each page's ribbon states its source. The table below maps every sidebar destination and retained V1 surface.",
       tall: true,
     },
     "uml-model": {
@@ -2508,7 +2740,7 @@ erDiagram
     `<div class="e-table-scroll"><table class="e-table arch-ui-table"><thead><tr><th>Studio destination</th><th>Page id</th><th>Architecture element(s)</th><th>SPEC_V2</th>${admin ? "" : "<th>Status</th>"}</tr></thead><tbody>${rows
       .map(
         (r) =>
-          `<tr ${admin ? `data-admin-surface="${E(r[1])}"` : `data-ui-page="${E(r[1])}"`}><td><strong>${E(r[0])}</strong></td><td class="mono">${E(r[1])}</td><td>${E(r[2])}</td><td class="mono">${E(r[3])}</td>${admin ? "" : `<td>${statusBadge(r[4])}</td>`}</tr>`,
+          `<tr ${admin ? `data-admin-surface="${E(r[1])}"` : `data-ui-page="${E(r[1])}"`}><td>${admin ? `<strong>${E(r[0])}</strong>` : button(r[0], `data-page="${E(r[1])}"`, "small")}</td><td class="mono">${E(r[1])}</td><td>${E(r[2])}</td><td class="mono">${E(r[3])}</td>${admin ? "" : `<td>${statusBadge(r[4])}</td>`}</tr>`,
       )
       .join("")}</tbody></table></div>`;
 
@@ -2556,10 +2788,13 @@ erDiagram
     const msp = (S && S.msp) || {};
     const benefits = msp.benefit_profiles || [];
     const risks = (msp.register_items || []).filter((r) => r && r.kind === "risk");
+    const publishedDocIds = new Set(
+      ((S && S.artefacts && S.artefacts.documents) || []).map((d) => d.id),
+    );
     const artLink = (a) => {
       const id = a.document_id || (a.meta && a.meta.document_id);
       const label = a.title || (typeById[a.artifact_type_id] || {}).name || a.id;
-      return id
+      return id && publishedDocIds.has(id)
         ? `<a href="docs/output-${E(id)}.html" target="_blank" rel="noopener">${E(label)}</a>`
         : `${E(label)} <span class="muted">(no render)</span>`;
     };
@@ -2682,6 +2917,10 @@ erDiagram
       ${panel("Canonical data model", "§8.1, Phase C", figure("er-canonical"))}
       ${panel("Knowledge pipeline", "§5.6, §5.7, D47, D53", figure("knowledge-pipeline"))}
       ${panel("Memory and lesson lifecycle", "§7.6, D36", figure("memory-lifecycle"))}
+      ${panel("Full-scope data landscape", "data review §2–§3", figure("data-full-scope"))}
+      ${panel("Data lineage chain — recorded and missing links", "data review §3.5, DA-R02, DA-R09", figure("data-lineage-chain"))}
+      ${panel("Master data and metadata layers", "data roadmap §3–§4", figure("data-master-metadata"))}
+      ${panel("Data maturity roadmap — dimensions and horizons", "data roadmap §2–§3", figure("data-maturity-roadmap"))}
       ${panel(
         "New versus reused",
         "§10.3",
@@ -2711,7 +2950,7 @@ erDiagram
       ${panel("Architecture → studio destinations", "§10.5, STUDIO-SPEC destination map", figure("ui-map"))}
       ${panel(
         "Every sidebar destination",
-        "36 destinations · R = V1 implemented · P = V2 proposed · L = legacy study",
+        `${UI_ROWS.length} rows · R = V1-implemented surface · P = V2-proposed destination · R + P = both · L = legacy study · design study = static study page. Status is the SPEC_V2 position, not the page's data source; each page's ribbon states its source (LIVE, published snapshot, V2 preview or study fixture).`,
         `${uiTable(UI_ROWS)}<p class="arch-prose">The row for a destination names the aggregates and rows it views; a V2 preview never claims a write path. The <span class="mono">architecture</span> row is this page itself.</p>`,
       )}
       ${panel(

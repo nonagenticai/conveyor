@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
 import {
   answerWaiverPrompt,
+  approvedInvoke,
   createBoardCard,
   FIXTURE_EVIDENCE_WAIVER,
   invoke,
@@ -125,14 +126,16 @@ test("a destructive gate records the evidence the operator attached", async ({ p
 });
 
 test("the operations screen has no horizontal page scroll at 1280 and 390", async ({ page }) => {
-  await page.goto("/operations");
-  await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `width ${width}`).toBeLessThanOrEqual(0);
+  for (const facet of ["", "?tab=on-call", "?tab=runbooks", "?tab=read-write", "?tab=postmortems"]) {
+    await page.goto(`/operations${facet}`);
+    await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `width ${width}${facet}`).toBeLessThanOrEqual(0);
+    }
   }
 });
 
@@ -406,4 +409,215 @@ test("without the three ops reads the sections name the missing action", async (
     page.getByText(/ops\.dependency_health is not in this role's manifest/),
   ).toBeVisible();
   await expect(page.getByText(/ops\.stack is not in this role's manifest/)).toBeVisible();
+});
+
+// #2732 — the studio's operations tabs: On-call, Runbooks, Read & write and Postmortems sit
+// beside Incidents, Cluster & host, Flag changes and Andon; `/operations?tab=postmortems` is a
+// deep link. The runbook dry-run preview shows its plan without executing any write.
+// @verify=OPS1.1
+test("@verify=OPS1.1 the operations tabs render on-call, postmortem and runbook dry-run views", async ({
+  page,
+  request,
+}) => {
+  // Given a tenant with an incident, driven through the engine's own lifecycle.
+  const types = await invoke<{ items: { code: string }[] }>(request, "card_types.list", {
+    include_inactive: true,
+  });
+  if (!types.items.some((row) => row.code === "incident")) {
+    await invoke(request, "catalogues.import", {});
+  }
+  const title = `Operations views ${Date.now()}`;
+  const board = await createBoardCard(request, title);
+  const incident = await invoke<{ id: string }>(request, "ops.incident", {
+    board_id: board.boardId,
+    list_id: board.active.id,
+    service: title,
+    severity: "sev2",
+  });
+  const runbookKey = `runbook.ops.${Date.now()}`;
+  const runbookTitle = `Runbook ${title}`;
+  const procedure = await invoke<{ id: string }>(request, "procedures.create", {
+    key: runbookKey,
+    title: runbookTitle,
+    acceptance_criteria: ["the result is non-empty"],
+    inspection: { kind: "checker", rule: "non_empty" },
+    outputs: ["result"],
+  });
+  await invoke(request, "procedures.publish", { procedure_id: procedure.id });
+  await invoke(request, "runbooks.mark", { procedure_id: procedure.id, runbook: true });
+  await invoke(request, "ops.triage", {
+    incident_id: incident.id,
+    severity: "sev2",
+    runbook_procedure_id: procedure.id,
+  });
+  await approvedInvoke(request, "ops.mitigate", {
+    incident_id: incident.id,
+    action: "none",
+    input: {},
+    no_action_required: true,
+    reason: "e2e: no cluster write required to exercise the operations views",
+  });
+  const withPostmortem = await invoke<{ postmortem_asset_id: string }>(
+    request,
+    "ops.postmortem",
+    {
+      incident_id: incident.id,
+      evidence: {},
+      postmortem: {
+        title: `Postmortem ${title}`,
+        body: "Blameless record of the e2e incident.",
+        systemic: false,
+      },
+    },
+  );
+  const postmortemId = withPostmortem.postmortem_asset_id;
+  expect(postmortemId).toBeTruthy();
+
+  // Record every screen action the page invokes, so the dry-run preview can be proven not to
+  // execute. The shell's status rail and the route's supplementary walk reads re-fire on SSE
+  // resyncs independently of the preview; they are not the preview's work.
+  const SHELL_READS = new Set([
+    "andon.state",
+    "approvals.list",
+    "meetings.list",
+    "documents.list",
+    "review.inbox",
+    "presence.list",
+    "ops.events",
+    "ops.ci_status",
+  ]);
+  const invoked: string[] = [];
+  page.on("request", (request) => {
+    const match = /\/api\/actions\/([^/]+)\/invocations$/.exec(new URL(request.url()).pathname);
+    if (!match) return;
+    const action = decodeURIComponent(match[1]);
+    if (!SHELL_READS.has(action)) invoked.push(action);
+  });
+  // The shell's own background reads ride SSE resyncs and the status rail, so they can arrive
+  // at any moment while a sibling test drives the shared tenant. They are not caused by the
+  // dry-run preview; every page and write action stays in the count.
+  const shellReads = new Set([
+    "presence.list",
+    "andon.state",
+    "approvals.list",
+    "documents.list",
+    "meetings.list",
+    "review.inbox",
+    "ops.ci_status",
+    "ops.events",
+  ]);
+  const previewActions = () => invoked.filter((name) => !shellReads.has(name));
+
+  // When the operator opens /operations?tab=postmortems ...
+  await page.goto("/operations?tab=postmortems");
+  await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Postmortems", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  // The studio's six tabs are on the page.
+  for (const name of ["Incidents", "On-call", "Runbooks", "Read & write", "Postmortems", "Andon"]) {
+    await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+  }
+
+  // Then the postmortem view renders its rows.
+  const postmortems = page.getByTestId("operations-postmortems");
+  await expect(postmortems).toBeVisible();
+  const postmortemTable = postmortems.getByTestId("postmortem-table");
+  await expect(postmortemTable).toContainText(postmortemId);
+  await expect(postmortemTable).toContainText(title);
+  await expect(postmortemTable).toContainText("mitigated");
+
+  // On-call renders the escalation contract.
+  await page.getByRole("tab", { name: "On-call", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=on-call\b/);
+  const onCall = page.getByTestId("operations-on-call");
+  await expect(onCall).toBeVisible();
+  await expect(onCall).toContainText("On-call and escalation");
+  await expect(onCall).toContainText("Laya triage");
+  await expect(onCall).toContainText("Break-glass");
+  await expect(onCall).toContainText("Post-hoc review");
+
+  // Read & write renders the studio's verb table and its gates.
+  await page.getByRole("tab", { name: "Read & write", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=read-write\b/);
+  const readWrite = page.getByTestId("operations-read-write");
+  await expect(readWrite).toContainText("Kubernetes and git verbs");
+  await expect(readWrite).toContainText("rollout restart");
+  await expect(readWrite).toContainText("dry-run + dual control + read-back");
+  await expect(readWrite).toContainText("namespace-scoped service account");
+
+  // And the runbook dry-run preview shows its plan without executing.
+  await page.getByRole("tab", { name: "Runbooks", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=runbooks\b/);
+  const runbooksTab = page.getByTestId("runbooks-tab");
+  await expect(runbooksTab).toBeVisible();
+  const runbookTable = runbooksTab.getByTestId("runbooks-tab-table");
+  await expect(runbookTable).toContainText(runbookKey);
+  await runbookTable.locator("tr", { hasText: runbookKey }).getByRole("button").click();
+  await expect(runbooksTab.getByTestId("runbook-detail")).toContainText(runbookKey);
+
+  const before = previewActions().length;
+  await runbooksTab.getByRole("button", { name: "Dry-run the selected runbook" }).click();
+  const preview = runbooksTab.getByTestId("runbook-dry-run");
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Dry-run preview");
+  await expect(preview).toContainText(runbookKey);
+  await expect(preview).toContainText("Dry-run passed");
+  await expect(preview).toContainText("read-back checks");
+  await expect(preview).toContainText("dual control");
+  await expect(preview).toContainText("executes nothing");
+
+  // Nothing was executed: the preview issued no action invocation and the incident is unchanged.
+  await page.waitForTimeout(200);
+  expect(previewActions().length, "the dry-run preview invokes no action").toBe(before);
+  const writes = invoked.filter((name) =>
+    [
+      "ops.mitigate",
+      "ops.postmortem",
+      "ops.resolve",
+      "ops.restart",
+      "ops.scale",
+      "ops.rollback",
+      "ops.flag_flip",
+    ].includes(name),
+  );
+  expect(writes, "the dry-run preview executes no write").toEqual([]);
+  const after = await invoke<{
+    items: { id: string; state: string; resolved_at: string | null }[];
+  }>(request, "incidents.list", { limit: 50 });
+  const row = after.items.find((item) => item.id === incident.id);
+  expect(row?.state).toBe("mitigated");
+  expect(row?.resolved_at ?? null).toBeNull();
+});
+
+test("the postmortem view names the manifest gate without incidents.list", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name: string }) => entry.name !== "incidents.list",
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/operations?tab=postmortems");
+  await expect(page.getByTestId("postmortems-gate")).toContainText(
+    "incidents.list is not in this role's manifest",
+  );
+});
+
+test("the runbook view names the manifest gate without runbooks.list", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name: string }) => entry.name !== "runbooks.list",
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/operations?tab=runbooks");
+  await expect(page.getByTestId("runbooks-tab-gate")).toContainText(
+    "runbooks.list is not in this role's manifest",
+  );
 });

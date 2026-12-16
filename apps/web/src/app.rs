@@ -18,6 +18,7 @@ use crate::screens::admin::AdminScreen;
 use crate::screens::agents::AgentsScreen;
 use crate::screens::approvals::Approvals;
 use crate::screens::architecture::ArchitectureScreen;
+use crate::screens::audit::AuditScreen;
 use crate::screens::authoring::Authoring;
 use crate::screens::benchmarks::{BenchmarkRunDetail, Benchmarks};
 use crate::screens::boards::{BoardIndex, BoardScreen};
@@ -29,6 +30,7 @@ use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
+use crate::screens::halt::HaltScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
 use crate::screens::jobs::JobsScreen;
@@ -39,6 +41,7 @@ use crate::screens::members::Members;
 use crate::screens::memory::MemoryScreen;
 use crate::screens::metering::Metering;
 use crate::screens::models::{ModelDetail, ModelsScreen};
+use crate::screens::modes::ModesScreen;
 use crate::screens::operations::Operations;
 use crate::screens::org_chart::{OrgChartScreen, PositionSeatScreen, RaciScreen};
 use crate::screens::organisation::OrganisationScreen;
@@ -61,6 +64,7 @@ use crate::screens::search::SearchScreen;
 use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
+use crate::screens::spend::SpendScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
@@ -193,9 +197,27 @@ fn Shell() -> impl IntoView {
         }
     });
 
+    // The router intercepts every same-origin anchor click (leptos_router's global click
+    // listener) and scrolls to the fragment without moving focus. Activating the skip link
+    // must put keyboard focus on the main region, so prevent that navigation and focus #main
+    // directly.
+    let skip_to_main = move |event: web_sys::MouseEvent| {
+        event.prevent_default();
+        let Some(main) = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.get_element_by_id("main"))
+        else {
+            return;
+        };
+        if let Some(main) = main.dyn_ref::<web_sys::HtmlElement>() {
+            let _ = main.focus();
+        }
+    };
+
     view! {
         <Router>
             <div class="app" class:nav-open=move || nav_open.get()>
+                <a class="skip-link" href="#main" on:click=skip_to_main>"Skip to content"</a>
                 <Sidebar/>
                 <div
                     class="nav-scrim"
@@ -204,7 +226,7 @@ fn Shell() -> impl IntoView {
                 ></div>
                 <div class="shell">
                     <TopBar nav_open=nav_open/>
-                    <main class="content">
+                    <main class="content" id="main" tabindex="-1">
                         <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
                             <Route path=path!("/") view=Today/>
                             <Route path=path!("/boards") view=BoardIndex/>
@@ -212,6 +234,9 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/card/:card_id") view=Cockpit/>
                             <Route path=path!("/runs") view=RunQueue/>
                             <Route path=path!("/approvals") view=Approvals/>
+                            <Route path=path!("/modes") view=ModesScreen/>
+                            <Route path=path!("/audit") view=AuditScreen/>
+                            <Route path=path!("/halt") view=HaltScreen/>
                             <Route path=path!("/runs/:run_id") view=RunDetail/>
                             <Route path=path!("/design/requirements") view=RequirementsScreen/>
                             <Route path=path!("/design/requirements/:id") view=RequirementDetail/>
@@ -225,6 +250,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/build/process-map/:map_id") view=ProcessMapDetail/>
                             <Route path=path!("/search") view=SearchScreen/>
                             <Route path=path!("/measure/usage") view=Usage/>
+                            <Route path=path!("/spend") view=SpendScreen/>
                             <Route path=path!("/measure/prompt-audit") view=PromptAuditScreen/>
                             <Route path=path!("/recipes") view=RecipesScreen/>
                             <Route path=path!("/evals/benchmarks") view=Benchmarks/>
@@ -357,6 +383,9 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 <span>{move || destination_label(&pathname.get())}</span>
             </div>
             <div class="top-actions">
+                {move || ctx.config.get().and_then(|c| c.game_url).filter(|url| !url.trim().is_empty()).map(|url| view! {
+                    <a class="search-button" href=url target="_blank" rel="noopener" data-testid="game-link">"Gemba Walk"</a>
+                })}
                 <button
                     class="search-button"
                     aria-label="Search screens, objects and actions"
@@ -570,6 +599,10 @@ fn destination_label(path: &str) -> &'static str {
         ("/card", "Card"),
         ("/runs", "Runs"),
         ("/approvals", "Approvals"),
+        ("/modes", "Modes"),
+        ("/audit", "Audit"),
+        ("/halt", "Halt"),
+        ("/spend", "Spend"),
         ("/plan", "Plan"),
         ("/execution", "Execution room"),
         ("/operations", "Operations"),

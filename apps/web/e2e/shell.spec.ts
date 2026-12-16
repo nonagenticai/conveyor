@@ -153,7 +153,7 @@ test("the route table still parses", () => {
   expect(out).toContain("both outputs are current");
 });
 
-// @verify=1441-P2.1 — the component pack is derived, not hand-copied: build-studio-css.py --check
+// @verify=1441-P2.1 @verify=RESTYLE.4 — the component pack is derived, not hand-copied: build-studio-css.py --check
 // re-derives apps/web/public/studio.css from docs/design/studio.css and exits 0 on identical bytes.
 test("the component pack is derived from the design source", () => {
   const out = execFileSync("python3", ["scripts/build-studio-css.py", "--check"], {
@@ -209,9 +209,9 @@ test.describe("the legacy and studio panel rules stay separate", () => {
     });
     expect(style.studio).toBe(true);
     expect(style.radius).toBe("8px"); // the pack's .panel, not the legacy 10px --radius
-    expect(style.border).toBe("rgb(223, 230, 226)"); // the pack's --line #dfe6e2
-    expect(style.background).toBe("rgb(255, 255, 255)"); // the pack's --panel #fff
-    expect(style.panel).toBe("#fff");
+    expect(style.border).toBe("rgb(217, 212, 197)"); // the pack's --line #D9D4C5
+    expect(style.background).toBe("rgb(251, 249, 243)"); // the pack's --panel #FBF9F3
+    expect(style.panel).toBe("#FBF9F3");
   });
 });
 
@@ -276,4 +276,66 @@ test("no destination appears twice in the sidebar, and Projects and Outputs are 
     "href",
     "/projects",
   );
+});
+
+// #2669 — the building directory (GEMBA-WALK-SPEC §4.1) and the conditional Gemba Walk link.
+
+test("@verify=U2.1 every destination has exactly one home room in the building directory", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("map-open").click();
+  await page.getByTestId("destination-map-building").click();
+  const building = page.getByTestId("building-directory");
+  await expect(building).toBeVisible();
+  // Only the room rows count as home-room anchors; the home-room banner above the floors
+  // links to the same destination a second time and is not itself a room.
+  const hrefs = await building
+    .locator("li a[href]")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+  expect(hrefs.length).toBe(new Set(hrefs).size);
+  const sidebar = await page
+    .locator("#sidebar nav a[href]")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+  expect([...new Set(hrefs)].sort()).toEqual([...new Set(sidebar)].sort());
+  // The home room is resolved from the caller's role (default role customer).
+  await expect(page.getByTestId("home-room")).toContainText("role");
+});
+
+test("@verify=U2.2 a room with no route is named not yet live, and a routed room opens its destination", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("map-open").click();
+  await page.getByTestId("destination-map-building").click();
+  const building = page.getByTestId("building-directory");
+  await expect(page.getByTestId("floor-S2")).toContainText("not yet live");
+  await expect(page.getByTestId("floor-B2")).toContainText("not yet live");
+  const plan = building.locator('a[href="/plan"]');
+  await expect(plan).toBeVisible();
+  await plan.click();
+  await expect(page).toHaveURL(/\/plan/);
+});
+
+test("@verify=U2.3 the Gemba Walk link appears only when the server names the game host", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByTestId("game-link")).toHaveCount(0);
+  await page.route(/\/config\.json$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        issuer: "",
+        client_id: "conveyor-web",
+        dev_auth: true,
+        game_url: "https://game.example/",
+      }),
+    }),
+  );
+  await page.reload();
+  const link = page.getByTestId("game-link");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://game.example/");
 });

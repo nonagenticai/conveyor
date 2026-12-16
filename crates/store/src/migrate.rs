@@ -794,6 +794,50 @@ mod tests {
                 // (0186_conversation_external.sql; renumbered from 0182 over main's
                 // 0182_schedule_identity .. 0185_tool_retirement at this merge).
                 (186, "conversation external".to_owned()),
+                // conveyor#2377 (D12): one capability definition — portfolio, parent and domain on
+                // the aggregate, with every `business_capability` row copied in
+                // (0187_capability_merge.sql; renumbered above main's 0186 at the
+                // 2026-12-15 merge).
+                (187, "capability merge".to_owned()),
+                // conveyor#2377 (D12, P3): the nine per-tenant domains, a required `domain_id`
+                // and the action patterns a capability covers
+                // (0188_capability_domain_patterns.sql).
+                (188, "capability domain patterns".to_owned()),
+                // conveyor#2377 (D12, P4): the autonomy ceiling per capability with an optional
+                // programme override (0189_capability_autonomy.sql).
+                (189, "capability autonomy".to_owned()),
+                // conveyor#2377 (D12, P5): the tenant halt row the invoke boundary reads before
+                // any effect (0190_tenant_halt.sql).
+                (190, "tenant halt".to_owned()),
+                // conveyor#2377 (D12, U3): the site publish ledger (`site.publish` / `site.verify`)
+                // (0191_site_publish.sql).
+                (191, "site publish".to_owned()),
+                // conveyor#2377 (D12, U3): lead capture dedupe and caps (`lead.capture`)
+                // (0192_lead_capture.sql).
+                (192, "lead capture".to_owned()),
+                // conveyor#2377 (D12, U3): the governed Microsoft 365 sender config (`email.send`)
+                // (0193_email_sender.sql).
+                (193, "email sender".to_owned()),
+                // conveyor#2377 (D12, U3): server-side recipient suppression (`email.send`)
+                // (0194_email_suppression.sql).
+                (194, "email suppression".to_owned()),
+                // conveyor#2377 (D12, U3): the email send ledger, alignment record and the
+                // `email_send` usage kind (0195_email_send.sql).
+                (195, "email send".to_owned()),
+                // conveyor#2377 (D12, U2): the book campaign catalogue — eight language editions
+                // per product and the idempotent asset-import manifest
+                // (0196_book_catalog.sql).
+                (196, "book catalog".to_owned()),
+                // conveyor#2377 (D12, U2): book requests, one-time download tokens, audiobook
+                // events, email log and interview tokens (0197_book_requests_downloads.sql).
+                (197, "book requests downloads".to_owned()),
+                // conveyor#2377 (D12, U2): `card.start_at`, the 40-day follow-up step's trigger
+                // (0198_book_followup.sql).
+                (198, "book followup".to_owned()),
+                // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
+                // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
+                (199, "book coaching".to_owned()),
+                (200, "strategy capability".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -23,7 +23,7 @@ use axum::http::{StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use conveyor_auth::LicenceSyncClient;
 use conveyor_domain::TenantId;
-use conveyor_server::admin::upstream_tokens::refresh_minted_tokens;
+use conveyor_server::admin::upstream_tokens::{MintClients, refresh_minted_tokens};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -68,6 +68,34 @@ async fn answer(State(state): State<Arc<StubState>>, uri: Uri) -> Response {
             "token": "fresh-token",
             "expires_at": "2030-01-01T00:00:00Z",
             "license_id": "lic-2"
+        }))
+        .into_response();
+    }
+    if uri.path().ends_with("/licenses/active") {
+        return axum::Json(json!({
+            "active": true,
+            "status": "active",
+            "license_id": "lic-conveyor",
+            "expires_at": "2030-01-01T00:00:00Z"
+        }))
+        .into_response();
+    }
+    if uri.path().contains("/licenses/") && uri.path().ends_with("/tokens") {
+        if state.refuse {
+            return (
+                StatusCode::FORBIDDEN,
+                axum::Json(json!({"detail": "mint refused"})),
+            )
+                .into_response();
+        }
+        return axum::Json(json!({
+            "token_id": "tok-2",
+            "license_id": "lic-conveyor",
+            "token": "fresh-licence-token",
+            "token_type": "api",
+            "created_at": "2026-12-15T00:00:00Z",
+            "expires_at": "2030-01-01T00:00:00Z",
+            "long_lived_owner": null
         }))
         .into_response();
     }
@@ -153,6 +181,7 @@ fn minted_envelope() -> String {
 }
 
 /// @verify=token-refresh-minted
+/// @verify=IMG.P2.1
 #[tokio::test]
 async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     set_kek();
@@ -163,9 +192,14 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
     seed_secret(&db, tenant, "inference.token", "byo-raw-token").await;
 
     let stub = Stub::start(false).await;
-    let minter = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
 
-    let report = refresh_minted_tokens(&db.runtime, &minter, tenant).await;
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
     assert_eq!(report.refreshed.len(), 2, "{report:?}");
     assert!(
@@ -180,6 +214,7 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
         "the image_gen row is in the refresh walk: {report:?}"
     );
     assert_eq!(report.skipped, vec!["inference.token"]);
+    assert!(report.kept.is_empty(), "{report:?}");
     assert!(report.failed.is_empty(), "{report:?}");
 
     let after: Value = serde_json::from_slice(
@@ -198,8 +233,10 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
             .expect("the image_gen row"),
     )
     .expect("a JSON envelope");
-    assert_eq!(image_after["token"], "fresh-token");
+    assert_eq!(image_after["token"], "fresh-licence-token");
     assert_eq!(image_after["source"], "licences");
+    assert_eq!(image_after["licence_id"], "lic-conveyor");
+    assert_eq!(image_after["expires_at"], "2030-01-01T00:00:00Z");
 
     assert_eq!(
         open_secret(&db, tenant, "inference.token").await,
@@ -216,17 +253,127 @@ async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
         calls
             .iter()
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
-        "the mint used the lean4 app: {calls:?}"
+        "the lean4 mint uses its bundle-token app: {calls:?}"
     );
     assert!(
         calls
             .iter()
+            .any(|uri| uri.contains("/licenses/active") && uri.contains("app_key=conveyor")),
+        "the image_gen refresh reads the active conveyor licence: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/lic-conveyor/tokens")),
+        "the image_gen refresh mints on the active licence: {calls:?}"
+    );
+    assert!(
+        !calls
+            .iter()
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=conveyor")),
-        "the image_gen mint presents the conveyor app: {calls:?}"
+        "image_gen is never minted through bundle-token: {calls:?}"
     );
     assert!(
         !calls.iter().any(|uri| uri.contains("app=inference-router")),
         "a BYO row is never minted: {calls:?}"
+    );
+}
+
+/// A minted image_gen envelope expiring in `hours` from now.
+fn envelope_expiring_in(hours: i64, token: &str) -> String {
+    json!({
+        "token": token,
+        "expires_at": (chrono::Utc::now() + chrono::Duration::hours(hours)).to_rfc3339(),
+        "source": "licences",
+        "licence_id": "lic-conveyor"
+    })
+    .to_string()
+}
+
+/// @verify=IMG.P2.2 — a fresh image_gen envelope is left byte-identical on the next tick; a
+/// near-expiry one (inside the six-hour window) is re-minted on the licence route.
+///
+/// A minted licence-token envelope that is still well within its day is left byte-identical:
+/// the 15-minute walk must not re-mint ~96 one-day tokens per tenant per day.
+#[tokio::test]
+async fn a_fresh_image_gen_envelope_is_kept_until_near_expiry() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let fresh = envelope_expiring_in(7, "still-fresh-token");
+    seed_secret(&db, tenant, "image_gen.token", &fresh).await;
+    seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
+
+    let stub = Stub::start(false).await;
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
+
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
+
+    assert_eq!(report.kept, vec!["image_gen.token"], "{report:?}");
+    assert_eq!(report.refreshed.len(), 1, "{report:?}");
+    assert_eq!(report.refreshed[0].secret, "lean4.token");
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(
+        open_secret(&db, tenant, "image_gen.token").await,
+        Some(fresh.into_bytes()),
+        "a fresh licence-token row is byte-identical"
+    );
+    let calls = stub.calls();
+    assert!(
+        !calls.iter().any(|uri| uri.contains("/licenses/active")),
+        "a fresh licence token is not re-minted: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
+        "the short-lived bundle token still refreshes every tick: {calls:?}"
+    );
+
+    // Inside the six-hour window the same row IS re-minted on the licence route.
+    let near_tenant = a_tenant(&db).await;
+    let near = envelope_expiring_in(5, "near-expiry-token");
+    seed_secret(&db, near_tenant, "image_gen.token", &near).await;
+    seed_secret(&db, near_tenant, "lean4.token", &minted_envelope()).await;
+    let before = stub.calls().len();
+
+    let near_report = refresh_minted_tokens(&db.runtime, clients, near_tenant).await;
+
+    assert!(near_report.kept.is_empty(), "{near_report:?}");
+    assert!(
+        near_report
+            .refreshed
+            .iter()
+            .any(|filled| filled.secret == "image_gen.token"),
+        "the near-expiry image_gen row is re-minted: {near_report:?}"
+    );
+    assert!(near_report.failed.is_empty(), "{near_report:?}");
+    let image_after: Value = serde_json::from_slice(
+        &open_secret(&db, near_tenant, "image_gen.token")
+            .await
+            .expect("the image_gen row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(image_after["token"], "fresh-licence-token");
+    assert_eq!(image_after["licence_id"], "lic-conveyor");
+    let mut all_calls = stub.calls();
+    let new_calls = all_calls.split_off(before);
+    assert!(
+        new_calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/active") && uri.contains("app_key=conveyor")),
+        "the near-expiry mint reads the active conveyor licence: {new_calls:?}"
+    );
+    assert!(
+        new_calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/lic-conveyor/tokens")),
+        "the near-expiry mint posts to the licence-token route: {new_calls:?}"
     );
 }
 
@@ -240,9 +387,14 @@ async fn a_refused_mint_leaves_the_row_unchanged() {
     seed_secret(&db, tenant, "lean4.token", &before).await;
 
     let stub = Stub::start(true).await;
-    let minter = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
 
-    let report = refresh_minted_tokens(&db.runtime, &minter, tenant).await;
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
 
     assert!(report.refreshed.is_empty(), "{report:?}");
     assert_eq!(report.failed.len(), 1, "{report:?}");
@@ -259,6 +411,7 @@ async fn a_refused_mint_leaves_the_row_unchanged() {
 }
 
 /// @verify=token-refresh-scheduled
+/// @verify=IMG.P3.1
 #[tokio::test]
 async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     set_kek();
@@ -273,6 +426,7 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db).await;
     seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "image_gen.token", &minted_envelope()).await;
 
     let stub = Stub::start(false).await;
     let config = conveyor_server::Config::from_lookup({
@@ -284,6 +438,8 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
             "SERVICE_TOKEN_URL" => Some(format!("{base}/token")),
             "BUNDLE_MINTER_CLIENT_ID" => Some("conveyor-bundle-minter".into()),
             "BUNDLE_MINTER_CLIENT_SECRET" => Some("stub-secret".into()),
+            "CONVEYOR_SESSION_CLIENT_ID" => Some("conveyor-channel".into()),
+            "CONVEYOR_SESSION_CLIENT_SECRET" => Some("session-secret".into()),
             "APP_KEY" => Some("conveyor".into()),
             _ => None,
         }
@@ -309,15 +465,38 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     .expect("a JSON envelope");
     assert_eq!(after["token"], "fresh-token");
 
+    // The same dispatch arm, with the session client configured as the deployed worker carries
+    // it, re-mints the standalone conveyor licence token on the licence route.
+    let image_after: Value = serde_json::from_slice(
+        &open_secret(&db, tenant, "image_gen.token")
+            .await
+            .expect("the image_gen row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(image_after["token"], "fresh-licence-token");
+    assert_eq!(image_after["licence_id"], "lic-conveyor");
+
     let calls = stub.calls();
     assert!(
         calls.iter().any(|uri| uri == "/token"),
-        "the bundle-minter client authenticated: {calls:?}"
+        "the licences credentials authenticated: {calls:?}"
     );
     assert!(
         calls
             .iter()
             .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
         "the dispatch arm minted lean4: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/active") && uri.contains("app_key=conveyor")),
+        "the dispatch arm read the active conveyor licence: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/licenses/lic-conveyor/tokens")),
+        "the dispatch arm minted image_gen on the active licence: {calls:?}"
     );
 }

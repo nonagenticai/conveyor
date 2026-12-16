@@ -100,13 +100,16 @@ jobs:
       # suite starts `apps/web/e2e/github-stub.mjs`; the token is a stub value, never a secret.
       GITHUB_READ_TOKEN: test-github-read-token
       CONVEYOR_GITHUB_API_BASE: http://127.0.0.1:8932
-      # #1805: #1764's close re-observes the live check, and `probe_live_check` refuses every
-      # loopback host unless this is set. The stub is on 127.0.0.1, so the harness lifts the
-      # loopback branch for this suite only — link-local and multicast stay refused.
+      # #2310 Design A: the close re-observes the service's public `/health` route, which reports
+      # this deployment-injected serving digest (`sha256:serving` is the digest the acceptance
+      # spec deploys). `probe_live_check` refuses every loopback host unless this is set; the
+      # harness lifts only the loopback branch for this suite — link-local and multicast stay
+      # refused.
+      CONVEYOR_DEPLOYED_DIGEST: sha256:serving
       CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
-      # #1805: the acceptance spec creates the tenant secret the closure receipt opens. The KEK
-      # is a fixed test double, exactly like GITHUB_READ_TOKEN above — never a deployment secret.
-      # base64("0123456789abcdef0123456789abcdef") — 32 bytes, the length the store requires.
+      # The sealed-secret store's test KEK: settings-services writes a provider credential and the
+      # sealed store requires it. A fixed test double, like GITHUB_READ_TOKEN — never a deployment
+      # secret. base64("0123456789abcdef0123456789abcdef") — 32 bytes, the required length.
       CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.
@@ -274,7 +277,8 @@ jobs:
             BASE_URL=http://127.0.0.1:8930 \
             DEV_AUTH_TOKEN=dev:alice \
             E2E_PRESENCE_CLAIM=1 \
-            npx playwright test --reporter=list
+            PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml \
+            npx playwright test --reporter=list,junit
 
       - name: server, worker and stub logs on failure
         if: failure()
@@ -299,6 +303,17 @@ jobs:
         with:
           name: web-test-results
           path: apps/web/test-results/
+          if-no-files-found: ignore
+
+      # conveyor#2539 P2/P3: the web suite's JUnit is the proof route for `test:web` scenarios,
+      # named with the head sha so `scenario-attest` reads only the run for the same head. It is
+      # uploaded on failure too: a failed or skipped case is a refusal the attestation must see.
+      - name: the Playwright JUnit (the test:web proof route)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-junit-${{ github.event.pull_request.head.sha || github.sha }}
+          path: apps/web/test-results/junit.xml
           if-no-files-found: ignore
 
   # The required context. It reports on every pull request and merge-group commit: success without

@@ -797,6 +797,24 @@ evidence names a step, that step's `scenario_keys` carry the scenario, and an at
 work_package_evidence_unmet`). A waiver is an approval with a recorded reason; it is counted in the override metric and
 never edits a scenario. A step that verifies nothing is not evidence.
 
+**The bound agent step and the evidence source (owner amendment, 2026-12-15; conveyor#2691).** The automatic
+`card_done` derivation admits a succeeded step in two forms and records which one supplied the evidence. A **registered
+scenario executor's own runner attempt** (`media.run_gherkin`, `verify.command`) binds the card and its selected
+scenario to a succeeded runner attempt carrying the executor's report; that evidence source is **`executed`**. A
+**bound agent step** — a succeeded `agent.run` step of a succeeded run pinned to the card's current spec version and
+bound through `job_binding_id` to the `internal_agent` executor — whose `run_step.scenario_keys` carry the scenario
+contributes that recorded key as **`asserted`** evidence, never `executed`: the key is the bound step's declaration,
+not an independent scenario verification. A step with no key, or any other step whose declaration has neither a runner
+attempt nor a bound agent step behind it, proves nothing. The gate's `meta.evidence_source` is `executed` only when
+every scenario was proven by a registered scenario executor's own runner attempt; if any scenario came from a bound
+agent step (or the evidence was supplied by a person or a waiver), it is `asserted` and counted as an asserted DoD in
+the override metric. The 2026-12-06 runner-invocation rule (#1589) continues to bind every other step and remains the
+definition of `executed` evidence. Independent verification remains: the bound agent step must have succeeded on a
+run created from an INVEST-ready spec at the card's current spec version under a job binding; the `card_done` gate
+still requires approval under §5.4/P4 (the executor never approves its own work, with dual control where required); a
+registered scenario executor's runner attempt still yields `executed` evidence and takes precedence over an agent
+declaration for the same scenario; and the explicit-citation path remains an assertion.
+
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
 `work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet`,
@@ -837,7 +855,21 @@ command and the word `pass` prove nothing, and neither does a hand-written recor
 (conveyor#2512)**: the same classifier is a DoR criterion — a scenario whose `Verify:` routes to nothing (inline
 shell, a prose sentence, a path outside the repository) is not ready, and two scenarios may not share an `@verify`
 id. A `live` outcome cannot be proven before the merge: a unit that declares `acceptance-blocked-by` carries that
-row as `deferred` — counted, never passed — and the acceptance gate proves it after the merge. **G3c, the accepted
+row as `deferred` — counted, never passed — and the acceptance gate proves it after the merge. A
+`produced:`/`live:` scenario is ready only when its Dependencies table names an open
+`acceptance-blocked-by #N` (conveyor#2539). The producer contract: a `unit-verification/v1` record
+carries `producer`, `head_sha` and one row per scenario, and only the allow-listed producers —
+`scenario-attest`, `lean-model`, `web`, `acceptance`, `release` — may write one; the
+`scenario-attest` job uploads its record as `unit-verification-<head sha>`; a `test:web` row is
+proven by the web job's Playwright JUnit for the same head (absent or unfinished → `deferred`
+only when the issue declares an open `acceptance-blocked-by` gate; otherwise
+`unit_scenario_unverified`); the scheduled post-merge producer examines every unit merged in a
+bounded lookback window (not only the tip commit), writes the `acceptance` producer row at main's
+sha, and marks a row passed only when the named gate actually ran — a merged closing PR with a
+recorded successful acceptance result — never because the issue merely closed. A closed gate
+without that evidence leaves the row deferred and names it stale in the machine-readable board
+report, the artifact and the job summary — deferral is never permanent. The unit panel renders
+each produced row's producer, the sha it was produced at and its deferred age. **G3c, the accepted
 command**: the PR's DoD row must carry the issue's own `Verify` for that id (`unit_scenario_rewritten`), so a lane
 cannot substitute a trivially passing command at the head. **G4, the repair**: `ready_repair.py` derives what the body's
 own facts determine (the baseline, path resolution, the Tranche, the per-scenario DoD skeleton with its `Verify:`
@@ -2037,9 +2069,8 @@ remaining are internal actions, so no External action names a non-Rust destinati
 2. **Check effect** against the binding ceiling and the job authority (`403 tool_effect_forbidden`); check spend budget
    (`429 tool_budget_exceeded`).
 3. **Validate** the input against the closed schema (`422 tool_input_invalid`) — `additionalProperties: false`, enums,
-   patterns, bounds. A schema refusal records one `refused` `tool_call` row carrying the input the caller sent (after
-   the tool's declared redaction and a size cap) and emits no `tool.called` event: nothing was called, and the
-   arguments exist nowhere else for the repair turn to learn from.
+   patterns, bounds. A schema-invalid input is refused before any backend call: no `tool_call` row and no
+   `tool.called` event are recorded.
 4. **Resolve the credential** from the sealed secret store by alias. The broker injects it; the prompt never carries it
    and the `tool_call` row never records it.
 5. **Call the destination alias.** The base URL is registered and reviewed at publication; no caller-supplied URL at

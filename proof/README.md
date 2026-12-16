@@ -150,7 +150,7 @@ Wave 1 (#2422) adds `RunStatus` (`may_transition_to`, `is_terminal`), `ApprovalS
 Wave 2 (#2579) adds:
 
 ```lean
-inductive Effect where | Read | Write | Spend | Destructive
+inductive Effect where | Read | Write | Publish | Send | Spend | Destructive
 def Effect.rank (self : Effect) : Result U8
 def ceiling_permits (ceiling requested : Effect) : Result Bool
 
@@ -397,3 +397,15 @@ input instead of hand-written `[[obligation]]` rows. `conveyor-spec-ir contracts
 `Scenario.WellFormed` structural proposition only; domain theory and semantic obligations arrive
 with the Rust bridge slice. `proof/scripts/verify-lean.py` is the verifier control that refuses
 `sorry`, custom axioms and per-proof native axioms by reading `#print axioms`.
+
+`proof/scripts/verify-slice.sh <theorem>` runs that verifier in the pinned proof image and writes
+`proof/verifier/<theorem>.json`: the verdict, the theorem name, the standard axioms, the checker
+identity and sha256 digests of `proof/Proof.lean`, `proof/extracted/ProofCore.lean`,
+`proof/lean/Conveyor/Domain/Board.lean`, the generated Lean and the verifier itself. The
+standalone certificate check (`python3 scripts/proof/certificate.py --check`) consumes that
+fresh record: the certificate's `axioms` must equal the recorded `#print axioms` list, the
+record must be valid and its digests must match the tree (a stale record is refused), and the
+theorem must be an exact declaration in `proof/Proof.lean` (not a substring). The certificate
+also carries `proof_digest` alongside `theory_digest` and `extracted_digest`. `verify-slice.sh`
+ends by running the same standalone check over `proof/certificates/*.json`, and `proof.yml`
+requires the committed verifier record to equal the fresh output.

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-15",
-    "git_sha": "1cf086d3df35e83d668d1d944dbbc12882f0889d",
+    "date": "2026-12-16",
+    "git_sha": "8dfd0f00fc729a9bdeb6695a018547ae96751365",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -73,6 +73,13 @@
       "owner": "S2"
     },
     {
+      "route": "/audit",
+      "walk": "/audit",
+      "room": "governance",
+      "view": "AuditScreen",
+      "owner": "U2"
+    },
+    {
       "route": "/authoring",
       "walk": "/authoring",
       "room": "procedures",
@@ -134,13 +141,6 @@
       "room": "governance",
       "view": "CopilotScreen",
       "owner": "S2"
-    },
-    {
-      "route": "/data",
-      "walk": "/data",
-      "room": "governance",
-      "view": "DataGovernanceScreen",
-      "owner": "T15"
     },
     {
       "route": "/decisions",
@@ -248,6 +248,13 @@
       "owner": "S3"
     },
     {
+      "route": "/halt",
+      "walk": "/halt",
+      "room": "operations",
+      "view": "HaltScreen",
+      "owner": "U2"
+    },
+    {
       "route": "/improve",
       "walk": "/improve",
       "room": "measure",
@@ -323,6 +330,13 @@
       "room": "measure",
       "view": "Metering",
       "owner": "S3"
+    },
+    {
+      "route": "/modes",
+      "walk": "/modes",
+      "room": "governance",
+      "view": "ModesScreen",
+      "owner": "U2"
     },
     {
       "route": "/operations",
@@ -498,6 +512,13 @@
       "room": "utilities",
       "view": "Services",
       "owner": "S3"
+    },
+    {
+      "route": "/spend",
+      "walk": "/spend",
+      "room": "measure",
+      "view": "SpendScreen",
+      "owner": "U2"
     },
     {
       "route": "/storyboards",

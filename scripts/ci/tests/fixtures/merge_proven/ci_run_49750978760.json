@@ -1,0 +1,111 @@
+{
+  "conclusion": "success",
+  "event": "merge_group",
+  "head_branch": "gh-readonly-queue/main/pr-2661-81097278c8fa07a0bcf0651ae2b71ac770532a98",
+  "head_sha": "5bf209fce928dc6d1620036d64d7ac6b48e8a487",
+  "id": 49750978760,
+  "jobs": [
+    {
+      "conclusion": "success",
+      "name": "classify",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "pr-contract",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "secret-scan",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "design-precheck",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "no-private-refs",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks-fast",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "policy",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "design-pack",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "service-image",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "lean-model",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "publish-service-images",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "merge-verdict",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "image",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks-shard (2)",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks-shard (3)",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks-shard (1)",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks-shard (4)",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks-merge",
+      "status": "completed"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Scenario attestation",
+      "status": "completed"
+    },
+    {
+      "conclusion": "success",
+      "name": "checks",
+      "status": "completed"
+    }
+  ],
+  "source": "captured live 2026-12-16 from merge_group ci run 49750978760 at head 5bf209fce928dc6d1620036d64d7ac6b48e8a487: image and service-image are skipped by design on merge_group (#2674); the proof must accept that skip (#2844).",
+  "status": "completed"
+}

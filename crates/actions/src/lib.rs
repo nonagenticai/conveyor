@@ -41,6 +41,8 @@ pub mod board;
 // #1714 (B02): commissioning — prove a BACKLOG row unclaimed and start it exactly once.
 pub mod blog_commission;
 pub mod blog_start;
+// #2377 U2: the book campaign's editions, download tokens, assets, follow-up, waitlist and coaching.
+pub mod book;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
 // #1317 (GEMBA-WALK U5): the running image's own build identity.
@@ -57,6 +59,9 @@ pub mod control;
 // conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
 // and idempotent turn import over the S10 conversation tables.
 pub mod conversations;
+// conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
+// `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_metadata;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
@@ -64,6 +69,8 @@ pub mod deck;
 pub mod deck_animate;
 // #366: the spreadsheet toolkit — produce a .xlsx from a workbook, read one back.
 pub mod documents;
+// #2377 U3: governed outbound email over the Microsoft 365 sender.
+pub mod email;
 pub mod eval;
 pub mod executor;
 pub mod feedback;
@@ -72,7 +79,8 @@ pub mod governance;
 pub mod handlers;
 pub mod sheets;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
-// `site.publish` renders it.
+// `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
+// publish seam into the external shared website harness under `site.page_spec`.
 pub mod site;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
@@ -94,6 +102,7 @@ pub mod sources;
 pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory — the
 // `lessons.*` family, independent evidence, a person's review and promotion to a source draft.
+pub mod lead;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development project — the charter, the
 // immutable step evidence, the review/merge/deploy gates, the earned auto-merge policy and the
@@ -191,6 +200,9 @@ pub mod storage_actions;
 // M5V (#1749): the video-editing studio — the project card, the `studio.timeline/1`
 // document and their W1 actions (`docs/plans/merqi/M5V/video-editor-design.md`).
 pub mod studio;
+// M8 (#2779 P3): the strategy + brand capability — strategy sets, evidence-backed claims, brand
+// identity, the person-approval gates and the publish gate for their governed documents.
+pub mod strategy;
 // T13 (SPEC_V2 §11.3): the `tools.call` action declaration (the broker enforces it).
 pub mod tools;
 // T15 (#86, SPEC_V2 §11.3–§11.6): tool authoring and BYO — OpenAPI draft import, the

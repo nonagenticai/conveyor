@@ -87,7 +87,16 @@ pub async fn resolve_targets_tx(
         None
     } else {
         let token = tenant_token(&mut *conn, tenant, action).await?;
-        let client = Strata::from_env().ok_or_else(|| ActionError::unconfigured("strata_rag"))?;
+        let client = Strata::from_env().ok_or_else(|| {
+            ActionError::new(
+                503,
+                "action-service-unconfigured",
+                format!(
+                    "{action}: the strata_rag endpoint is not configured \
+                     (CONVEYOR_STRATA_RAG_URL is unset or malformed)"
+                ),
+            )
+        })?;
         Some(RetrievalCredential { token, client })
     };
     Ok(RetrievalTargets {
@@ -119,6 +128,7 @@ pub async fn retrieve(
             warnings,
         });
     };
+    let endpoint = credential.client.base_url().to_owned();
 
     for binding in &targets.packs {
         let pack = format!("{}@{}", binding.pack_key, binding.pack_version);
@@ -136,14 +146,17 @@ pub async fn retrieve(
                 return Err(ActionError::new(
                     502,
                     "upstream_failed",
-                    format!("{action}: strata_rag rejected the tenant token: {error}"),
+                    format!(
+                        "{action}: strata_rag at {endpoint} rejected the tenant token \
+                         ({RAG_TOKEN_SECRET}): {error}"
+                    ),
                 ));
             }
             Err(error) => {
                 if binding.required {
-                    failed_required.push(format!("{pack}: {error}"));
+                    failed_required.push(format!("{pack} at {endpoint}: {error}"));
                 } else {
-                    warnings.push(format!("{pack} skipped: {error}"));
+                    warnings.push(format!("{pack} at {endpoint} skipped: {error}"));
                 }
                 continue;
             }
@@ -188,14 +201,17 @@ pub async fn retrieve(
                 return Err(ActionError::new(
                     502,
                     "upstream_failed",
-                    format!("{action}: strata_rag rejected the tenant token: {error}"),
+                    format!(
+                        "{action}: strata_rag at {endpoint} rejected the tenant token \
+                         ({RAG_TOKEN_SECRET}): {error}"
+                    ),
                 ));
             }
             Err(error) => {
                 if binding.required {
-                    failed_required.push(format!("{pack}: {error}"));
+                    failed_required.push(format!("{pack} at {endpoint}: {error}"));
                 } else {
-                    warnings.push(format!("{pack} skipped: {error}"));
+                    warnings.push(format!("{pack} at {endpoint} skipped: {error}"));
                 }
             }
         }
