@@ -796,7 +796,7 @@ mod tests {
                 (186, "conversation external".to_owned()),
                 // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
                 // named snapshots and the panel/scene event feed (0187_storyboard_authoring.sql;
-                // renumbered from 0192 above main's 0186_conversation_external at the
+                // renumbered from 0186 above main's 0186_conversation_external at the
                 // 2026-12-15 merge).
                 (187, "storyboard authoring".to_owned()),
                 // conveyor#2439: child-project ordering and project deliverables
