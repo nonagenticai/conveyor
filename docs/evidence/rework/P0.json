@@ -2,8 +2,8 @@
   "checks": [
     {
       "check": "project",
-      "description": "P0 is closed",
-      "detail": "project P0 is closed",
+      "description": "P0's live project row is recorded; it is closed only when the measured acceptance is green",
+      "detail": "project P0 is active",
       "id": "P0-project",
       "kind": "snapshot",
       "result": "pass",
@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23cf4-16b0-71c3-89af-1b1986f6d4de approved by board decision 01a23cf4-2945-7649-8df0-b7f9edf8d614 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a2800d-66b0-7f9d-9681-d975ced7f458 approved by board decision 01a2800d-ab90-7a41-ae13-e7b2c9d1d0b0 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "P0-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420d-f6ef-7a68-89b3-0c9a5a393121 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a2800d-f954-7b26-bc84-89bf4f56b96b (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "P0-review",
       "kind": "snapshot",
       "result": "pass",
@@ -79,7 +79,7 @@
     {
       "check": "benefit_baseline",
       "description": "the programme's six benefit baselines are measured",
-      "detail": "9 benefit baselines are measured",
+      "detail": "13 benefit baselines are measured",
       "id": "P0-benefit-baseline",
       "kind": "snapshot",
       "result": "pass",
@@ -151,44 +151,61 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: std-safe-epic-p0:P0",
       "id": "P0-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "2 unresolved P0/P1 package(s): std-safe-epic-p0:P0 (P1), seed_live_drift:P0 (P1)",
       "id": "P0-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-p0-definition-set-gate.py --self-test",
+      "description": "the declared P0 gate is discharged clause by clause: the definition set is published (every p0-class category published with a page, the output standard and pinned MSP definition-set and P0 live-evidence scenarios exit 0, the named seed test pinned), the charter and scope baseline are approved (approved charter gate with an approved charter asset, frozen scope baseline approved by a distinct approver, named approval-gate tests pinned), and the closure review and close gate are recorded (approved closure gate decided by a distinct approver, closure asset present, closure outputs published substantively, named closure tests pinned)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "P0-definition-set-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "p0-definition-set-gate: 3 clauses and 12 named checks are mapped and bound; 38 definition-set categories, 201 published P0 outputs; charter asset 01a1fbb1-430f-78ff-a9ae-956f7759a67d approved gate, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc approved by distinct approver; closure gate 01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda recorded with closure outputs published\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: P0-project, P0-baseline, P0-charter, P0-closure-outputs, P0-contract, P0-review, P0-closure-gate, P0-waivers, P0-benefit-baseline, P0-pi-cadence, P0-wsjf, P0-demo-credits, P0-lessons, P0-pi-plan, P0-pi-objectives, P0-product, P0-artefact-standard, P0-rework",
+      "detail": "the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "P0-artefact-standard (P1): 1 mandatory artefact package(s) open: std-safe-epic-p0:P0",
+    "P0-rework (P0): 2 unresolved P0/P1 package(s): std-safe-epic-p0:P0 (P1), seed_live_drift:P0 (P1)",
+    "gate (P0): the gate check 'P0-artefact-standard' did not pass; the gate check 'P0-rework' did not pass"
+  ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-14T20:36:52.968716+00:00",
+  "generated_at": "2026-12-16T18:18:17.434730+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
   "project": "P0",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T18:02:57.221761+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

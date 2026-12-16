@@ -1,0 +1,9 @@
+{
+  "files": {
+    "crates/actions/tests/coding_jobs.rs": "8edbc79294f5be377fc995511a79662617de0f0ed6121b17f2d7c21ae31ef2ab",
+    "crates/actions/tests/coding_workspaces.rs": "dd2e87a7aeb9e39f6bbcc11daec8607ecce338bb4c8fe1958519168c7769e465"
+  },
+  "project": "CODING-DRILL",
+  "schema": "test-pins/v1",
+  "why": "The coding job/workspace capability tests are the executable evidence; local Rust compilation is withheld (owner direction 2026-11-20), so the gate check pins these files by sha256 and refuses an ignored, gutted or renamed test; any change to a pinned file must update the pin in the same change."
+}
