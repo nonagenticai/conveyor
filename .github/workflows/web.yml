@@ -6,7 +6,9 @@
 # required context is `web-gate`: it passes immediately for a non-UI change and passes only after
 # the suite for a UI change, which is what the paths filter could not do (a required context that
 # never reports blocks merges). The `push` filter is unchanged, so a non-UI push to main still
-# starts nothing.
+# starts nothing. #2852: on a push to main, `classify` also asks whether the merge queue proved
+# this exact SHA; a proven push skips the heavy `web` suite and `web-gate` passes citing that
+# same-SHA merge-group proof.
 #
 # This is deliberately a second workflow rather than a job in ci-public.yml: self-contained
 # (public repository, GitHub-hosted runner, no secrets) — it cannot call the estate's private
@@ -41,8 +43,13 @@ jobs:
     runs-on: ubuntu-latest
     # A fetch-depth: 0 clone of this repository is ~200 MB; five minutes is marginal (measured).
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     outputs:
       ui: ${{ steps.changed.outputs.ui }}
+      merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -56,6 +63,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MQ_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
@@ -63,7 +71,17 @@ jobs:
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            # #2852: HEADGREEN chains the queue commits (each entry on the previous entry), so
+            # base_sha..head sees only the last entry. Diff the whole stack from the base branch
+            # merge-base; an unreadable range falls through to the fail-safe ui=true branch.
+            merge_group)
+              mq_base="${MQ_BASE_REF#refs/heads/}"
+              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
+                diff_range="${mb}..${MQ_HEAD}"
+              else
+                diff_range=""
+              fi
+              ;;
             workflow_dispatch) echo "ui=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
             *)            exit 0 ;;
           esac
@@ -84,11 +102,32 @@ jobs:
           if grep -qE '^(apps/web/|\.github/workflows/web\.yml$)' <<<"$changed"; then
             echo "ui=true" >> "$GITHUB_OUTPUT"
           fi
+      # #2852: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
+      # any lookup error or non-true answer writes false, so the suite still runs.
+      - id: mergeproven
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if out=$(python3 scripts/ci/merge_proven.py --repo "$REPO" --sha "$SHA" 2>&1); then
+            result="$(printf '%s\n' "$out" | head -1)"
+            if [ "$result" = "true" ]; then
+              echo "merge_proven=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::warning title=merge_proven lookup failed::$out"
+            echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+          fi
 
   web:
     # The same public-repository gate as ci-public.yml: skipped, never red, while private.
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.ui == 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
@@ -317,7 +356,8 @@ jobs:
           if-no-files-found: ignore
 
   # The required context. It reports on every pull request and merge-group commit: success without
-  # the suite for a non-UI change, success only after the suite for a UI change.
+  # the suite for a non-UI change, success only after the suite for a UI change, and success
+  # citing the same-SHA merge-group proof on a proven push to main (#2852).
   #
   # `always()` is load-bearing: without a status function the implicit `success()` applies, and a
   # skipped `web` (non-UI) or a failed one (red suite) would SKIP this job — and a skipped required
@@ -328,24 +368,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The decision is a script, not an inline block, so it is executable in a test:
+      # scripts/ci/tests/walk_gate_decision.sh (web matrix) runs it over every result combination.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: the suite is the gate only when the change can touch the UI
         env:
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           CLASSIFY_UI: ${{ needs.classify.outputs.ui }}
           WEB_RESULT: ${{ needs.web.result }}
-        run: |
-          set -euo pipefail
-          if [ "$CLASSIFY_RESULT" != "success" ]; then
-            echo "classify did not succeed ($CLASSIFY_RESULT); refusing to pass the gate"
-            exit 1
-          fi
-          if [ "$CLASSIFY_UI" != "true" ]; then
-            echo "no apps/web change; the suite is not the gate for this commit"
-            exit 0
-          fi
-          if [ "$WEB_RESULT" = "success" ]; then
-            echo "the web suite passed"
-            exit 0
-          fi
-          echo "the web suite did not pass ($WEB_RESULT)"
-          exit 1
+          PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true' }}
+        run: bash scripts/ci/web-gate-decision.sh

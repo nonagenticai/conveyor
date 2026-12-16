@@ -22,7 +22,7 @@ This card describes what is live on 2026-12-16; the open units are marked **plan
 | `checks` | `pull_request`, `merge_group` and `push: main` (with `always()`) | the required aggregate naming the verdict of the fast gate, shards/merge aggregate, policy, contract and attestation |
 | `policy` | all events (skipped by design on a proven push to `main`) | one job carrying lint, `dco` (step `id: dco`), evidence-ratchet and delivery-governance; `dco` reaches the required `checks` context through `policy`, not as a standalone required context |
 | `design-precheck`, `design-pack` | path-gated on `design_needed` | fast subset and full design data/pack checks |
-| `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | separate merge_group/PR verdicts; `web-gate` and `walk-gate` are required contexts |
+| `web` (`web-gate`), `walk` (`walk-gate`) | path-gated sibling workflows | separate merge_group/PR verdicts; `web-gate` and `walk-gate` are required contexts; both suites are skipped on a proven push to `main` and the gate cites the same-SHA proof |
 | `lean-model` | path-gated on `lean_needed` | advisory |
 | `pr-contract`, `scenario-attest` | `pull_request` | body contract and per-scenario execution proof; skipped on `merge_group` |
 | `image`, `service-image` | built on `main` and (path-gated) on a PR | **skipped at job level on `merge_group` by design**; their required contexts report skipped. The proof's acceptance of the designed skip is tracked in #2844 |
@@ -51,10 +51,12 @@ On a push to `main`, `classify` asks `scripts/ci/merge_proven.py --repo <owner/n
 <sha>` whether the same SHA was proven green in a `merge_group` run (fail-closed: every classic
 required context and the four shards, plus the sibling `web`/`walk` merge_group runs). When
 `merge_proven=true`, `checks-fast`, `policy`, `design-pack`, `design-precheck`, `secret-scan`
-and `no-private-refs` are skipped; `merge-verdict` remains the independent second opinion and
-`checks` names it. `lean-model` is never skipped by `merge_proven`, and `checks-fast` also runs
-on `merge_group` so the queue proves the static gate once. The proof's acceptance of the
-designed `image`/`service-image` `merge_group` skip is #2844.
+and `no-private-refs` are skipped, and the heavy `web` and `walk` suites (and the walk `census`)
+are skipped too — their `web-gate`/`walk-gate` gates pass citing the same-SHA merge-group
+proof; `merge-verdict` remains the independent second opinion and `checks` names it.
+`lean-model` is never skipped by `merge_proven`, and `checks-fast` also runs on `merge_group`
+so the queue proves the static gate once. The proof's acceptance of the designed
+`image`/`service-image` `merge_group` skip is #2844.
 
 ## Merge queue batching and attribution
 

@@ -12,6 +12,9 @@
 # @verify=ci-flow.merge-proven-skip.1
 # @verify=ci-flow.merge-proven-skip.2
 # @verify=ci-flow.merge-proven-skip.3
+# @verify=ci-flow.sibling-proven.1
+# @verify=ci-flow.sibling-proven.3
+# @verify=ci-flow.sibling-proven.5
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -145,3 +148,120 @@ rc, out, err = run(
 assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.merge-proven-skip.3 the captured live merge_group run 49750978760 is proven")
 PY
+
+# ---- #2852: proven main pushes skip the heavy web/walk suites; web classifies the whole stack --
+job_block() {
+  awk -v job="$1" '$0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
+}
+mergeproven_block() {
+  awk '/^      - id: mergeproven$/ { f=1 } f && /^      - / && !/^      - id: mergeproven$/ { exit } f' "$1"
+}
+
+proven_step_gaps() { # <workflow> -> missing parts, one per line
+  local wf="$1" out="" step cls perm
+  step="$(mergeproven_block "$wf")"
+  cls="$(job_block classify "$wf")"
+  if ! grep -qF -- '- id: mergeproven' "$wf"; then
+    out+="classify has no mergeproven step; "
+  fi
+  if ! grep -qF "github.event_name == 'push' && github.ref == 'refs/heads/main'" <<<"$step"; then
+    out+="the mergeproven step has no push-main guard; "
+  fi
+  if ! grep -qF 'python3 scripts/ci/merge_proven.py --repo "$REPO" --sha "$SHA"' <<<"$step"; then
+    out+="the mergeproven step does not call merge_proven.py; "
+  fi
+  if ! grep -qF 'merge_proven=false' <<<"$step"; then
+    out+="the mergeproven step is not fail-closed false; "
+  fi
+  if ! grep -qF 'merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}' <<<"$cls"; then
+    out+="classify has no merge_proven output; "
+  fi
+  for perm in 'contents: read' 'pull-requests: read' 'actions: read'; do
+    if ! grep -qF "$perm" <<<"$cls"; then
+      out+="classify lacks the '$perm' permission; "
+    fi
+  done
+  printf '%s' "$out"
+}
+
+web_gaps() {
+  local wf=".github/workflows/web.yml" out="" web_job
+  out+="$(proven_step_gaps "$wf")"
+  web_job="$(job_block web "$wf")"
+  if ! grep -qF "needs.classify.outputs.ui == 'true'" <<<"$web_job"; then
+    out+="web lost its ui condition; "
+  fi
+  if ! grep -qF "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true')" <<<"$web_job"; then
+    out+="web has no proven push skip; "
+  fi
+  if ! grep -qF 'MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}' "$wf"; then
+    out+="classify does not read merge_group.base_ref; "
+  fi
+  if ! grep -qF 'git merge-base "origin/$mq_base" "$MQ_HEAD"' "$wf"; then
+    out+="merge_group classify is not diffed from the base branch merge-base; "
+  fi
+  if grep -qF 'diff_range="${MQ_BASE}..${MQ_HEAD}"' "$wf"; then
+    out+="merge_group classify still diffs MQ_BASE..MQ_HEAD; "
+  fi
+  printf '%s' "$out"
+}
+
+walk_gaps() {
+  local wf=".github/workflows/walk.yml" out="" c w
+  out+="$(proven_step_gaps "$wf")"
+  c="$(job_block census "$wf")"
+  w="$(job_block walk "$wf")"
+  if ! grep -qF "needs.classify.outputs.walk == 'true'" <<<"$c"; then
+    out+="census lost its walk condition; "
+  fi
+  if ! grep -qF "needs.classify.outputs.walk == 'true'" <<<"$w"; then
+    out+="walk lost its walk condition; "
+  fi
+  if ! grep -qF "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true')" <<<"$c"; then
+    out+="census has no proven push skip; "
+  fi
+  if ! grep -qF "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true')" <<<"$w"; then
+    out+="walk has no proven push skip; "
+  fi
+  printf '%s' "$out"
+}
+
+doc_gaps() {
+  local doc="docs/plans/03-DELIVERY.md" out="" budget flat
+  budget="$(awk '/^## CI budget$/{f=1; next} f && /^## /{exit} f' "$doc")"
+  flat="$(printf '%s\n' "$budget" | tr '\n' ' ' | tr -s ' ')"
+  if ! grep -qF 'skips the heavy `web` and `walk` suites' <<<"$flat"; then
+    out+="CI budget does not state the proven push skips the web and walk suites; "
+  fi
+  if ! grep -qF 'same-SHA merge-group proof' <<<"$flat"; then
+    out+="CI budget does not state the web/walk gates pass on the same-SHA merge-group proof; "
+  fi
+  if ! grep -qF 'The `web` classifier also diffs the whole queue group from the base branch merge-base' <<<"$flat"; then
+    out+="CI budget does not state the web classifier diffs the whole queue group; "
+  fi
+  if grep -qF "classifier's identical change is deferred" "$doc"; then
+    out+="the stale deferred web-classifier line is back; "
+  fi
+  printf '%s' "$out"
+}
+
+web_missing="$(web_gaps)"
+if [ -n "$web_missing" ]; then
+  echo "FAIL: ci-flow.sibling-proven.1 $web_missing" >&2
+  exit 1
+fi
+echo "ok: ci-flow.sibling-proven.1 web.yml looks up merge_proven on push main, skips web when proven and diffs merge_group from the merge-base"
+
+walk_missing="$(walk_gaps)"
+if [ -n "$walk_missing" ]; then
+  echo "FAIL: ci-flow.sibling-proven.3 $walk_missing" >&2
+  exit 1
+fi
+echo "ok: ci-flow.sibling-proven.3 walk.yml looks up merge_proven on push main and skips census/walk when proven"
+
+doc_missing="$(doc_gaps)"
+if [ -n "$doc_missing" ]; then
+  echo "FAIL: ci-flow.sibling-proven.5 $doc_missing" >&2
+  exit 1
+fi
+echo "ok: ci-flow.sibling-proven.5 CI budget names the proven web/walk skip and the whole-group web classify"
