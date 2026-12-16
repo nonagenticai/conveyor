@@ -6,6 +6,7 @@
 //! [`conveyor_actions::sources::IntegrationSources`], the same seam the HTTP door uses. No
 //! network leaves the box.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
@@ -23,7 +24,12 @@ struct Answers {
     /// The pinned `docs/blog/taxonomy.json` a brief's audience and word target are validated
     /// against. Empty means the file is not served and the read fails closed.
     taxonomy: String,
+    /// Other repository files served under `contents/<path>` (the vocabulary fetch's role map,
+    /// research questions, sources registry and build.py).
+    files: BTreeMap<String, String>,
     branches: Vec<String>,
+    /// Named ref → commit SHA answers for `/commits/<ref>` (a branch resolves to its commit).
+    ref_shas: BTreeMap<String, String>,
     prs: Vec<PullAnswer>,
     commits: Vec<CommitAnswer>,
     paths: Vec<String>,
@@ -69,6 +75,27 @@ impl BlogStub {
         BlogStub { base, answers }
     }
 
+    /// The stub's base URL (for `CONVEYOR_GITHUB_API_BASE` when a process step reads GitHub).
+    pub fn api_base(&self) -> &str {
+        &self.base
+    }
+
+    /// Serve one repository-relative file under `contents/<path>`.
+    pub fn set_file(&self, path: impl Into<String>, body: impl Into<String>) -> &Self {
+        self.answers
+            .lock()
+            .expect("stub")
+            .files
+            .insert(path.into(), body.into());
+        self
+    }
+
+    /// Make one repository file answer `500` (the unreadable-file refusal).
+    pub fn fail_path(&self, path: impl Into<String>) -> &Self {
+        self.answers.lock().expect("stub").fail = Some(path.into());
+        self
+    }
+
     /// The transport credentials the action reads.
     pub fn sources(&self) -> IntegrationSources {
         IntegrationSources {
@@ -86,6 +113,16 @@ impl BlogStub {
     /// Serve the pinned taxonomy at `docs/blog/taxonomy.json`.
     pub fn set_taxonomy(&self, json: impl Into<String>) -> &Self {
         self.answers.lock().expect("stub").taxonomy = json.into();
+        self
+    }
+
+    /// Pin a named ref (branch/tag) to the commit SHA the transport resolves it to.
+    pub fn set_ref(&self, name: impl Into<String>, sha: impl Into<String>) -> &Self {
+        self.answers
+            .lock()
+            .expect("stub")
+            .ref_shas
+            .insert(name.into(), sha.into());
         self
     }
 
@@ -193,6 +230,25 @@ async fn handler(
                 "content": content,
             })
         }
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/contents/") => {
+            let relative = other
+                .strip_prefix("/repos/nonagenticai/nonagentic_homepage/contents/")
+                .expect("the guard matched the prefix");
+            if fail(relative) {
+                return server_error();
+            }
+            let Some(content) = answers.files.get(relative) else {
+                return not_found();
+            };
+            let encoded = base64::engine::general_purpose::STANDARD.encode(content.as_bytes());
+            json!({
+                "type": "file",
+                "path": relative,
+                "sha": format!("{relative}-blob"),
+                "encoding": "base64",
+                "content": encoded,
+            })
+        }
         "/repos/nonagenticai/nonagentic_homepage/branches" => {
             if fail("branches") {
                 return server_error();
@@ -241,10 +297,29 @@ async fn handler(
                     .collect::<Vec<_>>(),
             })
         }
-        "/repos/nonagenticai/nonagentic_homepage/commits/main" => {
-            json!({"sha": "pinned-commit"})
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/commits/") => {
+            if fail("refs") {
+                return server_error();
+            }
+            let reference = other
+                .strip_prefix("/repos/nonagenticai/nonagentic_homepage/commits/")
+                .expect("the guard matched the prefix");
+            let pinned = "1111111111111111111111111111111111111111";
+            let sha = if let Some(sha) = answers.ref_shas.get(reference) {
+                sha.clone()
+            } else if reference.len() == 40
+                && reference.bytes().all(|byte| byte.is_ascii_hexdigit())
+            {
+                // A pinned commit SHA resolves to itself.
+                reference.to_owned()
+            } else if reference == "main" {
+                pinned.to_owned()
+            } else {
+                return not_found();
+            };
+            json!({"sha": sha})
         }
-        "/repos/nonagenticai/nonagentic_homepage/git/commits/pinned-commit" => {
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/git/commits/") => {
             json!({"tree": {"sha": "pinned-tree"}})
         }
         "/repos/nonagenticai/nonagentic_homepage/git/trees/pinned-tree" => {

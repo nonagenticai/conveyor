@@ -75,9 +75,15 @@ names a claim id and a dated artefact. Each unresolved sentence is handed to a f
 only candidate is an **open** question is a failed assertion, not a pass.
 
 **Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
-claims those sections depend on; it may change those sections only. The mechanical and L2 checks
-then re-run on the whole article. Re-check is bounded at **three attempts**; a fourth failure
-stops the run with a terminal finding that names the last verdict.
+claims those sections depend on; it may change those sections only. After each fix, the seeded
+`blog.review` graph renders the corrected sections (`blog.render`), runs the deterministic
+`blog.check` on that rendered HTML with the vocabulary, and records the attempt through
+`blog.review_recheck` with the typed check result: a clean check derives `Passed`; otherwise the
+attempt is `StillFailing` with the editor's verdict and the first error message as its finding.
+The re-check loop is bounded at **three attempts**: `Passed` routes to the terminal render of the
+passing attempt's corrected sections, `Recheck` routes to the next fix, and the third failure's
+`Terminal` decision routes to a typed refusal naming the last verdict — no fourth attempt is
+planned and no failed article is rendered as the hand-off.
 
 ### 3.2 State and separation of duties
 
@@ -216,9 +222,10 @@ Feature: Review and fact/statement validation for a blog article
   @verify=B06.4
   Scenario: The re-check loop is bounded
     Given an article that still fails after a fix
-    When blog.check and blog-editor have run three times
-    Then the run stops with a terminal finding naming the last verdict
-    And no fourth attempt is planned
+    When the fixed article has been re-rendered and blog.check has run three times
+    Then the three-attempt RecheckLoop returns Terminal naming the last verdict
+    And the run stops at a typed refusal and no fourth attempt is planned
+    And no failed article is rendered as the hand-off
 
   @verify=B06.5
   Scenario: The deterministic checker never judges tone
