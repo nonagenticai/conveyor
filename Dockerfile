@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.19-labs@sha256:dce1c693ef318bca08c964ba3122ae6248e45a1b96d65c4563c8dc6fe80349a2
+# syntax=mirror.gcr.io/docker/dockerfile:1.19-labs@sha256:dce1c693ef318bca08c964ba3122ae6248e45a1b96d65c4563c8dc6fe80349a2
 # conveyor server image (template-rust-service shape, pinned at 0c7396a).
 #
 # Base images come from Docker Hub, pinned by digest: this repository is public, so a builder
