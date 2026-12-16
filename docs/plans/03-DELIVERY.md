@@ -542,21 +542,32 @@ gh pr create --base main --head issue/N-<slug> \
 
 - **Tiered CI** (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`):
   `classify` computes the paths; `checks-fast` (the always-on cheap static gate, run on
-  `pull_request` and `merge_group`) runs first; four package-partitioned `checks-shard` legs
-  (`scripts/ci/shard_packages.py`) run on `pull_request` and `merge_group`; `checks-merge` is the
+  `pull_request` and `merge_group`) runs first; package-partitioned `checks-shard` legs
+  (`scripts/ci/shard_packages.py`) run on `pull_request` and `merge_group` from the fail-closed
+  affected plan (`affected:N` legs or `full` four shards; a cheap `shard-plan` marker names the
+  plan); `checks-merge` is the
   `merge_group`-only aggregate over those shards; `checks` is the required aggregate naming the
   verdict on `pull_request`, `merge_group` and `push: main`. `policy` carries lint, `dco`
   (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`/`design-pack` are
   path-gated on `design_needed`, the sibling `web`/`walk` workflows on their path gates, and
   `lean-model` on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design (see #2844 for the proof accepting that designed skip). Planned, not live: #2803
-  service-image path gate, #2804 checks-early format gate, #2805 affected-package shard
-  selection. No local Rust compilation: `preflight.yml` (automatic on a push to `issue/**`,
+  service-image path gate, #2804 checks-early format gate. No local Rust compilation:
+  `preflight.yml` (automatic on a push to `issue/**`,
   `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) is the compile/lint
   verdict and writes no required status.
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
+- **Affected shard plans (#2805) fail closed.** `classify` selects with
+  `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
+  unowned path, or a failed workspace read selects every package (`full`, four shards). An owned
+  code diff selects the owning packages plus their reverse-dependency closure and
+  `shard_packages.py --packages` assigns only that subset to the smallest safe `--of` in 1..4
+  (non-empty groups, each selected target once, within the 1.5x weight bound). The cheap
+  `shard-plan (full|affected:N)` job records the expected legs; `checks-merge`, `checks`, the
+  merge verdict and `merge_proven.py` accept only the declared shards and reject a missing,
+  extra, red, partial or unknown-marker run.
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
