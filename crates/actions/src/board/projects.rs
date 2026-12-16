@@ -56,6 +56,14 @@ pub(crate) const START_PROCESS_KEY: &str = "project_start_request_analysis.READY
 /// start card, and the reader should not have to open it to know what it is.
 const START_CARD_NAME: &str = "Project start request analysis";
 
+/// The default per-run spend ceiling (USD) for the project-start process when the project's
+/// `meta.limits.cost_budget_usd` is absent.
+///
+/// Deliberately finite and small (1.0 USD, matching the coach's bounded-turn ceiling): a
+/// model-calling run must declare a spend ceiling (#526 / D45) and is never unlimited. A project
+/// may override it through `meta.limits.cost_budget_usd`, which the start seam validates.
+pub const DEFAULT_PROJECT_START_COST_BUDGET_USD: f64 = 1.0;
+
 /// The project `meta` keys the engine owns for the start lifecycle (#2609): the card it binds,
 /// whether the start run began or awaits a prerequisite, the named reason/detail when pending,
 /// and the live/started run id.
@@ -78,6 +86,70 @@ const START_META_KEYS: [&str; 5] = [
 
 fn is_start_meta(key: &str) -> bool {
     START_META_KEYS.contains(&key)
+}
+
+/// The validated `meta.limits.cost_budget_usd` override, or `None` when no override is declared.
+///
+/// `limits` is either `null` (clear back to the default), an object without `cost_budget_usd`
+/// (also the default), or an object whose `cost_budget_usd` is a finite positive JSON number.
+/// Anything else is a typed `422 invalid_value` naming the key — never silently defaulted.
+fn project_start_cost_budget_from_limits(
+    limits: &serde_json::Value,
+) -> Result<Option<f64>, ActionError> {
+    if limits.is_null() {
+        return Ok(None);
+    }
+    let Some(object) = limits.as_object() else {
+        return Err(invalid(
+            "meta",
+            "invalid_value",
+            "meta.limits must be an object or null; `limits.cost_budget_usd` must be a finite positive number",
+        ));
+    };
+    let Some(raw) = object.get("cost_budget_usd") else {
+        return Ok(None);
+    };
+    let Some(value) = raw.as_f64() else {
+        return Err(invalid(
+            "meta",
+            "invalid_value",
+            "meta.limits.cost_budget_usd must be a finite positive number",
+        ));
+    };
+    if !value.is_finite() || value <= 0.0 {
+        return Err(invalid(
+            "meta",
+            "invalid_value",
+            "meta.limits.cost_budget_usd must be a finite positive number",
+        ));
+    }
+    Ok(Some(value))
+}
+
+/// Resolve the project-start run's spend ceiling from the project's `meta`.
+fn project_start_cost_budget(meta: &serde_json::Value) -> Result<f64, ActionError> {
+    let Some(limits) = meta.get("limits") else {
+        return Ok(DEFAULT_PROJECT_START_COST_BUDGET_USD);
+    };
+    Ok(project_start_cost_budget_from_limits(limits)?
+        .unwrap_or(DEFAULT_PROJECT_START_COST_BUDGET_USD))
+}
+
+/// Validate a `projects.update` `meta` payload's `limits` key before storing it, so an invalid
+/// ceiling is refused at the edit as well as at the start seam.
+fn validate_project_start_limits_update(meta: &serde_json::Value) -> Result<(), ActionError> {
+    if let Some(limits) = meta.get("limits") {
+        project_start_cost_budget_from_limits(limits)?;
+    }
+    Ok(())
+}
+
+/// The `ProcessRunStartIn.inputs` for a project-start run: the validated spend ceiling under
+/// `limits.cost_budget_usd`, the shape `enforce_run_budget` / `run_budget_tx` reads.
+fn project_start_inputs(meta: &serde_json::Value) -> Result<serde_json::Value, ActionError> {
+    Ok(serde_json::json!({
+        "limits": { "cost_budget_usd": project_start_cost_budget(meta)? }
+    }))
 }
 
 /// Which caller is asking for the one project-start seam.
@@ -761,6 +833,11 @@ pub(crate) async fn start_project_tx(
         return Ok(StartOutcome::AlreadyStarted);
     }
 
+    // Every project-start run declares its spend ceiling (D45 / #526): the start process's first
+    // step is `agent.run`, which calls `inference.chat` and `enforce_run_budget` refuses a run
+    // with no ceiling. A project override in `meta.limits.cost_budget_usd` is validated; an
+    // invalid stored value is a typed 422 refusal, never silently defaulted.
+    let inputs = project_start_inputs(&project.meta)?;
     let started = crate::process::runs::process_runs_start(
         &mut *tx,
         ctx.clone(),
@@ -768,7 +845,7 @@ pub(crate) async fn start_project_tx(
             card_id,
             process_id: None,
             process_key: Some(START_PROCESS_KEY.to_owned()),
-            inputs: serde_json::json!({}),
+            inputs,
             parent_run_id: None,
             step_id: None,
             workflow_step_id: None,
@@ -1812,6 +1889,11 @@ async fn projects_update(
             "meta_key_protected",
             format!("`{key}` is start-owned and cannot be written through projects.update"),
         ));
+    }
+    // `meta.limits` is a project-editable setting; validate it at the edit so an invalid spend
+    // ceiling is refused before it is stored as well as when the start seam reads it.
+    if let Some(extra) = input.meta.as_ref() {
+        validate_project_start_limits_update(extra)?;
     }
     let project = load_project(tx, ctx.tenant, input.id).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)

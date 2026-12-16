@@ -425,6 +425,7 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,167 rows)
     # @verify=CLAIM-P1.1 — one row per published output in every category (2,167 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
@@ -499,6 +500,35 @@ class Claims(unittest.TestCase):
         self.assertEqual(module.missing_published_outputs(ledger(), index), [])
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
+    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+        rows = ledger()["rows"]
+        fr_test = [
+            row
+            for row in rows
+            if row["kind"] == "output"
+            and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
+        ]
+        self.assertEqual(
+            {row["subject"] for row in fr_test},
+            {
+                "01a27f49-15d6-731d-b22f-454e49f22774",
+                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
+                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
+            },
+        )
+        for row in fr_test:
+            self.assertEqual(row["verdict"], "FALSE", row["id"])
+            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
+            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
+        category = next(
+            row for row in rows if row["id"] == "output-category:uncategorised"
+        )
+        self.assertEqual(category["category"], "uncategorised")
+        self.assertEqual(category["verdict"], "UNPROVEN")
+        self.assertIn("FALSE", category["reason"])
+        self.assertIn("test identity", category["reason"])
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
@@ -1036,15 +1066,15 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-16 on the merge of main (#2460 book/coaching, #2377's
-            # retired business_capabilities, #2383 site.publish, #2574 blog actions, #2779's
-            # three strategy write claims strategy.set_create, strategy.claim_add and
-            # strategy.brand_identity_set, and #2920's effect classes) with Batch E: #2433
-            # storyboard authoring (eight write, one spend), #2439 project lifecycle (eight
-            # write, one destructive), #2671 memory.record_exclude / memory.record_supersede
-            # writes, #2719's four AS-31/AS-33 writes (campaign.create, lead.intake,
-            # sales.advance, sales.approve) and #2417's runs.checkpoints_edit write:
-            # write 536, destructive 45, spend 23.
+            # Re-measured 2026-12-16 on the merge of main (#2416 narration/audiobook, #2418
+            # per-clip studio ops, #2568 conversation writes, #2383 site.*, #2574 blog
+            # actions) with #2377 and #2779's three strategy write claims
+            # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
+            # `business_capabilities.create|update` are retired with the table
+            # (`capabilities.create|update` replace them) and `site.publish` is one write
+            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16 on the
+            # merge of #2920 (effect classes on residual rows) with Batch E's actions: 536 writes,
+            # 45 destructive, 23 spend.
             {"write": 536, "destructive": 45, "spend": 23},
             "the measured write set changed without a re-measure",
         )
@@ -1137,10 +1167,9 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 501 bindings at the 2026-12-16 merge of main (#2460 book/coaching, #2377 retired
-        # business_capabilities, #2779 strategy writes, #2920 effect classes) with Batch E's
-        # storyboard, project, knowledge, AS-31/AS-33 and runs.checkpoints_edit bindings;
-        # 97 residuals reproduce.
+        # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
+        # #2377's retired business_capabilities rows, #2779's strategy actions and #2920's
+        # residual closure; 501 bindings and 97 residuals reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
