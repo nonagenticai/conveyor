@@ -566,6 +566,7 @@ BASE=(
   FAST_RESULT=success
   SHARD_RESULT=skipped
   SCENARIO_RESULT=success
+  TOUCH_RESULT=skipped
   CHECKS_MERGE_RESULT=skipped
   POLICY_RESULT=success
   PR_CONTRACT_RESULT=success
@@ -589,6 +590,12 @@ run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=succ
 # only where the event does not run it (the merge queue, a push to main).
 run_case 1 "a PR whose scenario attestation failed is red" "scenario-attest" \
   "${BASE[@]}" SHARD_RESULT=success SCENARIO_RESULT=failure
+# The walk-game touch JUnit job is path-gated: a skip is legitimate on a non-game PR, a
+# failure is red even when the issue carries no `test:web` scenario.
+run_case 1 "a PR whose walk-game touch job failed is red" "walk-game-touch" \
+  "${BASE[@]}" SHARD_RESULT=success TOUCH_RESULT=failure
+run_case 0 "a skipped walk-game touch job is legitimate on a non-game PR" "" \
+  "${BASE[@]}" SHARD_RESULT=success
 run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
