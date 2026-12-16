@@ -266,6 +266,10 @@ DATA=(
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
   "bash scripts/ci/tests/study_remeasure.sh"
+  # #2841: the public programme progress record — the dossier, the V2 Progress tab and the
+  # corrected benefits/programme/architecture corpus (PROGDOC.1–11; browser check when the full
+  # pack and playwright are present).
+  "bash scripts/ci/tests/programme_progress_docs.sh all"
   # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
   "bash scripts/ci/tests/serde_json_audit.sh"
   # #1871: the acceptance live probes retry a transient roll-window failure.
@@ -464,6 +468,8 @@ SURFACES=(
   "node docs/design/scripts/check-v2-delivery.cjs"
   "node docs/design/scripts/check-v2-portfolio.cjs"
   "node docs/design/scripts/check-v2-revisions.cjs"
+  # #2841: the programme Progress tab, P0 definition set, benefits/realisation and tranches.
+  "node docs/design/scripts/check-v2-progress.cjs"
   "node docs/design/scripts/check-studio.cjs"
   "node docs/design/scripts/check-learning.cjs"
   "node docs/design/scripts/check-workbench.cjs"

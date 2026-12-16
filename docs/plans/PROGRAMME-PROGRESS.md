@@ -40,7 +40,7 @@ from an older baseline.
 | Work record | 417 runs · 1,014 approvals · 900 approval decisions · 562 cards · 715 comments | `work.json` |
 | Governed assets | 303 (111 ADR-kind rows) | `artefacts.json` |
 | Provenance | **0 of 2,164 outputs** carry `provenance.commit` (2,164 unrecorded) | `outputs.js`, `programme_health.provenance` |
-| Issue registry (fallback) | 1,407 issues: 1,307 closed · 100 open · max #2841 · fetched `2026-12-16T06:57:51Z` | `docs/design/data/issues.json` |
+| Issue registry (fallback) | committed fallback is stale: 1,217 issues (1,131 closed · 86 open · max #2458) fetched `2026-12-13T07:28:19Z`; a refresh is deferred pending the readiness-detail `routes`/`verify` schema drift between `fetch-issues.sh`, `check-data.cjs` and the Rust parity port | `docs/design/data/issues.json` |
 
 The seed `seed/programme.json` carries 70 project rows; the live snapshot publishes
 58 of them, adds the two snapshot-only rows `CODING-DRILL` and `WEBSITE-PROSPECTS`, and the

@@ -1,0 +1,619 @@
+// #2841: the programme progress surfaces — the P0 definition set with working output links,
+// readable benefit profiles and measured realisation, truthful tranche states/reconciliation and
+// the Progress tab (programme health, provenance, documentation links) in public snapshot,
+// signed-in and design-study modes; plus the public output/dossier/project/dependency links.
+//
+// Run: node docs/design/scripts/check-v2-progress.cjs
+"use strict";
+
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { pathToFileURL } = require("node:url");
+
+const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
+const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), name);
+const dataDir = path.resolve(__dirname, "../data");
+const docsDir = path.resolve(__dirname, "../docs");
+const readJson = (name) => JSON.parse(fs.readFileSync(path.join(dataDir, name), "utf8"));
+
+const programme = readJson("programme.json");
+const mspData = readJson("msp.json");
+const artefacts = readJson("artefacts.json");
+const p0 = programme.projects.find((p) => p.key === "P0");
+const p0Docs = artefacts.documents.filter((doc) => doc.project_id === p0.id);
+
+const EXPECTED_DOC_LINKS = [
+  "docs/plans/PROGRAMME-PROGRESS.html",
+  "docs/plans/P0-programme-definition.html",
+  "docs/plans/CAPABILITY-PROGRAMME-DOSSIER.html",
+  "docs/plans/benefits/BENEFITS-STRATEGY.html",
+  "docs/plans/benefits/REALIZATION-PLAN.html",
+  "docs/design/Program_Architecture_and_Benefits_Realization.html",
+  "docs/plans/architecture/current-state.html",
+  "docs/plans/architecture/future-state.html",
+  "docs/plans/architecture/capability-model.html",
+  "docs/plans/architecture/plateau-plan.html",
+  "docs/plans/architecture/service-catalogue.html",
+  "docs/plans/architecture/resource-gap-analysis.html",
+  "docs/plans/architecture/programme-architecture.html",
+  "docs/plans/architecture/state-by-tranche.html",
+];
+
+const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.CHROME_BIN ||
+      (process.platform === "darwin"
+        ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+        : undefined),
+    headless: true,
+  });
+  let count = 0;
+  let failure = null;
+  try {
+    const newPage = async (viewport = { width: 1440, height: 1060 }) => {
+      const page = await browser.newPage({ viewport });
+      const errors = [];
+      const failed = [];
+      const external = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("requestfailed", (r) => {
+        if (r.failure()?.errorText === "net::ERR_ABORTED") return;
+        try {
+          const pathname = new URL(r.url()).pathname;
+          if (
+            pathname.endsWith("/data/standards.js") ||
+            pathname.endsWith("/data/standards.json") ||
+            pathname.endsWith("/data/output-standard.js") ||
+            pathname.endsWith("/data/rework.js") ||
+            pathname.endsWith("/data/assessment.json") ||
+            pathname.endsWith("/data/manifest.json") ||
+            pathname.endsWith("/docs/documents.js")
+          ) {
+            return;
+          }
+        } catch {
+          // fall through to the failure list
+        }
+        failed.push(r.url() + ": " + r.failure()?.errorText);
+      });
+      page.on("request", (r) => {
+        if (!/^(file:|data:|blob:)/.test(r.url())) external.push(r.url());
+      });
+      return { page, errors, failed, external };
+    };
+    const check = (value, label) => {
+      assert(value, label);
+      count++;
+      console.log("PASS " + label);
+    };
+    const nav = async (page, name, query = "") => {
+      await page.goto(`${base}${query}#${name}`);
+      await page.reload();
+      await page.waitForSelector("h1");
+    };
+    const content = async (page) => page.locator("#main").innerText();
+    const waitForText = async (page, text, timeout = 45000) => {
+      const seen = () =>
+        page.waitForFunction(
+          (t) => (document.querySelector("#main")?.innerText || "").includes(t),
+          text,
+          { timeout },
+        );
+      try {
+        await seen();
+      } catch {
+        await page.reload();
+        await page.waitForSelector("h1");
+        try {
+          await seen();
+        } catch {
+          throw new Error(
+            `timed out after ${timeout}ms (twice, once after a reload) waiting for ${JSON.stringify(text)}`,
+          );
+        }
+      }
+    };
+    const clickTab = async (page, value) => {
+      await page.locator(`[data-v2="tab"][data-value="${value}"]`).first().click();
+      await page.waitForTimeout(120);
+    };
+    const overflow = async (page) =>
+      page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+
+    /* -------------------------------------------------- public snapshot mode */
+    const snap = await newPage();
+    const page = snap.page;
+
+    // 1. Definition set: P0 definition documents only, grouped, linked, counted, no Public column.
+    await nav(page, "programme");
+    await waitForText(page, "Definition set");
+    const defText = await content(page);
+    check(defText.includes("Definition set"), "the definition set renders on the published snapshot");
+    check(!defText.includes("[object Object]"), "the definition set renders no [object Object]");
+    const defState = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-progress="definition-row"]')];
+      const groups = [...document.querySelectorAll('[data-progress="definition-group"]')];
+      const links = [...document.querySelectorAll('[data-progress="definition-doc"]')];
+      const count = document.querySelector('[data-progress="definition-count"]')?.textContent || "";
+      const headers = [...document.querySelectorAll("#main .e-table th")].map((th) =>
+        th.textContent.trim(),
+      );
+      return {
+        rows: rows.length,
+        groups: groups.map((g) => g.getAttribute("data-category")),
+        links: links.map((a) => a.getAttribute("href")),
+        count,
+        headers,
+        rowCategories: rows.map((r) => r.getAttribute("data-category")),
+      };
+    });
+    check(defState.rows > 0, "the definition set lists definition documents");
+    check(
+      defState.rows < artefacts.documents.length,
+      `the definition set is filtered (${defState.rows} of ${artefacts.documents.length} documents)`,
+    );
+    check(
+      defState.rows < p0Docs.length,
+      `the definition set excludes non-definition P0 artefacts (${defState.rows} of ${p0Docs.length} P0 documents)`,
+    );
+    check(
+      new Set(defState.groups).size > 10 && defState.groups.length > 0,
+      `the definition set groups rows by category (${new Set(defState.groups).size} categories)`,
+    );
+    const countMatch = defState.count.match(/^showing (\d+) of (\d+) definition documents$/);
+    check(Boolean(countMatch), `the definition set states its shown-of-total count: ${JSON.stringify(defState.count)}`);
+    check(
+      Number(countMatch[1]) === defState.rows && Number(countMatch[2]) > Number(countMatch[1]),
+      `the definition count matches the rendered rows (${countMatch[1]} shown of ${countMatch[2]})`,
+    );
+    check(
+      defState.links.length === defState.rows &&
+        defState.links.every((href) => OUTPUT_LINK.test(href || "")),
+      "every listed definition document links its docs/output-<id>.html page",
+    );
+    const sampled = defState.links.slice(0, 8);
+    for (const href of sampled) {
+      const disk = path.join(docsDir, href.replace(/^docs\//, ""));
+      check(fs.existsSync(disk), `definition link resolves to a rendered page: ${href}`);
+    }
+    check(
+      defState.headers.includes("Document") &&
+        defState.headers.includes("Category") &&
+        defState.headers.includes("Published") &&
+        defState.headers.includes("State") &&
+        !defState.headers.includes("Public"),
+      "the definition table has no placeholder Public column",
+    );
+    check(
+      defState.groups.includes("vision") &&
+        defState.groups.includes("mandate") &&
+        defState.groups.includes("adr-register"),
+      "the definition set groups include the declared and programme-definition categories",
+    );
+    check(
+      !(await page.evaluate(() => /No definition-set document is published/.test(document.body.innerText))),
+      "a populated definition set does not show the empty state",
+    );
+
+    // 2. Benefits: structured values read as text, realization/measurements from the snapshot,
+    // and a profile with a published benefit-profile output links it.
+    await clickTab(page, "Benefits map & profiles");
+    await waitForText(page, "Benefits map");
+    const benText = await content(page);
+    check(!benText.includes("[object Object]"), "benefit profiles render no [object Object]");
+    for (const label of ["Objectives", "KPIs", "Baseline", "Target", "Cost", "Capabilities", "Preconditions", "Risks"]) {
+      check(benText.includes(label), `the benefit profile shows the ${label} field`);
+    }
+    check(/value:\s*10\b/.test(benText) && /unit:\s*hours/.test(benText), "the structured baseline renders as readable key: value text");
+    const profileLinks = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-progress="benefit-profile-doc"]')].map((a) => ({
+        ref: a.getAttribute("data-ref") || "",
+        href: a.getAttribute("href") || "",
+      })),
+    );
+    check(profileLinks.length >= 1, "a profile with a published benefit-profile output links its page");
+    check(
+      profileLinks.every((link) => OUTPUT_LINK.test(link.href)),
+      "every benefit profile document link points at docs/output-<id>.html",
+    );
+    check(
+      profileLinks.some((link) => link.ref === "B1") &&
+        !profileLinks.some((link) => link.ref === "B-LOOP"),
+      "a profile with no published output (B-LOOP) has no link while B1 does",
+    );
+
+    await clickTab(page, "Benefits realization");
+    await waitForText(page, "Realisation");
+    const realText = await content(page);
+    check(!realText.includes("[object Object]"), "benefit realisation renders no [object Object]");
+    const realLower = realText.toLowerCase();
+    for (const label of ["baseline", "latest post", "delta", "target", "measurement method"]) {
+      check(realLower.includes(label), `realisation shows the ${label} column`);
+    }
+    for (const token of [
+      "Measurements",
+      String(mspData.benefit_measurements.length) + " measurements",
+      "not measured",
+    ]) {
+      check(realText.includes(token), `realisation shows ${JSON.stringify(token)}`);
+    }
+    const realState = await page.evaluate(() => ({
+      rows: document.querySelectorAll('[data-progress="realisation-row"]').length,
+      measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
+      loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
+      b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
+    }));
+    check(
+      realState.rows === mspData.benefit_realisation.length,
+      `realisation lists every snapshot realisation row (${realState.rows})`,
+    );
+    check(
+      realState.measurements === mspData.benefit_measurements.length,
+      `realisation lists every snapshot measurement row (${realState.measurements})`,
+    );
+    check(
+      /34\.51/.test(realState.loop) && /24\.51/.test(realState.loop) && /hours/.test(realState.loop),
+      "a realised benefit shows its latest post, delta and unit (B-LOOP)",
+    );
+    check(/not measured/.test(realState.b4), "a benefit without a post reading reads not measured (B4)");
+
+    // 3. Tranches: truthful tones, authorised_at, project counts, reconciliation flags.
+    await clickTab(page, "Tranches & reviews");
+    await waitForText(page, "Review · tranche 0");
+    const trancheState = () =>
+      page.evaluate(() => {
+        const row = (n) => document.querySelector(`[data-progress="tranche-row"][data-tranche="${n}"]`);
+        const detailState = document.querySelector("#main dl.kv [data-progress='tranche-state']");
+        return {
+          row0: row("0")?.innerText || "",
+          row0Tone: row("0")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
+          row15: row("15")?.innerText || "",
+          row15Tone: row("15")?.querySelector('[data-progress="tranche-state"] .badge')?.className || "",
+          row16: row("16")?.innerText || "",
+          detailState: detailState?.textContent || "",
+          detailTone: detailState?.querySelector(".badge")?.className || "",
+          heading: document.querySelector("#main h2:last-of-type")?.textContent || "",
+          review: document.querySelector('[data-progress="tranche-reconciliation-review"]')?.textContent || "",
+        };
+      });
+    let tr = await trancheState();
+    check(/closed/.test(tr.row0) && /\bgreen\b/.test(tr.row0Tone) && !/amber/.test(tr.row0Tone), "a closed tranche state is not a warning colour");
+    const t0Text = await content(page);
+    check(
+      t0Text.includes("Authorised at") &&
+        t0Text.includes("Review at") &&
+        t0Text.includes("Project counts") &&
+        t0Text.includes("Reconciliation flags") &&
+        /8 total · active 0 · paused 0 · closed 8/.test(t0Text),
+      "the tranche detail shows authorised_at, review, project counts and reconciliation flags",
+    );
+    await page.locator('[data-progress="tranche-row"][data-tranche="15"] [data-v2="msp-tranche"]').click();
+    await waitForText(page, "Review · tranche 15");
+    tr = await trancheState();
+    check(/authorised/.test(tr.row15) && /\bgreen\b/.test(tr.row15Tone) && !/amber/.test(tr.row15Tone), "an authorised tranche state is not a warning colour");
+    const t15Text = await content(page);
+    check(
+      t15Text.includes("2026-12-15T10:53:46") && t15Text.includes("review_missing"),
+      "tranche 15 shows its authorised_at and its review_missing flag",
+    );
+    check(
+      (await page.locator('[data-progress="tranche-flag"][data-flag="review_missing"]').count()) >= 1 &&
+        /amber/.test(
+          await page
+            .locator('[data-progress="tranche-flag"][data-flag="review_missing"] .badge')
+            .first()
+            .getAttribute("class") || "",
+        ),
+      "the review_missing flag is visibly marked as a warning",
+    );
+    await page.locator('[data-progress="tranche-row"][data-tranche="16"] [data-v2="msp-tranche"]').click();
+    await waitForText(page, "Review · tranche 16");
+    const t16Text = await content(page);
+    check(t16Text.includes("review_missing"), "tranche 16 shows its review_missing flag rather than a false green");
+    check(
+      t16Text.includes("Recorded reviews") && /decision/i.test(t16Text),
+      "the review history table stays present",
+    );
+
+    // 4. Progress tab: programme health, provenance and documentation links; fixtures add
+    // standards and claims verdict counts when present.
+    await clickTab(page, "Progress");
+    await waitForText(page, "Documentation links");
+    const progressText = await content(page);
+    check(progressText.includes("Programme status"), "the Progress tab renders its status panel");
+    for (const token of [
+      "58 live",
+      "70 seed",
+      "17 tranches",
+      "15 closed",
+      "1 authorised",
+      "1 planned",
+      "review_missing",
+      "2,164",
+      "architecture-artifact-instance",
+      "554",
+      "9 profiles",
+      "27 measurements",
+      "9 transitions",
+      "176 project dependency edges",
+      "0 of 2,164 outputs carry a source commit",
+      "2,164 unrecorded",
+      "claims ledger not in this pack",
+    ]) {
+      check(progressText.includes(token), `Progress shows ${JSON.stringify(token)}`);
+    }
+    const standardsState = await page.evaluate(() => {
+      const record = window.CONVEYOR_STANDARDS;
+      const artefacts = record && Array.isArray(record.artefacts) ? record.artefacts : null;
+      if (!artefacts) return null;
+      return {
+        evidenced: artefacts.filter((a) => a && a.status === "evidenced").length,
+        partial: artefacts.filter((a) => a && a.status === "partial").length,
+        absent: artefacts.filter((a) => a && a.status === "absent").length,
+        total: artefacts.length,
+      };
+    });
+    if (standardsState) {
+      const expected = `${standardsState.evidenced.toLocaleString("en-US")} evidenced · ${standardsState.partial.toLocaleString("en-US")} partial · ${standardsState.absent.toLocaleString("en-US")} absent (${standardsState.total.toLocaleString("en-US")} artefacts)`;
+      check(progressText.includes(expected), `Progress shows the standards record counts: ${expected}`);
+    } else {
+      check(
+        progressText.includes("standards record not in this pack"),
+        "Progress states an absent standards record honestly",
+      );
+    }
+    const progressLinks = await page.evaluate(() =>
+      [...document.querySelectorAll('#main a[href]')].map((a) => a.getAttribute("href")),
+    );
+    for (const href of EXPECTED_DOC_LINKS) {
+      check(progressLinks.includes(href), `Progress links ${href}`);
+    }
+    await page.evaluate(() => {
+      window.CONVEYOR_STANDARDS = {
+        artefacts: [
+          { status: "evidenced" },
+          { status: "evidenced" },
+          { status: "partial" },
+          { status: "absent" },
+        ],
+      };
+      window.CONVEYOR_CLAIMS = {
+        rows: [{ verdict: "PROVEN" }, { verdict: "PROVEN" }, { verdict: "UNPROVEN" }],
+      };
+    });
+    await clickTab(page, "Definition");
+    await clickTab(page, "Progress");
+    await waitForText(page, "2 evidenced");
+    const fixtureText = await content(page);
+    check(
+      fixtureText.includes("2 evidenced · 1 partial · 1 absent (4 artefacts)"),
+      "Progress renders evidenced/partial/absent counts from window.CONVEYOR_STANDARDS",
+    );
+    check(
+      fixtureText.includes("PROVEN 2") && fixtureText.includes("UNPROVEN 1"),
+      "Progress renders claims verdict counts when a claims ledger is supplied",
+    );
+    await page.evaluate(() => {
+      window.CONVEYOR_STANDARDS = null;
+      window.CONVEYOR_CLAIMS = null;
+    });
+
+    for (const width of [1440, 1024, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await clickTab(page, "Progress");
+      await waitForText(page, "Programme status");
+      check((await page.locator("h1").count()) === 1, `Progress renders one heading at ${width}`);
+      check(!(await overflow(page)), `Progress has no horizontal overflow at ${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1060 });
+
+    check(snap.errors.length === 0, `public snapshot: no page errors (${snap.errors.join("; ")})`);
+    check(snap.failed.length === 0, `public snapshot: no failed requests (${snap.failed.join("; ")})`);
+    check(snap.external.length === 0, `public snapshot: no external network dependency (${snap.external.join(", ")})`);
+
+    // 5. Reachability on the public Project and Portfolio pages.
+    const projectId = p0.id;
+    await nav(page, `projects/${projectId}`);
+    await waitForText(page, "Expected outputs");
+    const outState = await page.evaluate(() => ({
+      links: [...document.querySelectorAll('[data-progress="output-doc"]')].map((a) => ({
+        href: a.getAttribute("href") || "",
+        text: a.textContent.trim(),
+      })),
+      text: document.querySelector("#main")?.innerText || "",
+    }));
+    check(
+      outState.links.length > 0 && outState.links.every((link) => OUTPUT_LINK.test(link.href)),
+      `a published output title on the project page links docs/output-<id>.html (${outState.links.length})`,
+    );
+    check(
+      outState.links.some((link) => link.text.length > 0),
+      "the output link carries the document title",
+    );
+
+    await nav(page, "portfolio");
+    await waitForText(page, "Dependency edges");
+    const portState = await page.evaluate(() => ({
+      projectLinks: [...document.querySelectorAll('[data-progress="portfolio-project"]')].map((a) => ({
+        href: a.getAttribute("href") || "",
+        text: a.textContent.trim(),
+      })),
+      depNote: document.querySelector('[data-progress="dependency-count"]')?.textContent || "",
+      depRows: document.querySelectorAll("#main .e-table tbody tr").length,
+      text: document.querySelector("#main")?.innerText || "",
+    }));
+    check(
+      portState.projectLinks.length === programme.projects.length &&
+        portState.projectLinks.every((link) => /^#projects\/[0-9a-f-]{36}$/i.test(link.href)),
+      `every portfolio project row links #projects/<projectId> (${portState.projectLinks.length})`,
+    );
+    check(
+      /showing 60 of \d+ dependency edges/.test(portState.depNote) &&
+        portState.depNote.includes(`of ${mspData.project_dependencies.length}`),
+      `the dependency panel states its truncation honestly: ${JSON.stringify(portState.depNote)}`,
+    );
+
+    check(snap.errors.length === 0, `public pages: no page errors (${snap.errors.join("; ")})`);
+    check(snap.failed.length === 0, `public pages: no failed requests (${snap.failed.join("; ")})`);
+    check(snap.external.length === 0, `public pages: no external network dependency (${snap.external.join(", ")})`);
+    await page.close();
+
+    // 6. Signed-in mode: the same Progress tab renders from the store reads.
+    const signed = await newPage();
+    const fixture = {
+      programme,
+      msp: mspData,
+      p0docs: p0Docs.slice(0, 100),
+      p0docsTotal: p0Docs.length,
+    };
+    await signed.page.addInitScript((data) => {
+      let value;
+      let storedReal = null;
+      Object.defineProperty(window, "ConveyorConsole", {
+        configurable: true,
+        get() {
+          return value;
+        },
+        set(real) {
+          storedReal = real;
+          const wrapped = Object.create(real || {});
+          wrapped.signedIn = () => true;
+          wrapped.status = () => ({
+            ready: true,
+            signedIn: true,
+            name: "Check operator",
+            tenant: "nonagentic",
+            role: "admin",
+            manifestError: null,
+            error: null,
+          });
+          wrapped.me = () => ({ principal: { display_name: "Check operator" } });
+          wrapped.tenant = () => "nonagentic";
+          wrapped.config = () => ({ client_id: "check" });
+          wrapped.can = () => false;
+          wrapped.onChange = () => () => {};
+          wrapped.action = async (name) => {
+            const M = data.msp;
+            const tables = {
+              "programmes.list": { items: data.programme.programme },
+              "benefits.list": { items: M.benefit_profiles },
+              "benefits.link_list": { items: M.benefit_links },
+              "benefits.transition_list": { items: M.benefit_transitions },
+              "tranches.list": { items: M.tranches },
+              "tranches.review_list": { items: M.tranche_reviews },
+              "stakeholders.profile_list": { items: M.stakeholder_profiles },
+              "cadences.list": { items: M.cadences },
+              "wbs.list": { items: M.wbs_nodes },
+              "baselines.list": { items: M.project_baselines },
+              "registers.list": { items: M.register_items },
+              "project_dependencies.list": { items: M.project_dependencies },
+              "documents.list": { items: data.p0docs, total: data.p0docsTotal },
+            };
+            return tables[name] || { items: [] };
+          };
+          wrapped.get = async (url) => {
+            if (String(url).startsWith("/api/projects")) {
+              return { items: data.programme.projects };
+            }
+            return { items: [] };
+          };
+          wrapped.issues = async () =>
+            (data.programme.issue_registry && data.programme.issue_registry.issues) || [];
+          wrapped.registry = async () => ({ items: [] });
+          wrapped.queue = async () => ({ pulls: [], claims: [] });
+          wrapped.signOut = () => {};
+          wrapped.signIn = () => {};
+          wrapped.notify = () => {};
+          value = wrapped;
+        },
+      });
+      void storedReal;
+    }, fixture);
+    await nav(signed.page, "programme");
+    await waitForText(signed.page, "Definition set");
+    const signedDef = await content(signed.page);
+    check(
+      signedDef.includes("showing ") && /definition documents/.test(signedDef),
+      "signed-in Definition set renders its filtered count",
+    );
+    await clickTab(signed.page, "Progress");
+    await waitForText(signed.page, "Programme status");
+    const signedText = await content(signed.page);
+    check(!signedText.includes("[object Object]"), "signed-in Progress renders no [object Object]");
+    for (const token of [
+      "58 live",
+      "70 seed",
+      "17 tranches",
+      "review_missing",
+      "2,164",
+      "9 profiles",
+      "27 measurements",
+      "9 transitions",
+      "176 project dependency edges",
+      "0 of 2,164 outputs carry a source commit",
+    ]) {
+      check(signedText.includes(token), `signed-in Progress shows ${JSON.stringify(token)}`);
+    }
+    for (const href of EXPECTED_DOC_LINKS) {
+      check(
+        (await signed.page.locator(`#main a[href="${href}"]`).count()) >= 1,
+        `signed-in Progress links ${href}`,
+      );
+    }
+    check(!(await overflow(signed.page)), "signed-in Progress has no horizontal overflow");
+    check(signed.errors.length === 0, `signed-in: no page errors (${signed.errors.join("; ")})`);
+    check(signed.failed.length === 0, `signed-in: no failed requests (${signed.failed.join("; ")})`);
+    check(signed.external.length === 0, `signed-in: no external network dependency (${signed.external.join(", ")})`);
+    await signed.page.close();
+
+    // 7. Design-study mode: Progress renders honestly with the study fixtures and doc links.
+    const study = await newPage();
+    await study.page.addInitScript(() => {
+      window.CONVEYOR_QA_NO_SNAPSHOT = true;
+    });
+    await nav(study.page, "programme", "?design=1");
+    await waitForText(study.page, "Definition set");
+    await clickTab(study.page, "Progress");
+    await waitForText(study.page, "Programme status");
+    const studyText = await content(study.page);
+    check(studyText.includes("Design study"), "design-study Progress names its fixture mode");
+    check(studyText.includes("Project") && studyText.includes("Tranches"), "design-study Progress renders the status rows");
+    check(
+      studyText.includes("Documentation links") &&
+        (await study.page.locator('#main a[href="docs/plans/PROGRAMME-PROGRESS.html"]').count()) === 1,
+      "design-study Progress links the documentation pages",
+    );
+    check(!(await overflow(study.page)), "design-study Progress has no horizontal overflow");
+    check((await study.page.locator("h1").count()) === 1, "design-study Progress renders one heading");
+    check(study.errors.length === 0, `design study: no page errors (${study.errors.join("; ")})`);
+    check(study.failed.length === 0, `design study: no failed requests (${study.failed.join("; ")})`);
+    check(study.external.length === 0, `design study: no external network dependency (${study.external.join(", ")})`);
+    await study.page.close();
+  } catch (error) {
+    failure = error;
+    try {
+      const pages = await browser.contexts().flatMap((ctx) => ctx.pages());
+      if (pages[0]) await pages[0].screenshot({ path: shot("check-v2-progress-failure.png") }).catch(() => {});
+    } catch {
+      // best-effort screenshot only
+    }
+    console.error("FAIL: " + (error && error.message ? error.message : String(error)));
+    if (error && error.stack) console.error(error.stack);
+  } finally {
+    await browser.close();
+  }
+  if (failure) {
+    console.error(`check-v2-progress: FAILED after ${count} passed checks`);
+    process.exit(1);
+  }
+  console.log(`check-v2-progress: OK — ${count} checks passed`);
+})().catch((error) => {
+  console.error("check-v2-progress: FAILED to start: " + (error && error.stack ? error.stack : error));
+  process.exit(1);
+});

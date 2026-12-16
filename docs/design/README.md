@@ -283,9 +283,10 @@ bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
 the eight companion data checkers (`check-data`, `check-game`, `check-seo`, `check-delivery`,
 `check-standards`, `check-outputs`, `check-docs`, `check-vocabulary`) and `build-docs.py --check`,
-plus its eight Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
-`check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) —
-17 `check-*.cjs` scripts in total.
+plus its twelve Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
+`check-v2-delivery`, `check-v2-portfolio`, `check-v2-revisions`, `check-v2-progress`,
+`check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) and
+the opt-in live palette probe `check-live-palette` — 22 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the
