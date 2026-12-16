@@ -836,7 +836,7 @@ Three inline-SVG views use the ArchiMate 3.2 notation and layer bands:
   (API/ActionSpec, domain, workflow, executors, decision ladder, knowledge/memory, tool broker,
   instruments, metering, auth, storage, events) and the backend services (laya, inference-router,
   strata, toolkits, MinIO, billing/licenses, Keycloak). The agent platform is a channel only.
-- **Deployment** (technology): ingress → `conveyor :8930` pods → Postgres 18/MinIO; Flux and the
+- **Deployment** (technology): ingress → `conveyor :8930` pods → Postgres 19/MinIO; Flux and the
   registry; the external services; and the explicit “no Redis, no new port, no external executor”
   constraint. The tool broker is in-process.
 

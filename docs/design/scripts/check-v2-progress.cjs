@@ -166,11 +166,23 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       new Set(defState.groups).size > 10 && defState.groups.length > 0,
       `the definition set groups rows by category (${new Set(defState.groups).size} categories)`,
     );
-    const countMatch = defState.count.match(/^showing (\d+) of (\d+) definition documents$/);
+    const countMatch = defState.count.match(
+      /^showing (\d+) definition documents of (\d+) P0 documents$/,
+    );
     check(Boolean(countMatch), `the definition set states its shown-of-total count: ${JSON.stringify(defState.count)}`);
     check(
       Number(countMatch[1]) === defState.rows && Number(countMatch[2]) > Number(countMatch[1]),
-      `the definition count matches the rendered rows (${countMatch[1]} shown of ${countMatch[2]})`,
+      `the definition count matches the rendered rows (${countMatch[1]} definition documents of ${countMatch[2]} P0 documents)`,
+    );
+    check(
+      !defState.rowCategories.some((category) =>
+        ["pi-plan", "pi-objectives", "system-demo", "inspect-adapt", "tranche-summary", "waiver"].includes(category),
+      ),
+      "the definition set excludes PI plans/objectives, demos, inspect-adapt, tranche summaries and waivers",
+    );
+    check(
+      defState.rows === 147 && defState.count.includes("147 definition documents of 201 P0 documents"),
+      `the definition set matches the dossier definition map (${defState.rows} rows)`,
     );
     check(
       defState.links.length === defState.rows &&
@@ -248,6 +260,8 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       measurements: document.querySelectorAll('[data-progress="measurement-row"]').length,
       loop: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"]')?.innerText || "",
       b4: document.querySelector('[data-progress="realisation-row"][data-ref="B4"]')?.innerText || "",
+      loopClass: document.querySelector('[data-progress="realisation-row"][data-ref="B-LOOP"] .badge')?.className || "",
+      transitionedClass: document.querySelector('[data-progress="realisation-row"][data-ref="B1"] .badge')?.className || "",
     }));
     check(
       realState.rows === mspData.benefit_realisation.length,
@@ -262,6 +276,10 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
       "a realised benefit shows its latest post, delta and unit (B-LOOP)",
     );
     check(/not measured/.test(realState.b4), "a benefit without a post reading reads not measured (B4)");
+    check(
+      /green/.test(realState.loopClass) && !/green/.test(realState.transitionedClass),
+      "realised is green while transitioned is not shown as realised",
+    );
 
     // 3. Tranches: truthful tones, authorised_at, project counts, reconciliation flags.
     await clickTab(page, "Tranches & reviews");
@@ -539,7 +557,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     await waitForText(signed.page, "Definition set");
     const signedDef = await content(signed.page);
     check(
-      signedDef.includes("showing ") && /definition documents/.test(signedDef),
+      signedDef.includes("showing ") && /definition documents of \d+ P0 documents/.test(signedDef),
       "signed-in Definition set renders its filtered count",
     );
     await clickTab(signed.page, "Progress");

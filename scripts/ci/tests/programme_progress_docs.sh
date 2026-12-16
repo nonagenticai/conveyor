@@ -156,7 +156,7 @@ PY
   PROGDOC.2)
     V="docs/design/v2.js"
     has "$V" "definitionCategories" "v2.js defines the P0 programme definition-set category filter"
-    has "$V" 'showing ${definitionDocs.length} of ${p0Total} definition documents' "v2.js renders the shown-of-total definition count"
+    has "$V" 'showing ${definitionDocs.length} definition documents of ${p0Total} P0 documents' "v2.js renders the shown-of-total definition count"
     has "$V" 'data-progress="definition-doc"' "every definition row links its rendered output page"
     has "$V" "docs/output-" "definition links target the docs/output-<id>.html pages"
     has "$V" "No definition-set document is published for this project." "the definition empty state is preserved"
@@ -325,6 +325,26 @@ PY
     has "$S" "9 benefit profiles in all" "the study §7 states the realization projection and 9 profiles"
     has "$S" "2026-12-15" "the study §8 names the 2026-12-15 evidence"
     if [ "$have_bundle" = 1 ]; then
+      if python3 -I - "$E/figures.json" <<'PY'
+import hashlib, json, pathlib, sys
+fig = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+bad = []
+for name, expected in fig["source_files"].items():
+    p = pathlib.Path("docs/design/data") / name
+    if not p.exists():
+        bad.append(f"{name} missing")
+        continue
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    canon = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    got = hashlib.sha256(canon).hexdigest()
+    if got != expected:
+        bad.append(f"{name}: {got} != {expected}")
+if bad:
+    print("; ".join(bad), file=sys.stderr)
+sys.exit(1 if bad else 0)
+PY
+      then ok "figures.json source hashes bind the four installed projection files"; else
+        bad "figures.json source hashes do not bind the installed projection files"; fi
       if python3 -I scripts/ci/check-study-freshness.py --snapshot docs/design/data/snapshot.js >/dev/null 2>&1; then
         ok "check-study-freshness.py --snapshot exits 0 on the 2026-12-15 bundle"
       else
@@ -364,6 +384,7 @@ PY
     else
       bad "docs/design/scripts has $check_count check-*.cjs scripts (README says 22)"
     fi
+    lacks "$T" "Postgres 18" "STUDIO-SPEC states Postgres 19, never the retired 18"
     lacks "$T" "holds no approval row" "STUDIO-SPEC no longer claims the live tenant has no approval row"
     lacks "$T" "holds no run" "STUDIO-SPEC no longer claims the live tenant has no run"
     has "$T" "417 runs" "STUDIO-SPEC states the measured 417 runs"
@@ -389,7 +410,19 @@ PY
     has "$D" "ADR 0037" "the merqi dossier names ADR 0037 for the M2 pause"
     has "docs/plans/PROGRAMME-PROGRESS.md" "| \`T19F\` | Decision-forum governance (follow-on) | \`closed\` |" "the live record states T19F is closed"
     A="docs/plans/architecture/current-state.md"
-    has "$A" "**966 actions** across **188" "the architecture current-state states 966 actions across 188 families"
+    census="$(python3 -I - <<'PY'
+import json
+a = json.load(open("docs/design/data/actions.json", encoding="utf-8"))["actions"]
+print(len(a), len({name.split(".")[0] for name in a}))
+PY
+)" || census=""
+    set -- $census
+    if [ "$#" -eq 2 ]; then
+      has "$A" "**$1 actions** across **$2" "the architecture current-state states $1 actions across $2 families"
+      has "docs/plans/PROGRAMME-PROGRESS.md" "**$1 actions across $2 families**" "the progress dossier states $1 actions across $2 families"
+    else
+      bad "could not read the action census from docs/design/data/actions.json"
+    fi
     if grep -rqE "925[- ]action|925 actions" docs/plans/architecture/*.md 2>/dev/null; then
       bad "an architecture document still states a current 925-action census"
     else

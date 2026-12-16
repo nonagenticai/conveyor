@@ -1,8 +1,8 @@
 {
   "schema": "study-snapshot/v1",
   "measured_at": "2026-12-15T18:43:25Z",
-  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the installed design-pack-data bundle 923d557ac7 at docs/design/data/snapshot.js, then wrote each of the four installed projection files (programme.json, msp.json, architecture.json, artefacts.json) as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
-  "transport": "the installed design-pack-data bundle 923d557ac7 (offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-15T18:43:25.930425+00:00 and git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92; the bundle manifest.json carries generated_at 2026-12-15T18:43:25.930425+00:00 / git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92 (migration 187, master data; tenant nonagentic); the four projection files carry the same 2026-12-15T18:43:25.930425+00:00 stamp and equal their snapshot.js section plus their own schema/generated_at top-level fields",
+  "command": "a scratch driver imported parse_snapshot()/figures() from scripts/ci/check-study-freshness.py over the installed design-pack-data bundle 0d8ccfcbce (first installed as 923d557ac7; same 2026-12-15 snapshot) at docs/design/data/snapshot.js, then wrote each of the four installed projection files (programme.json, msp.json, architecture.json, artefacts.json) as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for the source hashes",
+  "transport": "the installed design-pack-data bundle 0d8ccfcbce (first installed as 923d557ac7; same 2026-12-15 snapshot; offline from the worktree, no live HTTP read, no database URL, host name or secret recorded here): docs/design/data/snapshot.js carries generated_at 2026-12-15T18:43:25.930425+00:00 and git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92; the bundle manifest.json carries generated_at 2026-12-15T18:43:25.930425+00:00 / git_sha 393c8063bc9f2a1847b4eb5491250be94b6c1f92 (migration 187, master data; tenant nonagentic); the four projection files carry the same 2026-12-15T18:43:25.930425+00:00 stamp and equal their snapshot.js section plus their own schema/generated_at top-level fields",
   "manifest": {
     "generated_at": "2026-12-15T18:43:25.930425+00:00",
     "git_sha": "393c8063bc9f2a1847b4eb5491250be94b6c1f92",
@@ -16,7 +16,7 @@
     "programme.json": "c158b3ec61320b2e40c265b3d54f89839780bb812095f235d3ad0f40db22a08d",
     "msp.json": "f822586a707739c0848ff92a36c18fd8e0f8458cf402a13d9aeaec74e0a967b8",
     "architecture.json": "1cca1abfc02fca4ef0ecd0fdd8a77f2191296fcc6eb0011f0cfc617fe07b3b45",
-    "artefacts.json": "d53171ed9cd7efc7054463e12dbe3dd378ca9e2dc3105d1a89abf6233eded628"
+    "artefacts.json": "0525b190b47d531cf81b8a4b4a4eea70d58e3535d18385093eb32f380bbefb2d"
   },
   "figures": {
     "projects": {

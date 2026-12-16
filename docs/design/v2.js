@@ -2348,7 +2348,8 @@ window.installV2 = function (api, enterprise) {
     // The programme definition set is the P0 document set: its declared 36 expected output
     // categories plus the programme-definition categories the live P0 rows actually carry
     // (mandate, programme brief, refined vision, ADR register, strategies/plans, decisions and
-    // closure). PI plans/objectives, demos and narrative summaries are not definition artefacts.
+    // closure). PI plans/objectives, demos, narrative tranche summaries and waivers are not
+    // definition artefacts; the dossier's definition map uses the same filter.
     const definitionCategories = new Set([
       ...expected,
       ...closure,
@@ -2361,9 +2362,7 @@ window.installV2 = function (api, enterprise) {
       "programme-baselines",
       "programme-risk-register",
       "benefits-registry",
-      "tranche-summary",
       "decision",
-      "waiver",
       "project-dossier",
       "requirements-catalog",
       "safe-portfolio",
@@ -2412,7 +2411,7 @@ window.installV2 = function (api, enterprise) {
       return [head, ...rows];
     });
     const p0Total = Math.max(p0Docs.length || allDocs.length, Number(source.documentsTotal) || 0, 0);
-    const countNote = `showing ${definitionDocs.length} of ${p0Total} definition documents`;
+    const countNote = `showing ${definitionDocs.length} definition documents of ${p0Total} P0 documents`;
     return `${mspError()}${panel(
       "Programme",
       `${kv([
@@ -2715,8 +2714,9 @@ window.installV2 = function (api, enterprise) {
     };
     const realisationTone = (state) => {
       const value = String(state || "").toLowerCase();
-      if (value === "realised" || value === "realized" || value === "transitioned") return "green";
-      if (value === "baselined") return "";
+      if (value === "realised" || value === "realized") return "green";
+      // transitioned means the transition is under way, not a realised outcome; keep it neutral.
+      if (value === "transitioned" || value === "baselined") return "";
       return "amber";
     };
     return `${mspError()}${panel(

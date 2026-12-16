@@ -27,7 +27,7 @@ mapping; the built state is the coverage record (`docs/design/data/coverage.json
 
 **Evidence rule.** Every target element below is one of: a named spec section (`docs/SPEC_V2.md` §…),
 a resolving repository path, a project row in `seed/programme.json`, an action family present in the
-served census (`docs/design/data/actions.json`, 966 actions, version 1), or a table named in
+served census (`docs/design/data/actions.json`, 993 actions, version 1), or a table named in
 `docs/SPEC_V2.md` §10.3 or §11.8. A target element that is none of these is **`to measure`** or is
 not in this document. No table or action name is invented.
 
