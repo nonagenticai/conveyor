@@ -289,7 +289,7 @@ def test_committed_conformance_publishes_every_scenario_as_a_typed_gap():
 
 
 def test_absence_probe_is_contract_derived():
-    """@verify=PBC-4 — absence probes derive the action and fields from the compiled contract."""
+    """The contract-derived absence probe (PBC-4) derives action and fields from the contract."""
     import importlib.util
 
     path = ROOT / "scripts/proof/absence.py"
