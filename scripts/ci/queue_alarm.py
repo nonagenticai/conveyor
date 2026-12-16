@@ -160,7 +160,12 @@ def classify_main(argv: list[str]) -> int:
 
 
 def sh(args: list[str], stdin: str | None = None, timeout: int = 180) -> subprocess.CompletedProcess:
-    return subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
+    try:
+        return subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", "replace")
+        err = exc.stderr if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
+        return subprocess.CompletedProcess(args, 124, out, (err or "") + f"\ntimeout after {timeout}s")
 
 
 def gh_json(args: list[str], timeout: int = 180):
@@ -249,9 +254,16 @@ def entries_from_compare(ref_pr: int, base_sha: str, payload: dict) -> list[Grou
         message = ((commit.get("commit") or {}).get("message") or "")
         subject = message.split("\n", 1)[0]
         n = pr_number_from_subject(subject)
-        if n is not None and n not in seen:
-            entries.append(GroupEntry(n, sha, parent))
-            seen.add(n)
+        if n is not None:
+            # A PR with more than one commit in the chain is still one entry: span from the
+            # commit before its first commit to its last commit.
+            existing = next((i for i, e in enumerate(entries) if e.pr == n), None)
+            if existing is None:
+                entries.append(GroupEntry(n, sha, parent))
+                seen.add(n)
+            else:
+                first_parent = entries[existing].parent
+                entries[existing] = GroupEntry(n, sha, first_parent)
         parent = sha or parent
     return entries
 
@@ -286,12 +298,15 @@ def resolve_group(repo: str, ref_pr: int, base_sha: str, head_sha: str,
     payload: dict | None = None
     start = base_sha
     if base_branch:
+        # With the base branch known, an unreadable/empty compare is NOT a legacy single-entry
+        # group: base_sha is the previous entry's commit under HEADGREEN, so comparing
+        # base_sha...head would see only the last entry and could blame the wrong PR. Fail
+        # closed to ref-fallback (comment only, no label/heal).
         payload = _compare(repo, base_branch, head_sha)
-        if payload is not None:
-            start = str((payload.get("merge_base_commit") or {}).get("sha") or base_sha)
-            if not (payload.get("commits") or []):
-                payload = None
-    if payload is None:
+        if payload is None or not (payload.get("commits") or []):
+            return fallback
+        start = str((payload.get("merge_base_commit") or {}).get("sha") or base_sha)
+    else:
         if not base_sha:
             return fallback
         payload = _compare(repo, base_sha, head_sha)
@@ -366,8 +381,12 @@ def head_matches_blobs(entry_blobs: dict[str, str] | None,
         return None
     if set(entry_blobs) != set(pr_blobs):
         return False
-    return all(entry_blobs[name] == pr_blobs[name]
-               for name in entry_blobs if name not in base_changed)
+    # A file the base branch or an earlier group entry changed carries the merge result in
+    # the queue commit, not the PR-head blob. A push that changed only such a file cannot be
+    # verified from blob shas — fail closed (None) instead of skipping its equality check.
+    if set(entry_blobs) & set(base_changed):
+        return None
+    return all(entry_blobs[name] == pr_blobs[name] for name in entry_blobs)
 
 
 def blobs_match(entry_blobs: dict[str, str] | None,

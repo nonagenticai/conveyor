@@ -13,6 +13,7 @@
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
 # @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
+# @verify=ci-flow.queue-audit.4 checks-fast always runs the four merge-queue attribution fixtures
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
 # @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
@@ -488,6 +489,23 @@ echo 'echo "check 5: perf budgets"; python3 scripts/ci/perf-budgets.py --check -
 gl="$(grep -n 'nothing below can change a static verdict' "$gatesh" | head -1 | cut -d: -f1)"
 awk -v s="$gl" 'NR>s && /^[[:space:]]*exit 1$/ && !done {done=1; next} {print}' "$gatesh" > "$tmpd/exit-moved.sh"
 [ -n "$(fastfail_gaps "$tmpd/exit-moved.sh")" ] || { echo "FAIL: mutation control (f) was not refused"; fail=1; }
+
+# ci-flow.queue-audit.4: the attribution fixtures run in always-on checks-fast, not only through
+# the design-gated design-pack or a local gate.
+cf_block="$(job_block checks-fast "$workflow")"
+audit_missing=""
+for cmd in 'python3 scripts/ci/tests/test_queue_alarm.py' \
+           'python3 scripts/ci/tests/queue-heal.py' \
+           'bash scripts/ci/tests/queue_alarm_test.sh' \
+           'bash scripts/ci/tests/queue_batch.sh'; do
+  grep -qF -- "$cmd" <<<"$cf_block" || audit_missing+="$cmd; "
+done
+if [ -z "$audit_missing" ]; then
+  echo "ok: ci-flow.queue-audit.4 checks-fast always runs the four merge-queue attribution fixtures"
+else
+  echo "FAIL: checks-fast does not run: $audit_missing"
+  fail=1
+fi
 
 [ "$fail" -eq 0 ] || exit 1
 echo "ok: CI-HK.2 the required-set contract names the live nine contexts in the workflow and DELIVERY and refuses the old seven"
