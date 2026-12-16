@@ -1520,6 +1520,15 @@ sops:
     inspection: {kind: checker, rule: always}
     outputs: []
 
+  # ── #2574: the article orchestration's computed and call steps have no quality question ─
+  - key: blog_article.article.system
+    title: Blog article — a computed orchestration stage has no quality question
+    definition_of_ready: {checks: []}
+    definition_of_done: {checks: []}
+    acceptance_criteria: []
+    inspection: {kind: checker, rule: always}
+    outputs: []
+
 processes:
   # ── analysis ────────────────────────────────────────────────────────────────────────
   - key: cap.analysis.consult
@@ -1906,3 +1915,183 @@ processes:
     outputs: []
     steps:
       - {position: 1, kind: computed, actor: system, action: procedures.convert_source, sop: procedure.author.system, on_result: fail, max_attempts: 1, input_template: {job: "{{run.inputs.job}}"}}
+  # #2574: one commissioned article runs research → slices → divergent authoring → review as ONE
+  # process. Every step is computed or a call; no step binds an executor, so the process carries
+  # no capability and starts without a readiness check (like procedure.author). Each call step
+  # starts a published workflow child and copies only its LAST succeeded output here; a failed
+  # child (NEEDS-SPLIT, a refused shape guard, a failed convergence or a terminal review) fails
+  # this step via `on_result: fail`, so the parent run fails with the child's typed code and no
+  # later child starts. The contract source is settled here: the research child's outline planner
+  # returns the manifest keys in `child_output.manifest`, `blog.vocabulary_fetch` reads the
+  # pinned vocabulary, and `blog.contract_build` validates the manifest against that vocabulary
+  # and the brief and emits the RenderContract the authoring and review children consume.
+  - key: blog_article.article
+    title: Blog article — research, divergent authoring and review as one orchestrated run
+    outputs: []
+    steps:
+      - position: 1
+        kind: call
+        actor: system
+        child_process_key: blog.research
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          limits: "{{run.inputs.limits}}"
+          slug: "{{run.inputs.slug}}"
+          claim: "{{run.inputs.claim}}"
+          rqs: "{{run.inputs.rqs}}"
+          rqs_text: "{{run.inputs.rqs_text}}"
+          sources: "{{run.inputs.sources}}"
+          artefacts: "{{run.inputs.artefacts}}"
+          series: "{{run.inputs.series}}"
+          audience: "{{run.inputs.audience}}"
+          word_target: "{{run.inputs.word_target}}"
+      - position: 2
+        kind: computed
+        actor: system
+        action: blog.vocabulary_fetch
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          repo: nonagenticai/nonagentic_homepage
+          reference: "{{run.inputs.source_ref}}"
+      - position: 3
+        kind: computed
+        actor: system
+        action: blog.contract_build
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          vocabulary: "{{steps.2.output}}"
+          manifest: "{{steps.1.output.child_output.manifest}}"
+          slug: "{{run.inputs.slug}}"
+          claim: "{{run.inputs.claim}}"
+          series: "{{run.inputs.series}}"
+          audience: "{{run.inputs.audience}}"
+          rqs: "{{run.inputs.rqs}}"
+          sources: "{{run.inputs.sources}}"
+          published: "{{run.inputs.published}}"
+          updated: "{{run.inputs.published}}"
+      - position: 4
+        kind: call
+        actor: system
+        child_process_key: blog.divergent_authoring
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          limits: "{{run.inputs.limits}}"
+          commission:
+            series: "{{run.inputs.series}}"
+            audience: "{{run.inputs.audience}}"
+            word_target: "{{run.inputs.word_target}}"
+            requested_framings: 3
+          outline: "{{steps.1.output.child_output.outline}}"
+          beat_slices: "{{steps.1.output.child_output.beat_slices}}"
+          claim: "{{run.inputs.claim}}"
+          contract: "{{steps.3.output}}"
+      - position: 5
+        kind: call
+        actor: system
+        child_process_key: blog.review
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          limits: "{{run.inputs.limits}}"
+          vocabulary: "{{steps.2.output}}"
+          # The real `blog.check` input: the rendered HTML plus the two facts the checker needs
+          # from its caller — the OG card the article declares (`og-slug: blog-<slug>`) and that
+          # the dossier `research/<slug>.toml` exists (it was merged by the research child).
+          article:
+            slug: "{{run.inputs.slug}}"
+            source: "{{steps.4.output.child_output.html}}"
+            og_cards: ["blog-{{run.inputs.slug}}"]
+            dossier_present: true
+          slug: "{{run.inputs.slug}}"
+          body: "{{steps.4.output.child_output.body}}"
+          dossier_toml: "{{steps.1.output.child_output.dossier.toml}}"
+          # The per-beat slice document ids the research child stored; the review fixer gets only
+          # the derived beat's slice, never the whole dossier.
+          beat_slices: "{{steps.1.output.child_output.beat_slices}}"
+          writer_run: "{{steps.4.output.child_run_id}}"
+          sections: "{{steps.4.output.child_output.sections}}"
+          contract: "{{steps.3.output}}"
+          questions: "{{steps.4.output.child_output.questions}}"
+      - position: 6
+        kind: computed
+        actor: system
+        action: cards.move
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          id: "{{card.id}}"
+          list_id: "{{board.lists.waiting}}"
+          _version: "{{card.version}}"
+      # #2574 P4.5/P4.6: the publish chain. The reviewed article is rendered to its 1200×630 OG
+      # card, the contract checker runs over the reviewed HTML + OG PNG with `require_clean` so a
+      # finding fails the run typed before any transport, then `blog.publish` carries the ordered
+      # plan: the reviewed article document, the research dossier document (the research child's
+      # merged dossier — the exact bytes the review certified, with `[meta]`), the OG PNG document,
+      # the BACKLOG row edit and the research-question register edit. The process ends at publish:
+      # conveyor never merges; the merge itself and the verify start are outside this run (no
+      # merge-event hook exists) — a later `blog.verify_start` pins `blog.verify_retrieval` to the merge commit.
+      - position: 7
+        kind: computed
+        actor: system
+        action: blog.og_render
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          title: "{{steps.3.output.title}}"
+          claim: "{{steps.3.output.claim}}"
+          series: "{{steps.3.output.series}}"
+          audience: "{{steps.3.output.audience}}"
+          og_slug: "{{steps.3.output.og_slug}}"
+      - position: 8
+        kind: computed
+        actor: system
+        action: blog.contract_check
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          vocabulary: "{{steps.2.output}}"
+          require_clean: true
+          articles:
+            - slug: "{{run.inputs.slug}}"
+              source: "{{steps.5.output.child_output.html}}"
+              og_card_document_id: "{{steps.7.output.document_id}}"
+      - position: 9
+        kind: computed
+        actor: system
+        action: blog.publish
+        sop: blog_article.article.system
+        on_result: fail
+        max_attempts: 1
+        input_template:
+          repository_id: "{{run.inputs.repository_id}}"
+          base: "{{run.inputs.base}}"
+          slug: "{{run.inputs.slug}}"
+          files:
+            - repo_path: "blog/{{run.inputs.slug}}.html"
+              document_id: "{{steps.5.output.child_output.document_id}}"
+            - repo_path: "docs/blog/research/{{run.inputs.slug}}.toml"
+              document_id: "{{steps.1.output.child_output.dossier.document_id}}"
+            - repo_path: "assets/og/blog-{{run.inputs.slug}}.png"
+              document_id: "{{steps.7.output.document_id}}"
+            - repo_path: "docs/blog/BACKLOG.md"
+              backlog_edit:
+                anchor: "## Published"
+                row: "| {{run.inputs.backlog_row}} | `{{run.inputs.slug}}` | {{steps.3.output.series}} | {{steps.3.output.sources}} | {{run.inputs.rqs_text}} | published {{steps.3.output.published}} |"
+            - repo_path: "docs/blog/research-questions.md"
+              register_edit:
+                # One edit per manifest RQ, from the brief's full rqs list; an empty list (a
+                # zero-RQ article) leaves the register untouched / omitted by blog.publish.
+                rqs: "{{run.inputs.rqs}}"
+                article_slug: "{{run.inputs.slug}}"

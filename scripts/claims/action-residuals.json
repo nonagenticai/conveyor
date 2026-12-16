@@ -207,6 +207,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "blog.contract_build": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2574); its tests in crates/actions/tests/blog_pipeline.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "blog.contract_check": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [vocabulary.content_ref:required, vocabulary.digests:required, vocabulary.taxonomy:required, vocabulary.roles:required]",
@@ -279,10 +285,22 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "blog.review_target": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2574); its tests in crates/actions/tests/blog_pipeline.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "blog.split_refuse": {
       "class": "broker",
       "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "blog.vocabulary_fetch": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2574); its tests in crates/actions/tests/blog_pipeline.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "blog.vocabulary_load": {

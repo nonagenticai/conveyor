@@ -17,6 +17,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use conveyor_domain::TenantId;
+use conveyor_domain::blog::{RqChange, RqEntry, RqError, check_rq_change};
 use conveyor_store as store;
 use conveyor_store::blog_evidence::NewArticleEvidence;
 use schemars::JsonSchema;
@@ -34,13 +35,26 @@ use crate::spec::{FieldError, HandlerOutput};
 
 /// `docs/blog/BACKLOG.md` — the row-edit target the plan must carry.
 pub const BACKLOG_PATH: &str = "docs/blog/BACKLOG.md";
+/// `docs/blog/research-questions.md` — the one register path a publish plan may edit, and only
+/// through a typed [`RegisterEditIn`].
+pub const REGISTER_PATH: &str = "docs/blog/research-questions.md";
 
-fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
-    ActionError::invalid_input(vec![FieldError {
+const STANCES: [&str; 4] = ["supports", "complicates", "refutes", "context"];
+
+fn invalid(field: &str, code: &'static str, detail: impl Into<String>) -> ActionError {
+    let detail = detail.into();
+    let mut error = ActionError::new(422, code, detail.clone());
+    error.errors.push(FieldError {
         field: field.to_owned(),
         code: code.to_owned(),
-        detail: detail.into(),
-    }])
+        detail,
+    });
+    error
+}
+
+/// A typed refusal that carries the stable code at both the error and field level.
+fn refusal(field: &str, code: &'static str, detail: impl Into<String>) -> ActionError {
+    invalid(field, code, detail)
 }
 
 fn conflict(code: &'static str, detail: impl Into<String>) -> ActionError {
@@ -58,26 +72,55 @@ pub struct BacklogEditIn {
     pub row: String,
 }
 
+/// A typed edit to `docs/blog/research-questions.md`: append the article to the named RQ's
+/// `articles:` list. The applied bytes are deterministic; a repeat listing is a no-op.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterEditIn {
+    /// The single research-question id (`RQ-1`) for the one-RQ form. Absent/null when `rqs` is
+    /// used, or for a zero-RQ article.
+    #[serde(default)]
+    pub rq: Option<String>,
+    /// One edit per manifest RQ: each entry is `RQ-n` or `RQ-n:stance` (the manifest `rqs:`
+    /// spelling). The edit must cover every RQ the article manifest declares.
+    #[serde(default)]
+    pub rqs: Vec<String>,
+    /// The article slug appended to each RQ's `articles:` list (must be the published slug).
+    pub article_slug: String,
+    /// The stance written after the slug (`supports`, `complicates`, `refutes`, `context`).
+    /// Absent: derived from the article manifest's `rqs:` pair. A supplied stance that
+    /// contradicts the manifest is refused.
+    #[serde(default)]
+    pub stance: Option<String>,
+}
+
 /// One file in the publish plan.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PublishFileIn {
     /// The repository-relative path the file occupies.
     pub repo_path: String,
-    /// The stored document whose bytes become the file. Exactly one of this and `backlog_edit`.
+    /// The stored document whose bytes become the file. Exactly one of this, `backlog_edit` and
+    /// `register_edit`.
     #[serde(default)]
     pub document_id: Option<Uuid>,
-    /// A row edit against an existing file. Exactly one of this and `document_id`.
+    /// A row edit against an existing file. Exactly one of this, `document_id` and
+    /// `register_edit`.
     #[serde(default)]
     pub backlog_edit: Option<BacklogEditIn>,
+    /// A typed research-question register edit, accepted only for `docs/blog/research-questions.md`.
+    #[serde(default)]
+    pub register_edit: Option<RegisterEditIn>,
 }
 
 /// `blog.publish` input.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BlogPublishIn {
-    /// The `repository` row naming the homepage repository and its write credential.
-    pub repository_id: Uuid,
+    /// The `repository` row naming the homepage repository and its write credential. Absent (or
+    /// a row with no credential) refuses `publish_not_configured`.
+    #[serde(default)]
+    pub repository_id: Option<Uuid>,
     /// The base branch the PR targets (e.g. `main`).
     pub base: String,
     /// The article slug. The branch is `blog/<slug>` and one article has one PR.
@@ -111,6 +154,8 @@ enum PlannedSource {
     Document { bytes: Vec<u8>, digest: String },
     /// A row edit applied to the base file.
     Backlog { edit: BacklogEditIn, digest: String },
+    /// A typed register edit applied to the base register.
+    Register { bytes: Vec<u8>, digest: String },
 }
 
 struct PlannedFile {
@@ -135,10 +180,10 @@ fn valid_slug(slug: &str) -> bool {
 
 /// Is `path` one of the publish plan's allowed artefacts for `slug`?
 ///
-/// The allowed set is exactly the four artefacts plus the figure set R02 splices: a figure's
-/// committed source under `docs/blog/figures/<slug>/` and its committed render under
-/// `assets/blog/figures/<slug>/`. A path outside this set is refused, so the plan cannot publish
-/// an arbitrary file (R10.2).
+/// The allowed set is exactly the four artefacts plus the figure set R02 splices and the one
+/// research-question register path: a figure's committed source under `docs/blog/figures/<slug>/`
+/// and its committed render under `assets/blog/figures/<slug>/`, and `docs/blog/research-questions.md`.
+/// A path outside this set is refused, so the plan cannot publish an arbitrary file (R10.2).
 fn allowed_plan_path(path: &str, slug: &str) -> bool {
     let article = format!("blog/{slug}.html");
     let research = format!("docs/blog/research/{slug}.toml");
@@ -149,6 +194,7 @@ fn allowed_plan_path(path: &str, slug: &str) -> bool {
         || path == research
         || path == og
         || path == BACKLOG_PATH
+        || path == REGISTER_PATH
         || (path.starts_with(&figure_source) && path.len() > figure_source.len())
         || (path.starts_with(&figure_render) && path.len() > figure_render.len())
 }
@@ -186,8 +232,8 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
                 &format!("files[{index}].repo_path"),
                 "invalid_path",
                 format!(
-                    "{} is outside the publish plan: the four artefacts plus the figure set \
-                     under docs/blog/figures/<slug>/ and assets/blog/figures/<slug>/",
+                    "{} is outside the publish plan: the four artefacts, {REGISTER_PATH}, plus \
+                     the figure set under docs/blog/figures/<slug>/ and assets/blog/figures/<slug>/",
                     file.repo_path
                 ),
             ));
@@ -199,15 +245,67 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
                 format!("{} appears twice in the plan", file.repo_path),
             ));
         }
-        match (&file.document_id, &file.backlog_edit) {
-            (Some(_), None) | (None, Some(_)) => {}
+        match (&file.document_id, &file.backlog_edit, &file.register_edit) {
+            (Some(_), None, None) | (None, Some(_), None) | (None, None, Some(_)) => {}
             _ => {
                 return Err(invalid(
                     &format!("files[{index}]"),
                     "invalid_source",
-                    "exactly one of document_id and backlog_edit is required",
+                    "exactly one of document_id, backlog_edit and register_edit is required",
                 ));
             }
+        }
+        if let Some(edit) = &file.register_edit {
+            if file.repo_path != REGISTER_PATH {
+                return Err(invalid(
+                    &format!("files[{index}].repo_path"),
+                    "invalid_path",
+                    format!(
+                        "a register_edit is accepted only for {REGISTER_PATH}, not {}",
+                        file.repo_path
+                    ),
+                ));
+            }
+            if edit.article_slug.trim().is_empty() {
+                return Err(invalid(
+                    &format!("files[{index}].register_edit"),
+                    "invalid_value",
+                    "register_edit needs a non-empty article_slug",
+                ));
+            }
+            for raw in &edit.rqs {
+                let raw = raw.trim();
+                if raw.is_empty() {
+                    continue;
+                }
+                let (rq, stance) = match raw.split_once(':') {
+                    Some((rq, stance)) => (rq.trim(), Some(stance.trim())),
+                    None => (raw, None),
+                };
+                if rq.is_empty() {
+                    return Err(invalid(
+                        &format!("files[{index}].register_edit.rqs"),
+                        "register_edit_invalid",
+                        format!("rqs entry {raw:?} has no RQ id"),
+                    ));
+                }
+                if let Some(stance) = stance
+                    && !is_stance(stance)
+                {
+                    return Err(invalid(
+                        &format!("files[{index}].register_edit.rqs"),
+                        "register_stance_invalid",
+                        format!("{stance:?} is not one of {}", STANCES.join(", ")),
+                    ));
+                }
+            }
+        }
+        if file.repo_path == REGISTER_PATH && file.register_edit.is_none() {
+            return Err(invalid(
+                &format!("files[{index}]"),
+                "invalid_source",
+                format!("{REGISTER_PATH} is published only through a register_edit"),
+            ));
         }
     }
     let has_article = input
@@ -249,6 +347,7 @@ fn snapshot_sha(base: &str, planned: &[PlannedFile]) -> String {
             let digest = match &file.source {
                 PlannedSource::Document { digest, .. } => digest.as_str(),
                 PlannedSource::Backlog { digest, .. } => digest.as_str(),
+                PlannedSource::Register { digest, .. } => digest.as_str(),
             };
             (file.repo_path.as_str(), digest)
         })
@@ -314,6 +413,530 @@ fn apply_backlog_edit(
 
 fn base_entry<'a>(remote: &'a [TreeEntry], path: &str) -> Option<&'a TreeEntry> {
     remote.iter().find(|entry| entry.path == path)
+}
+
+/// Load one plan document's bytes: an object-backed document through the documents store, or a
+/// text-body document (as `blog.render` and `blog.dossier_merge` store the article and dossier).
+async fn load_plan_document(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    action: &'static str,
+) -> Result<Vec<u8>, ActionError> {
+    let record = store::document::get_document_tx(&mut *tx, tenant, id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "blog.publish: read the plan document");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("such document"))?;
+    if record.object_key.is_some() {
+        return Ok(fetch_bytes(&mut *tx, tenant, id, action).await?.bytes);
+    }
+    record
+        .body
+        .map(String::into_bytes)
+        .ok_or_else(|| ActionError::resource_not_found("such document bytes"))
+}
+
+// ── the research-question register edit (P4.6) ─────────────────────────────────────────────
+
+fn is_stance(value: &str) -> bool {
+    STANCES.contains(&value)
+}
+
+/// The article manifest's `rqs:` pairs (`RQ-n:stance`), as the homepage register names them.
+fn article_rq_stances(article_html: &str) -> BTreeMap<String, String> {
+    let report = conveyor_blog::manifest_parse("", article_html);
+    let mut out = BTreeMap::new();
+    let Some(raw) = report.fields.get("rqs") else {
+        return out;
+    };
+    for entry in raw.split(',') {
+        let entry = entry.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        if let Some((id, stance)) = entry.split_once(':') {
+            let id = id.trim();
+            let stance = stance.trim();
+            if !id.is_empty() && is_stance(stance) {
+                out.insert(id.to_owned(), stance.to_owned());
+            }
+        }
+    }
+    out
+}
+
+/// The register status a manifest stance moves an RQ to. `context` moves nothing.
+fn status_for_stance(stance: &str) -> Option<&'static str> {
+    match stance {
+        "supports" => Some("supported"),
+        "complicates" => Some("partial"),
+        "refutes" => Some("contradicted"),
+        _ => None,
+    }
+}
+
+/// The RQ id on a register heading line (`RQ-1 — …`, optionally with a markdown `#` prefix).
+fn heading_rq_id(line: &str) -> Option<String> {
+    let trimmed = line.trim_start_matches(' ');
+    let body = match trimmed.strip_prefix('#') {
+        Some(rest) => rest.trim_start_matches('#').trim_start(),
+        None => trimmed,
+    };
+    let rest = body.strip_prefix("RQ-")?;
+    let digits = rest
+        .bytes()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    if digits == 0 {
+        return None;
+    }
+    if rest
+        .as_bytes()
+        .get(digits)
+        .is_some_and(|byte| byte.is_ascii_alphanumeric())
+    {
+        return None;
+    }
+    Some(format!("RQ-{}", &rest[..digits]))
+}
+
+/// A `key: value` register field line (`^[a-z]+:` with no leading space, homepage parser).
+fn field_parts(line: &str) -> Option<(&str, &str)> {
+    if line.starts_with(' ') {
+        return None;
+    }
+    let (key, rest) = line.split_once(':')?;
+    if key.is_empty() || !key.bytes().all(|byte| byte.is_ascii_lowercase()) {
+        return None;
+    }
+    Some((key, rest.trim_start()))
+}
+
+/// One `articles:` entry: the slug and its optional stance.
+fn parse_articles_value(value: &str) -> Result<Vec<(String, Option<String>)>, ()> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() || trimmed == "—" || trimmed == "-" {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    for raw in trimmed.split(',') {
+        let part = raw.trim();
+        if part.is_empty() {
+            return Err(());
+        }
+        let Some(rest) = part.strip_prefix('`') else {
+            return Err(());
+        };
+        let Some((slug, after)) = rest.split_once('`') else {
+            return Err(());
+        };
+        let bytes = slug.as_bytes();
+        if bytes.is_empty()
+            || !(bytes[0].is_ascii_lowercase() || bytes[0].is_ascii_digit())
+            || !bytes
+                .iter()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
+        {
+            return Err(());
+        }
+        let after = after.trim();
+        let stance = if after.is_empty() {
+            None
+        } else {
+            let Some(inner) = after
+                .strip_prefix('(')
+                .and_then(|rest| rest.strip_suffix(')'))
+            else {
+                return Err(());
+            };
+            let stance = inner.trim();
+            if !is_stance(stance) {
+                return Err(());
+            }
+            Some(stance.to_owned())
+        };
+        out.push((slug.to_owned(), stance));
+    }
+    Ok(out)
+}
+
+/// The register markdown blocks: `(rq id, heading line index, block end exclusive)`.
+fn register_blocks(lines: &[&str]) -> Vec<(String, usize, usize)> {
+    let mut blocks = Vec::new();
+    let mut current: Option<(String, usize)> = None;
+    for (index, line) in lines.iter().enumerate() {
+        if let Some(id) = heading_rq_id(line) {
+            if let Some((previous, start)) = current.take() {
+                blocks.push((previous, start, index));
+            }
+            current = Some((id, index));
+        }
+    }
+    if let Some((id, start)) = current {
+        blocks.push((id, start, lines.len()));
+    }
+    blocks
+}
+
+/// The `articles:` field span and value for one block: `(field line, last content line, value)`.
+fn block_articles(
+    plain: &[&str],
+    start: usize,
+    end: usize,
+) -> Result<Option<(usize, usize, String)>, ActionError> {
+    let mut at: Option<usize> = None;
+    let mut stop = end;
+    for (index, line) in plain.iter().enumerate().take(end).skip(start) {
+        if let Some((key, _)) = field_parts(line) {
+            if key == "articles" {
+                at = Some(index);
+            } else if at.is_some() {
+                stop = index;
+                break;
+            }
+        }
+    }
+    let Some(at) = at else {
+        return Ok(None);
+    };
+    let (_, first) = field_parts(plain[at]).expect("the articles field parsed");
+    let mut parts = vec![first.trim().to_owned()];
+    let mut last = at;
+    for (index, line) in plain.iter().enumerate().take(stop).skip(at + 1) {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if field_parts(line).is_some() || heading_rq_id(line).is_some() {
+            break;
+        }
+        parts.push(trimmed.to_owned());
+        last = index;
+    }
+    let value = parts
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    Ok(Some((at, last, value)))
+}
+
+/// Apply one typed register edit to the base `research-questions.md` bytes.
+///
+/// The edit appends `` `<slug>` (<stance>) `` to the named RQ's `articles:` list (replacing the
+/// empty-list `—`), matching the homepage register format exactly and preserving every other byte.
+/// A repeat listing of the same slug is an identical no-op. A missing RQ block or a malformed
+/// `articles:` list is a typed refusal.
+pub fn apply_register_edit(
+    base: &[u8],
+    edit: &RegisterEditIn,
+    stance: &str,
+) -> Result<Vec<u8>, ActionError> {
+    apply_register_edit_one(
+        base,
+        edit.rq.as_deref().map(str::trim).unwrap_or(""),
+        &edit.article_slug,
+        stance,
+    )
+}
+
+/// Apply one typed edit for one RQ to the register bytes.
+fn apply_register_edit_one(
+    base: &[u8],
+    rq: &str,
+    article_slug: &str,
+    stance: &str,
+) -> Result<Vec<u8>, ActionError> {
+    let text = std::str::from_utf8(base).map_err(|_| {
+        refusal(
+            "files",
+            "register_not_text",
+            format!("{REGISTER_PATH} in the base tree is not UTF-8 text"),
+        )
+    })?;
+    let lines: Vec<&str> = text.split_inclusive('\n').collect();
+    let plain: Vec<&str> = lines
+        .iter()
+        .map(|line| line.strip_suffix('\n').unwrap_or(line))
+        .collect();
+    let blocks = register_blocks(&plain);
+    let Some((_, start, end)) = blocks.into_iter().find(|(id, _, _)| id == rq) else {
+        return Err(refusal(
+            "files",
+            "register_rq_missing",
+            format!("{REGISTER_PATH} has no {rq} block"),
+        ));
+    };
+    let Some((at, last, value)) = block_articles(&plain, start, end)? else {
+        return Err(refusal(
+            "files",
+            "register_list_malformed",
+            format!("{REGISTER_PATH} {rq} has no articles: list"),
+        ));
+    };
+    let entries = parse_articles_value(&value).map_err(|_| {
+        refusal(
+            "files",
+            "register_list_malformed",
+            format!("{REGISTER_PATH} {rq} has a malformed articles: list: {value:?}"),
+        )
+    })?;
+    if entries.iter().any(|(slug, _)| slug == article_slug) {
+        // Idempotent repeat: the same slug is already listed; return the base bytes unchanged.
+        return Ok(base.to_vec());
+    }
+    let entry = format!("`{article_slug}` ({stance})");
+    let capacity = text.len() + entry.len() + 8;
+    let new_value = if entries.is_empty() {
+        entry
+    } else {
+        format!("{value}, {entry}")
+    };
+    let ending = if lines[at].ends_with('\n') { "\n" } else { "" };
+    let mut out = String::with_capacity(capacity);
+    for (index, raw) in lines.iter().enumerate() {
+        if index == at {
+            out.push_str("articles: ");
+            out.push_str(&new_value);
+            out.push_str(ending);
+        } else if index > at && index <= last {
+            continue;
+        } else {
+            out.push_str(raw);
+        }
+    }
+    Ok(out.into_bytes())
+}
+
+/// Apply one edit per manifest RQ to the base register bytes, in RQ order.
+fn apply_register_edits(
+    base: &[u8],
+    article_slug: &str,
+    edits: &[(String, String)],
+) -> Result<Vec<u8>, ActionError> {
+    let mut bytes = base.to_vec();
+    for (rq, stance) in edits {
+        bytes = apply_register_edit_one(&bytes, rq, article_slug, stance)?;
+    }
+    Ok(bytes)
+}
+
+/// Resolve one plan `register_edit` into one `(rq, stance)` edit per manifest RQ.
+///
+/// The article manifest is the authority: every RQ the edit names must be declared in the
+/// manifest, a supplied stance that contradicts the manifest is refused, and the edit must cover
+/// every RQ the manifest declares (the homepage membership rule).
+struct ResolvedRegisterEdit {
+    rqs: Vec<(String, String)>,
+}
+
+fn resolve_register_edits(
+    index: usize,
+    edit: &RegisterEditIn,
+    article_stances: &BTreeMap<String, String>,
+    slug: &str,
+) -> Result<ResolvedRegisterEdit, ActionError> {
+    if edit.article_slug != slug {
+        return Err(refusal(
+            &format!("files[{index}].register_edit.article_slug"),
+            "register_article_mismatch",
+            format!(
+                "the register edit names article {:?}, but this publish is for {:?}",
+                edit.article_slug, slug
+            ),
+        ));
+    }
+    let mut requested: Vec<(String, Option<String>)> = Vec::new();
+    if let Some(rq) = edit
+        .rq
+        .as_deref()
+        .map(str::trim)
+        .filter(|rq| !rq.is_empty())
+    {
+        requested.push((
+            rq.to_owned(),
+            edit.stance.as_deref().map(str::trim).map(str::to_owned),
+        ));
+    }
+    for raw in &edit.rqs {
+        let raw = raw.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let (rq, stance) = match raw.split_once(':') {
+            Some((rq, stance)) => (rq.trim().to_owned(), Some(stance.trim().to_owned())),
+            None => (raw.to_owned(), None),
+        };
+        if rq.is_empty() {
+            return Err(refusal(
+                &format!("files[{index}].register_edit.rqs"),
+                "register_edit_invalid",
+                format!("rqs entry {raw:?} has no RQ id"),
+            ));
+        }
+        let effective = stance.or_else(|| edit.stance.as_deref().map(str::trim).map(str::to_owned));
+        requested.push((rq, effective));
+    }
+    let mut seen: BTreeMap<String, Option<String>> = BTreeMap::new();
+    for (rq, stance) in requested {
+        if let Some(existing) = seen.get(&rq)
+            && *existing != stance
+        {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_stance_conflict",
+                format!("the register edit gives {rq} two different stances"),
+            ));
+        }
+        seen.insert(rq, stance);
+    }
+    for (rq, stance) in &seen {
+        let Some(manifest_stance) = article_stances.get(rq) else {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_rq_not_in_manifest",
+                format!(
+                    "the register edit lists {rq}, which the article manifest does not declare in rqs:"
+                ),
+            ));
+        };
+        let Some(stance) = stance else {
+            continue;
+        };
+        if !is_stance(stance) {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_stance_invalid",
+                format!("{stance:?} is not one of {}", STANCES.join(", ")),
+            ));
+        }
+        if stance != manifest_stance {
+            return Err(refusal(
+                &format!("files[{index}].register_edit"),
+                "register_stance_conflict",
+                format!(
+                    "the register edit gives {rq} stance {stance:?}, but the article manifest declares {manifest_stance:?}"
+                ),
+            ));
+        }
+    }
+    let missing: Vec<&str> = article_stances
+        .keys()
+        .filter(|rq| !seen.contains_key(rq.as_str()))
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        return Err(refusal(
+            &format!("files[{index}].register_edit"),
+            "register_edit_incomplete",
+            format!(
+                "the article manifest declares {}; the register edit must name each one; missing: {}",
+                article_stances
+                    .keys()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                missing.join(", ")
+            ),
+        ));
+    }
+    let rqs = seen
+        .into_iter()
+        .map(|(rq, stance)| {
+            let stance = stance
+                .or_else(|| article_stances.get(&rq).cloned())
+                .unwrap_or_else(|| "context".to_owned());
+            (rq, stance)
+        })
+        .collect();
+    Ok(ResolvedRegisterEdit { rqs })
+}
+
+/// Parse the register markdown into the domain's `RqEntry` rows.
+///
+/// `move_statuses` applies the article's manifest stances: a non-context stance moves the RQ's
+/// status (`supports` → supported, `complicates` → partial, `refutes` → contradicted), which is
+/// the publish diff `check_rq_change` judges. `article` is the published slug only when the RQ's
+/// `articles:` list names it; `evidence` carries the stance when listed.
+fn parse_register_entries(
+    text: &str,
+    article_stances: &BTreeMap<String, String>,
+    article_slug: &str,
+    move_statuses: bool,
+) -> Result<Vec<RqEntry>, ActionError> {
+    let plain: Vec<&str> = text
+        .split_inclusive('\n')
+        .map(|line| line.strip_suffix('\n').unwrap_or(line))
+        .collect();
+    let blocks = register_blocks(&plain);
+    let mut entries = Vec::with_capacity(blocks.len());
+    for (id, start, end) in blocks {
+        let mut status = String::new();
+        for line in &plain[start..end] {
+            if let Some((key, value)) = field_parts(line)
+                && key == "status"
+            {
+                status = value
+                    .trim()
+                    .trim_matches('*')
+                    .trim_matches('_')
+                    .trim_matches('`')
+                    .trim()
+                    .to_ascii_lowercase();
+                break;
+            }
+        }
+        let listed = match block_articles(&plain, start, end)? {
+            None => Vec::new(),
+            Some((_, _, value)) => parse_articles_value(&value).map_err(|_| {
+                refusal(
+                    "files",
+                    "register_list_malformed",
+                    format!("{REGISTER_PATH} {id} has a malformed articles: list: {value:?}"),
+                )
+            })?,
+        };
+        let names_article = listed.iter().any(|(slug, _)| slug == article_slug);
+        let article = names_article.then(|| article_slug.to_owned());
+        let evidence = if names_article {
+            article_stances
+                .get(&id)
+                .cloned()
+                .map(|stance| vec![stance])
+                .unwrap_or_else(|| vec![article_slug.to_owned()])
+        } else {
+            Vec::new()
+        };
+        if move_statuses
+            && let Some(moved) = article_stances
+                .get(&id)
+                .and_then(|stance| status_for_stance(stance))
+        {
+            status = moved.to_owned();
+        }
+        entries.push(RqEntry {
+            id,
+            status,
+            article,
+            evidence,
+        });
+    }
+    Ok(entries)
+}
+
+/// Map a `check_rq_change` refusal to the action's typed code.
+fn rq_refusal(error: RqError) -> ActionError {
+    let code = match &error {
+        RqError::MissingPinnedRef => "rq_register_ref_missing",
+        RqError::EditOutsidePublishPr => "rq_edit_outside_publish_pr",
+        RqError::StatusChangeWithoutPublishedArticle { .. } => "rq_status_without_article",
+        RqError::ArticleNotPublished { .. } => "rq_article_not_published",
+        RqError::EvidenceMissing { .. } => "rq_evidence_missing",
+    };
+    refusal("files", code, error.to_string())
 }
 
 /// Split the rendered article into `(beat, inner-html)` pairs from its
@@ -474,14 +1097,20 @@ async fn blog_publish(
     check_plan(&input)?;
 
     // The write credential is the target repository's sealed secret; it never appears in input.
-    let repository =
-        store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "blog.publish: read repository");
-                ActionError::internal()
-            })?
-            .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
+    let repository_id = input.repository_id.ok_or_else(|| {
+        ActionError::new(
+            422,
+            "publish_not_configured",
+            "no publish repository is configured for this run; supply repository_id",
+        )
+    })?;
+    let repository = store::repository::get_repository_tx(&mut *tx, ctx.tenant, repository_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "blog.publish: read repository");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::resource_not_found("such repository"))?;
     let secret_id = repository.credential_secret_id.ok_or_else(|| {
         ActionError::new(
             422,
@@ -524,34 +1153,35 @@ async fn blog_publish(
     let mut article_html: Option<String> = None;
     let mut dossier_toml: Option<String> = None;
     for file in &input.files {
-        let source = match (&file.document_id, &file.backlog_edit) {
-            (Some(id), None) => {
-                let loaded = fetch_bytes(&mut *tx, ctx.tenant, *id, action).await?;
-                let digest = digest(&loaded.bytes);
+        let source = match (&file.document_id, &file.backlog_edit, &file.register_edit) {
+            (Some(id), None, None) => {
+                let bytes = load_plan_document(&mut *tx, ctx.tenant, *id, action).await?;
+                let digest = digest(&bytes);
                 // The evidence write (R09.8) reads the article and its dossier from the plan.
                 if file.repo_path.starts_with("blog/") && file.repo_path.ends_with(".html") {
-                    article_html = Some(String::from_utf8(loaded.bytes.clone()).map_err(|_| {
+                    article_html = Some(String::from_utf8(bytes.clone()).map_err(|_| {
                         invalid("files", "article_not_text", "the article HTML is not UTF-8")
                     })?);
                 } else if file.repo_path.starts_with("docs/blog/research/")
                     && file.repo_path.ends_with(".toml")
                 {
-                    dossier_toml = Some(String::from_utf8(loaded.bytes.clone()).map_err(|_| {
+                    dossier_toml = Some(String::from_utf8(bytes.clone()).map_err(|_| {
                         invalid("files", "dossier_not_text", "the dossier TOML is not UTF-8")
                     })?);
                 }
-                PlannedSource::Document {
-                    bytes: loaded.bytes,
-                    digest,
-                }
+                PlannedSource::Document { bytes, digest }
             }
-            (None, Some(edit)) => {
+            (None, Some(edit), None) => {
                 let digest = digest(format!("{}\0{}", edit.anchor, edit.row).as_bytes());
                 PlannedSource::Backlog {
                     edit: edit.clone(),
                     digest,
                 }
             }
+            (None, None, Some(_)) => PlannedSource::Register {
+                bytes: Vec::new(),
+                digest: String::new(),
+            },
             _ => {
                 return Err(invalid(
                     &file.repo_path,
@@ -583,6 +1213,39 @@ async fn blog_publish(
             "the plan must carry the dossier TOML as a stored document",
         )
     })?;
+
+    // P4.6: the register edit is validated before any write transport call. The article manifest
+    // is the authority on which RQs the article carries and how its stance moves them.
+    let article_stances = article_rq_stances(&article_html);
+    let register_index = input
+        .files
+        .iter()
+        .position(|file| file.register_edit.is_some());
+    if register_index.is_none() && !article_stances.is_empty() {
+        let listed = article_stances
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(refusal(
+            "files",
+            "register_edit_required",
+            format!(
+                "the article manifest lists {listed}; the publish plan must carry the \
+                 {REGISTER_PATH} register_edit naming this article"
+            ),
+        ));
+    }
+    let mut pending_register: Option<(usize, ResolvedRegisterEdit)> = None;
+    if let Some(index) = register_index {
+        let edit = input.files[index]
+            .register_edit
+            .clone()
+            .expect("register index names a register edit");
+        let resolved = resolve_register_edits(index, &edit, &article_stances, &input.slug)?;
+        pending_register = Some((index, resolved));
+    }
+
     write_article_evidence(
         &mut *tx,
         ctx.tenant,
@@ -591,6 +1254,67 @@ async fn blog_publish(
         &dossier_toml,
     )
     .await?;
+
+    let mut base_sha: Option<String> = None;
+    if let Some((index, resolved)) = pending_register {
+        if resolved.rqs.is_empty() {
+            // A zero-RQ article declares no RQ to list: the register entry is optional and is
+            // omitted from the published tree.
+            planned.remove(index);
+        } else {
+            // The base register is read at the pinned base commit for the deterministic edit and
+            // the RQ diff; every refusal leaves no branch, commit, tree or pull request.
+            let pinned_base = github
+                .branch_head(&repo, &input.base)
+                .await
+                .map_err(|error| crate::blog::github_failure(action, error))?;
+            let base_file = github
+                .file_at(&repo, REGISTER_PATH, Some(pinned_base.as_str()))
+                .await
+                .map_err(|error| match error {
+                    GitHubError::NotFound { .. } => refusal(
+                        "files",
+                        "register_file_missing",
+                        format!("{REGISTER_PATH} is not in the {} tree", input.base),
+                    ),
+                    other => crate::blog::github_failure(action, other),
+                })?;
+            let register_bytes =
+                apply_register_edits(&base_file.content, &input.slug, &resolved.rqs)?;
+            let base_text = std::str::from_utf8(&base_file.content).map_err(|_| {
+                refusal(
+                    "files",
+                    "register_not_text",
+                    format!("{REGISTER_PATH} in the base tree is not UTF-8 text"),
+                )
+            })?;
+            let head_text = std::str::from_utf8(&register_bytes).map_err(|_| {
+                refusal(
+                    "files",
+                    "register_not_text",
+                    format!("{REGISTER_PATH} after the edit is not UTF-8 text"),
+                )
+            })?;
+            let base_entries =
+                parse_register_entries(base_text, &article_stances, &input.slug, false)?;
+            let head_entries =
+                parse_register_entries(head_text, &article_stances, &input.slug, true)?;
+            let change = RqChange {
+                register_ref: pinned_base.clone(),
+                publish_pr: true,
+                published_articles: vec![input.slug.clone()],
+                base: base_entries,
+                head: head_entries,
+            };
+            check_rq_change(&change).map_err(rq_refusal)?;
+            let digest = digest(&register_bytes);
+            planned[index].source = PlannedSource::Register {
+                bytes: register_bytes,
+                digest,
+            };
+            base_sha = Some(pinned_base);
+        }
+    }
 
     let snapshot = snapshot_sha(&input.base, &planned);
     let branch = format!("blog/{}", input.slug);
@@ -623,10 +1347,13 @@ async fn blog_publish(
     }
 
     // The base commit and its tree.
-    let head = github
-        .branch_head(&repo, &input.base)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let head = match base_sha {
+        Some(sha) => sha,
+        None => github
+            .branch_head(&repo, &input.base)
+            .await
+            .map_err(|error| crate::blog::github_failure(action, error))?,
+    };
     let base_tree = github
         .commit_tree(&repo, &head)
         .await
@@ -645,6 +1372,7 @@ async fn blog_publish(
     for file in &planned {
         let bytes = match &file.source {
             PlannedSource::Document { bytes, .. } => bytes.clone(),
+            PlannedSource::Register { bytes, .. } => bytes.clone(),
             PlannedSource::Backlog { edit, .. } => {
                 let base = base_entry(&remote, &file.repo_path).ok_or_else(|| {
                     conflict(
@@ -807,5 +1535,64 @@ mod tests {
         };
         let error = apply_backlog_edit(b"# Backlog\n", &edit, BACKLOG_PATH).expect_err("no anchor");
         assert_eq!(error.code, "backlog_anchor_missing");
+    }
+
+    fn register_edit(rq: &str) -> RegisterEditIn {
+        RegisterEditIn {
+            rq: Some(rq.to_owned()),
+            rqs: Vec::new(),
+            article_slug: "lineage-article".to_owned(),
+            stance: None,
+        }
+    }
+
+    #[test]
+    fn a_register_edit_appends_to_the_named_rq_list_and_is_idempotent() {
+        let base = "# Research questions\n\n\
+            RQ-1 — Determinism pays\n\n\
+            status: open\n\
+            articles: —\n\n\
+            RQ-2 — The frameworks transfer\n\n\
+            status: open\n\
+            articles: `a` (context), `b` (supports)\n";
+        let applied = apply_register_edit(base.as_bytes(), &register_edit("RQ-1"), "supports")
+            .expect("the edit applies");
+        let text = String::from_utf8(applied.clone()).expect("utf8");
+        assert_eq!(
+            text,
+            base.replacen(
+                "articles: —\n",
+                "articles: `lineage-article` (supports)\n",
+                1
+            )
+        );
+        let appended = apply_register_edit(base.as_bytes(), &register_edit("RQ-2"), "complicates")
+            .expect("the edit appends");
+        let appended = String::from_utf8(appended).expect("utf8");
+        assert!(
+            appended.contains(
+                "articles: `a` (context), `b` (supports), `lineage-article` (complicates)\n"
+            ),
+            "{appended}"
+        );
+        let repeat = apply_register_edit(&applied, &register_edit("RQ-1"), "supports")
+            .expect("the repeat edit is a no-op");
+        assert_eq!(repeat, applied, "a repeat listing changes no bytes");
+    }
+
+    #[test]
+    fn a_register_edit_refuses_a_missing_rq_and_a_malformed_list() {
+        let base = "# Research questions\n\n\
+            RQ-1 — Determinism pays\n\n\
+            status: open\n\
+            articles: —\n";
+        let missing = apply_register_edit(base.as_bytes(), &register_edit("RQ-9"), "supports")
+            .expect_err("no RQ-9");
+        assert_eq!(missing.code, "register_rq_missing");
+
+        let malformed = base.replace("articles: —", "articles: not-a-list");
+        let error = apply_register_edit(malformed.as_bytes(), &register_edit("RQ-1"), "supports")
+            .expect_err("malformed list");
+        assert_eq!(error.code, "register_list_malformed");
     }
 }

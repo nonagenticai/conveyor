@@ -247,3 +247,37 @@ async fn retrieval_confirmed_after_merge() {
     assert_eq!(output["citation"]["states_argument"], json!(true));
     assert!(output["missing"].as_array().expect("missing").is_empty());
 }
+
+/// @verify=B07.6 — a verify pinned to a merge SHA GitHub no longer reports refuses
+/// `merge_sha_moved` before reading the merged tree.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pinned_merge_sha_moved_is_refused() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let fixture = fixture(&pg, &seeded).await;
+
+    let mut moved = input(&fixture, None, None);
+    moved["merge_sha"] = json!("stale-merge-sha");
+    let error = verify(&pg, &seeded, &fixture, moved)
+        .await
+        .expect_err("a merge SHA that moved is refused");
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "merge_sha_moved", "{error:?}");
+    assert_eq!(
+        error.detail,
+        format!(
+            "PR #7 now reports merge SHA {MERGE_SHA}, not the pinned stale-merge-sha; \
+             re-read `blog.pr_status` before verifying"
+        ),
+        "the refusal names both SHAs with no stray whitespace"
+    );
+    assert!(
+        fixture
+            .github
+            .calls()
+            .iter()
+            .all(|call| !call.path.contains("/git/")),
+        "no merged-tree read after the pinned SHA moved: {:?}",
+        fixture.github.calls()
+    );
+}
