@@ -55,7 +55,7 @@ def parse_index(text: str) -> dict:
 
 
 def body_text(html: str) -> str:
-    body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=re.S | re.I)
+    body = re.sub(r"<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>", " ", html, flags=re.S | re.I)
     body = re.sub(r"<[^>]+>", " ", body)
     return re.sub(r"\s+", " ", body).strip()
 

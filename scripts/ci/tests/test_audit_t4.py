@@ -50,7 +50,7 @@ TEST_IDENTITIES = ("fr test", "conveyor-e2e")
 
 
 def plain_text(page: str) -> str:
-    stripped = re.sub(r"<script.*?</script>|<style.*?</style>", "", page, flags=re.S)
+    stripped = re.sub(r"<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>", "", page, flags=re.S)
     return html.unescape(re.sub(r"<[^>]+>", " ", stripped))
 
 
