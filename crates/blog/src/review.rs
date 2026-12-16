@@ -45,6 +45,19 @@ impl Row {
             Self::FirstFortyWords => "C12",
         }
     }
+
+    /// The structural article beat this judgement row is about: row 3 is the `transfer` beat,
+    /// row 6 is `evidence`, and row 12 (the first 40 words) is the `claim` beat.
+    ///
+    /// This is the deterministic row→beat map the review graph derives a fixer target from; it
+    /// never guesses a beat outside this closed mapping.
+    pub fn structural_beat(self) -> &'static str {
+        match self {
+            Self::Transfer => "transfer",
+            Self::Evidence => "evidence",
+            Self::FirstFortyWords => "claim",
+        }
+    }
 }
 
 /// A fresh editor's verdict.
@@ -214,6 +227,58 @@ pub fn changed_beats(before: &ArticleSections, after: &ArticleSections) -> Vec<S
         .filter(|beat| before.beats.get(*beat) != after.beats.get(*beat))
         .cloned()
         .collect()
+}
+
+/// Locate the structural beat whose text contains `sentence` (the quoted span), in article order.
+///
+/// The failing sentence comes from the claim map over the article body; the same sentence occurs
+/// inside exactly one beat of the authored sections. An exact substring match is tried first, then
+/// a whitespace-normalised match (a renderer may collapse runs of whitespace). No match is
+/// `None`: the caller fails closed rather than guessing a beat.
+pub fn beat_for_text(sections: &ArticleSections, sentence: &str) -> Option<String> {
+    let needle = sentence.trim();
+    if needle.is_empty() {
+        return None;
+    }
+    if let Some(beat) = sections.order.iter().find(|beat| {
+        sections
+            .beats
+            .get(*beat)
+            .is_some_and(|text| text.contains(needle))
+    }) {
+        return Some(beat.clone());
+    }
+    let collapse = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let needle = collapse(needle);
+    if needle.is_empty() {
+        return None;
+    }
+    sections
+        .order
+        .iter()
+        .find(|beat| {
+            sections
+                .beats
+                .get(*beat)
+                .is_some_and(|text| collapse(text).contains(&needle))
+        })
+        .cloned()
+}
+
+/// The structural beat a deterministic `blog.check` finding rule names, when it names one.
+///
+/// Only rules whose contract is a single beat map here; any other rule returns `None` so the
+/// caller refuses typed instead of guessing a beat for a manifest, slug or title finding.
+pub fn beat_for_check_rule(rule: &str) -> Option<&'static str> {
+    match rule {
+        rule if rule.starts_with("transfer.") => Some("transfer"),
+        rule if rule.starts_with("evidence.") => Some("evidence"),
+        // Citations live in the evidence beat; the declared/cited parity rules point there.
+        "sources.declared_not_cited"
+        | "sources.cited_not_declared"
+        | "sources.citation_outside_span" => Some("evidence"),
+        _ => None,
+    }
 }
 
 // ── the bounded re-check ────────────────────────────────────────────────────────────────────

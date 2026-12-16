@@ -240,11 +240,25 @@
    "expires": "2027-03-06"
   },
   {
+   "surface": "blog.beat_slices",
+   "disposition": "exempt",
+   "reason": "workflow-internal: slices the merged dossier once per beat for the authoring workflow; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
    "surface": "blog.claims_query",
    "disposition": "exempt",
    "reason": "agent-facing ledger read: cross-article claim query; no walk route",
    "signer": "conveyor#1979 delivery author",
    "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.contract_build",
+   "disposition": "exempt",
+   "reason": "workflow-internal: validates the outline manifest against the pinned vocabulary and emits the RenderContract; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
   },
   {
    "surface": "blog.cores_compose",
@@ -282,11 +296,39 @@
    "expires": "2027-06-10"
   },
   {
+   "surface": "blog.review_target",
+   "disposition": "exempt",
+   "reason": "workflow-internal: derives the failing beat and its minimal dossier slice for the review fixer; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
    "surface": "blog.split_refuse",
    "disposition": "exempt",
    "reason": "workflow-internal: the terminal typed refusal for a split plan",
    "signer": "conveyor#1979 delivery author",
    "expires": "2027-06-10"
+  },
+  {
+   "surface": "blog.verify_start",
+   "disposition": "exempt",
+   "reason": "workflow-internal: the post-merge verify entry that reads the publish PR and starts blog.verify_retrieval; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
+   "surface": "blog.vocabulary_fetch",
+   "disposition": "exempt",
+   "reason": "workflow-internal: reads the five pinned homepage vocabulary files for the review child; no walk route or UI",
+   "signer": "conveyor#2574 delivery author",
+   "expires": "2027-06-14"
+  },
+  {
+   "surface": "boards.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
   },
   {
    "surface": "cadences.approve_plan",
@@ -399,6 +441,13 @@
    "reason": "web-only: the Agents screen's use columns (runs by outcome, last run, bound tool grants, principal); the walk does not visit the usage view",
    "signer": "conveyor#1921 delivery author",
    "expires": "2027-03-09"
+  },
+  {
+   "surface": "card_types.list",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
   },
   {
    "surface": "cards.comment",
@@ -947,6 +996,13 @@
    "expires": "2027-03-14"
   },
   {
+   "surface": "projects.get",
+   "disposition": "exempt",
+   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
+   "signer": "conveyor#2606 delivery author",
+   "expires": "2027-03-14"
+  },
+  {
    "surface": "prompt_recipes.activate",
    "disposition": "exempt",
    "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
@@ -1444,25 +1500,88 @@
    "expires": "2027-03-04"
   },
   {
-   "surface": "boards.get",
+   "surface": "meetings.schedule",
    "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
+   "reason": "app-only: the console's idempotency rule names meetings.schedule as a non-idempotent write (#2723); the walk's Meetings destination schedules from a forum policy without a direct action call in its source",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   },
   {
-   "surface": "card_types.list",
+   "surface": "metrics.maturity",
    "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
+   "reason": "web-only: the console's metering page reads metrics.maturity for its maturity tab (#2734); the walk has no metering destination for it",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   },
   {
-   "surface": "projects.get",
+   "surface": "projects.activate",
    "disposition": "exempt",
-   "reason": "app-only: the console's Blueprints pane creates a run card for a procedure-bound blueprint phase through projects.get -> boards.get -> card_types.list -> cards.create (#2606); the walk starts blueprints without a card",
-   "signer": "conveyor#2606 delivery author",
-   "expires": "2027-03-14"
+   "reason": "web-only: the console's projects index activates a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.archive",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index archives a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.close",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index closes a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.pause",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index pauses a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "projects.update",
+   "disposition": "exempt",
+   "reason": "web-only: the console's projects index edits a project through its lifecycle (#2726); the walk has no project lifecycle control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "capabilities.get",
+   "disposition": "exempt",
+   "reason": "web-only: the console's knowledge workbench reads the capability depth through capabilities.get (#2736); the walk's Knowledge wing has no capability editor",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "capabilities.bind_knowledge",
+   "disposition": "exempt",
+   "reason": "web-only: the console's knowledge workbench binds knowledge to a capability (#2736); the walk's Knowledge wing has no capability-binding control",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "job_catalogue.update",
+   "disposition": "exempt",
+   "reason": "web-only: the console's knowledge workbench edits the job catalogue through job_catalogue.update (#2736); the walk's Knowledge wing has no catalogue editor",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "kata.list",
+   "disposition": "exempt",
+   "reason": "web-only: the console's improve screen reads kata.list for its Six Gets and adoption flows (#2728); the walk has no improve destination",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
+  },
+  {
+   "surface": "secrets.list",
+   "disposition": "exempt",
+   "reason": "web-only: the console's tools page reads secrets.list for its credential profiles (#2733); the walk has no tools or credential destination",
+   "signer": "conveyor#2737 delivery author",
+   "expires": "2027-03-15"
   },
   {
    "surface": "produce.demo_film",
@@ -1554,90 +1673,6 @@
    "reason": "CSS design-token theme profile action delivered by conveyor#2711 F5; the walk has no theme-profile surface yet, follow-up grounding when one exists",
    "signer": "conveyor#2711 delivery author",
    "expires": "2027-03-15"
-  },
-  {
-   "surface": "meetings.schedule",
-   "disposition": "exempt",
-   "reason": "app-only: the console's meetings screen and idempotency manifest list name meetings.schedule; the walk has no operator meeting-scheduling surface yet",
-   "signer": "conveyor#2723 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "metrics.maturity",
-   "disposition": "exempt",
-   "reason": "app-only: the console's metering screen references metrics.maturity; the walk has no operator maturity-surface yet",
-   "signer": "conveyor#2768 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "kata.list",
-   "disposition": "exempt",
-   "reason": "app-only: the console's improve screen loads the Six Gets and Adoption flows through kata.list (#2728); the walk has no improve destination yet",
-   "signer": "conveyor#2728 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "projects.activate",
-   "disposition": "exempt",
-   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.activate (#2726); the walk's projects destination has no lifecycle controls",
-   "signer": "conveyor#2726 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "projects.archive",
-   "disposition": "exempt",
-   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.archive (#2726); the walk's projects destination has no lifecycle controls",
-   "signer": "conveyor#2726 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "projects.close",
-   "disposition": "exempt",
-   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.close (#2726); the walk's projects destination has no lifecycle controls",
-   "signer": "conveyor#2726 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "projects.pause",
-   "disposition": "exempt",
-   "reason": "app-only: the console's projects index moves a project through its lifecycle with projects.pause (#2726); the walk's projects destination has no lifecycle controls",
-   "signer": "conveyor#2726 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "projects.update",
-   "disposition": "exempt",
-   "reason": "app-only: the console's projects index edits a project with projects.update (#2726); the walk's projects destination has no lifecycle controls",
-   "signer": "conveyor#2726 delivery author",
-   "expires": "2027-03-15"
-  },
-  {
-   "surface": "capabilities.bind_knowledge",
-   "disposition": "exempt",
-   "reason": "app-only: the console's knowledge workbench reads and binds capabilities through capabilities.bind_knowledge (#2736); the walk has no knowledge destination yet",
-   "signer": "conveyor#2736 delivery author",
-   "expires": "2027-03-16"
-  },
-  {
-   "surface": "capabilities.get",
-   "disposition": "exempt",
-   "reason": "app-only: the console's knowledge workbench reads capability configuration with capabilities.get (#2736); the walk has no knowledge destination yet",
-   "signer": "conveyor#2736 delivery author",
-   "expires": "2027-03-16"
-  },
-  {
-   "surface": "job_catalogue.update",
-   "disposition": "exempt",
-   "reason": "app-only: the console's knowledge workbench updates the job catalogue with job_catalogue.update (#2736); the walk has no knowledge destination yet",
-   "signer": "conveyor#2736 delivery author",
-   "expires": "2027-03-16"
-  },
-  {
-   "surface": "secrets.list",
-   "disposition": "exempt",
-   "reason": "app-only: the console's tools page lists credential profiles through secrets.list (#2733); the walk has no tool-credential destination yet",
-   "signer": "conveyor#2733 delivery author",
-   "expires": "2027-03-16"
   }
  ]
 }

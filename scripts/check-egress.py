@@ -125,8 +125,9 @@ ALLOW: dict[str, str] = {
     # conveyor#2711 U7/F7: the media browser's HTTP-poll step (`poll_http`) is the media
     # executor's own bounded client; the executor has no engine action path.
     "apps/media/src/browser/poll.rs": "service client: media",
-    # conveyor#2438/#2757: the browser area's completion webhook POST (10 s timeout) is the
-    # media executor's own bounded client; the executor has no engine action path.
+    # #2438 browser produce/record webhook delivery: one bounded 10 s POST to the request's
+    # webhook_url with a sha256 signature header; the media service's own client, not the
+    # conveyor server's egress.
     "apps/media/src/browser/mod.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
     # The discovery service's vendor clients: nine published scholarly APIs, every call
