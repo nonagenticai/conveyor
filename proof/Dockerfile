@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=mirror.gcr.io/docker/dockerfile:1
 #
 # conveyor-proof: one reproducible toolchain pin for Rust -> Lean extraction.
 #
@@ -16,7 +16,7 @@
 # Build from the repo root:
 #   docker build -t conveyor-proof:local -f proof/Dockerfile .
 
-FROM ubuntu:24.04
+FROM mirror.gcr.io/library/ubuntu:24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG AENEAS_COMMIT=b89ab1eb38812ae8d668fae9974bbb92ca3eb37f
