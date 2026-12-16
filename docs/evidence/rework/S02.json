@@ -2,7 +2,7 @@
   "checks": [
     {
       "check": "project",
-      "description": "S02 is closed on the P2 proof at the named SHA",
+      "description": "S02's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project S02 is closed",
       "id": "S02-project",
       "kind": "snapshot",
@@ -52,10 +52,10 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-0b8d-7f73-9137-7d1d6f83d4e4 (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
       "id": "S02-review",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -150,27 +150,53 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-s02-skeleton-gate.py --self-test",
+      "description": "the named tests exercise the declared gate clause by clause \u2014 the A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate \u2014 and the S02 platform capability gate (two tenants isolated, login works, SSE replay, append-only audit)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S02-skeleton-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "s02-skeleton-gate: 4 clauses and 16 tests are mapped and bound; 4 capabilities and 8 tests\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S02-project, S02-baseline, S02-charter, S02-closure-outputs, S02-contract, S02-review, S02-waivers, S02-pi-cadence, S02-pi-plan, S02-pi-objectives, S02-wsjf, S02-demo-credits, S02-lessons, S02-product, S02-artefact-standard, S02-rework",
+      "detail": "the gate check 'S02-review' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S02-review (P0): the live contract's review's delegation_ref is missing or unpublished, or its level is non-conformant/irrelevant without an active waiver",
+    "gate (P0): the gate check 'S02-review' did not pass",
+    "closed-on-red (P0): the project is closed on a red manifest"
+  ],
   "gate": "The A\u2013D artefacts and the delivery contract exist, the brief and the evidence are published, the P2 long-job proof is landed, and the project closes through the one gate.",
-  "generated_at": "2026-12-14T20:37:01.327812+00:00",
+  "generated_at": "2026-12-16T16:49:06.607478+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S02.toml",
   "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
   "project": "S02",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }
