@@ -845,6 +845,25 @@
       ]
     },
     {
+      "table": "campaign",
+      "context": "work",
+      "created_in": "0193_campaign_lead_sales.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "AS-31 campaign and lead intake: one campaign row per reviewed brief (conveyor#2719).",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "capability",
       "context": "inference",
       "created_in": "0020_capability.sql",
@@ -2247,6 +2266,29 @@
       "relationships": [
         {
           "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "lead",
+      "context": "work",
+      "created_in": "0193_campaign_lead_sales.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "AS-31 typed lead row beside its crm_lead card, recording consent to contact and accountable seat (conveyor#2719).",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "campaign",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
           "kind": "foreign_key"
         }
       ]
@@ -3989,6 +4031,37 @@
         },
         {
           "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "sales_transition",
+      "context": "work",
+      "created_in": "0193_campaign_lead_sales.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "AS-33 recorded sales procedure advance: step, lane move, state and evidence (conveyor#2719).",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "list",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process_step",
           "kind": "foreign_key"
         }
       ]

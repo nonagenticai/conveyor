@@ -84,6 +84,8 @@ pub mod board;
 // publication. The relay in `apps/server` is its only caller.
 pub mod bus;
 pub mod capability;
+// conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
+pub mod campaign;
 pub mod card;
 pub mod catalogue;
 pub mod channel;
@@ -223,8 +225,10 @@ pub mod record;
 // `organisation` snapshot section.
 pub mod organisation;
 pub mod run;
+// conveyor#2719 (AS-33): sales lead-to-order transitions.
 pub mod run_step_gate;
 pub mod runner;
+pub mod sales;
 pub mod schedule;
 pub mod scope;
 pub mod search;

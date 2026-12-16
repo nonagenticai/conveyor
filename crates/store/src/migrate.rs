@@ -796,7 +796,7 @@ mod tests {
                 (186, "conversation external".to_owned()),
                 // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
                 // named snapshots and the panel/scene event feed (0187_storyboard_authoring.sql;
-                // renumbered from 0186 above main's 0186_conversation_external at the
+                // renumbered from 0192 above main's 0186_conversation_external at the
                 // 2026-12-15 merge).
                 (187, "storyboard authoring".to_owned()),
                 // conveyor#2439: child-project ordering and project deliverables
@@ -814,6 +814,12 @@ mod tests {
                 // entity register, source-of-truth matrix and tenant-scoped identity crosswalk
                 // (0191_master_data.sql).
                 (191, "master data".to_owned()),
+                // conveyor#2719 (AS-06.3): the contract request's purpose, scope and review date
+                // (0192_architecture_contract_metadata.sql).
+                (192, "architecture contract metadata".to_owned()),
+                // conveyor#2719 (AS-31/AS-33): campaign, lead and sales-transition rows
+                // (0193_campaign_lead_sales.sql).
+                (193, "campaign lead sales".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

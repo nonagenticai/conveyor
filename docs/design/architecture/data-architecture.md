@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-253 tables in 13 bounded contexts; 28 core entities.
+256 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -483,6 +483,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `app_review` | work | force | mutable (updated in place) | `0165_app_review.sql` |
 | `board` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `board_membership` | work | force | mutable (updated in place) | `0004_board.sql` |
+| `campaign` | work | force | mutable (updated in place) | `0193_campaign_lead_sales.sql` |
 | `card` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `card_label` | work | force | append-only (created, never updated) | `0004_board.sql` |
 | `card_ledger` | work | force | append-only (created, never updated) | `0053_card_ledger.sql` |
@@ -493,6 +494,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `custom_field` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `custom_field_value` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `label` | work | force | mutable (updated in place) | `0004_board.sql` |
+| `lead` | work | force | mutable (updated in place) | `0193_campaign_lead_sales.sql` |
 | `list` | work | force | mutable (updated in place) | `0002_domain.sql` |
 | `process` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
@@ -505,6 +507,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `run_step_gate` | work | force | append-only (created, never updated) | `0174_run_step_gate.sql` |
+| `sales_transition` | work | force | append-only (created, never updated) | `0193_campaign_lead_sales.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `workflow` | work | force | mutable (updated in place) | `0019_s13_workflow.sql` |

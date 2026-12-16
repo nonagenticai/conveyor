@@ -1813,6 +1813,34 @@
       "reason": "app-only: the Data governance destination (#2796) reads and renders the lineage query; the walk hosts no data governance destination",
       "signer": "conveyor#2783 delivery author",
       "expires": "2027-03-15"
+    },
+    {
+      "surface": "campaign.create",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "lead.intake",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "sales.advance",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "sales.approve",
+      "disposition": "exempt",
+      "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
+      "signer": "conveyor#2719 delivery author",
+      "expires": "2027-03-15"
     }
   ]
 }

@@ -208,7 +208,7 @@ use serde_json::{Value, json};
 /// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle, #2417's runs lineage, #2671's
 /// knowledge read models, #2784's master data and #2783's data lineage):
 /// **1007 actions, 958 internal + 49 external**.
-const EXPECTED: [&str; 1007] = [
+const EXPECTED: [&str; 1011] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -398,6 +398,7 @@ const EXPECTED: [&str; 1007] = [
     "cadences.refine",
     "cadences.retro",
     "cadences.update",
+    "campaign.create",
     "capabilities.bind_knowledge",
     "capabilities.design",
     "capabilities.get",
@@ -653,6 +654,7 @@ const EXPECTED: [&str; 1007] = [
     "laya.judge",
     "laya_configs.create",
     "laya_configs.list",
+    "lead.intake",
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
@@ -1015,6 +1017,8 @@ const EXPECTED: [&str; 1007] = [
     "runs.nudge",
     "runs.restart_plan",
     "runs.start",
+    "sales.advance",
+    "sales.approve",
     "schedules.list",
     "schedules.upsert",
     "scientific_formal.translate",
@@ -1388,9 +1392,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // actions, #2484's two external `analyse.vision` / `analyse.ocr` actions, #2433's twelve
     // internal storyboard authoring actions, and #2435's two internal `analyse.brand_extract` /
     // `analyse.icp` actions, #2439's project lifecycle actions, #2417's runs lineage actions and
-    // #2671's knowledge read-model actions, #2784's master-data actions and #2783's data lineage
-    // action at the 2026-12-16 merge: 958 internal + 49 external = 1007.
-    assert_eq!((internal, external), (958, 49));
+    // #2671's knowledge read-model actions, #2784's master-data actions, #2783's data lineage
+    // action and #2719's campaign/lead/sales actions at the 2026-12-16 merge:
+    // 962 internal + 49 external = 1011.
+    assert_eq!((internal, external), (962, 49));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

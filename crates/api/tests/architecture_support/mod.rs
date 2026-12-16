@@ -509,6 +509,9 @@ pub async fn request_contract(
             "kind": kind,
             "phase_code": phase,
             "title": format!("{kind} — {phase}"),
+            "purpose": "the phase's work",
+            "scope": "the phase's architecture",
+            "review_date": "2027-01-15",
             "body": {
                 "assignment": "the phase's work",
                 "acceptance": "its evidence",

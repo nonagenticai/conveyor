@@ -2801,6 +2801,9 @@ async fn live_contract(
             "kind": kind,
             "phase_code": phase,
             "title": format!("{kind} — {phase}"),
+            "purpose": "the phase's work",
+            "scope": "the phase's architecture",
+            "review_date": "2027-01-15",
             // conveyor#1575 P3: a contract approves only when it declares the architecture.*
             // actions it enacts.
             "body": {
