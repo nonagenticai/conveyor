@@ -8,19 +8,19 @@ Verdicts — absent: 2, backend-absent: 1, live: 38, pack-only: 1, partial: 2.
 
 | Section | Id | Verdict | Owner | Evidence | Note |
 |---|---|---|---|---|---|
-| game-feature | `andon-cord` | `live` | — | apps/web/src/status.rs:602 |  |
+| game-feature | `andon-cord` | `live` | — | apps/web/src/status.rs:625 |  |
 | game-feature | `building-directory` | `live` | — | apps/web/src/status.rs:56 |  |
-| game-feature | `game-link` | `live` | — | apps/web/src/app.rs:376 |  |
-| game-feature | `queues` | `live` | — | apps/web/src/status.rs:301 |  |
+| game-feature | `game-link` | `live` | — | apps/web/src/app.rs:384 |  |
+| game-feature | `queues` | `live` | — | apps/web/src/status.rs:304 |  |
 | studio-page | `scope` | `absent` | #2672 | apps/web/src/app.rs (no route) | no console route for the mock page (planned on /scope) |
-| studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:5449 | the mock's own banner: a design-pack study, not a console destination |
+| studio-page | `constraints` | `pack-only` | — | docs/design/v2.js:5705 | the mock's own banner: a design-pack study, not a console destination |
 | studio-page | `adm` | `live` | — | apps/web/src/screens/architecture.rs:211<br>apps/web/e2e/adm.spec.ts<br>18 action literal(s) in apps/web/src/screens/architecture.rs |  |
 | studio-page | `agents` | `live` | — | apps/web/src/screens/agents.rs:86<br>apps/web/e2e/agents.spec.ts<br>2 action literal(s) in apps/web/src/screens/agents.rs |  |
 | studio-page | `architecture` | `live` | — | apps/web/src/screens/system_architecture.rs:61<br>apps/web/e2e/shell.spec.ts<br>5 action literal(s) in apps/web/src/screens/system_architecture.rs |  |
 | studio-page | `authoring` | `live` | — | apps/web/src/screens/authoring.rs:427<br>apps/web/e2e/authoring.spec.ts<br>8 action literal(s) in apps/web/src/screens/authoring.rs |  |
 | studio-page | `contribute` | `live` | — | apps/web/src/screens/plan.rs:124<br>apps/web/e2e/acceptance.spec.ts<br>12 action literal(s) in apps/web/src/screens/plan.rs |  |
 | studio-page | `control` | `live` | — | apps/web/src/screens/validation.rs:208<br>apps/web/e2e/validation.spec.ts<br>1 action literal(s) in apps/web/src/screens/validation.rs |  |
-| studio-page | `delivery` | `live` | — | apps/web/src/screens/v2.rs:467<br>apps/web/e2e/portfolio-read.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `delivery` | `live` | — | apps/web/src/screens/v2.rs:517<br>apps/web/e2e/portfolio-read.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `documents` | `live` | — | apps/web/src/screens/documents.rs:97<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
 | studio-page | `execution` | `live` | — | apps/web/src/screens/execution.rs:61<br>apps/web/e2e/execution.spec.ts<br>3 action literal(s) in apps/web/src/screens/execution.rs |  |
 | studio-page | `improve` | `live` | — | apps/web/src/screens/improve.rs:381<br>apps/web/e2e/acceptance.spec.ts<br>21 action literal(s) in apps/web/src/screens/improve.rs |  |
@@ -35,9 +35,9 @@ Verdicts — absent: 2, backend-absent: 1, live: 38, pack-only: 1, partial: 2.
 | studio-page | `outputs` | `live` | — | apps/web/src/screens/outputs.rs:197<br>apps/web/e2e/outputs.spec.ts<br>19 action literal(s) in apps/web/src/screens/outputs.rs |  |
 | studio-page | `overview` | `live` | — | apps/web/src/screens/today.rs:125<br>apps/web/e2e/action-sheet.spec.ts<br>6 action literal(s) in apps/web/src/screens/today.rs |  |
 | studio-page | `plan` | `live` | — | apps/web/src/screens/plan.rs:124<br>apps/web/e2e/acceptance.spec.ts<br>12 action literal(s) in apps/web/src/screens/plan.rs |  |
-| studio-page | `portfolio` | `live` | — | apps/web/src/screens/v2.rs:467<br>apps/web/e2e/portfolio-read.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `portfolio` | `live` | — | apps/web/src/screens/v2.rs:517<br>apps/web/e2e/portfolio-read.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `procedures` | `live` | — | apps/web/src/screens/procedures.rs:239<br>apps/web/e2e/permission-absent.spec.ts<br>14 action literal(s) in apps/web/src/screens/procedures.rs |  |
-| studio-page | `programme` | `live` | — | apps/web/src/screens/v2.rs:1652<br>apps/web/e2e/acceptance.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
+| studio-page | `programme` | `live` | — | apps/web/src/screens/v2.rs:1821<br>apps/web/e2e/acceptance.spec.ts<br>40 action literal(s) in apps/web/src/screens/v2.rs |  |
 | studio-page | `projects` | `live` | — | apps/web/src/screens/projects.rs:77<br>apps/web/e2e/projects.spec.ts<br>11 action literal(s) in apps/web/src/screens/projects.rs |  |
 | studio-page | `standards` | `live` | — | apps/web/src/screens/documents.rs:97<br>apps/web/e2e/documents.spec.ts<br>14 action literal(s) in apps/web/src/screens/documents.rs |  |
 | studio-page | `toolkits` | `live` | — | apps/web/src/screens/tools.rs:271<br>apps/web/e2e/tools.spec.ts<br>21 action literal(s) in apps/web/src/screens/tools.rs |  |
@@ -50,5 +50,5 @@ Verdicts — absent: 2, backend-absent: 1, live: 38, pack-only: 1, partial: 2.
 | workbench | `effective-configuration` | `live` | — | apps/web/src/screens/knowledge.rs:165<br>apps/web/e2e/knowledge.spec.ts | all reads served |
 | workbench | `evaluation` | `live` | — | apps/web/src/screens/evals.rs:310<br>apps/web/e2e/eval-report.spec.ts | all reads served |
 | workbench | `memory` | `live` | — | apps/web/src/screens/memory.rs:33<br>apps/web/e2e/acceptance.spec.ts | all reads served |
-| workbench | `review-release` | `live` | — | apps/web/src/screens/approvals.rs:82<br>apps/web/e2e/approvals.spec.ts | all reads served |
+| workbench | `review-release` | `live` | — | apps/web/src/screens/approvals.rs:108<br>apps/web/e2e/approvals.spec.ts | all reads served |
 | workbench | `sources-retrieval` | `live` | — | apps/web/src/screens/sources.rs:60<br>apps/web/e2e/knowledge.spec.ts | all reads served |
