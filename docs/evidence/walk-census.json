@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "43f14cab3e49bd950a57c6d7cfb403a9a491df4c",
+    "git_sha": "ed1e7072b624c5a23e59203857442893e1f5f98a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 1006,
-    "attrs": 949,
+    "actions": 1010,
+    "attrs": 953,
     "manual": 57
   },
   "provenance": {
     "app_sha256": "6e373146d71ee5ba0ec746cbfc7dc04e393269187e3fd652e718a7ec12e1c9d7",
-    "actions_sha256": "cdcf1e466c8115676b3ddbc0646e8effea5fb0ef0552d25c506c2d656c75865c",
-    "actions_json_sha256": "5de2f7edc129cc049eca9e5c6071ed433c3f0cbd6676d41f74dd7b33384cc32a",
+    "actions_sha256": "31c006256a5d21c7b9524e8a26e8237fc87d36b634bc6259681af706b2df7e5d",
+    "actions_json_sha256": "67089a0c6cdf34206f658b900e40fd6dcce8390c633b1599a76b4bf647096811",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4957,6 +4957,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "boards:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.catalog_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.catalog_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.glossary_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.glossary_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
       ],
       "metadata_complete": true,
       "status": "absent"

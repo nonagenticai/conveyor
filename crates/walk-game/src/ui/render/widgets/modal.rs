@@ -93,7 +93,8 @@ pub fn open_modal(
             UiKey::new(spec.key),
             Node {
                 width: Val::Px(spec.width),
-                max_height: Val::Percent(86.0),
+                max_width: Val::Percent(94.0),
+                max_height: Val::Percent(90.0),
                 flex_direction: FlexDirection::Column,
                 row_gap: Val::Px(tokens.space[1]),
                 padding: UiRect::all(Val::Px(tokens.space[4])),
@@ -106,7 +107,12 @@ pub fn open_modal(
             border,
         ))
         .id();
-    style::spawn_line(commands, dialog, tokens, TextRole::Title, spec.title);
+    style::spawn_accent_rule(commands, dialog, tokens);
+    let title = style::spawn_line(commands, dialog, tokens, TextRole::Title, spec.title);
+    commands
+        .entity(title)
+        .remove::<crate::look::CondensedFont>()
+        .insert(crate::look::DisplayFont);
     commands.entity(root).add_child(dialog);
     let key = spec.key;
     commands.entity(root).observe(

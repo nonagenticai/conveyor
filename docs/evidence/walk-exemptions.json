@@ -674,6 +674,34 @@
       "expires": "2027-03-14"
     },
     {
+      "surface": "data.catalog_get",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.catalog_list",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.glossary_get",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.glossary_list",
+      "disposition": "plan",
+      "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2781 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "decisions.list",
       "disposition": "plan",
       "reason": "§4.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
