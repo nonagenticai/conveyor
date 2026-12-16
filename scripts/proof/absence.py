@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
-"""Contract-derived absence probe for UNIMPLEMENTED scenarios (#2675).
+"""Contract-derived absence probe for UNIMPLEMENTED scenarios (#2675, #2720).
 
 Usage:
   python3 scripts/proof/absence.py <verify>
   python3 scripts/proof/absence.py --all
 
-For a contract whose action family is absent from `docs/design/data/actions.json`, the probe
-checks that no listed action exists, no literal for it appears in the shipped crate sources,
-and the scenario's named verification test file does not exist. For a partially implemented
-surface (`publish.start`/`publish.status` for AS-40 page publishing; `architecture.contracts_request`
-for svc-06.3 metadata), the probe checks the contract's required fields/surface are absent from
-the handler input/output structs and the store branch.
+Everyprobe is derived from the compiled contract (`proof/contracts/contracts.json`): the action
+the contract invokes, the fields/preconditions it requires and the named verification target.
+Nothing here names a source file or a field by hand; the handler is located by the action id in
+the action registry/source (`name = "<action>"`) and the probe reads its input struct and body.
+
+Two shapes:
+
+* **absent family** — no bound action exists in `docs/design/data/actions.json`: the probe checks
+  that no listed action is registered, no literal for it appears in any crate source, and the
+  named verification test file does not exist.
+* **partial surface** — the bound action exists but the contract's required capability may not:
+  * when the contract names required `fields` (e.g. `contract_metadata_missing`), the handler's
+    input struct is read and the probe requires the fields to be present for the capability to
+    exist; a missing field is the absence;
+  * otherwise the precondition concepts (e.g. `lead_unconsented_contact` → `consent`) are looked
+    for in the handler source and its flattened input structs; their presence means the
+    capability exists.
 
 Exit 0 with `ABSENT <verify>:` when the absence reproduces; exit 1 with `PRESENT/STALE
 <verify>:` when the missing capability now exists (so the classification must be re-audited).
@@ -25,19 +36,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "proof/contracts/contracts.json"
-ACTIONS = json.loads((ROOT / "docs/design/data/actions.json").read_text(encoding="utf-8"))["actions"]
-SRC_DIRS = ("crates/actions/src", "crates/store/src", "crates/api/src", "crates/domain/src")
-PUBLISH = ROOT / "crates/actions/src/publish.rs"
-PUBLISH_TEST = ROOT / "crates/api/tests/publish_action.rs"
-ARCH_ACTION = ROOT / "crates/actions/src/architecture.rs"
-ARCH_STORE = ROOT / "crates/store/src/architecture.rs"
-ARCH_TEST = ROOT / "crates/actions/tests/architecture_contracts.rs"
+CLASSIFICATION = ROOT / "proof/classification.json"
 
 
-def load_contracts() -> dict[str, dict]:
-    if not CONTRACTS.is_file():
+def registry(root: Path = ROOT) -> list[str]:
+    return sorted(
+        json.loads((root / "docs/design/data/actions.json").read_text(encoding="utf-8"))[
+            "actions"
+        ]
+    )
+
+
+def load_contracts(root: Path = ROOT) -> dict[str, dict]:
+    path = root / "proof/contracts/contracts.json"
+    if not path.is_file():
         return {}
-    document = json.loads(CONTRACTS.read_text(encoding="utf-8"))
+    document = json.loads(path.read_text(encoding="utf-8"))
     return {contract["verify"]: contract for contract in document.get("contracts", [])}
 
 
@@ -49,49 +63,180 @@ def contract_actions(contract: dict) -> list[str]:
     return [str(action)] if action else []
 
 
-def source_files() -> list[Path]:
+def source_files(root: Path = ROOT) -> list[Path]:
+    """Every Rust source file under any crate's `src/` (the whole workspace)."""
     found: list[Path] = []
-    for directory in SRC_DIRS:
-        found.extend(sorted((ROOT / directory).rglob("*.rs")))
+    crates = root / "crates"
+    if crates.is_dir():
+        for crate in sorted(crates.iterdir()):
+            src = crate / "src"
+            if src.is_dir():
+                found.extend(sorted(src.rglob("*.rs")))
     return found
 
 
-def action_literals(names: list[str]) -> list[str]:
+def action_literals(names: list[str], root: Path = ROOT) -> list[str]:
     hits: list[str] = []
     if not names:
         return hits
-    pattern = re.compile(r'"(?:' + "|".join(re.escape(name) for name in names) + r')"')
-    for path in source_files():
-        for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9_.])(" + "|".join(re.escape(name) for name in names) + r")(?![A-Za-z0-9_.])"
+    )
+    for path in source_files(root):
+        for line_no, line in enumerate(
+            path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1
+        ):
             if pattern.search(line):
-                hits.append(f"{path.relative_to(ROOT)}:{line_no}: {line.strip()[:120]}")
+                hits.append(f"{path.relative_to(root)}:{line_no}: {line.strip()[:120]}")
     return hits
 
 
-def named_test_file(contract: dict) -> str | None:
+def named_test_file(contract: dict) -> tuple[str | None, str | None]:
     verification = contract.get("verification", "")
-    match = re.search(r"`?([A-Za-z0-9_./-]+/tests/[A-Za-z0-9_./-]+\.rs)", verification)
-    return match.group(1) if match else None
+    match = re.search(
+        r"`?([A-Za-z0-9_./-]+/tests/[A-Za-z0-9_./-]+\.rs)(?:::([A-Za-z0-9_]+))?", verification
+    )
+    if not match:
+        return None, None
+    return match.group(1), match.group(2)
 
 
-def block(text: str, marker: str, delimiter: str) -> str:
-    start = text.index(marker)
-    end = text.index(delimiter, start)
-    return text[start:end]
+def _brace_block(text: str, open_index: int) -> str:
+    depth = 0
+    for index in range(open_index, len(text)):
+        char = text[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_index : index + 1]
+    return text[open_index:]
 
 
-def check_absent_actions(verify: str, contract: dict) -> tuple[int, list[str]]:
+def _struct_block(text: str, name: str) -> str | None:
+    match = re.search(rf"pub struct {re.escape(name)}\s*\{{", text)
+    if not match:
+        return None
+    return _brace_block(text, match.end() - 1)
+
+
+def _flattened_struct(name: str, root: Path = ROOT, seen: set[str] | None = None) -> str:
+    """The struct definition plus any `#[serde(flatten)]` member structs it embeds."""
+    seen = seen or set()
+    if name in seen:
+        return ""
+    seen.add(name)
+    for path in source_files(root):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        block = _struct_block(text, name)
+        if block is None:
+            continue
+        parts = [block]
+        for inner in re.findall(r"#\[serde\(flatten\)\]\s*(?:#\[[^\]]*\]\s*)*pub\s+\w+\s*:\s*(\w+)", block):
+            parts.append(_flattened_struct(inner, root, seen))
+        return "\n".join(parts)
+    return ""
+
+
+def handler_source(action: str, root: Path = ROOT) -> dict | None:
+    """Locate the handler declared for an action id: file, function body, input struct name."""
+    marker = f'name = "{action}"'
+    for path in source_files(root):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        index = text.find(marker)
+        if index == -1:
+            continue
+        tail = text[index:]
+        fn_match = re.search(r"async fn\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)", tail)
+        if not fn_match:
+            continue
+        fn_name = fn_match.group(1)
+        params = fn_match.group(2)
+        input_match = re.search(r"input\s*:\s*([A-Za-z0-9_]+)", params)
+        input_type = input_match.group(1) if input_match else None
+        open_index = text.find("{", index + fn_match.end())
+        body = _brace_block(text, open_index) if open_index != -1 else ""
+        struct_text = _flattened_struct(input_type, root) if input_type else ""
+        return {
+            "path": path,
+            "file_text": text,
+            "fn_name": fn_name,
+            "body": body,
+            "input_type": input_type,
+            "struct_text": struct_text,
+        }
+    return None
+
+
+def parse_fields(contract: dict) -> list[str]:
+    fields: list[str] = []
+    for clause in list(contract.get("given", [])) + list(contract.get("then", [])):
+        args = clause.get("args", {}) or {}
+        if isinstance(args.get("fields"), list):
+            fields.extend(str(value) for value in args["fields"])
+        elif isinstance(args.get("field"), str):
+            fields.append(args["field"])
+    seen: list[str] = []
+    for field in fields:
+        if field not in seen:
+            seen.append(field)
+    return seen
+
+
+STOPWORDS = {
+    "a", "an", "the", "and", "or", "of", "in", "on", "to", "for", "is", "are", "be", "no",
+    "not", "any", "missing", "other", "with", "from", "by", "at", "as", "its", "that", "this",
+    "has", "have", "been", "required", "valid", "same",
+}
+
+
+def _stems(word: str) -> set[str]:
+    stems = {word}
+    if word.startswith(("un", "non")) and len(word) > 4:
+        stems.add(word[2:])
+    for suffix in ("ed", "ing", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            base = word[: -len(suffix)]
+            stems.add(base)
+            if base.startswith(("un", "non")) and len(base) > 4:
+                stems.add(base[2:])
+    return {stem for stem in stems if len(stem) >= 4}
+
+
+def concept_tokens(contract: dict) -> list[str]:
+    action_words = set(re.split(r"[._]", " ".join(contract_actions(contract)).replace(".", "_")))
+    tokens: list[str] = []
+    for clause in contract.get("given", []):
+        name = str(clause.get("name", ""))
+        for word in re.split(r"[^a-z0-9]+", name.lower()):
+            if not word or word in STOPWORDS or word in action_words:
+                continue
+            for stem in sorted(_stems(word)):
+                if stem not in tokens and stem not in action_words:
+                    tokens.append(stem)
+    return tokens
+
+
+def word_present(word: str, text: str) -> bool:
+    return re.search(rf"\b{re.escape(word)}\b", text) is not None
+
+
+def check_absent_actions(verify: str, contract: dict, root: Path = ROOT) -> tuple[int, list[str]]:
     actions = contract_actions(contract)
+    actions_registry = registry(root)
     problems: list[str] = []
-    present = sorted(name for name in ACTIONS if name in actions)
+    present = sorted(name for name in actions_registry if name in actions)
     if present:
         problems.append(f"actions present in actions.json: {present}")
-    literals = action_literals(actions)
+    literals = action_literals(actions, root)
     if literals:
         problems.append("action literals in source: " + "; ".join(literals[:5]))
-    test_file = named_test_file(contract)
-    if test_file and (ROOT / test_file).exists():
-        problems.append(f"verification test exists: {test_file}")
+    test_file, test_fn = named_test_file(contract)
+    if test_file and (root / test_file).exists():
+        text = (root / test_file).read_text(encoding="utf-8", errors="ignore")
+        if test_fn is None or word_present(test_fn, text):
+            problems.append(f"verification test exists: {test_file}" + (f"::{test_fn}" if test_fn else ""))
     if problems:
         print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
         return 1, problems
@@ -102,131 +247,98 @@ def check_absent_actions(verify: str, contract: dict) -> tuple[int, list[str]]:
     return 0, []
 
 
-def publish_checks(verify: str, contract: dict) -> tuple[int, list[str]]:
-    publish = PUBLISH.read_text(encoding="utf-8")
-    test = PUBLISH_TEST.read_text(encoding="utf-8")
+def check_partial_surface(verify: str, contract: dict, present: list[str], root: Path = ROOT) -> tuple[int, list[str]]:
+    action = present[0]
+    handler = handler_source(action, root)
+    if handler is None:
+        print(f"PRESENT/STALE {verify}: action {action} is registered but no handler was located")
+        return 1, [f"handler for {action} not found"]
     problems: list[str] = []
-    start_in = block(publish, "pub struct PublishStartIn {", "\n}")
-    start_out = block(publish, "pub struct PublishStartOut {", "\n}")
-    status_out = block(publish, "pub struct PublishStatusOut {", "\n}")
-    if "repository_id" not in start_in or "page_spec" in start_in:
-        problems.append("PublishStartIn changed")
-    if not all(field in start_out for field in ("job_id", "state", "already_running")):
-        problems.append("PublishStartOut changed")
-    if re.search(r"served|revision|version", status_out, re.IGNORECASE):
-        problems.append("PublishStatusOut now names a served revision/version")
-    if re.search(r"page_spec|content_review|harness", publish, re.IGNORECASE):
-        problems.append("publish.rs mentions page-spec/review/harness publication")
-
-    if verify == "svc-40.1":
-        clause = "no page-spec input, review gate or served-revision output exists"
-        extra = re.search(r"page_spec|served_revision|publish_version", publish, re.IGNORECASE)
-    elif verify == "svc-40.2":
-        clause = "no review-approval check or 409 refusal for an unreviewed page spec exists"
-        extra = re.search(r'"review"|review_approved|409', publish)
-    elif verify == "svc-40.3":
-        clause = "the named harness-failure test does not exist and no harness is implemented"
-        extra = (
-            re.search(r"a_harness_failure_is_reported_not_half_published", test) is not None
-            or re.search(r"harness", publish, re.IGNORECASE) is not None
-        )
-    elif verify == "svc-40.4":
-        clause = "no prior-version store or retrieval exists; status reads the latest job only"
-        extra = (
-            re.search(
-                r"prior_version|previous_version|published_versions|retrieve_version",
-                publish,
-                re.IGNORECASE,
+    fields = parse_fields(contract)
+    if fields:
+        struct_name = handler["input_type"] or "input"
+        missing = [field for field in fields if not word_present(field, handler["struct_text"])]
+        if missing:
+            print(
+                f"ABSENT {verify}: {action} input {struct_name} has no {', '.join(missing)} "
+                f"field(s); the contract's required metadata/refusal is unimplemented"
             )
-            is not None
+            return 0, []
+        problems.append(
+            f"{action} input {struct_name} now carries the required fields: {', '.join(fields)}"
         )
     else:
-        raise KeyError(verify)
-    if extra:
-        problems.append("criterion-specific implementation found")
-
+        tokens = concept_tokens(contract)
+        haystack = (
+            handler["body"]
+            + "\n"
+            + handler["struct_text"]
+            + "\n"
+            + handler["file_text"]
+        ).lower()
+        found = [token for token in tokens if token.lower() in haystack]
+        if found:
+            problems.append(
+                f"{action} handler source now mentions the contract precondition concept(s): "
+                + ", ".join(found)
+            )
+        elif not tokens:
+            problems.append(f"contract {verify} names no derivable precondition concept to probe")
+        else:
+            print(
+                f"ABSENT {verify}: handler for {action} in "
+                f"{handler['path'].relative_to(root)} has no "
+                f"{'/'.join(tokens)} gate for the contract's precondition "
+                f"({', '.join(c.get('name', '') for c in contract.get('given', []))})"
+            )
+            return 0, []
+    test_file, test_fn = named_test_file(contract)
+    if test_file and (root / test_file).exists():
+        text = (root / test_file).read_text(encoding="utf-8", errors="ignore")
+        if test_fn is None or word_present(test_fn, text):
+            problems.append(f"verification test exists: {test_file}" + (f"::{test_fn}" if test_fn else ""))
     if problems:
         print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
         return 1, problems
-    print(
-        f"ABSENT {verify}: publish.start/publish.status implement design-pack repository "
-        f"publishing only ({clause})"
-    )
+    print(f"ABSENT {verify}: no capability found for {action}")
     return 0, []
 
 
-def contract_metadata_check(verify: str, contract: dict) -> tuple[int, list[str]]:
-    action = ARCH_ACTION.read_text(encoding="utf-8")
-    store = ARCH_STORE.read_text(encoding="utf-8")
-    test = ARCH_TEST.read_text(encoding="utf-8")
-    struct = block(action, "pub struct ContractRequestIn {", "\n}")
-    tx = block(store, "pub async fn request_contract_tx(", "\n}\n")
-    contract_text = json.dumps(contract)
-    fields = [
-        field for field in ("purpose", "scope", "review_date") if field in contract_text
-    ]
-    if not fields:
-        fields = ["purpose", "scope", "review_date"]
-    problems: list[str] = []
-    for field in (*fields, "review_at"):
-        if field in struct:
-            problems.append(f"ContractRequestIn now has `{field}`")
-    for token in (*fields, "review_at", "422"):
-        if token in tx:
-            problems.append(f"request_contract_tx mentions `{token}`")
-    if "contracts_request" in test:
-        problems.append("architecture_contracts.rs now invokes contracts_request")
-    if problems:
-        print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
-        return 1, problems
-    print(
-        f"ABSENT {verify}: ContractRequestIn has no {'/'.join(fields)} fields and "
-        "request_contract_tx has no metadata validation or 422 refusal"
-    )
-    return 0, []
-
-
-
-def lead_consent_absent(verify: str) -> tuple[int, list[str]]:
-    lead = (ROOT / "crates" / "actions" / "src" / "lead.rs").read_text(encoding="utf-8")
-    problems: list[str] = []
-    if re.search(r"\bconsent\b", lead, re.IGNORECASE):
-        problems.append("lead.rs now mentions consent")
-    outbound = [name for name in ACTIONS if name.startswith("lead.") and name != "lead.capture"]
-    if outbound:
-        problems.append(f"other lead.* actions present: {outbound}")
-    test_file = "crates/actions/tests/campaign_lead.rs"
-    if (ROOT / test_file).exists():
-        problems.append(f"verification test exists: {test_file}")
-    if problems:
-        print(f"PRESENT/STALE {verify}: " + " | ".join(problems))
-        return 1, problems
-    print(
-        f"ABSENT {verify}: lead.capture has no consent model or outbound-step refusal; "
-        f"{test_file} does not exist"
-    )
-    return 0, []
-
-def check_one(verify: str, contract: dict | None) -> tuple[int, list[str]]:
-    if verify == "svc-31.4":
-        return lead_consent_absent(verify)
+def check_one(verify: str, contract: dict | None, root: Path = ROOT) -> tuple[int, list[str]]:
     if contract is None:
         print(f"PRESENT/STALE {verify}: no compiled contract to derive absence from")
         return 1, ["no contract"]
     actions = contract_actions(contract)
-    if any(action.startswith("publish.") for action in actions):
-        return publish_checks(verify, contract)
-    if "architecture.contracts_request" in actions:
-        return contract_metadata_check(verify, contract)
-    return check_absent_actions(verify, contract)
+    actions_registry = registry(root)
+    present = [action for action in actions if action in actions_registry]
+    if not present:
+        return check_absent_actions(verify, contract, root)
+    return check_partial_surface(verify, contract, present, root)
+
+
+def probe_list() -> list[str]:
+    """The probes to run: derived from the contracts/classification, never from evidence keys."""
+    contracts = load_contracts()
+    actions_registry = set(registry())
+    absent = sorted(
+        verify
+        for verify, contract in contracts.items()
+        if not any(action in actions_registry for action in contract_actions(contract))
+    )
+    if CLASSIFICATION.is_file():
+        document = json.loads(CLASSIFICATION.read_text(encoding="utf-8"))
+        return sorted(
+            row["verify"]
+            for row in document.get("scenarios", [])
+            if row.get("status") == "unimplemented"
+        )
+    return absent
 
 
 def main(argv: list[str]) -> int:
     contracts = load_contracts()
     if len(argv) == 2 and argv[1] == "--all":
-        evidence_path = ROOT / "proof/classification/evidence.json"
-        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
-        verifies = sorted(evidence.get("unimplemented", {}))
+        verifies = probe_list()
     elif len(argv) == 2:
         verifies = [argv[1]]
     else:

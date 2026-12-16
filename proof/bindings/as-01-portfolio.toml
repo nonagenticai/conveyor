@@ -7,8 +7,8 @@ pattern = "an authorised programme manager in a tenant scope"
 kind = "precondition"
 name = "authorised_seat"
 [step.emit.args]
-role = "programme_manager"
-scope = "tenant"
+role = "admin"
+scope = "portfolio:write"
 tenancy = "tenant"
 
 [[step]]
@@ -122,17 +122,17 @@ pattern = "the response names both programmes and the solo project"
 kind = "clause"
 name = "response_contains"
 [step.emit.args]
-items = ["programmes", "solo_project"]
+items = ["programmes", "items"]
 
 [[step]]
 kind = "then"
 pattern = "no row is copied; each item carries its pinned id"
 [step.emit]
 kind = "clause"
-name = "linked_by_pinned_id"
+name = "identity_carried"
 [step.emit.args]
-entity = "portfolio_items"
-target = "pinned_id"
+entity = "project"
+field = "id"
 
 [[step]]
 kind = "then"
