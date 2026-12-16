@@ -1,0 +1,165 @@
+# A bounded Claude Code session in CI that uses the coding service over MCP — no bash and no
+# repository toolchain on the runner. The `coding-mcp` job builds the pinned `coding` +
+# `coding-mcp` binaries and hands them over as a binaries-only artifact; the `session` job
+# downloads them into its own runner temp, generates mcp.json and fail-closed hook settings from
+# its own secrets, asserts tools/list and that the hook denies Bash, then runs `claude -p` with
+# a bounded turn count.
+#
+# Manual only (workflow_dispatch): every run spends Claude API credit and a coding licence.
+# The reusable workflow is gated on `!github.event.repository.private`; conveyor is public.
+#
+# Owner prerequisites (repository secrets):
+#   - CODING_GATE_TOKEN: coding licence bearer token for tenant `nonagentic`
+#   - ANTHROPIC_API_KEY: Claude Code API key (or supply CLAUDE_CODE_OAUTH_TOKEN instead)
+#
+# The reusable workflow and its configure script are on ci-workflows' lane branch (PR #31); the
+# `@main` call below becomes runnable once #31 merges. The configure script checkout is pinned
+# to the tested lane head until then.
+name: coding-claude-ci
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Bounded task prompt for Claude Code (max-turns caps the session; Bash denied)
+        required: false
+        type: string
+        default: >-
+          Use the coding MCP tools to open this repository as a workspace
+          (workspace_open with {"kind":"local","dir":"."}), inspect its layout and README,
+          and report a short summary. Do not modify files.
+
+permissions:
+  contents: read
+
+jobs:
+  coding-mcp:
+    uses: nonagenticai/ci-workflows/.github/workflows/coding-mcp.yml@main
+    with:
+      # Pin the nonagenticai/coding commit the deployed coding service runs.
+      client_ref: 45db1807a53ed0d2c7ba3f38c232b51566e23e17
+      coding_url: https://api.nonagentic.ai/coding
+      tenant: nonagentic
+    secrets:
+      CODING_TOKEN: ${{ secrets.CODING_GATE_TOKEN }}
+
+  session:
+    needs: coding-mcp
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: checkout conveyor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: download coding-mcp binaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.coding-mcp.outputs.artifact_name }}
+          path: ${{ runner.temp }}/coding-mcp/bin
+
+      - name: checkout ci-workflows configure script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: nonagenticai/ci-workflows
+          ref: b51e37281e3acace839d31563691dfd3f48a6e3a
+          path: .ci-workflows
+          persist-credentials: false
+
+      - name: check required secrets
+        env:
+          CODING_GATE_TOKEN: ${{ secrets.CODING_GATE_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${CODING_GATE_TOKEN:-}" ]; then
+            echo "::error title=missing secret::Repository secret CODING_GATE_TOKEN is empty; the owner must add a coding licence token for tenant nonagentic."
+            missing=1
+          fi
+          if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+            echo "::error title=missing secret::Repository secret ANTHROPIC_API_KEY is empty; the owner must add a Claude Code API key (or supply CLAUDE_CODE_OAUTH_TOKEN)."
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: generate coding MCP config and fail-closed settings
+        id: cfg
+        env:
+          CODING_TOKEN: ${{ secrets.CODING_GATE_TOKEN }}
+          CODING_URL: https://api.nonagentic.ai/coding
+          CODING_TENANT: nonagentic
+          CONFIGURE_SCRIPT: ${{ needs.coding-mcp.outputs.configure_script }}
+        run: |
+          set -euo pipefail
+          cfg_out="$(bash ".ci-workflows/${CONFIGURE_SCRIPT}")"
+          printf '%s\n' "$cfg_out" | grep -E '^(mcp_config|settings|bin_dir)=' >> "$GITHUB_OUTPUT"
+          for key in mcp_config settings bin_dir; do
+            grep -q "^${key}=" "$GITHUB_OUTPUT" || {
+              echo "::error title=configure failed::coding-mcp-configure.sh did not print ${key}="
+              exit 1
+            }
+          done
+
+      - name: smoke coding tools and fail-closed hook
+        env:
+          CODING_TOKEN: ${{ secrets.CODING_GATE_TOKEN }}
+          CODING_URL: https://api.nonagentic.ai/coding
+          CODING_TENANT: nonagentic
+          BIN_DIR: ${{ steps.cfg.outputs.bin_dir }}
+        run: |
+          set -euo pipefail
+          test -x "$BIN_DIR/coding"
+          test -x "$BIN_DIR/coding-mcp"
+          smoke="$RUNNER_TEMP/coding-mcp-smoke"
+          mkdir -p "$smoke"
+          reply="$(printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci-smoke","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+            | env CODING_URL="$CODING_URL" CODING_TENANT="$CODING_TENANT" CODING_TOKEN="$CODING_TOKEN" \
+              CODING_MCP_JOURNAL="$smoke/journal.ndjson" \
+              timeout 20 "$BIN_DIR/coding-mcp")"
+          for tool in workspace_open list_files read_file workspace_graph workspace_diagrams; do
+            grep -q "\"$tool\"" <<<"$reply" || {
+              echo "::error title=smoke failed::coding-mcp tools/list is missing ${tool}"
+              exit 1
+            }
+          done
+          hook_deny="$(printf '%s\n' '{"tool_name":"Bash"}' | "$BIN_DIR/coding" mcp-hook)"
+          printf '%s' "$hook_deny" | python3 -c '
+          import json, sys
+          out = json.load(sys.stdin)["hookSpecificOutput"]
+          assert out["hookEventName"] == "PreToolUse", out
+          assert out["permissionDecision"] == "deny", out
+          assert "Bash" in out["permissionDecisionReason"], out
+          print("mcp-hook denied Bash")
+          '
+          hook_allow="$(printf '%s\n' '{"tool_name":"mcp__coding__write"}' | "$BIN_DIR/coding" mcp-hook)"
+          printf '%s' "$hook_allow" | python3 -c '
+          import json, sys
+          out = json.load(sys.stdin)["hookSpecificOutput"]
+          assert out["permissionDecision"] == "allow", out
+          print("mcp-hook allowed mcp__coding__write")
+          '
+
+      - name: install Claude Code CLI
+        run: |
+          set -euo pipefail
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "${HOME}/.local/bin" >> "$GITHUB_PATH"
+
+      - name: run bounded Claude Code session
+        timeout-minutes: 20
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CODING_MCP_CONFIG: ${{ steps.cfg.outputs.mcp_config }}
+          CODING_MCP_SETTINGS: ${{ steps.cfg.outputs.settings }}
+          TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          claude -p "$TASK" \
+            --mcp-config "$CODING_MCP_CONFIG" \
+            --settings "$CODING_MCP_SETTINGS" \
+            --max-turns 12
