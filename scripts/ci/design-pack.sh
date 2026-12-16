@@ -185,6 +185,7 @@ DATA=(
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"
   "python3 scripts/check-data-architecture.py --check"
+  "bash scripts/ci/tests/data_architecture_review.sh"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"

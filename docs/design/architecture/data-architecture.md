@@ -197,12 +197,14 @@ Every tenant-scoped table in the record runs `ALTER TABLE … ENABLE ROW LEVEL S
 the table owner is then subject to the policy too. A migration that backfills across tenants
 temporarily uses `NO FORCE` and restores `FORCE`, the pattern the Phase C artefact seed follows.
 
-Five tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
+Eight tables are deliberately global, and the catalogue's `tenancy_allowlist` names them with the
 reason: `tenant` (the root itself — its id is the scoping key), `app_user` (a global identity; the
 tenant scope is carried by `membership`), `platform_admin` (a platform operator grant),
-`host_registry` (the estate host registry) and `commercial_price` (a global price list). The gate
-refuses a table with no RLS statement and no reason, and refuses an allowlisted table that does carry
-RLS — so the boundary cannot drift in either direction.
+`host_registry` (the estate host registry), `commercial_price` (a global price list),
+`dependency_registry` (the estate dependency registry), `gate_kind` (the global gate vocabulary)
+and `worker_heartbeat` (global worker liveness). The gate refuses a table with no RLS statement
+and no reason, and refuses an allowlisted table that does carry RLS — so the boundary cannot drift
+in either direction.
 
 ## 6. Lifecycle, retention and deletion
 
@@ -240,6 +242,13 @@ The record carries its own evidence chain: `card_ledger` (card transitions), `de
 `event` (the outbox). `trace_link` is the one many-to-many across governed assets, cards and model
 elements. A provenance question is answered by joining those ledgers, never by a second shadow
 history.
+
+**Full-scope lineage review.** The end-to-end chain, the bounded `trace_links.view` (rooted at a
+requirement or run and excluding most ledgers) and the missing links (record page → document,
+output page → source rows, loose ledger references, fetched-not-persisted `leaf_ids`) are measured
+in [`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
+(`DA-R02`, `DA-R09`); the lineage read model is planned in
+[`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 9. The canonical ERD
 
@@ -501,10 +510,17 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 ## 11. External stores (the dissemination view)
 
 The four applications under `apps/` keep their own databases and their own migrations: the research
-service, the licensing service, the inference router and the scientific client. They are outside
-this catalogue by design — the record DB never joins across them. The conveyor reaches each through
-its typed actions; a data-dissemination view that needs their rows is a Phase C artefact for that
-project, not a table in this record.
+service, the licensing service, the inference router and the scientific client — measured in
+[`../../plans/architecture/data-architecture-review.md`](../../plans/architecture/data-architecture-review.md)
+§2 as 24 migration files and 88 `CREATE TABLE` statements. They are outside this catalogue by
+design — the record DB never joins across them. The conveyor reaches each through its typed
+actions; a data-dissemination view that needs their rows is a Phase C artefact for that project,
+not a table in this record. The same review covers the other stores outside this catalogue:
+`strata` (domain-knowledge bytes and embeddings; the record keeps only pinned packs and ledgers),
+MinIO object storage (`tenant/<tenant_id>/` keys, content hash, SSE; D57 and §11.10) and the
+served record snapshot and design pack (`record_snapshot`, `record_page`, published output pages).
+Their governance, lineage, master-data and metadata targets are in
+[`../../plans/architecture/data-maturity-roadmap.md`](../../plans/architecture/data-maturity-roadmap.md).
 
 ## 12. How this stays true
 
@@ -513,8 +529,9 @@ project, not a table in this record.
    state and a lifecycle note.
 2. `--write` merges the derived facts into `data-entities.json`, preserving every authored field,
    then regenerates the physical catalogue above and the ERD.
-3. The gate runs in `scripts/ci/design-pack.sh` (the one local/CI command list) and in the required
-   `delivery-governance` CI job, which fails the `checks` context — including on a docs-only PR, so
-   an architecture change cannot merge around it.
+3. The gate runs in `scripts/ci/design-pack.sh` (the one local/CI command list) and as the
+   `delivery-governance: the data-architecture drift gate` step of the required `policy` job in
+   `.github/workflows/ci-public.yml`, which the `checks` context depends on — including on a
+   docs-only PR, so an architecture change cannot merge around it.
 4. The PR template's architecture/data-impact row and `issue-deliver`'s Definition of Done make the
    update part of the unit's evidence, not a follow-up.

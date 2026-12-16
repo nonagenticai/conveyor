@@ -319,8 +319,8 @@ const shot = (name) =>
     // catalogue) plus the two pipelines.
     await tab("Data & knowledge");
     check(
-      (await page.locator('figure[data-diagram]').count()) === 6,
-      "six data and knowledge diagrams",
+      (await page.locator('figure[data-diagram]').count()) === 10,
+      "ten data and knowledge diagrams",
     );
     for (const key of [
       "er-organisation-work",
@@ -329,6 +329,10 @@ const shot = (name) =>
       "er-canonical",
       "knowledge-pipeline",
       "memory-lifecycle",
+      "data-full-scope",
+      "data-lineage-chain",
+      "data-master-metadata",
+      "data-maturity-roadmap",
     ])
       check(
         (await page.locator(`figure[data-diagram="${key}"]`).count()) === 1,
