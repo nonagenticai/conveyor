@@ -293,6 +293,45 @@ else
   bad "the verdict record is missing a shard or the schema"
 fi
 
+# @verify=CISCRIPT.4
+# Unreadable, missing or malformed run input is an instrument failure (exit 2), never RED (1).
+missing="$tmp/does-not-exist.json"
+rc=0
+out=$($P --run-json "$missing" 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] && [[ "$out" == *"does-not-exist.json"* ]]; then
+  ok "CISCRIPT.4 a missing run JSON exits 2 and names the input"
+else
+  bad "CISCRIPT.4 missing run JSON expected exit 2 naming the input, got exit $rc: $out"
+fi
+malformed="$tmp/malformed.json"
+printf '{not json' > "$malformed"
+rc=0
+out=$($P --run-json "$malformed" 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] && [[ "$out" == *"malformed.json"* ]]; then
+  ok "CISCRIPT.4 malformed run JSON exits 2"
+else
+  bad "CISCRIPT.4 malformed run JSON expected exit 2, got exit $rc: $out"
+fi
+nonobject="$tmp/nonobject.json"
+printf '[]' > "$nonobject"
+rc=0
+out=$($P --run-json "$nonobject" 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] && [[ "$out" == *"JSON object"* ]]; then
+  ok "CISCRIPT.4 non-object run JSON exits 2"
+else
+  bad "CISCRIPT.4 non-object run JSON expected exit 2, got exit $rc: $out"
+fi
+mkdir -p "$tmp/bin"
+printf '#!/usr/bin/env bash\necho "gh: simulated outage" >&2\nexit 1\n' > "$tmp/bin/gh"
+chmod +x "$tmp/bin/gh"
+rc=0
+out=$(PATH="$tmp/bin:$PATH" $P --run-id 1 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] && [[ "$out" == *"simulated outage"* ]]; then
+  ok "CISCRIPT.4 a gh failure exits 2 and names the error"
+else
+  bad "CISCRIPT.4 gh failure expected exit 2 naming the error, got exit $rc: $out"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "merge_verdict: FAILED"
   exit 1

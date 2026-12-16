@@ -83,6 +83,8 @@ def waits_out(report: dict) -> bool:
         return False
     if (report.get("code_scanning") or {}).get("state") == "failed":
         return False
+    if (report.get("classic_protection") or {}).get("read_failed"):
+        return False
     return all(r["state"] in ("PASS", "PENDING", "ABSENT") for r in report["required_contexts"])
 
 
@@ -91,7 +93,12 @@ class GhError(RuntimeError):
 
 
 def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        # A hung or missing binary is an instrument failure (exit 2 via GhError), never an
+        # uncaught traceback that exits 1 and reads as a blocker/red verdict.
+        raise GhError(f"{cmd[0]}: {exc}") from exc
 
 
 def gh_json(args: list[str]) -> object:
@@ -157,7 +164,10 @@ def remote_head_state(branch: str) -> str:
     """
     if not branch:
         return "unknown"
-    cp = run(["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"], timeout=60)
+    try:
+        cp = run(["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"], timeout=60)
+    except GhError:
+        return "unknown"
     if cp.returncode != 0:
         return "unknown"
     return "present" if cp.stdout.strip() else "absent"
@@ -257,6 +267,9 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
     detail = gh_json(["api", f"repos/{repo}/rulesets/{chosen['id']}"])
     ruleset_required, scan_tools, has_merge_queue = ruleset_facts(detail)
     classic_required, classic_error = classic_protection_contexts(repo, base_ref)
+    # A 404 means the branch has no classic protection (empty set). Any other read failure
+    # dropped the required contexts without saying so; that must block instead of reading ready.
+    classic_read_failed = bool(classic_error and not NOT_FOUND_RE.search(classic_error))
     required = dedupe([*classic_required, *ruleset_required])
 
     latest = latest_check_runs(repo, head_sha) if head_sha else {}
@@ -322,6 +335,7 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
             "branch": base_ref,
             "required_contexts": classic_required,
             "error": classic_error,
+            "read_failed": classic_read_failed,
         },
         "required_contexts": [],
         "code_scanning": {},
@@ -345,6 +359,10 @@ def collect(pr: int, repo: str, ruleset_name: str) -> dict:
 
     blockers: list[str] = []
     head_ref_deleted = False
+    if classic_read_failed:
+        blockers.append(
+            f"classic branch protection ({base_ref}) could not be read: {classic_error}"
+        )
     if compare_error is not None:
         remote = remote_head_state(head_ref)
         if remote == "absent" or (remote == "unknown" and NOT_FOUND_RE.search(compare_error)):
