@@ -135,7 +135,7 @@ struct BudgetBreaker {
 
 impl BudgetBreaker {
     /// `true` when a request may call billing (closed or the single half-open probe).
-    fn admit(&mut self, threshold: u32, cooldown: std::time::Duration) -> Result<(), GateReason> {
+    fn admit(&mut self, threshold: u32) -> Result<(), GateReason> {
         if threshold == 0 {
             return Ok(());
         }
@@ -235,7 +235,7 @@ impl BudgetGate for HttpBudgetGate {
                 .breaker
                 .lock()
                 .expect("budget breaker lock")
-                .admit(self.breaker_threshold, self.breaker_cooldown)
+                .admit(self.breaker_threshold)
             {
                 crate::metrics::record_budget_breaker("short_circuit");
                 return GateDecision::allow(reason);
