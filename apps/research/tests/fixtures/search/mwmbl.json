@@ -1,0 +1,34 @@
+[
+  {
+    "url": "https://example.com/sourdough",
+    "title": [
+      {"value": "Sourdough Bakery", "is_bold": true},
+      {"value": " — Example", "is_bold": false}
+    ],
+    "extract": [
+      {"value": "Fresh ", "is_bold": false},
+      {"value": "sourdough", "is_bold": true},
+      {"value": " baked daily.", "is_bold": false}
+    ]
+  },
+  {
+    "url": "https://example.com/sourdough",
+    "title": [{"value": "Duplicate Sourdough Bakery", "is_bold": false}],
+    "extract": [{"value": "A duplicate of the first result.", "is_bold": false}]
+  },
+  {
+    "url": "https://second.example/menu",
+    "title": [{"value": "Second Bakery Menu", "is_bold": false}],
+    "extract": [{"value": "Rye loaves and pastries.", "is_bold": false}]
+  },
+  {
+    "url": "javascript:alert(1)",
+    "title": [{"value": "Unsafe Link", "is_bold": false}],
+    "extract": [{"value": "Must never appear.", "is_bold": false}]
+  },
+  {
+    "url": "https://mwmbl.org/about",
+    "title": [{"value": "Internal Mwmbl Link", "is_bold": false}],
+    "extract": [{"value": "Must never appear.", "is_bold": false}]
+  }
+]

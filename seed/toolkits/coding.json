@@ -137,9 +137,8 @@
       "action": "coding_github.call",
       "idempotency": "required",
       "verify": {
-        "read_back": "jobs_get"
-      },
-      "verification": "jobs_get"
+        "synchronous": true
+      }
     },
     {
       "key": "capabilities_get",

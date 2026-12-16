@@ -515,12 +515,10 @@ fn the_create_schema_mirrors_the_coding_contract() {
             "kind {expected} missing: {kinds:?}"
         );
     }
-    for rejected in ["parity_perf"] {
-        assert!(
-            !kinds.iter().any(|value| value == rejected),
-            "rejected kind {rejected} must not be offered: {kinds:?}"
-        );
-    }
+    assert!(
+        !kinds.iter().any(|value| value == "parity_perf"),
+        "rejected kind parity_perf must not be offered: {kinds:?}"
+    );
 
     let input = deref(&schema, &schema["properties"]["input"]);
     let input_props = input["properties"].as_object().expect("input properties");
