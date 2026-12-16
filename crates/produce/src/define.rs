@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
 //! Compile a blueprint's ordered phases into a workflow definition (conveyor#2064, P5).
 //!
-//! A blueprint is an ordered phase list whose phases name registered actions (plan 04 §2). The
-//! executor that makes it runnable is the workflow engine the repository already has: `S13` runs
-//! ordered `action` nodes with gates, retries, idempotency and a crash-safe trace. This module is
-//! the pure half of the bridge — it never reads a database, a registry or a clock, so the shape it
-//! produces is testable without either.
+//! A blueprint is an ordered phase list whose phases name registered actions or bind a published
+//! procedure (plan 04 §2). The executor that makes it runnable is the workflow engine the
+//! repository already has: `S13` runs ordered `action` and `procedure` nodes with gates, retries,
+//! idempotency and a crash-safe trace. This module is the pure half of the bridge — it never
+//! reads a database, a registry or a clock, so the shape it produces is testable without either.
 //!
 //! **One definition per blueprint, not one per call.** A phase whose committed `params` are empty
 //! carries the template `{{ run.inputs.phases.<id> }}`; the caller's input for that phase travels

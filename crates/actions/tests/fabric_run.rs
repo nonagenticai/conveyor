@@ -601,6 +601,9 @@ fn a_blueprint_phase_runs_as_a_procedure_step() {
 
 /// A bound blueprint phase executes through the workflow executor as a procedure step: the
 /// compiled definition starts the published procedure as a child run under the phase's step.
+///
+/// @verify=UF4.2 — the bound blueprint phase executes as a procedure step: the workflow tick
+/// starts the published procedure as a child run under the phase's step and parks on it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_bound_blueprint_phase_executes_as_a_procedure_step() {
     use std::collections::BTreeMap;

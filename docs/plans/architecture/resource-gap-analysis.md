@@ -30,7 +30,7 @@ re-derived: it was read (`status`, `measured_status`, coverage `status`/`proof`)
 **Evidence rule.** Every statement is one of: a resolving path; a `file:line`; or a value read from
 a checked-in JSON at this worktree on 2026-12-16. Measured reads used here: `seed/programme.json`
 has 70 projects; `docs/design/data/actions.json` has 997 action names at `version: 1`;
-`docs/design/data/issues.json` has the stale 1,217-issue fallback (fetched 2026-12-13; 1,131 closed / 86 open, max #2458; refresh deferred on the readiness-detail schema drift). No runtime probe, no live service call and no
+`docs/design/data/issues.json` has 1,289 issues (1,201 closed / 88 open, max #2598; generated `2026-12-14T13:28:32Z`). No runtime probe, no live service call and no
 private host, slug or credential appears. A resource that is "absent" means absent from the cited
 registry, not necessarily from the estate.
 

@@ -226,6 +226,22 @@ administration is never a job action (§11.10, D57).
 T13 reads zero actions (`current-state.md` §6.3). The target is the same aggregates **with the
 served family recorded**; the evidence is a non-zero coverage row and a live probe, not a new table.
 
+**Data management target (H0–H3).** The target keeps these aggregates and adds no second store: it
+makes the record, the external service stores (`apps/*`), `strata`, MinIO, the served record and
+the execution references governed and traceable. Four capabilities, ordered in
+[`data-maturity-roadmap.md`](data-maturity-roadmap.md):
+
+| Capability | Target | Horizon |
+|---|---|---|
+| Metadata management | `data-entities/v2` derives columns from the migrations and carries business definitions, glossary terms, owner, classification and retention class; the drift gate refuses an undescribed column and a lifecycle class that contradicts the columns | H0 |
+| Data governance | owner and steward rows, a closed classification vocabulary with per-column assignment, a retention class with its enforcing path and evidence, data-quality rules with read-time measures and versioned thresholds, and a data-incident route | H1 |
+| Data lineage and provenance | an end-to-end lineage read model and provenance query over the ledgers and reference tables of the review §2.7, pinned references, hashes, snapshots/pages, documents, MinIO objects and strata pins; gaps are named, never guessed | H1 |
+| Master data | a master entity register, a source-of-truth matrix as rows, and a cross-system identity crosswalk (pinned references, deterministic merge only, no copies) | H2 |
+
+The measured as-is landscape, the principles P7–P13 and the findings `DA-R01`–`DA-R10` are in
+[`data-architecture-review.md`](data-architecture-review.md); the current-state counts are
+corrected in [`current-state.md`](current-state.md) §4.
+
 ## 5. Technology domain (target)
 
 ### 5.1 Target runtime

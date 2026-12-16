@@ -212,10 +212,18 @@ The spec also names reused-not-created rows: `programme`, `project`, `card`, `ru
 §11.8. The four computed views `chain_of_command`, `position_queue`, `working_set` and `team_queue`
 are **computed, never stored** (§10.3, §4.7).
 
-Measured footprint: **171 migration files** under `migrations/`. `coverage.json` attributes **145
-table sightings across 30 projects**, **400 action declarations across 31 projects** and **56 module
-sightings across 33 projects**. A table sighting is a per-project attribution, not a deduplicated
-schema count; the live table count is **`to measure`**.
+Measured footprint (2026-12-15, `python3 -I scripts/check-data-architecture.py --check` and
+`ls migrations/*.sql | wc -l`): **183 migration files** under `migrations/`; the catalogue
+`docs/design/architecture/data-entities.json` derives **239 tables in 13 bounded contexts**, 28 core entities, **231 force-RLS tables and 8 globally allowlisted tables** (`app_user`,
+`commercial_price`, `dependency_registry`, `gate_kind`, `host_registry`, `platform_admin`,
+`tenant`, `worker_heartbeat`), 490 foreign-key relationships across 205 entities, and a lifecycle
+split of 171 mutable-in-place / 60 append-only / 8 mutable-no-history with zero soft-delete tables.
+`coverage.json` attributes **145 table sightings across 30 projects**, **400 action declarations
+across 31 projects** and **56 module sightings across 33 projects**; a table sighting is a
+per-project attribution, not a deduplicated schema count. The full-scope review is
+[`data-architecture-review.md`](data-architecture-review.md) and the data-management roadmap is
+[`data-maturity-roadmap.md`](data-maturity-roadmap.md); the live database row count remains
+`to measure`.
 
 ### 4.2 Data ownership boundaries
 
@@ -253,6 +261,30 @@ sees an S3 key. `artifact_service` and `storage-api` are deliberately not depend
 - `audit_event` — the audit trail (§10.3).
 - `eval*` and `benchmark*` — the evaluation and benchmark instruments (§10.3).
 - `decision` — the L1 decision ledger with probabilities, confidence, policy and input hash (§10.3).
+
+### 4.5 Full-scope inventory outside the record catalogue
+
+The record catalogue is only part of the data scope (reviewed in
+[`data-architecture-review.md`](data-architecture-review.md) §2):
+
+- **External service databases**: four `apps/*` services keep their own stores — research
+  (2 migration files, 10 tables), licensing (3, 22), inference-router (18, 9) and scientific
+  (1, 47): 24 migration files and 88 `CREATE TABLE` statements, reached by typed actions or HTTP,
+  never by a cross-database join. Other apps hold no store, and `apps/server` uses the record DB.
+- **`strata`**: domain-knowledge bytes and embeddings; the record keeps only the pins and ledgers
+  (`capability_knowledge`, `procedure`/`process.knowledge_pack_ref`, `document.external_ref`,
+  `knowledge_retrieval`, `work_package_memory`).
+- **MinIO**: objects under `tenant/<tenant_id>/…` with SSE, content hash and size caps; referenced
+  by `document.object_key`/`content_hash` and `runner_artefact.object_key`/`sha256`.
+- **Served record and design pack**: `record_snapshot`/`record_state`/`record_refresh`,
+  `record_page` (`content bytea`, `sha256`), published output pages and the generated
+  `docs/design` pack.
+- **Execution surfaces**: GitHub repositories, PRs and CI runs, Kubernetes jobs and namespaces, and
+  the coding fleet/tool backends, held as pinned references (`repository`, `development_step`,
+  `runner_run`, `tool_call`, `tool_binding`).
+
+Governance, lineage, master data and metadata management for this scope are targeted in
+[`data-maturity-roadmap.md`](data-maturity-roadmap.md).
 
 ## 5. Technology domain (as-is)
 
@@ -374,14 +406,15 @@ only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served
 1. Current deployed revision, pod count and `/health` (last written: §1.1, 2026-11-10).
 2. Which seeded jobs are bound to a published immutable release, and which of the 5 `active` jobs
    have live runs.
-3. The live table count (coverage sums are per-project sightings, not a deduplicated schema).
+3. The live table count (coverage sums are per-project sightings, not a deduplicated schema); the schema catalogue derives 239 tables from the migrations (`data-entities.json`, 2026-12-15).
 4. Whether the 997 served actions respond live; coverage marks most projects `HONEST-EMPTY`.
 5. MinIO bucket and tenant-prefix inventory, and the bucket-lifecycle owner.
 6. `ops.host_*` mechanism and its owner (absent until T7, §10.4.1).
 7. `apps/billing-shim`, `apps/inference-router` and `apps/licenses` internal persistence and
    retention.
-8. The §10.3 table-name-to-migration mapping: which named aggregate each project's measured table
-   count covers.
+8. ~~The §10.3 table-name-to-migration mapping~~ — enumerated at the baseline: every catalogued
+   table carries its `created_in` migration in `docs/design/architecture/data-entities.json`
+   (239 tables; 183 migrations).
 9. The measured architecture maturity score (the capability model's column is a target, not a
    measured value).
 10. V2 route coverage in `apps/web` (the 31 design-pack screens are design evidence, not app
