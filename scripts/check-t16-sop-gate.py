@@ -9,13 +9,20 @@
     steps; an unreviewed source never binds
 
 This script binds every clause of that gate to the named tests in the repository that prove it,
-and can prove that a recorded run belongs to the current HEAD and the current test files.
+runs them through cargo in CI (``--run``), and validates the recorded content-bound evidence
+(``--check``).
+
+Evidence is content-bound (owner decision D3): it records the named test filters, the exit,
+the tests that passed, sha256 digests of the named test files and the tested source files, and
+an output digest. ``commit`` is audit metadata only and is never compared to HEAD, so the
+evidence survives unrelated commits and squash merges and goes stale the moment a tested test
+or source file changes.
 
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named test
                exists in its named file, and the manifest binds this check (no cargo)
-  --check      validate the sha-bound recorded run under
-               docs/evidence/rework/T16-sop-gate.json against HEAD and the current test files
+  --run        run the named tests via cargo and write the content-bound evidence JSON
+  --check      validate the content-bound evidence against the current tree (no cargo)
 
 Dependency-free (standard library only).
 """
@@ -24,17 +31,33 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 import tomllib
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T16.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T16-sop-gate.json"
 CHECK_ID = "T16-sop-gate"
+PACKAGE = "conveyor-actions"
+
+
+def _load_evidence_lib():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", ROOT / "scripts" / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+evidence_lib = _load_evidence_lib()
 
 #: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -88,8 +111,48 @@ TESTS: tuple[str, ...] = tuple(
     for path, name in clause
 )
 
-#: every test file the gate names, in first-seen order.
-TEST_FILES: tuple[str, ...] = tuple(dict.fromkeys(path for path, _ in sum(CLAUSES.values(), ())))
+#: every test file the gate names, in first-seen order, plus the shared Rust test support module.
+SUPPORT_FILE = "crates/actions/tests/support/mod.rs"
+TEST_FILES: tuple[str, ...] = tuple(
+    dict.fromkeys(
+        [path for path, _ in sum(CLAUSES.values(), ())] + [SUPPORT_FILE]
+    )
+)
+
+#: the tested source files (the procedure/process implementation the named tests cover).
+SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/procedure/ingest.rs",
+    "crates/actions/src/procedure/convert/bpmn.rs",
+    "crates/actions/src/procedure/convert/mod.rs",
+    "crates/actions/src/procedure/mod.rs",
+    "crates/actions/src/procedure/procedures.rs",
+    "crates/actions/src/procedure/runbooks.rs",
+    "crates/actions/src/procedure/views.rs",
+    "crates/actions/src/process/call.rs",
+    "crates/actions/src/process/judge.rs",
+    "crates/actions/src/process/mod.rs",
+    "crates/actions/src/process/processes.rs",
+    "crates/actions/src/process/runs.rs",
+    "crates/actions/src/process/step.rs",
+    "crates/actions/src/process/trace.rs",
+    "crates/actions/src/process/views.rs",
+    "crates/actions/src/invoke.rs",
+    "crates/actions/src/registry.rs",
+    "crates/actions/src/capability/capabilities.rs",
+    "crates/store/src/procedure.rs",
+)
+
+
+def target_tests() -> dict[str, tuple[str, ...]]:
+    """The named tests grouped by cargo integration-test target, in first-seen order."""
+    grouped: dict[str, list[str]] = {}
+    for entries in CLAUSES.values():
+        for path, name in entries:
+            grouped.setdefault(Path(path).stem, []).append(name)
+    return {target: tuple(names) for target, names in grouped.items()}
+
+
+TARGETS = target_tests()
 
 
 def read_text(path: Path) -> str:
@@ -119,17 +182,12 @@ def digest(blob: bytes) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
-def current_head() -> str:
-    completed = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if completed.returncode != 0:
-        raise SystemExit(f"t16-sop-gate: git rev-parse HEAD failed: {completed.stderr.strip()}")
-    return completed.stdout.strip()
+def test_file_digests(root: Path = ROOT) -> dict[str, str]:
+    return evidence_lib.file_digests(root, TEST_FILES)
+
+
+def source_file_digests(root: Path = ROOT) -> dict[str, str]:
+    return evidence_lib.file_digests(root, SOURCE_FILES)
 
 
 def mapping_problems() -> list[str]:
@@ -166,7 +224,7 @@ def mapping_problems() -> list[str]:
 
 
 def binding_problems() -> list[str]:
-    """The manifest must bind this check into its gate_checks."""
+    """The manifest must bind this gate's --check into its gate_checks."""
     problems: list[str] = []
     data = manifest()
     project = data.get("project", {})
@@ -178,10 +236,10 @@ def binding_problems() -> list[str]:
         problems.append(f"the manifest carries {len(rows)} check row(s) with id {CHECK_ID}")
     elif str(rows[0].get("kind")) != "command":
         problems.append(f"{CHECK_ID} is not a command check")
-    elif "check-t16-sop-gate.py" not in str(rows[0].get("command")) or "--self-test" not in str(
+    elif "check-t16-sop-gate.py" not in str(rows[0].get("command")) or "--check" not in str(
         rows[0].get("command")
     ):
-        problems.append(f"{CHECK_ID} does not run check-t16-sop-gate.py --self-test")
+        problems.append(f"{CHECK_ID} does not run check-t16-sop-gate.py --check")
     return problems
 
 
@@ -197,49 +255,128 @@ def self_test() -> int:
     return 0
 
 
-def check() -> int:
-    """The evidence must belong to HEAD, the current test files and the named tests."""
-    if not EVIDENCE.is_file():
+def run(evidence_path: Path = EVIDENCE) -> int:
+    """Run the named tests via cargo and write the content-bound evidence JSON."""
+    if self_test() != 0:
+        return 1
+    commands: list[list[str]] = []
+    outputs: list[str] = []
+    passed_by_target: dict[str, set[str]] = {}
+    exit_code = 0
+    for target, names in TARGETS.items():
+        command = [
+            "cargo",
+            "test",
+            "-p",
+            PACKAGE,
+            "--test",
+            target,
+            "--",
+            *names,
+            "--exact",
+        ]
+        commands.append(command)
+        try:
+            completed = subprocess.run(
+                command, cwd=ROOT, capture_output=True, text=True, timeout=3600
+            )
+        except FileNotFoundError:
+            print("t16-sop-gate: cargo is not on PATH", file=sys.stderr)
+            return 127
+        except subprocess.TimeoutExpired:
+            print(
+                f"t16-sop-gate: the {target} test run timed out after 3600s",
+                file=sys.stderr,
+            )
+            return 124
+        outputs.append(
+            f"$ {' '.join(command)}\n{completed.stdout}{completed.stderr}"
+            f"\n# exit {completed.returncode}\n"
+        )
+        if completed.returncode != 0 and exit_code == 0:
+            exit_code = completed.returncode
+        passed = {
+            name
+            for name in names
+            if re.search(rf"(?m)^test {re.escape(name)} \.\.\. ok$", completed.stdout)
+        }
+        passed_by_target[target] = passed
+        if completed.returncode != 0:
+            print("\n".join((completed.stdout + completed.stderr).strip().splitlines()[-20:]), file=sys.stderr)
+    passed_refs = [
+        f"{path}::{name}"
+        for path, name in (
+            (entry_path, entry_name)
+            for entries in CLAUSES.values()
+            for entry_path, entry_name in entries
+        )
+        if name in passed_by_target.get(Path(path).stem, set())
+    ]
+    output = "".join(outputs)
+    evidence = {
+        "schema": evidence_lib.SCHEMA,
+        "slice": "T16",
+        "gate": "sop",
+        "commit": evidence_lib.current_head(ROOT),
+        "commands": commands,
+        "filters": list(TESTS),
+        "exit": exit_code,
+        "tests_passed": passed_refs,
+        "test_files": test_file_digests(),
+        "source_files": source_file_digests(),
+        "output_digest": evidence_lib.output_digest(output),
+        "ran_at": datetime.now(timezone.utc).isoformat(),
+    }
+    evidence_lib.write_evidence(evidence_path, evidence)
+    print(
+        f"t16-sop-gate: wrote {evidence_lib.display_path(evidence_path, ROOT)} "
+        f"(exit {exit_code})"
+    )
+    if exit_code != 0:
+        return exit_code
+    missing = [ref for ref in TESTS if ref not in passed_refs]
+    if missing:
         print(
-            f"t16-sop-gate: no evidence at {EVIDENCE.relative_to(ROOT)}; record a run at a "
-            "declared sha",
+            "t16-sop-gate: the run did not exercise: " + ", ".join(missing),
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def check(evidence_path: Path = EVIDENCE) -> int:
+    """The evidence must match the current named tests, test files and tested sources."""
+    if not evidence_path.is_file():
+        print(
+            f"t16-sop-gate: no evidence at "
+            f"{evidence_lib.display_path(evidence_path, ROOT)}; record a run with --run",
             file=sys.stderr,
         )
         return 1
     try:
-        evidence = json.loads(read_text(EVIDENCE))
+        evidence = json.loads(read_text(evidence_path))
     except json.JSONDecodeError as error:
         print(f"t16-sop-gate: the evidence is not JSON: {error}", file=sys.stderr)
         return 1
-    problems: list[str] = []
-    if evidence.get("commit") != current_head():
-        problems.append(
-            f"the evidence is bound to {evidence.get('commit')!r}, not HEAD {current_head()}"
+    if not isinstance(evidence, dict):
+        print("t16-sop-gate: the evidence is not a JSON object", file=sys.stderr)
+        return 1
+    try:
+        problems = evidence_lib.validation_problems(
+            evidence,
+            filters=TESTS,
+            test_files=test_file_digests(),
+            source_files=source_file_digests(),
         )
-    if evidence.get("filters") != list(TESTS):
-        problems.append("the evidence's filters are not the gate's named tests")
-    if evidence.get("exit") != 0:
-        problems.append(f"the recorded run exited {evidence.get('exit')!r}, not 0")
-    if evidence.get("tests_passed") != list(TESTS):
-        problems.append("the recorded run did not pass every named test")
-    recorded_files = evidence.get("test_files")
-    if not isinstance(recorded_files, dict):
-        problems.append("the evidence carries no test file digests")
-    else:
-        expected = {
-            path: f"sha256:{digest((ROOT / path).read_bytes())}" for path in TEST_FILES
-        }
-        if recorded_files != expected:
-            problems.append("a test file has changed since the recorded run")
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", str(evidence.get("output_digest") or "")):
-        problems.append("the evidence carries no sha256 output digest")
+    except FileNotFoundError as error:
+        problems = [str(error)]
     problems.extend(mapping_problems())
     if problems:
         for problem in problems:
             print(f"t16-sop-gate: {problem}", file=sys.stderr)
         return 1
     print(
-        f"t16-sop-gate: evidence at {evidence['commit']} covers all {len(TESTS)} named tests"
+        f"t16-sop-gate: evidence at {evidence.get('commit')} covers all {len(TESTS)} named tests"
     )
     return 0
 
@@ -248,11 +385,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--self-test", action="store_true", help="check the mapping without cargo")
+    mode.add_argument("--run", action="store_true", help="run the named tests and record evidence")
     mode.add_argument("--check", action="store_true", help="validate the recorded evidence")
+    parser.add_argument(
+        "--evidence",
+        type=Path,
+        default=EVIDENCE,
+        help="recorded run JSON for --check/--run (default docs/evidence/rework/T16-sop-gate.json)",
+    )
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
-    return check()
+    if args.run:
+        return run(args.evidence)
+    return check(args.evidence)
 
 
 if __name__ == "__main__":

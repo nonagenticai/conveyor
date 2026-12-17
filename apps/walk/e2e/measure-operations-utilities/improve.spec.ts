@@ -6,10 +6,29 @@ import { expect, test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 
 const KATA = { get: "the six gets", content: { target: "delivery", measurement: "cycle time" }, recorded_by: "alice", recorded_at: "2026-11-27T10:00:00Z" };
+const KATA_VIEW = {
+  id: "00000000-0000-4000-8000-000000000f01",
+  title: "Cut the review wait",
+  signature: "card|conveyor_defect|run|step",
+  status: "open",
+  target_surface: "prompt",
+  target_ref: "review",
+  job_binding_id: "00000000-0000-4000-8000-000000000f02",
+  gets: [],
+};
 
 function json(route: any, body: unknown) {
   return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ output: body }) });
 }
+
+/** Route `kata.list` deterministically for one spec (the dev seed may carry katas). */
+async function mockKataList(page: any, output: unknown[]) {
+  await page.route("**/api/actions/kata.list/invocations", (route: any) => json(route, output));
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockKataList(page, []);
+});
 
 test("without kata.open the acts still render and the open is named", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
@@ -76,6 +95,50 @@ test("a read failure is the problem panel", async ({ page }) => {
   await expect(page.locator(".problem")).toContainText("the kata read failed");
 });
 
+test("kata.list renders selectable improvements and selecting a row loads it", async ({ page }) => {
+  await mockKataList(page, [KATA_VIEW]);
+  await page.route("**/api/actions/kata.get/invocations", (route: any) => json(route, KATA));
+  await page.goto("/improve");
+  const list = page.getByTestId("improve-kata-list");
+  await expect(list).toBeVisible();
+  await expect(list).toContainText("card|conveyor_defect|run|step");
+  await expect(list).toContainText("Cut the review wait");
+  await expect(list).toContainText("open");
+  await expect(list).toContainText("00000000");
+  await list.getByRole("button", { name: "Load" }).click();
+  await expect(page.getByTestId("improve-kata")).toContainText("the six gets");
+  await expect(page.getByLabel("Improvement id")).toHaveValue(KATA_VIEW.id);
+});
+
+test("an empty kata.list renders the empty message", async ({ page }) => {
+  await mockKataList(page, []);
+  await page.goto("/improve");
+  await expect(page.getByText(/No improvement \(kata\) is recorded in this tenant yet\./)).toBeVisible();
+});
+
+test("a kata.list failure renders the problem panel", async ({ page }) => {
+  await page.route("**/api/actions/kata.list/invocations", (route: any) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ title: "Internal Server Error", status: 500, detail: "the kata list failed" }),
+    }),
+  );
+  await page.goto("/improve");
+  await expect(page.locator(".problem")).toContainText("the kata list failed");
+});
+
+test("without kata.list the improvements hint names the read", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter((entry: any) => entry.name !== "kata.list");
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/improve");
+  await expect(page.getByText(/kata\.list is not in this role's manifest/)).toBeVisible();
+});
+
 test("the coach queue and the lessons render their rows", async ({ page }) => {
   await page.route("**/api/actions/coach.list/invocations", (route: any) =>
     json(route, {
@@ -128,16 +191,18 @@ test("the coach queue and the lessons render their rows", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Record an interruption" })).toBeVisible();
 });
 
-test("without coach.list and lessons.list the hints name the reads", async ({ page }) => {
+test("without coach.list, lessons.list and kata.list the hints name the reads", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
     body.actions = (body.actions ?? []).filter(
-      (entry: any) => entry.name !== "coach.list" && entry.name !== "lessons.list",
+      (entry: any) =>
+        entry.name !== "coach.list" && entry.name !== "lessons.list" && entry.name !== "kata.list",
     );
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
   await page.goto("/improve");
   await expect(page.getByText(/coach\.list is not in this role's manifest/)).toBeVisible();
   await expect(page.getByText(/lessons\.list is not in this role's manifest/)).toBeVisible();
+  await expect(page.getByText(/kata\.list is not in this role's manifest/)).toBeVisible();
 });

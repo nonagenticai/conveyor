@@ -218,10 +218,11 @@ async fn poll_http_extract_and_capture_document() {
     );
 
     // 6. Browser end-to-end: Chrome drives the same flow over CDP.
-    let Some(chrome) = chrome() else {
-        eprintln!("no Chrome binary found; skipping the browser half of steps_poll");
-        return;
-    };
+    let chrome = chrome().unwrap_or_else(|| {
+        panic!(
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        )
+    });
     let flow_url = format!("http://127.0.0.1:{}/token-open", server.port);
     let base = scratch("browser");
     let out_dir = base.join("out");
@@ -256,6 +257,7 @@ async fn poll_http_extract_and_capture_document() {
         out_dir: out_dir.clone(),
         frames_dir: frames_dir.clone(),
         scroll: None,
+        fill_duration: false,
     };
     let outcome = steps::execute_scripted(&mut session, None, &parsed, &options).await;
     let _ = child.kill().await;

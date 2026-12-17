@@ -1,0 +1,75 @@
+{
+  "schema": "gate-evidence/v1",
+  "slice": "T4",
+  "gate": "coach",
+  "commit": "06603a9391e478dd01bd86f8028b5190abdf0e1c",
+  "commands": [
+    [
+      "cargo",
+      "test",
+      "-p",
+      "conveyor-actions",
+      "--test",
+      "coach",
+      "--",
+      "an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+      "the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
+      "a_duplicate_remedy_is_refused",
+      "a_repeat_signature_escalates_instead_of_a_second_card",
+      "an_escalated_signature_is_not_retried",
+      "a_failed_coach_run_never_opens_a_coach_card",
+      "a_nested_coach_run_is_refused",
+      "a_coach_card_cannot_be_created_through_the_public_path",
+      "the_coach_chain_settles_at_one_card",
+      "a_systemic_class_opens_one_measured_kata",
+      "a_systemic_class_without_a_pinned_instrument_escalates",
+      "a_transient_class_opens_no_kata",
+      "--exact"
+    ]
+  ],
+  "filters": [
+    "an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+    "the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
+    "a_duplicate_remedy_is_refused",
+    "a_repeat_signature_escalates_instead_of_a_second_card",
+    "an_escalated_signature_is_not_retried",
+    "a_failed_coach_run_never_opens_a_coach_card",
+    "a_nested_coach_run_is_refused",
+    "a_coach_card_cannot_be_created_through_the_public_path",
+    "the_coach_chain_settles_at_one_card",
+    "a_systemic_class_opens_one_measured_kata",
+    "a_systemic_class_without_a_pinned_instrument_escalates",
+    "a_transient_class_opens_no_kata"
+  ],
+  "exit": 0,
+  "tests_passed": [
+    "an_interruption_yields_one_coach_card_one_triage_and_one_remedy",
+    "the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy",
+    "a_duplicate_remedy_is_refused",
+    "a_repeat_signature_escalates_instead_of_a_second_card",
+    "an_escalated_signature_is_not_retried",
+    "a_failed_coach_run_never_opens_a_coach_card",
+    "a_nested_coach_run_is_refused",
+    "a_coach_card_cannot_be_created_through_the_public_path",
+    "the_coach_chain_settles_at_one_card",
+    "a_systemic_class_opens_one_measured_kata",
+    "a_systemic_class_without_a_pinned_instrument_escalates",
+    "a_transient_class_opens_no_kata"
+  ],
+  "test_files": {
+    "crates/actions/tests/coach.rs": "sha256:3e7c5bd383a3efa8c8fd0cef2e690f3e0ada02145853b0e2b36b495169f4cb01",
+    "crates/actions/tests/support/mod.rs": "sha256:5625b7f5d88546773459abd0f36b90384ca97de47784efdc92bc9f9689bfa20b"
+  },
+  "source_files": {
+    "crates/actions/src/coach.rs": "sha256:14c0e00333066fd18794568e68ba26ad3fbd4a666767882422b9eba64c5564e1",
+    "crates/actions/src/kata.rs": "sha256:314bb2c6858d57e7462c966510b69faf85cf4dced0dc9bd268fa468bd6572112",
+    "crates/actions/src/board/pull.rs": "sha256:452dfaceb06f28fa3541fc985acf90d027afa765f2c5900eca037c87003845dc",
+    "crates/actions/src/process/step.rs": "sha256:59e4248b4e251114c0983d324aecf40fe2f52573e5169ab69ce98974d2fc56db",
+    "crates/actions/src/invoke.rs": "sha256:2ff2c82f1905de107cbef88587cd37ba1f2024607ce43300a9ba2b7fed266318",
+    "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
+    "crates/store/src/coach.rs": "sha256:d907e4e7decfa4e57466b2673388d36793e36315a0086b63322cbc5e4f3bd732",
+    "crates/store/src/kata.rs": "sha256:15058c87361bae41e971e4a8eb8401485ae234d2793081064077ff4e6927b4be"
+  },
+  "output_digest": "sha256:b538d0b3d78c59b633e982edbe6170a79868b420a7b9e78e16a2078503265375",
+  "ran_at": "2026-12-17T10:11:58.077536+00:00"
+}

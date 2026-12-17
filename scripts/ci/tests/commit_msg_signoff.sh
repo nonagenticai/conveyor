@@ -18,6 +18,10 @@ sanitize_git_env() {
 tgit() { sanitize_git_env git -C "$tmp" "$@"; }
 
 REPO="$(git rev-parse --show-toplevel)"
+# git exports GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE to hook processes. When this fixture runs
+# from pre-commit, those would redirect every `git -C "$tmp"` below at the real checkout —
+# committing its index and writing its config. Shed them before touching the throwaway repo.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/commit-msg-signoff.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 

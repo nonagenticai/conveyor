@@ -25,7 +25,9 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{Headers, Request, RequestCredentials, RequestInit, RequestMode, Response};
 
 use crate::api::{ApiError, Client, InvokeOptions, Page, problem};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::state::AppCtx;
 
 // ── the documents the actions return ─────────────────────────────────────────────────────
@@ -652,6 +654,8 @@ fn ModelBody(
     let first_view = views.first().map(|view| view.id.clone());
     let selected = RwSignal::new(first_view.clone());
     let model_id = model.id.clone();
+    // Removing a trace link is destructive and arms the reusable evidence dialog.
+    let pending_link_delete = RwSignal::new(Option::<String>::None);
 
     let on_validate = {
         let model_id = model_id.clone();
@@ -899,17 +903,8 @@ fn ModelBody(
                                                 <td>
                                                     {ctx.has_action("trace_links.delete").then(|| view! {
                                                         <button class="btn small" on:click=move |_| {
-                                                            let id = id.clone();
-                                                            let ctx = ctx;
                                                             // #285: removing an edge is destructive.
-                                                            crate::approvals::run_destructive(
-                                                                ctx,
-                                                                "trace_links.delete",
-                                                                json!({"id": id}),
-                                                                InvokeOptions::default(),
-                                                                move |_| refresh.run(()),
-                                                                || {},
-                                                            );
+                                                            pending_link_delete.set(Some(id.clone()));
                                                         }>"Remove"</button>
                                                     })}
                                                 </td>
@@ -940,6 +935,30 @@ fn ModelBody(
                     </div>
                 </section>
             </div>
+            {move || pending_link_delete.get().map(|link_id| {
+                let ctx_now = ctx;
+                view! {
+                    <EvidenceDialog
+                        title="Remove the trace link".to_owned()
+                        action="trace_links.delete".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_link_delete.set(None);
+                            let link_id = link_id.clone();
+                            run_destructive(
+                                ctx,
+                                "trace_links.delete",
+                                json!({"id": link_id}),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |_| refresh.run(()),
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_link_delete.set(None))
+                    />
+                }
+            })}
         </div>
     }
 }

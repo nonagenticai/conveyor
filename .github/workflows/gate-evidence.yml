@@ -1,0 +1,300 @@
+# Produce the four content-bound clause-gate evidence files (owner decision D3, #2961 P3).
+#
+# Evidence is never fabricated: each gate's `--run` executes its named tests/checks against the
+# checkout and writes the JSON itself. A failed or unconfigured phase writes a red evidence file
+# and this workflow fails. Download the two artifacts and commit the four JSON files to
+# docs/evidence/rework/ only after a green run at the tree being reviewed:
+#   docs/evidence/rework/{T16-sop-gate,T2-gate,T4-coach-gate,GEMBA-WALK-gate}.json
+#
+# The GEMBA-WALK gate runs its offline shell checks, node tests and local Playwright suite.
+# The JS walk client is the porting source (ADR 0027, owner direction 2026-12-02), so its
+# deployed/OIDC specs are retired from the gate.
+name: gate-evidence
+
+on:
+  # workflow_dispatch only runs workflows present on the default branch; the branch push with a
+  # `[gate-evidence]` marker in the head commit message lets the #2961 lane run it before merge.
+  push:
+    branches: [issue/2961-shortcuts]
+  workflow_dispatch:
+    inputs:
+      run_rust_gates:
+        description: "Run the T16/T2/T4 cargo evidence gates"
+        type: boolean
+        required: false
+        default: true
+      run_walk_gate:
+        description: "Run the GEMBA-WALK evidence gate (shell, node, local Playwright)"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: gate-evidence-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rust-gates:
+    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_rust_gates) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "4"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+      # Public images, named once (the same pattern as ci-public.yml's checks-shard).
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+
+      - name: start Postgres 19 and Redis (the real-Postgres tests)
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis-private redis-cli ping
+
+      - name: T16 gate evidence (cargo test + content-bound JSON)
+        run: |
+          set +e
+          python3 -I scripts/check-t16-sop-gate.py --run
+          rc=$?
+          echo "$rc" > "$RUNNER_TEMP/gate-rc-t16"
+          exit 0
+
+      - name: T2 gate evidence (cargo test + content-bound JSON)
+        run: |
+          set +e
+          python3 -I scripts/check-t2-decision-ladder-gate.py --run
+          rc=$?
+          echo "$rc" > "$RUNNER_TEMP/gate-rc-t2"
+          exit 0
+
+      - name: T4 gate evidence (cargo test + content-bound JSON)
+        run: |
+          set +e
+          python3 -I scripts/check-t4-coach-gate.py --run
+          rc=$?
+          echo "$rc" > "$RUNNER_TEMP/gate-rc-t4"
+          exit 0
+
+      - name: upload the T16/T2/T4 evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-evidence-rust
+          path: |
+            docs/evidence/rework/T16-sop-gate.json
+            docs/evidence/rework/T2-gate.json
+            docs/evidence/rework/T4-coach-gate.json
+          if-no-files-found: warn
+          overwrite: true
+
+      - name: the three gates must have exited 0
+        if: always()
+        run: |
+          set -euo pipefail
+          status=0
+          for gate in t16 t2 t4; do
+            rc=$(cat "$RUNNER_TEMP/gate-rc-$gate" 2>/dev/null || echo 1)
+            echo "$gate exit=$rc"
+            if [ "$rc" -ne 0 ]; then status=1; fi
+          done
+          exit "$status"
+
+  walk-gate:
+    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_walk_gate) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
+    # Same image as walk.yml: ubuntu-latest intermittently omits the font packages that
+    # `npx playwright install --with-deps chromium` needs.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      APP_ENV: development
+      CONVEYOR_DEV_AUTH: "1"
+      BIND_ADDR: 127.0.0.1:8930
+      # The game host and its client are a fail-closed pair in the server config.
+      CONVEYOR_GAME_HOSTS: game.nonagentic.ai
+      CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
+      CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
+      CONVEYOR_S3_BACKEND: memory
+      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      REDIS_URL: redis://127.0.0.1:56379/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - name: the walk node dependencies
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          npm ci
+
+      - name: build the wasm engine
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo build --release --locked -p walk-world --features wasm \
+            --target wasm32-unknown-unknown
+          wasm-bindgen --target web --no-typescript \
+            --out-dir apps/walk/pkg --out-name walk_world \
+            target/wasm32-unknown-unknown/release/walk_world.wasm
+
+      - name: start Postgres and Redis on the walk's loopback ports
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name walk-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:55432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --rm --name walk-redis \
+            --tmpfs /data -p 127.0.0.1:56379:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec walk-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec walk-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec walk-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec walk-redis redis-cli ping
+
+      - name: create the e2e database and its two roles
+        run: |
+          set -euo pipefail
+          docker exec walk-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
+          docker exec -i walk-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
+
+      - name: build the server binary
+        run: cargo build --locked -p conveyor-server
+
+      - name: migrate and seed the dev tenants
+        run: ./target/debug/conveyor migrate --dev-seed
+
+      - name: start serve and worker
+        run: |
+          set -euo pipefail
+          nohup ./target/debug/conveyor serve > /tmp/walk-serve.log 2>&1 &
+          # Readiness requires a fresh worker heartbeat (#2607).
+          nohup ./target/debug/conveyor worker > /tmp/walk-worker.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
+            sleep 1
+          done
+          curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
+          grep -q '"client_id":"conveyor-game"' < <(curl -sf -H 'host: game.nonagentic.ai' \
+            http://127.0.0.1:8930/config.json)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/mcp)
+          test "$code" = "404"
+
+      - name: install a browser
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list
+          sudo apt-get update
+          npx playwright install --with-deps chromium
+
+      - name: GEMBA-WALK gate evidence (shell checks, node, local Playwright)
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+          E2E_PRESENCE_CLAIM: "1"
+        run: |
+          set +e
+          python3 -I scripts/check-gemba-walk-gate.py --run
+          rc=$?
+          echo "$rc" > "$RUNNER_TEMP/gemba-rc"
+          exit 0
+
+      - name: upload the GEMBA-WALK evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-evidence-gemba-walk
+          path: docs/evidence/rework/GEMBA-WALK-gate.json
+          if-no-files-found: warn
+          overwrite: true
+
+      - name: the GEMBA-WALK gate must have exited 0
+        if: always()
+        run: |
+          set -euo pipefail
+          rc=$(cat "$RUNNER_TEMP/gemba-rc" 2>/dev/null || echo 1)
+          echo "gemba-walk exit=$rc"
+          test "$rc" -eq 0
+
+      - name: server and dev-server logs on failure
+        if: failure()
+        run: |
+          echo "=== conveyor serve"
+          tail -n 200 /tmp/walk-serve.log || true
+          echo "=== conveyor worker"
+          tail -n 200 /tmp/walk-worker.log || true

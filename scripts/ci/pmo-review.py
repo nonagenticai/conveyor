@@ -25,11 +25,17 @@ absence of a stale claim.
 Exit codes: 0 rendered/updated and no stale claim to gate on, 1 the gate found one or more stale
 claims (the card was written first), 2 the pack or the control snapshot is missing/malformed or
 (under --gate) older than its `stale_after_seconds`, 3 a gh call failed.
+
+`--self-test` runs the pure in-memory assertions over select/render/stale-gate (using the fixture
+shapes of scripts/ci/tests/pmo_review_card.sh) and exits 0/1; it needs no --data, no gh call and
+no network (conveyor#2961, RUP-SHORTCUT.7).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -127,6 +133,13 @@ def check_control_freshness(control: dict[str, Any]) -> None:
             f"the control snapshot is {int(age)} s old, older than its "
             f"{int(threshold)} s freshness threshold; re-measure it"
         )
+
+
+def gate_outcome(stale: tuple[int, list[dict[str, Any]]] | None, gating: bool) -> int:
+    """The `--gate` verdict: 1 while a proven stale claim exists, else 0."""
+    if gating and stale is not None and stale[0] > 0:
+        return 1
+    return 0
 
 
 def select(pack: dict[str, Any], today: date, horizon_days: int) -> tuple[list[dict[str, Any]], dict[str, int]]:
@@ -285,9 +298,131 @@ def apply_card(repo: str, title: str, body: str) -> str:
         Path(body_path).unlink(missing_ok=True)
 
 
+def self_test() -> int:
+    """Pure in-memory assertions over select/render/stale-gate; no gh, no network, no --data."""
+    failures = 0
+    passed = 0
+
+    def check(name: str, condition: bool) -> None:
+        nonlocal failures, passed
+        if condition:
+            passed += 1
+            print(f"PASS {name}")
+        else:
+            failures += 1
+            print(f"FAIL {name}")
+
+    def refuses(exit_code: int, action: Any) -> bool:
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                action()
+        except SystemExit as error:
+            return error.code == exit_code
+        return False
+
+    pack = {
+        "generated_at": "2026-12-08T20:55:00Z",
+        "register_items": [
+            {"id": "i1", "kind": "issue", "status": "open", "code": "S01-ISSUE", "title": "due now", "review_at": "2026-12-08"},
+            {"id": "i2", "kind": "issue", "status": "open", "code": "S02-ISSUE", "title": "due in three", "review_at": "2026-12-12"},
+            {"id": "i3", "kind": "issue", "status": "open", "code": "S03-ISSUE", "title": "later", "review_at": "2027-01-31"},
+            {"id": "i4", "kind": "issue", "status": "closed", "code": "S04-ISSUE", "title": "closed but overdue", "review_at": "2026-01-01"},
+            {"id": "r1", "kind": "risk", "status": "mitigating", "code": "R-DUE", "title": "risk due", "review_at": "2026-12-10"},
+            {"id": "r2", "kind": "risk", "status": "accepted", "code": "R-LATER", "title": "risk later", "review_at": "2026-12-30"},
+        ],
+    }
+    today = date(2026, 12, 9)
+    due, totals = select(pack, today, 7)
+    check("select lists exactly the due cohort", [row["code"] for row in due] == ["S01-ISSUE", "R-DUE", "S02-ISSUE"])
+    check("select excludes later and closed rows", all(row["code"] not in {"S03-ISSUE", "S04-ISSUE", "R-LATER"} for row in due))
+    check("select counts open rows per kind", totals == {"issue": 3, "risk": 2})
+
+    title, body = render(due, totals, today, 7, "2026-12-08T20:55:00Z")
+    check("render names the horizon end", title == "PMO register review — due by 2026-12-16")
+    check("render lists every due row", all(ref in body for ref in ("S01-ISSUE", "S02-ISSUE", "R-DUE")))
+    check("render omits non-due rows", all(ref not in body for ref in ("S03-ISSUE", "S04-ISSUE", "R-LATER")))
+    check(
+        "render names the renewal act, look-ahead and evidence path",
+        "scripts/complete-risk-register.py --renew --apply" in body
+        and "--lookahead-days" in body
+        and "docs/evidence/register/<date>/risk-renewal.jsonl" in body,
+    )
+    check("render without a control has no Stale claims section", "## Stale claims" not in body)
+
+    stale_row = {
+        "issue": 2029,
+        "ref": "issue/2029-stale-claim-surface",
+        "last_commit_at": "2026-12-01T00:00:00Z",
+        "age_days": 9,
+    }
+    _, stale_body = render(due, totals, today, 7, "2026-12-08T20:55:00Z", (1, [stale_row]))
+    check(
+        "render names the stale claim and its branch",
+        "## Stale claims" in stale_body and "issue/2029-stale-claim-surface" in stale_body,
+    )
+    check(
+        "render keeps fresh and open-PR branches out of the stale section",
+        "issue/2030-fresh-claim" not in stale_body and "issue/2031-open-pr" not in stale_body,
+    )
+    _, unknown_body = render(
+        due,
+        totals,
+        today,
+        7,
+        "2026-12-08T20:55:00Z",
+        (0, [{"issue": 2032, "ref": "issue/2032-undated", "last_commit_at": None, "age_days": None}]),
+    )
+    check(
+        "render calls an undated claim unknown, never fresh",
+        "could not be dated" in unknown_body and "unknown" in unknown_body,
+    )
+    check("cell escapes a pipe and renders an empty value as a dash", cell("a|b") == "a\\|b" and cell(None) == "—")
+
+    now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    fresh = {
+        "schema": "conveyor-control/v1",
+        "measured_at": now,
+        "stale_after_seconds": 21600,
+        "wip": {
+            "claim_branches": 3,
+            "stale_claims": {"count": 1, "items": [stale_row]},
+        },
+    }
+    check("stale_reading returns the proven count and rows", stale_reading(fresh) == (1, [stale_row]))
+    check("a snapshot without wip.stale_claims is refused", refuses(2, lambda: stale_reading({"wip": {}})))
+    check(
+        "a snapshot with a negative count is refused",
+        refuses(2, lambda: stale_reading({"wip": {"stale_claims": {"count": -1, "items": []}}})),
+    )
+    check(
+        "a snapshot with non-row items is refused",
+        refuses(2, lambda: stale_reading({"wip": {"stale_claims": {"count": 0, "items": ["not-a-row"]}}})),
+    )
+    check("a fresh control snapshot passes freshness", check_control_freshness(fresh) is None)
+    old = dict(fresh, measured_at="2020-01-01T00:00:00Z")
+    check("an old control snapshot is refused", refuses(2, lambda: check_control_freshness(old)))
+    check(
+        "a control snapshot without stale_after_seconds is refused",
+        refuses(2, lambda: check_control_freshness({"measured_at": now})),
+    )
+    check(
+        "gate exits 1 only while a stale claim exists",
+        gate_outcome((1, [stale_row]), True) == 1
+        and gate_outcome((0, []), True) == 0
+        and gate_outcome((1, [stale_row]), False) == 0
+        and gate_outcome(None, False) == 0,
+    )
+
+    if failures:
+        print(f"SELF-TEST FAILED: {failures} case(s) failed, {passed} passed", file=sys.stderr)
+        return 1
+    print(f"SELF-TEST OK: {passed} cases passed")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render the PMO register review card for the due cohort.")
-    parser.add_argument("--data", required=True, help="the materialised pack's data directory")
+    parser.add_argument("--data", default=None, help="the materialised pack's data directory")
     parser.add_argument("--today", default=None, help="the review day (YYYY-MM-DD; default: today UTC)")
     parser.add_argument("--horizon-days", type=int, default=7, help="the review horizon in days (default 7)")
     parser.add_argument("--apply", action="store_true", help="create or update the one open card; the only GitHub write")
@@ -296,7 +431,14 @@ def main() -> None:
                         help="a control snapshot from control_snapshot.py --claims-only")
     parser.add_argument("--gate", action="store_true",
                         help="exit 1 while a stale claim exists; 2 when the control snapshot is missing, malformed or stale")
+    parser.add_argument("--self-test", action="store_true",
+                        help="run the pure in-memory self-test (no pack, no gh, no network) and exit 0/1")
     args = parser.parse_args()
+
+    if args.self_test:
+        sys.exit(self_test())
+    if not args.data:
+        fail("--data is required (or pass --self-test)")
 
     today = date.today() if args.today is None else as_date(args.today)
     if today is None:
@@ -322,7 +464,7 @@ def main() -> None:
     else:
         print(body)
 
-    if args.gate and stale[0] > 0:
+    if gate_outcome(stale, args.gate) == 1:
         print(
             f"pmo-review: GATE — {stale[0]} stale claim(s) named by {args.control}",
             file=sys.stderr,

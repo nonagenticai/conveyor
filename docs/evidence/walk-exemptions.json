@@ -1619,6 +1619,13 @@
     },
     {
       "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the operator console's typed-evidence picker reads approved governed assets (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
+      "signer": "conveyor#2961 delivery author",
+      "surface": "governed_assets.list"
+    },
+    {
+      "disposition": "exempt",
       "expires": "2027-03-09",
       "reason": "web-only: the Jobs screen's role-wiring panel reads the meta-role's authority matrix for its authority count; the walk does not visit the wiring panel",
       "signer": "conveyor#1921 delivery author",
@@ -2246,6 +2253,13 @@
       "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
       "signer": "conveyor#1466 delivery author",
       "surface": "prompt_recipes.retire"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
+      "reason": "web-only: the operator console's typed-evidence picker reads proven lean proofs (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
+      "signer": "conveyor#2961 delivery author",
+      "surface": "proofs.catalogue"
     },
     {
       "disposition": "plan",

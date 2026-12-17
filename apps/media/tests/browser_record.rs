@@ -22,8 +22,23 @@ fn args(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_string()).collect()
 }
 
-fn ready() -> bool {
-    process::available("ffmpeg") && process::available("ffprobe")
+/// Hard-fail when a required browser/media tool is missing. Owner decision 2026-12-17 (D8):
+/// a silent `return` made a missing prerequisite look like a passing real-browser test.
+fn require_browser_tools() {
+    let mut missing = Vec::new();
+    if ensure_chrome().is_none() {
+        missing.push("Chrome/Chromium (set CHROME_BIN or install chromium)");
+    }
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
 }
 
 fn ensure_chrome() -> Option<String> {
@@ -223,9 +238,7 @@ fn webhook_body(raw: &[u8]) -> Value {
 /// @verify=MB.P3.1 — scripted steps run in order and the named clips are written.
 #[tokio::test]
 async fn scripted_steps_record_the_named_clips() {
-    if ensure_chrome().is_none() || !ready() {
-        return;
-    }
+    require_browser_tools();
     let config = scratch("scripted-steps");
     let html = "<!doctype html><html><head><style>\
         html,body{margin:0;height:100%;background:#ff0000}\
@@ -277,9 +290,7 @@ async fn scripted_steps_record_the_named_clips() {
 /// @verify=MB.P3.2 — scroll_config performs the scroll and the captured frames show it.
 #[tokio::test]
 async fn scroll_config_captures_the_scroll() {
-    if ensure_chrome().is_none() || !ready() {
-        return;
-    }
+    require_browser_tools();
     let config = scratch("scroll-config");
     let html = "<!doctype html><html><head><style>\
         html,body{margin:0;padding:0}\
@@ -329,9 +340,7 @@ const ORIGINS_PAGE: &str = r#"<!doctype html>
 /// @verify=MB.P3.3 — session origins seed localStorage before the recording.
 #[tokio::test]
 async fn session_origins_seed_local_storage() {
-    if ensure_chrome().is_none() || !ready() {
-        return;
-    }
+    require_browser_tools();
     let port = spawn_page_server(ORIGINS_PAGE);
     let config = scratch("session-origins");
     let inputs = config.work_dir.join("inputs");
@@ -378,22 +387,20 @@ async fn session_origins_seed_local_storage() {
     );
 }
 
-/// @verify=MB.P3.4 — capture_scale, color_scheme, headless, wait_for_selector, slow_mo_ms,
-/// timeout_ms and quality_preset apply to the capture and are recorded.
+/// @verify=MB.P3.4 — capture_scale, color_scheme, wait_for_selector, slow_mo_ms, timeout_ms
+/// and quality_preset apply to the capture and are recorded. Headed capture is refused by type:
+/// `headful: true`, top-level `headless: false` and `recording_config.headless: false` all carry
+/// the field-scoped code `headful_not_supported` (owner decision 2026-12-17, #2438 narrowed).
 #[tokio::test]
 async fn capture_options_apply() {
-    if ensure_chrome().is_none() || !ready() {
-        return;
-    }
     let config = scratch("capture-options");
-    let html = "<!doctype html><html><head><style>\
-        html,body{margin:0;height:100%;background:#ff0000}\
-        @media (prefers-color-scheme: dark){html,body{background:#0000ff}}\
-        </style></head><body><script>\
-        setTimeout(function(){var d=document.createElement('div');d.id='ready';document.body.appendChild(d);},50);\
-        </script></body></html>";
-    let params = json!({
-        "html": html,
+    let base = json!({
+        "html": "<!doctype html><html><head><style>\
+            html,body{margin:0;height:100%;background:#ff0000}\
+            @media (prefers-color-scheme: dark){html,body{background:#0000ff}}\
+            </style></head><body><script>\
+            setTimeout(function(){var d=document.createElement('div');d.id='ready';document.body.appendChild(d);},50);\
+            </script></body></html>",
         "part_id": "opts",
         "width": 320,
         "height": 240,
@@ -402,19 +409,52 @@ async fn capture_options_apply() {
         "recording_config": {
             "capture_scale": 1.5,
             "color_scheme": "dark",
-            "headless": false,
             "wait_for_selector": "#ready",
             "slow_mo_ms": 5,
             "timeout_ms": 5000,
             "quality_preset": "preview",
         },
     });
-    let result = record(&params, &config)
+    // Pure typed refusals run before the tool precondition: Plan::parse owns them.
+    // Mutation control: if headful/headed requests were accepted, each `expect_err` below
+    // fails (the old test asserted an echoed `headless: false` capture instead).
+    for (field, extra) in [
+        ("headful", json!({"headful": true})),
+        ("headless", json!({"headless": false})),
+        (
+            "recording_config.headless",
+            json!({"recording_config": {
+                "capture_scale": 1.5,
+                "color_scheme": "dark",
+                "headless": false,
+            }}),
+        ),
+    ] {
+        let mut params = base.clone();
+        for (key, value) in extra.as_object().expect("an object") {
+            params[key] = value.clone();
+        }
+        let error = record(&params, &config)
+            .await
+            .expect_err("a headed recording must be refused");
+        let message = error.to_string();
+        assert!(
+            message.contains("headful_not_supported"),
+            "{field}: {message}"
+        );
+        assert!(
+            !message.contains("invalid parameters"),
+            "{field}: {message}"
+        );
+    }
+
+    require_browser_tools();
+    let result = record(&base, &config)
         .await
         .expect("the capture options recording completes");
     assert_eq!(result["capture_scale"], json!(1.5), "{result}");
     assert_eq!(result["color_scheme"], json!("dark"), "{result}");
-    assert_eq!(result["headless"], json!(false), "{result}");
+    assert_eq!(result["headless"], json!(true), "{result}");
     assert_eq!(result["wait_for_selector"], json!("#ready"), "{result}");
     assert_eq!(result["slow_mo_ms"], json!(5), "{result}");
     assert_eq!(result["timeout_ms"], json!(5000), "{result}");
@@ -433,9 +473,7 @@ async fn capture_options_apply() {
 /// @verify=MB.P3.5 — a non-mp4 output encodes and the webhook receives the result.
 #[tokio::test]
 async fn recording_output_options_apply() {
-    if ensure_chrome().is_none() || !ready() {
-        return;
-    }
+    require_browser_tools();
     let config = scratch("record-output-options");
     let (port, captured) = spawn_webhook();
     let params = json!({
@@ -597,10 +635,7 @@ const FLOW_PAGE: &str = r#"<!doctype html>
 /// one live-time recording and emits the chapter mark.
 #[tokio::test]
 async fn scripted_steps_record_one_flow() {
-    if ensure_chrome().is_none() || !ready() {
-        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the scripted flow recording");
-        return;
-    }
+    require_browser_tools();
     let port = spawn_page_server(FLOW_PAGE);
     let config = scratch("scripted-flow");
     let params = json!({
@@ -647,10 +682,7 @@ async fn scripted_steps_record_one_flow() {
 /// and the marks artefact names each chapter key with an `at_seconds` number.
 #[tokio::test]
 async fn recording_is_h264_mp4_with_marks() {
-    if ensure_chrome().is_none() || !ready() {
-        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the H.264 marks recording");
-        return;
-    }
+    require_browser_tools();
     let config = scratch("h264-marks");
     let params = json!({
         "html": "<!doctype html><body style=\"margin:0;background:#102030\"></body>",
@@ -722,7 +754,7 @@ async fn recording_is_h264_mp4_with_marks() {
 /// with no secret.
 #[tokio::test]
 async fn capture_options_and_origins_apply() {
-    // Pure refusal assertions run before the browser skip so they are always exercised.
+    // Pure refusal assertions run before the tool precondition so they are always exercised.
     let error = record(
         &json!({
             "html": "<p>inline auth</p>",
@@ -742,10 +774,7 @@ async fn capture_options_and_origins_apply() {
         "the refusal must not echo the cookie: {message}"
     );
 
-    if ensure_chrome().is_none() || !ready() {
-        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the capture options recording");
-        return;
-    }
+    require_browser_tools();
 
     const BOOTSTRAP: &str = "<!doctype html><html><body>bootstrap</body></html>";
     const MAIN: &str = r#"<!doctype html>
@@ -895,4 +924,311 @@ async fn capture_options_and_origins_apply() {
     let stream = &info["streams"][0];
     assert_eq!(stream["width"], json!(320), "{info}");
     assert_eq!(stream["height"], json!(240), "{info}");
+}
+
+// ── RUP-SHORTCUT.4 remote URL options run through the live CDP path ─────────────────────
+
+/// A remote page whose top strip is red and the rest green, tall enough to scroll.
+const REMOTE_SCROLL_PAGE: &str = r#"<!doctype html>
+<html><head><style>
+html, body { margin: 0; padding: 0; }
+#top { height: 40px; background: #ff0000; }
+#bottom { height: 1600px; background: #00ff00; }
+</style></head><body><div id="top"></div><div id="bottom"></div></body></html>
+"#;
+
+/// A remote page whose button appears after a delay and turns the page green when clicked.
+const REMOTE_INTERACTION_PAGE: &str = r#"<!doctype html>
+<html><head><style>
+html, body { margin: 0; height: 100%; background: #ff0000; }
+#go { position: absolute; left: 10px; top: 10px; width: 100px; height: 50px; }
+</style></head><body><script>
+setTimeout(function () {
+  var button = document.createElement('button');
+  button.id = 'go';
+  button.textContent = 'go';
+  button.addEventListener('click', function () {
+    document.body.style.background = '#00ff00';
+  });
+  document.body.appendChild(button);
+}, 150);
+</script></body></html>
+"#;
+
+/// covers RUP-SHORTCUT.4 — a remote-URL `scroll_config` is applied through the live path, its
+/// result is truthful, and removing the application leaves the page unscrolled (negative control).
+#[tokio::test]
+async fn remote_scroll_config_is_applied_live() {
+    require_browser_tools();
+    let port = spawn_page_server(REMOTE_SCROLL_PAGE);
+    let config = scratch("remote-scroll");
+    let params = json!({
+        "url": format!("http://127.0.0.1:{port}/"),
+        "allow_network": true,
+        "allow_private_network": true,
+        "part_id": "remote-scroll",
+        "width": 320,
+        "height": 240,
+        "duration_ms": 1000,
+        "fps": 5,
+        "scroll_config": {
+            "enabled": true,
+            "speed_px_per_second": 5000,
+            "start_delay_seconds": 0,
+            "end_delay_seconds": 0,
+        },
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the remote scrolling recording completes");
+    assert_eq!(result["capture"], json!("live_time"), "{result}");
+    assert_eq!(result["scroll_config"]["enabled"], json!(true), "{result}");
+    assert!(
+        result["final_scroll_y"].as_f64().unwrap_or(0.0) > 100.0,
+        "the live auto-scroll moved the page: {result}"
+    );
+    let output = config.out_dir.join("remote-scroll.mp4");
+    let (r, g, b) = pixel_at(&output, 0.0).await;
+    assert!(
+        r > 180 && g < 70 && b < 70,
+        "the first frame is the unscrolled red top: {r},{g},{b}"
+    );
+    let (r, g, b) = pixel_at(&output, 0.8).await;
+    assert!(
+        g > 180 && r < 70 && b < 70,
+        "the scrolled frame reached the green section: {r},{g},{b}"
+    );
+
+    // Negative control: the same remote page without scroll_config stays at the red top.
+    // If the remote application were removed, the assertions above would stay red and fail.
+    let mut control = params;
+    control
+        .as_object_mut()
+        .expect("an object")
+        .remove("scroll_config");
+    control["part_id"] = json!("remote-scroll-control");
+    let control_result = record(&control, &config)
+        .await
+        .expect("the unscrolled control records");
+    assert!(
+        control_result.get("scroll_config").is_none(),
+        "no scroll config was requested: {control_result}"
+    );
+    let control_output = config.out_dir.join("remote-scroll-control.mp4");
+    let (r, g, b) = pixel_at(&control_output, 0.8).await;
+    assert!(
+        r > 180 && g < 70 && b < 70,
+        "the control frame stays red: {r},{g},{b}"
+    );
+}
+
+/// covers RUP-SHORTCUT.4 — remote `interaction_steps` (wait, click) run through the live path and
+/// change the frame; a control without the steps stays red (mutation control).
+#[tokio::test]
+async fn remote_interaction_steps_are_applied_live() {
+    require_browser_tools();
+    let port = spawn_page_server(REMOTE_INTERACTION_PAGE);
+    let config = scratch("remote-steps");
+    let params = json!({
+        "url": format!("http://127.0.0.1:{port}/"),
+        "allow_network": true,
+        "allow_private_network": true,
+        "part_id": "remote-steps",
+        "width": 320,
+        "height": 240,
+        "duration_ms": 1200,
+        "fps": 5,
+        "recording_config": {
+            "interaction_steps": [
+                {"action": "wait", "selector": "#go", "timeout_ms": 2000, "hold_ms": 0},
+                {"action": "click", "selector": "#go", "timeout_ms": 2000, "hold_ms": 0},
+            ],
+        },
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the remote interaction recording completes");
+    assert_eq!(result["capture"], json!("live_time"), "{result}");
+    assert_eq!(result["interaction_steps"], json!(2), "{result}");
+    assert_eq!(
+        result["steps"],
+        json!(["wait_for_selector", "click"]),
+        "{result}"
+    );
+    let output = config.out_dir.join("remote-steps.mp4");
+    let (r, g, b) = pixel_at(&output, 1.0).await;
+    assert!(
+        g > 180 && r < 70 && b < 70,
+        "the click turned the page green: {r},{g},{b}"
+    );
+
+    // Negative control: without interaction_steps the remote page records through the virtual
+    // path and never turns green; removing the live translation would fail the assertion above.
+    let mut control = params;
+    control
+        .as_object_mut()
+        .expect("an object")
+        .remove("recording_config");
+    control["part_id"] = json!("remote-steps-control");
+    let control_result = record(&control, &config)
+        .await
+        .expect("the unclicked control records");
+    assert!(
+        control_result.get("interaction_steps").is_none(),
+        "{control_result}"
+    );
+    let (r, g, b) = pixel_at(&config.out_dir.join("remote-steps-control.mp4"), 1.0).await;
+    assert!(
+        r > 180 && g < 70 && b < 70,
+        "the control frame stays red: {r},{g},{b}"
+    );
+}
+
+// ── RUP-SHORTCUT.5 step timeout, wait and capture warnings ──────────────────────────────
+
+/// covers RUP-SHORTCUT.5 — a selector that appears after a delay is polled for up to
+/// `timeout_ms`, and the click applies once it exists (mutation control: the old synchronous
+/// script checked at load, found nothing and never clicked).
+#[tokio::test]
+async fn delayed_selector_is_polled_within_timeout() {
+    require_browser_tools();
+    let config = scratch("delayed-selector");
+    let html = "<!doctype html><html><head><style>\
+        html,body{margin:0;height:100%;background:#ff0000}\
+        </style></head><body><script>\
+        setTimeout(function(){var b=document.createElement('button');b.id='late';\
+        b.style.position='absolute';b.style.left='10px';b.style.top='10px';\
+        b.style.width='80px';b.style.height='40px';\
+        b.addEventListener('click',function(){document.body.style.background='#00ff00';});\
+        document.body.appendChild(b);},150);\
+        </script></body></html>";
+    let params = json!({
+        "html": html,
+        "part_id": "delayed",
+        "width": 320,
+        "height": 240,
+        "duration_ms": 800,
+        "fps": 4,
+        "recording_config": {
+            "interaction_steps": [
+                {"action": "wait", "selector": "#late", "timeout_ms": 1000, "hold_ms": 0},
+                {"action": "click", "selector": "#late", "timeout_ms": 1000, "hold_ms": 0},
+            ],
+        },
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the delayed-selector recording completes");
+    assert_eq!(result["interaction_steps"], json!(2), "{result}");
+    assert!(
+        result.get("warnings").is_none(),
+        "the delayed selector was found within its timeout: {result}"
+    );
+    let (r, g, b) = pixel_at(&config.out_dir.join("delayed.mp4"), 0.5).await;
+    assert!(
+        g > 180 && r < 70 && b < 70,
+        "the click on the delayed selector turned the page green: {r},{g},{b}"
+    );
+}
+
+/// covers RUP-SHORTCUT.5 — a missing selector times out into a warning naming step, action,
+/// selector and timeout, is skipped, and the later step still applies.
+#[tokio::test]
+async fn missing_selector_warns_and_later_step_still_applies() {
+    require_browser_tools();
+    let config = scratch("missing-selector");
+    let html = "<!doctype html><html><head><style>\
+        html,body{margin:0;height:100%;background:#ff0000}\
+        #real{position:absolute;left:10px;top:10px;width:80px;height:40px}\
+        </style></head><body>\
+        <button id=\"real\" onclick=\"document.body.style.background='#00ff00'\">Go</button>\
+        </body></html>";
+    let params = json!({
+        "html": html,
+        "part_id": "missing",
+        "width": 320,
+        "height": 240,
+        "duration_ms": 800,
+        "fps": 5,
+        "recording_config": {
+            "interaction_steps": [
+                {"action": "click", "selector": "#missing", "timeout_ms": 200, "hold_ms": 0},
+                {"action": "click", "selector": "#real", "timeout_ms": 500, "hold_ms": 0},
+            ],
+        },
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the recording completes despite the missed step");
+    let warnings = result["warnings"].as_array().expect("a warnings array");
+    assert_eq!(warnings.len(), 1, "{result}");
+    assert_eq!(warnings[0]["step"], json!(0), "{result}");
+    assert_eq!(warnings[0]["action"], json!("click"), "{result}");
+    assert_eq!(warnings[0]["selector"], json!("#missing"), "{result}");
+    assert_eq!(warnings[0]["timeout_ms"], json!(200), "{result}");
+    let (r, g, b) = pixel_at(&config.out_dir.join("missing.mp4"), 0.6).await;
+    assert!(
+        g > 180 && r < 70 && b < 70,
+        "the later step still applied after the warning: {r},{g},{b}"
+    );
+}
+
+/// covers RUP-SHORTCUT.5 — a failing screen-capture step (bad goto, missing click target and
+/// missed wait) records warnings while its screenshot still lands.
+#[tokio::test]
+async fn screen_capture_failures_warn_and_screenshot_still_lands() {
+    require_browser_tools();
+    let config = scratch("screen-warnings");
+    let params = json!({
+        "html": "<!doctype html><html><body style=\"margin:0;height:100%;background:#ff0000\"></body></html>",
+        "part_id": "screenwarn",
+        "width": 320,
+        "height": 240,
+        "timeout_ms": 1000,
+        "steps": [
+            {"goto": "file:///nonexistent-conveyor-screen-page.html", "capture_id": "bad-goto"},
+            {
+                "action": "click",
+                "selector": "#nosuch",
+                "wait_for": "#never",
+                "capture_id": "errors",
+            },
+        ],
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the screen recording completes with warnings");
+    let warnings = result["warnings"].as_array().expect("a warnings array");
+    let actions: Vec<&str> = warnings
+        .iter()
+        .filter_map(|warning| warning["action"].as_str())
+        .collect();
+    assert!(actions.contains(&"goto"), "{warnings:?}");
+    assert!(actions.contains(&"click"), "{warnings:?}");
+    assert!(actions.contains(&"wait_for"), "{warnings:?}");
+    let click = warnings
+        .iter()
+        .find(|warning| warning["action"] == json!("click"))
+        .expect("the click warning");
+    assert_eq!(click["step"], json!(1), "{click}");
+    assert_eq!(click["selector"], json!("#nosuch"), "{click}");
+    let wait_for = warnings
+        .iter()
+        .find(|warning| warning["action"] == json!("wait_for"))
+        .expect("the wait_for warning");
+    assert_eq!(wait_for["selector"], json!("#never"), "{wait_for}");
+    assert_eq!(wait_for["timeout_ms"], json!(1000), "{wait_for}");
+    assert_eq!(
+        result["captures"].as_array().map(Vec::len),
+        Some(2),
+        "{result}"
+    );
+    for name in ["bad-goto.png", "errors.png"] {
+        let path = config.out_dir.join(name);
+        assert!(path.is_file(), "{name} must land despite the warning");
+        assert!(
+            std::fs::metadata(&path).expect("metadata").len() > 0,
+            "{name} is non-empty"
+        );
+    }
 }
