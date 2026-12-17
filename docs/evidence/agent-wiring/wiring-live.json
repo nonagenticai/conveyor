@@ -1,17 +1,17 @@
 {
   "unit": "conveyor#1921",
   "tenant": "nonagentic",
-  "recorded_at": "2026-12-17T02:09:46Z",
+  "recorded_at": "2026-12-17T15:00:12Z",
   "roles": [
     {
       "key": "architect",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
     },
     {
       "key": "backend_engineer",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
     },
     {
       "key": "bcm",
@@ -81,7 +81,7 @@
     {
       "key": "product_owner",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
     },
     {
       "key": "programme_manager",
@@ -91,7 +91,7 @@
     {
       "key": "qa_engineer",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
     },
     {
       "key": "release_manager",
@@ -101,7 +101,7 @@
     {
       "key": "reviewer",
       "status": "active",
-      "disposition": "standby"
+      "disposition": "bound"
     },
     {
       "key": "security_reviewer",
@@ -193,9 +193,9 @@
     }
   ],
   "authorities": {
-    "coach": 167,
-    "ops": 167,
-    "pm": 167
+    "coach": 178,
+    "ops": 178,
+    "pm": 178
   },
   "usage": [
     {

@@ -79,8 +79,9 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    // 0001 baseline + 0002 data-only backfill + 0003 fr-test unlimited plans + 0004 FR retirement.
-    assert_eq!(applied(&database.pool).await, 4);
+    // 0001 baseline + 0002 data-only backfill + 0003 fr-test unlimited plans + 0004 FR retirement
+    // + 0005 plan entitlements and large-model plan.
+    assert_eq!(applied(&database.pool).await, 5);
 }
 
 #[tokio::test]
@@ -88,7 +89,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 4);
+    assert_eq!(applied(&database.pool).await, 5);
 }
 
 /// @verify=BASELINEADOPT.1 — `baseline` adopts the Python schema by stamping only the baseline
@@ -272,8 +273,8 @@ async fn migrate_after_baseline_applies_the_backfill() {
         .expect("migrate after baseline");
     assert_eq!(
         applied(&database.pool).await,
-        4,
-        "0002, 0003 and 0004 are now applied"
+        5,
+        "0002, 0003, 0004 and 0005 are now applied"
     );
 
     let licences = holder_conveyor_licences(&database.pool).await;
@@ -293,7 +294,7 @@ async fn migrate_after_baseline_applies_the_backfill() {
 
     // A second migrate changes nothing.
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 4);
+    assert_eq!(applied(&database.pool).await, 5);
     assert_eq!(
         holder_conveyor_licences(&database.pool).await.len(),
         1,

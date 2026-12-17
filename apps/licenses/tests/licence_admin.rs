@@ -574,6 +574,7 @@ async fn the_listing_is_tenant_scoped_filtered_and_fully_enriched() {
             "rate_limit_burst": 10,
             "quota_monthly": 1000,
             "token_budget_monthly": 50_000_000,
+            "entitlements": [],
         })
     );
 
