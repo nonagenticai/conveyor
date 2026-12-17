@@ -451,6 +451,12 @@
       "view": "HaltScreen",
       "room": "operations",
       "owner": "U2"
+    },
+    {
+      "path": "/data",
+      "view": "DataGovernanceScreen",
+      "room": "governance",
+      "owner": "T15"
     }
   ]
 }

@@ -4747,6 +4747,56 @@
         "label": "Set halt",
         "destructive": true
       }
+    },
+    {
+      "path": "/data",
+      "title": "Data governance",
+      "lede": "The metadata catalogue and glossary from the served data.* reads; governance coverage, lineage and master data arrive with the C2 units.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "data.catalog_list",
+          "input": {},
+          "title": "Metadata catalogue",
+          "columns": [
+            {
+              "label": "Table",
+              "key": "table"
+            },
+            {
+              "label": "Context",
+              "key": "context"
+            },
+            {
+              "label": "Owner",
+              "key": "owner"
+            },
+            {
+              "label": "Classification",
+              "key": "classification"
+            },
+            {
+              "label": "Retention",
+              "key": "retention_class"
+            }
+          ]
+        },
+        {
+          "action": "data.glossary_list",
+          "input": {},
+          "title": "Glossary",
+          "columns": [
+            {
+              "label": "Term",
+              "key": "term"
+            },
+            {
+              "label": "Definition",
+              "key": "definition"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

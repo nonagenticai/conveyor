@@ -1,0 +1,42 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "C2",
+  "sources": [
+    "docs/design/architecture/data-entities.json — the ArchiMate data_entity_catalog and the single owner of the data family",
+    "docs/design/architecture/data-architecture.md §1.1 — the data family's owner; §1–§4 the record's conceptual and logical model",
+    "docs/SPEC_V2.md §12 C2 — the project gate; §0.2, §10.1, D87",
+    "docs/design/architecture/diagrams/bpmn-delivery.mmd — the delivery-unit process every C2 unit follows",
+    "scripts/check-data-architecture.py — the catalogue gate over data-entities.json and the migrations",
+    "crates/store/src/trace_link.rs — the recorded lineage chain (trace_links.view)"
+  ],
+  "models": [
+    {"path": "models/c_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/logical_data.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The C2 design has no use-case, class or sequence diagram of its own: the data family's derived model is the ArchiMate logical_data artefact derived from docs/design/architecture/data-entities.json, and the catalogue's UML logical_data form is derived, never authored independently (data-architecture.md §1.1). No second model owner is created.",
+      "sources": [
+        "docs/design/architecture/data-entities.json — the single owner of the data family",
+        "docs/design/architecture/data-architecture.md §1.1 — the UML logical_data form is derived from the catalogue",
+        "docs/SPEC_V2.md §8.1 — the artefact standard"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The C2 design adds no business process of its own; the delivery-unit process every C2 unit follows is the programme's bpmn-delivery diagram, cited as a source. The H1–H2 governance procedures (quality remediation, retention enforcement, identity-merge approval) are procedure drafts authored behind the human review gate when a unit names them, not a process_flow this record declares.",
+      "sources": [
+        "docs/design/architecture/diagrams/bpmn-delivery.mmd — the delivery-unit process every C2 unit follows",
+        "docs/design/architecture/data-architecture.md — the Phase C data record",
+        "docs/SPEC_V2.md §5.6–§5.7 — process documents ingest as procedure drafts behind the human review gate"
+      ]
+    }
+  }
+}

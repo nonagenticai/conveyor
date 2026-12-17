@@ -20,7 +20,7 @@ use crate::state::AppCtx;
 /// The UI half of the map: every destination this shell serves, its route and the action family
 /// it reads. This is the binary's own structure (the same table `app.rs` routes), not a fixture
 /// row and not a tenant record.
-const UI_MAP: [(&str, &str, &str); 14] = [
+const UI_MAP: [(&str, &str, &str); 15] = [
     ("Today", "/", "cards · runs"),
     (
         "Portfolio",
@@ -42,6 +42,7 @@ const UI_MAP: [(&str, &str, &str); 14] = [
         "/architecture",
         "models.* · model_views.* · trace_links.*",
     ),
+    ("Data governance", "/data", "data.*"),
     (
         "Knowledge design",
         "/knowledge",

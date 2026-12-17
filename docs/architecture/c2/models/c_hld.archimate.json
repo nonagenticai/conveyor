@@ -1,0 +1,549 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "C2",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "c2-archimate-c-hld-v1",
+  "title": "C2 — Data governance and management (C / HLD)",
+  "description": "The C2 data-management capability at Phase C / HLD: the conveyor operator and the data governance and management process, the Data governance destination in the conveyor application and its Catalogue, Governance, Lineage and Master data views, the served data.* action family, and the governance data objects (catalogue, glossary, ownership, classification, retention, quality rule, incident, master entity, crosswalk and lineage read model), together with the logical data view derived from docs/design/architecture/data-entities.json, which remains the single owner of the data family (docs/design/architecture/data-architecture.md §1.1).",
+  "elements": [
+    {
+      "key": "cap-data-governance",
+      "kind": "capability",
+      "name": "Data governance and management",
+      "documentation": "C2 capability registered as a standing project (D87): make the record's data catalogued, governed, traceable, identity-resolved and measured. Enabling — no direct benefit; realises B1, B3 and B7."
+    },
+    {
+      "key": "role-operator",
+      "kind": "business_role",
+      "name": "Conveyor operator",
+      "documentation": "The person who inspects and acts on the data architecture and data management from the Data governance destination (SPEC_V2 §0.3)."
+    },
+    {
+      "key": "bp-data-governance",
+      "kind": "business_process",
+      "name": "Data governance and management",
+      "documentation": "The operating process: catalogue, govern, trace and resolve master identities, then measure maturity. Each unit is delivered through the programme's delivery-unit process (docs/design/architecture/diagrams/bpmn-delivery.mmd)."
+    },
+    {
+      "key": "app-data-destination",
+      "kind": "application_component",
+      "name": "Data governance destination",
+      "documentation": "The Data governance destination in the conveyor web application (apps/web, SPEC_V2 §0.3, §10.5): Catalogue, Governance, Lineage and Master data views rendered from the served data.* actions, with empty, error, happy and refusal states; it reads no fixture."
+    },
+    {
+      "key": "app-view-catalogue",
+      "kind": "application_component",
+      "name": "Catalogue view",
+      "documentation": "The destination's Catalogue view: tables, columns, definitions, glossary and lifecycle from the metadata catalogue (data.catalog_get|list, data.glossary_get|list)."
+    },
+    {
+      "key": "app-view-governance",
+      "kind": "application_component",
+      "name": "Governance view",
+      "documentation": "The destination's Governance view: owner, classification, retention, quality measures and incidents from the governance actions (data.ownership_set|list, data.classification_set|list, data.retention_set|list, data.quality_rule_set|list|measure, data.incident_open|close|list)."
+    },
+    {
+      "key": "app-view-lineage",
+      "kind": "application_component",
+      "name": "Lineage view",
+      "documentation": "The destination's Lineage view: a subject query returning ancestors, descendants and named gaps from the lineage read model (data.lineage_query)."
+    },
+    {
+      "key": "app-view-master",
+      "kind": "application_component",
+      "name": "Master data view",
+      "documentation": "The destination's Master data view: master entities, source-of-truth matrix and cross-system identity crosswalk (data.master_list, data.crosswalk_get|set)."
+    },
+    {
+      "key": "app-data-actions",
+      "kind": "application_component",
+      "name": "data.* action family",
+      "documentation": "The served API action family added by the C2 units: data.catalog_get|list, data.glossary_get|list, data.ownership_set|list, data.classification_set|list, data.retention_set|list, data.quality_rule_set|list|measure, data.incident_open|close|list, data.lineage_query, data.master_list, data.crosswalk_get|set, data.maturity_read. Served through the registry and OpenAPI; no private path."
+    },
+    {
+      "key": "do-catalogue",
+      "kind": "data_object",
+      "name": "Metadata catalogue",
+      "documentation": "data-entities/v2: the table and column dictionary, glossary link, authored annotations fields, declared lifecycle class and external-store inventory. Derived from and never replacing docs/design/architecture/data-entities.json, the single owner of the data family."
+    },
+    {
+      "key": "do-glossary",
+      "kind": "data_object",
+      "name": "Data glossary",
+      "documentation": "data_glossary_term: term, one definition per term, owner and steward."
+    },
+    {
+      "key": "do-ownership",
+      "kind": "data_object",
+      "name": "Data asset ownership",
+      "documentation": "data_asset_ownership: owner and steward per domain, table and column; every catalogued table resolves to an owner."
+    },
+    {
+      "key": "do-classification",
+      "kind": "data_object",
+      "name": "Data classification",
+      "documentation": "data_classification: class and personal-data flag per table and column; every catalogued table resolves to a classification."
+    },
+    {
+      "key": "do-retention",
+      "kind": "data_object",
+      "name": "Data retention policy",
+      "documentation": "data_retention_policy: retention class with an enforcing path and evidence; a class without an enforcing path is refused."
+    },
+    {
+      "key": "do-quality-rule",
+      "kind": "data_object",
+      "name": "Data quality rule",
+      "documentation": "data_quality_rule: rule, target and versioned threshold reference; measured at read time, never stored as a metric. A breach records an incident."
+    },
+    {
+      "key": "do-incident",
+      "kind": "data_object",
+      "name": "Data incident",
+      "documentation": "data_incident: breach or defect record with owner and resolution; a systemic breach may link a kata through C1."
+    },
+    {
+      "key": "do-master-entity",
+      "kind": "data_object",
+      "name": "Master entity",
+      "documentation": "master_entity: canonical key, natural key, one system of record and owner; no copy of an external system's rows is stored."
+    },
+    {
+      "key": "do-crosswalk",
+      "kind": "data_object",
+      "name": "Identity crosswalk",
+      "documentation": "identity_crosswalk: record reference to external identity with its source and approval; a duplicate unresolved identity is reported, never merged silently."
+    },
+    {
+      "key": "do-lineage-read-model",
+      "kind": "data_object",
+      "name": "Lineage read model",
+      "documentation": "The derived end-to-end lineage read model over the recorded ledger and reference edges (trace_links, document, runner_artefact, record_snapshot and record_page): a subject query returns ancestors, descendants and named gaps; an unrecorded edge is refused as speculation."
+    },
+    {
+      "key": "ld-context",
+      "kind": "data_object",
+      "name": "Data family context",
+      "documentation": "One of the 13 bounded contexts in docs/design/architecture/data-entities.json (spine, architecture, delivery, organisation, work, knowledge, inference, benefits, kata, operations, benchmark, eval, licensing). Source: docs/design/architecture/data-entities.json; the catalogue is the single owner (docs/design/architecture/data-architecture.md §1.1)."
+    },
+    {
+      "key": "ld-table",
+      "kind": "data_object",
+      "name": "Catalogue table",
+      "documentation": "One entry per current table (239 tables at the baseline) in docs/design/architecture/data-entities.json: bounded context, created_in migration, tenancy state, lifecycle note, core flag and foreign-key relationships. The catalogue is the single owner of the data family (docs/design/architecture/data-architecture.md §1.1)."
+    },
+    {
+      "key": "ld-column",
+      "kind": "data_object",
+      "name": "Catalogue column",
+      "documentation": "A column of a catalogue table with its definition, type, nullability and authored annotations fields (owner, classification, retention, quality rule) added as data-entities/v2 by #2781. Derived from docs/design/architecture/data-entities.json (the single owner) and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-glossary-term",
+      "kind": "data_object",
+      "name": "Glossary term",
+      "documentation": "data_glossary_term: term, one definition, owner and steward; a duplicate definition is refused. Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-governance-row",
+      "kind": "data_object",
+      "name": "Governance row",
+      "documentation": "The ownership, classification and retention rows of a catalogue table (data_asset_ownership, data_classification, data_retention_policy); every catalogued table resolves to owner, classification and retention class or is refused by the governance gate. Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-quality-rule",
+      "kind": "data_object",
+      "name": "Quality rule row",
+      "documentation": "data_quality_rule: rule, target and versioned metric_threshold reference; measured at read time (D37), with a breach recorded as a data_incident. Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-incident",
+      "kind": "data_object",
+      "name": "Incident row",
+      "documentation": "data_incident: breach or defect record with owner and resolution, optionally linked to a kata through C1. Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-master-entity",
+      "kind": "data_object",
+      "name": "Master entity row",
+      "documentation": "master_entity: canonical key, natural key, one system of record and owner (data-entities.json already carries natural keys for the master tables; no external row is copied). Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-crosswalk",
+      "kind": "data_object",
+      "name": "Crosswalk row",
+      "documentation": "identity_crosswalk: record reference to an external identity with source and approval; unresolved duplicate identities are reported, never merged. Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    },
+    {
+      "key": "ld-lineage-edge",
+      "kind": "data_object",
+      "name": "Lineage edge",
+      "documentation": "One recorded or declared provenance edge between two data facts (document, output page, record page, card/run, strata pack), each carrying its recorded evidence reference; an edge with no recorded reference is refused as speculation. Derived from docs/design/architecture/data-entities.json and docs/design/architecture/data-architecture.md §1.1."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "rel-operator-assigned-process",
+      "kind": "assignment",
+      "source": "role-operator",
+      "target": "bp-data-governance"
+    },
+    {
+      "key": "rel-destination-serves-process",
+      "kind": "serving",
+      "source": "app-data-destination",
+      "target": "bp-data-governance"
+    },
+    {
+      "key": "rel-process-realizes-capability",
+      "kind": "realization",
+      "source": "bp-data-governance",
+      "target": "cap-data-governance"
+    },
+    {
+      "key": "rel-destination-realizes-capability",
+      "kind": "realization",
+      "source": "app-data-destination",
+      "target": "cap-data-governance"
+    },
+    {
+      "key": "rel-destination-composes-catalogue-view",
+      "kind": "composition",
+      "source": "app-data-destination",
+      "target": "app-view-catalogue"
+    },
+    {
+      "key": "rel-destination-composes-governance-view",
+      "kind": "composition",
+      "source": "app-data-destination",
+      "target": "app-view-governance"
+    },
+    {
+      "key": "rel-destination-composes-lineage-view",
+      "kind": "composition",
+      "source": "app-data-destination",
+      "target": "app-view-lineage"
+    },
+    {
+      "key": "rel-destination-composes-master-view",
+      "kind": "composition",
+      "source": "app-data-destination",
+      "target": "app-view-master"
+    },
+    {
+      "key": "rel-destination-served-by-actions",
+      "kind": "serving",
+      "source": "app-data-destination",
+      "target": "app-data-actions"
+    },
+    {
+      "key": "rel-catalogue-view-served-by-actions",
+      "kind": "serving",
+      "source": "app-view-catalogue",
+      "target": "app-data-actions"
+    },
+    {
+      "key": "rel-governance-view-served-by-actions",
+      "kind": "serving",
+      "source": "app-view-governance",
+      "target": "app-data-actions"
+    },
+    {
+      "key": "rel-lineage-view-served-by-actions",
+      "kind": "serving",
+      "source": "app-view-lineage",
+      "target": "app-data-actions"
+    },
+    {
+      "key": "rel-master-view-served-by-actions",
+      "kind": "serving",
+      "source": "app-view-master",
+      "target": "app-data-actions"
+    },
+    {
+      "key": "rel-actions-access-catalogue",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-catalogue"
+    },
+    {
+      "key": "rel-actions-access-glossary",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-glossary"
+    },
+    {
+      "key": "rel-actions-access-ownership",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-ownership"
+    },
+    {
+      "key": "rel-actions-access-classification",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-classification"
+    },
+    {
+      "key": "rel-actions-access-retention",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-retention"
+    },
+    {
+      "key": "rel-actions-access-quality-rule",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-quality-rule"
+    },
+    {
+      "key": "rel-actions-access-incident",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-incident"
+    },
+    {
+      "key": "rel-actions-access-master-entity",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-master-entity"
+    },
+    {
+      "key": "rel-actions-access-crosswalk",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-crosswalk"
+    },
+    {
+      "key": "rel-actions-access-lineage",
+      "kind": "access",
+      "source": "app-data-actions",
+      "target": "do-lineage-read-model"
+    },
+    {
+      "key": "rel-catalogue-view-access-catalogue",
+      "kind": "access",
+      "source": "app-view-catalogue",
+      "target": "do-catalogue"
+    },
+    {
+      "key": "rel-catalogue-view-access-glossary",
+      "kind": "access",
+      "source": "app-view-catalogue",
+      "target": "do-glossary"
+    },
+    {
+      "key": "rel-governance-view-access-ownership",
+      "kind": "access",
+      "source": "app-view-governance",
+      "target": "do-ownership"
+    },
+    {
+      "key": "rel-governance-view-access-classification",
+      "kind": "access",
+      "source": "app-view-governance",
+      "target": "do-classification"
+    },
+    {
+      "key": "rel-governance-view-access-retention",
+      "kind": "access",
+      "source": "app-view-governance",
+      "target": "do-retention"
+    },
+    {
+      "key": "rel-governance-view-access-quality-rule",
+      "kind": "access",
+      "source": "app-view-governance",
+      "target": "do-quality-rule"
+    },
+    {
+      "key": "rel-governance-view-access-incident",
+      "kind": "access",
+      "source": "app-view-governance",
+      "target": "do-incident"
+    },
+    {
+      "key": "rel-lineage-view-access-lineage",
+      "kind": "access",
+      "source": "app-view-lineage",
+      "target": "do-lineage-read-model"
+    },
+    {
+      "key": "rel-master-view-access-master-entity",
+      "kind": "access",
+      "source": "app-view-master",
+      "target": "do-master-entity"
+    },
+    {
+      "key": "rel-master-view-access-crosswalk",
+      "kind": "access",
+      "source": "app-view-master",
+      "target": "do-crosswalk"
+    },
+    {
+      "key": "rel-context-composes-table",
+      "kind": "composition",
+      "source": "ld-context",
+      "target": "ld-table"
+    },
+    {
+      "key": "rel-table-composes-column",
+      "kind": "composition",
+      "source": "ld-table",
+      "target": "ld-column"
+    },
+    {
+      "key": "rel-table-composes-governance-row",
+      "kind": "composition",
+      "source": "ld-table",
+      "target": "ld-governance-row"
+    },
+    {
+      "key": "rel-governance-composes-quality-rule",
+      "kind": "composition",
+      "source": "ld-governance-row",
+      "target": "ld-quality-rule"
+    },
+    {
+      "key": "rel-governance-composes-incident",
+      "kind": "composition",
+      "source": "ld-governance-row",
+      "target": "ld-incident"
+    },
+    {
+      "key": "rel-table-aggregates-lineage-edge",
+      "kind": "aggregation",
+      "source": "ld-table",
+      "target": "ld-lineage-edge"
+    },
+    {
+      "key": "rel-glossary-associates-column",
+      "kind": "association",
+      "source": "ld-glossary-term",
+      "target": "ld-column"
+    },
+    {
+      "key": "rel-master-entity-associates-table",
+      "kind": "association",
+      "source": "ld-master-entity",
+      "target": "ld-table"
+    },
+    {
+      "key": "rel-crosswalk-associates-master-entity",
+      "kind": "association",
+      "source": "ld-crosswalk",
+      "target": "ld-master-entity"
+    },
+    {
+      "key": "rel-lineage-edge-associates-master-entity",
+      "kind": "association",
+      "source": "ld-lineage-edge",
+      "target": "ld-master-entity"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "C2 — Solution concept: data governance and management",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {"element": "role-operator", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "cap-data-governance", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "bp-data-governance", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "app-data-destination", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "app-view-catalogue", "bounds": {"x": 40, "y": 180, "w": 220, "h": 80}, "position": 4},
+        {"element": "app-view-governance", "bounds": {"x": 300, "y": 180, "w": 220, "h": 80}, "position": 5},
+        {"element": "app-view-lineage", "bounds": {"x": 560, "y": 180, "w": 220, "h": 80}, "position": 6},
+        {"element": "app-view-master", "bounds": {"x": 820, "y": 180, "w": 220, "h": 80}, "position": 7},
+        {"element": "app-data-actions", "bounds": {"x": 40, "y": 320, "w": 220, "h": 80}, "position": 8},
+        {"element": "do-catalogue", "bounds": {"x": 300, "y": 320, "w": 220, "h": 80}, "position": 9},
+        {"element": "do-glossary", "bounds": {"x": 560, "y": 320, "w": 220, "h": 80}, "position": 10},
+        {"element": "do-ownership", "bounds": {"x": 820, "y": 320, "w": 220, "h": 80}, "position": 11},
+        {"element": "do-classification", "bounds": {"x": 40, "y": 460, "w": 220, "h": 80}, "position": 12},
+        {"element": "do-retention", "bounds": {"x": 300, "y": 460, "w": 220, "h": 80}, "position": 13},
+        {"element": "do-quality-rule", "bounds": {"x": 560, "y": 460, "w": 220, "h": 80}, "position": 14},
+        {"element": "do-incident", "bounds": {"x": 820, "y": 460, "w": 220, "h": 80}, "position": 15},
+        {"element": "do-master-entity", "bounds": {"x": 40, "y": 600, "w": 220, "h": 80}, "position": 16},
+        {"element": "do-crosswalk", "bounds": {"x": 300, "y": 600, "w": 220, "h": 80}, "position": 17},
+        {"element": "do-lineage-read-model", "bounds": {"x": 560, "y": 600, "w": 220, "h": 80}, "position": 18}
+      ],
+      "connections": [
+        "rel-operator-assigned-process",
+        "rel-destination-serves-process",
+        "rel-process-realizes-capability",
+        "rel-destination-realizes-capability",
+        "rel-destination-composes-catalogue-view",
+        "rel-destination-composes-governance-view",
+        "rel-destination-composes-lineage-view",
+        "rel-destination-composes-master-view",
+        "rel-destination-served-by-actions",
+        "rel-catalogue-view-served-by-actions",
+        "rel-governance-view-served-by-actions",
+        "rel-lineage-view-served-by-actions",
+        "rel-master-view-served-by-actions",
+        "rel-actions-access-catalogue",
+        "rel-actions-access-glossary",
+        "rel-actions-access-ownership",
+        "rel-actions-access-classification",
+        "rel-actions-access-retention",
+        "rel-actions-access-quality-rule",
+        "rel-actions-access-incident",
+        "rel-actions-access-master-entity",
+        "rel-actions-access-crosswalk",
+        "rel-actions-access-lineage",
+        "rel-catalogue-view-access-catalogue",
+        "rel-catalogue-view-access-glossary",
+        "rel-governance-view-access-ownership",
+        "rel-governance-view-access-classification",
+        "rel-governance-view-access-retention",
+        "rel-governance-view-access-quality-rule",
+        "rel-governance-view-access-incident",
+        "rel-lineage-view-access-lineage",
+        "rel-master-view-access-master-entity",
+        "rel-master-view-access-crosswalk"
+      ]
+    },
+    {
+      "key": "view-logical-data",
+      "artifact_type_key": "logical_data",
+      "kind": "archimate_view",
+      "name": "C2 — Logical data (derived from the data entity catalogue)",
+      "meta": {
+        "viewpoint": "Data",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {"element": "ld-context", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ld-table", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ld-column", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ld-glossary-term", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ld-governance-row", "bounds": {"x": 40, "y": 180, "w": 220, "h": 80}, "position": 4},
+        {"element": "ld-quality-rule", "bounds": {"x": 300, "y": 180, "w": 220, "h": 80}, "position": 5},
+        {"element": "ld-incident", "bounds": {"x": 560, "y": 180, "w": 220, "h": 80}, "position": 6},
+        {"element": "ld-master-entity", "bounds": {"x": 820, "y": 180, "w": 220, "h": 80}, "position": 7},
+        {"element": "ld-crosswalk", "bounds": {"x": 40, "y": 320, "w": 220, "h": 80}, "position": 8},
+        {"element": "ld-lineage-edge", "bounds": {"x": 300, "y": 320, "w": 220, "h": 80}, "position": 9}
+      ],
+      "connections": [
+        "rel-context-composes-table",
+        "rel-table-composes-column",
+        "rel-table-composes-governance-row",
+        "rel-governance-composes-quality-rule",
+        "rel-governance-composes-incident",
+        "rel-table-aggregates-lineage-edge",
+        "rel-glossary-associates-column",
+        "rel-master-entity-associates-table",
+        "rel-crosswalk-associates-master-entity",
+        "rel-lineage-edge-associates-master-entity"
+      ]
+    }
+  ]
+}

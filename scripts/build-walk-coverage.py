@@ -132,6 +132,9 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # conveyor#2122 — the cross-project review queue and its decision screen.
     "/review": ("governance", "T15", "e2e/procedures-governance/artifact-review.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
+    # conveyor#2796 — the C2 Data governance destination (catalogue, governance, lineage,
+    # master data). The walk claims no path yet, so the census records it ABSENT.
+    "/data": ("governance", "T15", "e2e/procedures-governance/data-governance.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/models": ("governance", "S2", "e2e/procedures-governance/models.spec.ts"),
