@@ -141,18 +141,20 @@ async fn migration_adds_entitlements_and_registers_large_model() {
     );
 
     // The large-model plan is registered with the standard limits and its entitlement.
-    let large: (
-        String,
-        Option<String>,
-        Option<Uuid>,
-        Option<i32>,
-        i32,
-        i32,
-        Option<i32>,
-        Option<i32>,
-        bool,
-        Vec<String>,
-    ) = sqlx::query_as(
+    #[derive(Debug, sqlx::FromRow)]
+    struct LargeModelPlan {
+        name: String,
+        description: Option<String>,
+        region_id: Option<Uuid>,
+        duration_days: Option<i32>,
+        rate_limit_rpm: i32,
+        rate_limit_burst: i32,
+        quota_monthly: Option<i32>,
+        token_budget_monthly: Option<i32>,
+        revoked: bool,
+        entitlements: Vec<String>,
+    }
+    let large: LargeModelPlan = sqlx::query_as(
         "SELECT name, description, region_id, duration_days, rate_limit_rpm, rate_limit_burst,
                 quota_monthly, token_budget_monthly, revoked, entitlements
            FROM plan
@@ -162,22 +164,25 @@ async fn migration_adds_entitlements_and_registers_large_model() {
     .fetch_one(&database.pool)
     .await
     .expect("read large-model plan");
-    assert_eq!(large.0, "Inference Router — Large Model Access");
+    assert_eq!(large.name, "Inference Router — Large Model Access");
     assert!(
-        large.1.as_deref().is_some_and(
+        large.description.as_deref().is_some_and(
             |description| description.contains("large") && description.contains("deepseek")
         ),
         "description explains the large (deepseek) entitlement: {:?}",
-        large.1
+        large.description
     );
-    assert_eq!(large.2, None, "global plan");
-    assert_eq!(large.3, None, "perpetual plan");
-    assert_eq!(large.4, 600);
-    assert_eq!(large.5, 60);
-    assert_eq!(large.6, Some(1_000_000));
-    assert_eq!(large.7, Some(50_000_000));
-    assert!(!large.8, "not revoked");
-    assert_eq!(large.9, vec!["inference-router:large".to_owned()]);
+    assert_eq!(large.region_id, None, "global plan");
+    assert_eq!(large.duration_days, None, "perpetual plan");
+    assert_eq!(large.rate_limit_rpm, 600);
+    assert_eq!(large.rate_limit_burst, 60);
+    assert_eq!(large.quota_monthly, Some(1_000_000));
+    assert_eq!(large.token_budget_monthly, Some(50_000_000));
+    assert!(!large.revoked, "not revoked");
+    assert_eq!(
+        large.entitlements,
+        vec!["inference-router:large".to_owned()]
+    );
 
     let licences: i64 = sqlx::query_scalar("SELECT count(*) FROM license")
         .fetch_one(&database.pool)
@@ -224,7 +229,7 @@ async fn migration_is_safe_on_a_fresh_database() {
 }
 
 async fn send(app: Router, method: &str, path: &str, body: Option<Value>) -> (StatusCode, Value) {
-    let mut request = Request::builder().method(method).uri(path);
+    let request = Request::builder().method(method).uri(path);
     let request = match body {
         Some(body) => request
             .header("content-type", "application/json")
