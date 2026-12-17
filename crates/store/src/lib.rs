@@ -321,7 +321,7 @@ pub use migrate::{
 pub use model::write_head_revision_tx;
 pub use outbox::{EventRow, NewEvent, OutboxError, ReplayScope, append, bounds, max_seq, replay};
 pub use parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
-pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_lazy, ping};
+pub use pool::{ACQUIRE_TIMEOUT, MAX_CONNECTIONS, connect, connect_bounded, connect_lazy, ping};
 pub use project::{NewProgramme, NewProject, ProjectStoreError};
 pub use revision::RevisionStoreError;
 pub use run::{NewRun, RunStoreError};

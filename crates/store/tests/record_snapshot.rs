@@ -204,8 +204,9 @@ async fn a_generator_error_completes_the_outbox_and_writes_no_snapshot() {
     assert!(none.is_none());
 }
 
+/// #3009: pending bumps coalesce into one snapshot at the newest version.
 #[tokio::test]
-async fn two_pending_refreshes_are_processed_one_per_call() {
+async fn two_pending_refreshes_coalesce_into_one_snapshot() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db, "record-a").await;
 
@@ -214,7 +215,9 @@ async fn two_pending_refreshes_are_processed_one_per_call() {
     assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 2);
     tx.commit().await.expect("commit");
 
+    let calls = AtomicUsize::new(0);
     let generate = |_: TenantId| -> Result<record::Generated, String> {
+        calls.fetch_add(1, Ordering::SeqCst);
         Ok(record::Generated {
             json: "{}".to_owned(),
             source_sha: "sha".to_owned(),
@@ -223,30 +226,25 @@ async fn two_pending_refreshes_are_processed_one_per_call() {
         })
     };
 
-    let first = record::run_once(&db.runtime, tenant, &generate)
+    let outcome = record::run_once(&db.runtime, tenant, &generate)
         .await
         .expect("run once")
-        .expect("the first pending refresh");
-    assert_eq!(first.version, 1, "the oldest refresh is claimed first");
+        .expect("the pending refreshes");
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "one pass generates once");
+    assert_eq!(outcome.version, 2, "the newest refresh is claimed");
     let pending: i64 =
         sqlx::query_scalar("SELECT count(*) FROM record_refresh WHERE completed_at IS NULL")
             .fetch_one(&db.super_pool)
             .await
             .expect("count");
-    assert_eq!(pending, 1, "one call settles exactly one refresh");
-
-    let second = record::run_once(&db.runtime, tenant, &generate)
-        .await
-        .expect("run once")
-        .expect("the second pending refresh");
-    assert_eq!(second.version, 2);
+    assert_eq!(pending, 0, "the whole backlog settles in one pass");
 
     let versions: Vec<i64> =
         sqlx::query_scalar("SELECT version FROM record_snapshot ORDER BY version")
             .fetch_all(&db.super_pool)
             .await
             .expect("the snapshots");
-    assert_eq!(versions, vec![1, 2]);
+    assert_eq!(versions, vec![2], "one snapshot at the newest version");
     assert!(
         record::run_once(&db.runtime, tenant, &generate)
             .await
@@ -256,16 +254,252 @@ async fn two_pending_refreshes_are_processed_one_per_call() {
     );
 }
 
+/// #3009: a failed coalesced pass settles only the claimed row with the error and leaves the
+/// older pending rows pending, so no version is marked completed without a snapshot.
+#[tokio::test]
+async fn a_failed_coalesced_pass_leaves_older_rows_pending() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-error-backlog").await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 2);
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 3);
+    tx.commit().await.expect("commit");
+
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        Err("the generator failed".to_owned())
+    })
+    .await
+    .expect("run once")
+    .expect("a pending refresh");
+    assert_eq!(outcome.version, 3, "the newest refresh is claimed");
+    assert_eq!(outcome.error.as_deref(), Some("the generator failed"));
+
+    let snapshots: i64 = sqlx::query_scalar("SELECT count(*) FROM record_snapshot")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count");
+    assert_eq!(snapshots, 0, "a failed pass writes no snapshot");
+    let falsely_ok: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM record_refresh WHERE completed_at IS NOT NULL AND error IS NULL",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count");
+    assert_eq!(
+        falsely_ok, 0,
+        "no version is settled as superseded without a durable snapshot"
+    );
+    let pending: Vec<i64> = sqlx::query_scalar(
+        "SELECT version FROM record_refresh WHERE completed_at IS NULL ORDER BY version",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the pending rows");
+    assert_eq!(
+        pending,
+        vec![1, 2],
+        "older pending rows stay pending for a later pass"
+    );
+
+    // The next successful pass coalesces the remaining backlog into one snapshot.
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha".to_owned(),
+            generated_at: Utc::now(),
+            pages: Vec::new(),
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("the remaining backlog");
+    assert_eq!(outcome.version, 2);
+    let pending: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM record_refresh WHERE completed_at IS NULL")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count");
+    assert_eq!(pending, 0);
+}
+
+/// @verify=REFRESH.1 — a backlog of 2,060 pending bumps coalesces into one snapshot at the
+/// newest version (#3009).
+#[tokio::test]
+async fn backlog_coalesces_to_one_snapshot() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-backlog").await;
+
+    // The measured live backlog: 2,060 pending record_refresh rows, versions 1..=2060.
+    const BACKLOG: i64 = 2060;
+    sqlx::query("INSERT INTO record_state (tenant_id, version) VALUES ($1, $2)")
+        .bind(tenant.as_uuid())
+        .bind(BACKLOG)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed the record state");
+    sqlx::query(
+        "INSERT INTO record_refresh (tenant_id, version) \
+         SELECT $1, g FROM generate_series(1::bigint, $2::bigint) AS g",
+    )
+    .bind(tenant.as_uuid())
+    .bind(BACKLOG)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed the pending backlog");
+
+    let calls = AtomicUsize::new(0);
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        calls.fetch_add(1, Ordering::SeqCst);
+        Ok(record::Generated {
+            json: "{\"artefacts\":[]}".to_owned(),
+            source_sha: "sha-2060".to_owned(),
+            generated_at: Utc::now(),
+            pages: Vec::new(),
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("a pending refresh");
+
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        1,
+        "the generator runs once for the whole backlog"
+    );
+    assert_eq!(
+        outcome.version, BACKLOG,
+        "the snapshot is at the newest version"
+    );
+
+    let versions: Vec<i64> =
+        sqlx::query_scalar("SELECT version FROM record_snapshot ORDER BY version")
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("the snapshots");
+    assert_eq!(
+        versions,
+        vec![BACKLOG],
+        "one snapshot at the newest version"
+    );
+
+    let pending: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM record_refresh WHERE completed_at IS NULL")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count");
+    assert_eq!(pending, 0, "zero pending rows remain for the tenant");
+
+    let failed: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM record_refresh WHERE error IS NOT NULL")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count");
+    assert_eq!(failed, 0, "superseded rows settle without an error");
+}
+
+/// @verify=REFRESH.2 — a version bumped while the snapshot is generating stays pending for the
+/// next pass (#3009).
+#[tokio::test]
+async fn newer_bump_stays_pending() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-newer").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 2);
+    tx.commit().await.expect("commit");
+
+    let runtime_url = db.runtime_url.clone();
+    let tenant_uuid = tenant.as_uuid();
+    let bumped = AtomicUsize::new(0);
+    let calls = AtomicUsize::new(0);
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        calls.fetch_add(1, Ordering::SeqCst);
+        // The mutation commits while the claimed v2 snapshot is generating. The generator is
+        // synchronous, so the bump runs on its own thread with its own runtime and connection.
+        if bumped.swap(1, Ordering::SeqCst) == 0 {
+            let url = runtime_url.clone();
+            std::thread::spawn(move || {
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .expect("the bump runtime");
+                runtime.block_on(async move {
+                    let pool = sqlx::PgPool::connect(&url)
+                        .await
+                        .expect("connect the bump pool");
+                    let tenant = TenantId::from_uuid(tenant_uuid).expect("non-nil tenant");
+                    let mut tx = begin_scoped(&pool, tenant).await.expect("scope the bump");
+                    assert_eq!(
+                        record::bump_tx(&mut tx, tenant)
+                            .await
+                            .expect("the newer bump"),
+                        3
+                    );
+                    tx.commit().await.expect("commit the bump");
+                });
+            })
+            .join()
+            .unwrap_or_else(|_| panic!("the bump thread panicked"));
+        }
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha".to_owned(),
+            generated_at: Utc::now(),
+            pages: Vec::new(),
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("a pending refresh");
+
+    assert_eq!(
+        outcome.version, 2,
+        "the claimed version was the newest at claim time"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    let pending: Vec<i64> = sqlx::query_scalar(
+        "SELECT version FROM record_refresh WHERE completed_at IS NULL ORDER BY version",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the pending rows");
+    assert_eq!(pending, vec![3], "the newer bump stays pending");
+
+    // The next pass claims the newer bump and writes the snapshot at v3.
+    let next = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        calls.fetch_add(1, Ordering::SeqCst);
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha".to_owned(),
+            generated_at: Utc::now(),
+            pages: Vec::new(),
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("the newer bump");
+    assert_eq!(next.version, 3);
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    let remaining: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM record_refresh WHERE completed_at IS NULL")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count");
+    assert_eq!(remaining, 0);
+    let snapshots: Vec<i64> =
+        sqlx::query_scalar("SELECT version FROM record_snapshot ORDER BY version")
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("the snapshots");
+    assert_eq!(snapshots, vec![2, 3]);
+}
+
 #[tokio::test]
 async fn the_snapshot_table_retains_the_latest_two_versions() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db, "record-a").await;
-
-    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    for _ in 0..3 {
-        record::bump_tx(&mut tx, tenant).await.expect("bump");
-    }
-    tx.commit().await.expect("commit");
 
     let generate = |_: TenantId| -> Result<record::Generated, String> {
         Ok(record::Generated {
@@ -275,7 +509,11 @@ async fn the_snapshot_table_retains_the_latest_two_versions() {
             pages: Vec::new(),
         })
     };
+    // One bump per pass: a coalesced backlog would write only the newest snapshot (#3009).
     for _ in 0..3 {
+        let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+        record::bump_tx(&mut tx, tenant).await.expect("bump");
+        tx.commit().await.expect("commit");
         record::run_once(&db.runtime, tenant, &generate)
             .await
             .expect("run once")

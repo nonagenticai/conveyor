@@ -872,6 +872,38 @@ else
   bad "DORGATE.4c expected exit 1 naming unit_dod_unfilled, got exit $rc: $out"
 fi
 
+# BIND.1 — #3008: LIVE.1 and LIVE.2 bind exactly one test file each in the real tree, so
+# verify_resolution_gaps does not refuse them as ambiguous for #3001/#2785.
+# @verify=BIND.1
+rc=0
+out=$(python3 - <<'PY'
+import pathlib
+import sys
+
+sys.path.insert(0, "scripts/ci")
+import pr_contract
+
+bindings = pr_contract.verify_bindings(pathlib.Path("."))
+want = {
+    "LIVE.1": ("scripts/ci/tests/agent_wiring.sh",),
+    "LIVE.2": ("scripts/ci/tests/coding_live_proof.sh",),
+}
+gaps = [f"{k} binds {bindings.get(k, ())} not {v}" for k, v in want.items() if bindings.get(k) != v]
+if gaps:
+    print("; ".join(gaps))
+    sys.exit(1)
+print(
+    "ok: BIND.1 LIVE.1 binds only scripts/ci/tests/agent_wiring.sh "
+    "and LIVE.2 only scripts/ci/tests/coding_live_proof.sh"
+)
+PY
+) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == "ok: BIND.1"* ]]; then
+  echo "$out"
+else
+  bad "BIND.1 live-proof verify ids are not uniquely bound: $out"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1
