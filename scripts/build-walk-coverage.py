@@ -180,6 +180,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # routes yet, so the census records them ABSENT (the spec paths name the claim the walk will
     # make); the console specs (apps/web/e2e/outputs.spec.ts, projects.spec.ts) assert them today.
     "/outputs": ("portfolio", "T18", "e2e/portfolio/outputs.spec.ts"),
+    "/risks": ("portfolio", "T9", "e2e/portfolio/risks.spec.ts"),
     "/projects": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
     "/projects/:project_id": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
 }

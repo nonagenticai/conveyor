@@ -1430,6 +1430,13 @@
       "expires": "2027-03-17"
     },
     {
+      "surface": "risks.dashboard",
+      "disposition": "plan",
+      "reason": "web-first: the /risks dashboard read model is rendered by apps/web and the studio Risk page (#2965); the walk's /risks route renders the planned disposition until the risk destination is ported",
+      "signer": "conveyor#2965 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
       "surface": "review.dismiss",
       "disposition": "exempt",
       "reason": "web-only: dismissing a review item is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",

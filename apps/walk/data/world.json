@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "dc12a5d7ec34c9b490a15706d13a6a1c6dde6248",
+    "git_sha": "d05776a296947645e2360aec54254c8bf85eb914",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -456,6 +456,13 @@
       "room": "governance",
       "view": "ReviewScreen",
       "owner": "T15"
+    },
+    {
+      "route": "/risks",
+      "walk": "/risks",
+      "room": "portfolio",
+      "view": "RisksScreen",
+      "owner": "T9"
     },
     {
       "route": "/runs",

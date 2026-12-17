@@ -451,6 +451,12 @@
       "view": "HaltScreen",
       "room": "operations",
       "owner": "U2"
+    },
+    {
+      "path": "/risks",
+      "view": "RisksScreen",
+      "room": "portfolio",
+      "owner": "T9"
     }
   ]
 }
