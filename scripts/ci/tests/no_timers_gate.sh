@@ -32,9 +32,13 @@ no_timers_scan() {
   fi
 
   local files rc=0
-  files="$(rg --files "${paths[@]}" 2>/dev/null)" || rc=$?
+  if command -v rg >/dev/null 2>&1; then
+    files="$(rg --files "${paths[@]}" 2>/dev/null)" || rc=$?
+  else
+    files="$(find "${paths[@]}" -type f 2>/dev/null)" || rc=$?
+  fi
   if [ "$rc" -ne 0 ]; then
-    echo "no_timers_gate: FAIL — the scope could not be listed (rg exited $rc)" >&2
+    echo "no_timers_gate: FAIL — the scope could not be listed (lister exited $rc)" >&2
     return 2
   fi
   local count
@@ -46,14 +50,20 @@ no_timers_scan() {
   echo "no_timers_gate: scanned set: crates/*/src apps/server/src ($count files; product source only)"
 
   local out rc2=0
-  out="$(rg -n --no-heading "$pattern" "${paths[@]}" 2>&1)" || rc2=$?
+  if command -v rg >/dev/null 2>&1; then
+    out="$(rg -n --no-heading "$pattern" "${paths[@]}" 2>&1)" || rc2=$?
+  else
+    out="$(grep -rnH -- "$pattern" "${paths[@]}" 2>&1)" || rc2=$?
+    # grep exits 2 on a real scan error; normalise to the rg contract (0 hit, 1 none).
+    if [ "$rc2" -eq 2 ]; then rc2=2; fi
+  fi
   if [ "$rc2" -eq 0 ]; then
     echo "no_timers_gate: FAIL — product-source $pattern found:" >&2
     printf '%s\n' "$out" >&2
     return 1
   fi
   if [ "$rc2" -ne 1 ]; then
-    echo "no_timers_gate: FAIL — rg exited $rc2:" >&2
+    echo "no_timers_gate: FAIL — the scanner exited $rc2:" >&2
     printf '%s\n' "$out" >&2
     return 2
   fi
