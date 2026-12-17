@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @verify=LIVE.2 — the multi-repository rewrite scenario through coding actions and tools.call.
 """conveyor#2785 LIVE.2 — the multi-repository rewrite scenario runs through the broker.
 
 Drives the deployed conveyor through its operator action path only (no shell, no bash, no
