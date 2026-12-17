@@ -301,8 +301,8 @@ async fn a_publish_is_idempotent_and_a_change_bumps_the_version() {
     // internal `ops` toolkit, which binds the engine's own cluster actions. #1673 adds the
     // media-discovery draft. #1746 adds the SVG host's `unlimited_svg`; #1743 adds the
     // scholarly discovery draft; #2679 adds the draft github gateway toolkit; #2935 adds the
-    // draft internal `media_production` toolkit.
-    assert_eq!(rows.len(), 13, "one row per embedded manifest: {first}");
+    // draft internal `media_production` toolkit (14 embedded manifests in all).
+    assert_eq!(rows.len(), 14, "one row per embedded manifest: {first}");
     for (key, outcome, version) in &rows {
         assert_eq!(outcome, "created", "{key} on the first publish");
         assert_eq!(*version, 1, "{key} starts at version 1");
