@@ -49,6 +49,9 @@ const trancheStates = mspData.tranches.reduce((acc, t) => {
   return acc;
 }, {});
 const FMT = (n) => Number(n).toLocaleString("en-US");
+const tranche0Recon = (mspData.tranche_reconciliation || []).find((row) => row.number === 0) || {};
+const tranche0Projects = tranche0Recon.projects || {};
+const tranche0Counts = `${tranche0Projects.total ?? 0} total · active ${tranche0Projects.active ?? 0} · paused ${tranche0Projects.paused ?? 0} · closed ${tranche0Projects.closed ?? 0}`;
 const p0 = programme.projects.find((p) => p.key === "P0");
 const p0Docs = artefacts.documents.filter((doc) => doc.project_id === p0.id);
 
@@ -341,7 +344,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
         t0Text.includes("Review at") &&
         t0Text.includes("Project counts") &&
         t0Text.includes("Reconciliation flags") &&
-        /8 total · active 0 · paused 0 · closed 8/.test(t0Text),
+        t0Text.includes(tranche0Counts),
       "the tranche detail shows authorised_at, review, project counts and reconciliation flags",
     );
     await page.locator('[data-progress="tranche-row"][data-tranche="15"] [data-v2="msp-tranche"]').click();
