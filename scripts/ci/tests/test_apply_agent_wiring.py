@@ -4,6 +4,10 @@
 @verify=AGWIRE.3.3 — a stale binding pinned to an older toolkit version is retired and
 recreated at the latest published version; an already-latest binding is untouched; the
 resolved tool set comes from the binding's pinned version only; a wrong ceiling still fails.
+
+@verify=WIRE.2 — a `pending_live: true` declaration is recorded as pending (with its sorted
+expected_tools and skipped reason) without creating or retiring a binding or mutating the
+agent, while the active grants in the same declaration still apply at the latest version.
 """
 
 from __future__ import annotations
@@ -160,10 +164,16 @@ def binding(
     }
 
 
-def run(fake: FakeConveyor, declaration: dict) -> tuple[list[dict], str]:
+def run(
+    fake: FakeConveyor,
+    declaration: dict,
+    agents_map: dict[str, dict] | None = None,
+) -> tuple[list[dict], str]:
     stderr = io.StringIO()
     with contextlib.redirect_stderr(stderr):
-        recorded = WIRING.apply_grants(fake, agents(), declaration)
+        recorded = WIRING.apply_grants(
+            fake, agents() if agents_map is None else agents_map, declaration
+        )
     return recorded, stderr.getvalue()
 
 
@@ -296,6 +306,88 @@ class ApplyAgentWiringGrantTests(unittest.TestCase):
                 WIRING.apply_grants(stale_create, agents(), declaration)
         self.assertEqual(caught.exception.code, 1)
         self.assertIn("latest published version", stderr.getvalue())
+
+    def test_pending_live_grant_is_recorded_pending_without_touching_bindings(self) -> None:
+        """@verify=WIRE.2 — pending_live recorded pending; active coding grant still applies."""
+        tools = (
+            tools_for("coding", 1, {"legacy": "read"})
+            + tools_for("coding", 2, {"jobs_get": "read", "jobs_create": "write"})
+            + tools_for("media_production", 1, {"media_analyse": "read", "media_render": "spend"})
+        )
+        architect = agents()["architect"]
+        media_producer = {
+            "id": "agent-media",
+            "key": "media_producer",
+            "allowed_actions": ["studio.run"],
+            "version": 3,
+        }
+        agent_map = {"architect": architect, "media_producer": media_producer}
+        fake = FakeConveyor(tools, agent_map, [])
+        declaration = {
+            "grants": [
+                {
+                    "agent_key": "architect",
+                    "toolkit_key": "coding",
+                    "effect_ceiling": "write",
+                    "expected_tools": ["jobs_create", "jobs_get"],
+                    "credential_alias": None,
+                    "namespace": None,
+                },
+                {
+                    "agent_key": "media_producer",
+                    "toolkit_key": "media_production",
+                    "effect_ceiling": "spend",
+                    "expected_tools": ["media_render", "media_analyse"],
+                    "credential_alias": None,
+                    "namespace": None,
+                    "pending_live": True,
+                },
+            ]
+        }
+
+        recorded, _ = run(fake, declaration, agent_map)
+
+        by_agent = {row["agent_key"]: row for row in recorded}
+        self.assertEqual(
+            by_agent["media_producer"],
+            {
+                "agent_key": "media_producer",
+                "agent_id": "agent-media",
+                "toolkit_key": "media_production",
+                "effect_ceiling": "spend",
+                "expected_tools": ["media_analyse", "media_render"],
+                "pending_live": True,
+                "skipped": "the toolkit is draft until its dated live serve-route receipt exists",
+            },
+        )
+        # No binding was created or retired for the pending toolkit (or at all).
+        self.assertEqual(
+            sorted(
+                (action, payload.get("toolkit_key"))
+                for action, payload in fake.calls
+                if action in ("tool_bindings.create", "tool_bindings.retire")
+            ),
+            [("tool_bindings.create", "coding")],
+        )
+        self.assertEqual([row["toolkit_key"] for row in fake.bindings], ["coding"])
+        # The pending grant did not mutate its agent.
+        self.assertEqual(
+            fake.agents["agent-media"],
+            {
+                "id": "agent-media",
+                "key": "media_producer",
+                "allowed_actions": ["studio.run"],
+                "version": 3,
+            },
+        )
+        self.assertNotIn("capability_agents.update", fake.actions())
+        # The active coding grant still applied at the latest published version.
+        active = by_agent["architect"]
+        self.assertEqual(active["toolkit_version"], 2)
+        self.assertEqual(active["resolved_tools"], ["jobs_create", "jobs_get"])
+        create = next(payload for action, payload in fake.calls if action == "tool_bindings.create")
+        self.assertEqual(create["toolkit_key"], "coding")
+        self.assertEqual(create["toolkit_version"], 2)
 
 
 if __name__ == "__main__":
