@@ -62,6 +62,9 @@ pub struct Licence {
     /// The subject the licence server says this token belongs to. Only ever read off the
     /// server's answer; `X-Subject-Id` is never a substitute.
     pub subject_id: Option<String>,
+    /// `plan.entitlements` from the introspected payload. A missing plan or missing list is
+    /// empty — absence is never an entitlement.
+    pub entitlements: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +101,20 @@ pub struct CallerIdentity {
     /// The subject a verified licence belongs to. `None` on every asserted path — a caller
     /// cannot vouch for itself, so `X-Subject-Id` never lands here.
     pub subject_id: Option<String>,
+    /// The plan entitlements carried by a verified licence. Always empty on every asserted path.
+    pub entitlements: Vec<String>,
+}
+
+impl CallerIdentity {
+    /// True only when the licence server verified this caller on this request AND its plan
+    /// carries `entitlement`.
+    pub fn has_entitlement(&self, entitlement: &str) -> bool {
+        self.verified && self.entitlements.iter().any(|entry| entry == entitlement)
+    }
+
+    pub fn large_entitled(&self) -> bool {
+        self.has_entitlement(crate::routing::LARGE_ENTITLEMENT)
+    }
 }
 
 /// The tenant a request is FOR, and who delegated it there.
@@ -397,6 +414,7 @@ struct Payload {
     tenant_id: Option<String>,
     license_id: Option<String>,
     app: Option<AppInfo>,
+    plan: Option<PlanInfo>,
     expires_at: Option<String>,
     /// The licence server's answer to "who is this token?": the only value allowed to vouch for
     /// a cross-tenant delegation.
@@ -406,6 +424,13 @@ struct Payload {
 #[derive(Debug, Deserialize)]
 struct AppInfo {
     key: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PlanInfo {
+    /// A licence plan's entitlements; absent or `null` is the empty list.
+    #[serde(default)]
+    entitlements: Option<Vec<String>>,
 }
 
 impl Introspector {
@@ -479,6 +504,10 @@ impl Introspector {
             // from the caller's headers.
             return Resolution::new(Verdict::Denied, "incomplete");
         };
+        let entitlements = payload
+            .plan
+            .and_then(|plan| plan.entitlements)
+            .unwrap_or_default();
         Resolution::new(
             Verdict::Resolved(Licence {
                 tenant_id,
@@ -486,6 +515,7 @@ impl Introspector {
                 app: payload.app.and_then(|app| app.key),
                 expires_at: payload.expires_at,
                 subject_id: payload.subject_id,
+                entitlements,
             }),
             "resolved",
         )
@@ -531,6 +561,7 @@ pub async fn authorize(
         license_id: None,
         verified: false,
         subject_id: None,
+        entitlements: Vec::new(),
     };
     if mode == Mode::Off {
         // The inert path: no header is read, no request is made, nothing is counted.
@@ -567,6 +598,7 @@ pub async fn authorize(
             license_id: Some(licence.license_id.clone()),
             verified: true,
             subject_id: licence.subject_id.clone(),
+            entitlements: licence.entitlements.clone(),
         }),
         Verdict::Denied => {
             if enforced {
@@ -586,6 +618,67 @@ pub async fn authorize(
                 Ok(asserted)
             }
         }
+    }
+}
+
+/// The forced gate for the `large` model / `deepseek` provider.
+///
+/// Unlike [`authorize`], this path ignores `introspect_mode` and `fail_open`: a missing token is
+/// refused, an outage is a 503, and only a licence the server actually introspected with the
+/// `plan.entitlements` carrying [`crate::routing::LARGE_ENTITLEMENT`] is admitted. It goes
+/// through the same [`Introspector`] and cache, so revocation / plan change stays bounded by the
+/// existing cache TTLs.
+pub async fn authorize_large(
+    introspector: &Introspector,
+    headers: &HeaderMap,
+) -> Result<CallerIdentity, Refusal> {
+    let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    let caller = crate::metrics::caller_label(header("x-app-id"));
+    let worker = crate::metrics::worker_label(header("x-worker-name"));
+    let presentation = read_license_token(headers);
+    let Some(token) = presentation.token else {
+        crate::metrics::record_license_introspection(
+            presentation.absent_outcome,
+            true,
+            &caller,
+            &worker,
+        );
+        return Err(denied("unlicensed"));
+    };
+    let raw_tenant = header("x-tenant-id");
+    let asserted_tenant = raw_tenant
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .filter(|value| credential_scheme(value).is_none() && is_uuid(value));
+    let resolution = introspector.resolve(&token, asserted_tenant).await;
+    crate::metrics::record_license_introspection(resolution.outcome, true, &caller, &worker);
+    match resolution.verdict {
+        Verdict::Resolved(licence) => {
+            if !licence
+                .entitlements
+                .iter()
+                .any(|entry| entry == crate::routing::LARGE_ENTITLEMENT)
+            {
+                return Err(Refusal::detail(
+                    StatusCode::FORBIDDEN,
+                    "The verified licence for this caller does not carry the inference-router:large entitlement required for model 'large'",
+                    crate::routing::LARGE_REQUIRES_ENTITLEMENT,
+                ));
+            }
+            Ok(CallerIdentity {
+                tenant_id: Some(licence.tenant_id),
+                license_id: Some(licence.license_id),
+                verified: true,
+                subject_id: licence.subject_id,
+                entitlements: licence.entitlements,
+            })
+        }
+        Verdict::Denied => Err(denied("licence_not_active")),
+        Verdict::Unavailable => Err(Refusal::detail(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Licence introspection unavailable",
+            "licence_unavailable",
+        )),
     }
 }
 
@@ -951,5 +1044,98 @@ mod tests {
         dropped("not-a-tenant");
         dropped("Bearer 00000000-0000-0000-0000-0000000000b2");
         dropped("   ");
+    }
+
+    fn entitled_payload(entitlements: Value) -> Value {
+        let mut payload = active_payload();
+        payload["plan"] = json!({"code": "large-model", "entitlements": entitlements});
+        payload
+    }
+
+    #[tokio::test]
+    async fn plan_entitlements_are_parsed_and_a_missing_plan_grants_none() {
+        let (_seen, introspector) =
+            introspector(entitled_payload(json!(["inference-router:large"])), 200).await;
+        let resolution = introspector.resolve(TOKEN, None).await;
+        match resolution.verdict {
+            Verdict::Resolved(licence) => {
+                assert_eq!(licence.entitlements, vec!["inference-router:large"])
+            }
+            other => panic!("expected resolved, got {other:?}"),
+        }
+
+        // The pre-entitlement payload (no `plan` key) is empty, not an error.
+        let (_seen, without_plan) = introspector(active_payload(), 200).await;
+        let resolution = without_plan.resolve(TOKEN, None).await;
+        match resolution.verdict {
+            Verdict::Resolved(licence) => assert!(licence.entitlements.is_empty()),
+            other => panic!("expected resolved, got {other:?}"),
+        }
+
+        // A plan without the list is also empty.
+        let (_seen, without_list) = introspector(
+            json!({
+                "active": true,
+                "tenant_id": "0195f48b-d000-7000-8000-000000000001",
+                "license_id": "lic-1",
+                "app": {"key": "inference-router"},
+                "plan": {"code": "large-model"}
+            }),
+            200,
+        )
+        .await;
+        let resolution = without_list.resolve(TOKEN, None).await;
+        match resolution.verdict {
+            Verdict::Resolved(licence) => assert!(licence.entitlements.is_empty()),
+            other => panic!("expected resolved, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn authorize_large_requires_a_verified_entitlement_even_when_unlicensed_or_denied() {
+        let refused = authorize_large(
+            &Introspector::new(
+                "http://127.0.0.1:1/x".to_owned(),
+                Duration::from_millis(100),
+            ),
+            &HeaderMap::new(),
+        )
+        .await
+        .expect_err("no token");
+        assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(refused.headers[0].1, "unlicensed");
+
+        let (_seen, no_entitlement) = introspector(active_payload(), 200).await;
+        let refused = authorize_large(
+            &no_entitlement,
+            &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
+        )
+        .await
+        .expect_err("no entitlement");
+        assert_eq!(refused.status, StatusCode::FORBIDDEN);
+        assert_eq!(
+            refused.headers[0].1,
+            crate::routing::LARGE_REQUIRES_ENTITLEMENT
+        );
+
+        let (_seen, inactive) = introspector(json!({"active": false}), 200).await;
+        let refused = authorize_large(
+            &inactive,
+            &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
+        )
+        .await
+        .expect_err("inactive");
+        assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
+
+        let (_seen, entitled) =
+            introspector(entitled_payload(json!(["inference-router:large"])), 200).await;
+        let identity = authorize_large(
+            &entitled,
+            &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
+        )
+        .await
+        .expect("entitled");
+        assert!(identity.verified);
+        assert!(identity.large_entitled());
     }
 }
