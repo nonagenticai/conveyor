@@ -33,13 +33,16 @@ async fn fixture() -> (support::Pg, support::Seeded) {
     (pg, seeded)
 }
 
+/// One joined `proof_policy` + `development_project` row read by [`seeded_unit`].
+type SeededPolicyRow = (Uuid, bool, String, String, String, Option<String>, String);
+
 /// The seeded `T6` unit: its charter id, what the policy pinned, and the unit fixture the
 /// shared proof helpers drive.
 async fn seeded_unit(pg: &support::Pg, seeded: &support::Seeded) -> proof::Unit {
     conveyor_store::seed_programme::seed_programme(&pg.super_pool, Some("dev-a"))
         .await
         .expect("the programme seed");
-    let rows: Vec<(Uuid, bool, String, String, String, Option<String>, String)> = sqlx::query_as(
+    let rows: Vec<SeededPolicyRow> = sqlx::query_as(
         "SELECT d.id, p.required, p.spec_name, p.spec_sha256, p.required_link_grade,
                 d.issue_ref, d.lane
            FROM proof_policy p
