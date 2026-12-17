@@ -8,6 +8,10 @@
 # temporary repository and exercised there.
 set -euo pipefail
 
+# A linked worktree exports GIT_DIR/GIT_INDEX_FILE to its hooks; left set, the throwaway `git
+# -C "$tmp"` calls below would re-init and commit into the caller's real branch.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+
 REPO="$(git rev-parse --show-toplevel)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/commit-msg-signoff.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
