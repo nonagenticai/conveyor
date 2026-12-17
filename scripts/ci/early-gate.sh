@@ -272,7 +272,9 @@ check_fixture() {
     return 0
   fi
   rc=0
-  out="$(bash "$script" 2>&1)" || rc=$?
+  # A git hook exports GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE; a throwaway fixture repo must not
+  # inherit them or `git -C <tmp>` commits into the caller's checkout instead of its own tmp dir.
+  out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX -u GIT_OBJECT_DIRECTORY bash "$script" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then
     ok "fixture $name"
   else
