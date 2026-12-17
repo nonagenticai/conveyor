@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "433edab2b08f23b733451f8bd24b485a7f0ba5a6",
+    "git_sha": "303a990cf63ee165274e94af5e5525ebafc510e8",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 1015,
+    "actions": 1032,
     "attrs": 958,
-    "manual": 57
+    "manual": 74
   },
   "provenance": {
     "app_sha256": "0be87a4720f065cb3ff42ace7c6a35fce740df8682f79c7e1ca04da97cc70ded",
-    "actions_sha256": "6a37170a575aff337fd42ad0070dd497f7644c92f1b9aed9d274bbd60833dc37",
-    "actions_json_sha256": "acdde595727c2a0561b22da9025806716903ef1f17154b8163d60066c444fcf2",
+    "actions_sha256": "352162f75cfdd683a7aeee0bf925a077ae61ee1f17fd137b9af16d47c6155795",
+    "actions_json_sha256": "bed63a01a3b88dd7fbfc7767dab3b120da0bce6bdb7b0573aa59995961de176c",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4604,6 +4604,51 @@
       "status": "absent"
     },
     {
+      "name": "coding_capabilities.get",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 10000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_github.call",
+      "source": "manual",
+      "kind": "external",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_jobs.cancel",
+      "source": "manual",
+      "kind": "external",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 5000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coding_jobs.create",
       "source": "manual",
       "kind": "external",
@@ -4619,7 +4664,52 @@
       "status": "absent"
     },
     {
+      "name": "coding_jobs.events",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 5000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_jobs.files",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 10000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coding_jobs.get",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 5000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_jobs.list",
       "source": "manual",
       "kind": "external",
       "effect": "read",
@@ -4649,6 +4739,51 @@
       "status": "absent"
     },
     {
+      "name": "coding_workspaces.architecture",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.blob",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.checkpoint",
+      "source": "manual",
+      "kind": "external",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coding_workspaces.create",
       "source": "manual",
       "kind": "external",
@@ -4664,6 +4799,36 @@
       "status": "absent"
     },
     {
+      "name": "coding_workspaces.delete",
+      "source": "manual",
+      "kind": "external",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.diagrams",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coding_workspaces.diff",
       "source": "manual",
       "kind": "external",
@@ -4672,6 +4837,36 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.graph",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.impact",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "integrations:read"
       ],
@@ -4694,7 +4889,52 @@
       "status": "absent"
     },
     {
+      "name": "coding_workspaces.list",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coding_workspaces.read",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.restore",
+      "source": "manual",
+      "kind": "external",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.revisions",
       "source": "manual",
       "kind": "external",
       "effect": "read",
@@ -4747,6 +4987,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_workspaces.traceability",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "integrations:read"
       ],

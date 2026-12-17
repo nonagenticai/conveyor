@@ -11,6 +11,7 @@ use std::sync::Arc;
 use axum::http::Uri;
 use serde_json::{Value, json};
 
+/// @verify=CNB-P1.1
 /// @verify=CW-1.1 — every workspace action POSTs to its coding route with the caller's tenant
 /// and the body verbatim.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -99,6 +100,49 @@ async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant()
             "/api/workspaces/symbols",
             json!({"id": "ws-1", "path": "src/lib.rs"}),
         ),
+        (
+            "coding_workspaces.list",
+            "/api/workspaces/list",
+            json!({"limit": 10}),
+        ),
+        (
+            "coding_workspaces.delete",
+            "/api/workspaces/delete",
+            json!({"id": "ws-1"}),
+        ),
+        (
+            "coding_workspaces.restore",
+            "/api/workspaces/restore",
+            json!({"id": "ws-1", "paths": ["a.txt"]}),
+        ),
+        (
+            "coding_workspaces.graph",
+            "/api/workspaces/graph",
+            json!({"id": "ws-1", "analyses": ["cycles", "coupling"]}),
+        ),
+        (
+            "coding_workspaces.diagrams",
+            "/api/workspaces/diagrams",
+            json!({"id": "ws-1", "diagrams": [{"kind": "class", "formats": ["mermaid"]}]}),
+        ),
+        (
+            "coding_workspaces.architecture",
+            "/api/workspaces/architecture",
+            json!({"id": "ws-1", "path_prefix": "src"}),
+        ),
+        (
+            "coding_workspaces.traceability",
+            "/api/workspaces/traceability",
+            json!({
+                "id": "ws-1",
+                "anchors": [{"id": "A-1", "kind": "bdd", "verify": ["V1"]}]
+            }),
+        ),
+        (
+            "coding_workspaces.impact",
+            "/api/workspaces/impact",
+            json!({"id": "ws-1", "paths": ["src/lib.rs"], "include_workspace_diff": false}),
+        ),
     ];
     for (action, path, body) in cases {
         let (status, response) = running
@@ -124,4 +168,79 @@ async fn every_workspace_action_dispatches_to_its_coding_route_with_the_tenant()
 
     running.shutdown().await;
     task.abort();
+}
+
+/// @verify=CNB-P1.2 — the create schema mirrors the extended coding input fields.
+#[test]
+fn the_coding_create_schema_mirrors_the_extended_input() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema()
+        .to_string();
+    for needle in [
+        "\"root\"",
+        "gzip+base64",
+        "\"mark_ready\"",
+        "\"target\"",
+        "\"kind\"",
+    ] {
+        assert!(schema.contains(needle), "{needle} missing from {schema}");
+    }
+}
+
+/// @verify=CMIR-3 — the workspace intelligence action schemas mirror the coding route request
+/// shapes (scope fields, analyses, diagrams, anchors, paths).
+#[test]
+fn the_workspace_intelligence_schemas_mirror_the_coding_routes() {
+    let registry = conveyor_actions::registry::registry();
+    let checks: &[(&str, &[&str])] = &[
+        (
+            "coding_workspaces.graph",
+            &[
+                "\"id\"",
+                "\"path_prefix\"",
+                "\"include\"",
+                "\"exclude\"",
+                "\"languages\"",
+                "\"analyses\"",
+            ],
+        ),
+        (
+            "coding_workspaces.diagrams",
+            &["\"id\"", "\"diagrams\"", "\"kind\"", "\"formats\""],
+        ),
+        (
+            "coding_workspaces.architecture",
+            &["\"id\"", "\"path_prefix\"", "\"languages\""],
+        ),
+        (
+            "coding_workspaces.traceability",
+            &[
+                "\"id\"",
+                "\"anchors\"",
+                "\"symbols\"",
+                "\"routes\"",
+                "\"verify\"",
+            ],
+        ),
+        (
+            "coding_workspaces.impact",
+            &["\"id\"", "\"paths\"", "\"include_workspace_diff\""],
+        ),
+    ];
+    for (action, needles) in checks {
+        let schema = registry
+            .get(action)
+            .unwrap_or_else(|| panic!("{action} registered"))
+            .input_schema()
+            .to_string();
+        for needle in *needles {
+            assert!(
+                schema.contains(needle),
+                "{action}: {needle} missing from {schema}"
+            );
+        }
+    }
 }

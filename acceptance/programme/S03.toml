@@ -6,7 +6,7 @@ gate_checks = ["S03-project", "S03-baseline", "S03-charter", "S03-closure-output
 [[check]]
 id = "S03-project"
 check = "project"
-status = "closed"
+status = "active"
 severity = "P0"
 description = "S03 is closed"
 

@@ -2,6 +2,10 @@
   "ir_version": 2,
   "sources": [
     {
+      "path": "proof/features/coding-surface.feature",
+      "sha256": "d7e94dbb0ed0795c2b1b1d38371e1aa40db25fd2edf95e065f8a5c88c40e7910"
+    },
+    {
       "path": "proof/features/proof-link.feature",
       "sha256": "b953d2df74376e14f614b209a2dd965d79249158da4c22b0632afa93b39dbd33"
     },
@@ -43,6 +47,71 @@
     }
   ],
   "scenarios": [
+    {
+      "verify": "CODING-SURFACE",
+      "key": "every-coding-action-maps-to-its-documented-route-method-and-write-class",
+      "feature": "the coding action surface proved over the extracted Rust",
+      "file": "proof/features/coding-surface.feature",
+      "steps": [
+        {
+          "kind": "given",
+          "text": "CodingAction extracted by Aeneas from crates/proof-core",
+          "docstring": null,
+          "table": null,
+          "action": "coding_surface.extracted",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "when",
+          "text": "the generated statement quantifies over every action",
+          "docstring": null,
+          "table": null,
+          "action": "coding_surface.quantification",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "every action's method equals the documented method table",
+          "docstring": null,
+          "table": null,
+          "action": "coding_surface.method",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "every action's path equals the documented route table",
+          "docstring": null,
+          "table": null,
+          "action": "coding_surface.path",
+          "formal": true,
+          "reason": null
+        },
+        {
+          "kind": "then",
+          "text": "every action's write class equals the documented set",
+          "docstring": null,
+          "table": null,
+          "action": "coding_surface.write",
+          "formal": true,
+          "reason": null
+        }
+      ],
+      "formal": true,
+      "obligation": {
+        "verify": "CODING-SURFACE",
+        "statement": "(∀ (a : CodingAction),\n  CodingAction.method a = Result.ok (documentedCodingMethod a)\n  ∧ CodingAction.path a = Result.ok (documentedCodingPath a)\n  ∧ (∀ (w : Bool), CodingAction.is_write a = Result.ok w → w = documentedCodingWrite a))\n",
+        "prologue": "/-- The documented coding action route tables for the broker actions that reach the coding\n    service's `/api` surface (crates/actions/src/integrations/external.rs). This is\n    the statement, not a copy of the implementation. -/\ndef documentedCodingPath : CodingAction → Str\n  | CodingAction.JobsCreate => toStr \"/api/jobs\"\n  | CodingAction.JobsGet => toStr \"/api/jobs/status\"\n  | CodingAction.JobsCancel => toStr \"/api/jobs/cancel\"\n  | CodingAction.JobsEvents => toStr \"/api/jobs/events\"\n  | CodingAction.JobsList => toStr \"/api/jobs/list\"\n  | CodingAction.JobsFiles => toStr \"/api/jobs/files\"\n  | CodingAction.WorkspacesCreate => toStr \"/api/workspaces\"\n  | CodingAction.WorkspacesStatus => toStr \"/api/workspaces/status\"\n  | CodingAction.WorkspacesTree => toStr \"/api/workspaces/tree\"\n  | CodingAction.WorkspacesRead => toStr \"/api/workspaces/read\"\n  | CodingAction.WorkspacesSearch => toStr \"/api/workspaces/search\"\n  | CodingAction.WorkspacesApply => toStr \"/api/workspaces/apply\"\n  | CodingAction.WorkspacesImport => toStr \"/api/workspaces/import\"\n  | CodingAction.WorkspacesDiff => toStr \"/api/workspaces/diff\"\n  | CodingAction.WorkspacesSymbols => toStr \"/api/workspaces/symbols\"\n  | CodingAction.WorkspacesList => toStr \"/api/workspaces/list\"\n  | CodingAction.WorkspacesDelete => toStr \"/api/workspaces/delete\"\n  | CodingAction.WorkspacesRestore => toStr \"/api/workspaces/restore\"\n  | CodingAction.WorkspacesBlob => toStr \"/api/workspaces/blob\"\n  | CodingAction.WorkspacesRevisions => toStr \"/api/workspaces/revisions\"\n  | CodingAction.WorkspacesCheckpoint => toStr \"/api/workspaces/checkpoint\"\n  | CodingAction.GithubCall => toStr \"/api/github\"\n  | CodingAction.CapabilitiesGet => toStr \"/api/capabilities\"\n  | CodingAction.WorkspacesGraph => toStr \"/api/workspaces/graph\"\n  | CodingAction.WorkspacesDiagrams => toStr \"/api/workspaces/diagrams\"\n  | CodingAction.WorkspacesArchitecture => toStr \"/api/workspaces/architecture\"\n  | CodingAction.WorkspacesTraceability => toStr \"/api/workspaces/traceability\"\n  | CodingAction.WorkspacesImpact => toStr \"/api/workspaces/impact\"\n\n/-- The documented HTTP method table: one GET (the capability document), the rest POST. -/\ndef documentedCodingMethod : CodingAction → Str\n  | CodingAction.JobsCreate => toStr \"POST\"\n  | CodingAction.JobsGet => toStr \"POST\"\n  | CodingAction.JobsCancel => toStr \"POST\"\n  | CodingAction.JobsEvents => toStr \"POST\"\n  | CodingAction.JobsList => toStr \"POST\"\n  | CodingAction.JobsFiles => toStr \"POST\"\n  | CodingAction.WorkspacesCreate => toStr \"POST\"\n  | CodingAction.WorkspacesStatus => toStr \"POST\"\n  | CodingAction.WorkspacesTree => toStr \"POST\"\n  | CodingAction.WorkspacesRead => toStr \"POST\"\n  | CodingAction.WorkspacesSearch => toStr \"POST\"\n  | CodingAction.WorkspacesApply => toStr \"POST\"\n  | CodingAction.WorkspacesImport => toStr \"POST\"\n  | CodingAction.WorkspacesDiff => toStr \"POST\"\n  | CodingAction.WorkspacesSymbols => toStr \"POST\"\n  | CodingAction.WorkspacesList => toStr \"POST\"\n  | CodingAction.WorkspacesDelete => toStr \"POST\"\n  | CodingAction.WorkspacesRestore => toStr \"POST\"\n  | CodingAction.WorkspacesBlob => toStr \"POST\"\n  | CodingAction.WorkspacesRevisions => toStr \"POST\"\n  | CodingAction.WorkspacesCheckpoint => toStr \"POST\"\n  | CodingAction.GithubCall => toStr \"POST\"\n  | CodingAction.CapabilitiesGet => toStr \"GET\"\n  | CodingAction.WorkspacesGraph => toStr \"POST\"\n  | CodingAction.WorkspacesDiagrams => toStr \"POST\"\n  | CodingAction.WorkspacesArchitecture => toStr \"POST\"\n  | CodingAction.WorkspacesTraceability => toStr \"POST\"\n  | CodingAction.WorkspacesImpact => toStr \"POST\"\n\n/-- The documented write-class table: the coding actions that can mutate state. -/\ndef documentedCodingWrite (a : CodingAction) : Bool :=\n  match a with\n  | CodingAction.JobsCreate => true\n  | CodingAction.JobsGet => false\n  | CodingAction.JobsCancel => true\n  | CodingAction.JobsEvents => false\n  | CodingAction.JobsList => false\n  | CodingAction.JobsFiles => false\n  | CodingAction.WorkspacesCreate => true\n  | CodingAction.WorkspacesStatus => false\n  | CodingAction.WorkspacesTree => false\n  | CodingAction.WorkspacesRead => false\n  | CodingAction.WorkspacesSearch => false\n  | CodingAction.WorkspacesApply => true\n  | CodingAction.WorkspacesImport => true\n  | CodingAction.WorkspacesDiff => false\n  | CodingAction.WorkspacesSymbols => false\n  | CodingAction.WorkspacesList => false\n  | CodingAction.WorkspacesDelete => true\n  | CodingAction.WorkspacesRestore => true\n  | CodingAction.WorkspacesBlob => false\n  | CodingAction.WorkspacesRevisions => false\n  | CodingAction.WorkspacesCheckpoint => true\n  | CodingAction.GithubCall => true\n  | CodingAction.CapabilitiesGet => false\n  | CodingAction.WorkspacesGraph => false\n  | CodingAction.WorkspacesDiagrams => false\n  | CodingAction.WorkspacesArchitecture => false\n  | CodingAction.WorkspacesTraceability => false\n  | CodingAction.WorkspacesImpact => false\n",
+        "theorem": "coding_surface",
+        "link": {
+          "backend": "extracted",
+          "name": "conveyor_proof_core.CodingAction.path",
+          "type": "CodingAction → Result Str"
+        }
+      }
+    },
     {
       "verify": "PROOF-LINK",
       "key": "a-renamed-decision-function-breaks-the-proof-build",
