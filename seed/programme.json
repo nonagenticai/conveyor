@@ -3190,10 +3190,10 @@
         "measured_status": "built",
         "plan": "docs/plans/merqi/M0-programme-registration.md",
         "plan_status": "closed",
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14,
-        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+        "tranche": 14
       },
       "name": "Programme registration \u2014 merqi consolidation increment",
       "programme_stage": "definition",
@@ -3237,15 +3237,15 @@
         "measured_status": "proposed",
         "plan": "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md",
         "plan_status": "active",
-        "track": "merqi",
-        "tranche": 15,
         "roadmap": {
           "path": "docs/plans/merqi/V2-ROADMAP.md",
           "waves": [
             "B",
             "D"
           ]
-        }
+        },
+        "track": "merqi",
+        "tranche": 15
       },
       "name": "Content tool estate \u2014 content analysis and creation",
       "programme_stage": "delivery",
@@ -3253,24 +3253,17 @@
       "status": "active"
     },
     {
-      "key": "M5V",
-      "name": "Video editing studio \u2014 the multi-track NLE",
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md)",
-      "status": "active",
-      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "key": "M5V",
       "meta": {
-        "plan": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
-        "track": "merqi",
-        "issues": [
-          1749,
-          2418
+        "adm_phase": "G",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
         ],
         "depends_on": [
           "M0"
         ],
-        "plan_status": "active",
-        "measured_status": "proposed",
-        "tranche": 15,
         "expected_outputs": [
           "project-brief",
           "inception-analysis",
@@ -3289,21 +3282,28 @@
           "definition-of-ready",
           "definition-of-done"
         ],
-        "closure_outputs": [
-          "evidence",
-          "closure-review"
-        ],
-        "adm_phase": "G",
         "gate": "the M5V design adopted; the multi-track NLE build green before closure",
+        "issues": [
+          1749,
+          2418
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
+        "plan_status": "active",
         "roadmap": {
           "path": "docs/plans/merqi/V2-ROADMAP.md",
           "waves": [
             "B",
             "D"
           ]
-        }
+        },
+        "track": "merqi",
+        "tranche": 15
       },
-      "programme_stage": "delivery"
+      "name": "Video editing studio \u2014 the multi-track NLE",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
     },
     {
       "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M2-target-architecture.md)",
@@ -3342,10 +3342,10 @@
         "measured_status": "built",
         "plan": "docs/plans/merqi/M0/briefs/M2-target-architecture.md",
         "plan_status": "closed",
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14,
-        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+        "tranche": 14
       },
       "name": "Full capability design \u2014 content workspace and fabric orchestration",
       "programme_stage": "definition",
@@ -3389,10 +3389,10 @@
         "measured_status": "built",
         "plan": "docs/plans/merqi/M1/capability-inventory.md",
         "plan_status": "closed",
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "merqi",
-        "tranche": 14,
-        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+        "tranche": 14
       },
       "name": "As-is audit of the merqi applications",
       "programme_stage": "definition",
@@ -3984,10 +3984,10 @@
         "measured_status": "built",
         "plan": "docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md",
         "plan_status": "closed",
+        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "agent",
-        "tranche": 13,
-        "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window"
+        "tranche": 13
       },
       "name": "Agent layer capability record",
       "programme_stage": "capability",
@@ -3998,6 +3998,7 @@
       "description": "Programme-track project (plan: docs/plans/blog/00-INDEX.md)",
       "key": "BLOG-PROGRAMME",
       "meta": {
+        "adm_phase_note": "assigned at the install; absent from the pre-install live record",
         "closure_outputs": [
           "closure-review"
         ],
@@ -4037,8 +4038,7 @@
         },
         "status_source": "github issue state > measured coverage > plan frontmatter",
         "track": "programme",
-        "tranche": 15,
-        "adm_phase_note": "assigned at the install; absent from the pre-install live record"
+        "tranche": 15
       },
       "name": "Blog programme",
       "programme_stage": "delivery",
@@ -4089,6 +4089,42 @@
       "name": "Asset-authoring register",
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
+    },
+    {
+      "description": "Live ladder proof: an agent provisions a repo in the coding tool. Throwaway probe.",
+      "key": "CODING-DRILL",
+      "meta": {
+        "closure_outputs": [],
+        "depends_on": [],
+        "expected_outputs": [],
+        "issues": [],
+        "measured_status": "built",
+        "plan": "docs/decisions/0035-coding-drill-decision-record.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 14
+      },
+      "name": "coding-drill \u2014 the live ladder proof",
+      "programme_stage": "delivery",
+      "status": "active"
+    },
+    {
+      "description": "Website prospects \u2014 the CRM prospect intake pipeline.",
+      "key": "WEBSITE-PROSPECTS",
+      "meta": {
+        "closure_outputs": [],
+        "depends_on": [],
+        "expected_outputs": [],
+        "issues": [],
+        "measured_status": "built",
+        "plan": "docs/decisions/0039-website-prospects-decision-record.md",
+        "plan_status": "active",
+        "track": "programme",
+        "tranche": 14
+      },
+      "name": "Website prospects",
+      "programme_stage": "delivery",
       "status": "active"
     }
   ],

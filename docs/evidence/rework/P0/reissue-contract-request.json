@@ -1,0 +1,72 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance": "Acceptance is executable: python3 scripts/verify-project.py --project P0 on a fresh snapshot is green with zero failures, the strict conformance audit carries no P0/P1 entry for P0, and the closure gate `01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda` is decided by an approver distinct from its requester.",
+    "approval": "The delivery contract `01a1fdd4-ab0f-7802-b7a7-2541a2902e6b` is board-approved by decision `01a1fdd4-cac3-7767-9b0f-4c15d064d6f6`; the approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` is distinct from the requester `01a1e607-17d9-77d3-98d3-a43a87c4633d`. The closure gate `01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda` is likewise decided by an approver other than its requester.",
+    "capacity": "The unit is one WBS deliverable, \"Programme definition and architecture capability\", accepted with WSJF inputs business value 8, time criticality 8, risk reduction 5 and job size 15. Its evidence is the acceptance manifest, the acceptance record and the acts file this rework writes.",
+    "commitments": "Publish the 21-category programme definition set: the mandate, programme brief, blueprint, business case, benefit profiles and benefits map, projects dossier, programme plan and tranches, governance, stakeholder profiles, benefits strategy and realization plan, reuse map, project briefs, architecture and analysis pack, and the architecture capability baseline \u2014 with the 15-artefact architecture set, the four Phase-E documents and the five register kinds this rework adds. The project re-closes through the one gate with an approver distinct from the requester.",
+    "compliance": "The Phase-G review `01a1fdd7-8227-7441-8f43-385bd3e186fa` records the level compliant and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; no active waiver exists. The 2026-11-25 acceptance record is red on the artefact standard, with closure outputs undeclared and several mandatory packages open; this pack is the remediation for that set.",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "docs/evidence/rework/P0.json is the acceptance record; docs/evidence/rework/P0/ holds the acts and the transcript this rework writes; acceptance/programme/P0.toml is the manifest the gate reads; the content pack docs/evidence/rework/tranche-0/rework-content-P0.json is the authored input.",
+    "manifest": "acceptance/programme/P0.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cf4-16b0-71c3-89af-1b1986f6d4de"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a2800d-66b0-7f9d-9681-d975ced7f458",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+  "title": "Delivery contract \u2014 P0 programme definition (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance": "Acceptance is executable: python3 scripts/verify-project.py --project P0 on a fresh snapshot is green with zero failures, the strict conformance audit carries no P0/P1 entry for P0, and the closure gate `01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda` is decided by an approver distinct from its requester.",
+    "approval": "The delivery contract `01a1fdd4-ab0f-7802-b7a7-2541a2902e6b` is board-approved by decision `01a1fdd4-cac3-7767-9b0f-4c15d064d6f6`; the approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` is distinct from the requester `01a1e607-17d9-77d3-98d3-a43a87c4633d`. The closure gate `01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda` is likewise decided by an approver other than its requester.",
+    "capacity": "The unit is one WBS deliverable, \"Programme definition and architecture capability\", accepted with WSJF inputs business value 8, time criticality 8, risk reduction 5 and job size 15. Its evidence is the acceptance manifest, the acceptance record and the acts file this rework writes.",
+    "commitments": "Publish the 21-category programme definition set: the mandate, programme brief, blueprint, business case, benefit profiles and benefits map, projects dossier, programme plan and tranches, governance, stakeholder profiles, benefits strategy and realization plan, reuse map, project briefs, architecture and analysis pack, and the architecture capability baseline \u2014 with the 15-artefact architecture set, the four Phase-E documents and the five register kinds this rework adds. The project re-closes through the one gate with an approver distinct from the requester.",
+    "compliance": "The Phase-G review `01a1fdd7-8227-7441-8f43-385bd3e186fa` records the level compliant and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`; no active waiver exists. The 2026-11-25 acceptance record is red on the artefact standard, with closure outputs undeclared and several mandatory packages open; this pack is the remediation for that set.",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "docs/evidence/rework/P0.json is the acceptance record; docs/evidence/rework/P0/ holds the acts and the transcript this rework writes; acceptance/programme/P0.toml is the manifest the gate reads; the content pack docs/evidence/rework/tranche-0/rework-content-P0.json is the authored input.",
+    "manifest": "acceptance/programme/P0.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cf4-16b0-71c3-89af-1b1986f6d4de"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a2800d-66b0-7f9d-9681-d975ced7f458",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+  "title": "Delivery contract \u2014 P0 programme definition (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
