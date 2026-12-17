@@ -1,0 +1,16 @@
+{
+  "commit_recorded": 0,
+  "gate_recorded": 19,
+  "issue": 2859,
+  "measured_on": "2026-12-16",
+  "note": "P2 is not discharged by this lane: every M2 output carries its gate and owner, no page is a placeholder or TODO, and the three architecture-artifact-instance pages are legitimate SVG renders (attachments) rather than thin placeholders; commit provenance is unrecorded on every output (provenance.commit=null, data-provenance-commit=\"unrecorded\") and the strict check-outputs gate lands in #2918; recorded open, not closed.",
+  "outputs": 19,
+  "owner": "#2918 (issue/2918-output-provenance, PR #2923) — Lane A output provenance",
+  "placeholder_or_todo_pages": 0,
+  "project": "M2",
+  "rendered_svg_attachment_pages": 3,
+  "retrospective_outputs": 0,
+  "schema": "p2-provenance-gap/v1",
+  "source": "docs/design/docs/outputs.js from design-pack-data bundle e399b0e908221b11c44ce4db6040e431d34720c8 (snapshot git_sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64, generated_at 2026-12-16T14:38:59.448137+00:00)",
+  "state": "OPEN"
+}

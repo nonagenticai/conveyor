@@ -1,8 +1,30 @@
 [project]
 key = "M2"
 name = "Full capability design — content workspace and fabric orchestration"
-gate = "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability, every capability screen reuses an existing destination, the four input repositories stay read-only, and a fresh agent has validated the design before the owner's implementation decision. The checks below are exactly the brief's five Verify lines (docs/plans/merqi/M0/briefs/M2-target-architecture.md, Acceptance)."
-gate_checks = ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5"]
+gate = "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability; every capability screen reuses an existing destination; the four input repositories stay read-only; a fresh agent has validated the design before the owner's implementation decision"
+gate_checks = ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5", "M2-design-gate"]
+
+# M2-design-gate — the project's declared gate bound to the named executable checks and the
+# checked-in snapshot/output records that prove each clause (scripts/check-m2-design-gate.py
+# --self-test):
+#   * "one live architecture contract and its typed artefacts exist for the whole merqi
+#     capability" — the brief's M2.1 and M2.2 checks, scripts/ci/check-m2-coverage.py (183 M1
+#     rows, one family owner and one destination), and the snapshot record: the M2 delivery
+#     contract is live, approved by an actor distinct from its requester, and names the flows,
+#     aggregates, actions, modules, integrations, tools, licence gates and budget; the approved
+#     matrix, diagram and catalog artefacts carry document ids published as M2 outputs;
+#   * "every capability screen reuses an existing destination" — the brief's M2.3 check;
+#   * "the four input repositories stay read-only" — the brief's M2.4 check;
+#   * "a fresh agent has validated the design before the owner's implementation decision" —
+#     the brief's M2.5 check and design-validation.md's recorded verdict.
+# The checks M2.1–M2.5 are exactly the brief's five Verify lines
+# (docs/plans/merqi/M0/briefs/M2-target-architecture.md, Acceptance).
+[[check]]
+id = "M2-design-gate"
+kind = "command"
+severity = "P0"
+description = "the declared M2 gate is discharged by the brief's five Verify checks, the M1 coverage check, and the snapshot's live delivery contract and approved typed artefacts published as M2 outputs"
+command = '''python3 -I scripts/check-m2-design-gate.py --self-test'''
 
 # M2.1 — the brief's Verify line for docs/plans/merqi/M2/architecture-design.md: "To contain:
 # the contract version and its approval, the flows, aggregates, actions, modules, integrations,
@@ -34,15 +56,17 @@ print("M2.1: the architecture design carries the contract version and approval a
 '
 '''
 
-# M2.2 — the brief's Verify line verbatim, except that the brief's own path
-# (docs/plans/merqi/M2-target-architecture.md) does not exist; the plan document is the brief
-# at docs/plans/merqi/M0/briefs/M2-target-architecture.md (the project row's meta.plan).
+# M2.2 — the brief's Verify line for the M2 plan document, docs/plans/merqi/M2/architecture-design.md:
+# the plan that names the typed model lifecycle and passes the modelling-skills gate. The brief's
+# own Verify line named docs/plans/merqi/M2-target-architecture.md (a path that never existed);
+# the brief points at the design plan once and the check runs the same command against it.
+# design-validation.md V4 records this command PASS on the live artefacts.
 [[check]]
 id = "M2.2"
 kind = "command"
 severity = "P0"
-description = "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan <the M2 brief> --require-model"
-command = '''python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M0/briefs/M2-target-architecture.md --require-model'''
+description = "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model"
+command = '''python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model'''
 
 # M2.3 — the brief's Verify line for docs/plans/merqi/M2/client-surface-map.md: "one row per
 # capability screen, each naming an existing apps/web or walk destination, and no new walk

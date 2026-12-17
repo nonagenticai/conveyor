@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "d05776a296947645e2360aec54254c8bf85eb914",
+    "git_sha": "3ec84052d21927d4363436b28b6f3f1121660582",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 76,
-    "actions": 1033,
-    "attrs": 959,
+    "routes": 75,
+    "actions": 1032,
+    "attrs": 958,
     "manual": 74
   },
   "provenance": {
-    "app_sha256": "5995d66010e1f7fab063e2efcfee5676221dac0ddfa99eafb83ce73e8ca5def3",
-    "actions_sha256": "6df18976eeb79a8d44f299473506c7db7c91e5d368fb4649de4258d934c1484d",
-    "actions_json_sha256": "8c336b10e567473466ef4966eeb1009aec5f8d37b13eb7fd0f6e766fb814c39f",
+    "app_sha256": "0be87a4720f065cb3ff42ace7c6a35fce740df8682f79c7e1ca04da97cc70ded",
+    "actions_sha256": "352162f75cfdd683a7aeee0bf925a077ae61ee1f17fd137b9af16d47c6155795",
+    "actions_json_sha256": "bed63a01a3b88dd7fbfc7767dab3b120da0bce6bdb7b0573aa59995961de176c",
     "scope_map_entries": 83
   },
   "routes": [
@@ -551,15 +551,6 @@
       "room": "governance",
       "owner": "T15",
       "spec": "e2e/procedures-governance/artifact-review.spec.ts",
-      "status": "absent"
-    },
-    {
-      "pattern": "/risks",
-      "walk": "/risks",
-      "view": "RisksScreen",
-      "room": "portfolio",
-      "owner": "T9",
-      "spec": "e2e/portfolio/risks.spec.ts",
       "status": "absent"
     },
     {
@@ -13082,21 +13073,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "approvals:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "risks.dashboard",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "portfolio:read"
       ],
       "metadata_complete": true,
       "status": "absent"
