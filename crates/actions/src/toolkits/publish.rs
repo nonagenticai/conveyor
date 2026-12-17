@@ -185,12 +185,21 @@ pub fn check_contract(entry: &ToolkitManifest) -> Result<(), ActionError> {
                 ),
             }]));
         }
+        let synchronous = tool
+            .verify
+            .as_ref()
+            .is_some_and(|verify| verify.synchronous == Some(true));
         let Some(verification) = tool.verification.as_deref() else {
+            if synchronous {
+                // The destination's own 2xx response is the confirmation; no sibling read-back
+                // tool exists for this synchronous write.
+                continue;
+            }
             return Err(ActionError::invalid_input(vec![FieldError {
                 field: format!("tools[{}].verification", tool.key),
                 code: "write_contract".to_owned(),
                 detail: format!(
-                    "{} is {} and must name a read-back tool",
+                    "{} is {} and must name a read-back tool or declare verify.synchronous = true",
                     tool.key,
                     spec.effect.as_str()
                 ),
@@ -267,6 +276,13 @@ async fn insert_version(
         let redact = serde_json::to_value(&tool.redact).unwrap_or_else(|_| json!([]));
         let meta = match tool.verification.as_deref() {
             Some(verification) => json!({ "verification": verification }),
+            None if tool
+                .verify
+                .as_ref()
+                .is_some_and(|verify| verify.synchronous == Some(true)) =>
+            {
+                json!({ "verification": "synchronous" })
+            }
             None => json!({}),
         };
         // The row's bound is the broker's own (`tools.call`, `tools.resume`: 1..=1,200 s). A

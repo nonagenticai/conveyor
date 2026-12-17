@@ -114,8 +114,8 @@ jobs:
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.
       CONVEYOR_S3_BACKEND: memory
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
@@ -134,6 +134,7 @@ jobs:
       - name: start Postgres 19 and Redis
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # Same measured flags as the checks job: --shm-size=1g because Postgres parallel
           # workers allocate in /dev/shm (64 MB default), and NO tmpfs data dir because the
           # suite creates a fresh migrated database per test and a tmpfs fills.

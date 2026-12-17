@@ -8,6 +8,7 @@ cd "${REPO_ROOT}"
 IMAGE="conveyor-proof:local"
 
 started=$SECONDS
+bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/library/ubuntu:24.04 >/dev/null
 docker build -t "${IMAGE}" -f proof/Dockerfile .
 elapsed=$((SECONDS - started))
 

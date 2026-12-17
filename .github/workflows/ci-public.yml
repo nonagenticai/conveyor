@@ -877,6 +877,31 @@ jobs:
           # The base is where this branch diverged from main, not main's moving tip: a branch cut
           # before main resolved rows must not be charged with main's later progress.
           BASE="$(git merge-base HEAD refs/remotes/base/main)"
+          # The published design-pack-live ref can lag the live snapshot bundle installed above
+          # while the main publisher catches up. When the base commit carries no committed
+          # scorecard (#1273), rebuild the base scorecard from base source with the same installed
+          # snapshot, so a snapshot-only data change is not charged as this PR's artefact growth;
+          # a source/template change that raises the gap still differs from the base source.
+          if ! git cat-file -e "${BASE}:docs/design/data/standards.js" 2>/dev/null; then
+            base_tmp="$(mktemp -d "${RUNNER_TEMP:-/tmp}/ratchet-base.XXXXXX")"
+            base_wt="$base_tmp/wt"
+            git worktree add --detach "$base_wt" "$BASE" >/dev/null
+            cp -R docs/design/data/. "$base_wt/docs/design/data/"
+            mkdir -p "$base_wt/docs/design/docs"
+            cp -R docs/design/docs/. "$base_wt/docs/design/docs/"
+            git -C "$base_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json
+            (
+              cd "$base_wt" || exit 1
+              PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
+              git add -f docs/design/data/standards.js
+              git -c user.name="evidence ratchet base" \
+                  -c user.email="ratchet-base@nonagenticai.invalid" \
+                  commit -q --no-verify -m "evidence ratchet base: scorecard from base source and current snapshot"
+            )
+            BASE="$(git -C "$base_wt" rev-parse HEAD)"
+            git worktree remove --force "$base_wt"
+            rm -rf "$base_tmp"
+          fi
           python3 scripts/check-evidence-ratchet.py --base "$BASE"
       # ===== delivery governance =====
       # The registers read the snapshot data materialised above (#1215), not a tree main no
@@ -2081,8 +2106,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: pull the BuildKit driver image through the mirror
+        run: bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # Pull the BuildKit driver image through mirror.gcr.io (#2449): Docker Hub's anonymous
+          # pull limit is shared across the runner pool's egress IP and returns 429.
+          driver-opts: |
+            image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       # The registry cache export is a PUSH to ghcr, and BuildKit uses the Docker credential
       # store. Before 2026-12-02 the build ran before any login, so every main run died
@@ -2198,6 +2230,7 @@ jobs:
           # job on. The conditional append is an `if`, not `[ -n ] && …`, because the `&&` form
           # returns 1 when the test fails and `set -e` would abort a green build.
           args=(--file Dockerfile
+                --build-arg "BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc"
                 --build-arg "GIT_SHA=$GITHUB_SHA"
                 --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
                 --tag "$IMG"
@@ -2276,6 +2309,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
+            --build-arg BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc \
             --build-arg PACKAGE=conveyor-platform \
             --build-arg BIN=conveyor-health \
             --tag "$IMG" .
@@ -2385,6 +2419,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build --file docker/Dockerfile.service \
+            --build-arg BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc \
             --build-arg PACKAGE="$PKG" \
             --build-arg BIN="$BIN" \
             --build-arg TOOLS="$TOOLS" \
