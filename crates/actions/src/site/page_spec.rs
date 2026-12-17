@@ -606,10 +606,7 @@ pub(crate) fn is_safe_url(url: &str) -> bool {
         .strip_prefix("https://")
         .or_else(|| lower.strip_prefix("http://"));
     rest.is_some_and(|rest| {
-        let host = rest
-            .split(|c| c == '/' || c == '?' || c == '#')
-            .next()
-            .unwrap_or("");
+        let host = rest.split(['/', '?', '#']).next().unwrap_or("");
         !host.is_empty()
     })
 }
@@ -741,16 +738,13 @@ fn scan_raw_html(value: &Value, path: &str, errors: &mut Vec<FieldError>) {
                 scan_raw_html(child, &format!("{path}[{index}]"), errors);
             }
         }
-        Value::String(text) => {
-            if contains_raw_html(text) {
-                errors.push(FieldError {
-                    field: path.to_owned(),
-                    code: "raw_html".to_owned(),
-                    detail:
-                        "raw HTML or script text is not allowed; use the closed typed block fields"
-                            .to_owned(),
-                });
-            }
+        Value::String(text) if contains_raw_html(text) => {
+            errors.push(FieldError {
+                field: path.to_owned(),
+                code: "raw_html".to_owned(),
+                detail: "raw HTML or script text is not allowed; use the closed typed block fields"
+                    .to_owned(),
+            });
         }
         _ => {}
     }
