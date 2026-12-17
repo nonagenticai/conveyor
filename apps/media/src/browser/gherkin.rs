@@ -3880,9 +3880,10 @@ mod tests {
     #[tokio::test]
     async fn a_two_scenario_feature_runs_against_a_local_page() {
         // The only case that needs a browser; every refusal below is decided before one starts.
-        if chrome_binary().is_none() {
-            return;
-        }
+        assert!(
+            chrome_binary().is_some(),
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        );
         let config = scratch("two-scenarios");
         let page = config.work_dir.join("page.html");
         std::fs::write(&page, FIXTURE).expect("write the fixture page");
@@ -4091,9 +4092,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_click_step_changes_the_page_state() {
-        if chrome_binary().is_none() {
-            return;
-        }
+        assert!(
+            chrome_binary().is_some(),
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        );
         let config = scratch("click-step");
         let page = config.work_dir.join("click.html");
         std::fs::write(&page, CLICK_PAGE).expect("write the click page");
@@ -4125,9 +4127,10 @@ mod tests {
 
     #[tokio::test]
     async fn the_interaction_vocabulary_runs_over_cdp() {
-        if chrome_binary().is_none() {
-            return;
-        }
+        assert!(
+            chrome_binary().is_some(),
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        );
         let config = scratch("interactions");
         let page = config.work_dir.join("interactions.html");
         std::fs::write(&page, INTERACTION_PAGE).expect("write the interaction page");
@@ -4260,9 +4263,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_failed_scenario_writes_its_trace() {
-        if chrome_binary().is_none() {
-            return;
-        }
+        assert!(
+            chrome_binary().is_some(),
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        );
         let config = scratch("trace");
         let page = config.work_dir.join("page.html");
         std::fs::write(&page, FIXTURE).expect("write the fixture page");
@@ -4309,9 +4313,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_selector_that_matches_nothing_names_the_step() {
-        if chrome_binary().is_none() {
-            return;
-        }
+        assert!(
+            chrome_binary().is_some(),
+            "precondition failed: missing required tool(s): Chrome/Chromium (set CHROME_BIN or install chromium)"
+        );
         let config = scratch("missing-selector");
         let page = config.work_dir.join("page.html");
         std::fs::write(&page, FIXTURE).expect("write the fixture page");

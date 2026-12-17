@@ -1322,6 +1322,10 @@ jobs:
       # the config the suite has been measured at.
       CARGO_BUILD_JOBS: "4"
       NEXTEST_TEST_THREADS: "4"
+      # The media real-browser tests hard-fail without Chrome/ffmpeg (#2961 RUP-SHORTCUT.8).
+      # Keep the runner's preinstalled Chrome (the reclaim below keeps /opt/google) and point the
+      # tests at its binary; `ffmpeg` also supplies `ffprobe`.
+      CHROME_BIN: /opt/google/chrome/chrome
       TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       REDIS_URL: redis://127.0.0.1:6379/
       # The FLUSHALL rehearsal never shares the server: bus_delivery's private URL is this one,
@@ -1394,10 +1398,23 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache \
             /usr/share/swift /usr/local/aws-cli /usr/local/share/boost /opt/az /opt/pipx \
             /usr/share/miniconda /usr/local/aws /opt/microsoft /usr/lib/mono \
-            /usr/local/lib/node_modules /opt/google /usr/share/az_* /usr/local/.ghcup \
+            /usr/local/lib/node_modules /usr/share/az_* /usr/local/.ghcup \
             /opt/hostedtoolcache/CodeQL
           docker image prune -af || true
           df -h /
+
+      # The media real-browser tests run in this job and hard-fail when a prerequisite is
+      # missing (#2961 RUP-SHORTCUT.8): Chrome is the retained /opt/google binary named by
+      # CHROME_BIN, and ffmpeg/ffprobe are installed here. Fail loudly if either is absent so a
+      # silent skip cannot return.
+      - name: install media test prerequisites (ffmpeg/ffprobe; Chrome is preinstalled)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          "$CHROME_BIN" --version
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
 
       # `swatinem/rust-cache`, not `actions/cache`. The registry-only step this replaces carried
       # the comment "the target directory is multi-gigabyte and would thrash the 10 GB cache
