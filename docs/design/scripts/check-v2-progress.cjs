@@ -492,25 +492,33 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     );
 
     await nav(page, "portfolio");
-    await waitForText(page, "Dependency edges");
+    await waitForText(page, "Action items");
     const portState = await page.evaluate(() => ({
-      projectLinks: [...document.querySelectorAll('[data-progress="portfolio-project"]')].map((a) => ({
-        href: a.getAttribute("href") || "",
-        text: a.textContent.trim(),
-      })),
-      depNote: document.querySelector('[data-progress="dependency-count"]')?.textContent || "",
-      depRows: document.querySelectorAll("#main .e-table tbody tr").length,
+      panels: ["duration", "completion", "issues", "actions"].filter(
+        (key) => document.querySelector(`#main [data-pf="${key}"]`) !== null,
+      ).length,
+      provenance: document.querySelector('#main [data-pf="provenance"]') !== null,
+      actionRows: document.querySelectorAll("#main [data-pf-action]").length,
+      actionLinks: [...document.querySelectorAll('#main [data-pf-action] a.e-project-link')]
+        .map((a) => a.getAttribute("href") || "")
+        .filter((href) => /^#projects\/[0-9a-f-]{36}$/i.test(href)),
+      actionHead: document.querySelector('#main [data-pf="actions"] .badge')?.textContent || "",
       text: document.querySelector("#main")?.innerText || "",
     }));
     check(
-      portState.projectLinks.length === programme.projects.length &&
-        portState.projectLinks.every((link) => /^#projects\/[0-9a-f-]{36}$/i.test(link.href)),
-      `every portfolio project row links #projects/<projectId> (${portState.projectLinks.length})`,
+      portState.panels === 4 && portState.provenance,
+      `the portfolio renders its four dashboard panels with provenance (${portState.panels}/4)`,
     );
     check(
-      /showing 60 of \d+ dependency edges/.test(portState.depNote) &&
-        portState.depNote.includes(`of ${mspData.project_dependencies.length}`),
-      `the dependency panel states its truncation honestly: ${JSON.stringify(portState.depNote)}`,
+      portState.actionRows > 0 &&
+        portState.actionRows <= 12 &&
+        portState.actionLinks.length > 0,
+      `the portfolio action items link projects to #projects/<projectId> (${portState.actionLinks.length} of ${portState.actionRows})`,
+    );
+    check(
+      /action item/.test(portState.actionHead) &&
+        !(portState.actionRows > 12),
+      `the action-items panel states its count honestly: ${JSON.stringify(portState.actionHead)}`,
     );
 
     check(snap.errors.length === 0, `public pages: no page errors (${snap.errors.join("; ")})`);

@@ -236,12 +236,13 @@ PY
   PROGDOC.6)
     V="docs/design/v2.js"
     has "$V" 'data-progress="output-doc"' "public expected outputs link the output title"
-    has "$V" 'data-progress="portfolio-project"' "public portfolio project rows link the project"
-    has "$V" 'href="#projects/${E(p.id)}"' "portfolio project links use #projects/<projectId>"
-    has "$V" 'showing ${shownDependencies.length} of ${dependencies.length} dependency edges' "the dependency panel states its shown-of-total count"
+    has "$V" 'data-pf-action=' "the public portfolio renders its action-items rows"
+    has "$V" 'const shownActions = actionCandidates.slice(0, 12);' "the portfolio action-item list is bounded"
+    has "$V" 'href: `#projects/${row.id}`' "portfolio action links use #projects/<projectId>"
     has "docs/design/scripts/check-v2-progress.cjs" "a published output title on the project page links docs/output-<id>.html" "the progress check asserts output links"
-    has "docs/design/scripts/check-v2-progress.cjs" "every portfolio project row links #projects/<projectId>" "the progress check asserts project links"
-    has "docs/design/scripts/check-v2-progress.cjs" "the dependency panel states its truncation honestly" "the progress check asserts the dependency count note"
+    has "docs/design/scripts/check-v2-progress.cjs" "the portfolio renders its four dashboard panels" "the progress check asserts the four portfolio panels"
+    has "docs/design/scripts/check-v2-progress.cjs" "the portfolio action items link projects to #projects/<projectId>" "the progress check asserts project links"
+    has "docs/design/scripts/check-v2-progress.cjs" "the action-items panel states its count" "the progress check asserts the action-items count"
     browser_progress_check || true
     ;;
 

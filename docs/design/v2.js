@@ -7060,6 +7060,49 @@ window.installV2 = function (api, enterprise) {
     )}${content}</div>`;
   }
 
+  // ------------------------------------------------------------------ portfolio dashboard
+  // #2966 (owner request 2026-12-17): the signed-out Portfolio L1 is a focused dashboard —
+  // programme duration, an honest completion percentage with its exact denominators,
+  // portfolio-level issues and prioritised action items. The programme Gantt/rails/board stay
+  // at L2 (`#portfolio/<programmeId>`) and in the signed-in console; the noisy L1 tables
+  // (timeline, programme queue, projects, queue, dependencies, WSJF, cadence, capacity,
+  // metering, state-of-build) are no longer composed here.
+  const PF_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const pfDate = (value) => {
+    const at = Date.parse(value || "");
+    if (!Number.isFinite(at)) return "—";
+    const date = new Date(at);
+    return `${date.getUTCDate()} ${PF_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  };
+  const pfDayOnly = (value) => {
+    const at = Date.parse(value || "");
+    return Number.isFinite(at) ? new Date(at).toISOString().slice(0, 10) : "";
+  };
+  const pfDayDiff = (from, to) => {
+    const a = Date.parse(pfDayOnly(from));
+    const b = Date.parse(pfDayOnly(to));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+    return Math.max(0, Math.round((b - a) / 86400000));
+  };
+  const pfNum = (value) => Number(value || 0).toLocaleString("en-US");
+  const pfDays = (count) => (count == null ? "—" : `${count} ${count === 1 ? "day" : "days"}`);
+  const pfStatus = (value) => String(value || "").toLowerCase();
+  const pfPanel = (key, title, body, right = "") =>
+    `<section class="e-panel pf-panel" data-pf="${E(key)}"><div class="e-panel-head"><h2>${E(title)}</h2>${right}</div><div class="v2-panel-body">${body}</div></section>`;
+  const pfIssueLink = (issue) =>
+    (issue && issue.url) || consoleIssueUrl(issue && issue.number);
+  const pfIssueOpen = (issue) => {
+    const state = String((issue && issue.state) || "").toUpperCase();
+    if (state === "OPEN") return true;
+    if (state === "CLOSED") return false;
+    if (PORTFOLIO && PORTFOLIO.phase) {
+      return ["Open", "Claimed", "In review"].includes(PORTFOLIO.phase(issue));
+    }
+    return false;
+  };
+  const pfGroup = (key, title, badge, body) =>
+    `<div class="pf-group" data-pf-group="${E(key)}"><div class="pf-group-head"><h3>${E(title)}</h3>${badge || ""}</div>${body}</div>`;
+
   function portfolio() {
     if (consoleOn()) return consolePortfolio();
     if (live) return publicPortfolio();
@@ -7069,98 +7112,1388 @@ window.installV2 = function (api, enterprise) {
   // Signed out, the portfolio is the snapshot's real programme — never the design fixture.
   function publicPortfolio() {
     ensureIssues();
-    // #2388: the landing states the build's measured state. Both reads are throttled and
-    // re-render on resolve, so an open tab picks up a newer assessment without a reload; a
-    // failed read renders NOT MEASURED, never zero. The manifest line is coverage provenance,
-    // never a dead-link claim.
-    const assessment = assessmentRecord();
-    if (!assessment) refreshAssessment();
-    refreshManifest();
     const D = deliveryPack();
-    const coverage = D
-      ? D.manifestCoverage(
-          list((window.CONVEYOR_OUTPUTS || {}).outputs).map((row) => row && row.path),
-          manifestRecord(),
-        )
+    const programmes = list((live.programme || {}).programme);
+    const programme = programmes[0] || {};
+    const projectRows = snapshotProjects();
+    const routeProgrammeId = routeUuid(1);
+    const routedProgramme = routeProgrammeId
+      ? programmes.find((row) => row && String(row.id) === routeProgrammeId) || null
       : null;
-    if (coverage && coverage.state !== "measured" && manifestError) {
-      coverage.reason = manifestError;
+    if (routedProgramme) {
+      // L2 programme view: the Gantt, rails and programme roll-up board stay intact.
+      return `<div class="page enterprise">${heading(
+        "Portfolio",
+        `The published programme snapshot · ${E(routedProgramme.name || "programme")}.`,
+        `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
+        "PORTFOLIO & PLAN",
+      )}${consoleRibbon(
+        `The published programme snapshot · ${E(routedProgramme.name || "programme")} programme timeline.`,
+        true,
+      )}${deliveryTimeline()}</div>`;
     }
-    const band = D ? D.stateOfBuild(assessment, coverage) : "";
-    const rows = snapshotProjects();
-    const programme = list((live.programme || {}).programme)[0] || {};
-    const wbsAll = list(mspSource().wbs);
-    const deliveryOf = (p) => {
-      if (!PORTFOLIO) return null;
-      const wbs = wbsAll.filter((node) => node && node.project_id === p.id);
-      return PORTFOLIO.deliveryState(PORTFOLIO.tree(p, list(cs.issues), wbs, rows).rows);
-    };
-    const deliveries = rows.map((p) => ({ project: p, delivery: deliveryOf(p) }));
-    const byState = { Complete: 0, "In progress": 0, "Not started": 0, "No work packages": 0 };
-    deliveries.forEach((row) => {
-      if (row.delivery && byState[row.delivery.state] != null) byState[row.delivery.state] += 1;
+    const unknownProgramme =
+      routeProgrammeId && !routedProgramme
+        ? note(
+            `No programme <span class="mono">${E(routeProgrammeId)}</span> is in the published snapshot; showing the portfolio dashboard.`,
+            "amber",
+          )
+        : "";
+
+    const liveWork = live.work || {};
+    const allActivity = list(liveWork.project_activity);
+    const activityByProject = new Map();
+    allActivity.forEach((row) => {
+      if (row && row.project_id) activityByProject.set(String(row.project_id), row);
     });
-    const issueWords = { Open: 0, Claimed: 0, "In review": 0, Completed: 0, "Not planned": 0 };
-    list(cs.issues).forEach((issue) => {
-      const word = PORTFOLIO ? PORTFOLIO.phase(issue) : "";
-      if (issueWords[word] != null) issueWords[word] += 1;
+    const withActivity = projectRows.filter((row) => activityByProject.has(String(row.id)));
+    const withoutActivity = projectRows.filter((row) => !activityByProject.has(String(row.id)));
+    const statusOrder = ["active", "closed", "paused", "draft", "archived"];
+    const withoutBuckets = statusOrder
+      .map((status) => [
+        status,
+        withoutActivity.filter((row) => pfStatus(row.status) === status).length,
+      ])
+      .filter(([, count]) => count > 0);
+
+    // Issue registry: the signed-out client reads `data/issues.json`; the published snapshot
+    // also embeds the same redacted registry, so the dashboard reads real numbers offline too.
+    const registryClient = C && C.registry ? C.registry() : null;
+    const embeddedRegistry = ((live.programme || {}).issue_registry) || null;
+    const registry = registryClient || embeddedRegistry;
+    const clientIssues = list(cs.issues);
+    const issues = registryClient
+      ? clientIssues.length
+        ? clientIssues
+        : list(registryClient.issues)
+      : list(embeddedRegistry && embeddedRegistry.issues);
+    const registryInfo = (() => {
+      if (!registry) {
+        if (cs.issuesLoading) {
+          return { loaded: false, stale: false, text: "reading the issue registry…" };
+        }
+        if (cs.issuesError) {
+          return { loaded: false, stale: false, text: "issue registry unavailable" };
+        }
+        return { loaded: false, stale: false, text: "issue registry not loaded" };
+      }
+      const rawSource = String(
+        registry.source || (registry.provenance && registry.provenance.source) || "",
+      );
+      const source =
+        rawSource === "github" || rawSource.startsWith("github:")
+          ? "github"
+          : rawSource === "file" || rawSource === "committed-file"
+            ? "file"
+            : rawSource || "unknown";
+      const generated = (registry.provenance && registry.provenance.generated_at) || "";
+      let ageSeconds = registry.age_seconds;
+      if (ageSeconds == null && generated) {
+        const at = Date.parse(generated);
+        if (Number.isFinite(at)) ageSeconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+      }
+      const stale = registry.stale === true || source === "file";
+      let text;
+      if (source === "github" || source === "file") {
+        text = registryProvenance({
+          source,
+          age_seconds: ageSeconds == null ? 0 : ageSeconds,
+          stale,
+        });
+      } else {
+        text = `${source}${ageSeconds != null ? ` · read ${ageSeconds}s ago` : ""}${
+          stale ? " · STALE" : ""
+        }`;
+      }
+      if (generated) text += ` · generated ${pfDate(generated)}`;
+      return { loaded: true, stale, source, ageSeconds, generated, text };
+    })();
+
+    const queueObj = C && C.queue ? C.queue() : null;
+    const queuePulls = list(queueObj && queueObj.pulls);
+    const queueUnavailable =
+      !queueObj || (Boolean(queueObj && queueObj.error) && queuePulls.length === 0);
+    const queueInfo = (() => {
+      if (!queueObj) {
+        return {
+          available: false,
+          stale: false,
+          text: cs.issuesLoading ? "reading the queue…" : "queue unavailable",
+        };
+      }
+      if (queueUnavailable) {
+        return {
+          available: false,
+          stale: queueObj.stale === true,
+          text: `unavailable (${queueObj.error || "no queue row"})`,
+        };
+      }
+      let ageSeconds = queueObj.age_seconds;
+      const generated = queueObj.generated_at || "";
+      if (ageSeconds == null && generated) {
+        const at = Date.parse(generated);
+        if (Number.isFinite(at)) ageSeconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+      }
+      return {
+        available: true,
+        stale: queueObj.stale === true,
+        text: `GitHub${ageSeconds != null ? ` · read ${ageSeconds}s ago` : ""}${
+          generated ? ` · generated ${pfDate(generated)}` : ""
+        }${queueObj.stale ? " · STALE" : ""}`,
+      };
+    })();
+
+    const standardsRecord = window.CONVEYOR_STANDARDS || null;
+    const artefacts = list(standardsRecord && standardsRecord.artefacts);
+    const standardsStat = (rows) => ({
+      total: rows.length,
+      evidenced: rows.filter((row) => row && row.status === "evidenced").length,
+      partial: rows.filter((row) => row && row.status === "partial").length,
+      absent: rows.filter((row) => row && row.status === "absent").length,
     });
-    const queue = C && C.queue ? C.queue() : null;
-    const queueRows = list(queue && queue.pulls).length;
-    const rollup = `<p class="muted">Delivery: <strong>${byState.Complete}</strong> complete · <strong>${byState["In progress"]}</strong> in progress · <strong>${byState["Not started"]}</strong> not started · <strong>${byState["No work packages"]}</strong> no work packages · issues: <strong>${issueWords.Open}</strong> open / <strong>${issueWords.Claimed}</strong> claimed / <strong>${issueWords["In review"]}</strong> in review / <strong>${issueWords.Completed}</strong> completed / <strong>${issueWords["Not planned"]}</strong> not planned · queue: <strong>${queueRows}</strong> open PR${queueRows === 1 ? "" : "s"}</p>${cs.issuesLoading ? note("Reading the issue registry…") : ""}`;
-    const body = deliveries.map(({ project: p, delivery }) => {
-      const meta = p.meta || {};
-      const tone =
-        delivery && delivery.state === "Complete"
-          ? "green"
-          : delivery && delivery.state === "In progress"
-            ? "amber"
-            : "";
-      const cell = delivery
-        ? `${B(delivery.state, tone)} <small>${delivery.attached}/${delivery.total} attached</small>`
-        : "—";
-      return `<tr><td><a class="e-project-link" data-progress="portfolio-project" href="#projects/${E(p.id)}"><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></a></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
-    });
-    const dependencies = rows.flatMap((p) =>
-      list((p.meta || {}).depends_on)
-        .map((dep) => ({ from: p.key, to: depKey(dep) }))
-        .filter((edge) => edge.to),
+
+    const stdDue = (artefact) => (artefact.due_state ? artefact.due_state === "due" : true);
+    const stdRequired = (artefact) => artefact.mandatory !== false;
+    const standardDue = artefacts.filter((row) => row && stdDue(row));
+    const standardRequired = standardsStat(standardDue.filter(stdRequired));
+    const standardAll = standardsStat(artefacts);
+    const standardScheduled = artefacts.filter((row) => row && row.due_state === "scheduled");
+    const standardScheduledAbsent = standardScheduled.filter(
+      (row) => row && row.status === "absent",
     );
-    const shownDependencies = dependencies.slice(0, 60);
-    const depRows = shownDependencies
-      .map((d) => `<tr><td class="mono">${E(d.from)}</td><td class="mono">${E(d.to)}</td></tr>`);
-    const depCountNote = `<p class="muted" data-progress="dependency-count">showing ${shownDependencies.length} of ${dependencies.length} dependency edges${
-      dependencies.length > shownDependencies.length
-        ? " — the table is truncated; every edge is in the published snapshot's typed dependency rows"
+    const standardScheduledAbsentRequired = standardScheduledAbsent.filter(stdRequired).length;
+    const standardScheduledAbsentOptional =
+      standardScheduledAbsent.length - standardScheduledAbsentRequired;
+    const standardsStampHtml =
+      standardsRecord && D && D.standardsStamp ? D.standardsStamp(standardsRecord) : "";
+    const standardsStampStale = (() => {
+      if (!standardsRecord) return false;
+      const stdOutput = window.CONVEYOR_OUTPUT_STANDARD || {};
+      const summary = standardsRecord.summary || {};
+      const versionMismatch =
+        summary.standard_version != null &&
+        stdOutput.version != null &&
+        String(summary.standard_version) !== String(stdOutput.version);
+      const recordAt = Date.parse(standardsRecord.generated_at || "");
+      const snapshotAt = Date.parse(live.generated_at || "");
+      const oldRecord =
+        Number.isFinite(recordAt) && Number.isFinite(snapshotAt) && recordAt < snapshotAt;
+      const ageStale = Number.isFinite(recordAt) && Date.now() - recordAt > 30 * 60000;
+      return versionMismatch || oldRecord || ageStale;
+    })();
+
+    /* ---------------------------------------------------------------- Duration */
+    const startedDate = pfDate(programme.created_at);
+    const asOfDate = pfDate(live.generated_at);
+    const elapsedDays = pfDayDiff(programme.created_at, live.generated_at);
+    let firstActivityAt = null;
+    let lastActivityAt = null;
+    allActivity.forEach((row) => {
+      const start = Date.parse((row && row.started_at) || "");
+      const end = Date.parse((row && row.last_activity_at) || "");
+      if (Number.isFinite(start) && (firstActivityAt == null || start < firstActivityAt)) {
+        firstActivityAt = start;
+      }
+      if (Number.isFinite(end) && (lastActivityAt == null || end > lastActivityAt)) {
+        lastActivityAt = end;
+      }
+    });
+    const activitySpanDays =
+      firstActivityAt != null && lastActivityAt != null
+        ? pfDayDiff(
+            new Date(firstActivityAt).toISOString(),
+            new Date(lastActivityAt).toISOString(),
+          )
+        : null;
+    const activitySpanText =
+      firstActivityAt != null && lastActivityAt != null
+        ? `${pfDate(new Date(firstActivityAt).toISOString())} → ${pfDate(
+            new Date(lastActivityAt).toISOString(),
+          )} · ${pfDays(activitySpanDays)}`
+        : "No observed project activity";
+    const coverageText = projectRows.length
+      ? `${pfNum(withActivity.length)} of ${pfNum(
+          projectRows.length,
+        )} projects carry observed activity${
+          withoutActivity.length
+            ? ` · ${pfNum(withoutActivity.length)} without (${withoutBuckets
+                .map(([status, count]) => `${pfNum(count)} ${status}`)
+                .join(", ")})`
+            : ""
+        }`
+      : "No project is published in the snapshot";
+
+    const trancheSrc = list(mspSource().tranches);
+    const trancheNumbers = new Set();
+    trancheSrc.forEach((row) => {
+      if (row && row.number != null && Number.isFinite(Number(row.number))) {
+        trancheNumbers.add(Number(row.number));
+      }
+    });
+    projectRows.forEach((row) => {
+      const value = row && row.meta ? row.meta.tranche : null;
+      if (value != null && value !== "" && Number.isFinite(Number(value))) {
+        trancheNumbers.add(Number(value));
+      }
+    });
+    const sortedTrancheNumbers = [...trancheNumbers].sort((a, b) => a - b);
+    const unassignedProjects = projectRows.filter((row) => {
+      const value = row && row.meta ? row.meta.tranche : null;
+      return value == null || value === "" || !Number.isFinite(Number(value));
+    });
+    const pfTrancheRow = (label, members, marker) => {
+      const mixCounts = {};
+      members.forEach((row) => {
+        const status = pfStatus(row.status) || "unknown";
+        mixCounts[status] = (mixCounts[status] || 0) + 1;
+      });
+      const mix =
+        statusOrder
+          .map((status) => [status, mixCounts[status] || 0])
+          .filter(([, count]) => count > 0)
+          .map(([status, count]) => `${pfNum(count)} ${status}`)
+          .join(", ") || "—";
+      let first = null;
+      let last = null;
+      members.forEach((row) => {
+        const activity = activityByProject.get(String(row.id));
+        if (!activity) return;
+        const start = Date.parse(activity.started_at || "");
+        const end = Date.parse(activity.last_activity_at || "");
+        if (Number.isFinite(start) && (first == null || start < first)) first = start;
+        if (Number.isFinite(end) && (last == null || end > last)) last = end;
+      });
+      const span =
+        first != null && last != null
+          ? pfDays(
+              pfDayDiff(new Date(first).toISOString(), new Date(last).toISOString()),
+            )
+          : "—";
+      return `<tr data-pf-tranche="${E(marker)}"><td>${E(label)}</td><td>${pfNum(
+        members.length,
+      )}</td><td>${E(mix)}</td><td>${
+        first != null ? E(pfDate(new Date(first).toISOString())) : "—"
+      }</td><td>${
+        last != null ? E(pfDate(new Date(last).toISOString())) : "—"
+      }</td><td>${E(span)}</td></tr>`;
+    };
+    const trancheDurationRows = sortedTrancheNumbers.map((number) =>
+      pfTrancheRow(
+        `T${number}`,
+        projectRows.filter(
+          (row) =>
+            row &&
+            row.meta &&
+            row.meta.tranche != null &&
+            row.meta.tranche !== "" &&
+            Number(row.meta.tranche) === number,
+        ),
+        number,
+      ),
+    );
+    if (unassignedProjects.length) {
+      trancheDurationRows.push(pfTrancheRow("Unassigned", unassignedProjects, "unassigned"));
+    }
+    const durationBody = `${kv([
+      [
+        "Started",
+        `<span data-pf-field="started">${E(startedDate)}</span>${
+          programme.name
+            ? ` <small class="muted">${E(programme.name)}${
+                programme.status ? ` · ${E(programme.status)}` : ""
+              }</small>`
+            : ""
+        }`,
+      ],
+      [
+        "As of",
+        `<span data-pf-field="as-of">${E(asOfDate)}</span> <small class="muted mono">${E(
+          live.generated_at || "—",
+        )}</small>`,
+      ],
+      ["Elapsed", `<span data-pf-field="elapsed">${E(pfDays(elapsedDays))}</span>`],
+      [
+        "Observed activity span",
+        `<span data-pf-field="activity-span">${E(activitySpanText)}</span>`,
+      ],
+      [
+        "Activity coverage",
+        `<span data-pf-field="activity-coverage">${E(coverageText)}</span>`,
+      ],
+    ])}${
+      trancheDurationRows.length
+        ? table(
+            ["Tranche", "Projects", "Status mix", "First activity", "Last activity", "Span"],
+            trancheDurationRows,
+          )
+        : note(
+            projectRows.length
+              ? "No tranche is recorded on the published projects."
+              : "No project is published in the snapshot.",
+          )
+    }`;
+    const durationPanel = pfPanel(
+      "duration",
+      "Duration",
+      durationBody,
+      programme.name ? B(programme.name, programme.status === "active" ? "green" : "") : "",
+    );
+
+    /* -------------------------------------------------------------- Completion */
+    const progressRoot = liveWork.progress || null;
+    const portfolioProgress = progressRoot && progressRoot.portfolio ? progressRoot.portfolio : null;
+    const progressEmpty =
+      !portfolioProgress ||
+      portfolioProgress.state === "empty" ||
+      !Number(portfolioProgress.total);
+    const doneCount = portfolioProgress ? Number(portfolioProgress.done || 0) : 0;
+    const totalCount = portfolioProgress ? Number(portfolioProgress.total || 0) : 0;
+    const completionPct =
+      !progressEmpty && totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : null;
+    const completionHeadline = progressEmpty
+      ? "no work packages"
+      : `${pfNum(doneCount)} / ${pfNum(totalCount)} work packages · ${completionPct}%`;
+    const pctSuffix = (part, whole) =>
+      !progressEmpty && whole > 0 ? ` · ${Math.round((part / whole) * 100)}%` : "";
+    let completionSubline = "";
+    if (portfolioProgress) {
+      const scenarioStats = portfolioProgress.scenarios || {};
+      const specStats = portfolioProgress.specs || {};
+      const bits = [];
+      if (scenarioStats.total != null) {
+        bits.push(
+          `${pfNum(scenarioStats.evidenced || 0)}/${pfNum(scenarioStats.total)} scenarios evidenced`,
+        );
+      }
+      if (specStats.total != null) {
+        bits.push(`${pfNum(specStats.authored || 0)}/${pfNum(specStats.total)} specs authored`);
+      }
+      if (Number(portfolioProgress.unproven || 0) > 0) {
+        bits.push(`${pfNum(portfolioProgress.unproven)} unproven`);
+      }
+      if (Number(portfolioProgress.inconsistent || 0) > 0) {
+        bits.push(`${pfNum(portfolioProgress.inconsistent)} inconsistent`);
+      }
+      completionSubline = bits.join(" · ");
+    } else {
+      completionSubline =
+        "The snapshot publishes no work.progress for the portfolio; no percentage is authored here.";
+    }
+    const wbsNodes = list(mspSource().wbs);
+    const wbsWorkPackages = wbsNodes.filter((node) => node && node.kind === "work_package");
+    const wbsDeclared = wbsWorkPackages.length;
+    const wbsHasCardField = wbsWorkPackages.some(
+      (node) => node && Object.prototype.hasOwnProperty.call(node, "card_id"),
+    );
+    const projectProgressMap = (progressRoot && progressRoot.project) || {};
+    const withWorkProjects = projectRows.filter((row) => {
+      const entry = projectProgressMap[row.id] || projectProgressMap[String(row.id)];
+      return Boolean(entry) && entry.state !== "empty";
+    }).length;
+    const projectsWithoutWork = Math.max(0, projectRows.length - withWorkProjects);
+    const wbsLinked = wbsHasCardField
+      ? wbsWorkPackages.filter((node) => node && node.card_id != null && node.card_id !== "")
+          .length
+      : Number((portfolioProgress && portfolioProgress.total) || 0);
+    const wbsSentence = `The snapshot declares ${pfNum(wbsDeclared)} WBS work packages; ${pfNum(
+      wbsLinked,
+    )} are linked to cards in the derived progress model, and ${pfNum(
+      projectsWithoutWork,
+    )} of ${pfNum(projectRows.length)} projects carry no work package.`;
+    const completionEvidence = progressEmpty
+      ? `Completion is the delivery standard's evidence-based completion (SPEC_V2 §10.5.9): a work package counts done only when its lane is done and its §5.8 Definition of Done is fully evidenced. ${wbsSentence}`
+      : `Completion is the delivery standard's evidence-based completion (SPEC_V2 §10.5.9): a work package counts done only when its lane is done and its §5.8 Definition of Done is fully evidenced. ${
+          doneCount === 0
+            ? `${pfNum(totalCount)} declared work packages are 0% evidenced.`
+            : `${pfNum(doneCount)} of ${pfNum(totalCount)} work packages are evidenced (${completionPct}%).`
+        } ${wbsSentence}`;
+
+    const statusCount = (status) =>
+      projectRows.filter((row) => pfStatus(row.status) === status).length;
+    const closureActive = statusCount("active");
+    const closurePaused = statusCount("paused");
+    const closureClosed = statusCount("closed");
+    const closureDraft = statusCount("draft");
+    const closureArchived = statusCount("archived");
+    const closureScope = closureActive + closurePaused + closureClosed;
+    const closureValue = closureScope
+      ? `${pfNum(closureClosed)} / ${pfNum(closureScope)}${pctSuffix(closureClosed, closureScope)}`
+      : "no delivery-scope projects";
+    const closureBasis = `closed / active + paused + closed; active ${pfNum(
+      closureActive,
+    )} · paused ${pfNum(closurePaused)} · closed ${pfNum(closureClosed)}${
+      closureDraft ? ` · ${pfNum(closureDraft)} draft excluded` : ""
+    }${closureArchived ? ` · ${pfNum(closureArchived)} archived excluded` : ""} — a project-status declaration, not evidence-based completion.`;
+
+    const isClosedIssue = (issue) =>
+      String((issue && issue.state) || "").toUpperCase() === "CLOSED";
+    const openIssues = issues.filter((issue) => !isClosedIssue(issue));
+    const openBlockedIssues = openIssues.filter((issue) =>
+      issueLabels(issue).includes("status:blocked"),
+    );
+    const openNeedsHumanIssues = openIssues.filter((issue) =>
+      issueLabels(issue).includes("status:needs-human"),
+    );
+    const issueLabelCount = (name) =>
+      openIssues.filter((issue) => issueLabels(issue).includes(name)).length;
+    const openNoStatus = openIssues.filter(
+      (issue) => !issueLabels(issue).some((label) => label.startsWith("status:")),
+    ).length;
+    let issueMeasureValue;
+    let issueMeasureBasis;
+    if (cs.issuesLoading && !registry) {
+      issueMeasureValue = "Reading the issue registry…";
+      issueMeasureBasis = "the issue registry read is in flight";
+    } else if (!registry) {
+      issueMeasureValue = "issue registry not loaded";
+      issueMeasureBasis = cs.issuesError
+        ? "the issue registry read failed"
+        : "no issue registry is published in this snapshot";
+    } else if (!issues.length) {
+      issueMeasureValue = "the issue registry carries no issue";
+      issueMeasureBasis = registryInfo.text;
+    } else {
+      const closedIssues = issues.length - openIssues.length;
+      issueMeasureValue = `${pfNum(closedIssues)} / ${pfNum(
+        issues.length,
+      )} closed${pctSuffix(closedIssues, issues.length)}`;
+      issueMeasureBasis = `${pfNum(openIssues.length)} open: ${pfNum(
+        issueLabelCount("status:claimed"),
+      )} claimed, ${pfNum(issueLabelCount("status:ready"))} ready, ${pfNum(
+        issueLabelCount("status:blocked"),
+      )} blocked, ${pfNum(issueLabelCount("status:needs-human"))} needs-human, ${pfNum(
+        issueLabelCount("status:not-ready"),
+      )} not-ready, ${pfNum(openNoStatus)} no status — an issue-registry count, not evidence-based completion.`;
+    }
+
+    const trancheRows = list(mspSource().tranches);
+    const declaredClosedTranches = trancheRows.filter(
+      (row) => pfStatus(row && row.state) === "closed",
+    );
+    const closedTrancheNumbers = new Set(
+      declaredClosedTranches.map((row) => Number(row.number)).filter(Number.isFinite),
+    );
+    const activeInClosedTranches = projectRows.filter(
+      (row) =>
+        pfStatus(row.status) === "active" &&
+        closedTrancheNumbers.has(Number(row && row.meta ? row.meta.tranche : NaN)),
+    ).length;
+    const healthTrancheRows = list(live.programme_health && live.programme_health.tranches);
+    const reconciliationRows = list((live.msp || {}).tranche_reconciliation);
+    const trancheStateRows = healthTrancheRows.length ? healthTrancheRows : reconciliationRows;
+    const flaggedTranches = trancheStateRows.filter((row) => list(row && row.flags).length);
+    const flaggedTrancheText = flaggedTranches
+      .map(
+        (row) =>
+          `T${row.number} ${row.declared_state || ""} (${list(row.flags).join(", ")})`,
+      )
+      .join("; ");
+    const trancheValue = trancheRows.length
+      ? `${pfNum(declaredClosedTranches.length)} / ${pfNum(trancheRows.length)} declared closed`
+      : "no tranches published";
+    const trancheBasis = trancheRows.length
+      ? `${pfNum(activeInClosedTranches)} active ${
+          activeInClosedTranches === 1 ? "project" : "projects"
+        } inside declared-closed tranches${
+          flaggedTrancheText ? ` · flags: ${flaggedTrancheText}` : ""
+        } — declared tranche state, not evidence-based completion.`
+      : "the snapshot carries no MSP tranche row.";
+
+    let standardsValue;
+    let standardsBasis;
+    if (!artefacts.length) {
+      standardsValue = "the standards record is not published";
+      standardsBasis = "no standards artefact record is loaded";
+    } else {
+      standardsValue = `Required-due ${pfNum(standardRequired.evidenced)}/${pfNum(
+        standardRequired.total,
+      )} evidenced (${pfNum(standardRequired.partial)} partial, ${pfNum(
+        standardRequired.absent,
+      )} absent) · Whole record ${pfNum(standardAll.evidenced)}/${pfNum(
+        standardAll.total,
+      )} evidenced (${pfNum(standardAll.partial)} partial, ${pfNum(standardAll.absent)} absent)`;
+      standardsBasis = `required-due is the mandatory due-state set; whole record is every published standard artefact (${pfNum(
+        standardScheduled.length,
+      )} scheduled) — a record count, not evidence-based completion.`;
+    }
+
+    const benefitHealth = (live.programme_health && live.programme_health.benefits) || null;
+    const benefitProfiles = list(mspSource().benefits);
+    const benefitRealisation = list((live.msp || {}).benefit_realisation);
+    const benefitProfilesCount =
+      benefitHealth && benefitHealth.profiles != null
+        ? Number(benefitHealth.profiles)
+        : benefitProfiles.length;
+    const benefitRealisedCount =
+      benefitHealth && benefitHealth.realised != null
+        ? Number(benefitHealth.realised)
+        : benefitRealisation.filter((row) => pfStatus(row && row.state) === "realised").length;
+    let benefitsValue;
+    let benefitsBasis;
+    if (!benefitProfilesCount) {
+      benefitsValue = "benefits not published";
+      benefitsBasis = "the snapshot carries no benefit profile";
+    } else {
+      benefitsValue = `${pfNum(benefitRealisedCount)} / ${pfNum(
+        benefitProfilesCount,
+      )} realised${pctSuffix(benefitRealisedCount, benefitProfilesCount)}`;
+      benefitsBasis = `${pfNum(benefitProfiles.length)} benefit profiles · ${pfNum(
+        benefitRealisation.length,
+      )} realisation rows — a record count, not evidence-based completion.`;
+    }
+
+    const measureRow = (key, label, hint, value, basis) =>
+      `<tr data-pf-measure="${E(key)}"><td><strong>${E(label)}</strong><small>${E(
+        hint,
+      )}</small></td><td data-pf-measure-value>${E(value)}</td><td><small>${E(
+        basis,
+      )}</small></td></tr>`;
+    const completionBody = `<div class="pf-completion"><div class="pf-completion-headline" data-pf-field="completion-headline">${E(
+      completionHeadline,
+    )}</div>${
+      completionSubline
+        ? `<p class="pf-completion-subline muted" data-pf-field="completion-subline">${E(
+            completionSubline,
+          )}</p>`
         : ""
-    }</p>`;
+    }${note(completionEvidence)}</div>${table(
+      ["Measure", "Value", "Denominator and basis"],
+      [
+        measureRow(
+          "closure",
+          "Project closure",
+          "closed / active + paused + closed",
+          closureValue,
+          closureBasis,
+        ),
+        measureRow(
+          "issues",
+          "Issue registry closure",
+          "closed / total",
+          issueMeasureValue,
+          issueMeasureBasis,
+        ),
+        measureRow(
+          "tranches",
+          "Tranche state",
+          "declared closed / total tranches",
+          trancheValue,
+          trancheBasis,
+        ),
+        measureRow(
+          "standards",
+          "Standards evidenced",
+          "required-due and whole record",
+          standardsValue,
+          standardsBasis,
+        ),
+        measureRow(
+          "benefits",
+          "Benefits realised",
+          "realised / benefit profiles",
+          benefitsValue,
+          benefitsBasis,
+        ),
+      ],
+    )}${note(
+      "The supporting measures are declarations and record counts, each with its own exact denominator. None is the evidence-based completion headline, which reads <span class='mono'>work.progress.portfolio</span> only (SPEC_V2 §10.5.9).",
+    )}`;
+    const completionPanel = pfPanel(
+      "completion",
+      "Completion",
+      completionBody,
+      progressEmpty
+        ? B("no work packages")
+        : B(`${completionPct}%`, completionPct === 100 ? "green" : "amber"),
+    );
+
+    /* ------------------------------------------------------------------ Issues */
+    const issueTable = (rows) =>
+      table(
+        ["Issue", "Title", "Labels", "Updated"],
+        rows.map(
+          (issue) =>
+            `<tr data-pf-issue="${E(issue.number)}"><td><a class="e-project-link" href="${E(
+              pfIssueLink(issue),
+            )}" target="_blank" rel="noopener">#${E(issue.number)} ↗</a></td><td>${E(
+              issue.title || "",
+            )}</td><td><small>${E(issueLabels(issue).join(" · ") || "—")}</small></td><td>${E(
+              ageText(issue.updatedAt || issue.updated_at || issue.createdAt || ""),
+            )}</td></tr>`,
+        ),
+      );
+    const blockerMap = new Map();
+    openIssues.forEach((issue) => {
+      const labels = issueLabels(issue);
+      if (labels.includes("status:blocked") || labels.includes("status:needs-human")) {
+        blockerMap.set(String(issue.number), issue);
+      }
+    });
+    const blockerIssues = [...blockerMap.values()].sort((a, b) => {
+      const rank = (issue) =>
+        issueLabels(issue).includes("status:needs-human") ? 0 : 1;
+      return rank(a) - rank(b) || Number(a.number) - Number(b.number);
+    });
+    let blockersBody;
+    if (cs.issuesLoading && !registry) {
+      blockersBody = note("Reading the issue registry…");
+    } else if (!registry) {
+      blockersBody = note(
+        cs.issuesError
+          ? "The issue registry could not be read; no blocker is invented."
+          : "The issue registry is not loaded; no blocker is invented.",
+      );
+    } else if (!blockerIssues.length) {
+      blockersBody = note("No open blocked or needs-human issue.");
+    } else {
+      blockersBody = issueTable(blockerIssues);
+    }
+
+    const reworkRecord = live.rework || window.CONVEYOR_REWORK || null;
+    const reworkPackages = list(reworkRecord && reworkRecord.packages);
+    const openReworkPackages = reworkPackages.filter(
+      (row) => pfStatus(row && row.status) === "open",
+    );
+    const openReworkCount = reworkPackages.length
+      ? openReworkPackages.length
+      : Number((reworkRecord && reworkRecord.summary && reworkRecord.summary.open) || 0);
+    const severityRank = { P0: 0, P1: 1, P2: 2 };
+    const sortedOpenRework = [...openReworkPackages].sort(
+      (a, b) =>
+        (severityRank[a.severity] ?? 9) - (severityRank[b.severity] ?? 9) ||
+        String(a.key || a.rule || "").localeCompare(String(b.key || b.rule || "")),
+    );
+    let reworkBody;
+    if (!reworkRecord) {
+      reworkBody = note("The rework register is not published.");
+    } else if (!openReworkCount) {
+      reworkBody = note("No open rework package.");
+    } else if (!openReworkPackages.length) {
+      reworkBody = note(
+        `${pfNum(openReworkCount)} open rework package${
+          openReworkCount === 1 ? "" : "s"
+        }; the package rows are not published.`,
+      );
+    } else {
+      const shownRework = sortedOpenRework.slice(0, 5);
+      reworkBody = `<p class="muted" data-pf-field="rework-summary"><strong>${pfNum(
+        openReworkCount,
+      )}</strong> open rework package${openReworkCount === 1 ? "" : "s"}${
+        sortedOpenRework.length > shownRework.length
+          ? ` · first ${shownRework.length} shown`
+          : ""
+      } · <a class="e-project-link" href="#standards/all/all/all/all">standards filter →</a></p><ul class="pf-list">${shownRework
+        .map((row) => {
+          const standard = String(row.standard || "").trim();
+          const href = `#standards/${encodeURIComponent(standard || "all")}/all/all/all`;
+          return `<li data-pf-rework="${E(row.key || row.rule || "")}"><a class="e-project-link" href="${E(
+            href,
+          )}">${E(row.key || row.rule || row.title || "package")}</a> <small>${E(
+            row.severity || "",
+          )}${row.standard ? ` · ${E(row.standard)}` : ""} · ${E(row.title || "")}</small></li>`;
+        })
+        .join("")}</ul>`;
+    }
+
+    const register = live.register || window.CONVEYOR_REGISTER || null;
+    const outputsRecord = window.CONVEYOR_OUTPUTS || null;
+    const outputDocs = list(outputsRecord && outputsRecord.outputs);
+    const outputIndexLoaded = Boolean(outputsRecord && Array.isArray(outputsRecord.outputs));
+    const declaresOutputs = projectRows.some(
+      (row) =>
+        list((row.meta || {}).expected_outputs).length ||
+        list((row.meta || {}).closure_outputs).length,
+    );
+    const closureDebt = [];
+    let dueOutputs = 0;
+    if (declaresOutputs && outputIndexLoaded) {
+      projectRows.forEach((project) => {
+        const meta = project.meta || {};
+        const expected = list(meta.expected_outputs);
+        const closure = list(meta.closure_outputs);
+        if (!expected.length && !closure.length) return;
+        const mine = outputDocs.filter((doc) => doc && doc.project_id === project.id);
+        const isPublished = (category) =>
+          mine.some(
+            (doc) =>
+              outputCategoryOf(doc) === category &&
+              (doc.publishable || doc.publishable === undefined),
+          );
+        dueOutputs += expected.filter((category) => !isPublished(category)).length;
+        if (pfStatus(project.status) === "closed") {
+          const missing = closure.filter((category) => !isPublished(category));
+          if (missing.length) closureDebt.push({ project, missing });
+        }
+      });
+    }
+    const closureOwed = closureDebt.reduce((sum, row) => sum + row.missing.length, 0);
+    let registerSummary = "";
+    if (register) {
+      const regProjects = list(register.projects);
+      const regTotals = register.totals || {};
+      let regNow = 0;
+      let regClosure = 0;
+      regProjects.forEach((row) => {
+        regNow += list(row && row.missing && row.missing.now).length;
+        regClosure += list(row && row.missing && row.missing.closure).length;
+      });
+      const missingTotal =
+        regTotals.missing != null ? Number(regTotals.missing) : regNow + regClosure;
+      const missingProjects = regProjects.filter(
+        (row) =>
+          list(row && row.missing && row.missing.now).length +
+            list(row && row.missing && row.missing.closure).length >
+          0,
+      );
+      const withoutClass =
+        regTotals.projects_without_class != null
+          ? Number(regTotals.projects_without_class)
+          : regProjects.filter((row) => row && !row.class).length;
+      const drift = list(register.drift);
+      const firstMissing = missingProjects
+        .slice(0, 5)
+        .map((row) => {
+          const missingParts = [
+            ...list(row.missing && row.missing.now),
+            ...list(row.missing && row.missing.closure),
+          ];
+          const label = row.id
+            ? `<a class="e-project-link" href="#projects/${E(row.id)}">${E(
+                row.key || row.id,
+              )}</a>`
+            : `<span class="mono">${E(row.key || "—")}</span>`;
+          return `<li data-pf-register-project="${E(
+            row.key || row.id || "",
+          )}">${label} <small>missing: ${E(missingParts.join(", "))}</small></li>`;
+        })
+        .join("");
+      registerSummary = `<div data-pf-field="register-summary"><p><strong>${pfNum(
+        missingTotal,
+      )}</strong> missing declared outputs (${pfNum(regNow)} now + ${pfNum(
+        regClosure,
+      )} closure) · ${pfNum(missingProjects.length)} project${
+        missingProjects.length === 1 ? "" : "s"
+      } with gaps · ${pfNum(withoutClass)} project${
+        withoutClass === 1 ? "" : "s"
+      } without a class · ${pfNum(drift.length)} drift row${
+        drift.length === 1 ? "" : "s"
+      }</p>${firstMissing ? `<ul class="pf-list">${firstMissing}</ul>` : ""}</div>`;
+    }
+    let outputsBody = "";
+    if (registerSummary) outputsBody += registerSummary;
+    if (declaresOutputs) {
+      if (!outputIndexLoaded) {
+        outputsBody += note(
+          "The published outputs index is not loaded; closure debt is not determined.",
+        );
+      } else {
+        const debtRows = closureDebt.map(
+          ({ project, missing }) =>
+            `<tr data-pf-closure-debt="${E(project.key || project.id)}"><td><strong>${E(
+              project.key || "",
+            )}</strong> <small>${E(project.name || "")}</small></td><td><a class="e-project-link" href="#projects/${E(
+              project.id,
+            )}">project →</a></td><td><small>missing: ${E(missing.join(", "))}</small></td></tr>`,
+        );
+        outputsBody += `<div data-pf-field="outputs-summary"><p><strong>${pfNum(
+          dueOutputs,
+        )} outputs due · ${pfNum(closureOwed)} closure ${
+          closureOwed === 1 ? "output" : "outputs"
+        } owed</strong></p>${
+          debtRows.length ? table(["Project", "Link", "Missing at closure"], debtRows) : ""
+        }</div>`;
+      }
+    }
+    if (!outputsBody) outputsBody = note("No declared outputs or closure debt.");
+
+    let standardsGapsBody;
+    if (!artefacts.length) {
+      standardsGapsBody = note("The standards record is not published.");
+    } else {
+      standardsGapsBody = `<ul class="pf-list">
+        <li data-pf-std="required-due">Required-due: <a class="e-project-link" href="#standards/all/partial/due/required">${pfNum(
+          standardRequired.partial,
+        )} partial</a> · <a class="e-project-link" href="#standards/all/absent/due/required">${pfNum(
+          standardRequired.absent,
+        )} absent</a> <small>(of ${pfNum(standardRequired.total)} required-due artefacts)</small></li>
+        <li data-pf-std="scheduled">Scheduled: <a class="e-project-link" href="#standards/all/absent/scheduled/all">${pfNum(
+          standardScheduledAbsent.length,
+        )} absent</a> <small>(${pfNum(standardScheduledAbsentRequired)} required, ${pfNum(
+          standardScheduledAbsentOptional,
+        )} optional; of ${pfNum(standardScheduled.length)} scheduled)</small></li>
+        <li data-pf-std="whole">Whole record: <a class="e-project-link" href="#standards/all/partial/all/all">${pfNum(
+          standardAll.partial,
+        )} partial</a> · <a class="e-project-link" href="#standards/all/absent/all/all">${pfNum(
+          standardAll.absent,
+        )} absent</a> <small>(of ${pfNum(standardAll.total)} artefacts)</small></li>
+      </ul>`;
+    }
+
+    const drillProgramme =
+      programmes.find((row) => row && DELIVERY_UUID.test(String(row.id || ""))) || null;
+    const programmeLink = drillProgramme
+      ? `<a class="e-project-link" href="#portfolio/${E(drillProgramme.id)}">programme →</a>`
+      : "";
+    const integrityItems = [];
+    if (flaggedTranches.length) {
+      integrityItems.push(
+        `<li data-pf-integrity="tranche-flags"><strong>Tranche flags</strong>: ${E(
+          flaggedTranches
+            .map(
+              (row) =>
+                `T${row.number} ${row.declared_state || "tranche"} · ${list(row.flags).join(", ")}`,
+            )
+            .join("; "),
+        )} ${programmeLink}</li>`,
+      );
+    }
+    if (activeInClosedTranches > 0) {
+      integrityItems.push(
+        `<li data-pf-integrity="active-in-closed"><strong>${pfNum(
+          activeInClosedTranches,
+        )}</strong> active ${
+          activeInClosedTranches === 1 ? "project" : "projects"
+        } inside declared-closed tranches ${programmeLink}</li>`,
+      );
+    }
+    if (wbsDeclared > wbsLinked) {
+      integrityItems.push(
+        `<li data-pf-integrity="unlinked-wbs"><strong>${pfNum(
+          wbsDeclared - wbsLinked,
+        )}</strong> unlinked WBS work packages (${pfNum(wbsDeclared)} declared, ${pfNum(
+          wbsLinked,
+        )} linked to cards) ${programmeLink}</li>`,
+      );
+    }
+    if (staleLive) {
+      integrityItems.push(
+        `<li data-pf-integrity="snapshot-stale"><strong>Snapshot stale</strong> — generated ${E(
+          pfDate(live.generated_at),
+        )} predates deployed build ${E(deployedAt)} ${B("STALE", "amber")} <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    const integrityBody = integrityItems.length
+      ? `<ul class="pf-list">${integrityItems.join("")}</ul>`
+      : note("No tranche or integrity flag.");
+
+    const provenanceItems = [];
+    if (staleLive) {
+      provenanceItems.push(
+        `<li data-pf-stale="snapshot"><strong>Snapshot stale</strong> — generated <span class="mono">${E(
+          live.generated_at || "—",
+        )}</span> predates deployed build <span class="mono">${E(
+          deployedAt,
+        )}</span> <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    if (registryInfo.stale) {
+      provenanceItems.push(
+        `<li data-pf-stale="registry"><strong>Issue registry stale</strong> — ${E(
+          registryInfo.text,
+        )} <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    if (queueInfo.stale) {
+      provenanceItems.push(
+        `<li data-pf-stale="queue"><strong>Queue stale</strong> — ${E(
+          queueInfo.text,
+        )} <a class="e-project-link" href="#control">build control →</a></li>`,
+      );
+    }
+    if (standardsRecord && standardsStampStale) {
+      provenanceItems.push(
+        `<li data-pf-stale="standards"><strong>Standards record stale</strong> — <a class="e-project-link" href="#standards">the standards record →</a></li>`,
+      );
+    }
+    const provenanceFlagsBody = provenanceItems.length
+      ? `<ul class="pf-list">${provenanceItems.join("")}</ul>`
+      : note("No provenance stale flag.");
+
+    const issuesPanelBody = `${pfGroup(
+      "blockers",
+      "Open blockers and owner decisions",
+      B(
+        `${pfNum(openBlockedIssues.length)} blocked · ${pfNum(
+          openNeedsHumanIssues.length,
+        )} needs-human`,
+        blockerIssues.length ? "amber" : "",
+      ),
+      blockersBody,
+    )}${pfGroup(
+      "rework",
+      "Open rework packages",
+      B(`${pfNum(openReworkCount)} open`, openReworkCount ? "amber" : ""),
+      reworkBody,
+    )}${pfGroup(
+      "outputs",
+      "Missing declared outputs and closure debt",
+      B(
+        register && register.totals && register.totals.missing != null
+          ? `${pfNum(register.totals.missing)} missing`
+          : declaresOutputs && outputIndexLoaded
+            ? `${pfNum(closureOwed)} closure owed`
+            : "no outputs",
+        register && register.totals && register.totals.missing ? "amber" : "",
+      ),
+      outputsBody,
+    )}${pfGroup(
+      "standards",
+      "Standards gaps",
+      B(
+        artefacts.length
+          ? `${pfNum(standardAll.partial)} partial · ${pfNum(standardAll.absent)} absent`
+          : "not published",
+        artefacts.length && (standardAll.partial || standardAll.absent) ? "amber" : "",
+      ),
+      standardsGapsBody,
+    )}${pfGroup(
+      "integrity",
+      "Tranche reconciliation and integrity",
+      B(
+        integrityItems.length
+          ? `${integrityItems.length} flag${integrityItems.length === 1 ? "" : "s"}`
+          : "clear",
+        integrityItems.length ? "amber" : "green",
+      ),
+      integrityBody,
+    )}${pfGroup(
+      "provenance",
+      "Provenance stale flags",
+      B(
+        provenanceItems.length
+          ? `${provenanceItems.length} stale`
+          : "fresh",
+        provenanceItems.length ? "amber" : "green",
+      ),
+      provenanceFlagsBody,
+    )}`;
+    const issuesPanel = pfPanel(
+      "issues",
+      "Portfolio-level issues",
+      issuesPanelBody,
+      B(
+        `${pfNum(blockerIssues.length + openReworkCount)} open blockers / rework`,
+        blockerIssues.length || openReworkCount ? "amber" : "green",
+      ),
+    );
+
+    /* ------------------------------------------------------------- Action items */
+    const queueActionOf = (pull) => {
+      if (PORTFOLIO && PORTFOLIO.queueAction) return PORTFOLIO.queueAction(pull);
+      const status = String((pull && pull.mergeStateStatus) || "").toUpperCase();
+      if (pull && pull.isDraft) return "ready it";
+      if (status === "DIRTY") return "rebase";
+      if (status === "BEHIND") return "update the branch";
+      if (status === "BLOCKED") {
+        const checks =
+          pull && pull.checks && pull.checks !== "SUCCESS"
+            ? `checks (${pull.checks})`
+            : "the blocker";
+        return `fix ${checks}`;
+      }
+      if (status === "UNSTABLE") return `fix checks (${(pull && pull.checks) || "failing"})`;
+      if (
+        status === "CLEAN" ||
+        String((pull && pull.mergeable) || "").toUpperCase() === "MERGEABLE"
+      ) {
+        return pull && pull.armed ? "wait for the queue" : "merge now";
+      }
+      return "wait";
+    };
+    const actionCandidates = [];
+    const seenTargets = new Set();
+    const addAction = (candidate) => {
+      if (candidate.target) {
+        if (seenTargets.has(candidate.target)) return;
+        seenTargets.add(candidate.target);
+      }
+      actionCandidates.push(candidate);
+    };
+
+    // Tier 1 — open blockers / owner decisions.
+    blockerIssues.forEach((issue) => {
+      const labels = issueLabels(issue);
+      const kind = labels.includes("status:needs-human") ? "needs-human" : "blocked";
+      addAction({
+        tier: 1,
+        sub: kind === "needs-human" ? 0 : 1,
+        order: Number(issue.number) || 0,
+        item: `#${issue.number} ${issue.title || ""}`,
+        next: "Decide / unblock",
+        detail: `${kind} · ${labels.join(", ") || "no labels"} · updated ${ageText(
+          issue.updatedAt || issue.updated_at || "",
+        )}`,
+        href: pfIssueLink(issue),
+        label: `#${issue.number} ↗`,
+        target: `issue:${issue.number}`,
+        external: true,
+        priority: "P1",
+      });
+    });
+
+    // Tier 2 — open pull requests needing work.
+    if (!queueUnavailable) {
+      queuePulls.forEach((pull) => {
+        const action = queueActionOf(pull);
+        if (!action || ["merge now", "wait for the queue", "wait"].includes(action)) return;
+        const status = String((pull && pull.mergeStateStatus) || "UNKNOWN").toUpperCase();
+        const subRank = { DIRTY: 0, BEHIND: 1, BLOCKED: 2, UNSTABLE: 3 };
+        addAction({
+          tier: 2,
+          sub: subRank[status] ?? 4,
+          order: Number(pull.number) || 0,
+          item: `PR #${pull.number} ${pull.title || ""}`,
+          next: action,
+          detail: `${status} · checks ${(pull && pull.checks) || "—"} · ${ageText(
+            (pull && (pull.createdAt || pull.updatedAt)) || "",
+          )}${pull && pull.isDraft ? " · draft" : ""}`,
+          href:
+            (pull && pull.url) ||
+            `https://github.com/nonagenticai/conveyor/pull/${pull && pull.number}`,
+          label: `PR #${pull.number} ↗`,
+          target: `pr:${pull.number}`,
+          external: true,
+          priority: "P2",
+        });
+      });
+    }
+
+    // Tier 3 — closed projects carrying closure debt.
+    const closureDebtProjects = [];
+    const seenClosureProjects = new Set();
+    closureDebt.forEach(({ project, missing }) => {
+      const id = String(project.id || "");
+      if (!id || seenClosureProjects.has(id)) return;
+      seenClosureProjects.add(id);
+      closureDebtProjects.push({
+        id,
+        key: project.key || id,
+        name: project.name || "",
+        missing,
+      });
+    });
+    if (register) {
+      list(register.projects).forEach((row) => {
+        if (!row || pfStatus(row.status) !== "closed") return;
+        const missing = list(row.missing && row.missing.closure);
+        if (!missing.length) return;
+        const project = projectRows.find(
+          (p) =>
+            String(p.id) === String(row.id) ||
+            (p.key && row.key && String(p.key) === String(row.key)),
+        );
+        const id = String((project && project.id) || row.id || "");
+        if (!id || seenClosureProjects.has(id)) return;
+        seenClosureProjects.add(id);
+        closureDebtProjects.push({
+          id,
+          key: row.key || (project && project.key) || id,
+          name: row.name || (project && project.name) || "",
+          missing,
+        });
+      });
+    }
+    closureDebtProjects.forEach((row) => {
+      addAction({
+        tier: 3,
+        sub: 0,
+        order: 0,
+        item: `${row.key} · ${row.name}`,
+        next: "publish closure outputs",
+        detail: `closed project with closure debt · missing: ${row.missing.join(", ")}`,
+        href: `#projects/${row.id}`,
+        label: `${row.key} ↗`,
+        target: `project:${row.id}`,
+        priority: "P3",
+        sortText: String(row.key || ""),
+      });
+    });
+
+    // Tier 4 — open rework packages.
+    if (openReworkPackages.length) {
+      sortedOpenRework.forEach((row) => {
+        const standard = String(row.standard || "").trim();
+        const href = `#standards/${encodeURIComponent(standard || "all")}/all/all/all`;
+        addAction({
+          tier: 4,
+          sub: severityRank[row.severity] ?? 9,
+          order: 0,
+          item: `${row.severity || ""} ${row.key || row.rule || row.title || "rework package"}`.trim(),
+          next: "close the rework package",
+          detail: `${row.standard || "—"} · ${row.title || row.rule || ""}${
+            row.rule && row.title ? ` · ${row.rule}` : ""
+          }`,
+          href,
+          label: "standards filter ↗",
+          target: `rework:${row.key || row.rule || row.title || ""}`,
+          priority: "P4",
+          sortText: String(row.key || ""),
+        });
+      });
+    } else if (openReworkCount > 0) {
+      addAction({
+        tier: 4,
+        sub: 9,
+        order: 0,
+        item: `${pfNum(openReworkCount)} open rework packages`,
+        next: "close the rework packages",
+        detail: "package rows are not published",
+        href: "#standards/all/all/all/all",
+        label: "standards filter ↗",
+        target: "rework:summary",
+        priority: "P4",
+        sortText: "",
+      });
+    }
+
+    // Tier 5 — tranche reviews missing.
+    flaggedTranches
+      .filter((row) => list(row.flags).includes("review_missing"))
+      .forEach((row) => {
+        const href = drillProgramme ? `#portfolio/${drillProgramme.id}` : "#portfolio";
+        addAction({
+          tier: 5,
+          sub: Number(row.number) || 0,
+          order: Number(row.number) || 0,
+          item: `T${row.number} · tranche review missing`,
+          next: "complete the tranche review",
+          detail: `${row.declared_state || "tranche"}${
+            row.authorised ? " · authorised" : " · not authorised"
+          } · review_missing`,
+          href,
+          label: "programme ↗",
+          target: `tranche:${row.number}`,
+          priority: "P5",
+          sortText: `T${row.number}`,
+        });
+      });
+
+    // Tier 6 — ready issues and merge-now pull requests.
+    const readyIssues = openIssues
+      .filter((issue) => {
+        const labels = issueLabels(issue);
+        return (
+          labels.includes("status:ready") &&
+          !labels.includes("status:claimed") &&
+          !labels.includes("status:blocked") &&
+          !labels.includes("status:needs-human")
+        );
+      })
+      .sort((a, b) => Number(a.number) - Number(b.number));
+    readyIssues.forEach((issue) => {
+      addAction({
+        tier: 6,
+        sub: 0,
+        order: Number(issue.number) || 0,
+        item: `#${issue.number} ${issue.title || ""}`,
+        next: "claim and deliver",
+        detail: `ready · updated ${ageText(
+          issue.updatedAt || issue.updated_at || "",
+        )}`,
+        href: pfIssueLink(issue),
+        label: `#${issue.number} ↗`,
+        target: `issue:${issue.number}`,
+        external: true,
+        priority: "P6",
+      });
+    });
+    if (!queueUnavailable) {
+      queuePulls.forEach((pull) => {
+        if (queueActionOf(pull) !== "merge now") return;
+        addAction({
+          tier: 6,
+          sub: 1,
+          order: Number(pull.number) || 0,
+          item: `PR #${pull.number} ${pull.title || ""}`,
+          next: "merge now",
+          detail: `${String((pull && pull.mergeStateStatus) || "CLEAN").toUpperCase()} · checks ${
+            (pull && pull.checks) || "—"
+          } · ${ageText((pull && (pull.createdAt || pull.updatedAt)) || "")}`,
+          href:
+            (pull && pull.url) ||
+            `https://github.com/nonagenticai/conveyor/pull/${pull && pull.number}`,
+          label: `PR #${pull.number} ↗`,
+          target: `pr:${pull.number}`,
+          external: true,
+          priority: "P6",
+        });
+      });
+    }
+
+    // Tier 7 — paused and draft projects.
+    projectRows
+      .filter((row) => ["paused", "draft"].includes(pfStatus(row.status)))
+      .sort((a, b) => {
+        const rank = (row) => (pfStatus(row.status) === "paused" ? 0 : 1);
+        return rank(a) - rank(b) || String(a.key || "").localeCompare(String(b.key || ""));
+      })
+      .forEach((row) => {
+        const status = pfStatus(row.status);
+        addAction({
+          tier: 7,
+          sub: status === "paused" ? 0 : 1,
+          order: 0,
+          item: `${row.key || row.id} · ${row.name || ""}`,
+          next: status === "paused" ? "review or close" : "activate or close",
+          detail: `${status} project${
+            row.meta && row.meta.tranche != null ? ` · tranche ${row.meta.tranche}` : ""
+          }`,
+          href: `#projects/${row.id}`,
+          label: `${row.key || "project"} ↗`,
+          target: `project:${row.id}`,
+          priority: "P7",
+          sortText: String(row.key || ""),
+        });
+      });
+
+    // Tier 8 — stale provenance.
+    if (staleLive) {
+      addAction({
+        tier: 8,
+        sub: 0,
+        order: 0,
+        item: "Stale snapshot",
+        next: "republish the package",
+        detail: `generated ${live.generated_at || "—"} predates deployed ${deployedAt || "—"}`,
+        href: "#portfolio",
+        label: "portfolio ↗",
+        target: "prov:snapshot",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+    if (registryInfo.stale) {
+      addAction({
+        tier: 8,
+        sub: 1,
+        order: 0,
+        item: "Stale issue registry",
+        next: "refresh the issue registry",
+        detail: registryInfo.text,
+        href: "#portfolio",
+        label: "portfolio ↗",
+        target: "prov:registry",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+    if (queueInfo.stale) {
+      addAction({
+        tier: 8,
+        sub: 2,
+        order: 0,
+        item: "Stale queue",
+        next: "refresh the queue",
+        detail: queueInfo.text,
+        href: "#portfolio",
+        label: "portfolio ↗",
+        target: "prov:queue",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+    if (standardsRecord && standardsStampStale) {
+      addAction({
+        tier: 8,
+        sub: 3,
+        order: 0,
+        item: "Stale standards record",
+        next: "regenerate the standards record",
+        detail: `generated ${standardsRecord.generated_at || "—"}`,
+        href: "#standards",
+        label: "standards ↗",
+        target: "prov:standards",
+        priority: "P8",
+        sortText: "",
+      });
+    }
+
+    actionCandidates.sort(
+      (a, b) =>
+        a.tier - b.tier ||
+        a.sub - b.sub ||
+        a.order - b.order ||
+        String(a.sortText || a.item).localeCompare(String(b.sortText || b.item)),
+    );
+    const totalActions = actionCandidates.length;
+    const shownActions = actionCandidates.slice(0, 12);
+    const actionRows = shownActions.map(
+      (candidate) =>
+        `<tr data-pf-action="${E(candidate.target)}" data-pf-action-tier="${candidate.tier}"><td>${B(
+          candidate.priority,
+          candidate.tier <= 5 ? "amber" : "",
+        )}</td><td><strong>${E(candidate.item)}</strong></td><td>${E(
+          candidate.next,
+        )}</td><td><small>${E(candidate.detail)}</small></td><td><a class="e-project-link" href="${E(
+          candidate.href,
+        )}"${candidate.external ? ' target="_blank" rel="noopener"' : ""}>${E(
+          candidate.label,
+        )}</a></td></tr>`,
+    );
+    const queueNote = queueUnavailable
+      ? note("The queue is unavailable; no state is invented.", "amber")
+      : queueObj && queueObj.error
+        ? note(`The queue refresh failed (${E(queueObj.error)}); showing the last read rows.`)
+        : "";
+    const actionsBody = `${
+      shownActions.length
+        ? table(["Priority", "Item", "Next action", "Detail", "Link"], actionRows)
+        : note("No action item is recorded by the published data.")
+    }${queueNote}`;
+    const actionsPanel = pfPanel(
+      "actions",
+      "Action items",
+      actionsBody,
+      B(
+        `${pfNum(totalActions)} action item${totalActions === 1 ? "" : "s"}${
+          totalActions > shownActions.length ? ` · top ${shownActions.length} shown` : ""
+        }`,
+        totalActions ? "amber" : "green",
+      ),
+    );
+
+    /* -------------------------------------------------------------- Provenance */
+    const standardsScheduledCount = standardScheduled.length;
+    const programmeLinks = programmes
+      .filter((row) => row && DELIVERY_UUID.test(String(row.id || "")))
+      .map(
+        (row) =>
+          `<a class="e-project-link" href="#portfolio/${E(row.id)}">${E(
+            row.name || "Programme",
+          )} programme timeline →</a>`,
+      )
+      .join(" ");
+    const provenanceBlock = `<div class="pf-provenance" data-pf="provenance">
+      <p class="pf-provenance-line muted">
+        <span data-pf-prov="snapshot">Snapshot generated <strong>${E(
+          pfDate(live.generated_at),
+        )}</strong> <span class="mono">${E(short(live.git_sha, 7))}</span>${
+          deployedAt ? ` · deployed <span class="mono">${E(deployedAt)}</span>` : ""
+        } ${staleLive ? B("STALE", "amber") : B("fresh", "green")}${
+          staleLive ? " snapshot predates the deployed build" : ""
+        }</span>
+        · <span data-pf-prov="registry">Issues: ${E(registryInfo.text)}</span>
+        · <span data-pf-prov="queue">Queue: ${E(queueInfo.text)}</span>
+      </p>
+      <div class="pf-provenance-tools">${standardsStampHtml}<a class="e-project-link" href="#standards">Standards record →</a><a class="rail-chip" href="#standards/all/all/scheduled/all">Scheduled ${pfNum(
+        standardsScheduledCount,
+      )} not due</a>${programmeLinks}</div>
+    </div>`;
+
+
     return `<div class="page enterprise">${heading(
       "Portfolio",
-      "The conveyor programme's real projects, with their delivery state derived from the GitHub issues on their work packages.",
+      "The conveyor programme's duration, completion, portfolio-level issues and action items, read from the published snapshot.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
-      `The published programme snapshot${programme.name ? ` · ${E(programme.name)}` : ""}: ${rows.length} projects and their dependency edges.`,
-      rows.length > 0,
-    )}${band}${deliveryTimeline()}${programmeQueue(rows, list((window.CONVEYOR_OUTPUTS || {}).outputs))}${panel(
-      "Projects",
-      `<p class="muted">Every row is a programme project in the published snapshot; its delivery state is computed from the issues labelled on its work packages.</p>${rollup}${table(
-        ["Project", "Tranche", "Status", "Delivery", "Measured", "Units"],
-        rows.length
-          ? body
-          : [`<tr><td colspan="6">No project is published yet.</td></tr>`],
-      )}`,
-      B(`${rows.length} projects`, rows.length ? "green" : ""),
-    )}${queuePanel()}${panel(
-      "Dependency edges",
-      `${dependencies.length ? depCountNote : ""}${table(
-        ["From", "To"],
-        depRows.length
-          ? depRows
-          : [`<tr><td colspan="2">No dependency edges are published.</td></tr>`],
-      )}`,
-      B(`${shownDependencies.length} of ${dependencies.length} edges`),
-    )}${portfolioBacklogPanel()}${portfolioCadencePanel()}${portfolioCapacityPanel()}${portfolioMeteringPanel()}</div>`;
+
+      `The published programme snapshot${
+        programme.name ? ` · ${E(programme.name)}` : ""
+      }: duration, completion, portfolio issues and action items.`,
+      projectRows.length > 0,
+    )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${issuesPanel}${actionsPanel}</div>`;
+
   }
 
   /* ------------------------------------------------------------ Delivery (#2043) */

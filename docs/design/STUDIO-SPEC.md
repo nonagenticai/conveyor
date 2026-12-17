@@ -217,15 +217,27 @@ and projects), `work` (boards, lists, cards, runs and `project_activity`) and `m
 
 | Level | Route | Renderer | Data |
 |---|---|---|---|
-| L1 portfolio | `#portfolio` | Gantt | one row per in-flight programme (rolled up from its projects, completed counted) plus one per standalone initiative |
+| L1 portfolio | `#portfolio` | Portfolio dashboard (#2966): **Duration**, **Completion**, **Portfolio-level issues**, **Action items**, plus a compact provenance header | programme dates and `work.project_activity`; the derived `work.progress.portfolio` headline with its exact denominators; open blockers/owner decisions, rework packages, register gaps and closure debt, standards gaps, tranche/integrity flags and stale provenance; a prioritised top-12 action list over the issue registry, queue, closure debt, rework, tranche reviews, ready issues/mergeable PRs, paused/draft projects and stale provenance. It does not render the Gantt, programme queue, Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity, metering or state-of-build band. |
 | L2 programme | `#portfolio/<programmeId>` | Gantt + MSP/TOGAF rails | that programme's projects grouped by `meta.tranche`; tranche rail, benefit rail, cadence/capability line |
 | L3 project | `#projects/<projectId>` | Kanban + project record | all the project's boards' lanes as columns, archived cards in their own column; the TOGAF contract/compliance and PMP WBS/register/baseline rows |
 | L4 work package | `#projects/<projectId>/wp/<cardId>` | Execution + kanban | the card's runs/steps, gate, Definition of Done and spend, then its children across their lanes; a childless card is valid |
 
+- **Completion is derived, never authored (SPEC_V2 §10.5.9).** `work.progress` is computed once
+  by the snapshot from the work beneath each level: a work package counts done only when its lane
+  is done **and** its §5.8 Definition of Done is fully evidenced (a done lane without evidence is
+  `unproven`; a done parent with unfinished children is `inconsistent`; neither counts). The L1
+  Completion headline reads `work.progress.portfolio` as `done / total work packages · rounded%`;
+  a level with `total === 0` or `state: "empty"` renders **no work packages** and no percentage,
+  never 0% or 100%. The supporting measures beside it (project closure, issue registry closure,
+  tranche declared state, standards evidenced, benefits realised) are declarations and record
+  counts with their own exact denominators, never the evidence-based completion percentage.
+
 - **The standards artefacts are generated from the record.** Besides the raw rows, the snapshot
   computes `msp.benefit_realisation`, `msp.dependencies`, `msp.tranche_reconciliation` and
-  `architecture.phase_progress`; L1 carries a scorecard and L2 the corresponding rails. An
-  artefact that needs a decision nobody made is published as absent, never invented.
+  `architecture.phase_progress`; the public L1 dashboard states the standards evidence counts and
+  gaps in its Completion and Issues panels, and L2 carries the corresponding rails and scorecard
+  in the signed-in console. An artefact that needs a decision nobody made is published as absent,
+  never invented.
 - **The MSP/TOGAF/SAFe/PMP artefact set is generated as documents.** `seed/output-standard.json`
   v7 names each artefact's standard, level, subject, mandatory flag, SPEC clause and section
   sources; `scripts/generate-standards.py` publishes `data/standards.json` and one page per
@@ -883,7 +895,7 @@ are additive.
 | V2 destination | Studio page id | Screens | Status |
 |---|---|---|---|
 | Today / programme control | `overview` | Delivery map, integrated plan, gate readiness | R |
-| **Portfolio** | `portfolio` | In flight, programmes, shared config & dependencies, backlog & WSJF, cadence & capacity, metering | **P** |
+| **Portfolio** | `portfolio` | Public L1 portfolio dashboard (duration, completion, issues, action items); signed-in console: in-flight, programmes, dependencies, backlog & WSJF, cadence & capacity, metering | **P** |
 | **Programme definition** | `programme` | Definition, benefits map & profiles, tranches & reviews, benefits realization | **P** |
 | **Architecture capability** | `adm` | Capability, ADM phases, artefact repository, board & compliance | **P** |
 | Projects | `projects` | live/snapshot programme workspace: project list, board, plan, linked issues, text outputs, public feedback, publish | R (V1 fixture retired; #70 live/snapshot) |
