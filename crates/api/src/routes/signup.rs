@@ -630,10 +630,7 @@ async fn approve_claimed(
     tenant_name: Option<&str>,
     actor: &SignupActor,
 ) -> Result<SignupRow, ApiError> {
-    let explicit_name = match tenant_name {
-        Some(raw) => Some(validate_tenant_name(raw)?),
-        None => None,
-    };
+    let explicit_name = tenant_name.map(validate_tenant_name).transpose()?;
     if row.tenant_slug.is_some() {
         if let Some(requested) = explicit_name.as_deref()
             && row.tenant_name.as_deref() != Some(requested)
@@ -927,6 +924,7 @@ struct TelegramEntity {
     length: usize,
 }
 
+#[derive(Default)]
 struct TelegramMessage {
     text: String,
     entities: Vec<TelegramEntity>,
@@ -2040,7 +2038,7 @@ mod tests {
         };
         let payload = new_signup_payload(&cfg, Some("https://conveyor.example"), &notice);
         assert_eq!(payload["chat_id"], "-1003934173351");
-        assert_eq!(payload["message_thread_id"], 2205);
+        assert_eq!(payload["message_thread_id"], json!(2205));
         let text = payload["text"].as_str().expect("text");
         assert!(text.contains("New fr (conveyor) early-access signup"));
         assert!(text.contains("Email: ann@acme.com"));

@@ -694,7 +694,7 @@ fn parse_issuers(raw: Option<String>, fallback: Option<String>) -> Vec<String> {
     if let Some(raw) = raw {
         for issuer in raw.split(',').map(str::trim) {
             let issuer = issuer.trim_end_matches('/');
-            if !issuer.is_empty() && !issuers.iter().any(|existing| existing.as_str() == issuer) {
+            if !issuer.is_empty() && !issuers.contains(&issuer.to_owned()) {
                 issuers.push(issuer.to_owned());
             }
         }
@@ -711,7 +711,7 @@ fn parse_azp(raw: Option<String>, default: &str) -> Vec<String> {
     let mut values: Vec<String> = Vec::new();
     if let Some(raw) = raw {
         for value in raw.split(',').map(str::trim) {
-            if !value.is_empty() && !values.iter().any(|existing| existing.as_str() == value) {
+            if !value.is_empty() && !values.contains(&value.to_owned()) {
                 values.push(value.to_owned());
             }
         }
@@ -723,10 +723,7 @@ fn parse_azp(raw: Option<String>, default: &str) -> Vec<String> {
 }
 
 fn list_push_unique(values: &mut Vec<String>, value: String) {
-    if !values
-        .iter()
-        .any(|existing| existing.as_str() == value.as_str())
-    {
+    if !values.contains(&value) {
         values.push(value);
     }
 }
