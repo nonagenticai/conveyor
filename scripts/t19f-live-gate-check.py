@@ -598,8 +598,10 @@ def check() -> int:
             failures.append(message)
 
     project = read("projects.get", {"id": state["project_id"]})
-    expect(project.get("project", project).get("key") == "T19F",
-           "the live project row is T19F")
+    project_row = project.get("project", project)
+    expect(project_row.get("key") == "T19F", "the live project row is T19F")
+    expect((project_row.get("meta") or {}).get("closure_deferred_to_tranche") == 6,
+           "the project records closure deferred to the tranche-6 review")
 
     pinned = read("meetings.get", {"meeting_id": state["policy"]["v1_meeting_id"]})
     pinned_meeting = pinned.get("meeting", pinned)
@@ -609,6 +611,46 @@ def check() -> int:
     expect(pinned_meeting.get("meeting_type") == state["policy"]["type_key"],
            "the pinned meeting names the forum type")
 
+    # The policy change went through the tenant's authoring route: the policy asset is
+    # published and its review gate carries a human approve decision (a machine-only review is
+    # refused by authoring.review). The published versions stay immutable: the v1 row keeps
+    # its original policy while the active v2 row is the newly published version.
+    assets = read("authoring.assets", {"kind": "policy"}).get("items", [])
+    asset = next(
+        (a for a in assets if a.get("key") == state["policy"]["asset_key"]), None
+    )
+    expect(asset is not None, "the policy change asset exists")
+    if asset is not None:
+        expect(asset.get("id") == state["policy"].get("asset_id"),
+               "the policy asset is the recorded published asset")
+        expect(asset.get("status") == "published",
+               f"the policy asset is published (got {asset.get('status')!r})")
+    if asset is not None:
+        project_gates = read(
+            "approvals.list", {"project_id": state["project_id"], "limit": 200}
+        ).get("items", [])
+        review_gates = [
+            a for a in project_gates
+            if a.get("gate") == "authoring.review" and a.get("target") == asset.get("id")
+        ]
+        human_gates = []
+        for gate_row in review_gates:
+            decisions = gate_row.get("decisions") or []
+            latest = decisions[-1] if decisions else None
+            if (
+                latest
+                and latest.get("decision") == "approve"
+                and latest.get("decided_by_kind") == "human"
+            ):
+                human_gates.append(gate_row)
+        expect(bool(human_gates),
+               "an authoring.review gate for the asset carries a human approve decision")
+        if human_gates:
+            expect(
+                state["policy"].get("human_approval_id") in {g.get("id") for g in human_gates},
+                "the recorded human review gate is the one approved",
+            )
+
     versions = read("meetings.type_list", {"key": state["policy"]["type_key"]})
     rows = versions.get("items", [])
     if state["policy"].get("review_blocked"):
@@ -616,27 +658,89 @@ def check() -> int:
                       + state["policy"]["review_blocked"])
     else:
         expect(len(rows) >= 2, f"the forum type carries v1 and v2 (got {len(rows)} row(s))")
-        expect(any(v.get("version") == 2 and v.get("status") == "active" for v in rows),
-               "the v2 policy is an active version")
+        v1_rows = [v for v in rows if v.get("version") == 1 and v.get("status") == "active"]
+        v2_rows = [v for v in rows if v.get("version") == 2 and v.get("status") == "active"]
+        expect(len(v1_rows) == 1,
+               f"the immutable v1 version row is active (got {len(v1_rows)})")
+        expect(len(v2_rows) == 1,
+               f"the v2 policy is one active version (got {len(v2_rows)})")
+        if v1_rows and v2_rows:
+            expect(v1_rows[0].get("id") != v2_rows[0].get("id"),
+                   "the v1 and v2 versions are distinct immutable rows")
+            expect(v1_rows[0].get("decision_rule") == POLICY_V1["decision_rule"],
+                   "the v1 row keeps its original policy")
+            expect(v2_rows[0].get("id") == state["policy"].get("v2_meeting_type_id"),
+                   "the active v2 row is the published meeting_type version")
+            expect(v2_rows[0].get("decision_rule")
+                   == POLICY_V2["meeting_type"]["decision_rule"],
+                   "the v2 row carries the published policy")
 
     # The sitting's approval is tenant-scoped (its subject lives in meta), not project-scoped,
     # so the lookup pages the tenant's list until the row appears.
     approval = read_approval(state["sitting"]["approval_id"])
     expect(approval is not None, "the sitting's approval is a row")
+    sitting = read("meetings.get", {"meeting_id": state["sitting"]["meeting_id"]})
+    attendance = sitting.get("attendance") or []
+    qualifying = {
+        row.get("participant_id")
+        for row in attendance
+        if row.get("participant_kind") == "app_user"
+        and row.get("response_state") == "accepted"
+        and row.get("seat")
+    }
+    expect(bool(qualifying), "the sitting has a qualifying accepted seat")
     if approval is not None:
         expect(approval.get("status") == "approved",
                f"the sitting's approval is approved (got {approval.get('status')!r})")
-        rows = approval.get("decisions") or []
-        meeting_rows = [d for d in rows if (d.get("via") or {}).get("surface") == "meeting"]
+        decisions = approval.get("decisions") or []
+        meeting_rows = [
+            d for d in decisions if (d.get("via") or {}).get("surface") == "meeting"
+        ]
+        expect(len(decisions) == len(meeting_rows),
+               "every approval decision row of the sitting carries via.surface='meeting'")
         expect(len(meeting_rows) == 1,
                f"one per-seat decision row carries via.surface='meeting' (got {len(meeting_rows)})")
+        expected_seats = qualifying or {state["approver_id"]}
+        expect(
+            {d.get("approver_id") for d in meeting_rows if d.get("decision") == "approve"}
+            == expected_seats,
+            "the meeting decision rows cover the qualifying seat(s)",
+        )
         if meeting_rows:
             expect(meeting_rows[0].get("approver_id") == state["approver_id"],
                    "the meeting decision row names the chair seat")
+            expect((meeting_rows[0].get("via") or {}).get("meeting_id")
+                   == state["sitting"]["meeting_id"],
+                   "the meeting decision row names the sitting meeting")
+            expect(meeting_rows[0].get("decision") == "approve",
+                   "the meeting decision row approves the subject")
 
-    sitting = read("meetings.get", {"meeting_id": state["sitting"]["meeting_id"]})
     deciding = [i for i in sitting.get("agenda", []) if i.get("outcome") == "decision"]
     expect(len(deciding) == 1, f"the sitting item closed as decision (got {len(deciding)})")
+    if deciding:
+        item = deciding[0]
+        expect(item.get("id") == state["sitting"]["agenda_item_id"],
+               "the decided agenda item is the recorded sitting item")
+        expect(item.get("resolved_kind") == "approval"
+               and item.get("resolved_id") == state["sitting"]["approval_id"],
+               "the decided agenda item resolves the sitting's approval")
+
+    # The direct architecture.board_decide path activated this body without a sitting.
+    board = read("architecture.board_get", {"id": state["sitting"]["body_id"]})
+    expect(board.get("status") == "active",
+           f"the direct board_decide path activated the sitting body "
+           f"(got {board.get('status')!r})")
+    expect(board.get("meeting_type_key") == state["policy"]["type_key"],
+           "the sitting body names the forum meeting type")
+
+    cadences = read("cadences.list", {"programme_id": state["programme_id"]}).get("items", [])
+    cadence = next(
+        (c for c in cadences if c.get("id") == state["cadence"]["cadence_id"]), None
+    )
+    expect(cadence is not None, "the cadence row exists")
+    if cadence is not None:
+        expect(cadence.get("meeting_type_key") == state["policy"]["type_key"],
+               "the cadence row names the meeting type")
 
     materialised = read("meetings.get", {"meeting_id": state["cadence"]["meeting_id"]})
     cadence_meeting = materialised.get("meeting", materialised)
@@ -646,6 +750,18 @@ def check() -> int:
            "the materialised meeting carries the cadence slot")
     expect(cadence_meeting.get("status") != "cancelled",
            "the materialised meeting is non-cancelled")
+    all_meetings = read("meetings.list", {"limit": 200}).get("items", [])
+    slot_meetings = [
+        m for m in all_meetings
+        if m.get("cadence_slot") == state["cadence"]["cadence_id"]
+        and m.get("status") != "cancelled"
+    ]
+    expect(len(slot_meetings) == 1,
+           f"the cadence row materialised exactly one non-cancelled meeting "
+           f"(got {len(slot_meetings)})")
+    if slot_meetings:
+        expect(slot_meetings[0].get("id") == state["cadence"]["meeting_id"],
+               "the materialised meeting is the recorded one")
 
     print("all T19F live-gate checks passed" if not failures
           else f"{len(failures)} check(s) failed")

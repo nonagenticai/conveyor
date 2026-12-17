@@ -43,7 +43,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23cf6-2646-7ddd-aa2c-4e3f2204da3a approved by board decision 01a23cf6-3a24-791c-a01b-4434b1424097 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a27fa4-ab0f-760a-9dfa-109a0405310c approved by board decision 01a27fa4-cda4-76dc-937c-3732e57a9d54 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S01-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,7 +52,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-0619-7a8f-9083-bb2819f7022b (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a27fa5-5c2c-77a8-a247-28ef2611ca6d (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "S01-review",
       "kind": "snapshot",
       "result": "pass",
@@ -78,8 +78,8 @@
     },
     {
       "check": null,
-      "command": "python3 -c '\nimport json, os, pathlib\ns = os.environ[\"VERIFY_SNAPSHOT\"]\nprogramme = json.load(open(s + \"/programme.json\"))\nrow = next(p for p in programme[\"projects\"] if p[\"key\"] == \"S01\")\ntext = open(s + \"/../docs/outputs.js\").read()\nindex = json.loads(text[text.find(\"{\"):text.rfind(\"}\") + 1])\noutputs = [o for o in index[\"outputs\"] if o.get(\"project_id\") == row[\"id\"]]\nassert outputs, \"S01 publishes no output\"\npages = []\nfor o in outputs:\n    if o.get(\"path\"):\n        pages.append(pathlib.Path(s).parent.joinpath(\"docs\", pathlib.Path(o[\"path\"]).name).read_text())\nbody = \"\\n\".join(pages).lower()\nassert \"not recoverable\" in body, \"the decision record does not mark an unrecoverable value\"\n'\n",
-      "description": "the decision record marks the values nobody can now establish as not recoverable",
+      "command": "python3 scripts/check-s01-decision-record.py",
+      "description": "the decision record states what is observable, marks metrics 5\u20137 not recoverable, and the project re-closed through the one gate",
       "detail": "exit 0",
       "exit": 0,
       "id": "S01-decision-record",
@@ -87,7 +87,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": ""
+      "stdout": "check-s01-decision-record: PASS project=S01 closure_reviews=01a26648-735f-73bf-a84f-192fe7ecfa37,01a275a9-f51b-73a8-9685-3ae364a7ff9b gate=closed through the one closure gate\n"
     },
     {
       "check": "pi_cadence",
@@ -155,16 +155,16 @@
   ],
   "failures": [],
   "gate": "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.",
-  "generated_at": "2026-12-14T20:36:59.428025+00:00",
+  "generated_at": "2026-12-16T16:19:48.340665+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S01.toml",
   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
   "project": "S01",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T14:38:59.448137+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
   },
   "verdict": "green",
   "warnings": []

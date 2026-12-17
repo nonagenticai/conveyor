@@ -21,7 +21,7 @@ function unique(prefix: string): string {
   return `${prefix} ${Date.now()}-${sequence}`;
 }
 
-test("a change needs a rationale", async ({ page, request }) => {
+test("[four-state][refusal] a change needs a rationale", async ({ page, request }) => {
   // The project name must be the FILTER, not just the fixture's name: this spec creates one
   // project per run, the table sorts by key, and a prefix filter's `.first()` would open an
   // older run's project and assert its empty WBS. (Measured on a database with two runs.)
@@ -81,6 +81,45 @@ test("a change needs a rationale", async ({ page, request }) => {
 
 // PLAN1.1 — /plan is a URL-tabbed workspace: each tab renders its rows or its named empty state
 // and the URL facet survives reload and Back.
+test("[four-state][happy] a project's WBS, registers and baselines render from the live read", async ({
+  page,
+  request,
+}) => {
+  const projectTitle = unique("e2e plan happy");
+  const project = await createBoardCard(request, projectTitle);
+  const wbsTitle = unique("e2e plan happy wbs");
+  await invoke(request, "wbs.create", {
+    project_id: project.projectId,
+    kind: "deliverable",
+    title: wbsTitle,
+  });
+  const registerTitle = unique("e2e plan happy register");
+  await invoke(request, "registers.create", {
+    project_id: project.projectId,
+    kind: "risk",
+    title: registerTitle,
+    probability: "medium",
+    impact: 2,
+    review_at: "2027-01-15",
+    meta: { owner: "delivery lead" },
+    links: { cards: [project.card.id], requirements: [], decisions: [] },
+  });
+  await invoke(request, "baselines.take", { project_id: project.projectId });
+
+  await page.goto("/plan");
+  const row = page
+    .locator('[data-testid="plan-projects"] tr')
+    .filter({ hasText: projectTitle })
+    .first();
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Open" }).click();
+  await expect(page.locator('[data-testid="plan-wbs"]')).toContainText(wbsTitle);
+  await expect(page.locator('[data-testid="plan-registers"]')).toContainText(registerTitle);
+  await page.getByTestId("plan-tab-baselines").click();
+  await expect(page.locator('[data-testid="plan-baselines"]')).toContainText("scope");
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
 test("@verify=PLAN1.1 each plan tab renders its rows or named empty state", async ({
   page,
   request,
@@ -220,7 +259,7 @@ test("@verify=PLAN1.2 a change request is decided with a rationale", async ({
 // #848 — the empty project list before the populated path, and the read's error panel.
 // `fr-test`'s kata/execution tenants hold no project and stay that way for the whole suite —
 // not dev-b, which processes.spec.ts:138 fills with a board card.
-test("an empty tenant gets the empty project list", async ({ page }) => {
+test("[four-state][empty] an empty tenant gets the empty project list", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
   await page.goto("/plan");
@@ -229,7 +268,7 @@ test("an empty tenant gets the empty project list", async ({ page }) => {
   await expect(page.locator('[data-testid="plan-projects"]')).toHaveCount(0);
 });
 
-test("a failed project read is the error panel, with a retry", async ({ page }) => {
+test("[four-state][error] a failed project read is the error panel, with a retry", async ({ page }) => {
   await page.route(/\/api\/projects\?limit=200/, (route) =>
     route.fulfill({
       status: 500,

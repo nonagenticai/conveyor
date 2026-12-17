@@ -261,7 +261,7 @@ test("@verify=studio-design-1 the design pane is either the planned state naming
 });
 
 // @verify=M5A-DK-5.1
-test("@verify=studio-decks-1 the decks pane renders the prefilled example to a PDF and offers the download", async ({
+test("@verify=studio-decks-1 [four-state][happy] the decks pane renders the prefilled example to a PDF and offers the download", async ({
   page,
 }) => {
   await page.goto("/studio/decks");
@@ -288,7 +288,44 @@ test("@verify=studio-decks-1 the decks pane renders the prefilled example to a P
 });
 
 // @verify=M5A-DK-5.2
-test("@verify=studio-decks-2 a refused deck is the server's own field error, verbatim", async ({ page }) => {
+test("[four-state][empty] an empty review queue names its empty state, never a fixture", async ({
+  page,
+}) => {
+  await page.route(/\/api\/actions\/review\.inbox\/invocations/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [] } }),
+    }),
+  );
+  await page.goto("/studio/reviews");
+  const pane = page.getByTestId("studio-reviews");
+  await expect(pane.getByTestId("studio-reviews-empty")).toContainText(
+    "No review item is open in this tenant",
+  );
+  await expect(pane.getByTestId("studio-reviews-queue")).toHaveCount(0);
+  await expect(pane.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed studio read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await page.route(/\/api\/actions\/review\.inbox\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/studio/reviews");
+  const pane = page.getByTestId("studio-reviews");
+  const panel = pane.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("@verify=studio-decks-2 [four-state][refusal] a refused deck is the server's own field error, verbatim", async ({ page }) => {
   await page.goto("/studio/decks");
   const json = page.getByTestId("studio-decks-json");
   await expect(

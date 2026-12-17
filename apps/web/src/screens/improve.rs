@@ -1508,14 +1508,55 @@ fn adoption_panel(
         if !note.is_empty() {
             payload["note"] = Value::String(note);
         }
-        run_action(
-            ctx,
-            "kata.adopt",
-            payload,
-            notice,
-            move |output| apply_kata(katas, kata, output),
-            "Adoption decision recorded through kata.adopt.",
-        );
+        // The gate's canonical target is `kata/<id>`; the approved gate id travels beside the
+        // input (every action input is deny_unknown_fields, so it cannot ride in the payload).
+        // Read the approved gates at click time so a gate decided after page load is honoured.
+        let target = format!("kata/{id}");
+        leptos::task::spawn_local(async move {
+            let approval = match ctx
+                .invoke(
+                    "approvals.list",
+                    json!({ "status": "approved", "limit": 200 }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => {
+                    let rows = match invocation.output {
+                        Value::Array(items) => items,
+                        other => other
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default(),
+                    };
+                    rows.into_iter()
+                        .find(|row| {
+                            text(row, "gate") == "kata.adopt"
+                                && text(row, "status") == "approved"
+                                && row.get("target").and_then(Value::as_str)
+                                    == Some(target.as_str())
+                        })
+                        .map(|row| text(&row, "id"))
+                }
+                Err(_) => None,
+            };
+            let options = InvokeOptions {
+                approval_id: approval,
+                ..Default::default()
+            };
+            match ctx.invoke("kata.adopt", payload, options).await {
+                Ok(invocation) => {
+                    notice.set(Some(
+                        "Adoption decision recorded through kata.adopt.".to_owned(),
+                    ));
+                    apply_kata(katas, kata, invocation.output);
+                }
+                Err(error) => {
+                    notice.set(Some(format!("kata.adopt refused: {}", error_text(&error))))
+                }
+            }
+        });
     };
 
     view! {
