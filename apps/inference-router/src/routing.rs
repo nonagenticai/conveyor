@@ -1215,9 +1215,11 @@ impl RouterService {
             };
         }
 
-        // The router-pick sentinels and `local-llm` pin pgx-local only. This is independent of
-        // the catalog aliases and of `default_chain`, so local traffic can never be answered or
-        // failed over to deepseek.
+        // The router-pick sentinels and `local-llm` pin pgx-local whenever that provider is
+        // configured, independent of the catalog aliases and of `default_chain`, so local traffic
+        // can never be answered or failed over to deepseek. Without a pgx-local (synthetic test
+        // catalogs) the normal alias/model-id path below still cannot reach deepseek: the
+        // provider gate rejects deepseek for any model other than `large`.
         if router_picks(&request.model) || request.model == LOCAL_MODEL {
             if snap.catalog.provider(LOCAL_PROVIDER).is_some()
                 && snap.providers.contains_key(LOCAL_PROVIDER)
@@ -1227,15 +1229,6 @@ impl RouterService {
                     model_override: Some(LOCAL_MODEL.to_owned()),
                 };
             }
-            if request.model == LOCAL_MODEL {
-                return Route::Refused(Refusal::detail(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "Model 'local-llm' is served only by provider 'pgx-local', which is not enabled",
-                    "steering_alias_unavailable",
-                ));
-            }
-            // A router-pick sentinel with no pgx-local configured (synthetic chains in tests)
-            // keeps the historical chain path below; deepseek is still filtered from it.
         }
 
         if let Some(owner) = snap.catalog.alias_owner(&request.model) {
