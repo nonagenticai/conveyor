@@ -843,6 +843,9 @@ mod tests {
                 // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
                 // 0187_capability_merge .. 0200_strategy_capability at this merge).
                 (201, "card wbs node unique".to_owned()),
+                // conveyor#2984: the durable wait step kind that polls a named idempotent read
+                // action until its output status is terminal (0202_process_step_wait_kind.sql).
+                (202, "process step wait kind".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
