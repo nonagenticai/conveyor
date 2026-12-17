@@ -1276,7 +1276,7 @@ const claimsFixture = {
     // @verify=PORTFOLIO.4 an empty or mutated progress level is never 0% or 100%.
     // @verify=PORTFOLIO.5 duration comes from programme dates and observed activity.
     // @verify=PORTFOLIO.6 portfolio-level issues list real blockers with links.
-    // @verify=PORTFOLIO.7 action items are prioritised, capped and link to their target.
+    // action items are prioritised, capped and link to their target.
     // 10a. L1: #2966 — the public portfolio is the focused dashboard (Duration, Completion,
     // Portfolio-level issues, Action items). The delivery timeline Gantt, programme queue,
     // 73-row Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity,

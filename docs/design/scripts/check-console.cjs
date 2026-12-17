@@ -4306,11 +4306,11 @@ function readBody(req, done) {
       await page.close();
     }
 
-    // @verify=PORTFOLIO.1 the public portfolio L1 is the dashboard only.
-    // @verify=PORTFOLIO.2 the dashboard keeps provenance, links and the feedback footer.
-    // @verify=PORTFOLIO.3 the public live dashboard states derived completion.
-    // @verify=PORTFOLIO.5 the public live dashboard states duration and activity coverage.
-    // @verify=PORTFOLIO.6 portfolio-level issues list real blockers with links.
+    // PORTFOLIO.1 the public portfolio L1 is the dashboard only.
+    // PORTFOLIO.2 the dashboard keeps provenance, links and the feedback footer.
+    // PORTFOLIO.3 the public live dashboard states derived completion.
+    // PORTFOLIO.5 the public live dashboard states duration and activity coverage.
+    // PORTFOLIO.6 portfolio-level issues list real blockers with links.
     // @verify=PORTFOLIO.7 action items are prioritised and link their targets.
     /* 1c — the public pack with a snapshot: real rows, zero API, contribute units. */
     {

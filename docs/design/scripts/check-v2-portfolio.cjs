@@ -425,7 +425,7 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
         });
       }, fixture);
     };
-    // @verify=PORTFOLIO.1 the dashboard renders the four panels, not the old L1 Gantt.
+    // the dashboard renders the four panels, not the old L1 Gantt.
     // @verify=PORTFOLIO.2 the dashboard keeps the programme drill link and invents no membership.
     await installSnapshot(portfolioFixture(true));
     await nav("portfolio");
