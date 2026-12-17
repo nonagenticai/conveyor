@@ -55,8 +55,9 @@ jobs:
         with:
           persist-credentials: false
           # The parent commit lets the harness compute the commit's changed paths locally for
-          # the path-gated skip proof (design-pack), instead of relying on the truncated GitHub
-          # commits API file list. service-image is instead declared skip_events=["merge_group"].
+          # the path-gated skip proof (design-pack and the service-image push matrix), instead of
+          # relying on the truncated GitHub commits API file list. service-image also declares
+          # skip_events=["merge_group"] for the designed merge_group skip.
           # Unreadable paths fail closed (skip refused).
           fetch-depth: 2
 
@@ -226,3 +227,35 @@ jobs:
             cat "$RUNNER_TEMP/closure.json"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # conveyor#2954: the post-merge live acceptance for #2785 — the deployed conveyor answers the
+  # agent-wiring apply and the no-bash coding broker proof at the merge commit. Dispatch only:
+  # it needs the operator transport secrets CONVEYOR_SSH_KEY and CONVEYOR_HOST provisioned by
+  # the owner. Without them, or when the deployed CONVEYOR_GIT_SHA lags the merge commit, the
+  # job fails with the cause named — never a silent pass.
+  live-acceptance:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPECTED_SHA: ${{ github.sha }}
+      TENANT: nonagentic
+      ACTOR_ID: 01a1efd4-c3e5-7b74-b32b-1b15683a8c4e
+      # zizmor: ignore[secrets-outside-env] — operator transport by design (no environment holds
+      # them); the script names a missing secret and fails closed.
+      CONVEYOR_SSH_KEY: ${{ secrets.CONVEYOR_SSH_KEY }}
+      # zizmor: ignore[secrets-outside-env] — same operator transport, same reason.
+      CONVEYOR_HOST: ${{ secrets.CONVEYOR_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the deployed conveyor and broker proof answer at the merge commit
+        run: bash scripts/ci/live_acceptance.sh
+      - name: upload the live acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-acceptance-${{ github.sha }}
+          path: live-acceptance-evidence/
+          if-no-files-found: ignore
