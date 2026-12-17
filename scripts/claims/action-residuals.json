@@ -867,6 +867,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "music.content": {
+      "class": "intake",
+      "reason": "new in conveyor#2434; not served by the deployed manifest the last sweep measured; the bound test content_audition_tenant_gated (@verify=MUS.P3.1) covers the read at the branch head, awaiting a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "narration.phrases_list": {
       "class": "fixture",
       "reason": "input fixture absent (project_id: no discovery is declared for narration.phrases_list)",

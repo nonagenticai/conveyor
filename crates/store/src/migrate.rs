@@ -883,6 +883,11 @@ mod tests {
                 // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
                 // handover record (0212_lead_qualification_handover.sql).
                 (212, "lead qualification handover".to_owned()),
+                // conveyor#2434: the tenant music library's lifecycle — category, description,
+                // sniffed container, duration/bytes, attestor and soft retire
+                // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
+                // batch merge, after the 0210-0212 data-governance migrations).
+                (213, "music library lifecycle".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
