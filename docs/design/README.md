@@ -286,7 +286,8 @@ the eight companion data checkers (`check-data`, `check-game`, `check-seo`, `che
 plus its twelve Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
 `check-v2-delivery`, `check-v2-portfolio`, `check-v2-revisions`, `check-v2-progress`,
 `check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) and
-the opt-in live palette probe `check-live-palette` — 22 `check-*.cjs` scripts in total.
+the opt-in live palette probe `check-live-palette`, plus the roadmap truth checker
+(`check-roadmap`) — 23 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the
