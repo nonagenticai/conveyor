@@ -95,7 +95,8 @@ CONTEXTS = {
 # Ordered; the first match wins. Every current table must match one rule or the writer refuses.
 CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^architecture_|^artifact_type$|^adm_profile$|^model$|^model_|^principle_conflict$|"
-     r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_",
+     r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_|"
+     r"^compliance_",
      "architecture"),
     (r"^benefit_", "benefits"),
     (r"^kata", "kata"),

@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-261 tables in 13 bounded contexts; 3206 columns; 28 core entities.
+269 tables in 13 bounded contexts; 3323 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -287,8 +287,16 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_iteration_focus` | architecture | force | mutable | 8 | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable | 11 | `0054_architecture.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable | 12 | `0054_architecture.sql` |
-| `architecture_waiver` | architecture | force | mutable | 12 | `0054_architecture.sql` |
+| `architecture_waiver` | architecture | force | mutable | 15 | `0054_architecture.sql` |
 | `artifact_type` | architecture | force | configuration | 12 | `0054_architecture.sql` |
+| `compliance_assessment` | architecture | force | mutable | 14 | `0203_governance_compliance.sql` |
+| `compliance_capa_action` | architecture | force | mutable | 15 | `0203_governance_compliance.sql` |
+| `compliance_control` | architecture | force | mutable | 12 | `0203_governance_compliance.sql` |
+| `compliance_control_obligation` | architecture | force | mutable | 7 | `0203_governance_compliance.sql` |
+| `compliance_control_test` | architecture | force | mutable | 12 | `0203_governance_compliance.sql` |
+| `compliance_exception` | architecture | force | mutable | 19 | `0203_governance_compliance.sql` |
+| `compliance_finding` | architecture | force | mutable | 17 | `0203_governance_compliance.sql` |
+| `compliance_obligation` | architecture | force | mutable | 15 | `0203_governance_compliance.sql` |
 | `governance_body` | architecture | force | mutable | 14 | `0054_architecture.sql` |
 | `governed_asset` | architecture | force | mutable | 24 | `0002_domain.sql` |
 | `model` | architecture | force | mutable | 13 | `0009_s08_models.sql` |
@@ -452,7 +460,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `meeting_agenda_item` | organisation | force | mutable | 15 | `0065_meetings.sql` |
 | `meeting_attendance` | organisation | force | mutable | 13 | `0065_meetings.sql` |
 | `meeting_position` | organisation | force | mutable | 16 | `0065_meetings.sql` |
-| `meeting_type` | organisation | force | mutable | 18 | `0065_meetings.sql` |
+| `meeting_type` | organisation | force | mutable | 19 | `0065_meetings.sql` |
 | `message_thread` | organisation | force | mutable | 14 | `0122_collaboration.sql` |
 | `organisation_layer` | organisation | force | mutable | 12 | `0074_organisation_layers.sql` |
 | `organisation_layer_setting` | organisation | force | mutable | 14 | `0109_release_layers.sql` |
@@ -465,7 +473,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `app_user` | spine | none | mutable | 9 | `0001_platform.sql` |
 | `approval` | spine | force | mutable | 18 | `0002_domain.sql` |
 | `approval_decision` | spine | force | append-only | 12 | `0002_domain.sql` |
-| `approval_policy` | spine | force | mutable | 10 | `0050_approval_policies.sql` |
+| `approval_policy` | spine | force | mutable | 12 | `0050_approval_policies.sql` |
 | `async_invocation` | spine | force | mutable | 13 | `0063_async_invocation.sql` |
 | `audit_event` | spine | force | append-only | 12 | `0001_platform.sql` |
 | `catalogue_entry` | spine | force | configuration | 11 | `0002_domain.sql` |
