@@ -89,7 +89,7 @@ fn admit_claims(
         ));
     }
     let azp = claims.azp.unwrap_or_default();
-    if azp.is_empty() || !allowed_azp.iter().any(|allowed| allowed == &azp) {
+    if azp.is_empty() || !allowed_azp.contains(&azp) {
         return Err(ServiceTokenError::Forbidden(
             "This client is not allowed to use the service door.",
         ));
@@ -97,7 +97,7 @@ fn admit_claims(
     if !claims
         .aud
         .as_ref()
-        .is_some_and(|aud| audiences(aud).iter().any(|value| *value == azp.as_str()))
+        .is_some_and(|aud| audiences(aud).contains(&azp.as_str()))
     {
         return Err(ServiceTokenError::Forbidden(
             "The token is not addressed to the service door.",
