@@ -1,0 +1,9 @@
+{
+  "id": "01a24d28-ff17-713e-9270-5e00b83ee86a",
+  "meta": {
+    "acceptance_audit_unit": "2854",
+    "acceptance_audit_at": "2026-12-16T17:52:00Z",
+    "acceptance_audit_reason": "P3 hold-open: the live row is draft at version 4 (not closed). P1 passes: the BLOG-PROGRAMME-capability-gate executable capability check is bound into acceptance/programme/BLOG-PROGRAMME.toml and the refreshed receipt docs/evidence/rework/BLOG-PROGRAMME.json is green (1 check, 0 failures). P2 does not pass: all 53 BLOG-PROGRAMME outputs record a gate and owner georgiedekker with no Gate unrecorded, thin or placeholder pages, but provenance.commit is null on all 53 (shared output-provenance mechanism #2918 / batch branch, outside this unit). The row is held open with the remaining gap recorded.",
+    "acceptance_audit_scope": "BLOG-PROGRAMME acceptance only: the standing BLOG-PROGRAMME-capability-gate capability check and acceptance manifest stand; output commit provenance remains open pending the shared mechanism #2918."
+  }
+}

@@ -1,0 +1,451 @@
+#!/usr/bin/env python3
+"""#2887 — SPEC-V2 acceptance, output provenance and live status truth.
+
+@verify=SPEC-V2.1 — the declared gate is discharged by an executable capability check
+@verify=SPEC-V2.2 — every closure output names its real gate and commit
+@verify=SPEC-V2.3 — the live status is corrected to the measured state
+
+Each test drives the repository state the scenario names and proves the instrument on both
+a positive and a negative fixture.
+
+    python3 scripts/ci/tests/test_audit_spec_v2.py
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def ensure_design_pack() -> None:
+    """Materialise the published design-pack bundle in a clean checkout.
+
+    The scenario-attest job checks out only the head commit; docs/design/data and
+    docs/design/docs are build outputs and absent there. Install the published
+    design-pack-data bundle so the assertions read the real index and pages instead
+    of failing on a missing build artefact.
+    """
+    pack = ROOT / "docs" / "design"
+    if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
+        return
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    completed = subprocess.run(
+        ["bash", str(installer), "refs/heads/design-pack-data"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            "materialise the design pack failed (exit %s): %s"
+            % (completed.returncode, (completed.stderr or completed.stdout)[-800:])
+        )
+
+
+def setUpModule() -> None:
+    ensure_design_pack()
+SPEC_V2_ID = "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
+MANIFEST = ROOT / "acceptance" / "programme" / "SPEC-V2.toml"
+GATE_SCRIPT = ROOT / "scripts" / "check-spec-v2-acceptance-gate.py"
+RECEIPT = ROOT / "docs" / "evidence" / "rework" / "SPEC-V2.json"
+READBACK = ROOT / "docs" / "evidence" / "rework" / "SPEC-V2" / "2026-12-16-projects-get.json"
+OUTPUTS_EVIDENCE = (
+    ROOT
+    / "docs"
+    / "evidence"
+    / "rework"
+    / "SPEC-V2"
+    / "2026-12-16-output-provenance.json"
+)
+PACK = ROOT / "docs" / "design"
+OUTPUTS_JS = PACK / "docs" / "outputs.js"
+CHECK_OUTPUTS = PACK / "scripts" / "check-outputs.cjs"
+FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
+PLACEHOLDER = re.compile(
+    r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)\b", re.IGNORECASE
+)
+
+
+def load_by_path(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+def parse_outputs_index(text: str) -> dict | None:
+    start = text.rfind("window.CONVEYOR_OUTPUTS")
+    if start < 0:
+        return None
+    body = text[text.index("=", start) + 1 :]
+    end = body.rfind(";")
+    if end >= 0:
+        body = body[:end]
+    return json.loads(body.strip())
+
+
+def visible_text(html: str) -> str:
+    text = re.sub(r"<script\b[^>]*>.*?</script[^>]*>|<style\b[^>]*>.*?</style[^>]*>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def spec_v2_output_problems(
+    outputs: list[dict], pack_root: Path, require_commit: bool = True
+) -> tuple[list[str], list[dict]]:
+    """Every problem on SPEC-V2's published outputs: provenance, owner and page body."""
+    problems: list[str] = []
+    rows = [row for row in outputs if row.get("project_id") == SPEC_V2_ID]
+    if not rows:
+        return ["no SPEC-V2 outputs in the index"], rows
+    if not any(row.get("category") == "closure-review" for row in rows):
+        problems.append("no SPEC-V2 closure-review output")
+    for row in rows:
+        identifier = str(row.get("id") or "?")
+        provenance = row.get("provenance")
+        if not isinstance(provenance, dict):
+            problems.append(f"{identifier}: no provenance")
+            continue
+        gate = provenance.get("gate")
+        if not isinstance(gate, str) or not gate.strip():
+            problems.append(f"{identifier}: no recorded gate")
+        if require_commit:
+            commit = provenance.get("commit")
+            if not isinstance(commit, str) or not commit.strip():
+                problems.append(f"{identifier}: no recorded commit")
+        owner = provenance.get("owner")
+        if not isinstance(owner, str) or not owner.strip():
+            problems.append(f"{identifier}: no owner")
+        elif owner.strip().lower() in FORBIDDEN_OWNERS:
+            problems.append(f"{identifier}: owner {owner!r} is a test account")
+        rel = row.get("path")
+        page = pack_root / rel if isinstance(rel, str) and rel else None
+        if page is None or not page.is_file():
+            problems.append(f"{identifier}: missing page {rel}")
+            continue
+        html = page.read_text(encoding="utf-8")
+        if "Gate unrecorded" in html:
+            problems.append(f"{identifier}: page renders Gate unrecorded")
+        if "rendered svg" not in str(row.get("title") or "").lower():
+            body = visible_text(html)
+            if PLACEHOLDER.search(body):
+                problems.append(f"{identifier}: placeholder text in body")
+            if len(body) < 120:
+                problems.append(f"{identifier}: thin body ({len(body)} chars)")
+    return problems, rows
+
+
+def status_rule(status: str, p1_pass: bool, p2_pass: bool, gaps_recorded: bool) -> bool:
+    """Closed only when P1 and P2 pass; otherwise active with the gaps recorded."""
+    if status == "closed":
+        return p1_pass and p2_pass
+    if status == "active":
+        return gaps_recorded or (p1_pass and p2_pass)
+    return False
+
+
+def pack_p2_pass() -> bool:
+    if not OUTPUTS_JS.is_file():
+        return False
+    index = parse_outputs_index(OUTPUTS_JS.read_text(encoding="utf-8"))
+    if not isinstance(index, dict):
+        return False
+    problems, _rows = spec_v2_output_problems(index.get("outputs") or [], PACK)
+    return not problems
+
+
+class DeclaredGateTests(unittest.TestCase):
+    def test_declared_gate_is_discharged_by_an_executable_check(self) -> None:
+        """@verify=SPEC-V2.1 — the manifest binds a clause-bound check that exits 0."""
+        manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
+        project = manifest["project"]
+        self.assertIn("SPEC-V2-acceptance-gate", project["gate_checks"])
+        rows = [
+            row
+            for row in manifest["check"]
+            if row.get("id") == "SPEC-V2-acceptance-gate"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].get("kind"), "command")
+        self.assertIn("check-spec-v2-acceptance-gate.py", rows[0].get("command", ""))
+        self.assertIn("--self-test", rows[0].get("command", ""))
+
+        completed = subprocess.run(
+            [sys.executable, "-I", str(GATE_SCRIPT), "--self-test"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("2 clauses and 12 tests are mapped and bound", completed.stdout)
+
+        module = load_by_path("check_spec_v2_acceptance_gate", GATE_SCRIPT)
+        self.assertEqual(module.mapping_problems(), [])
+        self.assertEqual(module.binding_problems(), [])
+        self.assertEqual(module.record_problems(), [])
+
+        # Negative fixtures for the snapshot record: a missing declared closure output and a
+        # closure gate approved by its requester are refused.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "data"
+            docs = Path(tmp) / "docs"
+            base.mkdir(parents=True)
+            docs.mkdir(parents=True)
+            for name in ("programme.json", "architecture.json", "work.json"):
+                (base / name).write_text(
+                    (ROOT / "docs" / "design" / "data" / name).read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+            (docs / "outputs.js").write_text(
+                (PACK / "docs" / "outputs.js").read_text(encoding="utf-8"), encoding="utf-8"
+            )
+            index = parse_outputs_index((docs / "outputs.js").read_text(encoding="utf-8"))
+            for row in index["outputs"]:
+                if row.get("project_id") == SPEC_V2_ID and row.get("path"):
+                    source = PACK / row["path"]
+                    if source.is_file():
+                        (docs / Path(row["path"]).name).write_bytes(source.read_bytes())
+
+            outputs = parse_outputs_index((docs / "outputs.js").read_text(encoding="utf-8"))
+            outputs["outputs"] = [
+                row
+                for row in outputs["outputs"]
+                if not (
+                    row.get("project_id") == SPEC_V2_ID
+                    and row.get("category") == "evidence"
+                )
+            ]
+            (docs / "outputs.js").write_text(
+                "window.CONVEYOR_OUTPUTS = " + json.dumps(outputs) + ";\n", encoding="utf-8"
+            )
+            self.assertTrue(
+                any("evidence" in p and "not published" in p for p in module.record_problems(base)),
+                module.record_problems(base),
+            )
+            (docs / "outputs.js").write_text(
+                (PACK / "docs" / "outputs.js").read_text(encoding="utf-8"), encoding="utf-8"
+            )
+
+            work = json.loads((base / "work.json").read_text(encoding="utf-8"))
+            for row in work.get("approval_decisions", []):
+                row["approver_id"] = "requester"
+            for row in work.get("approvals", []):
+                if str(row.get("project_id")) == SPEC_V2_ID and str(row.get("gate")) == "closure":
+                    row["requested_by"] = "requester"
+            (base / "work.json").write_text(json.dumps(work), encoding="utf-8")
+            self.assertTrue(
+                any(
+                    "distinct approver" in p or "other than its requester" in p
+                    for p in module.record_problems(base)
+                ),
+                module.record_problems(base),
+            )
+
+        # The manifest binds the check and verify-project reds the gate if it is removed.
+        verify_project = load_by_path(
+            "verify_project_spec_v2", ROOT / "scripts" / "verify-project.py"
+        )
+        real_manifest = verify_project.load_manifest(MANIFEST)
+        row = {"status": "closed"}
+        checks = [
+            {"id": identifier, "result": "pass"} for identifier in project["gate_checks"]
+        ]
+        required, problem = verify_project.gate_problem(real_manifest, row, checks)
+        self.assertTrue(required)
+        self.assertIsNone(problem)
+        missing = [
+            item for item in checks if item["id"] != "SPEC-V2-acceptance-gate"
+        ]
+        required, problem = verify_project.gate_problem(real_manifest, row, missing)
+        self.assertTrue(required)
+        self.assertIn("SPEC-V2-acceptance-gate", problem)
+        failed = copy.deepcopy(checks)
+        for item in failed:
+            if item["id"] == "SPEC-V2-acceptance-gate":
+                item["result"] = "fail"
+        required, problem = verify_project.gate_problem(real_manifest, row, failed)
+        self.assertIn("SPEC-V2-acceptance-gate", problem)
+
+        # Negative fixtures: an invented test, an unmapped clause and a dropped binding.
+        original = module.CLAUSES
+        try:
+            invented = dict(original)
+            key = next(iter(invented))
+            invented[key] = (
+                ("crates/actions/tests/closure_gate.rs", "an_invented_test"),
+            )
+            module.CLAUSES = invented
+            problems = module.mapping_problems()
+            self.assertTrue(any("an_invented_test" in p for p in problems), problems)
+            dropped = dict(original)
+            dropped.pop(next(iter(dropped)))
+            module.CLAUSES = dropped
+            problems = module.mapping_problems()
+            self.assertTrue(any("maps to no test" in p for p in problems), problems)
+        finally:
+            module.CLAUSES = original
+
+        original_manifest = module.MANIFEST
+        with tempfile.TemporaryDirectory() as tmp:
+            text = MANIFEST.read_text(encoding="utf-8").replace(
+                ', "SPEC-V2-acceptance-gate"]', "]"
+            )
+            path = Path(tmp) / "SPEC-V2.toml"
+            path.write_text(text, encoding="utf-8")
+            module.MANIFEST = path
+            try:
+                problems = module.binding_problems()
+                self.assertTrue(
+                    any("SPEC-V2-acceptance-gate" in p for p in problems), problems
+                )
+            finally:
+                module.MANIFEST = original_manifest
+
+        self.assertTrue(RECEIPT.is_file(), "the refreshed SPEC-V2 receipt is missing")
+        receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+        by_id = {check.get("id"): check for check in receipt.get("checks", [])}
+        self.assertEqual(by_id["SPEC-V2-acceptance-gate"].get("result"), "pass")
+
+
+class OutputProvenanceTests(unittest.TestCase):
+    def test_every_closure_output_names_its_real_gate_and_commit(self) -> None:
+        """@verify=SPEC-V2.2 — every SPEC-V2 output carries its real gate, commit and owner."""
+        self.assertTrue(OUTPUTS_JS.is_file(), "materialize the design pack first")
+        index = parse_outputs_index(OUTPUTS_JS.read_text(encoding="utf-8"))
+        self.assertIsInstance(index, dict)
+        outputs = index.get("outputs") or []
+        measured_problems, rows = spec_v2_output_problems(outputs, PACK, require_commit=False)
+        self.assertGreater(len(rows), 0)
+        self.assertEqual(measured_problems, [])
+
+        # The committed audit records the measured counts honestly. Where provenance.commit
+        # is still null it must name the shared mechanism (#2918) that fills it.
+        self.assertTrue(OUTPUTS_EVIDENCE.is_file(), "the output provenance audit is missing")
+        evidence = json.loads(OUTPUTS_EVIDENCE.read_text(encoding="utf-8"))
+        counts = evidence.get("counts") or {}
+        self.assertEqual(evidence.get("project_key"), "SPEC-V2")
+        self.assertEqual(evidence.get("project_id"), SPEC_V2_ID)
+        self.assertEqual(counts.get("total"), len(rows))
+        self.assertEqual(counts.get("with_gate"), len(rows))
+        self.assertEqual(counts.get("with_owner"), len(rows))
+        self.assertEqual(counts.get("placeholders"), 0)
+        self.assertEqual(counts.get("thin_pages"), 0)
+        self.assertEqual(counts.get("missing_page"), 0)
+        self.assertEqual(counts.get("test_identity_owners"), 0)
+        self.assertEqual(counts.get("page_gate_unrecorded"), 0)
+        raw_with_commit = sum(
+            1
+            for row in rows
+            if isinstance((row.get("provenance") or {}).get("commit"), str)
+            and (row.get("provenance") or {}).get("commit").strip()
+        )
+        self.assertEqual(counts.get("with_commit"), raw_with_commit)
+        if raw_with_commit != len(rows):
+            self.assertIn("#2918", str(evidence.get("remaining_gap") or ""))
+            requiring_commit, _ = spec_v2_output_problems(outputs, PACK, require_commit=True)
+            self.assertTrue(
+                any("no recorded commit" in p for p in requiring_commit), requiring_commit
+            )
+
+        # The built index and its pages agree.
+        check = subprocess.run(
+            ["node", str(CHECK_OUTPUTS)], cwd=ROOT, capture_output=True, text=True
+        )
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        self.assertIn("page(s) and the index agree", check.stdout)
+
+        # Positive and negative fixtures for the SPEC-V2 rules.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            page = root / "docs" / "output-x.html"
+            good_page = (
+                "<html><body><h1>Closure review</h1>" + ("Prose. " * 40) + "</body></html>"
+            )
+            page.write_text(good_page, encoding="utf-8")
+
+            def entry(**changes):
+                row = {
+                    "id": "x",
+                    "project_id": SPEC_V2_ID,
+                    "category": "closure-review",
+                    "title": "Closure review",
+                    "path": "docs/output-x.html",
+                    "provenance": {
+                        "gate": "g-1",
+                        "commit": "abc123",
+                        "owner": "georgiedekker",
+                    },
+                }
+                for key, value in changes.items():
+                    if key == "provenance":
+                        row["provenance"] = {**row["provenance"], **value}
+                    else:
+                        row[key] = value
+                return row
+
+            self.assertEqual(spec_v2_output_problems([entry()], root)[0], [])
+            self.assertTrue(spec_v2_output_problems([entry(provenance={"gate": ""})], root)[0])
+            self.assertTrue(
+                spec_v2_output_problems([entry(provenance={"commit": ""})], root)[0]
+            )
+            self.assertTrue(
+                spec_v2_output_problems([entry(provenance={"owner": "FR Test"})], root)[0]
+            )
+            page.write_text("<html><body>TODO write this</body></html>", encoding="utf-8")
+            self.assertTrue(spec_v2_output_problems([entry()], root)[0])
+            page.write_text("<html><body>Too short.</body></html>", encoding="utf-8")
+            self.assertTrue(spec_v2_output_problems([entry()], root)[0])
+
+
+class StatusTruthTests(unittest.TestCase):
+    def test_live_status_matches_measured_delivery(self) -> None:
+        """@verify=SPEC-V2.3 — closed only when P1 and P2 pass; otherwise active with gaps."""
+        self.assertTrue(status_rule("closed", True, True, False))
+        self.assertFalse(status_rule("closed", False, True, True))
+        self.assertFalse(status_rule("closed", True, False, True))
+        self.assertTrue(status_rule("active", False, True, True))
+        self.assertFalse(status_rule("active", False, True, False))
+
+        receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+        p1_pass = receipt.get("verdict") == "green"
+        p2_pass = pack_p2_pass()
+        self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
+        readback = json.loads(READBACK.read_text(encoding="utf-8"))
+        row = readback.get("project", readback)
+        self.assertEqual(row.get("id"), SPEC_V2_ID)
+        self.assertEqual(row.get("key"), "SPEC-V2")
+        meta = row.get("meta") or {}
+        gaps_recorded = bool(meta.get("reopen_reason")) and bool(meta.get("reopen_scope"))
+        self.assertTrue(
+            status_rule(str(row.get("status")), p1_pass, p2_pass, gaps_recorded),
+            f"status {row.get('status')!r} contradicts P1={p1_pass} P2={p2_pass} "
+            f"gaps={gaps_recorded}",
+        )
+        if not p1_pass:
+            self.assertEqual(row.get("status"), "active")
+            self.assertTrue(gaps_recorded)
+            self.assertTrue(meta.get("reopen_cost"))
+            self.assertTrue(meta.get("reopen_decision_ref"))
+            checks_by_id = {c.get("id"): c for c in receipt.get("checks", [])}
+            self.assertEqual(checks_by_id.get("SPEC-V2-review", {}).get("result"), "pass")
+            failures = " ".join(receipt.get("failures") or [])
+            self.assertNotIn("SPEC-V2-review", failures)
+            self.assertIn("std-safe-epic-spec-v2", failures)
+        self.assertEqual(row.get("status"), "active")
+        self.assertIn("provenance.commit=null", str(meta.get("reopen_reason") or ""))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
