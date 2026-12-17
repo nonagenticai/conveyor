@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# action_residuals.sh — the executed per-scenario proof for the action residual unit (#2596).
+# action_residuals.sh — the executed per-scenario proof for the action residual unit (#2997).
 #
 # Usage:
 #   bash scripts/ci/tests/action_residuals.sh ACT.OWNER.1
@@ -34,7 +34,7 @@ run() {
 case "$id" in
   ACT.OWNER.1)
     # The claims feed is built from the ledger and checked against the registry: every non-PROVEN
-    # action row resolves to the open unit #2596, and every resolved owner is an OPEN unit.
+    # action row resolves to the open unit #2997, and every resolved owner is an OPEN unit.
     python3 scripts/build-coverage.py >/dev/null 2>&1 || {
       echo "FAIL: ACT.OWNER.1 — build-coverage.py failed"
       exit 1

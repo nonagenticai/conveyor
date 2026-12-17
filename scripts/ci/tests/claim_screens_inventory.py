@@ -53,7 +53,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 V2 = ROOT / "docs" / "design" / "v2.js"
 ACTIONS = ROOT / "docs" / "design" / "data" / "actions.json"
 SCREENS_JSON = ROOT / "docs" / "evidence" / "claim-screens" / "screens.json"
-REMEDIATION = "#2597"
+REMEDIATION = "#2997"
 
 # A read verb returns the record and writes nothing. Anything else is treated as a write — the
 # conservative direction: a control we cannot prove read-only is never clicked against the live
