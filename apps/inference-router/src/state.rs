@@ -117,15 +117,34 @@ impl AppState {
         headers: &HeaderMap,
     ) -> Result<(CallerIdentity, auth::EffectiveTenant), Refusal> {
         let identity = self.authorize(headers).await?;
-        let effective = auth::effective_tenant(
+        Ok((identity.clone(), self.effective(headers, &identity)))
+    }
+
+    /// The caller for a completion request. When the request names model `large`, the caller is
+    /// forced through the verified introspection gate regardless of the global introspect mode or
+    /// `fail_open`, and must carry the `inference-router:large` plan entitlement. The verified
+    /// identity replaces the asserted one, so the effective tenant is recomputed from it.
+    pub async fn caller_for_model(
+        &self,
+        headers: &HeaderMap,
+        model: &str,
+    ) -> Result<(CallerIdentity, auth::EffectiveTenant), Refusal> {
+        let mut identity = self.authorize(headers).await?;
+        if crate::routing::is_large_model(model) && !identity.large_entitled() {
+            identity = auth::authorize_large(&self.introspector, headers).await?;
+        }
+        Ok((identity.clone(), self.effective(headers, &identity)))
+    }
+
+    fn effective(&self, headers: &HeaderMap, identity: &CallerIdentity) -> auth::EffectiveTenant {
+        auth::effective_tenant(
             headers
                 .get("x-effective-tenant-id")
                 .and_then(|value| value.to_str().ok()),
             identity.subject_id.as_deref(),
             identity.tenant_id.as_deref(),
             &self.config.auth_delegating_subjects,
-        );
-        Ok((identity, effective))
+        )
     }
 
     /// `/api/whoami` asks the licence server directly: fresh, uncached, and without the app
