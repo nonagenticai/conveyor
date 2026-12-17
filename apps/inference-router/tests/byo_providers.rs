@@ -538,7 +538,7 @@ fn ledger_policy_doc(credential_id: Uuid, provider: &str) -> Value {
 
 // ── P1: store and sealing ───────────────────────────────────────────────────────────────────
 
-/// @verify=P1.1
+/// @verify=BYO.1
 #[tokio::test]
 async fn a_stored_key_is_sealed_tenant_bound_and_never_returned() {
     let db = common::fresh().await;
@@ -610,7 +610,7 @@ async fn a_stored_key_is_sealed_tenant_bound_and_never_returned() {
     );
 }
 
-/// @verify=P1.2
+/// @verify=BYO.2
 #[tokio::test]
 async fn another_tenant_cannot_open_reference_or_use_a_credential() {
     let db = common::fresh().await;
@@ -714,7 +714,7 @@ fn credential(provider: &str, model: &str, enabled: bool) -> (Uuid, CredentialMa
     (id, map)
 }
 
-/// @verify=P2.1
+/// @verify=BYO.3
 #[test]
 fn policies_with_one_two_or_three_tiers_are_accepted() {
     let (cid, credentials) = credential("openai", "gpt-4.1", true);
@@ -746,7 +746,7 @@ fn policies_with_one_two_or_three_tiers_are_accepted() {
     }
 }
 
-/// @verify=P2.2
+/// @verify=BYO.4
 #[tokio::test]
 async fn invalid_byo_hops_and_byo_mode_combinations_are_refused() {
     let (cid, credentials) = credential("openai", "gpt-4.1", true);
@@ -850,7 +850,7 @@ async fn invalid_byo_hops_and_byo_mode_combinations_are_refused() {
     assert_eq!(body["error"], "policy_invalid");
 }
 
-/// @verify=P2.3
+/// @verify=BYO.5
 #[tokio::test]
 async fn the_admin_catalog_lists_database_registered_byo_providers_and_models() {
     let db = common::fresh().await;
@@ -900,7 +900,7 @@ async fn the_admin_catalog_lists_database_registered_byo_providers_and_models() 
     );
 }
 
-/// @verify=P2.3
+/// @verify=BYO.5
 #[tokio::test]
 async fn tenant_admin_catalog_is_scoped_to_its_own_tenant() {
     let db = common::fresh().await;
@@ -962,7 +962,7 @@ async fn tenant_admin_catalog_is_scoped_to_its_own_tenant() {
 
 // ── P3: runtime dispatch ────────────────────────────────────────────────────────────────────
 
-/// @verify=P3.1
+/// @verify=BYO.6
 #[tokio::test]
 async fn openai_byo_dispatch_fails_over_and_streams() {
     let db = common::fresh().await;
@@ -1097,7 +1097,7 @@ async fn openai_byo_dispatch_fails_over_and_streams() {
     assert!(text.contains("[DONE]"), "{text}");
 }
 
-/// @verify=P3.2
+/// @verify=BYO.7
 #[tokio::test]
 async fn anthropic_byo_dispatch_translates_headers_request_and_response() {
     let db = common::fresh().await;
@@ -1187,7 +1187,7 @@ async fn anthropic_byo_dispatch_translates_headers_request_and_response() {
     assert!(text.contains("[DONE]"), "{text}");
 }
 
-/// @verify=P3.3
+/// @verify=BYO.8
 #[tokio::test]
 async fn byo_required_never_falls_back_to_platform_and_missing_keys_fail_clearly() {
     let db = common::fresh().await;
@@ -1264,7 +1264,7 @@ async fn byo_required_never_falls_back_to_platform_and_missing_keys_fail_clearly
 
 // ── P4: admin provider API ──────────────────────────────────────────────────────────────────
 
-/// @verify=P4.1
+/// @verify=BYO.9
 #[tokio::test]
 async fn provider_crud_and_tri_state_api_key_handling() {
     let db = common::fresh().await;
@@ -1397,7 +1397,7 @@ async fn provider_crud_and_tri_state_api_key_handling() {
     );
 }
 
-/// @verify=P4.2
+/// @verify=BYO.10
 #[tokio::test]
 async fn unsafe_urls_authorization_and_provider_test_are_enforced() {
     let db = common::fresh().await;
@@ -1562,7 +1562,7 @@ async fn unsafe_urls_authorization_and_provider_test_are_enforced() {
     assert_eq!(audits, 1);
 }
 
-/// @verify=P3.1
+/// @verify=BYO.6
 #[tokio::test]
 async fn byo_provider_cache_clears_on_policy_epoch_and_cross_tenant_dispatch_fails() {
     let db = common::fresh().await;
@@ -1732,7 +1732,7 @@ async fn byo_provider_cache_clears_on_policy_epoch_and_cross_tenant_dispatch_fai
 
 // ── P5: ledger, metering and contract ───────────────────────────────────────────────────────
 
-/// @verify=P5.1
+/// @verify=BYO.11
 #[tokio::test]
 async fn a_byo_call_records_tenant_key_owner_identity_and_zero_platform_charge() {
     let db = common::fresh().await;
@@ -1808,7 +1808,7 @@ async fn a_byo_call_records_tenant_key_owner_identity_and_zero_platform_charge()
     assert!(Uuid::parse_str(usage_extra["chain_id"].as_str().expect("chain")).is_ok());
 }
 
-/// @verify=P5.2
+/// @verify=BYO.12
 #[tokio::test]
 async fn tenant_provider_migration_constraints_and_contract_lock_are_covered() {
     let db = common::fresh().await;

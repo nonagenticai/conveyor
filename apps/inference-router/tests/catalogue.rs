@@ -242,7 +242,7 @@ async fn the_v1_models_alias_answers_the_same_catalogue() {
     );
 }
 
-/// @verify=P2.3
+/// @verify=CATBYO.1
 #[tokio::test]
 async fn a_database_registered_byo_provider_stays_out_of_the_public_catalogue() {
     let db = common::fresh().await;
