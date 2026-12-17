@@ -127,6 +127,35 @@ async fn stub_asr_refusing(status: u16, body: Value) -> (String, Arc<AtomicUsize
     (base, hits)
 }
 
+/// A speech host that refuses with the licence gate's shape: the status and body an app-scope
+/// refusal returns when the tenant's credential is not licensed for `speech`.
+async fn stub_speech_refusing(status: u16, body: Value) -> (String, Arc<AtomicUsize>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let counter = hits.clone();
+    let app = axum::Router::new().route(
+        "/api/tts/synthesize",
+        axum::routing::post(move || {
+            let counter = counter.clone();
+            let body = body.clone();
+            async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                (
+                    axum::http::StatusCode::from_u16(status).expect("a valid fixture status"),
+                    axum::Json(body),
+                )
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the refusing speech stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, hits)
+}
+
 /// Seal the tenant's `licence.token`, the credential the ASR host's gate introspects.
 async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
@@ -627,6 +656,61 @@ async fn the_tenant_destination_wins_over_the_deployment_default() {
         hits.load(Ordering::SeqCst),
         0,
         "the deployment stub is not used"
+    );
+}
+
+/// DF-U8.2 — a licence refusal for the speech host names the app key the operator must mint
+/// the tenant's `licence.token` for (`speech`), so the error body says which token to provision.
+// @verify=DF-U8.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn licence_refusal_names_the_app_key() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let (base, hits) = stub_speech_refusing(
+        402,
+        json!({
+            "detail": "license_none: the token is not licensed for app speech",
+            "error": {"code": "license_none"}
+        }),
+    )
+    .await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &base);
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "produce.speech",
+            seeded.user_id,
+            json!({"text": "a short line"}),
+        ),
+    )
+    .await
+    .expect_err("a licence refusal must not be an ok call");
+
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        1,
+        "the refusal is the destination's, not a pre-call refusal"
+    );
+    assert_eq!(error.status, 403, "{}", error.detail);
+    assert_eq!(error.code, "action-licence-refused");
+    assert!(
+        error.detail.contains("licence.token"),
+        "the refusal names the credential: {}",
+        error.detail
+    );
+    assert!(
+        error.detail.contains("needs licence app `speech`"),
+        "the refusal names the required licence app key: {}",
+        error.detail
+    );
+    assert!(
+        error.detail.contains("license_none"),
+        "the destination's marker is preserved: {}",
+        error.detail
     );
 }
 

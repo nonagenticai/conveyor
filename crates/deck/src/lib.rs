@@ -14,12 +14,19 @@
 //!
 //! # Images and the base directory
 //!
-//! An [`Slide::Image`] names a **relative** path. [`to_pptx`] resolves it against the process
-//! working directory; [`to_pptx_in`] resolves it against an explicit base and is what a caller
-//! holding a project directory should use; [`validate`] runs every refusal without writing
-//! anything. A path that is absolute, has a drive prefix, or contains a `..` segment is refused
-//! as escaping the base rather than resolved. The check is lexical: the caller owns the base
-//! directory and must not point it at a directory whose symlinks escape it.
+//! An [`Slide::Image`] names either a **relative** path or an inline
+//! `data:image/png;base64,…` / `data:image/jpeg;base64,…` URI. [`to_pptx`] resolves a path against
+//! the process working directory; [`to_pptx_in`] resolves it against an explicit base and is what
+//! a caller holding a project directory should use; [`validate`] runs every refusal without
+//! writing anything. A path that is absolute, has a drive prefix, or contains a `..` segment is
+//! refused as escaping the base rather than resolved. The check is lexical: the caller owns the
+//! base directory and must not point it at a directory whose symlinks escape it.
+//!
+//! # Speaker notes on image slides
+//!
+//! A [`DeckNotes`] sidecar attaches speaker notes to slides whose model layout carries none inline
+//! (an `image` slide). [`to_pptx_in_with_notes`] writes each note paragraph into that slide's own
+//! notes part; the four-layout [`Deck`] JSON shape stays unchanged.
 //!
 //! # The JSON shape
 //!
@@ -35,14 +42,18 @@
 //! ```
 
 mod ooxml;
+pub mod theme;
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+pub use theme::{Palette, Theme, ThemeIssue};
 
 /// The most slides one deck may carry.
 pub const MAX_SLIDES: usize = 100;
@@ -65,7 +76,7 @@ pub const MAX_TRANSITION_DURATION_MS: u32 = 5_000;
 pub mod svg;
 
 /// One deck: a title and its ordered slides.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Deck {
     /// The deck's title. Carried by the model; the v1 slides each carry their own title.
     pub title: String,
@@ -73,8 +84,85 @@ pub struct Deck {
     pub slides: Vec<Slide>,
     /// The per-slide entrance animations and transitions. Empty for a plain deck, and omitted
     /// from the JSON when empty, so a deck written before this member existed keeps its shape.
-    #[serde(default, skip_serializing_if = "AnimationMetadata::is_empty")]
     pub animation: AnimationMetadata,
+}
+
+/// The JSON wire form of [`Deck`]: `theme` is the optional top-level member and `animation`
+/// stays omitted when empty.
+#[derive(Serialize)]
+struct DeckWire<'a> {
+    title: &'a str,
+    slides: &'a [Slide],
+    #[serde(skip_serializing_if = "AnimationMetadata::is_empty")]
+    animation: &'a AnimationMetadata,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    theme: Option<&'a Theme>,
+}
+
+#[derive(Deserialize)]
+struct DeckInput {
+    title: String,
+    slides: Vec<Slide>,
+    #[serde(default)]
+    animation: AnimationMetadata,
+    #[serde(default)]
+    theme: Option<Theme>,
+}
+
+impl Serialize for Deck {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        DeckWire {
+            title: &self.title,
+            slides: self.slides.as_slice(),
+            animation: &self.animation,
+            theme: self.theme(),
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Deck {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let input = DeckInput::deserialize(deserializer)?;
+        let mut animation = input.animation;
+        animation.theme = input.theme;
+        Ok(Deck {
+            title: input.title,
+            slides: input.slides,
+            animation,
+        })
+    }
+}
+
+impl JsonSchema for Deck {
+    fn schema_name() -> Cow<'static, str> {
+        "Deck".into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        #[allow(dead_code)]
+        #[derive(JsonSchema)]
+        struct DeckSchema {
+            /// The deck's title. Carried by the model; the v1 slides each carry their own title.
+            title: String,
+            /// The slides, in presentation order.
+            slides: Vec<Slide>,
+            /// The per-slide entrance animations and transitions. Empty for a plain deck, and
+            /// omitted from the JSON when empty, so a deck written before this member existed
+            /// keeps its shape.
+            #[serde(default, skip_serializing_if = "AnimationMetadata::is_empty")]
+            animation: AnimationMetadata,
+            /// The deck's optional theme. Omitted when the deck uses the plain conveyor theme.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            theme: Option<Theme>,
+        }
+        let mut schema = DeckSchema::json_schema(generator);
+        schema.insert(
+            "title".to_owned(),
+            serde_json::Value::String(Self::schema_name().into_owned()),
+        );
+        schema
+    }
 }
 
 /// One slide. The `layout` tag is the discriminant; the four variants are the whole v1 set.
@@ -295,6 +383,10 @@ pub struct AnimationMetadata {
     /// One transition per slide.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub transitions: BTreeMap<String, Transition>,
+    /// The deck-level theme, kept beside the animation metadata so `Deck`'s public fields stay
+    /// unchanged for existing struct literals; serialised by `Deck`'s top-level `theme` member.
+    #[serde(skip)]
+    pub(crate) theme: Option<Theme>,
 }
 
 impl AnimationMetadata {
@@ -322,7 +414,57 @@ impl AnimationMetadata {
     }
 }
 
+/// Speaker notes attached to slides whose model layout carries none inline (an `image` slide).
+///
+/// Keyed by canonical slide key `slide_<n>` (1-based, no leading zeros), exactly like
+/// [`AnimationMetadata`]. A sidecar notes entry is refused on a `notes` slide, which already
+/// carries its notes inline, and on any key outside the deck.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct DeckNotes {
+    /// The speaker notes, one ordered list of paragraphs per slide.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub notes: BTreeMap<String, Vec<String>>,
+}
+
+impl DeckNotes {
+    /// Whether the deck carries no sidecar notes.
+    pub fn is_empty(&self) -> bool {
+        self.notes.is_empty()
+    }
+
+    /// The canonical key for 1-based slide number `slide`.
+    pub fn slide_key(slide: usize) -> String {
+        AnimationMetadata::slide_key(slide)
+    }
+
+    /// Attach `notes` to 1-based slide number `slide`.
+    pub fn insert(&mut self, slide: usize, notes: Vec<String>) {
+        self.notes.insert(Self::slide_key(slide), notes);
+    }
+
+    /// The sidecar notes for 1-based slide number `slide`, when it carries any.
+    pub fn notes_for(&self, slide: usize) -> Option<&[String]> {
+        self.notes.get(&Self::slide_key(slide)).map(Vec::as_slice)
+    }
+}
+
 impl Deck {
+    /// The deck's optional theme, when it carries one.
+    pub fn theme(&self) -> Option<&Theme> {
+        self.animation.theme.as_ref()
+    }
+
+    /// Attach (or clear) the deck's theme in place.
+    pub fn set_theme(&mut self, theme: Option<Theme>) {
+        self.animation.theme = theme;
+    }
+
+    /// Attach `theme`, returning the deck for chaining.
+    pub fn with_theme(mut self, theme: Theme) -> Self {
+        self.animation.theme = Some(theme);
+        self
+    }
+
     /// The entrance animations for 1-based slide number `slide`; empty when it carries none.
     pub fn animations_for(&self, slide: usize) -> &[AnimationEntry] {
         self.animation
@@ -541,6 +683,31 @@ pub enum DeckError {
         /// The offending direction.
         direction: Direction,
     },
+    /// A sidecar notes key that is not a canonical slide key for this deck.
+    #[error(
+        "notes key `{key}` is not a canonical slide key (`slide_1`..=`slide_{slides}`, no \
+         leading zeros)"
+    )]
+    NotesSlideKey {
+        /// The key as the deck wrote it.
+        key: String,
+        /// How many slides the deck carries.
+        slides: usize,
+    },
+    /// Sidecar notes on a `notes` slide, which already carries its notes inline.
+    #[error("slide {slide}: the `notes` layout already carries its speaker notes inline")]
+    NotesDuplicate {
+        /// The 1-based slide number.
+        slide: usize,
+    },
+    /// An incomplete or malformed theme profile.
+    #[error("theme field `{field}`: {reason}")]
+    InvalidTheme {
+        /// The offending theme field path, e.g. `palette.text`.
+        field: String,
+        /// What is wrong with it.
+        reason: String,
+    },
 }
 
 impl DeckError {
@@ -568,6 +735,9 @@ impl DeckError {
             Self::AnimationDirection { .. } => "animation_direction",
             Self::TransitionDuration { .. } => "transition_duration",
             Self::TransitionDirection { .. } => "transition_direction",
+            Self::NotesSlideKey { .. } => "notes_slide_key",
+            Self::NotesDuplicate { .. } => "notes_duplicate",
+            Self::InvalidTheme { .. } => "invalid_theme",
         }
     }
 }
@@ -589,10 +759,87 @@ pub fn to_pptx_in(deck: &Deck, base: &Path) -> Result<Vec<u8>, DeckError> {
     ooxml::package(deck, &images).map_err(|part| DeckError::PackageTooLarge { part })
 }
 
+/// Write `deck` as an OOXML `.pptx` with sidecar speaker notes on its slides.
+///
+/// Identical to [`to_pptx_in`] for a deck without notes; each [`DeckNotes`] entry becomes that
+/// slide's own notes part and relationship, so an `image` slide can carry speaker notes without
+/// changing the four-layout model.
+pub fn to_pptx_in_with_notes(
+    deck: &Deck,
+    base: &Path,
+    notes: &DeckNotes,
+) -> Result<Vec<u8>, DeckError> {
+    let images = prepare_with_notes(deck, base, notes)?;
+    let package =
+        ooxml::package(deck, &images).map_err(|part| DeckError::PackageTooLarge { part })?;
+    if notes.is_empty() {
+        return Ok(package);
+    }
+    attach_notes(deck, &package, notes)
+}
+
 /// Write `deck` as an OOXML `.pptx`, resolving image paths against the process working
 /// directory.
 pub fn to_pptx(deck: &Deck) -> Result<Vec<u8>, DeckError> {
     to_pptx_in(deck, Path::new("."))
+}
+
+/// Write `deck` as a PowerPoint `.potx` template: the `.pptx` package with its presentation
+/// main part declared as `presentationml.template.main+xml`.
+pub fn to_potx_in(deck: &Deck, base: &Path) -> Result<Vec<u8>, DeckError> {
+    let package = to_pptx_in(deck, base)?;
+    to_potx_package(&package)
+}
+
+/// [`to_potx_in`] with sidecar speaker notes on image slides.
+pub fn to_potx_in_with_notes(
+    deck: &Deck,
+    base: &Path,
+    notes: &DeckNotes,
+) -> Result<Vec<u8>, DeckError> {
+    let package = to_pptx_in_with_notes(deck, base, notes)?;
+    to_potx_package(&package)
+}
+
+/// The presentation content type a `.pptx` package declares.
+const CT_PRESENTATION: &str =
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml";
+/// The presentation content type a `.potx` template declares.
+const CT_TEMPLATE: &str =
+    "application/vnd.openxmlformats-officedocument.presentationml.template.main+xml";
+
+/// Rewrite `[Content_Types].xml` so the main presentation part is a template.
+fn to_potx_package(package: &[u8]) -> Result<Vec<u8>, DeckError> {
+    let mut parts = zip_entries(package)?;
+    let Some(content) = parts
+        .iter_mut()
+        .find(|(name, _)| name == "[Content_Types].xml")
+    else {
+        return Err(DeckError::Render {
+            reason: "the package has no content types part".to_owned(),
+        });
+    };
+    let text = String::from_utf8_lossy(&content.1).into_owned();
+    if !text.contains(CT_PRESENTATION) {
+        return Err(DeckError::Render {
+            reason: "the package does not declare a presentation main part".to_owned(),
+        });
+    }
+    content.1 = text.replace(CT_PRESENTATION, CT_TEMPLATE).into_bytes();
+    let refs: Vec<(&str, &[u8])> = parts
+        .iter()
+        .map(|(name, data)| (name.as_str(), data.as_slice()))
+        .collect();
+    zip_parts(&refs)
+}
+
+/// Write a theme profile as an Office `.thmx` theme package.
+///
+/// `None` packages the conveyor default theme. The package carries `[Content_Types].xml`,
+/// `_rels/.rels` and `theme/theme1.xml`, deterministic and timestamp-free like every package
+/// this crate writes.
+pub fn to_thmx(theme: Option<&Theme>) -> Result<Vec<u8>, DeckError> {
+    theme::thmx_package(theme)
 }
 
 /// Render `deck` as one PDF, one page per slide, through `crates/render`.
@@ -602,7 +849,26 @@ pub fn to_pptx(deck: &Deck) -> Result<Vec<u8>, DeckError> {
 /// [`to_pptx_in`].
 pub fn to_pdf(deck: &Deck, base: &Path) -> Result<Vec<u8>, DeckError> {
     let prepared = prepare(deck, base)?;
-    let images = media(&prepared);
+    render_pdf(deck, &prepared)
+}
+
+/// Render `deck` as one PDF, refusing the same sidecar notes a full validation would.
+///
+/// PDF pages are pictures of the slide face, so speaker notes are not drawn; `notes` is
+/// validated (keys, layout, paragraph length) so a deck refused from one format is refused from
+/// every format.
+pub fn to_pdf_with_notes(
+    deck: &Deck,
+    base: &Path,
+    notes: &DeckNotes,
+) -> Result<Vec<u8>, DeckError> {
+    let prepared = prepare_with_notes(deck, base, notes)?;
+    render_pdf(deck, &prepared)
+}
+
+/// The SVG → PDF pass shared by [`to_pdf`] and [`to_pdf_with_notes`].
+fn render_pdf(deck: &Deck, prepared: &[Option<PreparedImage>]) -> Result<Vec<u8>, DeckError> {
+    let images = media(prepared);
     let pages = svg::slides(deck, &images);
     let refs: Vec<&[u8]> = pages.iter().map(|page| page.as_bytes()).collect();
     conveyor_render::pdf_from_svgs(&refs).map_err(|error| DeckError::Render {
@@ -653,9 +919,23 @@ pub fn validate(deck: &Deck, base: &Path) -> Result<(), DeckError> {
     prepare(deck, base).map(|_| ())
 }
 
+/// Validate the whole deck, including sidecar notes, without writing a package.
+pub fn validate_with_notes(deck: &Deck, base: &Path, notes: &DeckNotes) -> Result<(), DeckError> {
+    prepare_with_notes(deck, base, notes).map(|_| ())
+}
+
 /// Validate the whole deck and load every image once, so [`to_pptx_in`] neither reads a file
 /// twice nor can disagree with [`validate`] about what is acceptable.
 fn prepare(deck: &Deck, base: &Path) -> Result<Vec<Option<PreparedImage>>, DeckError> {
+    prepare_with_notes(deck, base, &DeckNotes::default())
+}
+
+/// [`prepare`] with the sidecar speaker notes checked alongside the deck.
+fn prepare_with_notes(
+    deck: &Deck,
+    base: &Path,
+    notes: &DeckNotes,
+) -> Result<Vec<Option<PreparedImage>>, DeckError> {
     if deck.slides.is_empty() {
         return Err(DeckError::EmptyDeck);
     }
@@ -666,6 +946,13 @@ fn prepare(deck: &Deck, base: &Path) -> Result<Vec<Option<PreparedImage>>, DeckE
     }
     check_text("deck field `title`".to_string(), &deck.title)?;
     check_animation(deck)?;
+    check_notes(deck, notes)?;
+    if let Some(theme) = deck.theme() {
+        theme.validate().map_err(|issue| DeckError::InvalidTheme {
+            field: issue.field,
+            reason: issue.reason,
+        })?;
+    }
 
     let mut images = Vec::with_capacity(deck.slides.len());
     for (index, slide) in deck.slides.iter().enumerate() {
@@ -703,7 +990,9 @@ fn prepare(deck: &Deck, base: &Path) -> Result<Vec<Option<PreparedImage>>, DeckE
                 if let Some(caption) = caption {
                     check_slide_text(number, "caption", caption)?;
                 }
-                check_slide_text(number, "image", path)?;
+                if !path.starts_with("data:") {
+                    check_slide_text(number, "image", path)?;
+                }
                 image = Some(load_image(number, "image", path, base)?);
             }
             Slide::Notes { title, notes } => {
@@ -716,6 +1005,32 @@ fn prepare(deck: &Deck, base: &Path) -> Result<Vec<Option<PreparedImage>>, DeckE
         images.push(image);
     }
     Ok(images)
+}
+
+/// Check every sidecar notes refusal without writing anything.
+///
+/// Keys are canonical `slide_<n>` within the deck; a `notes` slide refuses a sidecar entry
+/// because it already carries its notes inline; every paragraph obeys [`MAX_TEXT_CHARS`].
+pub fn check_notes(deck: &Deck, notes: &DeckNotes) -> Result<(), DeckError> {
+    let slides = deck.slides.len();
+    for (key, paragraphs) in &notes.notes {
+        let number = match AnimationMetadata::parse_slide_key(key) {
+            Some(number) if number <= slides => number,
+            _ => {
+                return Err(DeckError::NotesSlideKey {
+                    key: key.clone(),
+                    slides,
+                });
+            }
+        };
+        if matches!(deck.slides[number - 1], Slide::Notes { .. }) {
+            return Err(DeckError::NotesDuplicate { slide: number });
+        }
+        for (position, paragraph) in paragraphs.iter().enumerate() {
+            check_slide_text(number, &format!("notes[{position}]"), paragraph)?;
+        }
+    }
+    Ok(())
 }
 
 /// Check every animation and transition refusal without writing anything.
@@ -894,6 +1209,10 @@ fn check_slide_text(slide: usize, field: &str, value: &str) -> Result<(), DeckEr
 }
 
 /// Resolve and read one image, refusing what the v1 template set cannot carry.
+///
+/// A `data:image/png;base64,…` or `data:image/jpeg;base64,…` URI is decoded in memory, so a
+/// caller holding a tenant document's bytes needs no file on disk; any other value is a path
+/// resolved under `base` with the lexical escape rule.
 fn load_image(
     slide: usize,
     field: &str,
@@ -907,29 +1226,38 @@ fn load_image(
             path: path.to_string(),
         });
     }
-    if escapes(path) {
-        return Err(DeckError::ImageEscapesBase {
+    let bytes = if path.starts_with("data:") {
+        decode_image_data_uri(path).map_err(|reason| DeckError::ImageUnreadable {
             slide,
             field: field.to_string(),
-            path: path.to_string(),
-        });
-    }
-    let bytes = match fs::read(base.join(path)) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            return Err(DeckError::ImageMissing {
+            path: error_path(path),
+            reason: reason.to_string(),
+        })?
+    } else {
+        if escapes(path) {
+            return Err(DeckError::ImageEscapesBase {
                 slide,
                 field: field.to_string(),
                 path: path.to_string(),
             });
         }
-        Err(error) => {
-            return Err(DeckError::ImageUnreadable {
-                slide,
-                field: field.to_string(),
-                path: path.to_string(),
-                reason: error.to_string(),
-            });
+        match fs::read(base.join(path)) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Err(DeckError::ImageMissing {
+                    slide,
+                    field: field.to_string(),
+                    path: path.to_string(),
+                });
+            }
+            Err(error) => {
+                return Err(DeckError::ImageUnreadable {
+                    slide,
+                    field: field.to_string(),
+                    path: path.to_string(),
+                    reason: error.to_string(),
+                });
+            }
         }
     };
     match image_extension(&bytes) {
@@ -937,10 +1265,93 @@ fn load_image(
         None => Err(DeckError::ImageUnsupported {
             slide,
             field: field.to_string(),
-            path: path.to_string(),
+            path: error_path(path),
             detected: detected_format(&bytes),
         }),
     }
+}
+
+/// A short label for a refusal's `path` field when the value is an inline data URI.
+fn error_path(path: &str) -> String {
+    if path.starts_with("data:") && path.chars().count() > 120 {
+        let mut label: String = path.chars().take(120).collect();
+        label.push('…');
+        label
+    } else {
+        path.to_string()
+    }
+}
+
+/// Decode an inline `data:image/png;base64,…` / `data:image/jpeg;base64,…` image URI.
+///
+/// Only the two formats the template set carries are accepted, and the payload is strict
+/// standard padded base64 — no URL alphabet and no missing padding.
+fn decode_image_data_uri(uri: &str) -> Result<Vec<u8>, &'static str> {
+    let Some((header, payload)) = uri.split_once(',') else {
+        return Err("the data URI has no `;base64,` payload");
+    };
+    let mime = header
+        .strip_prefix("data:")
+        .and_then(|meta| meta.strip_suffix(";base64"))
+        .ok_or(
+            "an image data URI must be `data:image/png;base64,…` or `data:image/jpeg;base64,…`",
+        )?;
+    if !matches!(mime, "image/png" | "image/jpeg") {
+        return Err("an image data URI must declare image/png or image/jpeg");
+    }
+    decode_base64(payload).ok_or("the data URI payload is not standard padded base64")
+}
+
+/// Standard-alphabet, padded base64 decoding; `None` on any malformed input.
+fn decode_base64(text: &str) -> Option<Vec<u8>> {
+    let bytes = text.as_bytes();
+    if bytes.is_empty() {
+        return Some(Vec::new());
+    }
+    if !bytes.len().is_multiple_of(4) {
+        return None;
+    }
+    let chunks = bytes.len() / 4;
+    let mut out = Vec::with_capacity(chunks * 3);
+    for (index, chunk) in bytes.chunks(4).enumerate() {
+        let last = index + 1 == chunks;
+        let mut values = [0u8; 4];
+        let mut padding = 0usize;
+        for (slot, &byte) in chunk.iter().enumerate() {
+            if byte == b'=' {
+                if !last || slot < 2 {
+                    return None;
+                }
+                padding += 1;
+            } else if padding > 0 {
+                return None;
+            } else {
+                values[slot] = match byte {
+                    b'A'..=b'Z' => byte - b'A',
+                    b'a'..=b'z' => byte - b'a' + 26,
+                    b'0'..=b'9' => byte - b'0' + 52,
+                    b'+' => 62,
+                    b'/' => 63,
+                    _ => return None,
+                };
+            }
+        }
+        if padding > 2 {
+            return None;
+        }
+        let triple = (u32::from(values[0]) << 18)
+            | (u32::from(values[1]) << 12)
+            | (u32::from(values[2]) << 6)
+            | u32::from(values[3]);
+        out.push((triple >> 16) as u8);
+        if padding < 2 {
+            out.push((triple >> 8) as u8);
+        }
+        if padding < 1 {
+            out.push(triple as u8);
+        }
+    }
+    Some(out)
 }
 
 /// The lexical `../`-and-absolute rule. Both separators are checked: a path is refused if it
@@ -988,6 +1399,222 @@ fn detected_format(bytes: &[u8]) -> &'static str {
     } else {
         "an unrecognised format"
     }
+}
+
+// ── sidecar notes parts ─────────────────────────────────────────────────────────────────────
+
+/// The notes content type an OOXML package declares for a notes slide part.
+const CT_NOTES_SLIDE: &str =
+    "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml";
+/// The notes-slide relationship type a slide part declares.
+const REL_NOTES_SLIDE: &str =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide";
+/// The slide relationship type a notes part declares back to its slide.
+const REL_SLIDE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide";
+
+/// Add a notes part (and its slide relationship and content-type override) for every slide
+/// carrying sidecar notes, then rewrite the deterministic stored ZIP.
+///
+/// The notes parts are numbered after any `notes` layout slide's own part, so a deck may carry
+/// both. Every emitted XML string is fixed, so the output stays a pure function of its input.
+fn attach_notes(deck: &Deck, package: &[u8], notes: &DeckNotes) -> Result<Vec<u8>, DeckError> {
+    let mut parts = zip_entries(package)?;
+    let mut notes_count = deck
+        .slides
+        .iter()
+        .filter(|slide| matches!(slide, Slide::Notes { .. }))
+        .count();
+    let mut extra_parts: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut content_types = String::new();
+
+    for (index, slide) in deck.slides.iter().enumerate() {
+        let number = index + 1;
+        let Some(paragraphs) = notes.notes_for(number) else {
+            continue;
+        };
+        if paragraphs.is_empty() || matches!(slide, Slide::Notes { .. }) {
+            continue;
+        }
+        notes_count += 1;
+        let notes_number = notes_count;
+
+        let rels_name = format!("ppt/slides/_rels/slide{number}.xml.rels");
+        let Some(rels_part) = parts.iter_mut().find(|(name, _)| name == &rels_name) else {
+            return Err(DeckError::Render {
+                reason: format!("the package has no relationships part for slide {number}"),
+            });
+        };
+        let rels = String::from_utf8_lossy(&rels_part.1).into_owned();
+        let relationship_id = format!("rId{}", next_relationship_id(&rels));
+        let target = format!("../notesSlides/notesSlide{notes_number}.xml");
+        let relationship = format!(
+            "<Relationship Id=\"{relationship_id}\" Type=\"{REL_NOTES_SLIDE}\" \
+             Target=\"{target}\"/>"
+        );
+        let Some(at) = rels.rfind("</Relationships>") else {
+            return Err(DeckError::Render {
+                reason: format!("slide {number}'s relationships part has no closing element"),
+            });
+        };
+        let mut updated = rels;
+        updated.insert_str(at, &relationship);
+        rels_part.1 = updated.into_bytes();
+
+        content_types.push_str(&format!(
+            "<Override PartName=\"/ppt/notesSlides/notesSlide{notes_number}.xml\" \
+             ContentType=\"{CT_NOTES_SLIDE}\"/>"
+        ));
+        extra_parts.push((
+            format!("ppt/notesSlides/notesSlide{notes_number}.xml"),
+            notes_slide_xml(paragraphs, deck.theme()).into_bytes(),
+        ));
+        extra_parts.push((
+            format!("ppt/notesSlides/_rels/notesSlide{notes_number}.xml.rels"),
+            format!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+                 <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+                 <Relationship Id=\"rId1\" Type=\"{REL_SLIDE}\" Target=\"../slides/slide{number}.xml\"/>\
+                 </Relationships>"
+            )
+            .into_bytes(),
+        ));
+    }
+
+    if extra_parts.is_empty() {
+        return Ok(package.to_vec());
+    }
+
+    let Some(content_part) = parts
+        .iter_mut()
+        .find(|(name, _)| name == "[Content_Types].xml")
+    else {
+        return Err(DeckError::Render {
+            reason: "the package has no content types part".to_owned(),
+        });
+    };
+    let content = String::from_utf8_lossy(&content_part.1).into_owned();
+    let Some(at) = content.rfind("</Types>") else {
+        return Err(DeckError::Render {
+            reason: "the content types part has no closing element".to_owned(),
+        });
+    };
+    let mut updated = content;
+    updated.insert_str(at, &content_types);
+    content_part.1 = updated.into_bytes();
+
+    parts.extend(extra_parts);
+    let refs: Vec<(&str, &[u8])> = parts
+        .iter()
+        .map(|(name, data)| (name.as_str(), data.as_slice()))
+        .collect();
+    zip_parts(&refs)
+}
+
+/// The next free `rIdN` in a relationships part: one past the largest numeric id present.
+fn next_relationship_id(relationships: &str) -> usize {
+    let mut largest = 0usize;
+    let mut rest = relationships;
+    while let Some(at) = rest.find("Id=\"rId") {
+        let after = &rest[at + "Id=\"rId".len()..];
+        let digits: String = after
+            .chars()
+            .take_while(|character| character.is_ascii_digit())
+            .collect();
+        if let Ok(value) = digits.parse::<usize>()
+            && value > largest
+        {
+            largest = value;
+        }
+        rest = after;
+    }
+    largest + 1
+}
+
+/// The notes slide part for one slide, in the same shape `ooxml::notes_slide` writes.
+fn notes_slide_xml(paragraphs: &[String], theme: Option<&Theme>) -> String {
+    let resolved = theme.and_then(|theme| theme.resolved().ok());
+    let mut body = String::new();
+    for paragraph in paragraphs {
+        let run_props = match &resolved {
+            Some(resolved) => format!(
+                "<a:rPr lang=\"en-US\" dirty=\"0\"><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill><a:latin typeface=\"{}\"/></a:rPr>",
+                resolved.muted,
+                escape_xml(&resolved.font_family)
+            ),
+            None => "<a:rPr lang=\"en-US\" dirty=\"0\"/>".to_owned(),
+        };
+        body.push_str(&format!(
+            "<a:p><a:r>{run_props}<a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+            escape_xml(paragraph)
+        ));
+    }
+    if body.is_empty() {
+        body.push_str("<a:p/>");
+    }
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+         <p:notes xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" \
+         xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" \
+         xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\">\
+         <p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>\
+         <p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/>\
+         <a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>\
+         <p:sp><p:nvSpPr><p:cNvPr id=\"2\" name=\"Notes Placeholder 1\"/>\
+         <p:cNvSpPr><a:spLocks noGrp=\"1\"/></p:cNvSpPr>\
+         <p:nvPr><p:ph type=\"body\" idx=\"1\"/></p:nvPr></p:nvSpPr>\
+         <p:spPr><a:xfrm><a:off x=\"685800\" y=\"685800\"/><a:ext cx=\"5486400\" cy=\"7772400\"/></a:xfrm>\
+         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr>\
+         <p:txBody><a:bodyPr/><a:lstStyle/>{body}</p:txBody></p:sp></p:spTree></p:cSld>\
+         <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>"
+    )
+}
+
+fn escape_xml(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(character),
+        }
+    }
+    out
+}
+
+/// Read a stored ZIP's local entries, in order. The deck package is written by
+/// `conveyor_zipstore`, so local headers carry the sizes and no data descriptor intervenes.
+fn zip_entries(archive: &[u8]) -> Result<Vec<(String, Vec<u8>)>, DeckError> {
+    const LOCAL_FILE_HEADER_SIGNATURE: u32 = 0x0403_4b50;
+    let u16_at = |at: usize| u16::from_le_bytes([archive[at], archive[at + 1]]);
+    let u32_at = |at: usize| {
+        u32::from_le_bytes([
+            archive[at],
+            archive[at + 1],
+            archive[at + 2],
+            archive[at + 3],
+        ])
+    };
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    while at + 30 <= archive.len() && u32_at(at) == LOCAL_FILE_HEADER_SIGNATURE {
+        let size = u32_at(at + 18) as usize;
+        let name_len = usize::from(u16_at(at + 26));
+        let extra = usize::from(u16_at(at + 28));
+        let name_at = at + 30;
+        let data_at = name_at + name_len + extra;
+        if data_at + size > archive.len() {
+            return Err(DeckError::Render {
+                reason: "the deck package is truncated".to_owned(),
+            });
+        }
+        let name = String::from_utf8_lossy(&archive[name_at..name_at + name_len]).into_owned();
+        out.push((name, archive[data_at..data_at + size].to_vec()));
+        at = data_at + size;
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -1072,5 +1699,50 @@ mod tests {
         assert_eq!(image_extension(&[0xff, 0xd8, 0xff, 0xe0]), Some("jpeg"));
         assert_eq!(image_extension(b"GIF89a...."), None);
         assert_eq!(detected_format(b"GIF89a...."), "a GIF");
+    }
+
+    /// A valid 1x1 PNG, base64 (the fixture the other tests in the workspace share).
+    const PNG_1X1_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+    fn image_data_uri() -> String {
+        format!("data:image/png;base64,{PNG_1X1_BASE64}")
+    }
+
+    #[test]
+    fn sidecar_notes_refuse_bad_keys_and_notes_slides() {
+        let deck = Deck {
+            title: "Notes".to_string(),
+            slides: vec![
+                Slide::Image {
+                    title: None,
+                    image: image_data_uri(),
+                    caption: None,
+                },
+                Slide::Notes {
+                    title: "Inline".to_string(),
+                    notes: vec!["Inline note".to_string()],
+                },
+            ],
+            animation: AnimationMetadata::default(),
+        };
+        let mut bad_key = DeckNotes::default();
+        bad_key
+            .notes
+            .insert("slide_0".to_string(), vec!["x".to_string()]);
+        assert_eq!(
+            check_notes(&deck, &bad_key).unwrap_err().code(),
+            "notes_slide_key"
+        );
+
+        let mut duplicate = DeckNotes::default();
+        duplicate.insert(2, vec!["x".to_string()]);
+        assert_eq!(
+            check_notes(&deck, &duplicate).unwrap_err().code(),
+            "notes_duplicate"
+        );
+
+        let mut ok = DeckNotes::default();
+        ok.insert(1, vec!["Image note".to_string()]);
+        assert!(check_notes(&deck, &ok).is_ok());
     }
 }
