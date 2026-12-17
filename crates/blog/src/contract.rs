@@ -51,8 +51,10 @@ pub mod rules {
     pub const CLAIM_LENGTH: &str = "claim.length";
     /// `claim.sentences`
     pub const CLAIM_SENTENCES: &str = "claim.sentences";
-    /// `claim.verbatim`
+    /// `claim.verbatim` — the claim does not appear verbatim in the hero lede's visible text.
     pub const CLAIM_VERBATIM: &str = "claim.verbatim";
+    /// `claim.lede` — the body has no `<p class="lede…">` hero lede carrying the claim.
+    pub const CLAIM_LEDE: &str = "claim.lede";
     /// `vocab.unknown_series`
     pub const VOCAB_UNKNOWN_SERIES: &str = "vocab.unknown_series";
     /// `audience.count`
@@ -95,6 +97,12 @@ pub mod rules {
     pub const RESEARCH_MISSING: &str = "research.missing";
     /// `research.required`
     pub const RESEARCH_REQUIRED: &str = "research.required";
+    /// `research.exempt` — `research-exempt:` on a slug outside the reviewed exemption list.
+    pub const RESEARCH_EXEMPT: &str = "research.exempt";
+    /// `research.artefacts` — §13 row 5: the article cites a PR/repo its dossier does not name.
+    pub const RESEARCH_ARTEFACTS: &str = "research.artefacts";
+    /// `research.rq_stance` — the manifest `rqs:` ids and the dossier `meta.rqs` ids differ.
+    pub const RESEARCH_RQ_STANCE: &str = "research.rq_stance";
     /// `scripts.basename`
     pub const SCRIPTS_BASENAME: &str = "scripts.basename";
     /// `share.length`
@@ -111,18 +119,25 @@ pub mod rules {
     pub const BEATS_MISSING: &str = "beats.missing";
     /// `beats.order`
     pub const BEATS_ORDER: &str = "beats.order";
+    /// `section.repeated_id` — a `<section id=…>` id appears more than once in the body
+    /// (homepage `repeated_section_ids`, `scripts/blog_check.py:198-201`).
+    pub const SECTION_REPEATED_ID: &str = "section.repeated_id";
     /// `questions.missing`
     pub const QUESTIONS_MISSING: &str = "questions.missing";
+    /// `questions.shape` — the closing questions block's `<dt>`/`<dd>` pairs, 3–5 count or
+    /// ≤60-word answer cap (homepage `questions_problems`, `scripts/blog_check.py:240-257`).
+    pub const QUESTIONS_SHAPE: &str = "questions.shape";
     /// `words.range`
     pub const WORDS_RANGE: &str = "words.range";
     /// `a11y.heading_label` — `<h2>` text that is a beat label and not a question (§8.1).
     pub const A11Y_HEADING_LABEL: &str = "a11y.heading_label";
-}
-
-/// The research dossier became mandatory from this publication date (the checker's
-/// `RESEARCH_SINCE`). Earlier articles are not retro-fitted.
-fn research_since() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 12, 7).expect("a valid date")
+    /// `fixture.in_published_dir` — a `fixture-*` slug is in the published `blog/` directory
+    /// (homepage `scripts/blog_check.py:358-362`, an error).
+    pub const FIXTURE_IN_PUBLISHED_DIR: &str = "fixture.in_published_dir";
+    /// `share.self_reference` — B09 refinement of the homepage rule: `check_article` refuses a
+    /// `share-text` that says "this article"; `blog.check` (the parity engine) does not, because
+    /// homepage `scripts/blog_check.py:540-548` has no such rule (see B09 § Manifest rules).
+    pub const SHARE_SELF_REFERENCE: &str = "share.self_reference";
 }
 
 /// One article to check: its slug, its bytes and, optionally, its committed OG card.
@@ -231,6 +246,22 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             slug: slug.to_string(),
             findings: Vec::new(),
             evidence: default_evidence(slug, true),
+        };
+    }
+
+    if slug.starts_with("fixture-") {
+        collector.push(
+            rules::FIXTURE_IN_PUBLISHED_DIR,
+            Severity::Error,
+            format!(
+                "{slug}.html is in blog/, the published directory — fixtures belong under \
+                 docs/blog/fixtures/"
+            ),
+        );
+        return ArticleReport {
+            slug: slug.to_string(),
+            findings: collector.into_findings(),
+            evidence: default_evidence(slug, false),
         };
     }
 
@@ -375,12 +406,8 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             );
             claim_ok = false;
         }
-        if !visible.contains(normalize_ws(claim).as_str()) {
-            collector.push(
-                rules::CLAIM_VERBATIM,
-                Severity::Error,
-                "claim does not appear verbatim in the body — the lede must repeat it word for word",
-            );
+        if let Some((rule, message)) = claim_problem(claim, body) {
+            collector.push(rule, Severity::Error, message);
             claim_ok = false;
         }
     }
@@ -638,26 +665,39 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     verdicts.insert("published/updated".to_string(), verdict(dates_ok));
 
     // -- research dossier (path + presence; the ledger lives in B06) --------
+    // Every article names its dossier or carries the reviewed exemption; there is no date gate
+    // (homepage `scripts/blog_check.py:493-530` at 22b1cc1a).
     let research = get("research").trim();
+    let exempt = get("research-exempt").trim();
     let mut research_ok = true;
-    if !research.is_empty() {
-        if !valid_research_path(research) {
-            collector.push(
-                rules::RESEARCH_PATH,
-                Severity::Error,
-                format!("research: '{research}' must be a relative path under research/*.toml"),
-            );
-            research_ok = false;
-        }
-    } else if let Some(published) = published
-        && published >= research_since()
-    {
+    if !exempt.is_empty() && !crate::manifest::is_exempt_dossier(slug) {
+        collector.push(
+            rules::RESEARCH_EXEMPT,
+            Severity::Error,
+            format!(
+                "research-exempt is not available for '{slug}' — the exemption list is a \
+                 reviewed constant in scripts/blog_check.py, not a manifest field"
+            ),
+        );
+        research_ok = false;
+    }
+    if research.is_empty() && exempt.is_empty() {
         collector.push(
             rules::RESEARCH_REQUIRED,
             Severity::Error,
             format!(
-                "an article published from {} must name its dossier in research:",
-                research_since()
+                "no research: dossier — every article names its evidence file \
+                 (docs/blog/research/{slug}.toml; see scripts/research.py)"
+            ),
+        );
+        research_ok = false;
+    }
+    if !research.is_empty() && !valid_research_path(research) {
+        collector.push(
+            rules::RESEARCH_PATH,
+            Severity::Error,
+            format!(
+                "research: '{research}' must be a relative path under docs/blog/research/*.toml"
             ),
         );
         research_ok = false;
@@ -710,8 +750,11 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         );
     }
     if share.to_ascii_lowercase().contains("this article") {
+        // B09 refinement, outside the homepage parity comparator: homepage
+        // `scripts/blog_check.py:540-548` has no share-text self-reference rule. `blog.check`
+        // (check_pinned) stays equal to the homepage and emits no such finding.
         collector.push(
-            "share.self_reference",
+            rules::SHARE_SELF_REFERENCE,
             Severity::Error,
             "share-text refers to 'this article'; a card must work with no context",
         );
@@ -783,6 +826,18 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         .cloned()
         .collect();
     let mut beats_ok = true;
+    let repeated = repeated_section_ids(&ids);
+    if !repeated.is_empty() {
+        collector.push(
+            rules::SECTION_REPEATED_ID,
+            Severity::Error,
+            format!(
+                "section id(s) appear more than once: {}",
+                repeated.join(", ")
+            ),
+        );
+        beats_ok = false;
+    }
     if present.as_slice() != order.as_slice() {
         let missing: Vec<&str> = order
             .iter()
@@ -816,6 +871,18 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             "no closing 'questions' section (the retrieval Q&A block)",
         );
         beats_ok = false;
+    } else {
+        let block = questions_section_regex()
+            .find(body)
+            .map(|matched| matched.as_str())
+            .unwrap_or("");
+        let problems = questions_problems(block);
+        if !problems.is_empty() {
+            beats_ok = false;
+        }
+        for problem in problems {
+            collector.push(rules::QUESTIONS_SHAPE, Severity::Error, problem);
+        }
     }
     verdicts.insert("beats".to_string(), verdict(beats_ok));
 
@@ -1037,7 +1104,7 @@ fn csv(value: &str) -> Vec<String> {
         .collect()
 }
 
-fn pairs(value: &str) -> Vec<(String, String)> {
+pub(crate) fn pairs(value: &str) -> Vec<(String, String)> {
     csv(value)
         .into_iter()
         .map(|item| match item.split_once(':') {
@@ -1047,8 +1114,34 @@ fn pairs(value: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-fn normalize_ws(value: &str) -> String {
-    ws_regex().replace_all(value, " ").trim().to_string()
+/// The homepage checker's `_flat`: whitespace-normalised text with no space before punctuation.
+fn flat_text(text: &str) -> String {
+    let collapsed = ws_regex().replace_all(text, " ");
+    let tightened = space_before_punctuation_regex().replace_all(collapsed.as_ref(), "$1");
+    tightened.trim().to_string()
+}
+
+/// The homepage checker's `claim_problem`: the claim must appear verbatim (after `_flat`) in the
+/// hero lede `<p class="lede…">`, not merely somewhere in the body.
+///
+/// Returns the rule id and the homepage's exact message when the claim fails, or `None` when the
+/// lede repeats it.
+fn claim_problem(claim: &str, body: &str) -> Option<(&'static str, String)> {
+    let Some(caps) = lede_regex().captures(body) else {
+        return Some((
+            rules::CLAIM_LEDE,
+            "no hero lede (<p class=\"lede\">) — the claim must open the article".to_string(),
+        ));
+    };
+    let lede = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+    if !flat_text(&visible_text(lede)).contains(&flat_text(claim)) {
+        return Some((
+            rules::CLAIM_VERBATIM,
+            "claim does not appear verbatim in the lede — it must repeat it word for word"
+                .to_string(),
+        ));
+    }
+    None
 }
 
 fn visible_text(fragment: &str) -> String {
@@ -1155,6 +1248,54 @@ fn section_ids(body: &str) -> Vec<String> {
         .collect()
 }
 
+/// The homepage checker's `repeated_section_ids`: section ids occurring more than once, sorted
+/// and deduplicated.
+fn repeated_section_ids(ids: &[String]) -> Vec<String> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for id in ids {
+        *counts.entry(id.as_str()).or_default() += 1;
+    }
+    counts
+        .into_iter()
+        .filter(|(_, count)| *count > 1)
+        .map(|(id, _)| id.to_string())
+        .collect()
+}
+
+/// The homepage checker's `questions_problems`: 3–5 `<dt>`/`<dd>` pairs, paired one-to-one,
+/// each answer ≤60 visible words. Messages are the homepage's exact strings and order:
+/// unpaired, count, then each long answer (1-based).
+fn questions_problems(section: &str) -> Vec<String> {
+    let asks = dt_regex().captures_iter(section).count();
+    let answers: Vec<&str> = dd_regex()
+        .captures_iter(section)
+        .map(|caps| caps.get(1).map(|m| m.as_str()).unwrap_or(""))
+        .collect();
+    let mut out = Vec::new();
+    if asks != answers.len() {
+        out.push(format!(
+            "the questions block has {asks} <dt> and {} <dd>; every question needs one answer",
+            answers.len()
+        ));
+    }
+    let n = answers.len();
+    if !(3..=5).contains(&n) {
+        out.push(format!(
+            "the questions block has {n} pairs; §8 requires 3–5"
+        ));
+    }
+    for (index, answer) in answers.iter().enumerate() {
+        let words = visible_text(answer).split_whitespace().count();
+        if words > 60 {
+            out.push(format!(
+                "questions answer {} is {words} words; the cap is 60",
+                index + 1
+            ));
+        }
+    }
+    out
+}
+
 /// The citations that appear inside `<span class="cite">…</span>`, as source ids.
 fn cited_sources(body: &str, sources: &BTreeSet<String>) -> BTreeSet<String> {
     let mut cited = BTreeSet::new();
@@ -1204,9 +1345,16 @@ fn authored_furniture(body: &str) -> Vec<&'static str> {
     found
 }
 
-fn cite_regex(sources: &BTreeSet<String>) -> Regex {
+/// The homepage checker's `citation_re`: a citation names a registered source and a locator a
+/// reader can resolve — `ch./§/pt./p./pp.` followed by a number or roman numeral, a `§` named
+/// section heading, or a captured-page URL. A bare marker prefix (`ch. `, `§ .`) is not a
+/// locator.
+pub(crate) fn cite_regex(sources: &BTreeSet<String>) -> Regex {
     let alternatives: Vec<String> = sources.iter().map(|id| regex::escape(id)).collect();
-    let pattern = format!(r"\(({}),\s*(?:ch\.|§|pt\.|pp\.)", alternatives.join("|"));
+    let pattern = format!(
+        r"\(({}),\s*(?:ch\.\s*[0-9IVXLC]+|§\s*[0-9IVXLC][0-9IVXLC.]*|pt\.\s*[0-9IVXLC]+|p{{1,2}}\.\s*\d+|§\s*[^\W\d_][^)]{{2,}}|https?://[^\s)]+)",
+        alternatives.join("|")
+    );
     Regex::new(&pattern).expect("cite regex")
 }
 
@@ -1381,14 +1529,31 @@ regex!(
 );
 regex!(tag_regex, r"<[^>]+>", "tag regex");
 regex!(ws_regex, r"\s+", "whitespace regex");
+regex!(
+    space_before_punctuation_regex,
+    r" ([.,;:!?])",
+    "space-before-punctuation regex"
+);
+regex!(
+    lede_regex,
+    r#"(?s)<p class="lede[^"]*"[^>]*>(.*?)</p>"#,
+    "lede regex"
+);
 regex!(sentence_regex, r"[.!?](?:\s|$)", "sentence regex");
 regex!(hashtag_regex, r"#\w+", "hashtag regex");
 regex!(kebab_regex, r"^[a-z0-9]+(?:-[a-z0-9]+)*$", "kebab regex");
 regex!(
     section_regex,
-    r#"<section[^>]*\bid="([a-z-]+)""#,
+    r#"<section[^>]*\bid="([a-z0-9-]+)""#,
     "section regex"
 );
+regex!(
+    questions_section_regex,
+    r#"(?s)<section\b[^>]*\bid="questions"[^>]*>.*?</section>"#,
+    "questions section regex"
+);
+regex!(dt_regex, r"(?s)<dt\b[^>]*>(.*?)</dt>", "dt regex");
+regex!(dd_regex, r"(?s)<dd\b[^>]*>(.*?)</dd>", "dd regex");
 regex!(
     span_regex,
     r#"(?s)<span class="cite">\((.*?)\)</span>"#,
@@ -1532,11 +1697,13 @@ pub fn check_pinned(
         return out;
     }
     if slug.starts_with("fixture-") {
-        warn(
+        bad(
             &mut findings,
-            "fixture.in_published_dir",
-            "fixture-* is in blog/, the published directory — keep fixtures in docs/blog/fixtures/"
-                .to_string(),
+            rules::FIXTURE_IN_PUBLISHED_DIR,
+            format!(
+                "{slug}.html is in blog/, the published directory — fixtures belong under \
+                 docs/blog/fixtures/"
+            ),
         );
         out.findings = findings;
         return out;
@@ -1671,13 +1838,8 @@ pub fn check_pinned(
                 "claim must be exactly one sentence".to_string(),
             );
         }
-        if !normalize_ws(&visible_text(body)).contains(&normalize_ws(claim)) {
-            bad(
-                &mut findings,
-                rules::CLAIM_VERBATIM,
-                "claim does not appear verbatim in the body — the lede must repeat it word for word"
-                    .to_string(),
-            );
+        if let Some((rule, message)) = claim_problem(claim, body) {
+            bad(&mut findings, rule, message);
         }
     }
 
@@ -1876,8 +2038,29 @@ pub fn check_pinned(
         ),
     }
 
-    // -- research dossier: path / existence / required (the ledger is B06's) --
+    // -- research dossier: exemption / required / path / existence (ledger is B06's) --
     let dossier_rel = get("research").trim();
+    let exempt = get("research-exempt").trim();
+    if !exempt.is_empty() && !crate::manifest::is_exempt_dossier(slug) {
+        bad(
+            &mut findings,
+            rules::RESEARCH_EXEMPT,
+            format!(
+                "research-exempt is not available for '{slug}' — the exemption list is a \
+                 reviewed constant in scripts/blog_check.py, not a manifest field"
+            ),
+        );
+    }
+    if dossier_rel.is_empty() && exempt.is_empty() {
+        bad(
+            &mut findings,
+            rules::RESEARCH_REQUIRED,
+            format!(
+                "no research: dossier — every article names its evidence file \
+                 (docs/blog/research/{slug}.toml; see scripts/research.py)"
+            ),
+        );
+    }
     if !dossier_rel.is_empty() {
         if !valid_research_path(dossier_rel) {
             bad(
@@ -1894,15 +2077,6 @@ pub fn check_pinned(
                 format!("research: '{dossier_rel}' does not exist"),
             );
         }
-    } else if published.is_some_and(|published| published >= research_since()) {
-        bad(
-            &mut findings,
-            rules::RESEARCH_REQUIRED,
-            format!(
-                "an article published from {} must name its dossier in research:",
-                research_since()
-            ),
-        );
     }
 
     // -- scripts ------------------------------------------------------------
@@ -1965,6 +2139,17 @@ pub fn check_pinned(
 
     // -- the seven beats ----------------------------------------------------
     let ids = section_ids(body);
+    let repeated = repeated_section_ids(&ids);
+    if !repeated.is_empty() {
+        bad(
+            &mut findings,
+            rules::SECTION_REPEATED_ID,
+            format!(
+                "section id(s) appear more than once: {}",
+                repeated.join(", ")
+            ),
+        );
+    }
     let order = &vocabulary.taxonomy.beats;
     let present: Vec<String> = order
         .iter()
@@ -2003,6 +2188,19 @@ pub fn check_pinned(
             rules::QUESTIONS_MISSING,
             "no closing 'questions' section (the retrieval Q&A block)".to_string(),
         );
+    } else {
+        let block = questions_section_regex()
+            .find(body)
+            .map(|matched| matched.as_str())
+            .unwrap_or("");
+        for problem in questions_problems(block) {
+            bad(&mut findings, rules::QUESTIONS_SHAPE, problem);
+        }
+    }
+
+    // -- headings are questions (§8.1) --------------------------------------
+    for problem in heading_label_problems(body, &vocabulary.taxonomy.beat_labels) {
+        bad(&mut findings, rules::A11Y_HEADING_LABEL, problem);
     }
 
     // -- length -------------------------------------------------------------

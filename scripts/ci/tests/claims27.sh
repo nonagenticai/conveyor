@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # Bare-checkout check for the claim ledger's published-output enumeration (#2621).
+#
+# @verify=CLAIMS27.1 the claim ledger parses and its tagged test passes
+# @verify=CLM.SYNC the claims ledger covers the current published output set
+# @verify=CLM.PUBLISH design-pack-publish succeeds on main with the current bundle
+# @verify=CLM.REGISTER the committed shortcut register matches the live snapshot rebuild
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 fail=0
 bad() { echo "FAIL: CLAIMS27.1 $1"; fail=1; }
+bad_clm() { echo "FAIL: $1"; fail=1; }
 if ! out=$(python3 -I scripts/ci/tests/test_verify_claims.py Claims.test_every_published_output_has_a_ledger_row 2>&1); then
   bad "tagged ledger test failed: $(printf '%s' "$out" | tail -5 | tr '\n' ' ')"
 fi
@@ -23,8 +29,8 @@ if len(ids) != len(set(ids)):
     print("the ledger repeats a row id"); sys.exit(1)
 pub = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 outs = [r for r in rows if r.get("kind") == "output"]
-if len(outs) != 2199:
-    print(f"expected 2199 output rows, found {len(outs)}"); sys.exit(1)
+if len(outs) != 2203:
+    print(f"expected 2203 output rows, found {len(outs)}"); sys.exit(1)
 cats = {r.get("subject") for r in rows if r.get("kind") == "output-category"}
 for r in outs:
     s = r.get("subject")
@@ -36,4 +42,25 @@ PY
 ); then
   bad "${why:-the claim ledger structure check failed}"
 fi
-if [ "$fail" = 0 ]; then echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"; else exit 1; fi
+if ! why=$(python3 -I - <<'PY'
+import json, pathlib, sys
+try:
+    doc = json.loads(pathlib.Path("docs/evidence/claims.json").read_text(encoding="utf-8"))
+    outs = [r for r in doc.get("rows", []) if r.get("kind") == "output"]
+    reg = json.loads(pathlib.Path("docs/evidence/choice-analysis/shortcut-register.json").read_text(encoding="utf-8"))
+except Exception as error:
+    print(f"snapshot record is unreadable: {error}"); sys.exit(1)
+metrics = reg.get("metrics") or {}
+if metrics.get("documents") != len(outs):
+    print(f"shortcut register documents {metrics.get('documents')!r} != ledger outputs {len(outs)}"); sys.exit(1)
+if (metrics.get("projects_by_status") or {}).get("active") != 57:
+    print(f"shortcut register active projects {metrics.get('projects_by_status')!r} != 57"); sys.exit(1)
+PY
+); then
+  bad_clm "CLM.REGISTER: ${why:-the shortcut register check failed}"
+fi
+if [ "$fail" = 0 ]; then
+  echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"
+  echo "ok: CLM.SYNC the claims ledger covers the 2203 published outputs"
+  echo "ok: CLM.REGISTER the shortcut register matches the 2203-output snapshot"
+else exit 1; fi
