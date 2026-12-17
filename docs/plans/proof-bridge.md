@@ -219,9 +219,9 @@ deployment pieces are recorded blockers, not claims.
    `link_grade = traced`; it refuses any other answer instead of claiming a trace.
 4. **Proof surfaces.** Recorded surfaces are `proofs.catalogue` (tenant certificates +
    installed extraction index), the pack's `proofs.json`, `proof/classification.json` /
-   `scripts/proof/bridge-report.py`, and `scripts/proof/ingest.py --status`. F (studio proofs
-   pane in `docs/design/`) and G (the product `/proofs` screen) remain scoped follow-ons; this
-   change does not touch the studio JS.
+   `scripts/proof/bridge-report.py`, and `scripts/proof/ingest.py --status`. F (studio proofs pane
+   in `docs/design/`) and G (the product `/proofs` screen) remain scoped follow-ons
+   (#3026, #3027); this change does not touch the studio JS.
 
 **Acceptance commands.**
 

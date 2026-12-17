@@ -64,6 +64,7 @@ def copy_proof_tree(root: pathlib.Path) -> None:
 
 
 class PlanAndClassificationTests(unittest.TestCase):
+    # @verify=PROOF-ING.1
     def test_s5_is_defined_with_the_schema_grade_vocabulary(self) -> None:
         """@verify=REM.3 — S5 scope/acceptance exists and grades match migration 0173."""
         text = (ROOT / "docs" / "plans" / "proof-bridge.md").read_text(encoding="utf-8")
@@ -112,6 +113,7 @@ class PlanAndClassificationTests(unittest.TestCase):
 
 
 class IngestTests(unittest.TestCase):
+    # @verify=PROOF-ING.2
     def test_verified_certificates_get_extracted_and_refused_ones_get_no_grade(self) -> None:
         """@verify=REM.3 — only fresh verifier-record-backed refined certificates are extracted."""
         verified, refused, fatal = ingest.verified_certificates(ROOT)
@@ -147,6 +149,7 @@ class IngestTests(unittest.TestCase):
             ingest.canonical(document), ingest.canonical(ingest.build_document(ROOT))
         )
 
+    # @verify=PROOF-ING.2
     def test_stale_or_tampered_proof_tree_never_yields_extracted(self) -> None:
         """@verify=REM.3 — a stale record, tampered axiom or edited proof is refused, not graded."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -207,6 +210,7 @@ class IngestTests(unittest.TestCase):
 
 
 class TraceProducerTests(unittest.TestCase):
+    # @verify=PROOF-ING.3
     def test_pilot_facts_and_certify_require_the_engine_traced_grade(self) -> None:
         """@verify=REM.3 — the trace path sends a trace facts document and never fakes traced."""
         facts, spec_name = trace.build_facts(PILOT_TRACE, PILOT_SCENARIO)
@@ -298,6 +302,7 @@ class TraceProducerTests(unittest.TestCase):
 
 
 class StatusSurfaceTests(unittest.TestCase):
+    # @verify=PROOF-ING.3
     def test_status_surface_states_the_measured_counts_and_zero_traced(self) -> None:
         """@verify=REM.3 — the repo-visible proofs surface reports the measured classification."""
         surface = ingest.status_document(ROOT)
