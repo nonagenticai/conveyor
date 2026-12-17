@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "issue": "#3002",
+  "status": "blocked",
+  "baseline": "docs/evidence/conformance-baseline.json",
+  "reason": "The accepted baseline (docs/evidence/conformance-baseline.json) was accepted for snapshot af1468728b65b4f2cb915b8b1ef349dc0d6e1db9@2026-12-07T12:37:46Z (manifest sha256 22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895) with 0 entries. The measured snapshot 72c77c5a27489948b2b6206ed51f05f20bb28f02@2026-12-16T22:26:36.728977+00:00 (manifest sha256 7ebe5ee6c4256ac87c18b2e6df2c1932dbb216cb19262aea454b37c53db83b98) carries 35 P0/P1 gaps (2 P0, 33 P1). Re-accepting a baseline requires scripts/audit-programme-conformance.py --accept-baseline with --accepted-by, --approver, --acceptance-ref and --delegation-ref; this session may not invent an owner approval or grow the shrink-only accepted baseline. The gate therefore names this blocker; it fails on any new or worsened P0/P1 gap outside this exact record.",
+  "required_action": "programme owner accepts the current P0/P1 set via `python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --strict --fail-on P0,P1 --accept-baseline --baseline docs/evidence/conformance-baseline.json --accepted-by <decision actor> --approver <programme owner> --acceptance-ref <decision> --delegation-ref <published delegation>`, or the gaps are closed; then remove this record",
+  "baseline_snapshot": {
+    "git_sha": "af1468728b65b4f2cb915b8b1ef349dc0d6e1db9",
+    "generated_at": "2026-12-07T12:37:46Z",
+    "manifest_sha256": "22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895",
+    "outputs": 1782
+  },
+  "recorded_from": {
+    "source": "refs/heads/design-pack-data@b72fa98e9ce3b2c65c6ff264b7321ba352653af9",
+    "manifest_git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "manifest_generated_at": "2026-12-16T22:26:36.728977+00:00",
+    "manifest_sha256": "7ebe5ee6c4256ac87c18b2e6df2c1932dbb216cb19262aea454b37c53db83b98"
+  },
+  "gaps": [
+    {
+      "rule": "closed_without_closure_review",
+      "subject": "A1",
+      "severity": "P0"
+    },
+    {
+      "rule": "closed_without_closure_review",
+      "subject": "M1",
+      "severity": "P0"
+    },
+    {
+      "rule": "backlog_refinement_missing",
+      "subject": "tranche 15",
+      "severity": "P1"
+    },
+    {
+      "rule": "backlog_refinement_missing",
+      "subject": "tranche 16",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "A1",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "ASSET",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "C1",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M1",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M3",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M4",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M5A",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M5B",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M5C",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M5T",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M5V",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M6",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M7",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "M8",
+      "severity": "P1"
+    },
+    {
+      "rule": "mandatory_artefacts",
+      "subject": "W1",
+      "severity": "P1"
+    },
+    {
+      "rule": "pi_cadence_missing",
+      "subject": "tranche 15",
+      "severity": "P1"
+    },
+    {
+      "rule": "pi_cadence_missing",
+      "subject": "tranche 16",
+      "severity": "P1"
+    },
+    {
+      "rule": "pi_objectives_missing",
+      "subject": "tranche 15 PI",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "A1",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "ASSET",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "C1",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M1",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M3",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M4",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M5A",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M5B",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M5C",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M5T",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M5V",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "M8",
+      "severity": "P1"
+    },
+    {
+      "rule": "unpublished_declared_output",
+      "subject": "W1",
+      "severity": "P1"
+    }
+  ]
+}

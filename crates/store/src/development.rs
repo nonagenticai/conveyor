@@ -694,3 +694,36 @@ pub async fn set_proof_required_tx(
             development_project_id,
         ))
 }
+
+/// One tenant's required proof policy, as `proofs.catalogue` reads it to surface policy gaps
+/// (#3002 REM.3).
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct RequiredProofPolicyRow {
+    pub development_project_id: Uuid,
+    pub spec_name: String,
+    pub spec_sha256: String,
+    pub required_link_grade: String,
+}
+
+/// Every `proof_policy` in the tenant with `required = true`, oldest first, bounded by `limit`.
+///
+/// The catalogue derives the policy-gap classification from the same rows the close gate reads;
+/// an advisory policy is not listed because advisory mode never refuses a close.
+pub async fn list_required_proof_policies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    limit: i64,
+) -> Result<Vec<RequiredProofPolicyRow>, sqlx::Error> {
+    let limit = limit.clamp(1, 200);
+    sqlx::query_as::<_, RequiredProofPolicyRow>(
+        "SELECT development_project_id, spec_name, spec_sha256, required_link_grade
+           FROM proof_policy
+          WHERE tenant_id = $1 AND required = true
+          ORDER BY created_at, development_project_id
+          LIMIT $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(limit)
+    .fetch_all(&mut *conn)
+    .await
+}

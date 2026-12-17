@@ -536,7 +536,6 @@ async fn record(
             events.push(cost_event(
                 &context,
                 request,
-                served,
                 attempt,
                 index > 0,
                 reservation_id,
@@ -568,7 +567,6 @@ async fn record(
             let event = cost_event(
                 &context,
                 request,
-                served,
                 attempt,
                 index > 0,
                 reservation_id,
@@ -641,7 +639,6 @@ fn cost_usd(
 fn cost_event(
     context: &CallContext,
     request: &ChatCompletionRequest,
-    served: Option<&ChatCompletionResponse>,
     attempt: &ProviderAttempt,
     fallback_used: bool,
     reservation_id: Option<&str>,
@@ -661,11 +658,8 @@ fn cost_event(
         service_key: crate::SERVICE_NAME.to_owned(),
         cost_source: crate::SERVICE_NAME.to_owned(),
         provider: attempt.provider.clone(),
-        model: attempt
-            .model_override
-            .clone()
-            .unwrap_or_else(|| request.model.clone()),
-        served_model: served.and_then(|response| response.served_model.clone()),
+        model: crate::routing::requested_identifier(&request.model),
+        served_model: attempt.served_model.clone(),
         input_tokens,
         output_tokens,
         cache_creation_input_tokens: usage.map_or(0, |usage| usage.cache_creation_input_tokens),
@@ -674,7 +668,7 @@ fn cost_event(
         latency_ms: attempt.latency.as_millis() as i64,
         schema_id: Some("default".to_owned()),
         fallback_used,
-        provider_request_id: served.and_then(|response| response.provider_request_id.clone()),
+        provider_request_id: attempt.provider_request_id.clone(),
         usage_extra: Some(
             usage
                 .and_then(|usage| usage.usage_extra.as_ref())
@@ -685,6 +679,7 @@ fn cost_event(
         // settlement draining another caller's hold.
         reservation_id: reservation_id.map(str::to_owned),
         project_id: context.project_id.clone(),
+        app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
         card_id: context.card_id.clone(),
         execution_id: context.parent_execution_id.clone(),
@@ -1387,10 +1382,7 @@ fn stream_cost_event(
         service_key: crate::SERVICE_NAME.to_owned(),
         cost_source: crate::SERVICE_NAME.to_owned(),
         provider: attempt.provider.clone(),
-        model: attempt
-            .model_override
-            .clone()
-            .unwrap_or_else(|| request.model.clone()),
+        model: crate::routing::requested_identifier(&request.model),
         served_model: served_model.map(str::to_owned),
         input_tokens,
         output_tokens,
@@ -1409,6 +1401,7 @@ fn stream_cost_event(
         ),
         reservation_id: reservation_id.map(str::to_owned),
         project_id: context.project_id.clone(),
+        app_id: context.app_id.clone(),
         actor_id: context.actor_id.clone(),
         card_id: context.card_id.clone(),
         execution_id: context.parent_execution_id.clone(),

@@ -528,7 +528,7 @@ jobs:
       # per-script invocation pattern. The package targets Python 3.14.6+ (PEP 758
       # `except A, B:`), which a hosted runner's system python3 predates, so uv supplies the
       # interpreter and the version floor is asserted, never assumed. ruff and ty are pinned.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
           python-version: "3.14.10"
@@ -1054,7 +1054,23 @@ jobs:
           python3 scripts/check-registers.py --self-test
           python3 scripts/check-registers.py --check
 
-      # The policy job carries thirteen gate steps; this turns their outcomes into one
+      # #3002 REM.4: the strict conformance gate runs on every PR, merge_group and push the
+      # policy job sees. On pull_request/push the design-pack step above already installed the
+      # database-derived snapshot; on merge_group that step is skipped, so materialise the same
+      # bundle here. The gate then runs the offline strict audit against a temporary baseline
+      # copy: a new or worsened P0/P1 gap fails, an unaccepted/mismatched baseline is named (never
+      # waived), and the recorded blocker file covers only the exact measured P0/P1 set.
+      - name: "conformance: strict conformance gate (P0/P1 ratchet)"
+        id: conformance_gate
+        run: |
+          set -euo pipefail
+          if [ ! -f docs/design/data/manifest.json ]; then
+            bash scripts/ci/fetch-design-pack.sh
+            bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+          fi
+          bash scripts/ci/conformance-gate.sh
+
+      # The policy job carries fourteen gate steps; this turns their outcomes into one
       # `conveyor.ci-report/1` record so the `checks` aggregate can name every failing gate from
       # one artifact instead of one job log at a time. `always()` so an earlier failed step
       # (fast-stop) still produces the report; the reporter exits 0 because the red already came
@@ -1078,6 +1094,7 @@ jobs:
           --step evidence_ratchet=${{ steps.evidence_ratchet.outcome }}
           --step gov_dataarch=${{ steps.gov_dataarch.outcome }}
           --step gov_registers=${{ steps.gov_registers.outcome }}
+          --step conformance_gate=${{ steps.conformance_gate.outcome }}
 
       - name: "policy: upload ci-report.json"
         if: ${{ always() }}

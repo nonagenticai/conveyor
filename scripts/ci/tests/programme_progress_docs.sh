@@ -380,11 +380,11 @@ PY
       need "docs/design/scripts/$name.cjs" "the README-cited checker $name exists"
     done
     check_count="$(ls docs/design/scripts/check-*.cjs 2>/dev/null | wc -l | tr -d ' ')"
-    has "$R" "22 \`check-*.cjs\` scripts in total" "README states the 22 check-script total"
-    if [ "$check_count" = "22" ]; then
-      ok "the 22 check-*.cjs scripts named by the README are the 22 present"
+    has "$R" "23 \`check-*.cjs\` scripts in total" "README states the 23 check-script total"
+    if [ "$check_count" = "23" ]; then
+      ok "the 23 check-*.cjs scripts named by the README are the 23 present"
     else
-      bad "docs/design/scripts has $check_count check-*.cjs scripts (README says 22)"
+      bad "docs/design/scripts has $check_count check-*.cjs scripts (README says 23)"
     fi
     lacks "$T" "Postgres 18" "STUDIO-SPEC states Postgres 19, never the retired 18"
     lacks "$T" "holds no approval row" "STUDIO-SPEC no longer claims the live tenant has no approval row"

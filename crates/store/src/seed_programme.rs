@@ -37,6 +37,26 @@ use crate::tenants;
 /// The checked-in programme document.
 pub const PROGRAMME_EXPORT: &str = include_str!("../../../seed/programme.json");
 
+/// The seeded ordinary project that also carries the development charter with a real
+/// `proof_policy` (#3002 P3 S5): project `T6`, "Development project" (issue #80), is the
+/// programme's own record of the self-development path.
+pub const SEEDED_DEVELOPMENT_PROJECT_KEY: &str = "T6";
+
+/// The specification the seeded unit certificate answers.
+pub const SEEDED_PROOF_SPEC_NAME: &str = "docs/SPEC_V2.md";
+
+/// The bytes of the pinned specification, embedded so the seed's digest is the exact digest of
+/// the document shipped in this binary — never a hand-copied constant.
+const SPEC_V2_BYTES: &[u8] = include_bytes!("../../../docs/SPEC_V2.md");
+
+/// `sha256(docs/SPEC_V2.md)` as 64 lower-case hex characters. This is the `spec_sha256` the
+/// seeded `proof_policy` pins; a test asserts it equals the committed specification digest.
+pub fn seeded_proof_spec_sha256() -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(SPEC_V2_BYTES);
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 /// The buildout's own MSP definition: the twelve benefit profiles, their map, the seventeen tranches
 /// and every project's ADM phase/programme stage (`scripts/check-programme-definition.py` validates it).
 pub const PROGRAMME_DEFINITION_EXPORT: &str =
@@ -280,6 +300,9 @@ async fn seed_export_tx(
                 .await?;
         }
     }
+    // #3002 P3 S5: the seeded development project carries a real proof policy. The seed never
+    // invents a tenant member: a bare tenant keeps its rows and skips the charter with a warning.
+    ensure_seeded_proof_policy(&mut *conn, tenant, tenant_id).await?;
     seed_definition(&mut *conn, tenant_id, programme_id, definition, &mut counts).await?;
     // The projects were upserted before the tranches existed, and a tenant seeded after 0134
     // never saw that migration's backfill: this is the seed's half of the same link.
@@ -293,6 +316,129 @@ async fn seed_export_tx(
             other => SeedError::ProgrammeDocument(format!("project dependency backfill: {other}")),
         })?;
     Ok(counts)
+}
+
+/// Ensure the seeded `T6` project carries a development charter and a real `proof_policy`.
+///
+/// Idempotent: an existing charter is reused (its lane, implementer and spec pin are never
+/// rewritten), and an existing policy is left untouched. When the tenant has no member, nothing
+/// is chartered — the seed never invents a principal. The policy pins
+/// [`SEEDED_PROOF_SPEC_NAME`] to [`seeded_proof_spec_sha256`], requires the unit certificate at
+/// close, and uses the schema's weakest link-grade floor (`assumed`); a charter may tighten
+/// the floor later through `development_projects.change_judging_surface`.
+async fn ensure_seeded_proof_policy(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    tenant_id: Uuid,
+) -> Result<(), SeedError> {
+    let project: Option<(Uuid, Option<String>)> =
+        sqlx::query_as("SELECT id, repo_url FROM project WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant_id)
+            .bind(SEEDED_DEVELOPMENT_PROJECT_KEY)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((project_id, repo_url)) = project else {
+        return Ok(());
+    };
+    let charter = match crate::development::get_by_project_id_tx(&mut *conn, tenant, project_id)
+        .await?
+    {
+        Some(row) => row,
+        None => {
+            // Deterministic selection: prefer an admin, then the earliest membership, then the
+            // subject (so a fixture whose memberships share one transaction timestamp still
+            // resolves to the same seeded principal), then the membership id. Ordering by the
+            // random UUIDv7 `user_id` alone made the implementer flip between seeded admins.
+            let implementer: Option<Uuid> = sqlx::query_scalar(
+                "SELECT m.user_id
+                   FROM membership m
+                   JOIN app_user u ON u.id = m.user_id
+                  WHERE m.tenant_id = $1
+                  ORDER BY (m.role = 'admin') DESC,
+                           m.created_at ASC,
+                           COALESCE(u.oidc_subject, '') ASC,
+                           m.id ASC
+                  LIMIT 1",
+            )
+            .bind(tenant_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some(implementer) = implementer else {
+                tracing::warn!(
+                    tenant = %tenant_id,
+                    "programme seed: no tenant member to charter the seeded development project; \
+                     proof_policy skipped"
+                );
+                return Ok(());
+            };
+            let gate_set = serde_json::json!(conveyor_domain::development::DEFAULT_GATE_SET);
+            match crate::development::insert_tx(
+                &mut *conn,
+                tenant,
+                &crate::development::NewDevelopmentProject {
+                    project_id,
+                    repo: repo_url.unwrap_or_else(|| "nonagenticai/conveyor".to_owned()),
+                    lane: "issue/80-development-project".to_owned(),
+                    issue_ref: Some("nonagenticai/conveyor#80".to_owned()),
+                    implementer_id: implementer,
+                    gate_set,
+                    instrument_ref: None,
+                    acceptance_command: "bash scripts/ci/gate.sh".to_owned(),
+                    created_by: Some(implementer),
+                },
+            )
+            .await
+            {
+                Ok(row) => row,
+                Err(crate::development::DevelopmentStoreError::IssueAlreadyChartered(issue)) => {
+                    tracing::warn!(
+                        tenant = %tenant_id,
+                        issue = %issue,
+                        "programme seed: the seeded project's issue is chartered elsewhere; \
+                         proof_policy skipped"
+                    );
+                    return Ok(());
+                }
+                Err(crate::development::DevelopmentStoreError::Database(database)) => {
+                    return Err(SeedError::Database(database));
+                }
+                Err(other) => {
+                    return Err(SeedError::ProgrammeDocument(format!(
+                        "seeded development project: {other:?}"
+                    )));
+                }
+            }
+        }
+    };
+    let policy = crate::development::proof_policy_tx(&mut *conn, tenant, charter.id)
+        .await
+        .map_err(|error| match error {
+            crate::development::DevelopmentStoreError::Database(database) => {
+                SeedError::Database(database)
+            }
+            other => SeedError::ProgrammeDocument(format!("seeded proof policy: {other:?}")),
+        })?;
+    if policy.is_none() {
+        crate::development::insert_proof_policy_tx(
+            &mut *conn,
+            tenant,
+            &crate::development::NewProofPolicy {
+                development_project_id: charter.id,
+                spec_name: SEEDED_PROOF_SPEC_NAME.to_owned(),
+                spec_sha256: seeded_proof_spec_sha256(),
+                required: true,
+                required_link_grade: Some("assumed".to_owned()),
+            },
+        )
+        .await
+        .map_err(|error| match error {
+            crate::development::DevelopmentStoreError::Database(database) => {
+                SeedError::Database(database)
+            }
+            other => SeedError::ProgrammeDocument(format!("seeded proof policy: {other:?}")),
+        })?;
+    }
+    Ok(())
 }
 
 /// Link every seeded project to the tranche its `meta.tranche` names.
