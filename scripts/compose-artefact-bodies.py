@@ -517,7 +517,7 @@ def self_test_compose(gen) -> None:
         for name, document in snapshot.items():
             (root / f"{name}.json").write_text(json.dumps(document), encoding="utf-8")
         (root / "output-d1.html").write_text(
-            "<h1>Vision</h1><h2>Purpose</h2>", encoding="utf-8"
+            "<h1>Vision</h1><h2>Purpose</h2><p>P.</p>", encoding="utf-8"
         )
         standard = {"templates": {
             "probe": {
