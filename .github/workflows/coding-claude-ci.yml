@@ -27,8 +27,8 @@ on:
         required: false
         type: string
         default: >-
-          Use the coding MCP tools to open this repository as a workspace
-          (workspace_open with {"from":{"kind":"git","repo":"nonagenticai/conveyor","ref":"main"}}),
+          Use the coding MCP tools to open the small ci-workflows repository as a workspace
+          (workspace_open with {"from":{"kind":"git","repo":"nonagenticai/ci-workflows","ref":"main"}}),
           inspect its layout and README, and report a short summary. Do not modify files.
 
 permissions:
