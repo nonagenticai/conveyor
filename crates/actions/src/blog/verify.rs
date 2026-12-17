@@ -491,6 +491,7 @@ pub(crate) async fn verify_retrieval_core(
 ) -> Result<HandlerOutput<VerifyRetrievalOut>, ActionError> {
     let action = "blog.verify_retrieval";
     validate_verify_fields(&input.slug, &input.knowledge_source_id, &input.page_url)?;
+    let knowledge_source_id = input.knowledge_source_id.trim();
 
     let repository =
         store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
@@ -640,7 +641,7 @@ pub(crate) async fn verify_retrieval_core(
 
     let Some(run_id) = input.resync_run_id.as_deref() else {
         // Fire step: post the resync and stop. A 202 or 409 is the only accepted answer.
-        let (status, run_id) = site.resync(&input.knowledge_source_id).await?;
+        let (status, run_id) = site.resync(knowledge_source_id).await?;
         if status != 202 && status != 409 {
             return Err(ActionError::new(
                 502,
@@ -658,7 +659,7 @@ pub(crate) async fn verify_retrieval_core(
     };
 
     // Bounded re-query: the run must be terminal and succeeded before anything else counts.
-    let (run_id, status) = site.run(&input.knowledge_source_id, run_id).await?;
+    let (run_id, status) = site.run(knowledge_source_id, run_id).await?;
     let terminal = run_terminal(&status);
     let mut out = if !terminal {
         unverified(merge_sha, files, missing, sitemap, "run_pending")
@@ -708,17 +709,22 @@ fn cites_page(text: &str, page_url: &str) -> bool {
     if page_url.trim().is_empty() {
         return false;
     }
-    let mut rest = text;
-    while let Some(pos) = rest.find(page_url) {
-        let after = &rest[pos + page_url.len()..];
-        let boundary = after
+    let mut offset = 0;
+    while let Some(relative) = text[offset..].find(page_url) {
+        let pos = offset + relative;
+        let before = text[..pos].chars().next_back();
+        let after = &text[pos + page_url.len()..];
+        let left = before.is_none_or(|c| {
+            !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '/' | '=' | '?' | '&' | ':'))
+        });
+        let right = after
             .chars()
             .next()
             .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'));
-        if boundary {
+        if left && right {
             return true;
         }
-        rest = after;
+        offset = pos + page_url.len();
     }
     false
 }
@@ -810,6 +816,19 @@ mod tests {
             }],
         });
         let (cited, _) = citation(&answer, "https://example.test/blog/x", "follow-up");
+        assert!(!cited);
+    }
+
+    #[test]
+    fn a_nested_url_is_not_this_page() {
+        let answer = serde_json::json!({
+            "text": "See https://elsewhere.test/?u=https://example.test/blog/x",
+            "citations": [{
+                "title": "Elsewhere",
+                "provenance": {"source_url": "https://elsewhere.test/?u=https://example.test/blog/x"},
+            }],
+        });
+        let (cited, _) = citation(&answer, "https://example.test/blog/x", "elsewhere");
         assert!(!cited);
     }
 }
