@@ -28,8 +28,8 @@ on:
         type: string
         default: >-
           Use the coding MCP tools to open this repository as a workspace
-          (workspace_open with {"kind":"local","dir":"."}), inspect its layout and README,
-          and report a short summary. Do not modify files.
+          (workspace_open with {"from":{"kind":"git","repo":"nonagenticai/conveyor","ref":"main"}}),
+          inspect its layout and README, and report a short summary. Do not modify files.
 
 permissions:
   contents: read

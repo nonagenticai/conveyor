@@ -136,6 +136,8 @@ if runs claude-ci-pin.5; then
   need 'CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: "1"' "claude-ci-pin.5"
   need "unset ANTHROPIC_API_KEY || true" "claude-ci-pin.5"
   need 'TASK: ${{ inputs.task }}' "claude-ci-pin.5"
+  need 'workspace_open with {"from":{"kind":"git","repo":"nonagenticai/conveyor","ref":"main"}}' "claude-ci-pin.5"
+  forbid '"kind":"local"' "claude-ci-pin.5"
   [ "$sfail" = 0 ] && ok "claude-ci-pin.5"
 fi
 
