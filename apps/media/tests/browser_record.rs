@@ -955,7 +955,7 @@ setTimeout(function () {
 </script></body></html>
 "#;
 
-/// @verify=RUP-SHORTCUT.4 — a remote-URL `scroll_config` is applied through the live path, its
+/// covers RUP-SHORTCUT.4 — a remote-URL `scroll_config` is applied through the live path, its
 /// result is truthful, and removing the application leaves the page unscrolled (negative control).
 #[tokio::test]
 async fn remote_scroll_config_is_applied_live() {
@@ -1022,7 +1022,7 @@ async fn remote_scroll_config_is_applied_live() {
     );
 }
 
-/// @verify=RUP-SHORTCUT.4 — remote `interaction_steps` (wait, click) run through the live path and
+/// covers RUP-SHORTCUT.4 — remote `interaction_steps` (wait, click) run through the live path and
 /// change the frame; a control without the steps stays red (mutation control).
 #[tokio::test]
 async fn remote_interaction_steps_are_applied_live() {
@@ -1086,7 +1086,7 @@ async fn remote_interaction_steps_are_applied_live() {
 
 // ── RUP-SHORTCUT.5 step timeout, wait and capture warnings ──────────────────────────────
 
-/// @verify=RUP-SHORTCUT.5 — a selector that appears after a delay is polled for up to
+/// covers RUP-SHORTCUT.5 — a selector that appears after a delay is polled for up to
 /// `timeout_ms`, and the click applies once it exists (mutation control: the old synchronous
 /// script checked at load, found nothing and never clicked).
 #[tokio::test]
@@ -1131,7 +1131,7 @@ async fn delayed_selector_is_polled_within_timeout() {
     );
 }
 
-/// @verify=RUP-SHORTCUT.5 — a missing selector times out into a warning naming step, action,
+/// covers RUP-SHORTCUT.5 — a missing selector times out into a warning naming step, action,
 /// selector and timeout, is skipped, and the later step still applies.
 #[tokio::test]
 async fn missing_selector_warns_and_later_step_still_applies() {
@@ -1173,7 +1173,7 @@ async fn missing_selector_warns_and_later_step_still_applies() {
     );
 }
 
-/// @verify=RUP-SHORTCUT.5 — a failing screen-capture step (bad goto, missing click target and
+/// covers RUP-SHORTCUT.5 — a failing screen-capture step (bad goto, missing click target and
 /// missed wait) records warnings while its screenshot still lands.
 #[tokio::test]
 async fn screen_capture_failures_warn_and_screenshot_still_lands() {

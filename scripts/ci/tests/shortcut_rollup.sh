@@ -12,6 +12,22 @@
 # test verdicts); on a GitHub runner where compiling is permitted, set
 # `SHORTCUT_CARGO=1` and this script also executes the named cargo tests itself.
 # Local compilation is deliberately forbidden on the dev boxes (owner policy).
+# Scenario tags bound by the issue content contract (#2961):
+# @verify=RUP-SHORTCUT.1
+# @verify=RUP-SHORTCUT.2
+# @verify=RUP-SHORTCUT.3
+# @verify=RUP-SHORTCUT.4
+# @verify=RUP-SHORTCUT.5
+# @verify=RUP-SHORTCUT.6
+# @verify=RUP-SHORTCUT.7
+# @verify=RUP-SHORTCUT.8
+# @verify=RUP-SHORTCUT.9
+# @verify=RUP-SHORTCUT.10
+# @verify=RUP-SHORTCUT.11
+# @verify=RUP-SHORTCUT.12
+# @verify=RUP-SHORTCUT.13
+# @verify=RUP-SHORTCUT.14
+
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"

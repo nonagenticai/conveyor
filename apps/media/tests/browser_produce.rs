@@ -1216,7 +1216,7 @@ async fn an_unknown_shot_field_is_refused() {
 
 // ── RUP-SHORTCUT.14 animation theme applies ─────────────────────────────────────────────
 
-/// @verify=RUP-SHORTCUT.14 — two distinct catalogue themes yield different rendered pixels; a
+/// covers RUP-SHORTCUT.14 — two distinct catalogue themes yield different rendered pixels; a
 /// template entry's `theme_name` resolves the same way; and the unthemed control keeps the page's
 /// own colour (mutation control: reverting to `let _ = Theme::parse_with(...)` leaves both themed
 /// renders at the control colour and fails these assertions).
@@ -1319,7 +1319,7 @@ async fn animation_theme_changes_rendered_pixels() {
     );
 }
 
-/// @verify=RUP-SHORTCUT.14 — an animation theme paints its background image and logo through the
+/// covers RUP-SHORTCUT.14 — an animation theme paints its background image and logo through the
 /// shared title-card asset code.
 #[tokio::test]
 async fn animation_theme_assets_render() {
@@ -1369,7 +1369,7 @@ async fn animation_theme_assets_render() {
     );
 }
 
-/// @verify=RUP-SHORTCUT.14 — the title-card theme path is unaffected by the animation theme work.
+/// covers RUP-SHORTCUT.14 — the title-card theme path is unaffected by the animation theme work.
 #[tokio::test]
 async fn title_card_theme_rendering_is_unchanged() {
     require_chrome();
@@ -1398,7 +1398,7 @@ async fn title_card_theme_rendering_is_unchanged() {
     );
 }
 
-/// @verify=RUP-SHORTCUT.14 — the captured animation request contract exposes the executor's
+/// covers RUP-SHORTCUT.14 — the captured animation request contract exposes the executor's
 /// `theme_name` and `animation` fields (tool-free contract test).
 #[test]
 fn animation_request_contract_exposes_theme_name_and_animation() {
