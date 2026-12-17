@@ -176,11 +176,11 @@ fn ProofsBody(data: ProofsData) -> impl IntoView {
                                                 data-theorem=theorem.clone()
                                                 data-link-grade=link_grade.clone()
                                             >
-                                                <td><strong class="mono">{theorem}</strong></td>
+                                                <td><strong class="mono">{theorem.clone()}</strong></td>
                                                 <td>
                                                     <span class=format!("pill {tone}")>{verdict}</span>
                                                 </td>
-                                                <td><span class="mono">{link_grade}</span></td>
+                                                <td><span class="mono">{link_grade.clone()}</span></td>
                                                 <td>{trust}</td>
                                                 <td>
                                                     {subject_type}
@@ -240,7 +240,7 @@ fn ProofsBody(data: ProofsData) -> impl IntoView {
                                                 data-classification=classification.clone()
                                             >
                                                 <td>
-                                                    <span class="pill wait">{classification}</span>
+                                                    <span class="pill wait">{classification.clone()}</span>
                                                 </td>
                                                 <td><span class="mono">{subject}</span></td>
                                                 <td><small>{detail}</small></td>
