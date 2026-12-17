@@ -28,8 +28,8 @@ use crate::metering::{CostEvent, ZERO_COST_USD};
 use crate::policy::{self, ResolvedHop};
 use crate::provider::{BoxFuture, ChunkStream};
 use crate::routing::{
-    CompletionOutcome, OUTCOME_EMPTY, OUTCOME_EMPTY_RESULT, OUTCOME_ERROR, OUTCOME_OK,
-    ProviderAttempt, Refusal, ServedHop, ServedStream, StreamOutcome,
+    CompletionOutcome, DispatchAccess, OUTCOME_EMPTY, OUTCOME_EMPTY_RESULT, OUTCOME_ERROR,
+    OUTCOME_OK, ProviderAttempt, Refusal, ServedHop, ServedStream, StreamOutcome,
 };
 use crate::state::AppState;
 use crate::stream::{
@@ -136,7 +136,7 @@ pub async fn create_chat_completion(
     // provider or the ledger.
     // Whose request this is: the caller's own tenant, or one a vouched allow-listed subject
     // named. Resolved once, before any policy, budget or ledger decision, so all three agree.
-    let (identity, effective) = match state.caller(&headers).await {
+    let (identity, effective) = match state.caller_for_model(&headers, &request.model).await {
         Ok(caller) => caller,
         Err(refusal) => return refusal.into_response(),
     };
@@ -184,6 +184,20 @@ pub async fn create_chat_completion(
         }
     };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
+    let access = DispatchAccess::from_identity(&identity);
+    if let Err(refusal) = state
+        .router()
+        .preflight_access(&request, x_provider, hops, access)
+    {
+        crate::metrics::record_unrouted("route");
+        crate::metrics::record_router_pre_dispatch(
+            "buffered",
+            "access_refused",
+            pre_dispatch_started.elapsed(),
+        );
+        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+        return refusal.into_response();
+    }
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
@@ -208,7 +222,10 @@ pub async fn create_chat_completion(
         "admitted",
         pre_dispatch_started.elapsed(),
     );
-    let outcome = state.router().complete(&request, x_provider, hops).await;
+    let outcome = state
+        .router()
+        .complete_with_access(&request, x_provider, hops, access)
+        .await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -730,6 +747,22 @@ async fn stream_completion(
             return refusal.into_response();
         }
     };
+    let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
+    let access = DispatchAccess::from_identity(&identity);
+    if let Err(refusal) =
+        state
+            .router()
+            .preflight_access(&request, x_provider.as_deref(), hops, access)
+    {
+        crate::metrics::record_unrouted("route");
+        crate::metrics::record_router_pre_dispatch(
+            "stream",
+            "access_refused",
+            pre_dispatch_started.elapsed(),
+        );
+        refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+        return refusal.into_response();
+    }
     let tenant = effective.tenant_id.as_deref().unwrap_or_default();
     let gate = state
         .deps()
@@ -758,7 +791,12 @@ async fn stream_completion(
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream(&open_request, x_provider.as_deref(), open_hops.as_deref())
+            .stream_with_access(
+                &open_request,
+                x_provider.as_deref(),
+                open_hops.as_deref(),
+                access,
+            )
             .await
     });
 
