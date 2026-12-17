@@ -619,8 +619,10 @@ else
 fi
 
 # ---- #2803: the service-image PR path gate is wired and its regressions are refused -----------
+# ---- #2938: the push-main duplicate skip mirrors publish-service-images' guard ---------------
 # @verify=ci-flow.service-image-gate.3 classify emits a fail-closed service_image_needed output from the tested predicate
 # @verify=ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation
+# @verify=ci-flow.service-image-push.5 removing or inverting the push service_matrix clause (or dropping the PR clause) is refused by name
 service_image_gaps() { # <workflow> -> every missing service-image gate assertion, one per line
   local wf="$1" out="" svc svc_if block_file
   grep -qF 'service_image_needed: ${{ steps.classify.outputs.service_image_needed }}' "$wf" \
@@ -646,6 +648,12 @@ service_image_gaps() { # <workflow> -> every missing service-image gate assertio
     || out+="service-image condition lacks the docs_only skip; "
   grep -qF "needs.classify.outputs.service_image_needed == 'true'" <<<"$svc_if" \
     || out+="service-image condition lacks the PR service_image_needed clause; "
+  if ! grep -qF "github.event_name != 'push'" <<<"$svc_if" \
+    || ! grep -qF "needs.classify.outputs.generated_only == 'true'" <<<"$svc_if" \
+    || ! grep -qF "needs.classify.outputs.service_matrix == '{\"include\":[]}'" <<<"$svc_if" \
+    || ! grep -qF "needs.classify.outputs.service_matrix == ''" <<<"$svc_if"; then
+    out+="service-image condition lacks the push service_matrix clause; "
+  fi
   printf '%s' "$out"
 }
 svc_fail=0
@@ -696,8 +704,39 @@ svc_mut="$(service_image_gaps "$tmpd/no-svc-compute.yml")"
 if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"compute service_image_needed"* ]]; then
   echo "FAIL: mutation control: removing the service-image classify computation was not refused"; svc_fail=1
 fi
+# #2938 mutation control: remove the push-main service_matrix clause -> refused by name.
+python3 - "$workflow" "$tmpd/no-svc-push-clause.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+clause = " && (github.event_name != 'push' || needs.classify.outputs.generated_only == 'true' || needs.classify.outputs.service_matrix == '{\"include\":[]}' || needs.classify.outputs.service_matrix == '')"
+if clause not in text:
+    raise SystemExit("mutation anchor not found: service-image push clause")
+Path(sys.argv[2]).write_text(text.replace(clause, "", 1))
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/no-svc-push-clause.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"push service_matrix clause"* ]]; then
+  echo "FAIL: mutation control: removing the service-image push service_matrix clause was not refused"; svc_fail=1
+fi
+# #2938 mutation control: invert the push empty-matrix clause (== -> !=) -> refused by name.
+python3 - "$workflow" "$tmpd/inverted-svc-push-clause.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+clause = "needs.classify.outputs.service_matrix == '{\"include\":[]}'"
+if clause not in text:
+    raise SystemExit("mutation anchor not found: service-image push empty-matrix clause")
+Path(sys.argv[2]).write_text(
+    text.replace(clause, "needs.classify.outputs.service_matrix != '{\"include\":[]}'", 1)
+)
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/inverted-svc-push-clause.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"push service_matrix clause"* ]]; then
+  echo "FAIL: mutation control: inverting the service-image push service_matrix clause was not refused"; svc_fail=1
+fi
 if [ "$svc_fail" -eq 0 ]; then
   echo "ok: ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation"
+  echo "ok: ci-flow.service-image-push.5 removing or inverting the push service_matrix clause (or dropping the PR clause) is refused by name"
 else
   fail=1
 fi

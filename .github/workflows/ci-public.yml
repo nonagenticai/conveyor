@@ -2458,10 +2458,13 @@ jobs:
   # through the template every absorbed service will ship with. The probe needs no database, so
   # the smoke is "build, start, answer /health".
   # #2803: a pull_request runs it only when classify's service_image_needed predicate saw a
-  # Dockerfile.service input change; push stays always-on and merge_group skips at job level.
+  # Dockerfile.service input change; merge_group skips at job level.
+  # #2938: a push to main skips it when publish-service-images already builds the same template
+  # (mirroring that job's guard); a push whose publish matrix is empty or generated-only keeps
+  # service-image so the template is still exercised when no image is published.
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true') }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true') && (github.event_name != 'push' || needs.classify.outputs.generated_only == 'true' || needs.classify.outputs.service_matrix == '{"include":[]}' || needs.classify.outputs.service_matrix == '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -453,6 +453,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "data.classification_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "data.crosswalk_get": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch tests in crates/actions/src/data_master.rs, crates/actions/tests/parity_http_mcp.rs and scripts/ci/tests/master_data.sh are the recorded proof, awaiting a run at a served revision",
@@ -465,6 +471,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "data.incident_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "data.lineage_query": {
       "class": "intake",
       "reason": "not served by the deployed manifest yet: the action is new on this branch (#2783); its test in crates/actions/tests/data_lineage.rs proves the behaviour, and the live read probe runs after the next deploy",
@@ -475,6 +487,24 @@
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch tests in crates/actions/src/data_master.rs, crates/actions/tests/parity_http_mcp.rs and scripts/ci/tests/master_data.sh are the recorded proof, awaiting a run at a served revision",
       "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.ownership_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "data.quality_rule_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "data.retention_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "decision_options.get": {
@@ -831,6 +861,24 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "lead.handover_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.handover_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.qualification_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "meetings.type_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no meeting type in this tenant)",
@@ -868,9 +916,9 @@
       "review_at": "2027-01-12"
     },
     "music.content": {
-      "class": "intake",
-      "reason": "new in conveyor#2434; not served by the deployed manifest the last sweep measured; the bound test content_audition_tenant_gated (@verify=MUS.P3.1) covers the read at the branch head, awaiting a served revision",
-      "owner": "release-manager",
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "narration.phrases_list": {

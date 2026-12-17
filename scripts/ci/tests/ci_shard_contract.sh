@@ -7,8 +7,9 @@
 #      queue already proved the four shards on the merged tree), and selects workflow_dispatch
 #      and `merge_group` (#2575: the queue runs the same package-partitioned four shards); it
 #      must NOT wait on `pr-contract` (#1910: a red contract once skipped the shards, so a DoD
-#      citing CI-produced evidence deadlocked — PR #1909); checks-fast, policy, design-pack,
-#      image and service-image still select a push (#2635);
+#      citing CI-produced evidence deadlocked — PR #1909); checks-fast, policy, design-pack and
+#      image still select a push (#2635), and service-image selects a push only when the publish
+#      matrix is empty or the push is generated-only (#2938);
 #   2. the `checks-merge` job condition selects a `merge_group` on a public repository and
 #      nothing else, and the job is a thin aggregate over `checks-shard` (no compile);
 #   3. the extracted `checks` aggregate refuses a pull-request run whose shards were skipped
@@ -46,6 +47,10 @@
 # @verify=ci-flow.early-format.3 — a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately
 # @verify=ci-flow.early-format.4 — checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green
 # @verify=ci-flow.early-format.5 — checks names a failed checks-early and tolerates its legitimate skip
+# @verify=ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images
+# @verify=ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image
+# @verify=ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved
+# @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -391,13 +396,15 @@ CASES = [
     # the merged tree, and merge-verdict verifies the push against that queue run.
     ("checks-shard", "a push skips checks-shard", False, "false", "false", "push", False),
     ("checks-shard", "a generated-only push skips checks-shard too", False, "false", "true", "push", False),
-    # The push-main jobs that still run: checks-fast, policy, design-pack, image, service-image
-    # and the service-image publish. CI-COST.3.
+    # The push-main jobs that still run: checks-fast, policy, design-pack, image and the
+    # service-image publish; service-image skips when that publish matrix is non-empty (#2938).
+    # CI-COST.3.
     ("checks-fast", "a push still selects checks-fast", False, "false", "false", "push", True),
     ("policy", "a push still selects policy", False, "false", "false", "push", True),
     ("design-pack", "a push to main still selects design-pack", False, "false", "false", "push", True),
     ("image", "a push still selects image", False, "false", "false", "push", True),
-    ("service-image", "a push still selects service-image", False, "false", "false", "push", True),
+    ("service-image", "a push with a non-empty publish matrix skips service-image (#2938)", False, "false", "false", "push", False),
+    ("service-image", "a generated-only push keeps service-image (#2938)", False, "false", "true", "push", True),
     # #2803: on a PR the service-image job runs only when service_image_needed is true (the
     # default in these inputs is false, so the PR case skips it); merge_group and private skip.
     ("service-image", "a pull request skips service-image when service_image_needed is false", False, "false", "false", "pull_request", False),
@@ -674,10 +681,15 @@ if lean_proven is not True:
     problems += 1
 else:
     print("ok: lean-model is never skipped by merge_proven")
-# #2803: service_image_needed gates service-image on a pull request only; push stays always-on
-# even when false, merge_group skips at job level, and non-PR events keep today's selection.
+# #2803: service_image_needed gates service-image on a pull request only; merge_group skips at
+# job level and non-PR events keep their own selection. #2938: a push to main skips service-image
+# when publish-service-images selects rows, and keeps it when the publish matrix is empty.
 # @verify=ci-flow.service-image-gate.4 a pull request selects service-image only when service_image_needed is true
-# @verify=ci-flow.service-image-gate.5 push stays always-on and merge_group skips service-image
+# @verify=ci-flow.service-image-gate.5 merge_group skips service-image and workflow_dispatch keeps its selection
+# @verify=ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images
+# @verify=ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image
+# @verify=ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved
+# @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
 service_image_cases = [
     (
         "a pull request selects service-image when service_image_needed is true",
@@ -714,10 +726,34 @@ service_image_cases = [
         False,
     ),
     (
-        "a push to main selects service-image even when service_image_needed is false",
+        "a push with a non-empty publish matrix skips service-image even when service_image_needed is false",
         {
             "github.event_name": "push",
             "needs.classify.outputs.service_image_needed": "false",
+        },
+        False,
+    ),
+    (
+        "a push with an empty include-list publish matrix keeps service-image",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.service_matrix": '{"include":[]}',
+        },
+        True,
+    ),
+    (
+        "a push with an empty-string publish matrix keeps service-image",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.service_matrix": "",
+        },
+        True,
+    ),
+    (
+        "a generated-only push with a non-empty publish matrix keeps service-image",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.generated_only": "true",
         },
         True,
     ),
@@ -741,17 +777,34 @@ service_image_cases = [
 for name, overrides, want in service_image_cases:
     actual = evaluate(conditions["service-image"], base_case(**overrides))
     if actual != want:
-        print(f"FAIL: #2803 service-image: {name}: expected {want}, got {actual}")
+        print(f"FAIL: #2803/#2938 service-image: {name}: expected {want}, got {actual}")
         problems += 1
     else:
-        print(f"ok: #2803 service-image: {name}")
+        print(f"ok: #2803/#2938 service-image: {name}")
+# .1: on the same push inputs that skip service-image, publish-service-images is selected.
+publish_selected = evaluate(conditions["publish-service-images"], base_case())
+if publish_selected is not True:
+    print(f"FAIL: ci-flow.service-image-push.1 publish-service-images is not selected on a push with rows: {publish_selected}")
+    problems += 1
+# Mutation control: a push with an empty matrix must NOT be skipped (the skip says publish ran).
+empty_mutated = base_case(**{
+    "github.event_name": "push",
+    "needs.classify.outputs.service_matrix": '{"include":[]}',
+})
+if evaluate(conditions["service-image"], empty_mutated) is not True:
+    print("FAIL: ci-flow.service-image-push.2 empty-matrix push does not keep service-image")
+    problems += 1
 if problems:
     raise SystemExit(1)
 PY
 then
   ok "the condition matrix: the PR/push/queue select the shards, the queue selects the aggregate"
   echo "ok: ci-flow.service-image-gate.4 a pull request selects service-image only when service_image_needed is true"
-  echo "ok: ci-flow.service-image-gate.5 push stays always-on and merge_group skips service-image"
+  echo "ok: ci-flow.service-image-gate.5 merge_group skips service-image and workflow_dispatch keeps its selection"
+  echo "ok: ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images"
+  echo "ok: ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image"
+  echo "ok: ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved"
+  echo "ok: ci-flow.service-image-push.4 merge_group skips service-image at job level"
 else
   bad "the condition matrix (P1.1/P3.1/merge-gate) -- see the FAIL lines above"
 fi
@@ -1169,7 +1222,7 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 echo "ok: CI-COST.2 checks-shard passes only shard S's package and test-target arguments and fails when it selects none"
-echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack, image and service-image still run and checks is green"
+echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack and image still run, service-image runs when no publish row is selected, and checks is green"
 echo "ok: CI-COST.4 a merge_group runs the four checks-shard legs and checks-merge is red unless all four succeed"
 # #2657 @verify=ci-flow.precheck.1 — a design change selects the precheck; checks-shard needs it
 # and not design-pack; design-pack still selects in parallel.

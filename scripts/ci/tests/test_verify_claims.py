@@ -1091,7 +1091,7 @@ class WriteProofs(unittest.TestCase):
             # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-17 on the
             # merge of #2920 (effect classes on residual rows) with Batch E's actions and main's
             # #2711 demo-film actions: 545 writes, 45 destructive, 26 spend.
-            {"write": 545, "destructive": 45, "spend": 26},
+            {"write": 555, "destructive": 45, "spend": 26},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1186,13 +1186,13 @@ class WriteProofs(unittest.TestCase):
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
         # #2377's retired business_capabilities rows, #2779's strategy actions, #2920's
-        # residual closure and main's #2711 demo-film actions; 513 bindings and 97 residuals
+        # residual closure, #2922/#2916 data governance and lead handover, #2434 music library; 525 bindings and 97 residuals
         # reproduce from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("513 bindings and 97 residuals reproduce", generated.stdout)
+        self.assertIn("525 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

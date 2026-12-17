@@ -214,7 +214,7 @@ use serde_json::{Value, json};
 /// demo-film actions (13 internal: #2711's `analyse.design_tokens` / `analyse.environment` probes
 /// and the film pipeline): **1114 actions, 1011 internal + 103 external**.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1114] = [
+const EXPECTED: [&str; 1135] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -523,11 +523,23 @@ const EXPECTED: [&str; 1114] = [
     "custom_fields.update",
     "data.catalog_get",
     "data.catalog_list",
+    "data.classification_list",
+    "data.classification_set",
     "data.crosswalk_get",
     "data.glossary_get",
     "data.glossary_list",
+    "data.incident_close",
+    "data.incident_list",
+    "data.incident_open",
     "data.lineage_query",
     "data.master_list",
+    "data.ownership_list",
+    "data.ownership_set",
+    "data.quality_rule_list",
+    "data.quality_rule_measure",
+    "data.quality_rule_set",
+    "data.retention_list",
+    "data.retention_set",
     "decision_options.create",
     "decision_options.get",
     "decision_options.publish",
@@ -747,7 +759,12 @@ const EXPECTED: [&str; 1114] = [
     "laya_configs.create",
     "laya_configs.list",
     "lead.capture",
+    "lead.handover",
+    "lead.handover_get",
+    "lead.handover_list",
     "lead.intake",
+    "lead.qualification_get",
+    "lead.qualify",
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
@@ -862,8 +879,12 @@ const EXPECTED: [&str; 1114] = [
     "models.update",
     "models.validate",
     "music.attach",
+    "music.content",
+    "music.delete",
     "music.list",
     "music.register",
+    "music.update",
+    "music.upload",
     "narration.phrases_create",
     "narration.phrases_list",
     "narration.pronunciation_accept",
@@ -1507,7 +1528,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // `github.*` toolkit actions at the 2026-12-17 batch fold:
     // 998 internal + 103 external = 1101; main's #2919/#2924/#2946 join at the 2026-12-17 merge
     // (13 internal): 1011 internal + 103 external = 1114.
-    assert_eq!((internal, external), (1011, 103));
+    assert_eq!((internal, external), (1032, 103));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
