@@ -281,13 +281,13 @@ A V2 slice whose deliverable is behaviour (T18's routes and their specs) is a cu
 claim `built` only with a non-empty `delivered` path list, which `check-coverage.cjs` resolves, so a
 bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
-the eight companion data checkers (`check-data`, `check-game`, `check-seo`, `check-delivery`,
+the nine companion data checkers (`check-data`, `check-proofs`, `check-game`, `check-seo`, `check-delivery`,
 `check-standards`, `check-outputs`, `check-docs`, `check-vocabulary`) and `build-docs.py --check`,
 plus its twelve Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
 `check-v2-delivery`, `check-v2-portfolio`, `check-v2-revisions`, `check-v2-progress`,
 `check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) and
 the opt-in live palette probe `check-live-palette`, plus the roadmap truth checker
-(`check-roadmap`) — 23 `check-*.cjs` scripts in total.
+(`check-roadmap`) — 24 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the
