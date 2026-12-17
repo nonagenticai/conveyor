@@ -313,9 +313,9 @@ struct TelegramDecisionBody {
 }
 
 #[derive(Debug, Deserialize)]
-struct ListQuery {
+pub struct ListQuery {
     #[serde(default)]
-    status: Option<String>,
+    pub status: Option<String>,
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────
@@ -696,13 +696,13 @@ async fn approve_claimed(
         .clone()
         .ok_or_else(|| ApiError::internal("the approval has no reserved workspace slug"))?;
     let request_id = format!("signup-{id}");
-    let adopt_tenant = match row.tenant_id {
-        Some(recorded) => Some(
+    let adopt_tenant = row
+        .tenant_id
+        .map(|recorded| {
             TenantId::from_uuid(recorded)
-                .map_err(|_| ApiError::internal("the recorded tenant id is nil"))?,
-        ),
-        None => None,
-    };
+                .map_err(|_| ApiError::internal("the recorded tenant id is nil"))
+        })
+        .transpose()?;
     let provisioned = match provision_tenant(
         state,
         ProvisionInput {
@@ -1290,7 +1290,7 @@ fn excerpt(value: &str, max: usize) -> String {
 /// A caller-supplied language tag → one of the eight theme locales, or `None`.
 fn normalise_signup_locale(raw: Option<&str>) -> Option<&'static str> {
     let raw = raw?.trim().to_ascii_lowercase();
-    let primary = raw.split(|ch| ch == '-' || ch == '_').next().unwrap_or("");
+    let primary = raw.split(['-', '_']).next().unwrap_or("");
     SIGNUP_LOCALES
         .iter()
         .copied()

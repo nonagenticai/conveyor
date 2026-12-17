@@ -694,8 +694,9 @@ fn parse_issuers(raw: Option<String>, fallback: Option<String>) -> Vec<String> {
     if let Some(raw) = raw {
         for issuer in raw.split(',').map(str::trim) {
             let issuer = issuer.trim_end_matches('/');
-            if !issuer.is_empty() && !issuers.contains(&issuer.to_owned()) {
-                issuers.push(issuer.to_owned());
+            let owned = issuer.to_owned();
+            if !issuer.is_empty() && !issuers.contains(&owned) {
+                issuers.push(owned);
             }
         }
     }
@@ -711,8 +712,9 @@ fn parse_azp(raw: Option<String>, default: &str) -> Vec<String> {
     let mut values: Vec<String> = Vec::new();
     if let Some(raw) = raw {
         for value in raw.split(',').map(str::trim) {
-            if !value.is_empty() && !values.contains(&value.to_owned()) {
-                values.push(value.to_owned());
+            let owned = value.to_owned();
+            if !value.is_empty() && !values.contains(&owned) {
+                values.push(owned);
             }
         }
     }
