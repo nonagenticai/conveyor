@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # @verify=CONV.COD.5 — the #2785 live wiring and no-bash broker proof harness is present.
+# @verify=COD-DUP4-CAPS — the harness also asserts the live capabilities probe checks the
+# analyze duplication runtime contract (analyze_blocks, block thresholds, coding.duplication/4).
 #
 # Bounded CI-runnable presence check (no live cluster, kubectl, SSH or coding job): proves the
 # harness files exist and are executable, parse cleanly, the coding toolkit carries its 28 tools
