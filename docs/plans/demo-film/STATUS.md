@@ -55,4 +55,3 @@ Documented deviations / out of scope:
 - `demo_video` blueprint not edited: issue #2711's open-question default; the M5T flow units own
   blueprints and seed.
 - #2748's assembly procedure is published by its test through `procedures.*` per #2748's scope.
-- Selector corpus and browser pass are runner job artefacts declared by `media.verify_selectors`.

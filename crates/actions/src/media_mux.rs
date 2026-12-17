@@ -86,6 +86,14 @@ pub struct MuxVideoIn {
     /// The output file name; a bare name, at most 128 characters. Defaults to `muxed.mp4`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_name: Option<String>,
+    /// The integrated loudness target in LUFS for the narration audio; absent keeps the mux's
+    /// historical encode unchanged. When `audio_document` is absent the rendered video's own
+    /// (already mastered) track is copied and the target is recorded as the contract it met.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loudness_lufs: Option<f64>,
+    /// The true-peak ceiling in dBTP for the narration audio; absent keeps the historical encode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub true_peak_db: Option<f64>,
 }
 
 impl MuxVideoIn {
@@ -165,6 +173,33 @@ async fn media_mux_video(
             }]));
         }
     }
+    if let Some(loudness_lufs) = input.loudness_lufs
+        && (!loudness_lufs.is_finite() || !(-70.0..=0.0).contains(&loudness_lufs))
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "loudness_lufs".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "must be a finite loudness target in [-70, 0] LUFS".to_owned(),
+        }]));
+    }
+    if let Some(true_peak_db) = input.true_peak_db
+        && (!true_peak_db.is_finite() || true_peak_db > 0.0)
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "true_peak_db".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "must be a finite true-peak ceiling at most 0 dBTP".to_owned(),
+        }]));
+    }
+    if let (Some(loudness_lufs), Some(true_peak_db)) = (input.loudness_lufs, input.true_peak_db)
+        && true_peak_db <= loudness_lufs
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "true_peak_db".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "must be above loudness_lufs".to_owned(),
+        }]));
+    }
     let mut documents = BTreeMap::new();
     documents.insert(VIDEO_INPUT.to_owned(), input.video_document);
     if let Some(audio_document) = input.audio_document {
@@ -219,6 +254,8 @@ async fn media_mux_video(
         input.audio_document.is_some(),
         subtitle_input,
         input.subtitle_language.as_deref(),
+        input.loudness_lufs,
+        input.true_peak_db,
     )
     .await
 }
@@ -227,6 +264,7 @@ async fn media_mux_video(
 ///
 /// The dedupe key is the SHA-256 of the exact payload the dispatcher will read, so two identical
 /// calls made while the first is live coalesce and two calls differing in one parameter do not.
+#[allow(clippy::too_many_arguments)]
 async fn enqueue_job(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -235,6 +273,8 @@ async fn enqueue_job(
     with_audio: bool,
     subtitle_input: Option<&str>,
     subtitle_language: Option<&str>,
+    loudness_lufs: Option<f64>,
+    true_peak_db: Option<f64>,
 ) -> Result<MediaJobOut, ActionError> {
     let inputs = declared_inputs(tx, ctx, documents).await?;
     let mut params = json!({
@@ -251,6 +291,12 @@ async fn enqueue_job(
         if let Some(language) = subtitle_language {
             params["subtitle_language"] = json!(language);
         }
+    }
+    if let Some(loudness_lufs) = loudness_lufs {
+        params["loudness_lufs"] = json!(loudness_lufs);
+    }
+    if let Some(true_peak_db) = true_peak_db {
+        params["true_peak_db"] = json!(true_peak_db);
     }
     let outputs = vec![Output {
         name: output_name.to_owned(),

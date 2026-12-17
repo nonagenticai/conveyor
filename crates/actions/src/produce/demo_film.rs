@@ -2,9 +2,9 @@
 //! `produce.demo_film` — the composed demo-film action (#2711 U2, P2).
 //!
 //! One detached invocation composes an ordered chapter list (animated slides, recorded video
-//! clips and held stills) into a single film with per-chapter narration, soft `mov_text`
-//! subtitles, SRT/VTT sidecar documents, aligned marks, a chapters summary and — when a deck is
-//! supplied — a standalone `.pptx` + `.pdf` deck.
+//! clips and held stills) into a single film with per-chapter narration, captions (soft
+//! `mov_text` subtitles or burned into the picture), SRT/VTT sidecar documents, aligned marks, a
+//! chapters summary and — when a deck is supplied — a standalone `.pptx` + `.pdf` deck.
 //!
 //! ## The chain
 //!
@@ -101,6 +101,10 @@ const GENERATE_DECK: &str = "media.generate_deck";
 const TICKS_PER_SECOND: f64 = 90_000.0;
 /// The timeline renderer's audio contract.
 const SAMPLE_RATE: u32 = 48_000;
+/// The default integrated loudness target (LUFS) of the timeline audio contract.
+const MASTER_LUFS: f64 = -14.0;
+/// The default true-peak ceiling (dBTP) of the timeline audio contract.
+const MASTER_TRUE_PEAK_DB: f64 = -1.0;
 /// The rendered (pre-subtitle) film artefact name.
 const FILM_RENDER_NAME: &str = "demo-film-render.mp4";
 /// The final film (soft-subtitled when captions exist) artefact name.
@@ -287,6 +291,17 @@ pub struct DeckSlideIn {
     pub image_base64: Option<String>,
 }
 
+/// How the film carries its captions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptionModeIn {
+    /// Soft `mov_text` subtitles muxed as a selectable subtitle stream (the default).
+    #[default]
+    Soft,
+    /// Captions burned into the rendered picture by the timeline executor.
+    BurnIn,
+}
+
 /// The film geometry and encoder shape.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -311,6 +326,21 @@ pub struct OutputIn {
     /// film carries captions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subtitle_language: Option<String>,
+    /// How the film carries captions: `soft` (muxed `mov_text`, the default) or `burn_in`
+    /// (rendered into the video by the timeline executor).
+    #[serde(default)]
+    pub caption_mode: CaptionModeIn,
+    /// The integrated loudness target in LUFS the render audio contract masters to; defaults to
+    /// -14.0 LUFS.
+    #[serde(
+        default = "default_loudness_lufs",
+        alias = "master_lufs",
+        alias = "loudness_target_lufs"
+    )]
+    pub loudness_lufs: f64,
+    /// The true-peak ceiling in dBTP the render audio contract enforces; defaults to -1.0 dBTP.
+    #[serde(default = "default_true_peak_db")]
+    pub true_peak_db: f64,
 }
 
 impl Default for OutputIn {
@@ -322,8 +352,18 @@ impl Default for OutputIn {
             codec: default_codec(),
             crf: default_crf(),
             subtitle_language: None,
+            caption_mode: CaptionModeIn::Soft,
+            loudness_lufs: default_loudness_lufs(),
+            true_peak_db: default_true_peak_db(),
         }
     }
+}
+
+fn default_loudness_lufs() -> f64 {
+    MASTER_LUFS
+}
+fn default_true_peak_db() -> f64 {
+    MASTER_TRUE_PEAK_DB
 }
 
 fn default_width() -> u32 {
@@ -537,6 +577,27 @@ fn validate_output(output: &OutputIn) -> Result<(), ActionError> {
             "output.subtitle_language",
             "invalid_value",
             "must be a non-empty ASCII language tag (letters, digits, '-' or '_') of at most 64 characters",
+        ));
+    }
+    if !output.loudness_lufs.is_finite() || !(-70.0..=0.0).contains(&output.loudness_lufs) {
+        return Err(invalid(
+            "output.loudness_lufs",
+            "out_of_range",
+            "must be a finite loudness target in [-70, 0] LUFS",
+        ));
+    }
+    if !output.true_peak_db.is_finite() || output.true_peak_db > 0.0 {
+        return Err(invalid(
+            "output.true_peak_db",
+            "out_of_range",
+            "must be a finite true-peak ceiling at most 0 dBTP",
+        ));
+    }
+    if output.true_peak_db <= output.loudness_lufs {
+        return Err(invalid(
+            "output.true_peak_db",
+            "out_of_range",
+            "must be above the loudness target (a true-peak ceiling below the integrated target cannot be met)",
         ));
     }
     Ok(())
@@ -1234,6 +1295,12 @@ struct TimelineChapterRow {
     image: Option<String>,
     #[serde(default)]
     clip_document: Option<String>,
+    #[serde(default)]
+    narration_document: Option<String>,
+    #[serde(default)]
+    marks: Vec<MarkIn>,
+    #[serde(default)]
+    captions: Option<String>,
 }
 
 /// The subset of a stored `film.timeline/1` document `produce.demo_film` consumes.
@@ -1310,6 +1377,37 @@ async fn load_timeline_chapters(
         let key = row.key.trim().to_owned();
         let at = format!("timeline_document.chapters[{index}]");
         let kind = row.kind.trim();
+        // A resolved narration document on the timeline row becomes the chapter's supplied
+        // narration (`narration.audio_document`); marks and captions are carried through.
+        let narration = match row
+            .narration_document
+            .as_deref()
+            .map(str::trim)
+            .filter(|document| !document.is_empty())
+        {
+            Some(document) => {
+                let audio_document = Uuid::parse_str(document).map_err(|_| {
+                    invalid(
+                        &format!("{at}.narration_document"),
+                        "invalid_value",
+                        format!(
+                            "timeline chapter {key:?} narration_document {document:?} is not a \
+                             document id"
+                        ),
+                    )
+                })?;
+                Some(NarrationIn {
+                    text: None,
+                    audio_document: Some(audio_document),
+                    voice: None,
+                    speed: None,
+                    language: None,
+                })
+            }
+            None => None,
+        };
+        let captions = row.captions;
+        let marks = row.marks;
         let chapter = match kind {
             "slide" => {
                 let slide = row
@@ -1338,11 +1436,11 @@ async fn load_timeline_chapters(
                     kind: "slide".to_owned(),
                     source: slide.to_owned(),
                     seconds: Some(seconds),
-                    narration: None,
+                    narration: narration.clone(),
                     animation: None,
                     transition: None,
-                    captions: None,
-                    marks: Vec::new(),
+                    captions: captions.clone(),
+                    marks: marks.clone(),
                     trim: None,
                 }
             }
@@ -1382,11 +1480,11 @@ async fn load_timeline_chapters(
                     kind: "clip".to_owned(),
                     source: clip_document.to_owned(),
                     seconds: Some(seconds),
-                    narration: None,
+                    narration: narration.clone(),
                     animation: None,
                     transition: None,
-                    captions: None,
-                    marks: Vec::new(),
+                    captions: captions.clone(),
+                    marks: marks.clone(),
                     // The clip's source window is [start_seconds, end_seconds); the declared
                     // duration equals its length, so the composed segment plays exactly the
                     // timeline's clip range.
@@ -1425,11 +1523,11 @@ async fn load_timeline_chapters(
                     kind: "still".to_owned(),
                     source: image.to_owned(),
                     seconds: Some(seconds),
-                    narration: None,
+                    narration: narration.clone(),
                     animation: None,
                     transition: None,
-                    captions: None,
-                    marks: Vec::new(),
+                    captions: captions.clone(),
+                    marks: marks.clone(),
                     trim: None,
                 }
             }
@@ -1888,13 +1986,21 @@ async fn compose(
     }
 
     // 5. Build the render plan: one segment per chapter, picture + narration tracks.
-    let settings_key = json!({
+    // The loudness contract is carried only when it differs from the defaults so the canonical
+    // segment key stays byte-compatible with `Plan::segment_key`'s skip-default serialisation.
+    let mut settings_key = json!({
         "width": output.width,
         "height": output.height,
         "fps": output.fps,
         "sample_rate": SAMPLE_RATE,
         "caption_mode": "cue",
     });
+    if (output.loudness_lufs - MASTER_LUFS).abs() > 1e-9 {
+        settings_key["master_lufs"] = json!(output.loudness_lufs);
+    }
+    if (output.true_peak_db - MASTER_TRUE_PEAK_DB).abs() > 1e-9 {
+        settings_key["true_peak_db"] = json!(output.true_peak_db);
+    }
     let mut sources: Vec<Value> = Vec::new();
     let mut documents: BTreeMap<String, Uuid> = BTreeMap::new();
     let mut segments: Vec<Value> = Vec::new();
@@ -2009,7 +2115,20 @@ async fn compose(
                 "clips": [audio_clip],
             }));
         }
-        let edl = json!({"tracks": tracks, "captions": []});
+        // Burn-in captions ride on the segment's own EDL captions (absolute timeline ticks; the
+        // executor clips them to the segment window); soft captions stay out of the picture and
+        // are muxed as a `mov_text` subtitle stream instead.
+        let mut edl_captions: Vec<Value> = Vec::new();
+        if output.caption_mode == CaptionModeIn::BurnIn
+            && let Some(text) = &chapter.captions
+        {
+            edl_captions.push(json!({
+                "start_ticks": chapter.start_ticks,
+                "end_ticks": chapter.end_ticks,
+                "text": text.clone(),
+            }));
+        }
+        let edl = json!({"tracks": tracks, "captions": edl_captions});
         let key = segment_key(&settings_key, &edl)?;
         segments.push(json!({
             "index": index as u32,
@@ -2081,6 +2200,8 @@ async fn compose(
             "fps": output.fps,
             "sample_rate": SAMPLE_RATE,
             "name": FILM_RENDER_NAME,
+            "master_lufs": output.loudness_lufs,
+            "true_peak_db": output.true_peak_db,
         },
         "quality": "final",
     });
@@ -2147,33 +2268,38 @@ async fn compose(
             "captions-vtt",
         )
         .await?;
-        let mut mux_input = Map::new();
-        mux_input.insert("video_document".to_owned(), json!(film_document));
-        mux_input.insert("subtitle_document".to_owned(), json!(srt_document));
-        mux_input.insert("output_name".to_owned(), json!(FILM_NAME));
-        if let Some(language) = &output.subtitle_language {
-            mux_input.insert("subtitle_language".to_owned(), json!(language));
+        if output.caption_mode == CaptionModeIn::Soft {
+            let mut mux_input = Map::new();
+            mux_input.insert("video_document".to_owned(), json!(film_document));
+            mux_input.insert("subtitle_document".to_owned(), json!(srt_document));
+            mux_input.insert("output_name".to_owned(), json!(FILM_NAME));
+            mux_input.insert("loudness_lufs".to_owned(), json!(output.loudness_lufs));
+            mux_input.insert("true_peak_db".to_owned(), json!(output.true_peak_db));
+            if let Some(language) = &output.subtitle_language {
+                mux_input.insert("subtitle_language".to_owned(), json!(language));
+            }
+            let mux_output =
+                invoke_step(pool, ctx, "mux", MUX_VIDEO, Value::Object(mux_input)).await?;
+            let mux_job = output_job_id("mux", &mux_output)?;
+            wait_for_job(
+                pool,
+                ctx.tenant,
+                mux_job,
+                "mux",
+                step_deadline(deadline, MUX_BUDGET_MS),
+            )
+            .await?;
+            film_document = store_artefact(
+                pool,
+                ctx,
+                mux_job,
+                FILM_NAME,
+                "video/mp4",
+                "Demo film",
+                "mux",
+            )
+            .await?;
         }
-        let mux_output = invoke_step(pool, ctx, "mux", MUX_VIDEO, Value::Object(mux_input)).await?;
-        let mux_job = output_job_id("mux", &mux_output)?;
-        wait_for_job(
-            pool,
-            ctx.tenant,
-            mux_job,
-            "mux",
-            step_deadline(deadline, MUX_BUDGET_MS),
-        )
-        .await?;
-        film_document = store_artefact(
-            pool,
-            ctx,
-            mux_job,
-            FILM_NAME,
-            "video/mp4",
-            "Demo film",
-            "mux",
-        )
-        .await?;
         captions_srt_document_id = Some(srt_document);
         captions_vtt_document_id = Some(vtt_document);
     }
@@ -2516,10 +2642,18 @@ fn round_seconds(value: f64) -> f64 {
 /// The segment cache key, byte-compatible with `Plan::segment_key` in
 /// `apps/media/src/timeline/plan.rs` and `studio.render_start`'s `final_segment_key`.
 fn segment_key(settings_key: &Value, edl: &Value) -> Result<String, ActionError> {
+    let master_lufs = settings_key
+        .get("master_lufs")
+        .and_then(Value::as_f64)
+        .unwrap_or(MASTER_LUFS);
+    let true_peak_db = settings_key
+        .get("true_peak_db")
+        .and_then(Value::as_f64)
+        .unwrap_or(MASTER_TRUE_PEAK_DB);
     let canonical = json!({
         "audio_contract": {
-            "master_lufs": -14.0,
-            "true_peak_db": -1.0,
+            "master_lufs": master_lufs,
+            "true_peak_db": true_peak_db,
             "sample_rate": SAMPLE_RATE,
         },
         "edl": edl,

@@ -34,7 +34,7 @@ fn text(value: &Value, field: &str) -> String {
         .to_owned()
 }
 
-/// The committed executable binding for the 116 produce-family and folded flow stage rows.
+/// The committed executable binding for the 118 produce-family and folded flow stage rows.
 fn content() -> Value {
     let root = env!("CARGO_MANIFEST_DIR");
     let path = format!("{root}/../../seed/content-produce-procedures.json");
@@ -847,14 +847,15 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     let names = conveyor_actions::registry().names();
     let served: std::collections::BTreeSet<&str> = names.iter().copied().collect();
 
-    // All 116 stage rows exist once and name a registered action, and each has executable steps.
+    // All 118 stage rows exist once and name a registered action, and each has executable steps.
     // The original M1 produce family is 24 rows; the folded units add #2481's seven, #2478's 28,
-    // #2479's nine, #2483's one, #2482's eighteen, #2480's eleven and #2477's eighteen rows.
+    // #2479's nine, #2483's one, #2482's eighteen, #2480's eleven and #2477's eighteen rows, and
+    // the demo-film integration adds the demo_film stage and the demo-package assembly process.
     let stages = document["stages"].as_array().expect("stages");
     assert_eq!(
         stages.len(),
-        116,
-        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482, #2480 and #2477 stage rows is 116 rows"
+        118,
+        "the M1 produce family plus the #2481, #2478, #2479, #2483, #2482, #2480 and #2477 stage rows plus the demo-film stage and demo-package process binding is 118 rows"
     );
     let mut ids = std::collections::BTreeSet::new();
     for stage in stages {
@@ -929,7 +930,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
         }
     }
 
-    // Every one of the 116 rows is storable as a published process through the existing API: the
+    // Every one of the 118 rows is storable as a published process through the existing API: the
     // content is the seed, the database rows are what the run engine executes.
     let fixture = Fixture::new().await;
     for stage in stages {
@@ -950,7 +951,7 @@ async fn every_production_family_reaches_an_authoring_procedure() {
     .await
     .expect("the published procedure count");
     assert_eq!(
-        published, 116,
+        published, 118,
         "every stage row is one published database-resident procedure"
     );
 }

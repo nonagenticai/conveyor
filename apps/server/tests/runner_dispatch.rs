@@ -15,6 +15,7 @@ mod runner_harness;
 use std::time::Duration;
 
 use chrono::Utc;
+use conveyor_api::Config;
 use conveyor_domain::runner::RunResult;
 use conveyor_server::runner_dispatch;
 use conveyor_store as store;
@@ -348,5 +349,132 @@ async fn infrastructure_failure_retries_once() {
             .job_name
             != first_name,
         "a new attempt never reuses the dead Job's name"
+    );
+}
+
+/// @verify=DI-1.4
+///
+/// Every runner job kind this build knows — the media action kinds, the executor-only
+/// `media.proxy`/`media.waveform`, and `verify.command` — is explicitly classified and maps to
+/// an image; a deployment that leaves one unmapped is refused permanently naming the kind before
+/// any Kubernetes object exists, so no kind can be enqueued-and-dropped.
+#[tokio::test]
+async fn every_runner_job_kind_maps_to_an_image() {
+    use std::collections::BTreeSet;
+
+    use conveyor_actions::media::{EXECUTOR_ONLY_KINDS, KINDS};
+    use conveyor_actions::verify::VERIFY_COMMAND;
+
+    let browser: BTreeSet<&str> = conveyor_media::browser::KINDS.iter().copied().collect();
+    let ffmpeg: BTreeSet<&str> = conveyor_media::ffmpeg::KINDS.iter().copied().collect();
+    assert!(
+        browser.is_disjoint(&ffmpeg),
+        "each image kind belongs to exactly one executor image"
+    );
+    let media: BTreeSet<&str> = KINDS
+        .iter()
+        .chain(EXECUTOR_ONLY_KINDS.iter())
+        .copied()
+        .collect();
+    let image_kinds: BTreeSet<&str> = browser.union(&ffmpeg).copied().collect();
+    assert_eq!(
+        media, image_kinds,
+        "the media kinds are exactly the union of the two executor images' kind lists"
+    );
+    assert!(
+        media.contains("media.proxy") && media.contains("media.waveform"),
+        "the executor-only kinds are classified as media runner kinds"
+    );
+
+    let known: BTreeSet<&str> = runner_dispatch::runner_job_kinds().collect();
+    let mut expected = image_kinds.clone();
+    expected.insert(VERIFY_COMMAND);
+    assert_eq!(
+        known, expected,
+        "every runner job kind is explicitly classified; none can be enqueued-and-dropped"
+    );
+
+    let mut entries: Vec<String> = Vec::new();
+    for kind in &browser {
+        entries.push(format!(
+            "{kind}=registry.invalid/conveyor-media-browser:test"
+        ));
+    }
+    for kind in &ffmpeg {
+        entries.push(format!(
+            "{kind}=registry.invalid/conveyor-media-ffmpeg:test"
+        ));
+    }
+    entries.push(format!(
+        "{VERIFY_COMMAND}=registry.invalid/conveyor-verify:test"
+    ));
+    let mapping = entries.join(",");
+    let mapped = Config::from_lookup(|key| match key {
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_RUNNER_IMAGES" => Some(mapping.clone()),
+        _ => None,
+    })
+    .expect("the mapped runner config parses");
+    for &kind in &known {
+        assert!(
+            mapped.runner_image(kind).is_some(),
+            "runner kind {kind} maps to no image"
+        );
+        assert!(
+            runner_dispatch::handles(&mapped, kind),
+            "a mapped runner kind is handled: {kind}"
+        );
+        assert!(
+            runner_dispatch::routes_to_runner(&mapped, kind),
+            "a mapped runner kind routes to the dispatcher: {kind}"
+        );
+    }
+
+    // With no image configured, a known kind still routes to the dispatcher (not the ordinary
+    // handler) so its refusal names the kind and no Kubernetes object is created.
+    let unconfigured = Config::from_lookup(|key| match key {
+        "APP_KEY" => Some("conveyor".into()),
+        _ => None,
+    })
+    .expect("the unconfigured runner config parses");
+    for &kind in &known {
+        assert!(
+            !runner_dispatch::handles(&unconfigured, kind),
+            "an unmapped kind is not handled directly: {kind}"
+        );
+        assert!(
+            runner_dispatch::routes_to_runner(&unconfigured, kind),
+            "an unmapped known kind still routes to the dispatcher: {kind}"
+        );
+    }
+
+    // One unmapped kind is refused permanently naming the kind, with zero Kubernetes objects.
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let mut missing_one = mapped.clone();
+    assert!(
+        missing_one.runner_images.remove("media.waveform").is_some(),
+        "the fixture maps media.waveform before removing it"
+    );
+    let job = a_claimed_job_with(&db.runtime, tenant, "media.waveform", json!({})).await;
+    let failure = runner_dispatch::step_with(&db.runtime, &missing_one, tenant, &job, &cluster)
+        .await
+        .expect_err("an unmapped kind is refused");
+    assert!(failure.permanent, "a missing image is never retried");
+    assert!(
+        failure.message.contains("no image"),
+        "the failure names what is missing: {}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("media.waveform"),
+        "the failure names the unmapped kind: {}",
+        failure.message
+    );
+    assert!(
+        stub.job_names().is_empty(),
+        "an unmapped kind never creates a Kubernetes Job"
     );
 }

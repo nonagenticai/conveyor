@@ -32,8 +32,13 @@ pub struct Loudness {
 impl Loudness {
     /// Whether the measurement satisfies the delivery contract.
     pub fn meets_contract(&self) -> bool {
-        (self.integrated_lufs - MASTER_LUFS).abs() <= 0.5
-            && self.true_peak_db <= MASTER_TRUE_PEAK_DB
+        self.meets_target(MASTER_LUFS, MASTER_TRUE_PEAK_DB)
+    }
+
+    /// Whether the measurement lands within 0.5 LU of `master_lufs` and at or below the
+    /// true-peak ceiling `true_peak_db`.
+    pub fn meets_target(&self, master_lufs: f64, true_peak_db: f64) -> bool {
+        (self.integrated_lufs - master_lufs).abs() <= 0.5 && self.true_peak_db <= true_peak_db
     }
 }
 
@@ -100,20 +105,35 @@ fn parse_measurement(stderr: &str) -> Option<Loudness> {
 /// cannot settle on short, high-crest narration (measured on ffmpeg 5.1: a 2.187 s film measured
 /// −30.2 LUFS and mastered anywhere between −30.2 and −13.6), while the gain is exact for a film
 /// that is already mixed (measured: a −13.3 LUFS render gains −0.7 dB back onto −14).
-fn gain_to_target(measured_lufs: f64) -> f64 {
-    MASTER_LUFS - measured_lufs
+fn gain_to_target_lufs(measured_lufs: f64, master_lufs: f64) -> f64 {
+    master_lufs - measured_lufs
+}
+
+/// The limiter's sample-peak ceiling for a given true-peak ceiling: half a dB below it so the
+/// AAC encode's inter-sample overshoot still lands at or under the contract ceiling.
+fn limiter_ceiling(true_peak_db: f64) -> f64 {
+    let ceiling_db = (true_peak_db - 0.5).max(-60.0);
+    ((10f64.powf(ceiling_db / 20.0)) * 10_000.0).round() / 10_000.0
 }
 
 /// The delivery pass's audio filter: the measured gain to the target, then the limiter that keeps
 /// the peak under the contract. The limiter's `latency` option is not set: it only delays or
 /// compensates the signal, which is immaterial to a mastering pass, and ffmpeg 4.4 rejects it.
-fn delivery_filter(gain_db: f64) -> String {
-    format!("volume={gain_db:.1}dB,alimiter=limit={LIMITER_CEILING}:level=false")
+fn delivery_filter(gain_db: f64, true_peak_db: f64) -> String {
+    let ceiling = if (true_peak_db - MASTER_TRUE_PEAK_DB).abs() < 1e-9 {
+        LIMITER_CEILING
+    } else {
+        limiter_ceiling(true_peak_db)
+    };
+    format!("volume={gain_db:.1}dB,alimiter=limit={ceiling:.4}:level=false")
 }
 
-/// The delivery encode's argument list: copy the picture, apply `gain_db` and the limiter to the
-/// audio, and encode AAC 192 kbps / 48 kHz stereo to `output`.
-fn delivery_arguments(input: &Path, output: &Path, gain_db: f64) -> Vec<String> {
+fn delivery_arguments_for(
+    input: &Path,
+    output: &Path,
+    gain_db: f64,
+    true_peak_db: f64,
+) -> Vec<String> {
     vec![
         "-y".to_string(),
         "-hide_banner".to_string(),
@@ -128,7 +148,7 @@ fn delivery_arguments(input: &Path, output: &Path, gain_db: f64) -> Vec<String> 
         "-c:v".to_string(),
         "copy".to_string(),
         "-af".to_string(),
-        delivery_filter(gain_db),
+        delivery_filter(gain_db, true_peak_db),
         "-c:a".to_string(),
         "aac".to_string(),
         "-b:a".to_string(),
@@ -146,8 +166,13 @@ fn delivery_arguments(input: &Path, output: &Path, gain_db: f64) -> Vec<String> 
 }
 
 /// One delivery encode: the film's picture copied, its audio gained and limited.
-async fn encode_delivery(input: &Path, output: &Path, gain_db: f64) -> Result<(), CapabilityError> {
-    let arguments = delivery_arguments(input, output, gain_db);
+async fn encode_delivery(
+    input: &Path,
+    output: &Path,
+    gain_db: f64,
+    true_peak_db: f64,
+) -> Result<(), CapabilityError> {
+    let arguments = delivery_arguments_for(input, output, gain_db, true_peak_db);
     let finished = process::run("ffmpeg", &arguments).await?;
     if !finished.ok() {
         return Err(failed(format!(
@@ -159,36 +184,48 @@ async fn encode_delivery(input: &Path, output: &Path, gain_db: f64) -> Result<()
     Ok(())
 }
 
+/// Master at the default loudness contract (-14 LUFS ±0.5, true peak ≤ -1 dBTP).
+pub async fn master(
+    input: &Path,
+    output: &Path,
+    config: &Config,
+) -> Result<Loudness, CapabilityError> {
+    master_with_contract(input, output, config, MASTER_LUFS, MASTER_TRUE_PEAK_DB).await
+}
+
 /// Master: measure, apply the measured gain with the limiter, measure the delivery and correct a
-/// residual miss once; refuse an outside-contract result.
+/// residual miss once; refuse an outside-contract result. The integrated target `master_lufs` and
+/// true-peak ceiling `true_peak_db` come from the plan's audio contract.
 ///
 /// The video stream is copied; only the audio is re-encoded (AAC 192 kbps, 48 kHz stereo). At most
 /// two delivery encodes occur: the measured gain, and — only when the delivery misses the band —
 /// one residual correction from the same input.
-pub async fn master(
+pub async fn master_with_contract(
     input: &Path,
     output: &Path,
     _config: &Config,
+    master_lufs: f64,
+    true_peak_db: f64,
 ) -> Result<Loudness, CapabilityError> {
     let measurement = measure(input).await?;
 
-    let gain = gain_to_target(measurement.integrated_lufs);
-    encode_delivery(input, output, gain).await?;
+    let gain = gain_to_target_lufs(measurement.integrated_lufs, master_lufs);
+    encode_delivery(input, output, gain, true_peak_db).await?;
     let delivered = measure(output).await?;
-    if delivered.meets_contract() {
+    if delivered.meets_target(master_lufs, true_peak_db) {
         return Ok(delivered);
     }
 
     // The limiter's peak clamp can hold the integrated level short of the gain's prediction, so
     // one residual correction is applied from the delivery's own measurement. It re-encodes from
     // the input with the cumulative gain: two delivery encodes at most, never a third.
-    let residual = gain_to_target(delivered.integrated_lufs);
-    encode_delivery(input, output, gain + residual).await?;
+    let residual = gain_to_target_lufs(delivered.integrated_lufs, master_lufs);
+    encode_delivery(input, output, gain + residual, true_peak_db).await?;
     let corrected = measure(output).await?;
-    if !corrected.meets_contract() {
+    if !corrected.meets_target(master_lufs, true_peak_db) {
         return Err(failed(format!(
-            "the master is outside the audio contract: integrated {:.1} LUFS (target {MASTER_LUFS} ±0.5), \
-             true peak {:.1} dBTP (ceiling {MASTER_TRUE_PEAK_DB})",
+            "the master is outside the audio contract: integrated {:.1} LUFS (target {master_lufs} ±0.5), \
+             true peak {:.1} dBTP (ceiling {true_peak_db})",
             corrected.integrated_lufs, corrected.true_peak_db
         )));
     }
@@ -233,8 +270,13 @@ mod tests {
         // @verify=AUD.P1.1
         // A measured −13.3 LUFS film must gain −0.7 dB onto the −14 LUFS target, and the pass must
         // carry the limiter at the 0.8414 (−1.5 dBFS) ceiling.
-        let gain = gain_to_target(-13.3);
-        let arguments = delivery_arguments(Path::new("film.mp4"), Path::new("master.mp4"), gain);
+        let gain = gain_to_target_lufs(-13.3, MASTER_LUFS);
+        let arguments = delivery_arguments_for(
+            Path::new("film.mp4"),
+            Path::new("master.mp4"),
+            gain,
+            MASTER_TRUE_PEAK_DB,
+        );
         let filter = arguments
             .windows(2)
             .find(|window| window[0] == "-af")

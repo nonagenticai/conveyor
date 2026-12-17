@@ -526,6 +526,7 @@
     "media.run_gherkin",
     "media.thumbnail",
     "media.transcribe",
+    "media.verify_recording",
     "media.verify_selectors",
     "media_discovery.collection_create",
     "media_discovery.collections",

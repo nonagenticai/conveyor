@@ -77,6 +77,15 @@ const RAW: &[(&str, &str)] = &[
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
+    // #2935 P1: the media/production toolkit. Its tools are the engine's own in-process
+    // `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*` actions (plus the read-back
+    // tools writes verify through), so it declares `destination: internal` too. Draft until a
+    // deployment serves the toolkit and a dated live serve-route receipt exists — the T14 gate
+    // names published toolkits only, so no receipt is invented here.
+    (
+        "media_production",
+        include_str!("../../../../seed/toolkits/media_production.json"),
+    ),
     // #1746: the SVG host's one action, published beside the image host's.
     (
         "unlimited_svg",
@@ -84,9 +93,24 @@ const RAW: &[(&str, &str)] = &[
     ),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
-    // §11.3, D57; #46) — the one exception is `ops` above, whose internal destination the
-    // broker dispatches itself (#958).
+    // §11.3, D57; #46) — the exceptions are the explicitly declared internal toolkits (`ops`,
+    // whose cluster destination the broker dispatches itself, #958, and `media_production`,
+    // whose compiled handlers the broker calls in-process, #2935).
 ];
+
+/// The toolkit keys explicitly declared to dispatch in-process (destination `"internal"`).
+///
+/// `ops` is the cluster family (#958): its tools take their namespace from the binding and are
+/// restricted to [`crate::ops::is_cluster_destination`]. `media_production` is the compiled
+/// production family (#2935): its tools must be in-process handlers ([`HandlerRef::Internal`] or
+/// [`HandlerRef::Detached`]) the broker calls directly. Every other manifest is an external
+/// estate service reached over HTTP.
+pub const INTERNAL_TOOLKITS: &[&str] = &[crate::ops::SERVICE, "media_production"];
+
+/// True when `key` is one of the explicitly declared internal toolkits.
+pub fn is_internal_toolkit(key: &str) -> bool {
+    INTERNAL_TOOLKITS.contains(&key)
+}
 
 /// One toolkit's published declaration.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -287,8 +311,10 @@ pub enum ManifestError {
         /// The rejected value.
         value: String,
     },
-    /// Only the engine's `ops` toolkit may declare an internal destination.
-    #[error("toolkit {key:?} may not declare destination \"internal\"; only \"ops\" may")]
+    /// Only an explicitly declared internal toolkit may declare an internal destination.
+    #[error(
+        "toolkit {key:?} may not declare destination \"internal\"; only an internal toolkit (\"ops\" or \"media_production\") may"
+    )]
     InternalToolkit {
         /// The toolkit key that declared it.
         key: String,
@@ -298,6 +324,16 @@ pub enum ManifestError {
         "toolkit {toolkit:?} declares destination \"internal\" but {action:?} is not an internal cluster action"
     )]
     NotAClusterAction {
+        /// The toolkit.
+        toolkit: String,
+        /// The action the manifest named.
+        action: String,
+    },
+    /// A non-cluster internal toolkit must name a compiled in-process handler.
+    #[error(
+        "toolkit {toolkit:?} declares destination \"internal\" but {action:?} is not an in-process action"
+    )]
+    NotInternalAction {
         /// The toolkit.
         toolkit: String,
         /// The action the manifest named.
@@ -488,18 +524,30 @@ pub fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
                     });
                 }
             }
-            // An internal toolkit is the engine's own cluster family: the broker dispatches it
-            // in-process, and only for the key and actions it knows how to reach (T7, #958).
+            // An internal toolkit is the engine's own family: the broker dispatches it
+            // in-process. Only the explicitly declared internal toolkits are allowed, and each
+            // has its own reach: `ops` is the cluster family (#958); `media_production` is the
+            // compiled production family with direct in-process handlers (#2935).
             "internal" => {
-                if manifest.key != crate::ops::SERVICE {
+                if !is_internal_toolkit(&manifest.key) {
                     return Err(ManifestError::InternalToolkit {
                         key: manifest.key.clone(),
                     });
                 }
-                if !matches!(spec.handler, HandlerRef::Internal(_))
-                    || !crate::ops::is_cluster_destination(&tool.action)
-                {
-                    return Err(ManifestError::NotAClusterAction {
+                if manifest.key == crate::ops::SERVICE {
+                    if !matches!(spec.handler, HandlerRef::Internal(_))
+                        || !crate::ops::is_cluster_destination(&tool.action)
+                    {
+                        return Err(ManifestError::NotAClusterAction {
+                            toolkit: manifest.key.clone(),
+                            action: tool.action.clone(),
+                        });
+                    }
+                } else if !matches!(
+                    spec.handler,
+                    HandlerRef::Internal(_) | HandlerRef::Detached(_)
+                ) {
+                    return Err(ManifestError::NotInternalAction {
                         toolkit: manifest.key.clone(),
                         action: tool.action.clone(),
                     });

@@ -55,7 +55,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use conveyor_deck::{Deck, DeckError, Slide};
+use conveyor_deck::{Deck, DeckError, Slide, Theme, ThemeIssue};
 use conveyor_domain::TenantId;
 use conveyor_motion::{
     DeckPlan, MotionError, PageImage, PageOptions, Style, plan_deck, plan_hash, slide_page,
@@ -136,6 +136,15 @@ const MUX_VIDEO: &str = "media.mux_video";
 pub struct DecksAnimateIn {
     /// The deck model, exactly as `conveyor-deck` deserializes it.
     pub deck: Deck,
+    /// An optional theme: a name (`conveyor`/`default`), an inline theme profile, or a stored
+    /// design-theme document (`{"document_id": "…"}`). Overrides a theme carried inside `deck`,
+    /// matching the standalone deck writer's resolution (`decks.render`/`media.generate_deck`).
+    #[serde(
+        default,
+        alias = "design_theme",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub theme: Option<crate::deck::ThemeInput>,
     /// The directory an image slide's relative path resolves against.
     #[serde(default = "default_base")]
     pub base: String,
@@ -427,6 +436,135 @@ fn deck_refusal(code: &str, detail: impl Into<String>) -> ActionError {
     invalid("deck", code, detail)
 }
 
+/// How the caller's `theme` input was resolved before the deck and its pages are validated.
+enum ThemeResolution {
+    /// No `theme` input: the deck's own embedded theme (validated by the deck model) applies.
+    DeckDefault,
+    /// Named `conveyor`/`default`: the writer's fixed palette and font, clearing any deck theme.
+    Plain,
+    /// An explicit inline or stored design-theme profile.
+    Profile(Box<Theme>),
+}
+
+/// Resolve the action's `theme` input exactly as the standalone deck writer does: a named theme
+/// is `conveyor`/`default` or refused as unsupported; an inline profile is validated; a stored
+/// design-theme document is fetched as `application/json`, parsed and validated before any job
+/// is enqueued.
+async fn resolve_theme(
+    pool: &PgPool,
+    tenant: TenantId,
+    input: Option<&crate::deck::ThemeInput>,
+) -> Result<ThemeResolution, ActionError> {
+    let Some(input) = input else {
+        return Ok(ThemeResolution::DeckDefault);
+    };
+    match input {
+        crate::deck::ThemeInput::Named(name) => match name.trim() {
+            "conveyor" | "default" => Ok(ThemeResolution::Plain),
+            other => Err(invalid(
+                "theme",
+                "unsupported",
+                format!(
+                    "{other:?} is not a theme this writer can apply; name `conveyor` or \
+                     `default`, supply an inline theme profile, or name a stored design-theme \
+                     document"
+                ),
+            )),
+        },
+        crate::deck::ThemeInput::Inline(theme) => {
+            theme.validate().map_err(theme_refusal)?;
+            Ok(ThemeResolution::Profile(Box::new(theme.clone())))
+        }
+        crate::deck::ThemeInput::Document(reference) => {
+            let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+                tracing::error!(%error, "decks.animate: scope the theme document read");
+                ActionError::internal()
+            })?;
+            let loaded = crate::documents::actions::fetch_bytes(
+                &mut tx,
+                tenant,
+                reference.document_id,
+                DECKS_ANIMATE,
+            )
+            .await;
+            let _ = tx.rollback().await;
+            let loaded = loaded.map_err(|error| {
+                invalid(
+                    "theme",
+                    "not_a_theme",
+                    format!(
+                        "the theme document `{}`: {}",
+                        reference.document_id, error.detail
+                    ),
+                )
+            })?;
+            if loaded.content_type != "application/json" {
+                return Err(invalid(
+                    "theme",
+                    "not_a_theme",
+                    format!(
+                        "the document `{}` is {}, not a design-theme JSON profile",
+                        reference.document_id, loaded.content_type
+                    ),
+                ));
+            }
+            let theme =
+                conveyor_deck::theme::from_document_bytes(&loaded.bytes).map_err(|reason| {
+                    invalid(
+                        "theme",
+                        "not_a_theme",
+                        format!(
+                            "the document `{}` is not a theme profile: {reason}",
+                            reference.document_id
+                        ),
+                    )
+                })?;
+            theme.validate().map_err(theme_refusal)?;
+            Ok(ThemeResolution::Profile(Box::new(theme)))
+        }
+    }
+}
+
+/// The theme's palette mapped onto the motion page's four overridable colour slots.
+fn theme_brand(theme: &Theme) -> BrandIn {
+    let colour = |value: &str| {
+        let value = value.trim();
+        if value.is_empty() {
+            None
+        } else {
+            Some(value.to_owned())
+        }
+    };
+    BrandIn {
+        background: colour(&theme.palette.background),
+        text: colour(&theme.palette.text),
+        accent: colour(&theme.palette.accent),
+        muted: colour(&theme.palette.muted),
+    }
+}
+
+/// Merge an explicit `motion.brand` over a theme-derived brand slot by slot.
+fn merge_brand(base: Option<BrandIn>, over: Option<BrandIn>) -> Option<BrandIn> {
+    match (base, over) {
+        (None, over) => over,
+        (base, None) => base,
+        (Some(base), Some(over)) => Some(BrandIn {
+            background: over.background.or(base.background),
+            text: over.text.or(base.text),
+            accent: over.accent.or(base.accent),
+            muted: over.muted.or(base.muted),
+        }),
+    }
+}
+
+fn theme_refusal(issue: ThemeIssue) -> ActionError {
+    invalid(
+        "theme",
+        "invalid_theme",
+        format!("theme field `{}`: {}", issue.field, issue.reason),
+    )
+}
+
 /// The motion planner's typed refusal.
 fn motion_error(error: MotionError) -> ActionError {
     match error {
@@ -582,6 +720,46 @@ fn apply_brand(page: String, brand: &BrandIn) -> String {
     page
 }
 
+/// The page writer's default font stack, replaced when a theme names a font family.
+const DEFAULT_FONT_STACK: &str = "font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif";
+
+/// Apply a theme's `font_family` to one generated motion page, exactly where the standalone
+/// deck writer uses the same family. The value is CSS-quoted and escaped, so a theme profile
+/// cannot break out of the page's `<style>` block.
+fn apply_font(page: String, font_family: &str) -> String {
+    if !page.contains(DEFAULT_FONT_STACK) {
+        return page;
+    }
+    let family = css_font_family(font_family);
+    page.replace(
+        DEFAULT_FONT_STACK,
+        &format!("font-family:{family},sans-serif"),
+    )
+}
+
+/// A CSS double-quoted string for a font family name, escaping quotes, backslashes and the
+/// characters that could close the `<style>` element or terminate the declaration.
+fn css_font_family(font_family: &str) -> String {
+    use std::fmt::Write as _;
+
+    let mut escaped = String::with_capacity(font_family.len() + 2);
+    escaped.push('"');
+    for character in font_family.trim().chars() {
+        match character {
+            '\\' | '"' => {
+                escaped.push('\\');
+                escaped.push(character);
+            }
+            '<' | '>' | '{' | '}' | ';' | '\n' | '\r' => {
+                let _ = write!(escaped, "\\{:x} ", character as u32);
+            }
+            other => escaped.push(other),
+        }
+    }
+    escaped.push('"');
+    escaped
+}
+
 /// The three channels of a validated `#rrggbb` colour.
 fn rgb(value: &str) -> Option<(u8, u8, u8)> {
     if !is_hex_colour(value) {
@@ -601,6 +779,7 @@ struct Prepared {
     images: Vec<Option<LoadedImage>>,
     options: PageOptions,
     brand: Option<BrandIn>,
+    font_family: Option<String>,
     pages: Vec<String>,
     durations: Vec<u32>,
     fps: u32,
@@ -613,8 +792,22 @@ struct Prepared {
 }
 
 impl Prepared {
-    fn parse(input: DecksAnimateIn) -> Result<Prepared, ActionError> {
+    fn parse(input: DecksAnimateIn, resolution: ThemeResolution) -> Result<Prepared, ActionError> {
         let base = resolve_base(&input.base)?;
+        // The effective theme resolves like the standalone deck writer: an explicit action theme
+        // overrides the deck's own; an omitted action theme keeps the deck's own theme.
+        let mut deck = input.deck;
+        let theme: Option<Theme> = match resolution {
+            ThemeResolution::DeckDefault => deck.theme().cloned(),
+            ThemeResolution::Plain => {
+                deck.set_theme(None);
+                None
+            }
+            ThemeResolution::Profile(theme) => {
+                deck.set_theme(Some((*theme).clone()));
+                Some(*theme)
+            }
+        };
 
         if !input.assemble {
             if input.narration.is_some() {
@@ -640,7 +833,7 @@ impl Prepared {
             None => DEFAULT_OUTPUT_NAME.to_owned(),
         };
 
-        let slides = input.deck.slides.len();
+        let slides = deck.slides.len();
         if slides == 0 {
             return Err(deck_refusal("empty_deck", "the deck has no slides"));
         }
@@ -652,9 +845,19 @@ impl Prepared {
                 ),
             ));
         }
-        conveyor_deck::validate(&input.deck, &base).map_err(deck_error)?;
+        conveyor_deck::validate(&deck, &base).map_err(deck_error)?;
 
         let optics = Optics::parse(input.motion)?;
+        // A resolved theme contributes its four palette slots and font family; an explicit
+        // `motion.brand` still overrides the colour slots slot by slot.
+        let brand = merge_brand(theme.as_ref().map(theme_brand), optics.brand.clone());
+        if let Some(brand) = &brand {
+            check_brand(brand)?;
+        }
+        let font_family = theme
+            .as_ref()
+            .map(|theme| theme.font_family.trim().to_owned())
+            .filter(|font| !font.is_empty());
         let durations_input = input
             .slide_durations_ms
             .unwrap_or_else(|| vec![DEFAULT_SLIDE_MS]);
@@ -673,8 +876,8 @@ impl Prepared {
                 ));
             }
         }
-        let plan = plan_deck(&input.deck, optics.style, optics.seed, &durations_input)
-            .map_err(motion_error)?;
+        let plan =
+            plan_deck(&deck, optics.style, optics.seed, &durations_input).map_err(motion_error)?;
         let durations: Vec<u32> = plan
             .slides
             .iter()
@@ -694,7 +897,7 @@ impl Prepared {
             ));
         }
 
-        let images = load_images(&input.deck, &base)?;
+        let images = load_images(&deck, &base)?;
         let options = PageOptions {
             width: optics.width,
             height: optics.height,
@@ -702,15 +905,19 @@ impl Prepared {
         let mut pages = Vec::with_capacity(slides);
         for (index, image) in images.iter().enumerate() {
             let page = slide_page(
-                &input.deck,
+                &deck,
                 index,
                 image.as_ref().map(page_image),
                 &plan,
                 &options,
             )
             .map_err(motion_error)?;
-            let page = match &optics.brand {
+            let page = match &brand {
                 Some(brand) => apply_brand(page, brand),
+                None => page,
+            };
+            let page = match &font_family {
+                Some(font) => apply_font(page, font),
                 None => page,
             };
             check_page_size(index, &page)?;
@@ -718,11 +925,12 @@ impl Prepared {
         }
 
         Ok(Prepared {
-            deck: input.deck,
+            deck,
             plan,
             images,
             options,
-            brand: optics.brand,
+            brand,
+            font_family,
             pages,
             durations,
             fps: optics.fps,
@@ -747,6 +955,10 @@ impl Prepared {
         .map_err(motion_error)?;
         let page = match &self.brand {
             Some(brand) => apply_brand(page, brand),
+            None => page,
+        };
+        let page = match &self.font_family {
+            Some(font) => apply_font(page, font),
             None => page,
         };
         check_page_size(index, &page)?;
@@ -795,7 +1007,8 @@ async fn compose(
     ctx: &HandlerCtx,
     input: DecksAnimateIn,
 ) -> Result<DecksAnimateOut, ActionError> {
-    let prepared = Prepared::parse(input)?;
+    let resolution = resolve_theme(pool, ctx.tenant, input.theme.as_ref()).await?;
+    let prepared = Prepared::parse(input, resolution)?;
     // One deadline for the whole chain, strictly inside the action's declared budget.
     let deadline = Instant::now() + Duration::from_millis(u64::from(TIMEOUT_MS) - SAFETY_MARGIN_MS);
 
@@ -1332,7 +1545,8 @@ mod tests {
 
     #[test]
     fn the_defaults_are_the_contract() {
-        let prepared = Prepared::parse(input(json!({}))).expect("the defaults parse");
+        let prepared = Prepared::parse(input(json!({})), ThemeResolution::DeckDefault)
+            .expect("the defaults parse");
         assert_eq!(prepared.fps, DEFAULT_FPS);
         assert_eq!(prepared.width, DEFAULT_WIDTH);
         assert_eq!(prepared.height, DEFAULT_HEIGHT);
@@ -1347,23 +1561,44 @@ mod tests {
 
     #[test]
     fn a_project_id_seeds_the_plan_and_a_bare_seed_passes_through() {
-        let prepared = Prepared::parse(input(json!({"project_id": "project-7"}))).unwrap();
+        let prepared = Prepared::parse(
+            input(json!({"project_id": "project-7"})),
+            ThemeResolution::DeckDefault,
+        )
+        .unwrap();
         assert_eq!(prepared.plan.seed, stable_seed("project-7"));
 
-        let prepared = Prepared::parse(input(json!({"seed": 41}))).unwrap();
+        let prepared =
+            Prepared::parse(input(json!({"seed": 41})), ThemeResolution::DeckDefault).unwrap();
         assert_eq!(prepared.plan.seed, 41);
     }
 
     #[test]
+    fn a_theme_input_accepts_the_design_theme_alias() {
+        let parsed: DecksAnimateIn = serde_json::from_value(json!({
+            "deck": serde_json::to_value(deck()).expect("the deck serialises"),
+            "design_theme": "conveyor",
+        }))
+        .expect("the design_theme alias is accepted");
+        assert!(matches!(
+            parsed.theme,
+            Some(crate::deck::ThemeInput::Named(_))
+        ));
+    }
+
+    #[test]
     fn brand_colours_replace_the_page_palette() {
-        let prepared = Prepared::parse(input(json!({
-            "brand": {
-                "background": "#112233",
-                "text": "#eeeeee",
-                "accent": "#ff8800",
-                "muted": "#999999"
-            }
-        })))
+        let prepared = Prepared::parse(
+            input(json!({
+                "brand": {
+                    "background": "#112233",
+                    "text": "#eeeeee",
+                    "accent": "#ff8800",
+                    "muted": "#999999"
+                }
+            })),
+            ThemeResolution::DeckDefault,
+        )
         .unwrap();
         let page = &prepared.pages[0];
         assert!(page.contains("#112233"), "{page}");
@@ -1376,9 +1611,12 @@ mod tests {
 
     #[test]
     fn a_still_page_is_script_free_and_keeps_its_brand() {
-        let prepared = Prepared::parse(input(json!({
-            "brand": {"background": "#112233"}
-        })))
+        let prepared = Prepared::parse(
+            input(json!({
+                "brand": {"background": "#112233"}
+            })),
+            ThemeResolution::DeckDefault,
+        )
         .unwrap();
         let still = prepared.still(0).expect("a still renders");
         assert!(!still.contains("window.render"), "{still}");

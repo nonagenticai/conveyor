@@ -824,6 +824,177 @@ async fn wait_until_sets_run_after_for_the_window() {
     );
 }
 
+/// DI-5.3 — `wait_until` schedules the job inside the requested window under a mocked clock:
+/// against an injected `now` the parser accepts exactly `(now, now + 7 days]` and refuses a
+/// malformed, past or out-of-range timestamp by field, and the action stores the requested
+/// instant as the job's `run_after` — the scheduler holds the job while the clock is before the
+/// window and starts it once the clock reaches it.
+// @verify=DI-5.3
+#[tokio::test]
+async fn wait_until_mocked_clock_holds_and_starts_in_window() {
+    use chrono::{DateTime, Duration, SecondsFormat, Utc};
+
+    // ── mocked clock: the pure parser boundary ─────────────────────────────────────────────
+    let mock_now = DateTime::parse_from_rfc3339("2026-12-15T12:00:00Z")
+        .expect("the mock clock instant is RFC 3339")
+        .with_timezone(&Utc);
+    assert_eq!(
+        conveyor_actions::media::parse_wait_until_at(None, mock_now)
+            .expect("no wait_until requests no schedule"),
+        None
+    );
+    let wait_at = mock_now + Duration::minutes(15);
+    let wait_text = wait_at.to_rfc3339_opts(SecondsFormat::Secs, true);
+    assert_eq!(
+        conveyor_actions::media::parse_wait_until_at(Some(wait_text.as_str()), mock_now)
+            .expect("a timestamp inside the window is accepted"),
+        Some(wait_at)
+    );
+    let padded = format!("  {wait_text}  ");
+    assert_eq!(
+        conveyor_actions::media::parse_wait_until_at(Some(padded.as_str()), mock_now)
+            .expect("surrounding whitespace is trimmed"),
+        Some(wait_at)
+    );
+    let max_ahead =
+        mock_now + Duration::seconds(conveyor_actions::media::WAIT_UNTIL_MAX_AHEAD_SECS);
+    let max_text = max_ahead.to_rfc3339_opts(SecondsFormat::Secs, true);
+    assert_eq!(
+        conveyor_actions::media::parse_wait_until_at(Some(max_text.as_str()), mock_now)
+            .expect("the 7-day bound is inclusive"),
+        Some(max_ahead)
+    );
+    for (raw, detail) in [
+        (
+            "not-a-timestamp".to_string(),
+            "must be an RFC 3339 timestamp",
+        ),
+        (
+            mock_now.to_rfc3339_opts(SecondsFormat::Secs, true),
+            "must be in the future",
+        ),
+        (
+            (mock_now - Duration::seconds(1)).to_rfc3339_opts(SecondsFormat::Secs, true),
+            "must be in the future",
+        ),
+        (
+            (max_ahead + Duration::seconds(1)).to_rfc3339_opts(SecondsFormat::Secs, true),
+            "must be at most 7 days ahead",
+        ),
+    ] {
+        let error = conveyor_actions::media::parse_wait_until_at(Some(raw.as_str()), mock_now)
+            .expect_err("the out-of-window timestamp is refused");
+        assert_eq!(error.status, 422, "{raw}: {}", error.detail);
+        assert_eq!(error.errors.len(), 1, "{raw}: {:?}", error.errors);
+        assert_eq!(error.errors[0].field, "wait_until", "{raw}");
+        assert_eq!(error.errors[0].code, "invalid_value", "{raw}");
+        assert!(
+            error.errors[0].detail.contains(detail),
+            "{raw}: {:?}",
+            error.errors
+        );
+    }
+
+    // ── the action enqueues the job with the requested `run_after` ─────────────────────────
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    let requested_text =
+        (Utc::now() + Duration::seconds(3)).to_rfc3339_opts(SecondsFormat::Millis, true);
+    let requested = DateTime::parse_from_rfc3339(&requested_text)
+        .expect("the requested instant is RFC 3339")
+        .with_timezone(&Utc);
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>scheduled under a mocked clock</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "part_id": "waitdi53",
+                "wait_until": requested_text,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let job_id: uuid::Uuid = body["output"]["job_id"]
+        .as_str()
+        .and_then(|id| id.parse().ok())
+        .expect("the action returned the scheduled job id");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (run_after, payload): (chrono::DateTime<chrono::Utc>, Value) =
+        sqlx::query_as("SELECT run_after, payload FROM job WHERE id = $1")
+            .bind(job_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the action enqueued the scheduled job");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        run_after, requested,
+        "the stored job holds the requested run_after instant"
+    );
+    assert!(
+        payload["params"].get("wait_until").is_none(),
+        "wait_until is consumed by the action and never reaches the executor: {payload}"
+    );
+
+    // Before the window opens the scheduler refuses to start the job.
+    let early = conveyor_store::jobs::claim_with(
+        &pg.runtime,
+        seeded.tenant,
+        60,
+        Some(&["media.record_browser"]),
+    )
+    .await
+    .expect("claim before the window");
+    assert!(
+        early.is_none(),
+        "run_after in the future holds the job until the window opens: {:?}",
+        early.map(|job| job.id)
+    );
+
+    // Once the clock reaches the requested instant the scheduler starts it inside the window.
+    let remaining = (requested - Utc::now()).to_std().unwrap_or_default();
+    tokio::time::sleep(remaining + std::time::Duration::from_millis(100)).await;
+    let claimed = conveyor_store::jobs::claim_with(
+        &pg.runtime,
+        seeded.tenant,
+        60,
+        Some(&["media.record_browser"]),
+    )
+    .await
+    .expect("claim after the window")
+    .expect("the scheduler starts the job once the requested window opens");
+    assert_eq!(claimed.id, job_id, "the scheduled job is the one claimed");
+    assert_eq!(claimed.status, "running", "the claim starts the job");
+    assert_eq!(
+        claimed.run_after, requested,
+        "the claim keeps the requested run_after instant"
+    );
+    assert!(
+        claimed.updated_at >= requested,
+        "the job never starts before its run_after: {} < {requested}",
+        claimed.updated_at
+    );
+    assert!(
+        claimed.updated_at - requested <= Duration::seconds(5),
+        "the job starts promptly inside the requested window: {} vs {requested}",
+        claimed.updated_at
+    );
+}
+
 /// The recording action declares the container it will write (`webm`/`gif`
 /// included) and the legacy screen-step png/clip artefacts matching `browser/record.rs`.
 #[tokio::test]
