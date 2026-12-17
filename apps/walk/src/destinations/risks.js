@@ -5,10 +5,9 @@
 import { el } from "../dom.js";
 
 /**
- * @param {any} ctx
  * @returns {Promise<{element: HTMLElement, title: string}>}
  */
-export async function render(_ctx) {
+export async function render() {
   return {
     element: el(
       "section",
