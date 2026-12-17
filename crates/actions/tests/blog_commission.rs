@@ -236,3 +236,72 @@ async fn duplicate_subject_refused() {
     assert_eq!(count(&fixture, "card").await, 0);
     assert_eq!(count(&fixture, "run").await, 0);
 }
+
+/// @verify=GA.11 — the tenant `github.token` secret accepts the JSON App credential; the
+/// backlog read mints one installation token and never calls `GET /user`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn app_credential_tenant_secret_reads_backlog() {
+    let fixture = fixture(false).await;
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            ROW, SLUG, "research", "—", "RQ-1", "open",
+        )]));
+    let credential = blog_claim::app_credential_json();
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("scoped tx");
+    store::secret::create_secret_tx(
+        &mut tx,
+        fixture.seeded.tenant,
+        "github.token",
+        credential.as_bytes(),
+        "tenant",
+    )
+    .await
+    .expect("the tenant github.token secret");
+    tx.commit().await.expect("commit");
+
+    let outcome = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        request(
+            fixture.seeded.user_id,
+            "blog.commission_check",
+            json!({"backlog_row": ROW, "slug": SLUG, "source_ref": "main"}),
+        ),
+        Default::default(),
+        fixture.stub.sources_without_read_token(),
+    )
+    .await
+    .expect("the check runs with the App credential");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(output(&outcome)["verdict"], "unclaimed", "{}", outcome.body);
+
+    let calls = fixture.stub.calls();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/user"),
+        "an App credential must never call GET /user"
+    );
+    let mints: Vec<_> = calls
+        .iter()
+        .filter(|call| {
+            call.method == "POST" && call.path == "/app/installations/131797507/access_tokens"
+        })
+        .collect();
+    assert_eq!(mints.len(), 1, "one installation token mint");
+    let mint_auth = mints[0].authorization.as_deref().expect("App JWT");
+    assert!(mint_auth.starts_with("Bearer eyJ"), "{mint_auth}");
+    let backlog_call = calls
+        .iter()
+        .find(|call| call.path.ends_with("/contents/docs/blog/BACKLOG.md"))
+        .expect("the backlog read");
+    assert_eq!(
+        backlog_call.authorization.as_deref(),
+        Some("Bearer ghs_installation_token"),
+        "the backlog read uses the minted installation token"
+    );
+}

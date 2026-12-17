@@ -16,6 +16,15 @@ const PNG_1X1: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 const SLUG: &str = "lineage-article";
 
 async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
+    repository_with_credential(pg, seeded, b"test-github-write-token", None).await
+}
+
+async fn repository_with_credential(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    credential: &[u8],
+    installation_ref: Option<&str>,
+) -> Uuid {
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
@@ -23,7 +32,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
         &mut tx,
         seeded.tenant,
         "github.write",
-        b"test-github-write-token",
+        credential,
         "tenant",
     )
     .await
@@ -35,7 +44,7 @@ async fn repository(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
             provider: "github".to_owned(),
             url: "https://github.com/o/r".to_owned(),
             default_branch: "main".to_owned(),
-            installation_ref: None,
+            installation_ref: installation_ref.map(str::to_owned),
             credential_secret_id: Some(secret.id),
         },
     )
@@ -254,6 +263,23 @@ async fn one_pr_no_merge() {
     assert_eq!(github.count("POST", "/git/commits"), 1, "one commit");
     assert_eq!(github.count("POST", "/pulls"), 1, "one pull request");
     assert!(github.merge_calls().is_empty(), "conveyor never merges");
+    assert_eq!(
+        github.count("POST", "/access_tokens"),
+        0,
+        "a PAT mints no token"
+    );
+    assert!(
+        !github
+            .calls()
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/app"),
+        "a PAT never calls GET /app"
+    );
+    assert_eq!(
+        github.count("GET", "/user"),
+        1,
+        "a PAT resolves identity via /user"
+    );
 
     // The commit is DCO-signed by the transport identity.
     let commit = github
@@ -292,6 +318,88 @@ async fn one_pr_no_merge() {
     assert_eq!(status.status, 200, "{}", status.body);
     assert_eq!(status.body["output"]["state"], json!("open"));
     assert_eq!(status.body["output"]["merged"], json!(false));
+}
+
+/// @verify=GA.7 — an App credential secret mints one installation token, signs the commit with
+/// the App bot identity and never calls `GET /user`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn app_credential_publish_uses_bot_identity() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let credential = blog_support::app_credential_json();
+    let repository_id =
+        repository_with_credential(&pg, &seeded, credential.as_bytes(), Some("131797507")).await;
+    let github = blog_support::GitHubStub::start().await;
+
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.publish",
+            seeded.user_id,
+            plan(&pg, &seeded, repository_id).await,
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("blog.publish refused: {} — {}", error.code, error.detail));
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+
+    let calls = github.calls();
+    assert!(
+        !calls
+            .iter()
+            .any(|call| call.method == "GET" && call.path == "/user"),
+        "an App credential must never call GET /user: {:?}",
+        calls.iter().map(|call| &call.path).collect::<Vec<_>>()
+    );
+
+    let mints: Vec<_> = calls
+        .iter()
+        .filter(|call| {
+            call.method == "POST" && call.path == "/app/installations/131797507/access_tokens"
+        })
+        .collect();
+    assert_eq!(mints.len(), 1, "the installation token is minted once");
+    let mint_auth = mints[0]
+        .header("authorization")
+        .expect("mint carries the App JWT");
+    let mint_jwt = mint_auth.trim_start_matches("Bearer ");
+    let payload = mint_jwt.split('.').nth(1).expect("JWT payload");
+    let claims: Value = serde_json::from_slice(
+        &base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(payload)
+            .expect("payload base64"),
+    )
+    .expect("payload JSON");
+    assert_eq!(claims["iss"], json!("2333879"));
+
+    let commit = calls
+        .iter()
+        .find(|call| call.method == "POST" && call.path.ends_with("/git/commits"))
+        .expect("the commit call");
+    let message = commit.body["message"].as_str().expect("the commit message");
+    assert!(
+        message.contains(
+            "Signed-off-by: code-graph-helper-app[bot] <245520411+code-graph-helper-app[bot]@users.noreply.github.com>"
+        ),
+        "{message}"
+    );
+    assert_eq!(
+        commit.header("authorization"),
+        Some("Bearer ghs_installation_token"),
+        "Git Data calls use the minted installation token"
+    );
+    assert_eq!(
+        github.count("POST", "/git/refs"),
+        1,
+        "one branch, one commit, one PR"
+    );
+    assert_eq!(github.count("POST", "/git/commits"), 1);
+    assert_eq!(github.count("POST", "/pulls"), 1);
+    assert!(github.merge_calls().is_empty(), "conveyor never merges");
 }
 
 /// A four-artefact plan plus one path outside the allowed set (R10.2).

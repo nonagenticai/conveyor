@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::integrations::github::{GitHub, RepoRef};
+use crate::integrations::github::RepoRef;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
@@ -393,20 +393,7 @@ pub(crate) async fn verify_retrieval_core(
             "the repository URL is not a GitHub repository",
         )
     })?;
-    let token = ctx
-        .sources
-        .github_read_token
-        .as_deref()
-        .filter(|token| !token.trim().is_empty())
-        .ok_or_else(|| {
-            ActionError::new(
-                503,
-                "github_unconfigured",
-                "GITHUB_READ_TOKEN is not configured for this deployment",
-            )
-        })?;
-    let github = GitHub::with_api(token, &ctx.sources.github_api_base)
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    let github = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
 
     // The PR must be merged, and verification is pinned to the merge commit GitHub reports.
     let pull = github

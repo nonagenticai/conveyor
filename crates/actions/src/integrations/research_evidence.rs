@@ -1363,9 +1363,10 @@ async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitH
             .filter(|token| !token.is_empty()),
         Err(_) => None,
     };
-    let token = token?;
-    // `GitHub::new` reads `CONVEYOR_GITHUB_API_BASE` (the test stub) or the public API.
-    GitHub::new(token).ok()
+    let credential = token?;
+    // `GitHub::new_credential` reads `CONVEYOR_GITHUB_API_BASE` (the test stub) or the public
+    // API and accepts either a raw token or the JSON App credential.
+    GitHub::new_credential(credential).ok()
 }
 
 /// The media licence bearer: the tenant's sealed `licence.token`, else the env fallback.

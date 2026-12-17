@@ -20,6 +20,7 @@
 pub mod convert;
 pub mod external;
 pub mod github;
+pub mod github_app;
 pub mod imagegen;
 pub mod inference;
 pub mod ingest;

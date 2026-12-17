@@ -79,6 +79,9 @@ pub(crate) fn github_failure(
             "github_not_found",
             format!("{action}: GitHub has no such {what}"),
         ),
+        GitHubError::Credential(detail) => {
+            ActionError::new(422, "publish_not_configured", format!("{action}: {detail}"))
+        }
         error @ GitHubError::Forbidden { .. }
         | error @ GitHubError::Validation { .. }
         | error @ GitHubError::Transport(_)
@@ -91,6 +94,59 @@ pub(crate) fn github_failure(
             )
         }
     }
+}
+
+/// Build the GitHub client for a repository read.
+///
+/// A repository with a sealed credential uses it (a raw PAT or the JSON App credential) and
+/// validates `repository.installation_ref` against it. A repository without one keeps the
+/// deployment's `GITHUB_READ_TOKEN`. The token never appears in the error detail.
+pub(crate) async fn repository_read_client(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    repository: &conveyor_store::repository::RepositoryRecord,
+    action: &'static str,
+) -> Result<crate::integrations::github::GitHub, ActionError> {
+    use crate::integrations::github::GitHub;
+    if let Some(secret_id) = repository.credential_secret_id {
+        let bytes = conveyor_store::secret::open_tx(&mut *tx, ctx.tenant, secret_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "open the repository credential");
+                ActionError::new(
+                    503,
+                    "publish_credential_unavailable",
+                    "the repository credential cannot be opened",
+                )
+            })?;
+        let credential = String::from_utf8(bytes).map_err(|_| {
+            ActionError::new(
+                422,
+                "publish_not_configured",
+                "the repository credential is not UTF-8",
+            )
+        })?;
+        return GitHub::with_credential(
+            credential.trim(),
+            &ctx.sources.github_api_base,
+            repository.installation_ref.as_deref(),
+        )
+        .map_err(|error| github_failure(action, error));
+    }
+    let token = ctx
+        .sources
+        .github_read_token
+        .as_deref()
+        .filter(|token| !token.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                503,
+                "github_unconfigured",
+                "GITHUB_READ_TOKEN is not configured for this deployment",
+            )
+        })?;
+    GitHub::with_api(token, &ctx.sources.github_api_base)
+        .map_err(|error| github_failure(action, error))
 }
 
 /// `blog.manifest_parse`: one article's `<!--build … -->` manifest.

@@ -301,6 +301,37 @@ impl GitHubStub {
     }
 }
 
+/// An ephemeral RSA private key generated at test runtime — no key material is committed.
+pub fn test_private_key_pem() -> String {
+    static KEY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    KEY.get_or_init(|| {
+        let output = std::process::Command::new("openssl")
+            .args([
+                "genpkey",
+                "-algorithm",
+                "RSA",
+                "-pkeyopt",
+                "rsa_keygen_bits:2048",
+            ])
+            .stderr(std::process::Stdio::null())
+            .output()
+            .expect("openssl genpkey");
+        assert!(output.status.success(), "openssl genpkey failed");
+        String::from_utf8(output.stdout).expect("PEM is UTF-8")
+    })
+    .clone()
+}
+
+/// The JSON App credential the estate App uses (key generated at runtime).
+pub fn app_credential_json() -> String {
+    json!({
+        "app_id": 2333879,
+        "installation_id": 131797507,
+        "private_key_pem": test_private_key_pem(),
+    })
+    .to_string()
+}
+
 fn parse_body(bytes: &[u8]) -> Value {
     if bytes.is_empty() {
         Value::Null
@@ -339,7 +370,12 @@ async fn handler(State(stub): State<GitHubStub>, request: Request) -> Response {
         headers,
     });
 
-    let segments: Vec<&str> = path.trim_matches('/').split('/').collect();
+    let decoded = path
+        .replace("%5B", "[")
+        .replace("%5b", "[")
+        .replace("%5D", "]")
+        .replace("%5d", "]");
+    let segments: Vec<&str> = decoded.trim_matches('/').split('/').collect();
     let answer: Option<(u16, Value)> = route(&mut state, &method, &segments, &parsed);
     match answer {
         Some((status, value)) => (
@@ -364,6 +400,35 @@ fn route(
     // GET /user
     if method == "GET" && segments.len() == 1 && segments[0] == "user" {
         return Some((200, json!({"login": state.login, "id": state.user_id})));
+    }
+    // POST /app/installations/<id>/access_tokens — the App JWT exchange.
+    if method == "POST"
+        && segments.len() == 4
+        && segments[0] == "app"
+        && segments[1] == "installations"
+        && segments[3] == "access_tokens"
+    {
+        return Some((
+            201,
+            json!({
+                "token": "ghs_installation_token",
+                "expires_at": "2099-01-01T00:00:00Z",
+            }),
+        ));
+    }
+    // GET /app — the App identity behind the App JWT.
+    if method == "GET" && segments.len() == 1 && segments[0] == "app" {
+        return Some((200, json!({"slug": "code-graph-helper-app", "id": 2333879})));
+    }
+    // GET /users/<slug>[bot] — the public bot user.
+    if method == "GET" && segments.len() == 2 && segments[0] == "users" {
+        if segments[1] == "code-graph-helper-app[bot]" {
+            return Some((
+                200,
+                json!({"login": "code-graph-helper-app[bot]", "id": 245520411}),
+            ));
+        }
+        return Some((404, json!({"message": "Not Found"})));
     }
     if segments.len() < 4 || segments[0] != "repos" {
         return None;

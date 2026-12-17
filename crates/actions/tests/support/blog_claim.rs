@@ -52,18 +52,37 @@ struct CommitAnswer {
     message: String,
 }
 
+/// One recorded request: method, raw path and Authorization header.
+#[derive(Clone, Debug)]
+pub struct Call {
+    pub method: String,
+    pub path: String,
+    pub authorization: Option<String>,
+}
+
 /// A running stub. Dropping it leaves the spawned task to end when the runtime does.
 #[derive(Clone)]
 pub struct BlogStub {
     base: String,
     answers: Arc<Mutex<Answers>>,
+    calls: Arc<Mutex<Vec<Call>>>,
+}
+
+#[derive(Clone)]
+struct HandlerState {
+    answers: Arc<Mutex<Answers>>,
+    calls: Arc<Mutex<Vec<Call>>>,
 }
 
 impl BlogStub {
     /// Start a listener on an OS-assigned port with an empty register and no artefacts.
     pub async fn start() -> BlogStub {
         let answers = Arc::new(Mutex::new(Answers::default()));
-        let app = Router::new().fallback(handler).with_state(answers.clone());
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let app = Router::new().fallback(handler).with_state(HandlerState {
+            answers: answers.clone(),
+            calls: calls.clone(),
+        });
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind the GitHub stub");
@@ -72,12 +91,29 @@ impl BlogStub {
         tokio::spawn(async move {
             let _ = axum::serve(listener, app).await;
         });
-        BlogStub { base, answers }
+        BlogStub {
+            base,
+            answers,
+            calls,
+        }
     }
 
     /// The stub's base URL (for `CONVEYOR_GITHUB_API_BASE` when a process step reads GitHub).
     pub fn api_base(&self) -> &str {
         &self.base
+    }
+
+    /// Every recorded request, in order.
+    pub fn calls(&self) -> Vec<Call> {
+        self.calls.lock().expect("stub").clone()
+    }
+
+    /// Sources with no deployment-level read token (the tenant secret must supply the credential).
+    pub fn sources_without_read_token(&self) -> IntegrationSources {
+        IntegrationSources {
+            github_read_token: None,
+            github_api_base: self.base.clone(),
+        }
     }
 
     /// Serve one repository-relative file under `contents/<path>`.
@@ -193,12 +229,62 @@ impl BlogStub {
     }
 }
 
-async fn handler(
-    State(answers): State<Arc<Mutex<Answers>>>,
-    request: axum::extract::Request,
-) -> Response {
+async fn handler(State(state): State<HandlerState>, request: axum::extract::Request) -> Response {
+    let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
-    let answers = answers.lock().expect("stub").clone();
+    let authorization = request
+        .headers()
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    state.calls.lock().expect("stub").push(Call {
+        method: method.clone(),
+        path: path.clone(),
+        authorization,
+    });
+    if method == "POST"
+        && path.starts_with("/app/installations/")
+        && path.ends_with("/access_tokens")
+    {
+        return (
+            axum::http::StatusCode::CREATED,
+            axum::Json(json!({
+                "token": "ghs_installation_token",
+                "expires_at": "2099-01-01T00:00:00Z",
+            })),
+        )
+            .into_response();
+    }
+    if method == "GET" && path == "/app" {
+        return (
+            axum::http::StatusCode::OK,
+            axum::Json(json!({"slug": "code-graph-helper-app", "id": 2333879})),
+        )
+            .into_response();
+    }
+    if method == "GET" && path.starts_with("/users/") {
+        let decoded = path
+            .replace("%5B", "[")
+            .replace("%5b", "[")
+            .replace("%5D", "]")
+            .replace("%5d", "]");
+        if decoded == "/users/code-graph-helper-app[bot]" {
+            return (
+                axum::http::StatusCode::OK,
+                axum::Json(json!({"login": "code-graph-helper-app[bot]", "id": 245520411})),
+            )
+                .into_response();
+        }
+        return not_found();
+    }
+    if method == "GET" && path == "/user" {
+        return (
+            axum::http::StatusCode::OK,
+            axum::Json(json!({"login": "conveyor-publisher", "id": 42})),
+        )
+            .into_response();
+    }
+    let answers = state.answers.lock().expect("stub").clone();
     let fail = |endpoint: &str| answers.fail.as_deref() == Some(endpoint);
 
     let value = match path.as_str() {
@@ -354,6 +440,37 @@ fn not_found() -> Response {
         axum::Json(json!({"message": "no stub"})),
     )
         .into_response()
+}
+
+/// An ephemeral RSA private key generated at test runtime — no key material is committed.
+pub fn test_private_key_pem() -> String {
+    static KEY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    KEY.get_or_init(|| {
+        let output = std::process::Command::new("openssl")
+            .args([
+                "genpkey",
+                "-algorithm",
+                "RSA",
+                "-pkeyopt",
+                "rsa_keygen_bits:2048",
+            ])
+            .stderr(std::process::Stdio::null())
+            .output()
+            .expect("openssl genpkey");
+        assert!(output.status.success(), "openssl genpkey failed");
+        String::from_utf8(output.stdout).expect("PEM is UTF-8")
+    })
+    .clone()
+}
+
+/// The JSON App credential the estate App uses (key generated at runtime).
+pub fn app_credential_json() -> String {
+    json!({
+        "app_id": 2333879,
+        "installation_id": 131797507,
+        "private_key_pem": test_private_key_pem(),
+    })
+    .to_string()
 }
 
 /// One register row, in the homepage's six-column table shape.
