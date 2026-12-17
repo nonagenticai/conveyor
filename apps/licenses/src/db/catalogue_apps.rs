@@ -60,6 +60,7 @@ pub struct PlanRow {
     pub quota_monthly: Option<i32>,
     pub token_budget_monthly: Option<i32>,
     pub revoked: bool,
+    pub entitlements: Vec<String>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -78,7 +79,7 @@ const APP_COLUMNS: &str = "id, key, name, description, revoked, audience, create
 const PLAN_COLUMNS: &str = "\
        id, app_id, code, name, description, region_id, duration_days,
        rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly,
-       revoked, created_at";
+       revoked, entitlements, created_at";
 
 /// `DatabaseManager.list_apps()`: non-revoked only (the handler's no-argument call),
 /// `ORDER BY key`.

@@ -86,6 +86,9 @@ pub struct PlanCreate {
     /// Monthly LLM token budget; 0 = block all, null = unlimited.
     #[schema(minimum = 0)]
     pub token_budget_monthly: Option<i32>,
+    /// Entitlement strings the plan grants (default empty).
+    #[schema(required = false)]
+    pub entitlements: Vec<String>,
 }
 
 /// `PlanUpdate` (`main.py:3200`), the captured schema: every field optional, and an explicit
@@ -108,6 +111,8 @@ pub struct PlanUpdate {
     /// Monthly LLM token budget; 0 = block all, null = unlimited
     #[schema(minimum = 0)]
     pub token_budget_monthly: Option<i32>,
+    /// Entitlement strings the plan grants; `[]` clears them. Null is refused.
+    pub entitlements: Option<Vec<String>>,
     /// Retire (true) or un-retire (false) the plan.
     pub revoked: Option<bool>,
 }
@@ -203,6 +208,40 @@ fn optional_string(
             "input": other,
         }))),
     }
+}
+
+/// A JSON array of strings (`entitlements`). Absent → `None`; null or a non-array → 422
+/// `list_type`; a non-string element → 422 `string_type` at that index.
+fn optional_string_list(
+    object: &Map<String, Value>,
+    field: &str,
+) -> Result<Option<Vec<String>>, Refusal> {
+    let Some(value) = object.get(field) else {
+        return Ok(None);
+    };
+    let Value::Array(items) = value else {
+        return Err(body_error(json!({
+            "type": "list_type",
+            "loc": ["body", field],
+            "msg": "Input should be a valid list",
+            "input": value,
+        })));
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        match item {
+            Value::String(text) => out.push(text.clone()),
+            other => {
+                return Err(body_error(json!({
+                    "type": "string_type",
+                    "loc": ["body", field, index],
+                    "msg": "Input should be a valid string",
+                    "input": other,
+                })));
+            }
+        }
+    }
+    Ok(Some(out))
 }
 
 /// Required, non-null UUID (`app_id`).
@@ -407,6 +446,7 @@ struct PlanCreateValues {
     rate_limit_burst: Option<i32>,
     quota_monthly: Option<i32>,
     token_budget_monthly: Option<i32>,
+    entitlements: Vec<String>,
 }
 
 /// Validate the raw body as Pydantic's `PlanCreate`.
@@ -431,6 +471,7 @@ fn parse_plan_create(body: &Bytes) -> Result<PlanCreateValues, Refusal> {
         None => Some(50_000_000),
         Some(value) => value,
     };
+    let entitlements = optional_string_list(&object, "entitlements")?.unwrap_or_default();
     Ok(PlanCreateValues {
         app_id,
         code,
@@ -442,6 +483,7 @@ fn parse_plan_create(body: &Bytes) -> Result<PlanCreateValues, Refusal> {
         rate_limit_burst,
         quota_monthly,
         token_budget_monthly,
+        entitlements,
     })
 }
 
@@ -457,6 +499,7 @@ fn parse_plan_update(body: &Bytes) -> Result<PlanChanges, Refusal> {
         quota_monthly: optional_int(&object, "quota_monthly", true)?,
         token_budget_monthly: optional_int(&object, "token_budget_monthly", true)?,
         revoked: optional_bool(&object, "revoked")?,
+        entitlements: optional_string_list(&object, "entitlements")?,
     })
 }
 
@@ -488,6 +531,7 @@ fn plan_response(row: PlanRow) -> PlanResponse {
         quota_monthly: row.quota_monthly,
         token_budget_monthly: row.token_budget_monthly,
         revoked: row.revoked,
+        entitlements: row.entitlements,
         created_at: py_iso(row.created_at),
     }
 }
@@ -595,6 +639,7 @@ pub async fn create_plan(
         rate_limit_burst: plan.rate_limit_burst,
         quota_monthly: plan.quota_monthly,
         token_budget_monthly: plan.token_budget_monthly,
+        entitlements: plan.entitlements,
     };
     match catalogue_plans::create_plan(pool, &new_plan).await {
         Ok(row) => {

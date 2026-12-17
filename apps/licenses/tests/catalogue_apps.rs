@@ -472,6 +472,7 @@ async fn list_app_plans_hides_revoked_unless_asked() {
             "quota_monthly": 1000,
             "token_budget_monthly": 50_000_000,
             "revoked": false,
+            "entitlements": [],
             "created_at": CREATED
         }])
     );
