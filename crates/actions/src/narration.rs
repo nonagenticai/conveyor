@@ -787,6 +787,7 @@ pub fn speech_input_for_scene(
         } else {
             Some(lexicon)
         },
+        language: None,
     }
 }
 

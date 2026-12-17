@@ -354,7 +354,8 @@ async fn pixel(path: &Path, at_seconds: f64, x: u32, y: u32) -> [u8; 3] {
             "-frames:v",
             "1",
             "-vf",
-            &format!("crop=1:1:{x}:{y}"),
+            // Convert before cropping: ffmpeg 9 rejects a 1x1 crop on a 4:2:0 YUV frame.
+            &format!("format=rgb24,crop=1:1:{x}:{y}"),
             "-pix_fmt",
             "rgb24",
             "-f",

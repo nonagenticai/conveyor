@@ -35,8 +35,10 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::borrow::Cow;
 
+use crate::invoke::ActionError;
 use crate::registry::ActionRegistration;
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Artefact, ArtefactEncoding, Confirm, Effect,
@@ -56,6 +58,9 @@ pub const TRANSCRIBE_SERVICE: &str = "asr";
 /// tenant seals its own under this name (the licences API mints the JSON envelope that
 /// `bearer_from_secret` unwraps); there is no platform token.
 pub const LICENCE_TOKEN_SECRET: &str = "licence.token";
+
+/// The typed refusal code for a language the configured voice/provider cannot speak (#2711 P4).
+pub const VOICE_LANGUAGE_UNSUPPORTED: &str = "voice_language_unsupported";
 
 /// The envelope member the narration route puts the WAV bytes in, base64.
 const SPEECH_ARTEFACT_FIELD: &str = "audio_base64";
@@ -145,6 +150,265 @@ pub struct SpeechIn {
     /// The project's accepted pronunciation entries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lexicon: Option<Vec<Pronunciation>>,
+    /// The language to speak, as a BCP-47 tag (e.g. `en-US`, `en-GB`, `nl-NL`). Absent keeps the
+    /// voice's own language. An unsupported language fails fast as `voice_language_unsupported`
+    /// before any synthesis call (#2711 P4).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+}
+
+/// The voice and canonical language one speech request resolves to (#2711 P4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpeechPlan {
+    /// The voice id the request should send (the caller's own when named, otherwise the
+    /// catalogue's default for the requested language; `None` only when no language was asked).
+    pub voice: Option<String>,
+    /// The catalogue's canonical BCP-47 language code, when a language was requested.
+    pub language: Option<String>,
+}
+
+/// The settings a tenant registered for its `tts` service endpoint (`service_endpoint.set`):
+/// the provider's language and default voice (#2711 P4).
+///
+/// When `language` is set, the provider is the authority for which languages it serves: a
+/// request for a different language is refused `voice_language_unsupported` instead of being
+/// mapped onto the static Qwen catalogue.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SpeechProvider {
+    /// The provider's language as a BCP-47 tag (e.g. `nl-NL`).
+    pub language: Option<String>,
+    /// The provider's default voice for that language.
+    pub voice: Option<String>,
+}
+
+/// Read the speech provider settings the tenant registered on its `tts` service endpoint, or
+/// `None` when none are configured (#2711 P4).
+///
+/// A store error is logged and treated as "no provider settings": the static Qwen catalogue
+/// remains the fallback, and a config-read failure cannot break speech. The scoped transaction is
+/// rolled back before returning, so it is never held across an HTTP call.
+pub async fn tenant_speech_provider(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_domain::TenantId,
+) -> Option<SpeechProvider> {
+    use conveyor_store as store;
+    let service = SPEECH_SERVICE;
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, service, "scope the tenant tts provider settings read");
+            return None;
+        }
+    };
+    let registered = store::tenant_service_endpoint::settings(&mut tx, tenant, service).await;
+    let _ = tx.rollback().await;
+    let settings = match registered {
+        Ok(Some(settings)) => settings,
+        Ok(None) => return None,
+        Err(error) => {
+            tracing::warn!(%error, service, "read the tenant tts provider settings");
+            return None;
+        }
+    };
+    let string = |key: &str| {
+        settings
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let language = string("language");
+    let voice = string("voice");
+    if language.is_none() && voice.is_none() {
+        return None;
+    }
+    Some(SpeechProvider { language, voice })
+}
+
+/// Whether a provider's configured language serves a requested language tag.
+///
+/// Case-insensitive, with `_` folded to `-`: equal full tags match (`NL-nl` matches `nl-NL`),
+/// and a bare primary subtag matches a regional tag with the same primary subtag (`nl` matches
+/// `nl-NL`).
+fn provider_language_matches(provider: &str, requested: &str) -> bool {
+    let provider = provider.trim().replace('_', "-").to_ascii_lowercase();
+    let requested = requested.trim().replace('_', "-").to_ascii_lowercase();
+    if provider.is_empty() || requested.is_empty() {
+        return false;
+    }
+    if provider == requested {
+        return true;
+    }
+    let provider_primary = provider.split('-').next().unwrap_or("");
+    let requested_primary = requested.split('-').next().unwrap_or("");
+    provider_primary == requested_primary && (!provider.contains('-') || !requested.contains('-'))
+}
+
+/// The typed `voice_language_unsupported` refusal for a tenant-configured provider: names the
+/// requested language, the provider's language and voice, and the provider's supported language
+/// list.
+fn provider_voice_language_unsupported(
+    requested: &str,
+    provider_language: &str,
+    provider_voice: Option<&str>,
+) -> ActionError {
+    let detail = match provider_voice {
+        Some(voice) => format!(
+            "voice_language_unsupported: the configured speech provider speaks {provider_language} \
+             with voice {voice:?}, not {requested:?}; supported languages: {provider_language}"
+        ),
+        None => format!(
+            "voice_language_unsupported: the configured speech provider does not support \
+             {requested:?}; supported languages: {provider_language}"
+        ),
+    };
+    ActionError::new(422, VOICE_LANGUAGE_UNSUPPORTED, detail)
+}
+
+/// Validate a requested `language` against a tenant-configured provider's settings, falling back
+/// to the static Qwen catalogue when no provider language is configured (#2711 P4).
+///
+/// When the provider declares a `language`:
+/// - a matching requested language keeps the caller's voice or selects the provider's default
+///   voice, and passes the provider's canonical language through;
+/// - a mismatching requested language is refused `voice_language_unsupported` (never mapped onto
+///   the static catalogue);
+/// - an absent requested language keeps the existing behaviour.
+///
+/// Without a provider (or without a provider language) this is [`plan_speech`] unchanged.
+pub fn plan_speech_with_provider(
+    input: &SpeechIn,
+    provider: Option<&SpeechProvider>,
+) -> Result<SpeechPlan, ActionError> {
+    let Some(provider_language) = provider
+        .and_then(|provider| provider.language.as_deref())
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+    else {
+        return plan_speech(input);
+    };
+    let Some(requested) = input
+        .language
+        .as_deref()
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+    else {
+        return plan_speech(input);
+    };
+    if !provider_language_matches(provider_language, requested) {
+        return Err(provider_voice_language_unsupported(
+            requested,
+            provider_language,
+            provider.and_then(|provider| provider.voice.as_deref()),
+        ));
+    }
+    Ok(SpeechPlan {
+        voice: input
+            .voice
+            .clone()
+            .or_else(|| provider.and_then(|provider| provider.voice.clone())),
+        language: Some(provider_language.to_owned()),
+    })
+}
+
+/// Validate a requested `language` against the voice catalogue and choose a voice when the
+/// caller named none (#2711 P4).
+///
+/// A request without `language` resolves to the caller's own voice fields unchanged — existing
+/// callers keep their behaviour. A requested language that no catalogue voice speaks (for
+/// example `nl-NL` / `nl` on the Qwen3-TTS catalogue) is the typed `422`
+/// [`VOICE_LANGUAGE_UNSUPPORTED`]; a named voice that does not speak the requested language is
+/// the same refusal. Pure: no I/O and no HTTP call.
+pub fn plan_speech(input: &SpeechIn) -> Result<SpeechPlan, ActionError> {
+    let requested = match input
+        .language
+        .as_deref()
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+    {
+        Some(language) => language,
+        None => {
+            return Ok(SpeechPlan {
+                voice: input.voice.clone(),
+                language: None,
+            });
+        }
+    };
+    if let Some(voice) = input.voice.as_deref() {
+        let row = conveyor_produce::speech::voice(voice);
+        let canonical = conveyor_produce::speech::canonical_language(requested);
+        if canonical.is_none()
+            || !conveyor_produce::speech::language_matches_voice(&row.language_code, requested)
+        {
+            return Err(voice_language_unsupported(
+                requested,
+                Some((voice, row.language_code.clone())),
+            ));
+        }
+        return Ok(SpeechPlan {
+            voice: Some(voice.to_owned()),
+            language: Some(row.language_code),
+        });
+    }
+    let Some(canonical) = conveyor_produce::speech::canonical_language(requested) else {
+        return Err(voice_language_unsupported(requested, None));
+    };
+    match conveyor_produce::speech::voice_for_language(canonical) {
+        Some(voice) => Ok(SpeechPlan {
+            voice: Some(voice.to_owned()),
+            language: Some(canonical.to_owned()),
+        }),
+        None => Err(voice_language_unsupported(requested, None)),
+    }
+}
+
+/// The typed `voice_language_unsupported` refusal, naming the requested language and — when an
+/// explicit voice disagreed — that voice's own language.
+fn voice_language_unsupported(requested: &str, voice: Option<(&str, String)>) -> ActionError {
+    let supported = conveyor_produce::speech::language_codes().join(", ");
+    let detail = match voice {
+        Some((voice, voice_language)) => format!(
+            "voice_language_unsupported: voice {voice:?} speaks {voice_language}, not {requested:?}; \
+             supported languages: {supported}"
+        ),
+        None => format!(
+            "voice_language_unsupported: the configured speech provider does not support \
+             {requested:?}; supported languages: {supported}"
+        ),
+    };
+    ActionError::new(422, VOICE_LANGUAGE_UNSUPPORTED, detail)
+}
+
+/// Plan, validate and serialise a `produce.speech` request body (#2711 P4).
+///
+/// The body is the caller's input with the validated canonical `language` and the selected
+/// `voice` filled in. Callers that invoke `produce.speech` with a `language` should post this
+/// body, so an unsupported language is refused before any synthesis HTTP call is made.
+pub fn speech_request_body(input: &SpeechIn) -> Result<Value, ActionError> {
+    speech_request_body_with_provider(input, None)
+}
+
+/// Plan, validate and serialise a `produce.speech` request body against a tenant-configured
+/// provider's settings (#2711 P4).
+///
+/// Identical to [`speech_request_body`] except that a provider language, when configured, is the
+/// authority for which languages the endpoint speaks.
+pub fn speech_request_body_with_provider(
+    input: &SpeechIn,
+    provider: Option<&SpeechProvider>,
+) -> Result<Value, ActionError> {
+    let plan = plan_speech_with_provider(input, provider)?;
+    let mut body = serde_json::to_value(input).map_err(ActionError::serialize)?;
+    if let Some(object) = body.as_object_mut() {
+        if let Some(voice) = plan.voice {
+            object.insert("voice".to_owned(), Value::String(voice));
+        }
+        if let Some(language) = plan.language {
+            object.insert("language".to_owned(), Value::String(language));
+        }
+    }
+    Ok(body)
 }
 
 /// `media.transcribe`: one stored audio document in, a transcript document out.
@@ -196,6 +460,10 @@ fn speech_input() -> Schema {
                         "pronunciation": {"type": "string"}
                     }
                 }
+            },
+            "language": {
+                "type": "string",
+                "description": "The language to speak as a BCP-47 tag (e.g. en-US, en-GB, nl-NL). An unsupported language fails fast with voice_language_unsupported before synthesis."
             }
         }
     })

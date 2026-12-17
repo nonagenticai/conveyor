@@ -12,9 +12,11 @@
 //! | [`deliver`] | `produce.deliver` — assembles a delivery manifest from its active documents |
 //! | [`redesign`] | `produce.redesign` — a typed redesign proposal for a captured site |
 //! | [`walkthrough`] | `produce.walkthrough` — the detached one-run composer (#1802): record, compile, narrate/mux, upload |
+//! | [`demo_film`] | `produce.demo_film` — the detached composed demo film (#2711 U2): slides, clips, stills, narration, captions, marks, deck |
 //! | [`blueprint`] | `produce.blueprints` — the sixteen committed production blueprints, served for a client (#2064) |
 //! | [`run`] | `produce.run` — compile a committed blueprint into a published workflow and start a run (#2064) |
 //! | [`speech_voices`] | `speech.voices` — the Qwen3-TTS speaker catalogue (#2775) |
+//! | [`vo_pack`] | `produce.vo_pack` — scene-keyed voice-over WAVs, measured timing manifest and storyboard alignment (#2739) |
 //!
 //! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -33,6 +35,7 @@ mod blueprint;
 mod brief;
 pub(crate) mod compose;
 mod deliver;
+mod demo_film;
 mod qc;
 mod redesign;
 mod run;
@@ -48,4 +51,17 @@ mod webdesign;
 
 // #2775: the Qwen3-TTS speaker catalogue — registration and the wire schema.
 mod speech_voices;
+// #2740: the sanitized static-insert capture and still-render actions.
+pub mod static_insert;
 pub use speech_voices::{VoicesIn, VoicesOut};
+
+// #2738 F1: scene-level film storyboards, chapter timelines and the persona-film plan.
+mod film_plan;
+mod film_storyboard;
+mod film_timeline;
+// #2748 (F10): the demo package manifest, secret scan and deterministic ZIP export.
+mod package;
+// #2746: `produce.scene_plan` — validated scene and action manifests, Gherkin features, readiness.
+mod scene_plan;
+// #2739: scene-keyed voice-over synthesis, timing manifest and storyboard alignment.
+mod vo_pack;
