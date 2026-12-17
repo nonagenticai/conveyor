@@ -1418,9 +1418,6 @@ pub async fn has_capability(pool: &PgPool, tenant: TenantId) -> Result<bool, sql
     Ok(present)
 }
 
-/// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
-/// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
-
 /// Failures while reconciling a tenant's stale `capability_agent.model_ref` rows.
 #[derive(Debug, thiserror::Error)]
 pub enum ReconcileError {
@@ -1461,6 +1458,9 @@ pub async fn reconcile_agent_models(
     tx.commit().await?;
     Ok(updated)
 }
+
+/// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
+/// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
 
 pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, ProcessSeedError> {
     let catalogue = catalogue()?;
