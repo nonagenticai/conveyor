@@ -1389,3 +1389,12 @@ slice declared is not built). The requests against this register:
 `knowledge.packs.list`, process-run projections and the run tree, a project-scoped outputs aggregate,
 and the process map's live position. Each is named on the screen that needs it and in UI-SPEC §7; no
 screen fakes the write.
+
+**Demo-film work package (2026-12-15, issue #2711).** `docs/plans/demo-film/PLAN.md` is the
+multi-session plan for the 2026-12-15 OpenPlanner demo recording improvements: interactive
+recording steps and marks, the slide-and-clip film composer, the standalone screenshot deck,
+language-aware and supplied-audio narration, gherkin locators and session reuse, TOTP login and
+idle trimming, HTTP-poll and scheduled-wait steps, and `/version` build discovery — delivered on
+`issue/2711-demo-film` as one PR. `docs/plans/demo-film/STATUS.md` is the live slice ledger and
+`docs/plans/demo-film/REPORT-2026-12-15.md` the scrubbed source report. The Dutch voice quality
+work (U9) is a companion in the TTS service repository.
