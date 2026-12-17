@@ -9,6 +9,8 @@
 # measured on an older head must never label and must clear a stale queue-red — in dry-run and
 # in acting mode — while a run measured on the current head labels as before. No network and no
 # repository state: the alarm runs from a throwaway fixture root.
+# @verify=ci-followup.queue-alarm.2 — workflow_run is narrowed to completed ci runs; pull_request
+#                                      synchronize and workflow_dispatch remain
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -147,3 +149,100 @@ expect_not '^pr comment' "$STATE/calls.log" "a deduped comment must not re-post"
 expect_has '^pr edit 999 -R test/repo --remove-label queue-red$' "$STATE/calls.log" \
   "a deduped alarm must still clear the stale label"
 echo "ok - deduped stale alarm: comment suppressed, stale label removed"
+
+# ── #2964 P2.2: queue-alarm triggers are narrowed to completed ci runs ──────────────────────
+python3 - <<'PY'
+from pathlib import Path
+import re
+import sys
+
+workflow = Path(".github/workflows/queue-alarm.yml").read_text(encoding="utf-8")
+
+
+def gaps(text: str) -> list[str]:
+    problems: list[str] = []
+    lines = text.splitlines()
+    try:
+        on_start = next(i for i, line in enumerate(lines) if line.rstrip() == "on:")
+    except StopIteration:
+        return ["queue-alarm.yml has no on: block"]
+    on_end = next(
+        (i for i in range(on_start + 1, len(lines)) if re.match(r"^[A-Za-z]", lines[i])),
+        len(lines),
+    )
+    on_block = "\n".join(lines[on_start:on_end])
+    wr = re.search(r"^  workflow_run:\n((?:    .*\n?)*)", on_block, re.M)
+    if not wr:
+        problems.append("workflow_run trigger is missing")
+    else:
+        body = wr.group(1)
+        workflows = re.search(r"^    workflows:\s*\[(.*)\]", body, re.M)
+        types = re.search(r"^    types:\s*\[(.*)\]", body, re.M)
+        got_workflows = (
+            [item.strip().strip("'\"") for item in workflows.group(1).split(",")]
+            if workflows else None
+        )
+        got_types = (
+            [item.strip().strip("'\"") for item in types.group(1).split(",")]
+            if types else None
+        )
+        if got_workflows != ["ci"]:
+            problems.append(f"workflow_run.workflows is {got_workflows}, want ['ci']")
+        if got_types != ["completed"]:
+            problems.append(f"workflow_run.types is {got_types}, want ['completed']")
+    for noise in ("requested", "in_progress"):
+        if re.search(rf"^\s*types:.*\b{noise}\b", on_block, re.M):
+            problems.append(f"workflow_run types still include {noise}")
+    if not re.search(r"^  pull_request:\n    types:\s*\[synchronize\]", on_block, re.M):
+        problems.append("pull_request synchronize trigger is not preserved")
+    if not re.search(r"^  workflow_dispatch:", on_block, re.M):
+        problems.append("workflow_dispatch trigger is not preserved")
+    active = "\n".join(
+        line for line in lines if not line.lstrip().startswith("#")
+    )
+    if re.search(r"^  sweep:", active, re.M):
+        problems.append("the sweep job is still present")
+    if "queue_sweep" in active or "sweep" in active:
+        problems.append("queue-alarm.yml still references the sweep")
+    if re.search(r"\bgh run cancel\b", active) or "queue_sweep" in active:
+        problems.append("queue-alarm.yml still cancels runs")
+    alarm = re.search(r"^  alarm:\n((?:.*\n?)*?)(?=^  [A-Za-z0-9_-]+:|\Z)", text, re.M)
+    if not alarm:
+        problems.append("alarm job is missing")
+    else:
+        alarm_body = alarm.group(1)
+        for token in (
+            "github.event.workflow_run.name == 'ci'",
+            "github.event.workflow_run.event == 'merge_group'",
+            "github.event.workflow_run.conclusion == 'failure'",
+            "github.event.workflow_run.conclusion == 'success'",
+            "github.event.workflow_run.event == 'pull_request'",
+            "github.event_name == 'workflow_dispatch'",
+            "github.event.pull_request.head.repo.full_name == github.repository",
+            "gh pr edit \"$n\" -R \"$GITHUB_REPOSITORY\" --remove-label queue-red",
+        ):
+            if token not in alarm_body:
+                problems.append(f"alarm job lost behaviour: {token}")
+    return problems
+
+
+issues = gaps(workflow)
+if issues:
+    print("FAIL: " + "; ".join(issues), file=sys.stderr)
+    raise SystemExit(1)
+
+# Mutation controls: widening the triggers or restoring the sweep must be refused.
+mutants = {
+    "web/walk workflow_run": workflow.replace('workflows: ["ci"]', 'workflows: ["ci", "web", "walk"]', 1),
+    "requested/in_progress types": workflow.replace("types: [completed]", "types: [requested, in_progress, completed]", 1),
+    "restored sweep job": workflow + "\n  sweep:\n    runs-on: arc-small\n",
+}
+for name, mutant in mutants.items():
+    if mutant == workflow:
+        print(f"FAIL: mutation anchor missing for {name}", file=sys.stderr)
+        raise SystemExit(1)
+    if not gaps(mutant):
+        print(f"FAIL: mutation control did not refuse {name}", file=sys.stderr)
+        raise SystemExit(1)
+print("ok: ci-followup.queue-alarm.2 workflow_run is narrowed to completed ci runs; synchronize and workflow_dispatch remain")
+PY

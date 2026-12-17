@@ -7,7 +7,7 @@ description: Diagnose a conveyor PR that will not enter or leave the merge queue
 
 One command, then the measured rules. `gh` hides failures below: a required context that never
 reported, and — when a ruleset declares a `code_scanning` rule — an analysis missing on the head.
-Live on 2026-12-16 ruleset **27178695** carries only the `merge_queue` rule, so the required
+Live on 2026-12-17 ruleset **27178695** carries only the `merge_queue` rule, so the required
 contexts come from classic branch protection on `main` (nine contexts); `pr_state.py` reads
 classic protection and the ruleset together and prints any `code_scanning` rule when present.
 
@@ -28,13 +28,25 @@ CLEAN, FAILED, BLOCKED or DEADLINE plus the first error.
 
 It is read-only (GET calls only) and fetches classic protection plus the ruleset — never
 hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695` (verified
-2026-12-16) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`, `max_entries_to_build: 3`,
+2026-12-17) has **only** the `merge_queue` rule (`SQUASH`, `ALLGREEN`, `max_entries_to_build: 3`,
 `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`); the nine required contexts come from classic protection on `main`.
-It prints state, `mergeStateStatus`, `mergeable`, auto-merge, the GraphQL `mergeQueueEntry`,
-every required context's latest conclusion on the head with `ABSENT` marked, any `code_scanning`
-tool state a ruleset declares, and `compare/main...<branch>` divergence. Fixtures:
-`bash scripts/ci/tests/pr_state.sh`.
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the nine required contexts
+come from classic protection on `main`. It prints state, `mergeStateStatus`, `mergeable`,
+auto-merge, the GraphQL `mergeQueueEntry`, every required context's latest conclusion on the head
+with `ABSENT` marked, any `code_scanning` tool state a ruleset declares, and
+`compare/main...<branch>` divergence. Fixtures: `bash scripts/ci/tests/pr_state.sh`.
+
+Landed CI units U1–U6 are live: #2804 U1 `checks-early`, #2844/#2846 U2 designed merge-group skip
+accepted by `merge_proven.py` (#2844 closed), #2803 U3 service-image PR path gate, #2805 U4
+affected-package shard selection, #2852 U5 web/walk proven-push skip and whole-stack web queue
+classify, #2917 U6 ruleset reconcile (U3–U6 via PR #2919, `dc12a5d7ec`). There is no live sweep
+and no workflow cancels a `merge_group` run: the sweep script (`queue_sweep.py`) and the `queue-alarm.yml`
+`sweep` job are removed because the sweep cancelled `merge_group` run 49980004085 (PR #2946),
+leaving required contexts green yet the run cancelled so `merge_proven.py` rejected it.
+`queue-alarm.yml` triggers `workflow_run` only on completed `ci` runs (plus `pull_request`
+synchronize and `workflow_dispatch`), `ci-public.yml` guards `merge_group` with a concurrency
+guard, `classify` runs on `ubuntu-latest`, and the Dockerfile `web` stage caches third-party Rust
+dependencies in a layer before `COPY . .`.
 
 ## Enqueue refusal classes
 

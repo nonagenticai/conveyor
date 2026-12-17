@@ -191,6 +191,10 @@ fi
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
+# Git exports GIT_DIR (and friends) to hooks; in a linked worktree that points at the
+# worktree gitdir, so the offline fixtures that create temporary repos with `git -C` would
+# act on this repository instead. Clear them for the fixtures.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 
 fail=0
 ok() { printf 'ok: %s\n' "$1"; }

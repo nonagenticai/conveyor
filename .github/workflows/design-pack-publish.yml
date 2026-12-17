@@ -1,17 +1,22 @@
 # The design pack is a build output (#1215): one writer, one rolling ref, never a generated-data
 # pull request. Branches carry source only; this job runs on main, rebuilds the pack from source
-# plus the previous ref's database-derived files, and force-updates refs/heads/design-pack-live.
-# A failed generation never reaches the push, so the previous ref stands (the walk-live /
-# record-live pattern, #1195).
+# (and, on a dispatch with no data_ref, the previous ref's database-derived files), and
+# force-updates refs/heads/design-pack-live. A failed generation never reaches the push, so the
+# previous ref stands (the walk-live / record-live pattern, #1195).
 #
 # The database-derived halves (the live snapshot: data/ and its generated docs/ pages) refresh
 # only through this one writer: an owner runs docs/design/scripts/publish-data.sh --data-only,
 # pushes the bundle to refs/heads/design-pack-data, and dispatches this workflow with data_ref
-# naming it. The dispatch installs both halves from that one ref
+# naming it (or lets a push/schedule run install that ref by default). Every publish that
+# selects a bundle ref installs both halves from it
 # (scripts/ci/install-design-pack-data.sh, hash-verified against its manifest) before regenerating
-# the source-derived half, so a live document update reaches the served pack's pages (#2308); a
-# push or schedule run has no input and carries the previous ref's database-derived files forward
-# unchanged.
+# the source-derived half, so a live document update reaches the served pack's pages (#2308). A
+# push or schedule run has no input and installs the current refs/heads/design-pack-data bundle;
+# a dispatch keeps its explicit data_ref input (empty preserves the previous live ref's
+# database-derived half unchanged). Carry-forward alone left a push carrying a stale outputs.js
+# against main's newer claims ledger and redded the publish gate (run 49984360776: carried
+# outputs.js from ee2a069 vs the 2,203-row ledger on main; the data_ref dispatch 49987423233
+# succeeded).
 name: design-pack-publish
 
 on:
@@ -39,10 +44,11 @@ on:
   workflow_dispatch:
     inputs:
       # #2285: a ref (or SHA) whose docs/design/data bundle this run installs before rebuilding
-      # the source-derived half. Empty (the default) keeps push/schedule behaviour: the previous
-      # ref's data half is carried forward. The bundle is what publish-data.sh --data-only writes.
+      # the source-derived half. Empty on a dispatch carries the previous live ref's data half
+      # forward; push and schedule runs ignore this input and install refs/heads/design-pack-data
+      # by default (#2964). The bundle is what publish-data.sh --data-only writes.
       data_ref:
-        description: "Ref or SHA carrying the docs/design/data bundle to install; empty carries the previous half"
+        description: "Ref or SHA carrying the docs/design/data bundle to install; empty carries the previous live half (push/schedule use design-pack-data)"
         type: string
         required: false
         default: ""
@@ -105,22 +111,23 @@ jobs:
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          # #2285: the dispatch input, and only a dispatch's. A push or schedule run evaluates
-          # this to empty with the same expression, so its whole step is byte-identical to the
-          # baseline: no installer, the previous ref's data half carried forward by the fetch.
-          PACK_DATA_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.data_ref || '' }}
+          # A dispatch keeps its explicit data_ref input (empty carries the previous ref's half
+          # forward, #2285). A push or schedule has no input: it installs the current
+          # design-pack-data bundle so the database-derived half (including outputs.js) matches
+          # main's source ledger instead of lagging on the previous live ref.
+          PACK_DATA_REF: ${{ (github.event_name == 'workflow_dispatch' && inputs.data_ref) || (github.event_name != 'workflow_dispatch' && 'refs/heads/design-pack-data') || '' }}
         run: |
           set -euo pipefail
           remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # One writer moves this ref: this job. Each attempt reads the ref immediately before
           # the rebuild and leases the push on that value. When the ref exists, the rebuild runs
           # with PACK_REQUIRE_REF=1: the strict fetch either consumes exactly that ref or fails
-          # the job — never a bootstrap fallback the lease cannot see. A dispatch with data_ref
-          # additionally installs that bundle's data AND docs halves from the same ref between
-          # the fetch and the source-derived build (#2285, #2308). If another run moves the ref
-          # in between, the lease is refused and the retry
-          # re-reads and rebuilds on the new base. The first publish has no ref to lease, so it
-          # builds from the bootstrap.
+          # the job — never a bootstrap fallback the lease cannot see. PACK_DATA_REF installs
+          # that bundle's data AND docs halves from the same ref between the fetch and the
+          # source-derived build (#2285, #2308): a dispatch's explicit data_ref, or the current
+          # design-pack-data ref on push/schedule. If another run moves the ref in between, the
+          # lease is refused and the retry rebuilds on the new base. The first publish has no ref
+          # to lease, so it builds from the bootstrap.
           for attempt in 1 2 3; do
             current=$(git ls-remote origin refs/heads/design-pack-live | cut -f1)
             if [ -n "$current" ]; then

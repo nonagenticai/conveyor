@@ -541,9 +541,10 @@ gh pr create --base main --head issue/N-<slug> \
 ## CI budget
 
 - **Tiered CI** (`ci-public.yml` runs on `pull_request`, `merge_group` and `push: main`):
-  `classify` computes the paths; `checks-early` (#2804, the cheap fast-fail gate: `cargo fmt` and
-  the six cheap offline shard/gate fixtures (including #2805 affected selection), on a hosted
-  runner with the pinned toolchain, on
+  `classify` (on `ubuntu-latest` for every event, with the pinned toolchain and a visible
+  fail-closed fallback) computes the paths; `checks-early` (#2804, U1, the cheap fast-fail gate:
+  `cargo fmt` and the six cheap offline shard/gate fixtures (including #2805 U4 affected
+  selection), on a hosted runner with the pinned toolchain, on
   the same events as `checks-fast`) runs before the shards, and both `checks-shard` and
   `checks-merge` wait on it; `checks-fast` (the always-on static gate, run on `pull_request` and
   `merge_group`) carries clippy, doctests, audit, the remaining contract fixtures,
@@ -557,10 +558,24 @@ gh pr create --base main --head issue/N-<slug> \
   (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`/`design-pack` are
   path-gated on `design_needed`, the sibling `web`/`walk` workflows on their path gates, and
   `lean-model` on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
-  by design (see #2844 for the proof accepting that designed skip). Planned, not live: #2803
-  service-image path gate. No local Rust compilation: `preflight.yml` (automatic on a push to
-  `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml --ref <branch>`) is the
-  compile/lint verdict and writes no required status.
+  by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
+  service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
+  (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
+  --ref <branch>`) is the compile/lint verdict and writes no required status.
+- **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
+  merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path
+  gate; #2805 U4 affected-package shard selection; #2852 U5 web/walk proven-push skip and
+  whole-stack web queue classify; #2917 U6 ruleset reconcile. U3–U6 landed via PR #2919
+  (`dc12a5d7ec`), U1 and U2 earlier.
+- **CI follow-ups (landed, #2964).** There is no live sweep and no workflow cancels a
+  `merge_group` run: `scripts/ci/queue_sweep.py`, its tests and the `queue-alarm.yml` `sweep` job
+  are removed. The sweep cancelled `merge_group` run 49980004085 (PR #2946) after a newer
+  cumulative head descended from it, so the required contexts were green yet the run concluded
+  cancelled and `merge_proven.py` rejected it, causing a full push rerun. `queue-alarm.yml` now
+  triggers `workflow_run` only on completed `ci` runs (plus `pull_request` synchronize and
+  `workflow_dispatch`); `ci-public.yml` carries a `merge_group` concurrency guard so no workflow
+  cancels a `merge_group` run. The Dockerfile `web` stage compiles third-party Rust dependencies
+  in a cacheable layer before `COPY . .`.
 - **2 full pipeline runs per issue**: the PR run and the merge run, plus at most one fix run after
   a red; preflight dispatches are the compile loop and are not counted. Every run is a verdict,
   never a probe.
@@ -580,7 +595,7 @@ gh pr create --base main --head issue/N-<slug> \
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
   `no-private-refs`, `checks-fast` green (skipped only on the generated-only queue path where the
   job is path-skipped), `image` and `service-image` green or skipped (the queue skips both at job
-  level by design, #2674/#2844; a red, cancelled or missing job is not proven),
+  level by design, #2674/#2844 closed; a red, cancelled or missing job is not proven),
   `design-pack`/`design-precheck` green
   or path-skipped, plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
   and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips
@@ -596,29 +611,21 @@ gh pr create --base main --head issue/N-<slug> \
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
   the ruleset together. `checks-early` (#2804) is internal: it gates the shards and is named
   through `checks`, and the live required set stays nine.
-- **The merge queue validates one group head.** Ruleset 27178695 (`main`, verified 2026-12-16)
-  carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy **HEADGREEN**,
-  `max_entries_to_build: 1`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-  `max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`; the live required contexts
-  come from classic branch protection. (Before the 2026-12-16 reconcile recorded on #2917 the
-  same rule was `ALLGREEN` with `max_entries_to_build: 3`; those are the rollback values, with
-  the queue empty at measurement.) The queue groups ready PRs (pilot `min_entries_to_merge: 2`,
-  wait 5 on 2026-12-15, then 3 and 10, #2674). Under `ALLGREEN` and build 3 GitHub dispatched
-  one `merge_group` build per queued entry and chained each entry's synthetic commit on the
-  previous entry's (measured 2026-12-15: a 5-entry queue produced four cumulative builds); the
-  merge limits batched the landings, not the builds. Under **HEADGREEN** with
-  `max_entries_to_build: 1` the head-only gate builds only the group head, so a group of N
-  entries completes **one validation** (`checks`, `checks-merge`, plus the sibling `web-gate`
-  and `walk-gate`) at that head instead of N cumulative full suites; the merge limits still
-  batch the landings. A newer cumulative generation supersedes an older one: the `sweep` job in
-  `queue-alarm.yml` (trusted `arc-small` default-branch code, job-scoped `actions: write`,
-  triggered by `merge_group` `workflow_run` events for `ci`/`web`/`walk`) runs
-  `scripts/ci/queue_sweep.py --apply`. The sweep cancels an older active `merge_group`
-  generation only when GitHub `compare(H_old...H_new)` proves H_old is contained in the newest
-  head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`); an unreadable, missing
-  or ambiguous compare fails closed (no cancel); it never cancels the newest head, the
-  triggering run id, a terminal run, any non-`merge_group` run, or any `push` run. The queue ref
-  `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
+- **The merge queue batches cumulative groups under ALLGREEN/build 3.** Ruleset 27178695
+  (`main`, verified 2026-12-17) carries only the `merge_queue` rule: merge method `SQUASH`,
+  grouping strategy **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
+  `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
+  `check_response_timeout_minutes: 300`; the live required contexts come from classic branch
+  protection. The queue groups ready PRs (pilot `min_entries_to_merge: 2`, wait 5 on
+  2026-12-15, then 3 and 10, #2674) and GitHub dispatches one `merge_group` build per queued
+  entry, chaining each entry's synthetic commit on the previous entry's (measured 2026-12-15: a
+  5-entry queue produced four cumulative builds); the merge limits batch the landings, not the
+  builds. Each cumulative generation validates the whole group; `merge_proven.py` remains strict,
+  accepting only a successful `merge_group` run at the exact SHA. No live sweep and no workflow
+  cancels a `merge_group` run: the removed sweep cancelled run 49980004085 (PR #2946), whose
+  required contexts were green but whose run concluded cancelled after a newer cumulative head
+  descended from it, so `merge_proven.py` rejected it and main paid a full push rerun. The queue
+  ref `gh-readonly-queue/<base>/pr-<n>-<sha>` names only the
   LAST entry and `sha` is the PREVIOUS entry's commit, so the whole group is
   `compare(<base branch>...head)` and the `ci` and `walk` classifiers diff from the base
   branch merge-base — never `base_sha..head`, which sees only the last entry. The `web`
@@ -637,7 +644,7 @@ gh pr create --base main --head issue/N-<slug> \
   run, not a full suite — **this applies to the PR run only; the merge run is still a full suite
   until #32.** One code path — a `Cargo.toml`, a migration, `.gitignore`, a workflow file — puts
   the whole suite back.
-- **The service-image PR path gate (#2803).** On a `pull_request`, `classify` computes
+- **The service-image PR path gate (#2803, U3, live).** On a `pull_request`, `classify` computes
   `service_image_needed` with the fail-closed `scripts/ci/classify_paths.py service-image`
   predicate over the `docker/Dockerfile.service` inputs (`docker/Dockerfile.service`,
   `.dockerignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.cargo/**`,

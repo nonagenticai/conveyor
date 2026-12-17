@@ -758,11 +758,13 @@ build_pack() {
     bash scripts/ci/build-design-pack.sh --no-fetch
     return 0
   fi
-  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285) — installs the database-derived
+  # PACK_DATA_REF — the publish dispatch's `data_ref` (#2285), or the current
+  # refs/heads/design-pack-data ref on push/schedule (#2964) — installs the database-derived
   # bundle between the carried ref's fetch and the source-derived build. The fetch runs here
   # (rather than inside build-design-pack.sh) so the installer layers the bundle on exactly the
-  # ref it read; --no-fetch then builds without a second network read. Push and schedule runs
-  # carry no PACK_DATA_REF and keep the byte-identical single-build path (SNAPDATA.3).
+  # ref it read; --no-fetch then builds without a second network read. Without PACK_DATA_REF
+  # (a dispatch with empty data_ref, or a local --no-fetch run) the single-build path carries
+  # the observed ref's data half unchanged (SNAPDATA.3).
   if [ -n "${PACK_DATA_REF:-}" ]; then
     bash scripts/ci/fetch-design-pack.sh
     bash scripts/ci/install-design-pack-data.sh "$PACK_DATA_REF"

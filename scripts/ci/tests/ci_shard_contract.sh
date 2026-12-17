@@ -46,6 +46,8 @@
 # @verify=ci-flow.early-format.3 — a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately
 # @verify=ci-flow.early-format.4 — checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green
 # @verify=ci-flow.early-format.5 — checks names a failed checks-early and tolerates its legitimate skip
+# @verify=ci-followup.classify.2 — a readable owned single-package diff yields an affected plan with selected packages, not a silent full fallback
+# @verify=ci-followup.classify.3 — an affected-selection failure is surfaced (warning + step summary) and still falls back to full defaults
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -1146,18 +1148,201 @@ for path in (".github/workflows/ci-public.yml", "scripts/ci/classify_paths.py",
     if data.get("mode") != "full" or data.get("of") != 4 \
             or data.get("shards") != [1, 2, 3, 4]:
         fail(f"forcing affected on global/unowned/empty path {path!r} was accepted: {data}")
-# A failed selection (unreadable workspace metadata / git range) is caught by classify's
-# `|| true`: the fail-safe defaults are full, and no affected plan can be produced from empty
-# output. Check the workflow's classify block contains the fail-safe defaults and the `|| true`.
+# A failed selection (unreadable workspace metadata / git range) is surfaced by classify: the
+# fail-safe defaults stay full, and the reason goes to a warning annotation and the step summary.
+# #2964: no silent `2>/dev/null || true` discard remains on the affected.py/shard_packages.py calls.
 classify_block = workflow.split("      - id: classify", 1)[1].split("      # #2684:", 1)[0]
 for needle in ('echo "shard_plan=full"', 'echo "shard_of=4"',
                'echo \'shard_matrix={"shard":[1,2,3,4]}\'',
-               '|| true'):
+               '::warning title=classify affected selection fallback::',
+               'GITHUB_STEP_SUMMARY'):
     if needle not in classify_block:
-        fail(f"classify block lost the fail-safe plan defaults or failure guard: {needle}")
+        fail(f"classify block lost the fail-safe plan defaults or failure surfacing: {needle}")
+if "|| true" in classify_block:
+    fail("classify block still discards a selection failure with `|| true`")
+if re.search(r"affected\.py[^\n]*2>/dev/null", classify_block):
+    fail("classify block still discards affected.py stderr to /dev/null")
+if re.search(r"shard_packages\.py[^\n]*2>/dev/null", classify_block):
+    fail("classify block still discards shard_packages.py stderr to /dev/null")
 print("ok: every shard leg passes only its assigned package and test-target arguments; an empty shard fails")
 print("ok: ci-flow.affected-shards.5 full/global/CI/unowned/empty diffs keep four legs and a failed selection keeps full defaults")
 PY
+then
+  :
+else
+  fail=1
+fi
+
+# ── #2964 P3: classify affected selection emits an affected plan, and failures are surfaced ──
+if python3 - "$WF" "$tmp" <<'PYCLASSIFY'
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+workflow_path, tmp = Path(sys.argv[1]), Path(sys.argv[2])
+workflow = workflow_path.read_text(encoding="utf-8")
+problems = []
+
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}")
+    problems.append(message)
+
+
+def extract_classify(text: str) -> str:
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.strip() == "- id: classify"]
+    if len(starts) != 1:
+        raise SystemExit(f"expected one classify step, found {len(starts)}")
+    j = starts[0]
+    while j < len(lines) and lines[j].strip() != "run: |":
+        j += 1
+    indent = len(lines[j]) - len(lines[j].lstrip())
+    out = []
+    k = j + 1
+    while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+        out.append(lines[k][indent + 2:] if lines[k].strip() else "")
+        k += 1
+    return "\n".join(out) + "\n"
+
+
+def make_repo(name: str, fake_cargo: bool = False, no_selection: bool = False):
+    work = tmp / name
+    if work.exists():
+        shutil.rmtree(work)
+    scripts = work / "scripts" / "ci"
+    scripts.mkdir(parents=True)
+    for script in ("classify_paths.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
+        shutil.copy2(Path("scripts/ci") / script, scripts / script)
+    if no_selection:
+        (scripts / "affected.py").write_text(
+            "#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n", encoding="utf-8"
+        )
+    (work / "classify.sh").write_text(extract_classify(workflow), encoding="utf-8")
+    (work / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["crates/domain", "crates/util", "crates/other", "apps/server"]\nresolver = "2"\n',
+        encoding="utf-8",
+    )
+    for crate in ("domain", "util", "other"):
+        pkg = work / "crates" / crate
+        (pkg / "src").mkdir(parents=True)
+        (pkg / "Cargo.toml").write_text(
+            f'[package]\nname = "conveyor-{crate}"\nversion = "0.0.0"\nedition = "2021"\n',
+            encoding="utf-8",
+        )
+        (pkg / "src" / "lib.rs").write_text("pub fn x() {}\n", encoding="utf-8")
+    server = work / "apps" / "server"
+    (server / "src").mkdir(parents=True)
+    (server / "Cargo.toml").write_text(
+        '[package]\nname = "conveyor-server"\nversion = "0.0.0"\nedition = "2021"\n'
+        '[dependencies]\nconveyor-domain = { path = "../../crates/domain" }\n',
+        encoding="utf-8",
+    )
+    (server / "src" / "lib.rs").write_text("pub fn y() {}\n", encoding="utf-8")
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": os.environ.get("HOME", ""),
+        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+    }
+    subprocess.run(["git", "init", "-q"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "base"], cwd=work, env=env, check=True)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    domain = work / "crates" / "domain" / "src" / "lib.rs"
+    domain.write_text("pub fn x() { /* owned change */ }\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "owned change"], cwd=work, env=env, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    if fake_cargo:
+        fakebin = work / "fakebin"
+        fakebin.mkdir()
+        fake = fakebin / "cargo"
+        fake.write_text("#!/bin/sh\necho 'fake cargo failure' >&2\nexit 1\n", encoding="utf-8")
+        fake.chmod(0o755)
+        env["PATH"] = f"{fakebin}:{env['PATH']}"
+    outfile = work / "github-output.txt"
+    summary = work / "summary.md"
+    outfile.write_text("", encoding="utf-8")
+    summary.write_text("", encoding="utf-8")
+    run_env = {
+        **env,
+        "EVENT_NAME": "pull_request",
+        "PR_BASE": base, "PR_HEAD": head,
+        "PUSH_BEFORE": base, "PUSH_HEAD": head,
+        "MQ_BASE": base, "MQ_HEAD": head, "MQ_BASE_REF": "refs/heads/main",
+        "GITHUB_OUTPUT": str(outfile),
+        "GITHUB_STEP_SUMMARY": str(summary),
+    }
+    cp = subprocess.run(["bash", "classify.sh"], cwd=work, env=run_env,
+                        capture_output=True, text=True, check=False)
+    values = {}
+    for line in outfile.read_text(encoding="utf-8").splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            values[key] = value
+    return cp, values, summary.read_text(encoding="utf-8")
+
+
+# ci-followup.classify.2 — an owned single-package diff yields an affected plan with packages.
+cp, values, _summary = make_repo("classify-affected")
+if cp.returncode != 0:
+    fail(f"classify.2 fixture exited {cp.returncode}: {cp.stdout[-300:]}{cp.stderr[-300:]}")
+elif values.get("shard_plan", "full") == "full" or not values.get("shard_plan", "").startswith("affected:"):
+    fail(f"classify.2 owned diff silently fell back to full: {values}")
+else:
+    try:
+        packages = json.loads(values.get("shard_packages") or "[]")
+    except json.JSONDecodeError as exc:
+        packages = []
+        fail(f"classify.2 shard_packages is not JSON: {exc}")
+    if values.get("shard_of") != values.get("shard_plan", "").split(":")[-1]:
+        fail(f"classify.2 shard_of {values.get('shard_of')} disagrees with plan {values.get('shard_plan')}")
+    if "conveyor-domain" not in packages or "conveyor-server" not in packages:
+        fail(f"classify.2 selected packages missing the affected closure: {packages}")
+    if "::warning title=classify affected selection fallback::" in cp.stdout:
+        fail("classify.2 emitted a fallback warning for a readable owned diff")
+if not problems:
+    print("ok: ci-followup.classify.2 a readable owned single-package diff yields an affected plan with the selected packages")
+
+# ci-followup.classify.3 — a failing or empty selection is surfaced and the full defaults stand.
+phase2 = []
+for name, kwargs, want_reason in (
+    ("classify-failing", {"fake_cargo": True}, "affected.py exited 2"),
+    ("classify-empty", {"no_selection": True}, "affected.py emitted no selection"),
+):
+    cp, values, summary = make_repo(name, **kwargs)
+    joined = cp.stdout + cp.stderr
+    if cp.returncode != 0:
+        fail(f"classify.3 {name} classify exited {cp.returncode}: {joined[-300:]}")
+    for key, want in (
+        ("shard_plan", "full"),
+        ("shard_of", "4"),
+        ("shard_matrix", '{"shard":[1,2,3,4]}'),
+        ("shard_packages", ""),
+    ):
+        if values.get(key) != want:
+            fail(f"classify.3 {name} lost full fail-closed default {key}: got {values.get(key)!r}, want {want!r}")
+    if "::warning title=classify affected selection fallback::" not in joined:
+        fail(f"classify.3 {name} did not surface the fallback warning: {joined[-300:]}")
+    if want_reason not in joined:
+        fail(f"classify.3 {name} warning does not name the reason {want_reason!r}: {joined[-300:]}")
+    if want_reason not in summary:
+        fail(f"classify.3 {name} step summary does not name the reason {want_reason!r}: {summary!r}")
+if problems:
+    # The earlier failing cases and this phase share the same failure list.
+    pass
+if not any("classify.3" in p for p in problems):
+    print("ok: ci-followup.classify.3 an affected-selection failure is surfaced in a warning and step summary and the full four-shard defaults stand")
+
+if problems:
+    raise SystemExit(1)
+PYCLASSIFY
 then
   :
 else
