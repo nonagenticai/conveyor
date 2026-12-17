@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::provider::UpstreamBodies;
+use crate::routing::requested_identifier;
 
 /// What the handler knows about the caller and the request, beyond the body itself.
 #[derive(Debug, Clone, Default)]
@@ -107,6 +108,8 @@ pub struct LedgerRow {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    /// The caller-asserted `X-App-Id`, persisted for per-app usage attribution.
+    pub app_id: Option<String>,
     /// The shadow route hint copied from `CallContext`; NULL in off mode.
     pub route_hint: Option<String>,
     pub route_hint_reason: Option<String>,
@@ -299,7 +302,7 @@ impl LedgerRow {
             tenant_id: uuid_of(context.tenant_id.as_deref()),
             correlation_id: context.correlation_id.clone(),
             caller_worker: context.worker_name.clone(),
-            requested_model: request.model.clone(),
+            requested_model: requested_identifier(&request.model),
             served_provider: response.served_provider.clone(),
             served_model: response.served_model.clone(),
             served_model_root: response.served_model_root.clone(),
@@ -343,6 +346,7 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
         }
@@ -365,7 +369,7 @@ impl LedgerRow {
             tenant_id: uuid_of(context.tenant_id.as_deref()),
             correlation_id: context.correlation_id.clone(),
             caller_worker: context.worker_name.clone(),
-            requested_model: request.model.clone(),
+            requested_model: requested_identifier(&request.model),
             served_provider: None,
             served_model: None,
             served_model_root: None,
@@ -401,6 +405,7 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
         }
@@ -420,7 +425,7 @@ impl LedgerRow {
             tenant_id: uuid_of(context.tenant_id.as_deref()),
             correlation_id: context.correlation_id.clone(),
             caller_worker: context.worker_name.clone(),
-            requested_model: request.model.clone(),
+            requested_model: requested_identifier(&request.model),
             served_provider: stream.served_provider.map(str::to_owned),
             served_model: stream.served_model.map(str::to_owned),
             served_model_root: None,
@@ -454,6 +459,7 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
         }
@@ -488,7 +494,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             trace_id, card_id, project_id, parent_execution_id,
             streamed, stream_status, response_json_valid,
             policy_version, llm_setup, hop_index, hop_reason, key_owner,
-            route_hint, route_hint_reason,
+            app_id, route_hint, route_hint_reason,
             request_json, response_json, request_text, response_text
          ) VALUES (
             $1, $2, $3, $4,
@@ -499,8 +505,8 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             $22, $23, $24, $25,
             $26, $27, $28,
             $29, $30, $31, $32, $33,
-            $34, $35,
-            $36, $37, $38, $39
+            $34, $35, $36,
+            $37, $38, $39, $40
          )
          ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING",
     )
@@ -537,6 +543,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .bind(row.hop_index)
     .bind(&row.hop_reason)
     .bind(&row.key_owner)
+    .bind(&row.app_id)
     .bind(&row.route_hint)
     .bind(&row.route_hint_reason)
     .bind(&row.request_json)
