@@ -170,6 +170,27 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "architecture.waivers_close",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and the studio Governance page (#2983) close architecture waivers with evidence; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "architecture.waivers_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and the studio Governance page (#2983) read the architecture waivers list on the Exceptions & Waivers tab; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "architecture.waivers_renew",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and the studio Governance page (#2983) renew architecture waivers with a future reassessment date; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
       "surface": "benefits.baseline",
       "disposition": "exempt",
       "reason": "server-side: §10.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
@@ -674,6 +695,209 @@
       "expires": "2027-03-04"
     },
     {
+      "surface": "compliance.assessments_complete",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.assessments_get",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.assessments_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.assessments_record_test",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.assessments_start",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.capa_create",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.capa_get",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.capa_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.capa_update",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.controls_create",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.controls_get",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.controls_link",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.controls_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.controls_update",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.dashboard",
+      "disposition": "plan",
+      "reason": "web-first: the /governance compliance dashboard read model is rendered by apps/web and the studio Governance page (#2983); the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.exceptions_close",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.exceptions_get",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.exceptions_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.exceptions_renew",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.exceptions_request",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.findings_create",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.findings_get",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.findings_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.findings_update",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.findings_verify_close",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.obligations_create",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.obligations_get",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.obligations_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "compliance.obligations_update",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate the compliance register, assessments, findings and CAPA, and exceptions over the compliance.dashboard read model; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
       "surface": "conversations.import_turns",
       "disposition": "exempt",
       "reason": "server-side: the platform transcript store (#2568) — the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
@@ -952,6 +1176,34 @@
       "reason": "room-level plan: §4.2 names the /evals room; the eval update lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
+    },
+    {
+      "surface": "governance.bodies_update",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate governance bodies and policy review dates; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "governance.dashboard",
+      "disposition": "plan",
+      "reason": "web-first: the /governance dashboard read model is rendered by apps/web and the studio Governance page (#2983); the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "governance.policies_list",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate governance bodies and policy review dates; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "governance.policies_set_review",
+      "disposition": "plan",
+      "reason": "web-first: the /governance screen and studio Governance page (#2983) operate governance bodies and policy review dates; the walk's /governance route renders the planned disposition until the governance destination is ported",
+      "signer": "conveyor#2983 delivery author",
+      "expires": "2027-03-17"
     },
     {
       "surface": "job_authorities.get",
@@ -1421,6 +1673,20 @@
       "reason": "web-first: the studio's seat-queue surface; the walk's organisation wing adopts it with the seat destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "registers.update",
+      "disposition": "plan",
+      "reason": "web-first: the /risks dashboard edits mitigation plans and appends linked cards through registers.update (#2965); the walk's risk destination adopts it when the risk page is ported",
+      "signer": "conveyor#2965 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
+      "surface": "risks.dashboard",
+      "disposition": "plan",
+      "reason": "web-first: the /risks dashboard read model is rendered by apps/web and the studio Risk page (#2965); the walk's /risks route renders the planned disposition until the risk destination is ported",
+      "signer": "conveyor#2965 delivery author",
+      "expires": "2027-03-17"
     },
     {
       "surface": "review.dismiss",

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "3ec84052d21927d4363436b28b6f3f1121660582",
+    "git_sha": "0b882262b18da6910e39faf262eaed826b7c2acb",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -248,6 +248,13 @@
       "owner": "S3"
     },
     {
+      "route": "/governance",
+      "walk": "/governance",
+      "room": "governance",
+      "view": "GovernanceScreen",
+      "owner": "T9"
+    },
+    {
       "route": "/halt",
       "walk": "/halt",
       "room": "operations",
@@ -456,6 +463,13 @@
       "room": "governance",
       "view": "ReviewScreen",
       "owner": "T15"
+    },
+    {
+      "route": "/risks",
+      "walk": "/risks",
+      "room": "portfolio",
+      "view": "RisksScreen",
+      "owner": "T9"
     },
     {
       "route": "/runs",

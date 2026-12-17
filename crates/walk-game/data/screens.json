@@ -49,8 +49,16 @@
       "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
       "level": 5,
       "actions": [
-        {"action": "programmes.create", "label": "New programme", "input": {}},
-        {"action": "portfolios.create", "label": "New portfolio", "input": {}}
+        {
+          "action": "programmes.create",
+          "label": "New programme",
+          "input": {}
+        },
+        {
+          "action": "portfolios.create",
+          "label": "New portfolio",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -105,7 +113,16 @@
               "field": "id",
               "key": "id",
               "if_match_key": "version",
-              "prefill_from_row": [["name", "name"], ["status", "status"]],
+              "prefill_from_row": [
+                [
+                  "name",
+                  "name"
+                ],
+                [
+                  "status",
+                  "status"
+                ]
+              ],
               "input": {},
               "destructive": false
             }
@@ -464,7 +481,11 @@
       "lede": "The tenant's projects, each with its boards. A board opens its lanes and cards.",
       "level": 4,
       "actions": [
-        {"action": "projects.create", "label": "New project", "input": {}}
+        {
+          "action": "projects.create",
+          "label": "New project",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -736,10 +757,37 @@
       "lede": "The card, its runs and the gates that wait on it.",
       "level": 5,
       "actions": [
-        {"action": "cards.update", "label": "Edit", "input": {"id": "@0:/card/id", "name": "@0:/card/name"}, "if_match_key": "card.version"},
-        {"action": "cards.release", "label": "Release", "input": {"card_id": "@0:/card/id"}},
-        {"action": "cards.claim", "label": "Claim", "input": {"card_id": "@0:/card/id"}, "if_match_key": "card.version"},
-        {"action": "runs.create", "label": "New run", "input": {"card_id": "@0:/card/id"}}
+        {
+          "action": "cards.update",
+          "label": "Edit",
+          "input": {
+            "id": "@0:/card/id",
+            "name": "@0:/card/name"
+          },
+          "if_match_key": "card.version"
+        },
+        {
+          "action": "cards.release",
+          "label": "Release",
+          "input": {
+            "card_id": "@0:/card/id"
+          }
+        },
+        {
+          "action": "cards.claim",
+          "label": "Claim",
+          "input": {
+            "card_id": "@0:/card/id"
+          },
+          "if_match_key": "card.version"
+        },
+        {
+          "action": "runs.create",
+          "label": "New run",
+          "input": {
+            "card_id": "@0:/card/id"
+          }
+        }
       ],
       "reads": [
         {
@@ -3536,8 +3584,16 @@
       "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
       "level": 2,
       "actions": [
-        {"action": "programmes.create", "label": "New programme", "input": {}},
-        {"action": "portfolios.create", "label": "New portfolio", "input": {}}
+        {
+          "action": "programmes.create",
+          "label": "New programme",
+          "input": {}
+        },
+        {
+          "action": "portfolios.create",
+          "label": "New portfolio",
+          "input": {}
+        }
       ],
       "reads": [
         {
@@ -3592,7 +3648,16 @@
               "field": "id",
               "key": "id",
               "if_match_key": "version",
-              "prefill_from_row": [["name", "name"], ["status", "status"]],
+              "prefill_from_row": [
+                [
+                  "name",
+                  "name"
+                ],
+                [
+                  "status",
+                  "status"
+                ]
+              ],
               "input": {},
               "destructive": false
             }
@@ -3935,10 +4000,34 @@
       "lede": "One project's deliverables register, WBS work packages and boards.",
       "level": 4,
       "actions": [
-        {"action": "changes.request", "label": "Request change", "input": {"project_id": "$project_id"}},
-        {"action": "wbs.create", "label": "Create WBS item", "input": {"project_id": "$project_id"}},
-        {"action": "registers.create", "label": "Create register item", "input": {"project_id": "$project_id"}},
-        {"action": "baselines.take", "label": "Take baseline", "input": {"project_id": "$project_id"}}
+        {
+          "action": "changes.request",
+          "label": "Request change",
+          "input": {
+            "project_id": "$project_id"
+          }
+        },
+        {
+          "action": "wbs.create",
+          "label": "Create WBS item",
+          "input": {
+            "project_id": "$project_id"
+          }
+        },
+        {
+          "action": "registers.create",
+          "label": "Create register item",
+          "input": {
+            "project_id": "$project_id"
+          }
+        },
+        {
+          "action": "baselines.take",
+          "label": "Take baseline",
+          "input": {
+            "project_id": "$project_id"
+          }
+        }
       ],
       "reads": [
         {
@@ -4747,6 +4836,20 @@
         "label": "Set halt",
         "destructive": true
       }
+    },
+    {
+      "path": "/risks",
+      "title": "Risk management",
+      "lede": "The risk dashboard: inherent/residual exposure, overdue reviews, mitigation plans and linked work packages.",
+      "level": 2,
+      "note": "The walk hosts no second risk dashboard; the console owns /risks (conveyor#2965) over the risks.dashboard read model."
+    },
+    {
+      "path": "/governance",
+      "title": "Governance & compliance",
+      "lede": "Governance and compliance posture: boards, policy review dates, obligations and controls, assessments, findings and CAPA, exceptions and waivers, and the compliance calendar.",
+      "level": 2,
+      "note": "The walk hosts no second governance and compliance screen; the console owns /governance (conveyor#2983) over the governance.dashboard and compliance.dashboard read models."
     }
   ]
 }

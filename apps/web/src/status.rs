@@ -120,6 +120,8 @@ pub const BUILDING: &[Floor] = &[
         ],
         change: &[
             room("Plan", "/plan"),
+            room("Risks", "/risks"),
+            room("Governance", "/governance"),
             room("Programme", "/programme"),
             room("Validation", "/validation"),
             room("Execution room", "/execution"),
@@ -294,6 +296,12 @@ pub const NAV: &[Group] = &[
                 ]),
             ),
             gated("Plan", "/plan", Gate::Action("wbs.list")),
+            gated("Risks", "/risks", Gate::Action("risks.dashboard")),
+            gated(
+                "Governance",
+                "/governance",
+                Gate::Any(&["governance.dashboard", "compliance.dashboard"]),
+            ),
             open("Board", "/boards"),
             gated("Meetings", "/meetings", Gate::Action("meetings.list")),
             gated("Validation", "/validation", Gate::Action("programmes.list")),

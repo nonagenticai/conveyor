@@ -98,6 +98,9 @@ pub mod comment;
 pub mod copilot;
 // T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
 pub mod credential_health;
+// #2983: the governance & compliance domain store — obligations, controls, assessments,
+// findings/CAPA, exceptions and the policy-review metadata read model.
+pub mod compliance;
 pub mod custom_field;
 pub mod delivery;
 pub mod document;

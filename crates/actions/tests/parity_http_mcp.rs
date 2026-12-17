@@ -3124,6 +3124,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("registers.list", p);
         }
+        "risks.dashboard" => {
+            let p = seed_parity_project(pg, ctx).await;
+            ctx.push("risks.dashboard", p);
+        }
         "project_dependencies.create" => {
             let from = seed_parity_project(pg, ctx).await;
             let to = seed_parity_project(pg, ctx).await;
@@ -4828,6 +4832,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("app_review.start", json!({}), None),
         plain("architecture.artifacts_delete", json!({}), None),
         plain("architecture.types_create", json!({}), None),
+        plain("architecture.waivers_close", json!({}), None),
+        plain("architecture.waivers_renew", json!({}), None),
         plain("audiobook.direction", json!({}), None),
         plain("audiobook.reroll", json!({}), None),
         plain("authority.autonomy", json!({}), None),
@@ -4922,6 +4928,35 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("coding_workspaces.impact", json!({}), None),
         plain("coding_workspaces.revisions", json!({}), None),
         plain("coding_workspaces.traceability", json!({}), None),
+        plain("compliance.assessments_complete", json!({}), None),
+        plain("compliance.assessments_get", json!({}), None),
+        plain("compliance.assessments_list", json!({}), None),
+        plain("compliance.assessments_record_test", json!({}), None),
+        plain("compliance.assessments_start", json!({}), None),
+        plain("compliance.capa_create", json!({}), None),
+        plain("compliance.capa_get", json!({}), None),
+        plain("compliance.capa_list", json!({}), None),
+        plain("compliance.capa_update", json!({}), None),
+        plain("compliance.controls_create", json!({}), None),
+        plain("compliance.controls_get", json!({}), None),
+        plain("compliance.controls_link", json!({}), None),
+        plain("compliance.controls_list", json!({}), None),
+        plain("compliance.controls_update", json!({}), None),
+        plain("compliance.dashboard", json!({}), None),
+        plain("compliance.exceptions_close", json!({}), None),
+        plain("compliance.exceptions_get", json!({}), None),
+        plain("compliance.exceptions_list", json!({}), None),
+        plain("compliance.exceptions_renew", json!({}), None),
+        plain("compliance.exceptions_request", json!({}), None),
+        plain("compliance.findings_create", json!({}), None),
+        plain("compliance.findings_get", json!({}), None),
+        plain("compliance.findings_list", json!({}), None),
+        plain("compliance.findings_update", json!({}), None),
+        plain("compliance.findings_verify_close", json!({}), None),
+        plain("compliance.obligations_create", json!({}), None),
+        plain("compliance.obligations_get", json!({}), None),
+        plain("compliance.obligations_list", json!({}), None),
+        plain("compliance.obligations_update", json!({}), None),
         plain("conversations.import_turns", json!({}), None),
         plain("conversations.upsert", json!({}), None),
         plain("data.catalog_get", json!({}), None),
@@ -4947,6 +4982,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
         plain("gate_kinds.list", json!({}), None),
+        plain("governance.bodies_update", json!({}), None),
+        plain("governance.dashboard", json!({}), None),
+        plain("governance.policies_list", json!({}), None),
+        plain("governance.policies_set_review", json!({}), None),
         plain("jobs.create", json!({}), None),
         plain("jobs.release", json!({}), None),
         plain("jobs.retire", json!({}), None),
@@ -9902,6 +9941,12 @@ fn spine_samples() -> Vec<Sample> {
             let mut sample = plain("registers.list", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("registers.list")}));
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("risks.dashboard", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("risks.dashboard")}));
             expecting(sample, 200)
         },
         {

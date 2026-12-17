@@ -327,6 +327,16 @@ const claimsFixture = {
       (await page.locator("#main .std-rail").count()) === 0,
       "no standards artefact rail renders without a snapshot",
     );
+    await nav("risk");
+    check(
+      (await content()).includes("No risk rows are published in this snapshot"),
+      "the public Risk page is honest without a snapshot",
+    );
+    await nav("governance");
+    check(
+      (await content()).includes("No governance or compliance rows are published in this snapshot"),
+      "the public Governance page is honest without a snapshot",
+    );
     await nav("projects");
     check(
       (await content()).includes("No published snapshot is loaded"),
@@ -469,6 +479,8 @@ const claimsFixture = {
     // 6. No fictional enterprise programme text renders on any public page.
     for (const id of [
       "portfolio",
+      "risk",
+      "governance",
       "projects",
       "outputs",
       "plan",

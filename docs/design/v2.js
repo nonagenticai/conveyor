@@ -281,6 +281,10 @@ window.installV2 = function (api, enterprise) {
     artifacts: { items: [], loaded: false, loading: false, error: null },
     contracts: { items: [], loaded: false, loading: false, error: null },
     boards: { items: [], loaded: false, loading: false, error: null },
+    // #2983: the compliance reviews and waivers the Board & compliance tab renders on the
+    // live and snapshot paths (previously study-only fixtures).
+    reviews: { items: [], loaded: false, loading: false, error: null },
+    waivers: { items: [], loaded: false, loading: false, error: null },
     maturity: { items: [], loaded: false, loading: false, error: null },
     skills: { items: [], loaded: false, loading: false, error: null },
     entries: {},
@@ -2804,6 +2808,8 @@ window.installV2 = function (api, enterprise) {
       ["artifacts", "architecture.artifacts_list", {}],
       ["contracts", "architecture.contracts_list", {}],
       ["boards", "architecture.board_list", { kind: "architecture_board" }],
+      ["reviews", "architecture.reviews_list", {}],
+      ["waivers", "architecture.waivers_list", {}],
       ["maturity", "architecture.maturity_list", {}],
       ["skills", "architecture.skills_list", {}],
     ];
@@ -6049,6 +6055,11 @@ window.installV2 = function (api, enterprise) {
   const PUBLIC_PAGES = new Set([
     "portfolio",
     "delivery",
+    // #2965: the risk dashboard reads the published snapshot's risk register and WBS nodes.
+    "risk",
+    // #2983: the governance & compliance dashboard reads only the published snapshot's
+    // governance and compliance sections.
+    "governance",
     "projects",
     "plan",
     "validation",
@@ -6074,7 +6085,7 @@ window.installV2 = function (api, enterprise) {
         ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
         : `<i class="dot orange"></i> DESIGN SANDBOX · local fixtures`;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("risk", "Risk", "shield")}${N("governance", "Governance", "shield")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   function sidebar() {
@@ -6107,10 +6118,10 @@ window.installV2 = function (api, enterprise) {
     // successors in the study sidebar. Their keys, pages and deep links stay; `constraints` stays
     // because it is retained with no successor. A direct hash still renders the page and banner.
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("risk", "Risk", "shield")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
-      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
+      <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("governance", "Governance &amp; compliance", "shield")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
       <div class="nav-group"><div class="nav-label">KNOWLEDGE &amp; MEMORY</div>${N("knowledge-design", "Knowledge design", "branch")}${N("memory", "Memory explorer", "layers")}</div>
       <div class="nav-group"><div class="nav-label">MEASURE &amp; IMPROVE</div>${N("improve", "Improve", "chart")}${N("evals", "Evaluation studio", "shield")}${N("hillclimb", "Hillclimb lab", "branch")}${N("benchmarks", "Benchmark harness", "code")}${N("usage", "Inference &amp; prompt audit", "chart")}${N("metering", "Metering", "chart")}</div>
       <div class="nav-group"><div class="nav-label">OPERATIONS</div>${N("operations", "Operations", "run")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
@@ -8169,6 +8180,1705 @@ window.installV2 = function (api, enterprise) {
     }
     return `${metricsPanel}${unitsPanel}`;
   }
+  /* -------------------------------------------------------- Risk dashboard (#2965) */
+  // The studio Risk page mirrors `risks.dashboard`: it reads `msp.register_items`
+  // (kind === "risk") and `msp.wbs_nodes` from the published snapshot and computes every
+  // figure on the client from the register's own fields. Probability maps 1..5 or the text
+  // vocabulary (case-insensitive; unknown text is unscored), impact 1..5, score = p × i,
+  // bands critical ≥ 20, high 12..19, medium 6..11, low ≤ 5. Residual exposure comes from
+  // probability_after/impact_after. An unmeasured side stays null, never zero.
+  const RISK_PROBABILITY = {
+    rare: 1,
+    improbable: 1,
+    remote: 1,
+    "very low": 1,
+    unlikely: 2,
+    low: 2,
+    possible: 3,
+    medium: 3,
+    moderate: 3,
+    occasional: 3,
+    likely: 4,
+    high: 4,
+    probable: 4,
+    "almost certain": 5,
+    "very high": 5,
+    frequent: 5,
+  };
+  const riskProbabilityRank = (raw) => {
+    if (raw == null) return null;
+    const text = String(raw).trim().toLowerCase();
+    if (!text) return null;
+    if (/^\d+$/.test(text)) {
+      const value = Number(text);
+      return value >= 1 && value <= 5 ? value : null;
+    }
+    const key = text
+      .replace(/[_-]+/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .join(" ");
+    return Object.prototype.hasOwnProperty.call(RISK_PROBABILITY, key)
+      ? RISK_PROBABILITY[key]
+      : null;
+  };
+  const riskImpactRank = (raw) => {
+    if (raw == null || raw === "") return null;
+    const value = typeof raw === "number" ? raw : Number(raw);
+    return Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
+  };
+  const riskScoreOf = (probability, impact) =>
+    probability == null || impact == null ? null : probability * impact;
+  const riskBandOf = (score) =>
+    score == null
+      ? "unscored"
+      : score >= 20
+        ? "critical"
+        : score >= 12
+          ? "high"
+          : score >= 6
+            ? "medium"
+            : "low";
+  const riskBandTone = (band) =>
+    band === "critical"
+      ? "bad"
+      : band === "high"
+        ? "amber"
+        : band === "low"
+          ? "green"
+          : "";
+  const riskStatusOf = (status) => String(status == null ? "" : status).trim().toLowerCase();
+  const riskIsLive = (status) =>
+    ["open", "assessed", "mitigating", "accepted"].includes(riskStatusOf(status));
+  const riskToday = () => new Date().toISOString().slice(0, 10);
+  const riskIsUuid = (value) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      String(value || ""),
+    );
+  const riskLabel = (value, n = 8) => {
+    const text = value == null ? "" : String(value).trim();
+    if (!text) return "—";
+    return riskIsUuid(text) ? short(text, n) : text;
+  };
+  const riskLinkedCardIds = (links) => {
+    const cards =
+      links && typeof links === "object" && !Array.isArray(links) ? list(links.cards) : [];
+    const ids = [];
+    for (const entry of cards) {
+      const raw =
+        typeof entry === "string"
+          ? entry
+          : entry && typeof entry === "object"
+            ? entry.id
+            : null;
+      if (typeof raw !== "string") continue;
+      const id = raw.trim();
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  };
+  const riskWorkPackageClass = (status) => {
+    const value = riskStatusOf(status);
+    if (["done", "complete", "completed", "accepted", "closed"].includes(value)) {
+      return "done";
+    }
+    if (["in_progress", "active", "started", "in-progress"].includes(value)) {
+      return "active";
+    }
+    return "open";
+  };
+  const riskReviewOrder = (left, right) => {
+    if (left && right) return left < right ? -1 : left > right ? 1 : 0;
+    if (left) return -1;
+    if (right) return 1;
+    return 0;
+  };
+  const riskOwnerOf = (row) => {
+    if (row.owner_job_id) return String(row.owner_job_id);
+    const owner = row.meta && typeof row.meta === "object" ? row.meta.owner : null;
+    return typeof owner === "string" && owner.trim() ? owner.trim() : null;
+  };
+  const riskActionOwnerOf = (row) => {
+    if (row.action_owner_job_id) return String(row.action_owner_job_id);
+    const owner =
+      row.meta && typeof row.meta === "object" && typeof row.meta.action_owner === "string"
+        ? row.meta.action_owner
+        : null;
+    return owner && owner.trim() ? owner.trim() : null;
+  };
+  const riskStatusTone = (status, overdue) => {
+    const value = riskStatusOf(status);
+    if (value === "accepted" || value === "mitigated" || value === "mitigating") return "green";
+    if (["closed", "archived", "cancelled", "retired"].includes(value)) return "";
+    return overdue ? "bad" : "amber";
+  };
+  const riskHeatmapHtml = (risks, kind) => {
+    const counts = new Map();
+    for (const entry of risks) {
+      const probability =
+        kind === "inherent" ? entry.probabilityRank : entry.residualProbabilityRank;
+      const impact = kind === "inherent" ? entry.impactRank : entry.residualImpactRank;
+      if (probability == null || impact == null) continue;
+      const key = `${probability}:${impact}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const rows = [];
+    for (let probability = 5; probability >= 1; probability -= 1) {
+      const cells = [];
+      for (let impact = 1; impact <= 5; impact += 1) {
+        const count = counts.get(`${probability}:${impact}`) || 0;
+        const score = probability * impact;
+        const band = riskBandOf(score);
+        cells.push(
+          `<td data-heatmap-cell="${kind}" data-p="${probability}" data-i="${impact}" data-count="${count}" data-band="${band}" title="Probability ${probability} × impact ${impact} = ${score} (${band})">${
+            count
+              ? B(String(count), riskBandTone(band))
+              : `<span class="muted">0</span>`
+          }</td>`,
+        );
+      }
+      rows.push(
+        `<tr data-probability="${probability}"><th class="mono">P${probability}</th>${cells.join(
+          "",
+        )}</tr>`,
+      );
+    }
+    return `<div class="e-table-scroll"><table class="e-table risk-heatmap" data-heatmap="${kind}"><thead><tr><th>Probability / Impact</th>${[
+      1, 2, 3, 4, 5,
+    ]
+      .map((impact) => `<th class="mono">I${impact}</th>`)
+      .join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  };
+
+  function riskPage() {
+    const M = (live || {}).msp || {};
+    const allRisks = list(M.register_items).filter((row) => row && row.kind === "risk");
+    const wbsNodes = list(M.wbs_nodes);
+    const projects = snapshotProjects();
+    const projectIds = [];
+    for (const row of allRisks) {
+      if (row.project_id && !projectIds.includes(row.project_id)) {
+        projectIds.push(row.project_id);
+      }
+    }
+    const projectName = (id) => {
+      const row = projects.find((project) => project && project.id === id);
+      if (!row) return short(id || "", 8);
+      return row.key
+        ? `${row.key} · ${row.name || ""}`.replace(/ · $/, "")
+        : row.name || short(id || "", 8);
+    };
+    const segments = routeSegments();
+    const wanted = segments[1] || "";
+    const selectedProject = projectIds.includes(wanted) ? wanted : null;
+    const scoped = selectedProject
+      ? allRisks.filter((row) => row.project_id === selectedProject)
+      : allRisks;
+    const head = heading(
+      "Risk",
+      "Every risk in the published register: 5×5 exposure scores, overdue reviews, mitigation plans and the work packages that execute them.",
+      route("Plan & WBS", "plan", "", "board"),
+      "PORTFOLIO & PLAN",
+    );
+    const ribbonHtml = live
+      ? consoleRibbon(
+          "The risk register, scores, mitigation plans and linked work packages read from the published programme snapshot. Read-only: sign in at the app origin to operate the risks.",
+          true,
+        )
+      : "";
+    if (!live || !M || allRisks.length === 0) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${note(
+        "No risk rows are published in this snapshot.",
+      )}</div>`;
+    }
+    const scopePicker = projectIds.length
+      ? `<div class="toolbar risk-scope" role="group" aria-label="Risk scope"><span class="mono muted">Scope</span><a class="btn small${
+          selectedProject ? "" : " primary"
+        }" data-risk-scope="all" href="#risk">All risks</a>${projectIds
+          .map(
+            (id) =>
+              `<a class="btn small${
+                selectedProject === id ? " primary" : ""
+              }" data-risk-scope="${E(id)}" href="#risk/${encodeURIComponent(
+                id,
+              )}">${E(projectName(id))}</a>`,
+          )
+          .join("")}</div>`
+      : "";
+    if (scoped.length === 0) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${note(
+        "No risk rows are published in this snapshot for this project.",
+      )}</div>`;
+    }
+    const today = riskToday();
+    const computed = scoped.map((row) => {
+      const probabilityRank = riskProbabilityRank(row.probability);
+      const impactRank = riskImpactRank(row.impact);
+      const score = riskScoreOf(probabilityRank, impactRank);
+      const band = riskBandOf(score);
+      const residualProbabilityRank = riskProbabilityRank(row.probability_after);
+      const residualImpactRank = riskImpactRank(row.impact_after);
+      const residualScore = riskScoreOf(residualProbabilityRank, residualImpactRank);
+      const residualBand = riskBandOf(residualScore);
+      const reviewAt = typeof row.review_at === "string" ? row.review_at.slice(0, 10) : "";
+      const overdue =
+        riskIsLive(row.status) && /^\d{4}-\d{2}-\d{2}$/.test(reviewAt) && reviewAt < today;
+      const cardIds = riskLinkedCardIds(row.links);
+      const linked =
+        row.project_id != null
+          ? wbsNodes.filter(
+              (node) =>
+                node &&
+                node.kind === "work_package" &&
+                node.project_id === row.project_id &&
+                cardIds.includes(node.card_id),
+            )
+          : [];
+      const wpDone = linked.filter((node) => riskWorkPackageClass(node.status) === "done").length;
+      const wpActive = linked.filter(
+        (node) => riskWorkPackageClass(node.status) === "active",
+      ).length;
+      return {
+        row,
+        probabilityRank,
+        impactRank,
+        score,
+        band,
+        residualProbabilityRank,
+        residualImpactRank,
+        residualScore,
+        residualBand,
+        overdue,
+        linked,
+        wpTotal: linked.length,
+        wpDone,
+        wpActive,
+        wpOpen: linked.length - wpDone - wpActive,
+        owner: riskOwnerOf(row),
+        actionOwner: riskActionOwnerOf(row),
+      };
+    });
+    const totals = {
+      total: computed.length,
+      open: computed.filter((entry) => riskStatusOf(entry.row.status) === "open").length,
+      overdue_reviews: computed.filter((entry) => entry.overdue).length,
+      accepted: computed.filter((entry) => riskStatusOf(entry.row.status) === "accepted").length,
+      mitigated: computed.filter((entry) => riskStatusOf(entry.row.status) === "mitigated")
+        .length,
+      unscored: computed.filter((entry) => entry.score == null).length,
+    };
+    const sorted = [...computed].sort((left, right) => {
+      if (left.score !== right.score) {
+        if (left.score == null) return 1;
+        if (right.score == null) return -1;
+        return right.score - left.score;
+      }
+      const review = riskReviewOrder(left.row.review_at || null, right.row.review_at || null);
+      if (review !== 0) return review;
+      return String(left.row.id || "").localeCompare(String(right.row.id || ""));
+    });
+    const topRisks = sorted.slice(0, 10);
+    const summary = `<div class="v2-split"><div>${panel(
+      "Risk totals",
+      `${kv([
+        ["Total risks", E(String(totals.total))],
+        ["Open", E(String(totals.open))],
+        ["Overdue reviews", E(String(totals.overdue_reviews))],
+        ["Accepted", E(String(totals.accepted))],
+        ["Mitigated", E(String(totals.mitigated))],
+        ["Unscored", E(String(totals.unscored))],
+      ])}${note(
+        "Open, Accepted and Mitigated count the register status; Overdue reviews counts a live risk (open, assessed, mitigating or accepted) whose review date has passed.",
+      )}`,
+    )}</div><div>${panel(
+      "Inherent 5×5 heatmap",
+      `${riskHeatmapHtml(computed, "inherent")}${note(
+        "Score = probability × impact. Bands: critical ≥ 20 · high 12–19 · medium 6–11 · low ≤ 5.",
+      )}${
+        totals.unscored
+          ? note(
+              `${totals.unscored} unscored ${
+                totals.unscored === 1 ? "risk has" : "risks have"
+              } an unknown probability or impact and are not placed on the heatmap.`,
+            )
+          : ""
+      }`,
+    )}</div></div>`;
+    const riskRows = topRisks.map((entry) => {
+      const row = entry.row;
+      const status = row.status || "—";
+      const scope = row.project_id
+        ? projectName(row.project_id)
+        : row.programme_id
+          ? "Programme"
+          : "";
+      const wpTitles = entry.linked
+        .map((node) => node.title || node.code || short(node.id || "", 8))
+        .filter(Boolean);
+      const progress = entry.wpTotal
+        ? `<strong>${entry.wpDone}/${entry.wpTotal} done</strong><small>${entry.wpActive} active${
+            entry.wpOpen ? ` · ${entry.wpOpen} open` : ""
+          }</small>${
+            wpTitles.length
+              ? `<small>${E(wpTitles.map((title) => short(title, 60)).join(" · "))}</small>`
+              : ""
+          }`
+        : `<span class="muted">No linked work package</span>`;
+      const planParts = [
+        row.response_category
+          ? `<div><strong>Response category</strong> ${E(row.response_category)}</div>`
+          : "",
+        row.response ? `<div><strong>Response</strong> ${E(row.response)}</div>` : "",
+        entry.actionOwner
+          ? `<div><strong>Action owner</strong> ${E(riskLabel(entry.actionOwner))}</div>`
+          : "",
+        row.residual_note
+          ? `<div><strong>Residual note</strong> ${E(row.residual_note)}</div>`
+          : "",
+      ].filter(Boolean);
+      const residual =
+        entry.residualScore == null
+          ? row.probability_after != null || row.impact_after != null
+            ? B("unscored")
+            : `<span class="muted">—</span>`
+          : `${E(String(entry.residualScore))} ${B(
+              entry.residualBand,
+              riskBandTone(entry.residualBand),
+            )}`;
+      return `<tr data-risk-id="${E(row.id || "")}"><td class="mono">${E(
+        row.code || short(row.id || "", 8) || "—",
+      )}</td><td><strong>${E(row.title || "—")}</strong>${
+        scope ? `<small>${E(scope)}</small>` : ""
+      }</td><td>${
+        entry.score == null ? `<span class="muted">—</span>` : E(String(entry.score))
+      }</td><td>${B(entry.band, riskBandTone(entry.band))}</td><td>${B(
+        status,
+        riskStatusTone(status, entry.overdue),
+      )}</td><td>${E(riskLabel(entry.owner))}</td><td>${E(row.review_at || "—")}</td><td>${
+        entry.overdue ? B("overdue", "bad") : "—"
+      }</td><td data-wp-total="${entry.wpTotal}" data-wp-done="${entry.wpDone}" data-wp-active="${
+        entry.wpActive
+      }">${progress}</td><td>${residual}</td><td><small>${
+        planParts.length
+          ? planParts.join("")
+          : `<span class="muted">No mitigation plan recorded</span>`
+      }</small></td></tr>`;
+    });
+    const topPanel = panel(
+      `Top risks${
+        sorted.length > topRisks.length ? ` · top ${topRisks.length} of ${sorted.length}` : ""
+      }`,
+      `${table(
+        [
+          "Code",
+          "Risk",
+          "Score",
+          "Band",
+          "Status",
+          "Owner",
+          "Review",
+          "Overdue",
+          "Mitigation progress",
+          "Residual",
+          "Mitigation plan",
+        ],
+        riskRows,
+      )}${note(
+        "Top risks are ordered by inherent score descending, then review date ascending. Mitigation work packages are the `work_package` WBS nodes whose `card_id` matches the risk's `links.cards`.",
+      )}`,
+      B(`${sorted.length} ${sorted.length === 1 ? "risk" : "risks"}`),
+    );
+    return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${summary}${topPanel}</div>`;
+  }
+
+  /* ------------------------------------------------------------------ Governance & compliance */
+  // #2983 (GOV.3): the public governance & compliance dashboard. It renders ONLY the published
+  // snapshot and computes the posture client-side from the same definitions the app's
+  // `governance.dashboard` and `compliance.dashboard` actions serve: boards and board decisions,
+  // approvals by gate, policy review dates, waivers and compliance exceptions, obligations and
+  // controls with coverage, assessments and control tests by the six-value vocabulary, findings
+  // with age/overdue, CAPA aging and linkage, and the commitments calendar. An absent source is
+  // `unmeasured`/not published — never a fabricated zero — and no fixture renders on this path.
+  const GOV_TEST_RESULTS = ["pass", "fail", "partial", "not_tested", "not_applicable", "unmeasured"];
+  const govStatus = (value) => String(value == null ? "" : value).trim().toLowerCase();
+  const govDate = (value) => (value ? String(value).slice(0, 10) : "");
+  const govText = (value, n = 160) => {
+    if (value == null || value === "") return "—";
+    if (typeof value === "string") return short(value, n);
+    if (Array.isArray(value)) {
+      if (!value.length) return "—";
+      const parts = value.map((row) =>
+        row && typeof row === "object"
+          ? Object.entries(row)
+              .map(([key, val]) => `${key}: ${val && typeof val === "object" ? JSON.stringify(val) : val}`)
+              .join(", ")
+          : String(row),
+      );
+      return short(parts.join(" · "), n);
+    }
+    if (typeof value === "object") {
+      const parts = Object.entries(value).map(
+        ([key, val]) => `${key}: ${val && typeof val === "object" ? JSON.stringify(val) : val}`,
+      );
+      return parts.length ? short(parts.join(" · "), n) : "—";
+    }
+    return short(String(value), n);
+  };
+  const govEvidencePresent = (value) => {
+    if (value == null) return false;
+    if (typeof value === "string") return value.trim() !== "";
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return true;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === "object") return Object.keys(value).length > 0;
+    return false;
+  };
+  const govDateState = (dateText, today, soon) => {
+    const date = govDate(dateText);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "undated";
+    if (date < today) return "overdue";
+    if (date <= soon) return "due_soon";
+    return "upcoming";
+  };
+  const govTone = (status) => {
+    const value = govStatus(status);
+    if (
+      [
+        "active",
+        "approved",
+        "closed",
+        "verified",
+        "done",
+        "complete",
+        "completed",
+        "compliant",
+        "consistent",
+        "conformant",
+        "fully conformant",
+        "fully_conformant",
+        "pass",
+        "low",
+      ].includes(value)
+    ) {
+      return "green";
+    }
+    if (
+      ["expired", "overdue", "rejected", "non-conformant", "non_conformant", "fail", "critical", "high"].includes(
+        value,
+      )
+    ) {
+      return "bad";
+    }
+    if (
+      [
+        "expiring",
+        "due_soon",
+        "pending",
+        "in_progress",
+        "in_remediation",
+        "review_due",
+        "partial",
+        "not_tested",
+        "draft",
+        "medium",
+      ].includes(value)
+    ) {
+      return "amber";
+    }
+    return "";
+  };
+  const govWaiverStatus = (row, today, soon) => {
+    if (govStatus(row.status) === "closed") return "closed";
+    const raw = row.reassessment_at;
+    const at = Date.parse(String(raw == null ? "" : raw));
+    if (Number.isFinite(at)) {
+      const now = Date.now();
+      if (at <= now) return "expired";
+      if (at <= now + 30 * 86400000) return "expiring";
+      return "active";
+    }
+    const date = govDate(raw);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "active";
+    if (date < today) return "expired";
+    if (date <= soon) return "expiring";
+    return "active";
+  };
+  const govExceptionStatus = (row, approvalStatusById, today, soon) => {
+    if (govStatus(row.status) === "closed") return "closed";
+    const approvalStatus = row.approval_id
+      ? approvalStatusById.get(row.approval_id) || govStatus(row.approval_status)
+      : govStatus(row.approval_status);
+    if (approvalStatus !== "approved") return "open";
+    const date = govDate(row.expires_on);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "active";
+    if (date < today) return "expired";
+    if (date <= soon) return "expiring";
+    return "active";
+  };
+
+  function governanceCompliancePage() {
+    const S = live || {};
+    const A = S.architecture && typeof S.architecture === "object" ? S.architecture : {};
+    const W = S.work && typeof S.work === "object" ? S.work : {};
+    const M = S.msp && typeof S.msp === "object" ? S.msp : {};
+    const C = S.compliance && typeof S.compliance === "object" ? S.compliance : null;
+    const compl = C || {};
+    const rowsOf = (source, key) =>
+      source && Array.isArray(source[key]) ? source[key] : null;
+
+    const projects = snapshotProjects();
+    const projectName = (id) => {
+      const row = projects.find((project) => project && project.id === id);
+      if (!row) return id ? short(id, 8) : "—";
+      return row.key
+        ? `${row.key} · ${row.name || ""}`.replace(/ · $/, "")
+        : row.name || short(id, 8);
+    };
+    const today = new Date().toISOString().slice(0, 10);
+    const soon = new Date(Date.parse(today + "T00:00:00Z") + 30 * 86400000)
+      .toISOString()
+      .slice(0, 10);
+
+    // Raw rows. `null` means the source section/key is not published in this snapshot.
+    const boards = rowsOf(A, "board");
+    const reviewsAll = rowsOf(A, "compliance_reviews");
+    const waiversAll = rowsOf(A, "waivers");
+    const contracts = rowsOf(A, "contracts");
+    const approvalsAll = rowsOf(W, "approvals");
+    const approvalDecisions = rowsOf(W, "approval_decisions");
+    const boardDecisionsRaw = rowsOf(A, "board_decisions");
+    const obligationsAll = rowsOf(compl, "obligations");
+    const controlsAll = rowsOf(compl, "controls");
+    const linksAll = rowsOf(compl, "control_obligations");
+    const assessmentsAll = rowsOf(compl, "assessments");
+    const testsAll = rowsOf(compl, "control_tests");
+    const findingsAll = rowsOf(compl, "findings");
+    const capaAll = rowsOf(compl, "capa_actions");
+    const exceptionsAll = rowsOf(compl, "exceptions");
+    const compliancePolicies = rowsOf(compl, "policies");
+    const architecturePolicies = rowsOf(A, "policies");
+    const policiesAll = compliancePolicies !== null ? compliancePolicies : architecturePolicies;
+    const registerItems = rowsOf(M, "register_items");
+    const tranches = rowsOf(M, "tranches");
+
+    const boardGates = ["architecture_board", "design_board", "board"];
+    let boardDecisions = null;
+    if (boardDecisionsRaw !== null) {
+      boardDecisions = boardDecisionsRaw;
+    } else if (approvalsAll !== null) {
+      // Older snapshots omit `architecture.board_decisions`; derive the same rows from the
+      // approval rows gated on a governance board and their recorded decisions.
+      const decisions = approvalDecisions || [];
+      boardDecisions = approvalsAll
+        .filter((row) => row && boardGates.includes(govStatus(row.gate)))
+        .map((row) => ({
+          ...row,
+          decisions: decisions.filter((d) => d && d.approval_id === row.id),
+        }));
+    }
+
+    // Project filter: the route segment is matched against projects named by governance rows.
+    const projectIds = [];
+    const addProject = (id) => {
+      if (id && !projectIds.includes(id)) projectIds.push(id);
+    };
+    for (const rows of [reviewsAll, waiversAll, obligationsAll, assessmentsAll, approvalsAll, registerItems]) {
+      for (const row of rows || []) {
+        if (row && row.project_id) addProject(row.project_id);
+      }
+    }
+    const segments = routeSegments();
+    const wanted = segments[1] || "";
+    const selectedProject = projectIds.includes(wanted) ? wanted : null;
+    const inProject = (id) => !selectedProject || id === selectedProject;
+    const scopePicker = projectIds.length
+      ? `<div class="toolbar governance-scope" role="group" aria-label="Governance scope"><span class="mono muted">Scope</span><a class="btn small${
+          selectedProject ? "" : " primary"
+        }" data-governance-scope="all" href="#governance">All projects</a>${projectIds
+          .map(
+            (id) =>
+              `<a class="btn small${
+                selectedProject === id ? " primary" : ""
+              }" data-governance-scope="${E(id)}" href="#governance/${encodeURIComponent(
+                id,
+              )}">${E(projectName(id))}</a>`,
+          )
+          .join("")}</div>`
+      : "";
+
+    const reviews = reviewsAll === null ? null : reviewsAll.filter((row) => inProject(row.project_id));
+    const waivers = waiversAll === null ? null : waiversAll.filter((row) => inProject(row.project_id));
+    const obligations =
+      obligationsAll === null
+        ? null
+        : obligationsAll.filter((row) => !selectedProject || row.project_id === selectedProject);
+    const assessments =
+      assessmentsAll === null
+        ? null
+        : assessmentsAll.filter((row) => !selectedProject || row.project_id === selectedProject);
+    const links = linksAll || [];
+    const scopedObligationIdSet = new Set((obligations || []).map((row) => row.id));
+    const scopedControlIdSet = new Set();
+    if (selectedProject) {
+      for (const link of links) {
+        if (link && scopedObligationIdSet.has(link.obligation_id)) {
+          scopedControlIdSet.add(link.control_id);
+        }
+      }
+    }
+    const controls =
+      controlsAll === null
+        ? null
+        : selectedProject
+          ? controlsAll.filter((row) => scopedControlIdSet.has(row.id))
+          : controlsAll;
+    const assessmentIdSet = new Set((assessments || []).map((row) => row.id));
+    const tests =
+      testsAll === null
+        ? null
+        : selectedProject
+          ? testsAll.filter((row) => assessmentIdSet.has(row.assessment_id))
+          : testsAll;
+    const findings =
+      findingsAll === null
+        ? null
+        : findingsAll.filter((row) => {
+            if (!selectedProject) return true;
+            if (row.assessment_id && assessmentIdSet.has(row.assessment_id)) return true;
+            if (row.control_id && scopedControlIdSet.has(row.control_id)) return true;
+            return !row.assessment_id && !row.control_id;
+          });
+    const findingIdSet = new Set((findings || []).map((row) => row.id));
+    const capa =
+      capaAll === null
+        ? null
+        : selectedProject
+          ? capaAll.filter((row) => findingIdSet.has(row.finding_id))
+          : capaAll;
+    const exceptions =
+      exceptionsAll === null
+        ? null
+        : exceptionsAll.filter((row) => {
+            if (!selectedProject) return true;
+            if (row.obligation_id && scopedObligationIdSet.has(row.obligation_id)) return true;
+            if (row.control_id && scopedControlIdSet.has(row.control_id)) return true;
+            return !row.obligation_id && !row.control_id;
+          });
+    const approvals =
+      approvalsAll === null
+        ? null
+        : selectedProject
+          ? approvalsAll.filter((row) => !row.project_id || row.project_id === selectedProject)
+          : approvalsAll;
+
+    const unmeasured = [];
+    const allControlsById = new Map((controlsAll || []).map((row) => [row.id, row]));
+    const scopedObligationById = new Map((obligations || []).map((row) => [row.id, row]));
+    const contractsById = new Map((contracts || []).map((row) => [row.id, row]));
+
+    // ── Boards and board decisions ────────────────────────────────────────────────────────
+    const boardItems =
+      boards === null
+        ? null
+        : boards.map((row) => {
+            const missing = [];
+            if (!String(row.charter || "").trim()) missing.push("charter");
+            if (!String(row.commissioning_authority || "").trim()) missing.push("commissioning_authority");
+            const limits = row.decision_limits;
+            const hasLimits =
+              limits &&
+              typeof limits === "object" &&
+              (Array.isArray(limits) ? limits.length > 0 : Object.keys(limits).length > 0);
+            if (!hasLimits) missing.push("decision_limits");
+            return { row, missing, incomplete: missing.length > 0 };
+          });
+    if (boardItems === null) unmeasured.push("boards");
+    const boardDecisionItems =
+      boardDecisions === null
+        ? null
+        : boardDecisions.map((row) => {
+            const status = govStatus(row.status) || "pending";
+            return {
+              row,
+              status,
+              decisions: list(row.decisions),
+              pending: status === "pending",
+            };
+          });
+    if (boardDecisionItems === null) unmeasured.push("board decisions");
+
+    // ── Approvals ─────────────────────────────────────────────────────────────────────────
+    const approvalItems =
+      approvals === null
+        ? null
+        : approvals.map((row) => ({
+            row,
+            status: govStatus(row.status) || "pending",
+            expires: govDate(row.expires_at),
+          }));
+    if (approvalItems === null) unmeasured.push("approvals");
+    const gatesMap = new Map();
+    for (const item of approvalItems || []) {
+      const entry =
+        gatesMap.get(item.row.gate || "—") || { gate: item.row.gate || "—", pending: 0, approved: 0, rejected: 0, expired: 0, voided: 0, total: 0 };
+      entry.total += 1;
+      if (item.status === "pending") entry.pending += 1;
+      else if (item.status === "approved") entry.approved += 1;
+      else if (item.status === "rejected") entry.rejected += 1;
+      else if (item.status === "expired") entry.expired += 1;
+      else entry.voided += 1;
+      gatesMap.set(entry.gate, entry);
+    }
+    const gateItems = [...gatesMap.values()].sort((a, b) => a.gate.localeCompare(b.gate));
+    const pendingApprovals = (approvalItems || []).filter((item) => item.status === "pending");
+    const overdueApprovals = pendingApprovals.filter(
+      (item) => /^\d{4}-\d{2}-\d{2}$/.test(item.expires) && item.expires < today,
+    );
+
+    // ── Policies (published when the snapshot carries policy rows) ────────────────────────
+    const policyItems =
+      policiesAll === null
+        ? null
+        : policiesAll.map((row) => {
+            const meta = row.meta && typeof row.meta === "object" ? row.meta : {};
+            const reviewAt = govDate(row.review_at || meta.review_at);
+            const state = govDateState(reviewAt, today, soon);
+            const owner = row.owner || meta.owner || "";
+            return { row, reviewAt, state, owner, missingOwner: !String(owner).trim() };
+          });
+    if (policyItems === null) unmeasured.push("policies (not published in this snapshot)");
+    const policyCounts = {
+      total: (policyItems || []).length,
+      overdue: (policyItems || []).filter((item) => item.state === "overdue").length,
+      dueSoon: (policyItems || []).filter((item) => item.state === "due_soon").length,
+      current: (policyItems || []).filter((item) => item.state === "upcoming").length,
+      undated: (policyItems || []).filter((item) => item.state === "undated").length,
+      missingOwner: (policyItems || []).filter((item) => item.missingOwner).length,
+    };
+
+    // ── Architecture compliance reviews and waivers ───────────────────────────────────────
+    const reviewItems = reviews === null ? null : reviews.map((row) => ({ row }));
+    if (reviewItems === null) unmeasured.push("architecture compliance reviews");
+    const waiverItems =
+      waivers === null
+        ? null
+        : waivers.map((row) => ({ row, status: govWaiverStatus(row, today, soon) }));
+    if (waiverItems === null) unmeasured.push("architecture waivers");
+    const waiverCounts = {
+      total: (waiverItems || []).length,
+      active: (waiverItems || []).filter((item) => item.status === "active").length,
+      expiring: (waiverItems || []).filter((item) => item.status === "expiring").length,
+      expired: (waiverItems || []).filter((item) => item.status === "expired").length,
+      closed: (waiverItems || []).filter((item) => item.status === "closed").length,
+    };
+
+    // ── Compliance exceptions ─────────────────────────────────────────────────────────────
+    const approvalStatusById = new Map(
+      (approvalsAll || []).map((row) => [row.id, govStatus(row.status)]),
+    );
+    const exceptionItems =
+      exceptions === null
+        ? null
+        : exceptions.map((row) => ({
+            row,
+            status: govExceptionStatus(row, approvalStatusById, today, soon),
+          }));
+    if (exceptionItems === null) unmeasured.push("compliance exceptions");
+    const exceptionCounts = {
+      total: (exceptionItems || []).length,
+      open: (exceptionItems || []).filter((item) => item.status === "open").length,
+      active: (exceptionItems || []).filter((item) => item.status === "active").length,
+      expiring: (exceptionItems || []).filter((item) => item.status === "expiring").length,
+      expired: (exceptionItems || []).filter((item) => item.status === "expired").length,
+      closed: (exceptionItems || []).filter((item) => item.status === "closed").length,
+    };
+
+    // ── Obligations and controls ──────────────────────────────────────────────────────────
+    const obligationItems =
+      obligations === null
+        ? null
+        : obligations.map((row) => {
+            const status = govStatus(row.status) || "active";
+            const missing = [];
+            if (!String(row.framework || "").trim()) missing.push("framework");
+            if (!String(row.clause || "").trim()) missing.push("clause");
+            if (!String(row.source_ref || "").trim()) missing.push("source_ref");
+            if (!String(row.owner_user_id || "").trim()) missing.push("owner");
+            if (!govDate(row.review_at)) missing.push("review_at");
+            const mapped = links.filter((link) => link && link.obligation_id === row.id);
+            const mappedActive = mapped.filter((link) => {
+              const control = allControlsById.get(link.control_id);
+              return control && govStatus(control.status) === "active";
+            });
+            const reviewState = govDateState(row.review_at, today, soon);
+            const live = status !== "retired";
+            return {
+              row,
+              status,
+              live,
+              mappedActive,
+              mappedTotal: mapped.length,
+              missing,
+              overdue: live && reviewState === "overdue",
+              reviewState,
+            };
+          });
+    if (obligationItems === null) unmeasured.push("obligations");
+    const obligationLive = (obligationItems || []).filter((item) => item.live);
+    const obligationCovered = obligationLive.filter((item) => item.mappedActive.length > 0).length;
+    const obligationOverdue = obligationLive.filter((item) => item.overdue).length;
+    const obligationStats = {
+      total: (obligationItems || []).length,
+      live: obligationLive.length,
+      active: (obligationItems || []).filter((item) => item.status === "active").length,
+      reviewDue: (obligationItems || []).filter((item) => item.status === "review_due").length,
+      retired: (obligationItems || []).filter((item) => item.status === "retired").length,
+      overdue: obligationOverdue,
+      covered: obligationCovered,
+      denominator: obligationLive.length,
+      gaps: obligationLive.filter((item) => item.mappedActive.length === 0).length,
+      incomplete: (obligationItems || []).filter((item) => item.missing.length > 0).length,
+    };
+
+    const controlItems =
+      controls === null
+        ? null
+        : controls.map((row) => {
+            const status = govStatus(row.status) || "active";
+            const mappedLinks = links.filter(
+              (link) =>
+                link &&
+                link.control_id === row.id &&
+                scopedObligationIdSet.has(link.obligation_id),
+            );
+            const missing = [];
+            if (!String(row.title || "").trim()) missing.push("title");
+            if (!String(row.test_frequency || "").trim()) missing.push("test_frequency");
+            if (!govEvidencePresent(row.evidence)) missing.push("evidence");
+            if (!mappedLinks.length) missing.push("obligation");
+            const mappedLive = mappedLinks.some((link) => {
+              const obligation = scopedObligationById.get(link.obligation_id);
+              return obligation && govStatus(obligation.status) !== "retired";
+            });
+            const hasTest =
+              tests === null ? null : tests.some((test) => test && test.control_id === row.id);
+            return {
+              row,
+              status,
+              missing,
+              mappedLinks,
+              mappedLive,
+              covered: missing.length === 0,
+              dormant: status === "active" && !mappedLive,
+              hasTest,
+            };
+          });
+    if (controlItems === null) unmeasured.push("controls");
+    const controlCovered = (controlItems || []).filter((item) => item.covered).length;
+    const controlWithoutTests =
+      controlItems === null || tests === null
+        ? null
+        : controlItems.filter((item) => !item.hasTest).length;
+    const controlStats = {
+      total: (controlItems || []).length,
+      active: (controlItems || []).filter((item) => item.status === "active").length,
+      draft: (controlItems || []).filter((item) => item.status === "draft").length,
+      retired: (controlItems || []).filter((item) => item.status === "retired").length,
+      covered: controlCovered,
+      denominator: (controlItems || []).length,
+      gaps: (controlItems || []).filter((item) => !item.covered).length,
+      dormant: (controlItems || []).filter((item) => item.dormant).length,
+      withoutTests: controlWithoutTests,
+    };
+
+    // ── Control tests by the six-value vocabulary ─────────────────────────────────────────
+    const testCounts = {};
+    for (const result of GOV_TEST_RESULTS) testCounts[result] = 0;
+    const testsMeasured = tests !== null && tests.length > 0;
+    if (testsMeasured) {
+      for (const test of tests) {
+        const result = govStatus(test.result);
+        if (GOV_TEST_RESULTS.includes(result)) testCounts[result] += 1;
+        else testCounts.unmeasured += 1;
+      }
+    }
+    if (!testsMeasured) unmeasured.push("control tests (none recorded)");
+
+    // ── Findings, CAPA, assessments ───────────────────────────────────────────────────────
+    const findingItems =
+      findings === null
+        ? null
+        : findings.map((row) => {
+            const status = govStatus(row.status) || "open";
+            const live = status !== "closed";
+            const dueState = govDateState(row.due_on, today, soon);
+            const created = govDate(row.created_at);
+            let bucket = null;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(created)) {
+              const days = Math.max(
+                0,
+                Math.floor(
+                  (Date.parse(today + "T00:00:00Z") - Date.parse(created + "T00:00:00Z")) /
+                    86400000,
+                ),
+              );
+              bucket = days <= 30 ? "0-30" : days <= 60 ? "31-60" : days <= 90 ? "61-90" : "90+";
+            }
+            return {
+              row,
+              status,
+              live,
+              severity: govStatus(row.severity) || "unmeasured",
+              dueState,
+              overdue: live && dueState === "overdue",
+              bucket,
+            };
+          });
+    if (findingItems === null) unmeasured.push("findings");
+    const findingSeverity = { low: 0, medium: 0, high: 0, critical: 0 };
+    const findingStatus = { open: 0, in_remediation: 0, closed: 0 };
+    const findingAge = { "0-30": 0, "31-60": 0, "61-90": 0, "90+": 0 };
+    for (const item of findingItems || []) {
+      findingStatus[item.status] = (findingStatus[item.status] || 0) + 1;
+      if (!item.live) continue;
+      if (Object.prototype.hasOwnProperty.call(findingSeverity, item.severity)) {
+        findingSeverity[item.severity] += 1;
+      }
+      if (item.bucket) findingAge[item.bucket] += 1;
+    }
+    const findingStats = {
+      total: (findingItems || []).length,
+      live: (findingItems || []).filter((item) => item.live).length,
+      closed: (findingItems || []).filter((item) => !item.live).length,
+      overdue: (findingItems || []).filter((item) => item.overdue).length,
+    };
+
+    const capaItems =
+      capa === null
+        ? null
+        : capa.map((row) => {
+            const status = govStatus(row.status) || "open";
+            const live = ["open", "in_progress"].includes(status);
+            const dueState = govDateState(row.due_on, today, soon);
+            const linked = !!(row.work_package_id || row.card_id);
+            return {
+              row,
+              status,
+              live,
+              dueState,
+              overdue: live && dueState === "overdue",
+              unlinked: live && !linked,
+            };
+          });
+    if (capaItems === null) unmeasured.push("CAPA actions");
+    const capaStatus = { open: 0, in_progress: 0, done: 0, verified: 0 };
+    for (const item of capaItems || []) {
+      capaStatus[item.status] = (capaStatus[item.status] || 0) + 1;
+    }
+    const capaStats = {
+      total: (capaItems || []).length,
+      live: (capaItems || []).filter((item) => item.live).length,
+      overdue: (capaItems || []).filter((item) => item.overdue).length,
+      unlinked: (capaItems || []).filter((item) => item.unlinked).length,
+    };
+
+    const assessmentItems =
+      assessments === null
+        ? null
+        : assessments.map((row) => {
+            const status = govStatus(row.status) || "in_progress";
+            const periodEnd = govDate(row.period_end);
+            const overdue =
+              status === "in_progress" &&
+              /^\d{4}-\d{2}-\d{2}$/.test(periodEnd) &&
+              periodEnd < today;
+            const testsFor =
+              tests === null ? null : tests.filter((test) => test && test.assessment_id === row.id);
+            return {
+              row,
+              status,
+              overdue,
+              testsFor,
+              withoutTests: testsFor !== null && testsFor.length === 0,
+            };
+          });
+    if (assessmentItems === null) unmeasured.push("assessments");
+    const assessmentStats = {
+      total: (assessmentItems || []).length,
+      inProgress: (assessmentItems || []).filter((item) => item.status === "in_progress").length,
+      complete: (assessmentItems || []).filter((item) => item.status === "complete").length,
+      closed: (assessmentItems || []).filter((item) => item.status === "closed").length,
+      overdue: (assessmentItems || []).filter((item) => item.overdue).length,
+      withoutTests: (assessmentItems || []).filter(
+        (item) => item.status === "in_progress" && item.withoutTests,
+      ).length,
+    };
+
+    // ── Commitments calendar ──────────────────────────────────────────────────────────────
+    const commitments = [];
+    const addCommitment = (kind, subjectKind, subjectId, title, dueOn) => {
+      const date = govDate(dueOn);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      commitments.push({
+        kind,
+        subjectKind,
+        subjectId: String(subjectId || ""),
+        title: String(title || ""),
+        dueOn: date,
+        state: govDateState(date, today, soon),
+      });
+    };
+    for (const item of obligationItems || []) {
+      if (item.live) addCommitment("obligation_review", "obligation", item.row.id, item.row.title, item.row.review_at);
+    }
+    for (const item of waiverItems || []) {
+      if (item.status !== "closed") {
+        addCommitment(
+          "waiver_reassessment",
+          "waiver",
+          item.row.id,
+          item.row.reason,
+          item.row.reassessment_at,
+        );
+      }
+    }
+    for (const item of exceptionItems || []) {
+      if (item.status !== "closed") {
+        addCommitment("exception_expiry", "exception", item.row.id, item.row.reason, item.row.expires_on);
+      }
+    }
+    const riskRows =
+      registerItems === null
+        ? null
+        : registerItems
+            .filter((row) => row && row.kind === "risk" && inProject(row.project_id))
+            .filter(
+              (row) =>
+                !["closed", "archived", "cancelled", "deferred"].includes(govStatus(row.status)),
+            );
+    for (const row of riskRows || []) {
+      addCommitment(
+        "risk_review",
+        "risk",
+        row.id,
+        row.code && String(row.code).trim() ? `${row.code} ${row.title || ""}` : row.title,
+        row.review_at,
+      );
+    }
+    for (const item of findingItems || []) {
+      if (item.live) addCommitment("finding_due", "finding", item.row.id, item.row.title, item.row.due_on);
+    }
+    for (const item of capaItems || []) {
+      if (item.live) {
+        addCommitment("capa_due", "capa_action", item.row.id, item.row.description, item.row.due_on);
+      }
+    }
+    const trancheRows =
+      tranches === null
+        ? null
+        : selectedProject
+          ? tranches.filter((row) => {
+              const project = projects.find((p) => p && p.id === selectedProject);
+              return project && project.programme_id && row.programme_id === project.programme_id;
+            })
+          : tranches;
+    for (const row of trancheRows || []) {
+      if (row && row.review_at) {
+        addCommitment(
+          "tranche_review",
+          "tranche",
+          row.id,
+          `Tranche ${row.number} review (${row.state || "planned"})`,
+          row.review_at,
+        );
+      }
+    }
+    commitments.sort(
+      (left, right) =>
+        left.dueOn.localeCompare(right.dueOn) ||
+        left.kind.localeCompare(right.kind) ||
+        left.subjectId.localeCompare(right.subjectId),
+    );
+    const commitmentStats = {
+      total: commitments.length,
+      overdue: commitments.filter((item) => item.state === "overdue").length,
+      dueSoon: commitments.filter((item) => item.state === "due_soon").length,
+      upcoming: commitments.filter((item) => item.state === "upcoming").length,
+    };
+    const commitmentsPublished =
+      obligationItems !== null ||
+      waiverItems !== null ||
+      exceptionItems !== null ||
+      riskRows !== null ||
+      findingItems !== null ||
+      capaItems !== null ||
+      trancheRows !== null;
+    if (!commitmentsPublished) unmeasured.push("commitments calendar");
+
+    const hasRows =
+      (boardItems || []).length > 0 ||
+      (boardDecisionItems || []).length > 0 ||
+      (approvalItems || []).length > 0 ||
+      (policyItems || []).length > 0 ||
+      (reviewItems || []).length > 0 ||
+      (waiverItems || []).length > 0 ||
+      (obligationItems || []).length > 0 ||
+      (controlItems || []).length > 0 ||
+      (assessmentItems || []).length > 0 ||
+      (testsAll || []).length > 0 ||
+      (findingItems || []).length > 0 ||
+      (capaItems || []).length > 0 ||
+      (exceptionItems || []).length > 0 ||
+      commitments.length > 0;
+
+    const head = heading(
+      "Governance & compliance",
+      "Governance and compliance posture from the published programme snapshot: boards and board decisions, approvals, policies, waivers and exceptions, obligations, controls, assessments, findings, CAPA and the commitments calendar. Read-only: sign in at the app origin to operate the registers.",
+      `${route("Standards", "standards", "", "check")}${route("Documents", "documents", "", "file")}`,
+      "GOVERN & DESIGN",
+    );
+    const ribbonHtml = live
+      ? consoleRibbon(
+          "Governance and compliance rows, decisions, registers and the commitments calendar read from the published programme snapshot. Read-only: sign in at the app origin to operate the registers.",
+          true,
+        )
+      : "";
+    const sessionDocs = list(((window.CONVEYOR_DOCUMENTS || {}).documents))
+      .filter(
+        (doc) =>
+          doc &&
+          typeof doc.path === "string" &&
+          /^docs\/evidence\/sessions\//.test(doc.path),
+      )
+      .sort((left, right) =>
+        String(right.source || right.path).localeCompare(String(left.source || left.path)),
+      );
+    const sessionPanel = panel(
+      "Session records",
+      sessionDocs.length
+        ? `${table(
+            ["Session record", "Source", "Section"],
+            sessionDocs.map(
+              (doc) =>
+                `<tr><td><a class="e-project-link" data-session-record href="${E(doc.path)}">${E(
+                  doc.title || doc.path,
+                )}</a></td><td class="mono"><small>${E(doc.source || doc.path)}</small></td><td>${E(
+                  doc.section || "Evidence",
+                )}</td></tr>`,
+            ),
+          )}${note(
+            "Claude session records are tracked Markdown under <span class=\"mono\">docs/evidence/sessions/</span> and rendered under Documents → Evidence.",
+          )}`
+        : note(
+            "No session record is indexed in this pack's document index. Session records are tracked Markdown under docs/evidence/sessions/ and rendered under Documents → Evidence when build-docs runs.",
+          ),
+      B(`${sessionDocs.length}`),
+    );
+
+    if (!live || !hasRows) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${note(
+        "No governance or compliance rows are published in this snapshot.",
+      )}${sessionPanel}</div>`;
+    }
+
+    const section = (title, published, items, heads, rowFn, emptyText, right = "") =>
+      panel(
+        title,
+        published
+          ? items.length
+            ? table(heads, items.map(rowFn))
+            : note(emptyText)
+          : note("This section is not published in this snapshot."),
+        right,
+      );
+    const coverageText = (numerator, denominator) =>
+      denominator > 0
+        ? `${numerator}/${denominator} (${Math.round((numerator / denominator) * 100)}%)`
+        : `<span class="muted">unmeasured</span>`;
+
+    const governancePairs = [];
+    if (boardItems !== null) {
+      governancePairs.push(["Boards", E(String(boardItems.length))]);
+      governancePairs.push([
+        "Incomplete boards",
+        E(String(boardItems.filter((item) => item.incomplete).length)),
+      ]);
+    }
+    if (boardDecisionItems !== null) {
+      const pending = boardDecisionItems.filter((item) => item.pending).length;
+      governancePairs.push([
+        "Board decisions",
+        `${boardDecisionItems.length - pending} decided · ${pending} pending`,
+      ]);
+    }
+    if (approvalItems !== null) {
+      governancePairs.push(["Approvals", E(String(approvalItems.length))]);
+      governancePairs.push(["Pending approvals", E(String(pendingApprovals.length))]);
+      governancePairs.push(["Overdue approvals", E(String(overdueApprovals.length))]);
+    }
+    if (policyItems !== null) {
+      governancePairs.push([
+        "Policies",
+        `${policyCounts.total} · ${policyCounts.overdue} overdue · ${policyCounts.dueSoon} due soon`,
+      ]);
+      governancePairs.push([
+        "Policies undated",
+        E(String(policyCounts.undated)),
+      ]);
+      governancePairs.push([
+        "Policies missing owner",
+        E(String(policyCounts.missingOwner)),
+      ]);
+    }
+    if (reviewItems !== null) {
+      governancePairs.push(["Architecture reviews", E(String(reviewItems.length))]);
+    }
+    if (waiverItems !== null) {
+      governancePairs.push(["Waivers", E(String(waiverCounts.total))]);
+      governancePairs.push(["Waivers active", E(String(waiverCounts.active))]);
+      governancePairs.push(["Waivers expiring", E(String(waiverCounts.expiring))]);
+      governancePairs.push(["Waivers expired", E(String(waiverCounts.expired))]);
+      governancePairs.push(["Waivers closed", E(String(waiverCounts.closed))]);
+    }
+    if (exceptionItems !== null) {
+      governancePairs.push(["Compliance exceptions", E(String(exceptionCounts.total))]);
+      governancePairs.push(["Exceptions open", E(String(exceptionCounts.open))]);
+      governancePairs.push(["Exceptions active", E(String(exceptionCounts.active))]);
+      governancePairs.push(["Exceptions expiring", E(String(exceptionCounts.expiring))]);
+      governancePairs.push(["Exceptions expired", E(String(exceptionCounts.expired))]);
+      governancePairs.push(["Exceptions closed", E(String(exceptionCounts.closed))]);
+    }
+    const compliancePairs = [];
+    if (obligationItems !== null) {
+      compliancePairs.push(["Total obligations", E(String(obligationStats.total))]);
+      compliancePairs.push(["Live obligations", E(String(obligationStats.live))]);
+      compliancePairs.push(["Overdue obligation reviews", E(String(obligationStats.overdue))]);
+      compliancePairs.push([
+        "Obligation coverage",
+        coverageText(obligationStats.covered, obligationStats.denominator),
+      ]);
+      compliancePairs.push(["Obligation gaps", E(String(obligationStats.gaps))]);
+      compliancePairs.push(["Incomplete obligations", E(String(obligationStats.incomplete))]);
+    }
+    if (controlItems !== null) {
+      compliancePairs.push(["Total controls", E(String(controlStats.total))]);
+      compliancePairs.push([
+        "Control coverage",
+        coverageText(controlStats.covered, controlStats.denominator),
+      ]);
+      compliancePairs.push(["Control gaps", E(String(controlStats.gaps))]);
+      compliancePairs.push(["Dormant controls", E(String(controlStats.dormant))]);
+      compliancePairs.push([
+        "Controls without tests",
+        controlStats.withoutTests == null
+          ? `<span class="muted">unmeasured</span>`
+          : E(String(controlStats.withoutTests)),
+      ]);
+    }
+    if (testsMeasured) {
+      compliancePairs.push(["Tests total", E(String(tests.length))]);
+      compliancePairs.push(["Tests pass", E(String(testCounts.pass))]);
+      compliancePairs.push(["Tests fail", E(String(testCounts.fail))]);
+    }
+    if (assessmentItems !== null) {
+      compliancePairs.push(["Assessments", E(String(assessmentStats.total))]);
+      compliancePairs.push(["Assessments in progress", E(String(assessmentStats.inProgress))]);
+      compliancePairs.push(["Assessments overdue", E(String(assessmentStats.overdue))]);
+      compliancePairs.push([
+        "Assessments without tests",
+        E(String(assessmentStats.withoutTests)),
+      ]);
+    }
+    if (findingItems !== null) {
+      compliancePairs.push(["Total findings", E(String(findingStats.total))]);
+      compliancePairs.push(["Live findings", E(String(findingStats.live))]);
+      compliancePairs.push(["Findings closed", E(String(findingStats.closed))]);
+      compliancePairs.push(["Overdue findings", E(String(findingStats.overdue))]);
+    }
+    if (capaItems !== null) {
+      compliancePairs.push(["Total CAPA", E(String(capaStats.total))]);
+      compliancePairs.push(["Live CAPA", E(String(capaStats.live))]);
+      compliancePairs.push(["CAPA overdue", E(String(capaStats.overdue))]);
+      compliancePairs.push(["CAPA unlinked", E(String(capaStats.unlinked))]);
+    }
+
+    const summary = `<div class="v2-split"><div>${panel(
+      "Governance posture",
+      governancePairs.length
+        ? `${kv(governancePairs)}${note(
+            "Board decisions are approval rows gated architecture_board, design_board or board. A waiver and an exception carry their status computed from the reassessment/expiry date, never hand-entered.",
+          )}`
+        : note("No governance rows are published in this snapshot."),
+    )}</div><div>${panel(
+      "Compliance posture",
+      compliancePairs.length
+        ? `${kv(compliancePairs)}${note(
+            "Coverage ratios are measured only when the denominator is non-zero; an empty denominator is unmeasured, never 100% and never 0. Test results use the six-value vocabulary: pass, fail, partial, not_tested, not_applicable, unmeasured.",
+          )}`
+        : note("The compliance section is not published in this snapshot."),
+    )}</div></div>${
+      unmeasured.length
+        ? note(`Unmeasured in this snapshot: ${E(unmeasured.join(", "))}.`)
+        : ""
+    }`;
+
+    const boardsPanel = section(
+      "Governance boards",
+      boardItems !== null,
+      boardItems || [],
+      ["Key", "Body", "Kind", "Status", "Commissioning authority", "Members", "Decision limits", "Gaps"],
+      (item) =>
+        `<tr data-governance-board="${E(item.row.id || item.row.key || "")}"><td class="mono">${E(
+          item.row.key || "—",
+        )}</td><td><strong>${E(item.row.name || "—")}</strong></td><td>${E(
+          item.row.kind || "—",
+        )}</td><td>${B(item.row.status || "—", govTone(item.row.status))}</td><td><small>${E(
+          govText(item.row.commissioning_authority, 80),
+        )}</small></td><td><small>${E(govText(item.row.members, 80))}</small></td><td><small>${E(
+          govText(item.row.decision_limits, 80),
+        )}</small></td><td>${
+          item.missing.length
+            ? B(`missing ${item.missing.join(", ")}`, "amber")
+            : `<span class="muted">—</span>`
+        }</td></tr>`,
+      "No governance board is recorded in this snapshot.",
+      B(`${boardItems ? boardItems.length : 0} boards`),
+    );
+    const boardDecisionsPanel = section(
+      "Board decisions",
+      boardDecisionItems !== null,
+      boardDecisionItems || [],
+      ["ID", "Gate", "Kind", "Status", "Requested by", "Created", "Decisions"],
+      (item) =>
+        `<tr data-board-decision-id="${E(item.row.id || "")}"><td class="mono">${E(
+          short(item.row.id || "", 8) || "—",
+        )}</td><td class="mono">${E(item.row.gate || "—")}</td><td>${E(
+          item.row.kind || "—",
+        )}</td><td>${B(item.row.status || "—", govTone(item.status))}</td><td><small>${E(
+          item.row.requested_by ? short(item.row.requested_by, 8) : "—",
+        )}</small></td><td>${E(govDate(item.row.created_at) || "—")}</td><td><small>${E(
+          item.decisions.length
+            ? item.decisions
+                .map(
+                  (decision) =>
+                    `${decision.approver_name || decision.approver_id || "approver"} ${
+                      decision.decision || "decided"
+                    }${decision.note ? ` — ${decision.note}` : ""}`,
+                )
+                .join(" · ")
+            : "—",
+        )}</small></td></tr>`,
+      "No board decision is recorded in this snapshot.",
+      B(`${boardDecisionItems ? boardDecisionItems.length : 0}`),
+    );
+    const approvalsPanel = section(
+      "Approvals by gate",
+      approvalItems !== null,
+      gateItems,
+      ["Gate", "Pending", "Approved", "Rejected", "Expired", "Voided", "Decided", "Total"],
+      (entry) =>
+        `<tr data-approval-gate="${E(entry.gate)}"><td class="mono">${E(entry.gate)}</td><td>${entry.pending}</td><td>${entry.approved}</td><td>${entry.rejected}</td><td>${entry.expired}</td><td>${entry.voided}</td><td>${
+          entry.approved + entry.rejected
+        }</td><td>${entry.total}</td></tr>`,
+      "No approval rows are published in this snapshot.",
+      B(`${approvalItems ? approvalItems.length : 0}`),
+    );
+    const pendingApprovalsPanel = section(
+      "Pending approvals",
+      approvalItems !== null,
+      pendingApprovals,
+      ["ID", "Gate", "Kind", "Project", "Requested by", "Expires", "Overdue", "Status"],
+      (item) =>
+        `<tr data-approval-id="${E(item.row.id || "")}"><td class="mono">${E(
+          short(item.row.id || "", 8) || "—",
+        )}</td><td>${E(item.row.gate || "—")}</td><td>${E(
+          item.row.kind || "—",
+        )}</td><td><small>${E(item.row.project_id ? projectName(item.row.project_id) : "—")}</small></td><td><small>${E(
+          item.row.requested_by ? short(item.row.requested_by, 8) : "—",
+        )}</small></td><td>${E(govDate(item.row.expires_at) || "—")}</td><td>${
+          /^\d{4}-\d{2}-\d{2}$/.test(item.expires) && item.expires < today
+            ? B("overdue", "bad")
+            : "—"
+        }</td><td>${B(item.row.status || "pending", govTone(item.status))}</td></tr>`,
+      "No pending approval is published in this snapshot.",
+      B(`${pendingApprovals.length} pending${overdueApprovals.length ? ` · ${overdueApprovals.length} overdue` : ""}`),
+    );
+    const policiesPanel = section(
+      "Policies · review register",
+      policyItems !== null,
+      policyItems || [],
+      ["Kind", "Policy", "Status", "Review date", "Owner", "Review state", "Note"],
+      (item) =>
+        `<tr data-policy-id="${E(item.row.id || `${item.row.kind || ""}:${item.row.key || ""}`)}"><td class="mono">${E(
+          item.row.kind || "—",
+        )}</td><td><strong>${E(item.row.name || item.row.key || "—")}</strong></td><td>${B(
+          item.row.status || "—",
+          govTone(item.row.status),
+        )}</td><td>${E(item.reviewAt || "—")}</td><td>${E(item.owner || "—")}</td><td>${B(
+          item.state === "upcoming" ? "current" : item.state,
+          item.state === "overdue" ? "bad" : item.state === "due_soon" ? "amber" : item.state === "undated" ? "amber" : "green",
+        )}</td><td><small>${E(govText((item.row.meta || {}).note, 80))}</small></td></tr>`,
+      "No policy row is published in this snapshot.",
+      B(`${policyItems ? policyItems.length : 0}`),
+    );
+    const reviewsPanel = section(
+      "Compliance reviews · six levels",
+      reviewItems !== null,
+      reviewItems || [],
+      ["Project", "Contract", "Level", "Findings", "Outcome", "Reviewed by", "Reviewed at"],
+      (item) => {
+        const row = item.row;
+        const contract = contractsById.get(row.contract_id);
+        return `<tr data-compliance-review-id="${E(row.id || "")}"><td><strong>${E(
+          row.project_id ? projectName(row.project_id) : "—",
+        )}</strong></td><td class="mono"><small>${E(
+          contract
+            ? `${contract.kind || "contract"} · ${short(row.contract_id || contract.id || "", 8)}`
+            : short(row.contract_id || "", 8) || "—",
+        )}</small></td><td>${B(row.level || "—", govTone(row.level))}</td><td><small>${E(
+          govText(row.findings, 120),
+        )}</small></td><td><small>${E(govText(row.outcome, 80))}</small></td><td><small>${E(
+          row.reviewed_by_name || (row.reviewed_by ? short(row.reviewed_by, 8) : "—"),
+        )}</small></td><td>${E(govDate(row.reviewed_at) || "—")}</td></tr>`;
+      },
+      "No compliance review is recorded in this snapshot.",
+      B(`${reviewItems ? reviewItems.length : 0}`),
+    );
+    const waiversPanel = section(
+      "Architecture waivers",
+      waiverItems !== null,
+      waiverItems || [],
+      ["ID", "Project", "Accepting owner", "Reason", "Cost impact", "Risk impact", "Reassessment", "Status", "Closure"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-waiver-id="${E(row.id || "")}"><td class="mono">${E(
+          short(row.id || "", 8) || "—",
+        )}</td><td><small>${E(row.project_id ? projectName(row.project_id) : "—")}</small></td><td><small>${E(
+          row.owner_name || (row.owner_user_id ? short(row.owner_user_id, 8) : "—"),
+        )}</small></td><td><small>${E(govText(row.reason, 100))}</small></td><td><small>${E(
+          govText(row.cost_impact, 60),
+        )}</small></td><td><small>${E(govText(row.risk_impact, 60))}</small></td><td>${E(
+          govDate(row.reassessment_at) || "—",
+        )}</td><td>${B(item.status, govTone(item.status))}</td><td><small>${E(
+          row.closed_by
+            ? `${short(row.closed_by, 8)} ${govDate(row.closed_at)} ${govText(row.closure_evidence, 60)}`
+            : "—",
+        )}</small></td></tr>`;
+      },
+      "No architecture waiver is recorded in this snapshot.",
+      B(`${waiverItems ? waiverItems.length : 0}`),
+    );
+    const exceptionsPanel = section(
+      "Compliance exceptions",
+      exceptionItems !== null,
+      exceptionItems || [],
+      ["ID", "Control / obligation", "Risk", "Accepting owner", "Compensating control", "Reason", "Expires", "Status", "Approval"],
+      (item) => {
+        const row = item.row;
+        const approvalStatus = row.approval_id
+          ? approvalStatusById.get(row.approval_id) || row.approval_status || "—"
+          : row.approval_status || "—";
+        return `<tr data-exception-id="${E(row.id || "")}"><td class="mono">${E(
+          short(row.id || "", 8) || "—",
+        )}</td><td class="mono"><small>${E(
+          [row.control_id ? `control ${short(row.control_id, 8)}` : "", row.obligation_id ? `obligation ${short(row.obligation_id, 8)}` : ""]
+            .filter(Boolean)
+            .join(" · ") || "—",
+        )}</small></td><td>${B(row.risk_level || "—", govTone(row.risk_level))}</td><td><small>${E(
+          row.accepting_owner_user_id ? short(row.accepting_owner_user_id, 8) : "—",
+        )}</small></td><td><small>${E(govText(row.compensating_control, 80))}</small></td><td><small>${E(
+          govText(row.reason, 100),
+        )}</small></td><td>${E(govDate(row.expires_on) || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td><small>${E(
+          row.approval_id ? `${short(row.approval_id, 8)} · ${approvalStatus}` : approvalStatus,
+        )}</small></td></tr>`;
+      },
+      "No compliance exception is recorded in this snapshot.",
+      B(`${exceptionItems ? exceptionItems.length : 0}`),
+    );
+    const obligationsPanel = section(
+      "Obligations",
+      obligationItems !== null,
+      obligationItems || [],
+      ["Framework", "Clause", "Obligation", "Owner", "Review", "Status", "Overdue", "Mapped controls", "Gaps"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-obligation-id="${E(row.id || "")}"><td class="mono">${E(
+          row.framework || "—",
+        )}</td><td class="mono">${E(row.clause || "—")}</td><td><strong>${E(
+          row.title || "—",
+        )}</strong>${row.project_id ? `<small>${E(projectName(row.project_id))}</small>` : ""}</td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(govDate(row.review_at) || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td>${item.overdue ? B("overdue", "bad") : "—"}</td><td><strong>${item.mappedActive.length} active</strong><small>${item.mappedTotal} mapped</small></td><td><small>${
+          item.missing.length ? B(`missing ${item.missing.join(", ")}`, "amber") : "—"
+        }</small></td></tr>`;
+      },
+      "No compliance obligation is recorded in this snapshot.",
+      B(`${obligationItems ? obligationItems.length : 0}`),
+    );
+    const controlsPanel = section(
+      "Controls",
+      controlItems !== null,
+      controlItems || [],
+      ["Control", "Owner", "Test frequency", "Status", "Mapped obligations", "Evidence", "Tests", "Gaps"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-control-id="${E(row.id || "")}"><td><strong>${E(
+          row.title || "—",
+        )}</strong></td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(row.test_frequency || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td>${item.mappedLinks.length}</td><td>${
+          govEvidencePresent(row.evidence) ? "recorded" : B("missing", "amber")
+        }</td><td>${
+          item.hasTest == null ? `<span class="muted">unmeasured</span>` : item.hasTest ? "recorded" : "none"
+        }</td><td><small>${
+          item.missing.length ? B(`missing ${item.missing.join(", ")}`, "amber") : "—"
+        }</small></td></tr>`;
+      },
+      "No compliance control is recorded in this snapshot.",
+      B(`${controlItems ? controlItems.length : 0}`),
+    );
+    const assessmentsPanel = section(
+      "Assessments",
+      assessmentItems !== null,
+      assessmentItems || [],
+      ["Period", "Criteria", "Status", "Assessor", "Tests", "Overdue"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-assessment-id="${E(row.id || "")}"><td class="mono"><small>${E(
+          `${govDate(row.period_start) || "—"} → ${govDate(row.period_end) || "—"}`,
+        )}</small></td><td>${E(govText(row.criteria, 100))}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}${item.withoutTests ? `<small> · no tests recorded</small>` : ""}</td><td><small>${E(
+          row.assessor_user_id ? short(row.assessor_user_id, 8) : "—",
+        )}</small></td><td>${
+          item.testsFor === null ? `<span class="muted">unmeasured</span>` : item.testsFor.length
+        }</td><td>${item.overdue ? B("overdue", "bad") : "—"}</td></tr>`;
+      },
+      "No compliance assessment is recorded in this snapshot.",
+      B(`${assessmentItems ? assessmentItems.length : 0}`),
+    );
+    const testsPanel = panel(
+      "Tests by result",
+      testsMeasured
+        ? `${table(
+            ["Result", "Count"],
+            GOV_TEST_RESULTS.map(
+              (result) =>
+                `<tr><td class="mono">${E(result)}</td><td data-test-result="${E(
+                  result,
+                )}">${testCounts[result]}</td></tr>`,
+            ),
+          )}${note(
+            "The six-value result vocabulary is exact; an unknown or blank result is counted under unmeasured. Absence of a test is never folded into pass.",
+          )}`
+        : note(
+            tests === null
+              ? "Control tests are not published in this snapshot."
+              : "No control tests are recorded in this snapshot.",
+          ),
+      testsMeasured ? B(`${tests.length} tests`) : B("unmeasured"),
+    );
+    const findingsPanel = section(
+      "Findings",
+      findingItems !== null,
+      findingItems || [],
+      ["Finding", "Severity", "Status", "Owner", "Due", "Overdue", "Root cause", "Closure"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-finding-id="${E(row.id || "")}"><td><strong>${E(
+          row.title || "—",
+        )}</strong></td><td>${B(row.severity || "—", govTone(row.severity))}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(govDate(row.due_on) || "—")}</td><td>${
+          item.overdue ? B("overdue", "bad") : "—"
+        }</td><td><small>${E(govText(row.root_cause, 80))}</small></td><td><small>${E(
+          row.closed_by
+            ? `${short(row.closed_by, 8)} ${govDate(row.closed_at)} ${govText(row.closure_evidence, 60)}`
+            : "—",
+        )}</small></td></tr>`;
+      },
+      "No compliance finding is recorded in this snapshot.",
+      B(`${findingItems ? findingItems.length : 0}`),
+    );
+    const capaPanel = section(
+      "CAPA actions",
+      capaItems !== null,
+      capaItems || [],
+      ["Action", "Finding", "Owner", "Due", "Status", "Overdue", "Linked", "Verified"],
+      (item) => {
+        const row = item.row;
+        return `<tr data-capa-id="${E(row.id || "")}"><td><strong>${E(
+          row.description || "—",
+        )}</strong></td><td class="mono"><small>${E(
+          row.finding_id ? short(row.finding_id, 8) : "—",
+        )}</small></td><td><small>${E(
+          row.owner_user_id ? short(row.owner_user_id, 8) : "—",
+        )}</small></td><td>${E(govDate(row.due_on) || "—")}</td><td>${B(
+          item.status,
+          govTone(item.status),
+        )}</td><td>${item.overdue ? B("overdue", "bad") : "—"}</td><td><small>${E(
+          [row.work_package_id ? `wp ${short(row.work_package_id, 8)}` : "", row.card_id ? `card ${short(row.card_id, 8)}` : ""]
+            .filter(Boolean)
+            .join(" · ") || "unlinked",
+        )}</small></td><td><small>${E(
+          row.verified_by
+            ? `${short(row.verified_by, 8)} ${govDate(row.verified_at)}`
+            : "—",
+        )}</small></td></tr>`;
+      },
+      "No CAPA action is recorded in this snapshot.",
+      B(`${capaItems ? capaItems.length : 0}`),
+    );
+    const calendarPanel = panel(
+      "Commitments calendar",
+      commitmentsPublished
+        ? `${
+            commitments.length
+              ? table(
+                  ["Kind", "Subject", "Title", "Due", "State"],
+                  commitments.map(
+                    (item) =>
+                      `<tr data-commitment-kind="${E(item.kind)}" data-commitment-id="${E(
+                        item.subjectId,
+                      )}"><td class="mono">${E(item.kind)}</td><td>${E(
+                        item.subjectKind,
+                      )}</td><td><small>${E(govText(item.title, 100))}</small></td><td>${E(
+                        item.dueOn,
+                      )}</td><td>${B(
+                        item.state === "due_soon" ? "due soon" : item.state,
+                        item.state === "overdue" ? "bad" : item.state === "due_soon" ? "amber" : "",
+                      )}</td></tr>`,
+                  ),
+                )
+              : note("No dated commitments are published in this snapshot.")
+          }${kv([
+            ["Commitments", E(String(commitmentStats.total))],
+            ["Overdue", E(String(commitmentStats.overdue))],
+            ["Due soon", E(String(commitmentStats.dueSoon))],
+            ["Upcoming", E(String(commitmentStats.upcoming))],
+          ])}${note(
+            "Overdue is before today; due soon is today through today + 30 days inclusive; upcoming is after that. Sources: obligation and risk reviews, waiver and exception reassessment, finding and CAPA due dates, and tranche reviews.",
+          )}`
+        : note("Commitments calendar sources are not published in this snapshot."),
+      B(`${commitments.length} dated`),
+    );
+
+    return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${summary}<div class="v2-split"><div>${boardsPanel}</div><div>${boardDecisionsPanel}</div></div><div class="v2-split"><div>${approvalsPanel}</div><div>${pendingApprovalsPanel}</div></div>${policiesPanel}<div class="v2-split"><div>${reviewsPanel}</div><div>${waiversPanel}</div></div>${exceptionsPanel}<div class="v2-split"><div>${obligationsPanel}</div><div>${controlsPanel}</div></div><div class="v2-split"><div>${assessmentsPanel}</div><div>${testsPanel}</div></div><div class="v2-split"><div>${findingsPanel}</div><div>${capaPanel}</div></div>${calendarPanel}${sessionPanel}</div>`;
+  }
+
   function publicDeliveryPage(level, id) {
     // Signed in, the page reads the tenant's own units and metrics; signed out it keeps the
     // published snapshot below.
@@ -8688,6 +10398,8 @@ window.installV2 = function (api, enterprise) {
       artifacts,
       contracts,
       boards,
+      reviews,
+      waivers,
       maturity,
       skills,
       errors = {},
@@ -9114,7 +10826,71 @@ window.installV2 = function (api, enterprise) {
             ["Status", B(board.status, admTone(board.status))],
             ["Version", E(board.version)],
           ])}${note("The board cannot approve a delivery gate it requested and cannot waive a deviation it owns. This screen reads the rows; the decision controls are the next unit.")}`,
-    )}</div></div>`;
+    )}</div></div>` +
+      `<div class="v2-split"><div>${panel(
+        "Compliance reviews · six levels",
+        errors.reviews
+          ? failure("compliance reviews", errors.reviews)
+          : list(reviews).length
+            ? `${table(
+                ["Project", "Contract", "Level", "Findings", "Outcome", "Reviewed by", "Reviewed at"],
+                list(reviews).map(
+                  (row) =>
+                    `<tr data-adm-review-id="${E(row.id || "")}"><td><small>${E(
+                      row.project_id ? short(row.project_id, 8) : "—",
+                    )}</small></td><td class="mono"><small>${E(
+                      short(row.contract_id || "", 8) || "—",
+                    )}</small></td><td>${B(
+                      row.level || "—",
+                      admTone(String(row.level || "").toLowerCase() === "non-conformant" ||
+                        String(row.level || "").toLowerCase() === "non_conformant"
+                        ? "bad"
+                        : ["compliant", "fully conformant", "fully_conformant", "consistent"].includes(
+                            String(row.level || "").toLowerCase(),
+                          )
+                          ? "approved"
+                          : "in_review"),
+                    )}</td><td><small>${E(admText(row.findings))}</small></td><td><small>${E(
+                      admText(row.outcome),
+                    )}</small></td><td><small>${E(
+                      row.reviewed_by_name || short(row.reviewed_by || "", 8) || "—",
+                    )}</small></td><td>${E(admWhen(row.reviewed_at))}</td></tr>`,
+                ),
+              )}${note("The levels describe different relationships, not a maturity ladder: irrelevant, consistent, compliant, conformant, fully conformant, non-conformant.")}`
+            : note("No compliance review is recorded yet."),
+        B(`${list(reviews).length}`),
+      )}</div><div>${panel(
+        "Waivers",
+        errors.waivers
+          ? failure("waivers", errors.waivers)
+          : list(waivers).length
+            ? `${table(
+                ["ID", "Project", "Accepting owner", "Reason", "Cost / risk", "Reassessment", "State"],
+                list(waivers).map(
+                  (row) =>
+                    `<tr data-adm-waiver-id="${E(row.id || "")}"><td class="mono">${E(
+                      short(row.id || "", 8) || "—",
+                    )}</td><td><small>${E(
+                      row.project_id ? short(row.project_id, 8) : "—",
+                    )}</small></td><td><small>${E(
+                      row.owner_name || short(row.owner_user_id || "", 8) || "—",
+                    )}</small></td><td><small>${E(admText(row.reason))}</small></td><td><small>${E(
+                      [admText(row.cost_impact), admText(row.risk_impact)].join(" / "),
+                    )}</small></td><td>${E(admWhen(row.reassessment_at))}</td><td>${B(
+                      row.status || "—",
+                      admTone(row.status),
+                    )}${
+                      row.closure_evidence
+                        ? `<small>closed ${E(
+                            row.closed_by ? short(row.closed_by, 8) : "",
+                          )} ${E(admWhen(row.closed_at))} · ${E(admText(row.closure_evidence))}</small>`
+                        : ""
+                    }</td></tr>`,
+                ),
+              )}${note("A deviation is rejected, mitigated, or accepted for a defined period. The accepting owner accepts the risk — outages, maintenance and additional cost; the reassessment date is mandatory.")}`
+            : note("No waiver is recorded yet."),
+        B(`${list(waivers).length}`),
+      )}</div></div>`;
 
     return tab === "Capability"
       ? capability
@@ -9144,6 +10920,8 @@ window.installV2 = function (api, enterprise) {
       artifacts,
       contracts: cs.adm.contracts.items,
       boards: cs.adm.boards.items,
+      reviews: cs.adm.reviews.items,
+      waivers: cs.adm.waivers.items,
       maturity: list(cs.adm.maturity.items)[0] || null,
       skills,
       errors: {
@@ -9152,6 +10930,8 @@ window.installV2 = function (api, enterprise) {
         artifacts: cs.adm.artifacts.error,
         contracts: cs.adm.contracts.error,
         boards: cs.adm.boards.error,
+        reviews: cs.adm.reviews.error,
+        waivers: cs.adm.waivers.error,
         maturity: cs.adm.maturity.error,
         skills: cs.adm.skills.error,
       },
@@ -9205,6 +10985,8 @@ window.installV2 = function (api, enterprise) {
       artifacts,
       contracts: list(A.contracts),
       boards: list(A.board),
+      reviews: list(A.compliance_reviews),
+      waivers: list(A.waivers),
       maturity: maturityGroups[0] || null,
       skills,
       errors: {},
@@ -12400,6 +14182,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
 
   const pages = {
     portfolio,
+    // #2965: the public risk dashboard over the published snapshot's msp register and WBS.
+    risk: riskPage,
+    // #2983: the public governance & compliance dashboard over the published snapshot only.
+    governance: governanceCompliancePage,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
     // The route id is user input, matched against the rows by `unitDetail`, never a selector.
     delivery: () => {
@@ -12497,6 +14283,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   const titles = {
     portfolio: "Portfolio",
     delivery: "Delivery",
+    risk: "Risk",
+    governance: "Governance & compliance",
     programme: "Programme definition",
     adm: "Architecture capability",
     plan: "Plan & WBS",

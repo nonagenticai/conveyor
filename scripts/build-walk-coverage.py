@@ -136,6 +136,9 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
     # conveyor#2122 — the cross-project review queue and its decision screen.
     "/review": ("governance", "T15", "e2e/procedures-governance/artifact-review.spec.ts"),
+    # conveyor#2983 — the governance and compliance screen is a web-first surface; the walk
+    # route renders the planned disposition that names the console, so the route is censused.
+    "/governance": ("governance", "T9", "e2e/procedures-governance/governance.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
@@ -185,6 +188,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # routes yet, so the census records them ABSENT (the spec paths name the claim the walk will
     # make); the console specs (apps/web/e2e/outputs.spec.ts, projects.spec.ts) assert them today.
     "/outputs": ("portfolio", "T18", "e2e/portfolio/outputs.spec.ts"),
+    "/risks": ("portfolio", "T9", "e2e/portfolio/risks.spec.ts"),
     "/projects": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
     "/projects/:project_id": ("portfolio", "T18", "e2e/portfolio/projects.spec.ts"),
 }
