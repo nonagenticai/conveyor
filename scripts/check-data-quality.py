@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-MIGRATION = "migrations/0202_data_quality.sql"
+MIGRATION = "migrations/0203_data_quality.sql"
 CATALOGUE = "docs/design/architecture/data-entities.json"
 ACTIONS_SRC = "crates/actions/src/data_quality.rs"
 STORE_SRC = "crates/store/src/data_quality.rs"
@@ -323,11 +323,11 @@ def catalogue_gaps(catalogue: dict) -> list[str]:
     gaps: list[str] = []
     entities = catalogue.get("entities", [])
     glossary = {entry.get("term") for entry in catalogue.get("glossary", [])}
-    created = [entry for entry in entities if entry.get("created_in") == "0202_data_quality.sql"]
+    created = [entry for entry in entities if entry.get("created_in") == "0203_data_quality.sql"]
     names = {entry.get("table") for entry in created}
     expected = set(EXPECTED_TABLES)
     for table in sorted(expected - names):
-        gaps.append(f"catalogue has no entity created in 0202_data_quality.sql for `{table}`")
+        gaps.append(f"catalogue has no entity created in 0203_data_quality.sql for `{table}`")
     for table in sorted(names - expected):
         gaps.append(f"catalogue names unexpected unit table `{table}`")
     for entry in created:
@@ -369,11 +369,11 @@ def check_repository(root: Path, fixture_path: Path) -> list[str]:
             catalogue_unit = {
                 entry.get("table")
                 for entry in catalogue.get("entities", [])
-                if entry.get("created_in") == "0202_data_quality.sql"
+                if entry.get("created_in") == "0203_data_quality.sql"
             }
             if migration_tables(migration_text) != catalogue_unit:
                 gaps.append(
-                    "the 0202 migration table set and the catalogue's 0202 entities disagree: "
+                    "the 0203 migration table set and the catalogue's 0203 entities disagree: "
                     f"{sorted(migration_tables(migration_text))} vs {sorted(catalogue_unit)}"
                 )
 

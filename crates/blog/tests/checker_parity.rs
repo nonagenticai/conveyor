@@ -1,0 +1,1474 @@
+//! Checker parity (issue #2811, parts P1, P2 and P3) — the rules match the homepage authority
+//! `nonagentic_homepage/scripts/blog_check.py` at homepage commit `22b1cc1a` (blob
+//! `fe454bde268f557f30c2a918c873a3d0e10fe294`).
+//!
+//! * `@verify=CP.1` — `research-exempt` is a reviewed exemption, not an author field.
+//! * `@verify=CP.2` — every article names an existing dossier that passes the ledger, with no
+//!   publication-date gate.
+//! * `@verify=CP.3` — the dossier's artefacts and research questions cover the article.
+//! * `@verify=CP.4` — a beat-label `h2` is refused by `blog.check`.
+//! * `@verify=CP.5` — the claim must appear in the hero lede, not merely the body.
+//! * `@verify=CP.6` — the lede claim comparison uses `_flat` normalisation.
+//! * `@verify=CP.7` — citations require a resolvable locator.
+//! * `@verify=CP.8` — repeated and digit-bearing section ids follow the homepage scan.
+//! * `@verify=CP.9` — the questions block is 3–5 paired `<dt>`/`<dd>` pairs, answers ≤60 words.
+//! * `@verify=CP.10` — a `fixture-` slug in `blog/` is an error.
+//! * `@verify=CP.11` — `blog.check` emits no `share.self_reference`; `check_article` keeps B09's
+//!   refinement.
+//! * `@verify=CP.12` — the refreshed differential oracle and corpus cover every divergence D1–D8.
+
+mod common;
+
+use std::collections::BTreeMap;
+
+use conveyor_blog::{
+    ArticleInput, Beat, CheckInput, CheckReport, Draft, Question, RenderContract, Severity, check,
+    check_article, manifest_parse, render,
+};
+
+const FIELDS_CLEAN: &str = "contract/fields-clean.html";
+const SOURCES: &str = "homepage/sources.toml";
+
+const CLEAN_CLAIM: &str = "A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop.";
+const CLEAN_LEDE: &str = r#"<p class="lede measure">A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop.</p>"#;
+
+fn clean() -> String {
+    common::source(FIELDS_CLEAN)
+}
+
+/// The clean fixture with a dossier path that exists, so the research rules stay silent and a
+/// test isolates the rule it exercises.
+fn clean_with_research() -> String {
+    with_manifest_line(&clean(), "research: research/fields-clean.toml")
+}
+
+fn with_manifest_line(source: &str, line: &str) -> String {
+    source.replacen("sources: msp-5\n", &format!("sources: msp-5\n{line}\n"), 1)
+}
+
+fn run(
+    slug: &str,
+    source: &str,
+    dossier_present: bool,
+    dossier_toml: Option<&str>,
+    sources_toml: Option<&str>,
+) -> CheckReport {
+    check(
+        &CheckInput {
+            slug: slug.to_string(),
+            source: source.to_string(),
+            og_cards: vec![format!("blog-{slug}")],
+            dossier_toml: dossier_toml.map(str::to_string),
+            dossier_present,
+            sources_toml: sources_toml.map(str::to_string),
+        },
+        &common::vocabulary(),
+    )
+}
+
+/// `@verify=CP.1`
+#[test]
+fn research_exempt_is_a_reviewed_exemption() {
+    let vocabulary = common::vocabulary();
+    let exempt_slug = "conveyor-as-a-game-of-life";
+
+    // A manifest without research: that sets research-exempt: an exemplar reason, on the one
+    // slug in the reviewed exemption constant.
+    let exempt = with_manifest_line(
+        &clean().replace(
+            "og-slug: blog-fields-clean",
+            "og-slug: blog-conveyor-as-a-game-of-life",
+        ),
+        "research-exempt: an exemplar reason",
+    );
+
+    // The manifest key set accepts research-exempt and does not demand research:.
+    let parsed = manifest_parse(exempt_slug, &exempt);
+    assert!(
+        parsed.findings.is_empty(),
+        "research-exempt is a known, conditional key: {:?}",
+        parsed.findings
+    );
+    assert_eq!(
+        parsed.fields.get("research-exempt").map(String::as_str),
+        Some("an exemplar reason")
+    );
+
+    // The research requirement passes for the reviewed slug, in both engines.
+    let report = run(exempt_slug, &exempt, false, None, None);
+    assert!(
+        report.findings.is_empty(),
+        "the reviewed exemption passes the research rules: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+    let article = check_article(
+        ArticleInput {
+            slug: exempt_slug,
+            source: &exempt,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article
+            .findings
+            .iter()
+            .all(|finding| !finding.rule.starts_with("research.")),
+        "check_article passes the reviewed exemption: {:?}",
+        article.findings
+    );
+
+    // Any other slug carrying research-exempt is refused, naming the reviewed constant.
+    let other = with_manifest_line(&clean(), "research-exempt: an exemplar reason");
+    let report = run("fields-clean", &other, false, None, None);
+    let finding = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.exempt")
+        .unwrap_or_else(|| panic!("research.exempt expected: {:?}", report.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "research-exempt is not available for 'fields-clean' — the exemption list is a reviewed \
+         constant in scripts/blog_check.py, not a manifest field"
+    );
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &other,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "research.exempt"
+                && finding.message
+                    == "research-exempt is not available for 'fields-clean' — the exemption \
+                        list is a reviewed constant in scripts/blog_check.py, not a manifest field"
+        }),
+        "check_article agrees on research.exempt: {:?}",
+        article.findings
+    );
+}
+
+/// `@verify=CP.2`
+#[test]
+fn every_article_names_and_validates_its_dossier() {
+    let clean = clean();
+    assert!(
+        clean.contains("published: 2026-12-01"),
+        "the fixture is published before the old 2026-12-07 date gate"
+    );
+
+    // No research: and no reviewed exemption, published before 2026-12-07: there is no date
+    // gate — research.required is emitted with the homepage message.
+    let report = run("fields-clean", &clean, false, None, None);
+    let required = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.required")
+        .unwrap_or_else(|| panic!("research.required expected: {:?}", report.findings));
+    assert_eq!(required.level, Severity::Error);
+    assert_eq!(
+        required.message,
+        "no research: dossier — every article names its evidence file \
+         (docs/blog/research/fields-clean.toml; see scripts/research.py)"
+    );
+
+    // A named dossier whose file is absent emits research.missing.
+    let named = with_manifest_line(&clean, "research: research/fields-clean.toml");
+    let report = run("fields-clean", &named, false, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.missing"
+                && finding.message == "research: 'research/fields-clean.toml' does not exist"),
+        "{:?}",
+        report.findings
+    );
+    assert!(
+        !report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.required"),
+        "a named dossier satisfies the requirement even when absent: {:?}",
+        report.findings
+    );
+
+    // A named dossier whose path is outside research/*.toml emits research.path.
+    let bad_path = with_manifest_line(&clean, "research: docs/blog/research/fields-clean.toml");
+    let report = run("fields-clean", &bad_path, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.path"
+                && finding.message
+                    == "research: 'docs/blog/research/fields-clean.toml' must be a relative path \
+                        under docs/blog/research/*.toml"),
+        "{:?}",
+        report.findings
+    );
+
+    // A present dossier whose claim fails the ledger surfaces the ledger finding.
+    let invalid_dossier = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim that names no chapter."
+pages = "pp. 61–74"
+"#;
+    let sources = common::source(SOURCES);
+    let report = run(
+        "fields-clean",
+        &named,
+        true,
+        Some(invalid_dossier),
+        Some(&sources),
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.dossier"
+                && finding.level == Severity::Error
+                && finding.message.contains("chapter")),
+        "the ledger finding is surfaced through blog.check: {:?}",
+        report.findings
+    );
+}
+
+/// `@verify=CP.3`
+#[test]
+fn artefacts_and_rq_stance_cover_the_article() {
+    let sources = common::source(SOURCES);
+    let dossier = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim about the throughput result."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+stable_id = "c123456789012"
+
+[[artefact]]
+claim = "c123456789012"
+kind = "pull_request"
+ref = "nonagenticai/other#999"
+date = "2026-12-01"
+"#;
+    let article = with_manifest_line(&clean(), "research: research/fields-clean.toml").replacen(
+        "</main>",
+        "<!-- refs: PR #123 github.com/nonagenticai/conveyor -->\n</main>",
+        1,
+    );
+    let report = run(
+        "fields-clean",
+        &article,
+        true,
+        Some(dossier),
+        Some(&sources),
+    );
+
+    let artefacts: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|finding| finding.rule == "research.artefacts")
+        .collect();
+    assert_eq!(
+        artefacts.len(),
+        2,
+        "both uncovered refs are named: {artefacts:?}"
+    );
+    for finding in &artefacts {
+        assert_eq!(finding.level, Severity::Error);
+    }
+    assert!(
+        artefacts.iter().any(|finding| finding.message
+            == "cites PR #123 but no dossier artefact names it (§13 row 5)"),
+        "{artefacts:?}"
+    );
+    assert!(
+        artefacts.iter().any(|finding| finding.message
+            == "links github.com/nonagenticai/conveyor, which no dossier artefact names (§13 row 5)"),
+        "{artefacts:?}"
+    );
+
+    let stance = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "research.rq_stance")
+        .unwrap_or_else(|| panic!("research.rq_stance expected: {:?}", report.findings));
+    assert_eq!(stance.level, Severity::Error);
+    assert_eq!(
+        stance.message,
+        "rqs: ['RQ-2'] but the dossier records ['RQ-1']"
+    );
+
+    // A dossier whose artefact ref covers both references and whose meta rqs match emits
+    // neither finding.
+    let covering = dossier
+        .replace("rqs = [\"RQ-1:supports\"]", "rqs = [\"RQ-2:complicates\"]")
+        .replace("nonagenticai/other#999", "nonagenticai/conveyor#123");
+    let report = run(
+        "fields-clean",
+        &article,
+        true,
+        Some(&covering),
+        Some(&sources),
+    );
+    assert!(
+        !report
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.artefacts"
+                || finding.rule == "research.rq_stance"),
+        "a covering dossier and matching rqs produce no parity findings: {:?}",
+        report.findings
+    );
+}
+
+/// `@verify=CP.4`
+#[test]
+fn parity_checker_refuses_a_beat_label_heading() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+
+    // Positive: the clean article's reader-question h2s pass blog.check.
+    let report = run("fields-clean", &clean, true, None, None);
+    assert!(
+        report.findings.is_empty(),
+        "the clean article's question headings pass: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+
+    // Negative: a closed h2 that is the beat label is refused by blog.check with the homepage
+    // rule id, error severity and exact message.
+    let labelled = clean.replace("<h2>What is the evidence?</h2>", "<h2>The evidence</h2>");
+    let report = run("fields-clean", &labelled, true, None, None);
+    let finding = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "a11y.heading_label")
+        .unwrap_or_else(|| panic!("a11y.heading_label expected: {:?}", report.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "<h2> 'The evidence' is the beat label, not the question a reader would ask — §8.1 \
+         requires the heading phrased as the question"
+    );
+    assert!(!report.ok);
+
+    // check_article agrees on the same rule and message.
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &labelled,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "a11y.heading_label"
+                && finding.level == Severity::Error
+                && finding.message
+                    == "<h2> 'The evidence' is the beat label, not the question a reader would ask — §8.1 requires the heading phrased as the question"
+        }),
+        "check_article agrees on a11y.heading_label: {:?}",
+        article.findings
+    );
+
+    // An h2 that carries the label text but ends in `?` is accepted.
+    let asked = clean.replace("<h2>What is the evidence?</h2>", "<h2>The evidence?</h2>");
+    let report = run("fields-clean", &asked, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "a11y.heading_label"),
+        "an h2 ending in ? passes: {:?}",
+        report.findings
+    );
+
+    // The renderer's question headings pass the same parity checker.
+    let rendered = rendered_article();
+    let report = run("rendering-prose", &rendered, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "a11y.heading_label"),
+        "the renderer's question headings pass blog.check: {:?}",
+        report.findings
+    );
+}
+
+/// A minimal article rendered by the real renderer, with manifest values the pinned vocabulary
+/// accepts, for the CP.4 heading check.
+fn rendered_article() -> String {
+    let contract = RenderContract {
+        title: "Rendering prose into one article".to_string(),
+        description: "Deterministic rendering turns authored prose into the article shape the site consumes, with registered citations, the seven beats in order, and typed refusals.".to_string(),
+        claim: "The site consumes one deterministic article shape.".to_string(),
+        series: "development".to_string(),
+        audience: "leader".to_string(),
+        roles: "job-programme-manager:primary".to_string(),
+        topics: "throughput, gates-and-approvals".to_string(),
+        rqs: "RQ-2:complicates".to_string(),
+        evidence: "demonstrated".to_string(),
+        sources: "msp-5".to_string(),
+        research: "research/rendering-prose.toml".to_string(),
+        published: "2026-12-01".to_string(),
+        updated: "2026-12-09".to_string(),
+        og_slug: "blog-rendering-prose".to_string(),
+        share_text: "A deterministic renderer turns prose into the article shape for every article in the programme.".to_string(),
+        ..RenderContract::default()
+    };
+    let draft = Draft {
+        beats: vec![
+            Beat {
+                id: "claim".to_string(),
+                prose: "The site consumes one deterministic article shape. It then explains why that matters.".to_string(),
+            },
+            Beat {
+                id: "classical".to_string(),
+                prose: "The classical view treats rendering as a template problem and cites {{cite:msp-5, ch. 4}}.".to_string(),
+            },
+            Beat {
+                id: "transfer".to_string(),
+                prose: "The same shape transfers to every article in the programme.".to_string(),
+            },
+            Beat {
+                id: "mechanism".to_string(),
+                prose: "A fixed emitter turns prose into the shape from code.".to_string(),
+            },
+            Beat {
+                id: "evidence".to_string(),
+                prose: "The tests show the same input yields the same bytes.".to_string(),
+            },
+            Beat {
+                id: "frontier".to_string(),
+                prose: "The frontier is a renderer that refuses rather than guesses.".to_string(),
+            },
+            Beat {
+                id: "action".to_string(),
+                prose: "The team adopts one deterministic renderer for every article.".to_string(),
+            },
+        ],
+        questions: vec![
+            Question {
+                question: "What does it emit?".to_string(),
+                answer: "The fixed article shape.".to_string(),
+            },
+            Question {
+                question: "Is it deterministic?".to_string(),
+                answer: "Yes, byte for byte.".to_string(),
+            },
+            Question {
+                question: "What does it refuse?".to_string(),
+                answer: "Malformed drafts, with stable codes.".to_string(),
+            },
+        ],
+    };
+    render(&contract, &draft).expect("the rendered article")
+}
+
+/// `@verify=CP.5`
+#[test]
+fn claim_must_appear_in_the_lede() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+
+    // Positive: the lede repeats the claim, so neither engine complains.
+    let report = run("fields-clean", &clean, true, None, None);
+    assert!(
+        report.findings.is_empty(),
+        "the clean lede carries the claim: {:?}",
+        report.findings
+    );
+
+    // The claim appears in the body (the claim beat) but not in the hero lede paragraph.
+    let body_only = clean.replacen(
+        CLEAN_LEDE,
+        r#"<p class="lede measure">An opening that never states the manifest claim.</p>"#,
+        1,
+    );
+    assert!(
+        body_only.contains(CLEAN_CLAIM),
+        "the claim still appears in the article body"
+    );
+    let report = run("fields-clean", &body_only, true, None, None);
+    let finding = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "claim.verbatim")
+        .unwrap_or_else(|| panic!("claim.verbatim expected: {:?}", report.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "claim does not appear verbatim in the lede — it must repeat it word for word"
+    );
+    assert!(!report.ok);
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &body_only,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "claim.verbatim"
+                && finding.level == Severity::Error
+                && finding.message
+                    == "claim does not appear verbatim in the lede — it must repeat it word for word"
+        }),
+        "check_article agrees on claim.verbatim for the lede: {:?}",
+        article.findings
+    );
+
+    // No hero lede at all is distinguished with its own homepage message and rule id.
+    let no_lede = clean.replacen(
+        CLEAN_LEDE,
+        r#"<div class="lede">An opening that is not a hero lede paragraph.</div>"#,
+        1,
+    );
+    let report = run("fields-clean", &no_lede, true, None, None);
+    let finding = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "claim.lede")
+        .unwrap_or_else(|| panic!("claim.lede expected: {:?}", report.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "no hero lede (<p class=\"lede\">) — the claim must open the article"
+    );
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &no_lede,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "claim.lede"
+                && finding.level == Severity::Error
+                && finding.message
+                    == "no hero lede (<p class=\"lede\">) — the claim must open the article"
+        }),
+        "check_article agrees on claim.lede: {:?}",
+        article.findings
+    );
+}
+
+/// `@verify=CP.6`
+#[test]
+fn lede_claim_comparison_uses_flat_normalisation() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+
+    // The lede differs from the manifest claim only by a space before punctuation: `_flat`
+    // removes it, so the verbatim rule passes in both engines.
+    let spaced = clean.replacen(
+        CLEAN_LEDE,
+        r#"<p class="lede measure">A WIP limit raises completed throughput because finishing fewer things at once shortens the feedback loop .</p>"#,
+        1,
+    );
+    let report = run("fields-clean", &spaced, true, None, None);
+    assert!(
+        report.findings.is_empty(),
+        "whitespace before punctuation is flattened: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &spaced,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "claim.verbatim"),
+        "check_article flattens whitespace before punctuation: {:?}",
+        article.findings
+    );
+
+    // A real word change is still refused: `_flat` does not make the comparison loose.
+    let changed = clean.replacen(
+        CLEAN_LEDE,
+        r#"<p class="lede measure">A WIP limit raises completed throughput because finishing fewer things at once lengthens the feedback loop .</p>"#,
+        1,
+    );
+    let report = run("fields-clean", &changed, true, None, None);
+    let finding = report
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "claim.verbatim")
+        .unwrap_or_else(|| panic!("claim.verbatim expected: {:?}", report.findings));
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(
+        finding.message,
+        "claim does not appear verbatim in the lede — it must repeat it word for word"
+    );
+}
+
+/// `@verify=CP.7`
+#[test]
+fn citations_require_a_resolvable_locator() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let original = "(msp-5, ch. 4, pp. 61–74)";
+    assert!(
+        clean.contains(original),
+        "the fixture carries the baseline citation span"
+    );
+
+    // Every homepage-resolvable locator counts as a citation of the registered source msp-5.
+    for locator in [
+        "ch. 3",
+        "§ 4",
+        "pt. 2",
+        "p. 12",
+        "pp. 12-14",
+        "https://example.test/page",
+    ] {
+        let source = clean.replacen(original, &format!("(msp-5, {locator})"), 1);
+        let report = run("fields-clean", &source, true, None, None);
+        assert!(
+            report.findings.is_empty(),
+            "locator {locator:?} counts as a citation of msp-5: {:?}",
+            report.findings
+        );
+        assert!(report.ok);
+        let article = check_article(
+            ArticleInput {
+                slug: "fields-clean",
+                source: &source,
+                og_card_png: None,
+            },
+            &vocabulary,
+        );
+        assert!(
+            article
+                .findings
+                .iter()
+                .all(|finding| !finding.rule.starts_with("sources.")),
+            "check_article counts {locator:?} as a citation: {:?}",
+            article.findings
+        );
+    }
+
+    // A bare prefix is not a locator: `(msp-5, ch. )` and `(msp-5, § .)` cite nothing and yield
+    // the declared-vs-cited finding.
+    for bad in ["ch. ", "§ ."] {
+        let source = clean.replacen(original, &format!("(msp-5, {bad})"), 1);
+        let report = run("fields-clean", &source, true, None, None);
+        let finding = report
+            .findings
+            .iter()
+            .find(|finding| finding.rule == "sources.declared_not_cited")
+            .unwrap_or_else(|| {
+                panic!(
+                    "sources.declared_not_cited expected for {bad:?}: {:?}",
+                    report.findings
+                )
+            });
+        assert_eq!(finding.level, Severity::Error);
+        assert_eq!(
+            finding.message,
+            "lists 'msp-5' in sources: but never cites it (a book list is not a citation)"
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|finding| finding.rule != "sources.cited_not_declared"),
+            "an unresolvable prefix cites no source: {:?}",
+            report.findings
+        );
+        assert!(!report.ok);
+
+        let article = check_article(
+            ArticleInput {
+                slug: "fields-clean",
+                source: &source,
+                og_card_png: None,
+            },
+            &vocabulary,
+        );
+        assert!(
+            article.findings.iter().any(|finding| {
+                finding.rule == "sources.citation_parity" && finding.message.contains("msp-5")
+            }),
+            "check_article treats {bad:?} as an uncited source: {:?}",
+            article.findings
+        );
+    }
+}
+
+/// Replace the clean fixture's `<dl>` inside the questions section with `pairs`.
+fn with_questions(clean: &str, pairs: &str) -> String {
+    let start = clean
+        .find("<dl>")
+        .expect("the clean fixture has a questions <dl>");
+    let end = clean
+        .find("</dl>")
+        .expect("the clean fixture closes its questions <dl>")
+        + "</dl>".len();
+    let block = format!("<dl>\n{pairs}\n        </dl>");
+    format!("{}{}{}", &clean[..start], block, &clean[end..])
+}
+
+/// Two `<dt>`/`<dd>` pairs' worth of HTML: the question and answer lines.
+fn pair(question: &str, answer: &str) -> String {
+    format!("          <dt>{question}</dt>\n          <dd>{answer}</dd>")
+}
+
+/// `@verify=CP.8`
+#[test]
+fn repeated_and_digit_section_ids_match_the_homepage() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    assert!(
+        run("fields-clean", &clean, true, None, None)
+            .findings
+            .is_empty(),
+        "the clean article has no repeated section ids"
+    );
+
+    // A digit-bearing id outside the seven beats (`rq-1`) is matched by `[a-z0-9-]+`: it is
+    // scanned into the evidence sections and ignored by the beat order check.
+    let digit = clean.replacen(
+        "</main>",
+        "<section class=\"block\" id=\"rq-1\"><p>An extra section with a digit id.</p></section>\n</main>",
+        1,
+    );
+    let report = run("fields-clean", &digit, true, None, None);
+    assert!(
+        report.findings.is_empty(),
+        "a digit-bearing id outside the beats is ignored by the beat checks: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+    assert!(
+        report.evidence.sections.iter().any(|id| id == "rq-1"),
+        "the digit-bearing id is scanned: {:?}",
+        report.evidence.sections
+    );
+    assert_eq!(
+        report.evidence.beats_present.len(),
+        7,
+        "the beat list still holds only the seven beats: {:?}",
+        report.evidence.beats_present
+    );
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &digit,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.evidence.sections.iter().any(|id| id == "rq-1"),
+        "check_article scans the digit-bearing id too: {:?}",
+        article.evidence.sections
+    );
+
+    // A repeated beat id and a repeated digit-bearing id are reported once, sorted and unique,
+    // with the homepage message; the beat order check still sees the first occurrence.
+    let repeated = digit.replacen(
+        "<section class=\"block\" id=\"claim\">",
+        "<section class=\"block\" id=\"claim\"></section>\n  <section class=\"block\" id=\"claim\">",
+        1,
+    );
+    assert_eq!(
+        repeated.matches("id=\"rq-1\"").count(),
+        1,
+        "the digit section is present once so far"
+    );
+    let repeated = repeated.replacen(
+        "<p>An extra section with a digit id.</p>",
+        "<p>An extra section with a digit id.</p></section>\n<section class=\"block\" id=\"rq-1\"><p>A second rq-1 block.</p>",
+        1,
+    );
+    let report = run("fields-clean", &repeated, true, None, None);
+    let duplicates: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|finding| finding.rule == "section.repeated_id")
+        .collect();
+    assert_eq!(
+        duplicates.len(),
+        1,
+        "one finding per repeated-id rule, not per occurrence: {:?}",
+        report.findings
+    );
+    assert_eq!(duplicates[0].level, Severity::Error);
+    assert_eq!(
+        duplicates[0].message,
+        "section id(s) appear more than once: claim, rq-1"
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "beats.missing" && finding.rule != "beats.order"),
+        "a repeated id does not disturb the beat presence/order checks: {:?}",
+        report.findings
+    );
+    assert!(!report.ok);
+
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &repeated,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "section.repeated_id"
+                && finding.level == Severity::Error
+                && finding.message == "section id(s) appear more than once: claim, rq-1"
+        }),
+        "check_article agrees on the repeated-id finding: {:?}",
+        article.findings
+    );
+}
+
+/// `@verify=CP.9`
+#[test]
+fn questions_block_shape_matches_the_homepage() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    assert!(
+        run("fields-clean", &clean, true, None, None)
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "questions.shape"),
+        "the clean questions block has three short paired answers"
+    );
+
+    let q1 = "Does a cap on work in progress raise completions?";
+    let a1 = "The ledger shows more completed units per week under the cap on this population, not fewer.";
+    let q2 = "What does the piece fail to measure?";
+    let a2 = "It does not separate the cap from the gate, so the two effects are confounded in this run.";
+    let q3 = "Which research question does it touch?";
+    let a3 = "It bears on the question about throughput rising with WIP limits and gates, without settling it.";
+
+    let shape_findings = |report: &CheckReport| -> Vec<(Severity, String)> {
+        report
+            .findings
+            .iter()
+            .filter(|finding| finding.rule == "questions.shape")
+            .map(|finding| (finding.level, finding.message.clone()))
+            .collect()
+    };
+
+    // An unpaired <dt>: 4 asks, 3 answers.
+    let unpaired = with_questions(
+        &clean,
+        &format!(
+            "{}\n{}\n{}\n{}",
+            pair(q1, a1),
+            pair(q2, a2),
+            pair(q3, a3),
+            "          <dt>An extra question with no answer?</dt>"
+        ),
+    );
+    let report = run("fields-clean", &unpaired, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "the questions block has 4 <dt> and 3 <dd>; every question needs one answer"
+                .to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+    assert!(!report.ok);
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &unpaired,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "questions.shape"
+                && finding.level == Severity::Error
+                && finding.message
+                    == "the questions block has 4 <dt> and 3 <dd>; every question needs one answer"
+        }),
+        "check_article agrees on the unpaired questions block: {:?}",
+        article.findings
+    );
+
+    // Fewer than three pairs.
+    let few = with_questions(&clean, &pair(q1, a1));
+    let report = run("fields-clean", &few, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "the questions block has 1 pairs; §8 requires 3–5".to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+
+    // More than five pairs.
+    let many_pairs = (1..=6)
+        .map(|n| pair(&format!("Question {n}?"), "A short answer."))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let many = with_questions(&clean, &many_pairs);
+    let report = run("fields-clean", &many, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "the questions block has 6 pairs; §8 requires 3–5".to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+
+    // A 60-word answer passes; a 61-word second answer is reported with its 1-based index.
+    let sixty = vec!["word"; 60].join(" ");
+    let at_cap = with_questions(
+        &clean,
+        &format!("{}\n{}\n{}", pair(q1, &sixty), pair(q2, a2), pair(q3, a3)),
+    );
+    let report = run("fields-clean", &at_cap, true, None, None);
+    assert!(
+        shape_findings(&report).is_empty(),
+        "a 60-word answer is within the cap: {:?}",
+        report.findings
+    );
+    let sixty_one = vec!["word"; 61].join(" ");
+    let over_cap = with_questions(
+        &clean,
+        &format!(
+            "{}\n{}\n{}",
+            pair(q1, a1),
+            pair(q2, &sixty_one),
+            pair(q3, a3)
+        ),
+    );
+    let report = run("fields-clean", &over_cap, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![(
+            Severity::Error,
+            "questions answer 2 is 61 words; the cap is 60".to_string()
+        )],
+        "{:?}",
+        report.findings
+    );
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &over_cap,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        article.findings.iter().any(|finding| {
+            finding.rule == "questions.shape"
+                && finding.level == Severity::Error
+                && finding.message == "questions answer 2 is 61 words; the cap is 60"
+        }),
+        "check_article agrees on the answer word cap: {:?}",
+        article.findings
+    );
+
+    // Homepage emission order: unpaired, then count, then each long answer.
+    let ordered = with_questions(
+        &clean,
+        &format!(
+            "{}\n{}\n{}",
+            pair(q1, &sixty_one),
+            pair(q2, a2),
+            "          <dt>No answer?</dt>\n          <dt>Another without an answer?</dt>"
+        ),
+    );
+    let report = run("fields-clean", &ordered, true, None, None);
+    assert_eq!(
+        shape_findings(&report),
+        vec![
+            (
+                Severity::Error,
+                "the questions block has 4 <dt> and 2 <dd>; every question needs one answer"
+                    .to_string()
+            ),
+            (
+                Severity::Error,
+                "the questions block has 2 pairs; §8 requires 3–5".to_string()
+            ),
+            (
+                Severity::Error,
+                "questions answer 1 is 61 words; the cap is 60".to_string()
+            ),
+        ],
+        "{:?}",
+        report.findings
+    );
+}
+
+/// `@verify=CP.10`
+#[test]
+fn fixture_slug_in_blog_is_an_error() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let slug = "fixture-sample";
+    let message = "fixture-sample.html is in blog/, the published directory — fixtures belong under docs/blog/fixtures/";
+
+    // The parity checker refuses a fixture- slug with the homepage message at error severity,
+    // and returns immediately (no other rule runs).
+    let report = run(slug, &clean, true, None, None);
+    assert_eq!(
+        report.findings.len(),
+        1,
+        "the fixture slug is refused alone, as the homepage returns early: {:?}",
+        report.findings
+    );
+    let finding = &report.findings[0];
+    assert_eq!(finding.rule, "fixture.in_published_dir");
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(finding.message, message);
+    assert!(!report.ok);
+
+    // check_article agrees on rule, severity and message, and also returns early.
+    let article = check_article(
+        ArticleInput {
+            slug,
+            source: &clean,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    assert_eq!(
+        article.findings.len(),
+        1,
+        "check_article refuses the fixture slug alone: {:?}",
+        article.findings
+    );
+    let finding = &article.findings[0];
+    assert_eq!(finding.rule, "fixture.in_published_dir");
+    assert_eq!(finding.level, Severity::Error);
+    assert_eq!(finding.message, message);
+
+    // A slug that merely contains "fixture-" later is not the homepage prefix check.
+    let report = run("my-fixture-sample", &clean, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "fixture.in_published_dir"),
+        "only a fixture- prefix is refused: {:?}",
+        report.findings
+    );
+}
+
+/// `@verify=CP.11`
+#[test]
+fn share_self_reference_stays_out_of_the_parity_set() {
+    let vocabulary = common::vocabulary();
+    let clean = clean_with_research();
+    let original = "share-text: A WIP limit raises completed throughput by finishing fewer things at once. Eight weeks of the programme ledger show the method, the population and what still fails. #kanban #throughput";
+    assert!(
+        clean.contains(original),
+        "the clean fixture carries the baseline share-text line"
+    );
+    let source = clean.replacen(
+        original,
+        "share-text: This article explains how a WIP limit raises completed throughput over eight weeks of ledger data. #kanban #throughput",
+        1,
+    );
+
+    // blog.check (the parity engine) is no stricter than the homepage: no finding for a
+    // share-text that says "this article".
+    let report = run("fields-clean", &source, true, None, None);
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| finding.rule != "share.self_reference"),
+        "blog.check emits no share.self_reference finding: {:?}",
+        report.findings
+    );
+    assert!(
+        report.findings.is_empty(),
+        "the otherwise clean article passes blog.check: {:?}",
+        report.findings
+    );
+    assert!(report.ok);
+
+    // check_article keeps the documented B09 refinement outside the parity comparator.
+    let article = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: &source,
+            og_card_png: None,
+        },
+        &vocabulary,
+    );
+    let refined = article
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "share.self_reference")
+        .unwrap_or_else(|| {
+            panic!(
+                "check_article keeps the B09 refinement: {:?}",
+                article.findings
+            )
+        });
+    assert_eq!(refined.level, Severity::Error);
+    assert_eq!(
+        refined.message,
+        "share-text refers to 'this article'; a card must work with no context"
+    );
+
+    // B09 § Manifest rules records the refinement as sanctioned and names the authority.
+    let b09 = std::fs::read_to_string(
+        common::repo_root().join("docs/plans/blog/B09-content-contract.md"),
+    )
+    .expect("read B09");
+    assert!(
+        b09.contains("share.self_reference")
+            && b09.contains("scripts/blog_check.py:540-548")
+            && b09.contains("fe454bde268f")
+            && b09.contains("parity comparator"),
+        "B09 records the sanctioned refinement and its homepage authority"
+    );
+}
+
+/// One compared finding: `(level, slug, rule, message)`.
+type ComparedFinding = (String, String, String, String);
+
+fn level_str(level: Severity) -> &'static str {
+    match level {
+        Severity::Error => "error",
+        Severity::Warn => "warn",
+    }
+}
+
+fn fixture_findings<'a>(
+    by_slug: &'a BTreeMap<String, Vec<ComparedFinding>>,
+    slug: &str,
+) -> &'a Vec<ComparedFinding> {
+    by_slug
+        .get(slug)
+        .unwrap_or_else(|| panic!("corpus fixture '{slug}' is missing"))
+}
+
+/// `@verify=CP.12`
+///
+/// The differential corpus proves every divergence D1–D8 against the refreshed verbatim oracle
+/// of homepage `scripts/blog_check.py:check_article` (homepage `22b1cc1a`, blog_check blob
+/// `fe454bde268f`) plus its vendored `research.check_dossier` (blob `7cad71f332`).
+///
+/// Residual limit (documented, not hidden): the Rust B04 `validate` port differs from the
+/// homepage `check_dossier` in both messages and coverage — it checks fewer rules (for example
+/// it receives source ids only from `check.rs`, so a citation span's page/chapter coverage is
+/// not checked there) and its error messages are not byte-identical. The differential corpus
+/// therefore carries no failing-ledger dossier. CP.2 (`every_article_names_and_validates_its_dossier`)
+/// covers the failing-ledger path in the unit test. The corpus's dossier fixtures are clean
+/// under both ledgers, while their artefact-coverage and rq-stance rules (whose messages are
+/// identical on both sides) are exercised here.
+#[test]
+fn differential_corpus_covers_every_divergence() {
+    let vocabulary = common::vocabulary();
+    let oracle = common::Oracle::new("cp12");
+    let fixtures = common::all_articles();
+    assert!(
+        fixtures.len() >= 30,
+        "the differential corpus is missing divergence fixtures: {} articles",
+        fixtures.len()
+    );
+
+    let mut clean = 0usize;
+    let mut failing = 0usize;
+    let mut by_slug: BTreeMap<String, Vec<ComparedFinding>> = BTreeMap::new();
+    for path in &fixtures {
+        let input = common::check_fixture_input(path);
+        let slug = input.slug.clone();
+        let report = check(&input, &vocabulary);
+        if report.findings.is_empty() {
+            clean += 1;
+        } else {
+            failing += 1;
+        }
+
+        let mut message_rule: BTreeMap<&str, &str> = BTreeMap::new();
+        let mut rust_triples: Vec<ComparedFinding> = report
+            .findings
+            .iter()
+            .map(|finding| {
+                message_rule.insert(finding.message.as_str(), finding.rule.as_str());
+                (
+                    level_str(finding.level).to_string(),
+                    finding.slug.clone(),
+                    finding.rule.clone(),
+                    finding.message.clone(),
+                )
+            })
+            .collect();
+
+        let python = oracle.findings(path);
+        let mut python_triples: Vec<ComparedFinding> = Vec::new();
+        for (level, oracle_slug, message) in python {
+            let rule = message_rule.get(message.as_str()).unwrap_or_else(|| {
+                panic!(
+                    "{}: the Rust port does not produce the pinned message {:?} (a checker defect)",
+                    path.display(),
+                    message
+                )
+            });
+            python_triples.push((level, oracle_slug, (*rule).to_string(), message));
+        }
+
+        rust_triples.sort();
+        python_triples.sort();
+        assert_eq!(
+            rust_triples,
+            python_triples,
+            "{}: the finding set (level, slug, rule, message) diverges from the refreshed oracle",
+            path.display()
+        );
+        by_slug.insert(slug, rust_triples);
+    }
+    assert_eq!(clean + failing, fixtures.len());
+    assert!(clean > 0, "the corpus has no clean article");
+    assert!(failing > 0, "the corpus has no failing article");
+
+    let assert_error = |slug: &str, rule: &str, message: &str| {
+        let expected = (
+            "error".to_string(),
+            slug.to_string(),
+            rule.to_string(),
+            message.to_string(),
+        );
+        let got = fixture_findings(&by_slug, slug);
+        assert!(
+            got.iter().any(|finding| finding == &expected),
+            "{slug}: expected finding {expected:?}; got {got:?}"
+        );
+    };
+    let source_of = |relative: &str| common::source(relative);
+
+    // D1 — research-exempt: refused on any other slug, allowed for the reviewed exemplar.
+    assert_error(
+        "research-exempt-other",
+        "research.exempt",
+        "research-exempt is not available for 'research-exempt-other' — the exemption list is a \
+         reviewed constant in scripts/blog_check.py, not a manifest field",
+    );
+    assert!(
+        source_of("contract/research-exempt-other.html").contains("research-exempt: "),
+        "the D1 refused fixture carries research-exempt"
+    );
+    assert!(
+        fixture_findings(&by_slug, "conveyor-as-a-game-of-life").is_empty(),
+        "the reviewed exemption passes the research requirement: {:?}",
+        fixture_findings(&by_slug, "conveyor-as-a-game-of-life")
+    );
+    assert!(
+        source_of("contract/conveyor-as-a-game-of-life.html").contains("research-exempt: "),
+        "the D1 exempt fixture carries research-exempt"
+    );
+
+    // D2 — an unconditional research requirement, a clean dossier under both ledgers, artefact
+    // coverage (§13 row 5) and rq-stance consistency.
+    assert_error(
+        "research-required",
+        "research.required",
+        "no research: dossier — every article names its evidence file \
+         (docs/blog/research/research-required.toml; see scripts/research.py)",
+    );
+    assert!(
+        source_of("contract/research-required.html").contains("published: 2026-12-01"),
+        "the D2 required fixture is published before the old 2026-12-07 date gate"
+    );
+    assert!(
+        fixture_findings(&by_slug, "research-clean").is_empty(),
+        "the clean dossier fixture passes both checkers: {:?}",
+        fixture_findings(&by_slug, "research-clean")
+    );
+    assert!(
+        source_of("contract/research-clean.html")
+            .contains("research: research/research-clean.toml"),
+        "the D2 clean fixture names its dossier"
+    );
+    assert!(
+        common::fixtures()
+            .join("homepage/research/research-clean.toml")
+            .is_file(),
+        "the D2 clean fixture's dossier exists under the fixture home"
+    );
+    assert_error(
+        "research-artefacts",
+        "research.artefacts",
+        "cites PR #123 but no dossier artefact names it (§13 row 5)",
+    );
+    assert_error(
+        "research-artefacts",
+        "research.artefacts",
+        "links github.com/nonagenticai/conveyor, which no dossier artefact names (§13 row 5)",
+    );
+    assert_error(
+        "research-rq-stance",
+        "research.rq_stance",
+        "rqs: ['RQ-2'] but the dossier records ['RQ-1']",
+    );
+
+    // D3 — a beat-label h2 is the homepage heading finding.
+    assert_error(
+        "heading-label",
+        "a11y.heading_label",
+        "<h2> 'The evidence' is the beat label, not the question a reader would ask — §8.1 \
+         requires the heading phrased as the question",
+    );
+
+    // D4 — the claim must be in the hero lede; `_flat` accepts whitespace before punctuation.
+    assert_error(
+        "claim-lede-body",
+        "claim.verbatim",
+        "claim does not appear verbatim in the lede — it must repeat it word for word",
+    );
+    assert_error(
+        "claim-no-lede",
+        "claim.lede",
+        "no hero lede (<p class=\"lede\">) — the claim must open the article",
+    );
+    assert!(
+        fixture_findings(&by_slug, "claim-flat-whitespace").is_empty(),
+        "whitespace before punctuation is flattened: {:?}",
+        fixture_findings(&by_slug, "claim-flat-whitespace")
+    );
+    assert!(
+        source_of("contract/claim-flat-whitespace.html").contains("feedback loop ."),
+        "the D4 flat fixture carries the whitespace-before-punctuation lede"
+    );
+
+    // D5 — resolvable locators count as citations; prefix-only spans do not.
+    let locator_source = source_of("contract/citation-locators.html");
+    for locator in [
+        "ch. 3",
+        "§ 4",
+        "pt. 2",
+        "p. 12",
+        "pp. 12–14",
+        "https://example.test/page",
+    ] {
+        assert!(
+            locator_source.contains(locator),
+            "the D5 locator fixture carries {locator:?}"
+        );
+    }
+    assert!(
+        fixture_findings(&by_slug, "citation-locators")
+            .iter()
+            .all(|finding| !finding.2.starts_with("sources.")),
+        "every resolvable locator counts as a citation: {:?}",
+        fixture_findings(&by_slug, "citation-locators")
+    );
+    assert_error(
+        "citation-prefix-only",
+        "sources.declared_not_cited",
+        "lists 'msp-5' in sources: but never cites it (a book list is not a citation)",
+    );
+    assert_error(
+        "citation-prefix-only",
+        "sources.declared_not_cited",
+        "lists 'safe-6' in sources: but never cites it (a book list is not a citation)",
+    );
+    assert!(
+        fixture_findings(&by_slug, "citation-prefix-only")
+            .iter()
+            .all(|finding| finding.2 != "sources.cited_not_declared"),
+        "prefix-only citations cite no source: {:?}",
+        fixture_findings(&by_slug, "citation-prefix-only")
+    );
+
+    // D6 — repeated/digit section ids and questions-block shape.
+    assert_error(
+        "sections-repeated",
+        "section.repeated_id",
+        "section id(s) appear more than once: claim, rq-1",
+    );
+    for message in [
+        "the questions block has 3 <dt> and 2 <dd>; every question needs one answer",
+        "the questions block has 2 pairs; §8 requires 3–5",
+        "questions answer 1 is 61 words; the cap is 60",
+    ] {
+        assert_error("questions-shape", "questions.shape", message);
+    }
+
+    // D7 — a `fixture-` slug in blog/ is an error and returns early.
+    assert_error(
+        "fixture-sample",
+        "fixture.in_published_dir",
+        "fixture-sample.html is in blog/, the published directory — fixtures belong under \
+         docs/blog/fixtures/",
+    );
+    assert_eq!(
+        fixture_findings(&by_slug, "fixture-sample").len(),
+        1,
+        "the fixture- slug finding is emitted alone: {:?}",
+        fixture_findings(&by_slug, "fixture-sample")
+    );
+
+    // D8 — share-text saying "this article" is clean under blog.check and equal to the oracle.
+    assert!(
+        source_of("contract/share-self-reference.html").contains("This article"),
+        "the D8 fixture's share-text contains 'this article'"
+    );
+    assert!(
+        fixture_findings(&by_slug, "share-self-reference").is_empty(),
+        "blog.check emits no share.self_reference finding: {:?}",
+        fixture_findings(&by_slug, "share-self-reference")
+    );
+    assert!(
+        by_slug
+            .values()
+            .flatten()
+            .all(|finding| finding.2 != "share.self_reference"),
+        "no corpus fixture carries share.self_reference in the parity set"
+    );
+}

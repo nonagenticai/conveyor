@@ -838,20 +838,20 @@ mod tests {
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
                 (200, "strategy capability".to_owned()),
-                // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
-                // rows with their closed vocabularies (0201_data_governance.sql).
-                (201, "data governance".to_owned()),
-                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
-                // and data incidents (0202_data_quality.sql). No metric table is added (D37).
-                (202, "data quality".to_owned()),
-                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
-                // handover record (0203_lead_qualification_handover.sql).
-                (203, "lead qualification handover".to_owned()),
                 // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
                 // a partial unique index refuses a second card for the same deliverable
-                // (0204_card_wbs_node_unique.sql; renumbered from 0201 above this branch's
-                // 0201_data_governance .. 0203_lead_qualification_handover at the merge).
-                (204, "card wbs node unique".to_owned()),
+                // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
+                // 0187_capability_merge .. 0200_strategy_capability at this merge).
+                (201, "card wbs node unique".to_owned()),
+                // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
+                // rows with their closed vocabularies (0202_data_governance.sql).
+                (202, "data governance".to_owned()),
+                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
+                // and data incidents (0203_data_quality.sql). No metric table is added (D37).
+                (203, "data quality".to_owned()),
+                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
+                // handover record (0204_lead_qualification_handover.sql).
+                (204, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

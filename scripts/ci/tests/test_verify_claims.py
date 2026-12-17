@@ -438,13 +438,14 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,199 rows)
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,199 rows)
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,203 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,203 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2199, "the published output set changed without a re-record")
+        # Re-measured 2026-12-17 on design-pack-data b72fa98e9ce3: 2,203 outputs.
+        self.assertEqual(len(rows), 2203, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.

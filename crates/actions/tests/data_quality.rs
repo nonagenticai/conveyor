@@ -12,12 +12,12 @@ use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// The catalogue embedded by the data reads; its 0202 entities are this unit's tables only.
+/// The catalogue embedded by the data reads; its 0203 entities are this unit's tables only.
 const EMBEDDED_CATALOGUE: &str =
     include_str!("../../../docs/design/architecture/data-entities.json");
 
 /// This unit's migration; its CREATE TABLE set is the tables this unit adds.
-const MIGRATION: &str = include_str!("../../../migrations/0202_data_quality.sql");
+const MIGRATION: &str = include_str!("../../../migrations/0203_data_quality.sql");
 
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
@@ -43,12 +43,12 @@ fn assert_no_stored_metric_table() {
             "data_quality_rule".to_owned(),
             "data_quality_threshold".to_owned(),
         ],
-        "migration 0202 creates exactly the rule, threshold and incident tables"
+        "migration 0203 creates exactly the rule, threshold and incident tables"
     );
     for table in &migration_tables {
         assert!(
             !table.contains("metric") && !table.contains("measure"),
-            "migration 0202 must not add a stored metric table: {table}"
+            "migration 0203 must not add a stored metric table: {table}"
         );
     }
 
@@ -57,22 +57,22 @@ fn assert_no_stored_metric_table() {
     let entities = catalogue["entities"].as_array().expect("entities array");
     let mut unit: Vec<String> = entities
         .iter()
-        .filter(|entry| entry["created_in"] == "0202_data_quality.sql")
+        .filter(|entry| entry["created_in"] == "0203_data_quality.sql")
         .filter_map(|entry| entry["table"].as_str().map(str::to_owned))
         .collect();
     unit.sort();
     assert_eq!(
         unit, migration_tables,
-        "the catalogue's 0202 table set equals the migration's table set"
+        "the catalogue's 0203 table set equals the migration's table set"
     );
     for entry in entities
         .iter()
-        .filter(|entry| entry["created_in"] == "0202_data_quality.sql")
+        .filter(|entry| entry["created_in"] == "0203_data_quality.sql")
     {
         let table = entry["table"].as_str().unwrap_or_default();
         assert!(
             !table.contains("metric") && !table.contains("measure"),
-            "catalogue 0202 must not add a metric-like table: {table}"
+            "catalogue 0203 must not add a metric-like table: {table}"
         );
         if table == "data_quality_rule" {
             let columns: Vec<&str> = entry["columns"]

@@ -2,86 +2,30 @@
 //! `scripts/blog_check.py:check_article` over the whole committed corpus.
 //!
 //! The oracle is `docs/blog/fixtures/differential/blog_check_article_oracle.py`, a verbatim copy
-//! of the pinned `check_article` (homepage commit `e181075b3bc3`) differing only in its file
-//! wiring. The corpus is every `contract/*.html` and `corpus/*.html` fixture. The comparison is
-//! by `(slug, rule, message)`: because a finding's rule is a pure function of its message, equal
-//! messages on both sides carry equal rules; a message the Rust port does not produce is a
-//! mismatch (a Rust checker defect, never a spec change).
+//! of the pinned `check_article` (homepage commit `22b1cc1a`, blog_check blob `fe454bde268f`,
+//! research ledger blob `7cad71f332`) plus its vendored `research.check_dossier`, differing only
+//! in its file wiring. The corpus is every `contract/*.html` and `corpus/*.html` fixture. The
+//! comparison is by `(level, slug, rule, message)`: because a finding's rule is a pure function
+//! of its message, equal messages on both sides carry equal rules; a message the Rust port does
+//! not produce is a mismatch (a Rust checker defect, never a spec change).
+//!
+//! Fixtures whose manifest names a `research:` dossier are compared with the dossier bytes and
+//! the fixture home `sources.toml` supplied to `blog.check`, so the vendored ledger, the §13
+//! row 5 artefact coverage and the rq-stance rules run on both sides.
 //!
 //! `@verify=B06.7`
 
 mod common;
 
 use std::collections::BTreeMap;
-use std::path::Path;
-use std::process::Command;
 
-use conveyor_blog::{CheckInput, Severity, check, parse_manifest};
+use conveyor_blog::{Severity, check};
 
 fn level_str(level: Severity) -> &'static str {
     match level {
         Severity::Error => "error",
         Severity::Warn => "warn",
     }
-}
-
-/// The OG dir the oracle reads, seeded exactly as the review gate's `og_cards` input: a card for
-/// every fixture whose declared `og-slug` matches its slug, except the deliberately-missing one.
-fn seed_og_dir() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("b06-parity-og-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("create the OG temp dir");
-    let card = common::card("contract/og-1200x630.png");
-    for path in common::all_articles() {
-        let stem = path
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .expect("a fixture stem");
-        if stem == "og-missing" {
-            continue;
-        }
-        std::fs::write(dir.join(format!("blog-{stem}.png")), &card).expect("write an OG card");
-    }
-    dir
-}
-
-/// Run the pinned oracle on one fixture and return its `[level, slug, msg]` findings.
-fn python_findings(
-    oracle: &Path,
-    home: &Path,
-    og_dir: &Path,
-    fixture: &Path,
-) -> Vec<(String, String, String)> {
-    let output = Command::new("python3")
-        .arg("-I")
-        .arg(oracle)
-        .arg(fixture)
-        .arg("--home")
-        .arg(home)
-        .arg("--og-dir")
-        .arg(og_dir)
-        .output()
-        .expect("run the pinned check_article oracle");
-    assert!(
-        output.status.success(),
-        "the oracle failed on {}:\n{}",
-        fixture.display(),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let document: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("the oracle emits JSON");
-    document["findings"]
-        .as_array()
-        .expect("a findings array")
-        .iter()
-        .map(|row| {
-            let row = row.as_array().expect("a three-field row");
-            (
-                row[0].as_str().unwrap_or_default().to_string(),
-                row[1].as_str().unwrap_or_default().to_string(),
-                row[2].as_str().unwrap_or_default().to_string(),
-            )
-        })
-        .collect()
 }
 
 #[test]
@@ -94,50 +38,16 @@ fn differential_blog_check_py() {
     );
 
     let vocabulary = common::vocabulary();
-    let oracle = common::fixtures().join("differential/blog_check_article_oracle.py");
-    let home = common::fixtures().join("homepage");
-    let og_dir = seed_og_dir();
+    let oracle = common::Oracle::new("parity");
 
     let mut clean = 0usize;
     let mut failing = 0usize;
     let mut compared = 0usize;
     for path in &fixtures {
-        let slug = path
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .expect("a fixture stem")
-            .to_string();
-        let source = std::fs::read_to_string(path).expect("read a fixture");
-
-        // The oracle's dossier-validation half is unavailable (it does not vendor the pinned
-        // `research.check_dossier`). Assert the parity corpus carries no `research:` fixture, so
-        // that unavailable branch is never exercised and never silently answered.
-        if let Some(parsed) = parse_manifest(&source) {
-            assert!(
-                !parsed.fields.contains_key("research"),
-                "{}: the oracle's dossier branch is unavailable; the parity corpus must not carry \
-                 research: fixtures",
-                path.display()
-            );
-        }
+        let input = common::check_fixture_input(path);
 
         // The review gate's own finding set, with its rule ids.
-        let og_cards = if slug == "og-missing" {
-            Vec::new()
-        } else {
-            vec![format!("blog-{slug}")]
-        };
-        let report = check(
-            &CheckInput {
-                slug: slug.clone(),
-                source,
-                og_cards,
-                dossier_toml: None,
-                dossier_present: false,
-                sources_toml: None,
-            },
-            &vocabulary,
-        );
+        let report = check(&input, &vocabulary);
         if report.findings.is_empty() {
             clean += 1;
         } else {
@@ -160,7 +70,7 @@ fn differential_blog_check_py() {
             })
             .collect();
 
-        let python = python_findings(&oracle, &home, &og_dir, path);
+        let python = oracle.findings(path);
         let mut python_triples: Vec<(String, String, String, String)> = Vec::new();
         for (level, oracle_slug, message) in python {
             let rule = message_rule.get(message.as_str()).unwrap_or_else(|| {
