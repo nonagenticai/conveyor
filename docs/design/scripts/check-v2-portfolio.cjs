@@ -425,50 +425,69 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
         });
       }, fixture);
     };
+    // the dashboard renders the four panels, not the old L1 Gantt.
+    // @verify=PORTFOLIO.2 the dashboard keeps the programme drill link and invents no membership.
     await installSnapshot(portfolioFixture(true));
     await nav("portfolio");
-    await waitForText("Membership solo project");
-    const membershipShape = await page.evaluate(() =>
-      [...(document.querySelector("#main .gantt-body")?.children || [])].map((node) =>
-        node.classList.contains("gantt-group")
-          ? { group: node.querySelector("span")?.innerText || "" }
-          : { row: node.querySelector(".gantt-name")?.innerText || "" },
-      ),
-    );
-    // The group labels are uppercased by the stylesheet; compare them case-insensitively and keep
-    // the row names exact.
-    const groupNamed = (entry, label) =>
-      Boolean(entry && entry.group && entry.group.toLowerCase() === label.toLowerCase());
+    await waitForText("no work packages");
     check(
-      membershipShape.length === 5 &&
-        groupNamed(membershipShape[0], `Portfolio ${PF_PORTFOLIO.slice(0, 8)}`) &&
-        membershipShape[1].row === "Membership programme" &&
-        membershipShape[2].row === "Membership solo project" &&
-        groupNamed(membershipShape[3], "Unassigned") &&
-        membershipShape[4].row === "Unassigned project",
-      "the portfolio groups its programme and solo project and leaves the unassigned row unassigned: " +
-        JSON.stringify(membershipShape),
+      (await page.locator('#main [data-pf="duration"]').count()) === 1 &&
+        (await page.locator('#main [data-pf="completion"]').count()) === 1 &&
+        (await page.locator('#main [data-pf="issues"]').count()) === 1 &&
+        (await page.locator('#main [data-pf="actions"]').count()) === 1,
+      "PORTFOLIO.1 the portfolio page renders the four dashboard panels",
     );
-    check(
-      (await page.locator(`#main .gantt-body a[href="#projects/${PF_SOLO}"]`).count()) === 1 &&
-        (await page.locator(`#main .gantt-body a[href="#portfolio/${PF_PROGRAMME}"]`).count()) === 1,
-      "the grouped rows keep their drill links",
-    );
-
-    // 11b. A snapshot published before the projection names no portfolio: the page keeps the flat
-    // list instead of inventing a group for every row.
-    await installSnapshot(portfolioFixture(false));
-    await nav("portfolio");
-    await waitForText("Membership solo project");
-    const legacyShape = await page.evaluate(() => ({
+    const membershipShape = await page.evaluate(() => ({
+      gantts: document.querySelectorAll("#main .gantt").length,
       groups: document.querySelectorAll("#main .gantt-group").length,
       text: document.querySelector("#main")?.innerText || "",
+      programmeLinks: [...document.querySelectorAll('#main a[href^="#portfolio/"]')].map(
+        (a) => a.getAttribute("href"),
+      ),
+      trancheRows: [...document.querySelectorAll("#main [data-pf-tranche]")].map((node) => ({
+        marker: node.getAttribute("data-pf-tranche"),
+        cells: [...node.querySelectorAll("td")].map((cell) => cell.innerText.trim()),
+      })),
     }));
     check(
-      legacyShape.groups === 0 &&
-        legacyShape.text.includes("Membership programme") &&
-        legacyShape.text.includes("Membership solo project"),
-      "a snapshot without membership keeps the flat portfolio list: " +
+      membershipShape.gantts === 0 && membershipShape.groups === 0,
+      "PORTFOLIO.1 the dashboard no longer draws the L1 Gantt or membership groups",
+    );
+    check(
+      membershipShape.programmeLinks.includes(`#portfolio/${PF_PROGRAMME}`),
+      "PORTFOLIO.2 the dashboard keeps the programme drill link: " +
+        JSON.stringify(membershipShape.programmeLinks),
+    );
+    check(
+      membershipShape.text.includes("2 of 2 projects carry observed activity") &&
+        membershipShape.trancheRows.length === 1 &&
+        membershipShape.trancheRows[0].marker === "unassigned" &&
+        membershipShape.trancheRows[0].cells[0] === "Unassigned" &&
+        membershipShape.trancheRows[0].cells[1] === "2",
+      "PORTFOLIO.2 the dashboard reads the snapshot's two projects and invents no portfolio membership: " +
+        JSON.stringify(membershipShape.trancheRows),
+    );
+
+    // 11b. A snapshot published before the projection names no portfolio: the dashboard is the
+    // same honest summary — no invented membership group and no Gantt.
+    await installSnapshot(portfolioFixture(false));
+    await nav("portfolio");
+    await waitForText("no work packages");
+    const legacyShape = await page.evaluate(() => ({
+      gantts: document.querySelectorAll("#main .gantt").length,
+      groups: document.querySelectorAll("#main .gantt-group").length,
+      text: document.querySelector("#main")?.innerText || "",
+      panels: ["duration", "completion", "issues", "actions"].filter(
+        (key) => document.querySelectorAll(`#main [data-pf="${key}"]`).length === 1,
+      ).length,
+    }));
+    check(
+      legacyShape.gantts === 0 &&
+        legacyShape.groups === 0 &&
+        legacyShape.panels === 4 &&
+        legacyShape.text.includes("2 of 2 projects carry observed activity") &&
+        legacyShape.text.includes("Membership programme"),
+      "a snapshot without membership renders the same dashboard without inventing a group: " +
         JSON.stringify(legacyShape.groups),
     );
 
@@ -803,170 +822,36 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
       organisation: {},
       measure: {},
     };
+    // #2966: the public L1 is the portfolio dashboard, so the old L1 portfolio roll-up board
+    // (#1861) is no longer rendered there. The pure renderer stays in delivery.js (covered by
+    // scripts/ci/tests/portfolio_board.sh) and the programme roll-up board stays at L2 (section 12).
     await installSnapshot(portfolioBoardFixture);
     await nav("portfolio");
-    await page.waitForSelector("#portfolio-board", { timeout: 20000 }).catch(() => {});
-    await waitForText("PF12A tranche 12 project");
-    const portfolioBoard = page.locator("#portfolio-board");
-    const boardPlacement = await page.evaluate(() => {
-      const board = document.querySelector("#portfolio-board");
-      const gantt = document.querySelector("#main .gantt-body");
-      if (!board || !gantt) return null;
-      return {
-        follows: (gantt.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
-      };
-    });
-    check(
-      (await portfolioBoard.count()) === 1 && boardPlacement !== null && boardPlacement.follows,
-      "the portfolio view carries the roll-up board below the Gantt",
-    );
-    const pbPortfolio = page.locator(
-      `#portfolio-board .pb-portfolio[data-portfolio="${PFB_PORTFOLIO}"]`,
-    );
-    check(
-      (await pbPortfolio.count()) === 1 &&
-        (await pbPortfolio.innerText())
-          .toLowerCase()
-          .includes(`portfolio ${PFB_PORTFOLIO.slice(0, 8)}`),
-      "the board groups its live rows under the id-derived portfolio label",
-    );
-    const pbProgramme = page.locator(
-      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"]`,
-    );
-    check(
-      (await pbProgramme.count()) === 1 &&
-        (await page
-          .locator(
-            `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-programme-head a[href="#portfolio/${PFB_PROG}"]`,
-          )
-          .count()) === 1,
-      "the live programme has its own group and its head drills to the programme view",
-    );
-    const pbTrancheOrder = await page.evaluate(
-      (programmeId) =>
-        [...document.querySelectorAll(
-          `#portfolio-board .pb-programme[data-programme="${programmeId}"] .pb-tranche`,
-        )].map((node) => node.getAttribute("data-tranche")),
-      PFB_PROG,
-    );
-    check(
-      pbTrancheOrder.join(",") === "12,13",
-      "the live members are grouped under their MSP tranches in order: " +
-        JSON.stringify(pbTrancheOrder),
-    );
-    const pbPortfolioTranche12 = page.locator(
-      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-tranche[data-tranche="12"]`,
-    );
-    const pbPortfolioTranche13 = page.locator(
-      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-tranche[data-tranche="13"]`,
-    );
-    check(
-      (await pbPortfolioTranche12.count()) === 1 && (await pbPortfolioTranche13.count()) === 1,
-      "tranche 12 and tranche 13 are each drawn",
-    );
-    check(
-      (await pbPortfolioTranche12.innerText()).includes("PF12A tranche 12 project"),
-      "tranche 12 names its boarded member project",
-    );
-    const pbTranche13Text = await pbPortfolioTranche13.innerText();
-    check(
-      pbTranche13Text.includes("PF13B tranche 13 quiet project") &&
-        pbTranche13Text.includes("PF13C tranche 13 unboarded project"),
-      "tranche 13 names both of its live member projects",
-    );
-    check(
-      (pbTranche13Text.match(/no board in the snapshot/g) || []).length === 2,
-      "each boardless member row says exactly that, never zero",
-    );
-    // The counts read the live cards off the member's existing board: three open on the backlog
-    // lane, two on the done lane, one archived. Archived and done-lane cards are never open.
-    const pbPortfolioCounts = (await pbPortfolioTranche12.locator(".pb-count").allInnerTexts()).join(" ");
-    const pbTranche12Text = await pbPortfolioTranche12.innerText();
-    check(
-      /\b3\b/.test(pbPortfolioCounts) && /open/i.test(pbTranche12Text),
-      "the member's open count is its three live backlog cards",
-    );
-    check(
-      /\b2\b/.test(pbPortfolioCounts) && /done/i.test(pbTranche12Text),
-      "both done-lane cards are counted as done",
-    );
-    check(
-      /\b1\b/.test(pbPortfolioCounts) && /archived/i.test(pbTranche12Text),
-      "the archived card is named in the archived count",
-    );
-    check(
-      !/\b(4|5|6)\b[^0-9]{0,6}open\b|\bopen\b[^0-9]{0,6}\b(4|5|6)\b/i.test(pbPortfolioCounts),
-      "the done-lane and archived cards are not counted as open",
-    );
-    const pbPortfolioCardHrefs = await page.evaluate(() =>
-      [...document.querySelectorAll("#portfolio-board a.pb-card")].map(
-        (node) => node.getAttribute("href") || "",
+    await waitForText("no work packages");
+    const portfolioBoardAbsent = await page.evaluate(() => ({
+      board: document.querySelectorAll("#main #portfolio-board").length,
+      boards: document.querySelectorAll("#main .pb-portfolio, #main .pb-programme, #main .pb-card").length,
+      gantt: document.querySelectorAll("#main .gantt").length,
+      panels: ["duration", "completion", "issues", "actions"].filter(
+        (key) => document.querySelectorAll(`#main [data-pf="${key}"]`).length === 1,
+      ).length,
+      text: document.querySelector("#main")?.innerText || "",
+      programmeLinks: [...document.querySelectorAll('#main a[href^="#portfolio/"]')].map(
+        (a) => a.getAttribute("href"),
       ),
+    }));
+    check(
+      portfolioBoardAbsent.board === 0 && portfolioBoardAbsent.boards === 0,
+      "PORTFOLIO.1 the public portfolio L1 no longer carries the roll-up board",
     );
     check(
-      pbPortfolioCardHrefs.length >= 1 &&
-        pbPortfolioCardHrefs.every((href) => href.startsWith("#projects/") && href.includes("/wp/")),
-      "every roll-up card links to a project work-package route",
+      portfolioBoardAbsent.gantt === 0 && portfolioBoardAbsent.panels === 4,
+      "PORTFOLIO.1 the public portfolio L1 is the dashboard, without the L1 Gantt",
     );
     check(
-      pbPortfolioCardHrefs.includes(`#projects/${PFB_12A}/wp/${PFB_CARD_ONE}`),
-      "a live card drills to #projects/<projectId>/wp/<cardId>",
-    );
-    check(
-      !pbPortfolioCardHrefs.some((href) => href.includes(PFB_CARD_ARCHIVED)),
-      "the archived card is not tiled as a link",
-    );
-    const pbPortfolioText = await portfolioBoard.innerText();
-    const pbTiledText = await page.evaluate(() =>
-      [...document.querySelectorAll("#portfolio-board .pb-card")]
-        .map((node) => node.textContent || "")
-        .join(" | "),
-    );
-    check(
-      !pbTiledText.includes("Roll-up card retired"),
-      "the archived card's name is not tiled",
-    );
-    const pbSolo = page.locator("#portfolio-board .pb-solo", {
-      hasText: "PS1 portfolio solo project",
-    });
-    const pbSoloCounts = (await pbSolo.locator(".pb-count").allInnerTexts()).join(" ");
-    const pbSoloText = (await pbSolo.allInnerTexts()).join(" ");
-    check(
-      (await pbSolo.count()) === 1 &&
-        /\b1\b/.test(pbSoloCounts) &&
-        /open/i.test(pbSoloText) &&
-        /done/i.test(pbSoloText),
-      "the solo group names its live project with its one open and one done card",
-    );
-    check(
-      !pbPortfolioText.includes("PFB closed programme") &&
-        !pbPortfolioText.includes("PFX1 closed programme member") &&
-        !pbPortfolioText.includes("PS2 closed solo project") &&
-        !pbPortfolioText.includes("Closed programme card") &&
-        !pbPortfolioText.includes("Closed solo card"),
-      "a closed programme, its member, a closed solo project and their cards are not listed",
-    );
-    const pbClosedHrefs = await page.evaluate(
-      (ids) =>
-        [...document.querySelectorAll("#portfolio-board a")].filter((node) =>
-          ids.some((id) => (node.getAttribute("href") || "").includes(id)),
-        ).length,
-      [PFB_CLOSED_PROG, PFB_CLOSED_MEMBER, PFB_CLOSED_SOLO],
-    );
-    check(pbClosedHrefs === 0, "no closed row carries a drill link");
-    const pbProgrammeHead = page.locator(
-      `#portfolio-board .pb-programme[data-programme="${PFB_PROG}"] .pb-programme-head`,
-    );
-    const pbHeadCounts = (await pbProgrammeHead.locator(".pb-count").allInnerTexts()).join(" ");
-    check(
-      (await pbProgrammeHead.count()) === 1 &&
-        /\b3\b/.test(pbHeadCounts) &&
-        /\b2\b/.test(pbHeadCounts) &&
-        /\b1\b/.test(pbHeadCounts) &&
-        /open/i.test(pbHeadCounts) &&
-        /done/i.test(pbHeadCounts) &&
-        /archived/i.test(pbHeadCounts),
-      "the programme head badge sums its boarded members' open, done and archived cards",
+      portfolioBoardAbsent.text.includes("4 of 6 projects carry observed activity") &&
+        portfolioBoardAbsent.programmeLinks.includes(`#portfolio/${PFB_PROG}`),
+      "PORTFOLIO.2 the dashboard reads the fixture's six projects and keeps the programme link",
     );
 
     assert(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
