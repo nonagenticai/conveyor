@@ -1773,6 +1773,7 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
       "validation",
       "meetings",
       "control",
+      "proofs",
     ].map((page) => [page, page]),
   );
   window.addEventListener("conveyor-console", () => {

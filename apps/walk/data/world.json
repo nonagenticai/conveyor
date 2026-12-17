@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "2abc09d919cb7c09ad6b400d3100380d48d23727",
+    "git_sha": "69dfdd753b0caeaea64b6727ecfdad939c6ab016",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -449,6 +449,13 @@
       "room": "portfolio",
       "view": "ProjectWorkspace",
       "owner": "T18"
+    },
+    {
+      "route": "/proofs",
+      "walk": "/proofs",
+      "room": "portfolio",
+      "view": "ProofsScreen",
+      "owner": "S1"
     },
     {
       "route": "/recipes",

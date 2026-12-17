@@ -6702,6 +6702,7 @@ window.installV2 = function (api, enterprise) {
     "projects",
     "plan",
     "validation",
+    "proofs",
     "procedures",
     "execution",
     "outputs",
@@ -6724,7 +6725,7 @@ window.installV2 = function (api, enterprise) {
         ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
         : `<i class="dot orange"></i> DESIGN SANDBOX · local fixtures`;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("proofs", "Proofs", "shield")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   function sidebar() {
@@ -6757,7 +6758,7 @@ window.installV2 = function (api, enterprise) {
     // successors in the study sidebar. Their keys, pages and deep links stay; `constraints` stays
     // because it is retained with no successor. A direct hash still renders the page and banner.
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("proofs", "Proofs", "shield")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
@@ -10099,6 +10100,23 @@ window.installV2 = function (api, enterprise) {
   // `scripts/build-coverage.py` derives from the slice frontmatter, the migrations, the
   // compiled registry dump and this file. The page renders the data; it never computes a
   // status, so the published claim and the gate cannot disagree.
+  // #3026: the proof tier's published certificates and named gaps. The renderer is the pure
+  // `window.ProofsPack` (proofs.js) so the offline check drives the same markup; the page reads
+  // the snapshot's top-level `proofs` section (or the console's loaded one) and never invents a
+  // certificate or a gap.
+  function proofsPage() {
+    const P = mspSource().proofs || {};
+    const pack = window.ProofsPack;
+    const body = pack
+      ? pack.renderProofs(
+          list(P.certificates),
+          list(P.gaps),
+          P.generated_at || (live && live.generated_at) || "",
+        )
+      : `<div class="v2-gate" data-proofs-empty>No proofs renderer is loaded in this pack.</div>`;
+    return `<div class="page enterprise" data-page="proofs">${heading("Proofs", "Published proof certificates — verdict, link grade, theorem, trust, subject and specification — with named gaps kept separate from proofs.", `${route("Validation", "validation", "", "check")}${route("Outputs", "outputs", "", "file")}`, "PROOF TIER")}${body}</div>`;
+  }
+
   function validation() {
     const cov = window.CONVEYOR_COVERAGE || null;
     const tab = v.tab.validation || "Programme";
@@ -13084,6 +13102,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     adm: architectureCapabilityPage,
     plan,
     validation,
+    proofs: proofsPage,
     standards: standardsPage,
     projects: projectsPage,
     outputs: outputsPage,
@@ -13157,6 +13176,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     adm: "Architecture capability",
     plan: "Plan & WBS",
     validation: "Validation",
+    proofs: "Proofs",
     standards: "Standards",
     projects: "Projects",
     outputs: "Outputs",

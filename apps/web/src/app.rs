@@ -53,6 +53,7 @@ use crate::screens::processes::{ProcessDetail, ProcessesScreen};
 use crate::screens::project_types::ProjectTypesScreen;
 use crate::screens::projects::{ProjectWorkspace, ProjectsIndex};
 use crate::screens::prompt_audit::PromptAuditScreen;
+use crate::screens::proofs::ProofsScreen;
 use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
 use crate::screens::review::ReviewScreen;
@@ -289,6 +290,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
                             <Route path=path!("/validation") view=ValidationScreen/>
+                            <Route path=path!("/proofs") view=ProofsScreen/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
                             <Route path=path!("/storyboards") view=Storyboards/>
@@ -623,6 +625,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/decisions", "Decisions"),
         ("/project-types", "Project types"),
         ("/validation", "Validation"),
+        ("/proofs", "Proofs"),
         ("/", "Today"),
     ];
     for &(prefix, label) in DESTINATIONS {
