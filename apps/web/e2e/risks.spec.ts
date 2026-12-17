@@ -257,7 +257,13 @@ test("@verify=RISK.3 a mitigation plan and work package can be recorded from the
   await editPanel.getByTestId("risk-edit-impact-after").selectOption("2");
   await editPanel.getByTestId("risk-edit-residual-note").fill("The fallback supplier is contracted");
   await editPanel.getByTestId("risk-edit-review-at").fill(newReviewAt);
+  const saveRefresh = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/actions/risks.dashboard/invocations") &&
+      response.request().method() === "POST",
+  );
   await editPanel.getByTestId("risk-edit-save").click();
+  await saveRefresh;
   await expect(page.getByTestId("risk-notice")).toContainText("Mitigation plan saved.");
 
   const saved = await invoke<RegisterOut>(request, "registers.get", { id: created.id });
@@ -281,7 +287,13 @@ test("@verify=RISK.3 a mitigation plan and work package can be recorded from the
     new RegExp(`Mitigation: ${code}`),
   );
   await mitigatePanel.getByTestId("risk-mitigate-risk-reduction").fill("20");
+  const mitigateRefresh = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/actions/risks.dashboard/invocations") &&
+      response.request().method() === "POST",
+  );
   await mitigatePanel.getByTestId("risk-mitigate-submit").click();
+  await mitigateRefresh;
   await expect(page.getByTestId("risk-notice")).toContainText(
     "Mitigation work package created",
   );
@@ -317,7 +329,13 @@ test("@verify=RISK.3 a mitigation plan and work package can be recorded from the
   const linkPanel = page.getByTestId("risk-link-panel");
   await expect(linkPanel).toBeVisible();
   await linkPanel.getByTestId("risk-link-card-id").fill(existingCard.id);
+  const linkRefresh = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/actions/risks.dashboard/invocations") &&
+      response.request().method() === "POST",
+  );
   await linkPanel.getByTestId("risk-link-submit").click();
+  await linkRefresh;
   await expect(page.getByTestId("risk-notice")).toContainText(
     `Linked card ${existingCard.id}`,
   );
