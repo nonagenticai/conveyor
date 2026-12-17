@@ -12558,6 +12558,7 @@ window.installV2 = function (api, enterprise) {
       if (output && output.process_id) v.procProcess = String(output.process_id);
       if (output && output.procedure_id) v.procProcedure = String(output.procedure_id);
       consoleRefreshProcedures();
+      render();
       toast("Draft created · nothing is published and no tool was granted");
     } catch (error) {
       p.actionError = error;
