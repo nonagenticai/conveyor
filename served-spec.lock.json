@@ -23,6 +23,8 @@
     "GET /api/platform/tenants/{id}/readiness": "44631562e1a4186007767e3fade0123958811a007ca70abe1bc2a6e6860a5696",
     "GET /api/projects": "a5057594cae82befd6763b96f68d3633bab9a768c1551fc3a412880796edbfd3",
     "GET /api/projects/{id}": "5378ce0a8e206c67fd28f79288e3ab1df10af9073efe776b68f29ceda439e299",
+    "GET /api/signup-approvals": "5467d32129b75760a3771d7d15f729d2a5c7da19b53d2ef40ba23d600b9a640b",
+    "GET /api/signup-approvals/{id}": "c6f866585494d69dac5b2135e77524e51f3ba8a9f07391c16a983fb9bf433b80",
     "GET /api/tenants/{id}/billing": "473cd5162f1a6212c1eb075d77645202558a823cde2b8203e05f62a9cc6a2891",
     "GET /health": "eedd8a4883d6e164f772b67ed3dd877eeaceef4773d93be67f78ccc94dd04c92",
     "GET /health/live": "225981809685ef457b72ae9d7cbf2a197c45a3f18b0d1b5be563c99a167723d3",
@@ -1068,6 +1070,11 @@
     "POST /api/platform/tenants": "18731e256c2679e488ad2989eac8cfa787a6f4315b6b83db582fa87e59672332",
     "POST /api/platform/tenants/{id}/invite-admin": "d722f2e296dfbb95531e19eed4472628ad488b089411566e1f7ba1f216804fc2",
     "POST /api/platform/tenants/{id}/retry": "39317864781274be4d60330235e40dd1a6cc53576654b43b256e7d505a5979e0",
+    "POST /api/signup-approvals/intake": "26d5cbb62bcccc24ef29352a0fe050cc8f254a4f8ce7bdfea82d86e2aa685fde",
+    "POST /api/signup-approvals/{id}/approve": "79f8c625c48f1a337b46ee557e9c6de67177de983e9097ebb80ef397c863e5a4",
+    "POST /api/signup-approvals/{id}/reject": "45dc62980c80d3f1a08dc344e8ac594ecfbff5f91172d0df1c0532f5aa888054",
+    "POST /api/signup-approvals/{id}/retry": "8880449d9b5877dcd0a414ec6ee17d3642d2d2b2e8057249879c42b0243a130b",
+    "POST /api/signup-approvals/{id}/telegram-decision": "ca84e44747876aa5c866c37897ae6c81a18014947d3acdef503eb3de3aee592f",
     "PUT /api/jobs/{id}/progress": "3936b109f5de4963c7caf4f783ceb0a8953a483637e096b44b84c22089747776"
   }
 }
