@@ -35,7 +35,7 @@ const DATABASE_URL_REQUIRED: &str =
 const SEED_FAILED: &str = "the seed could not complete; see the traceback on stderr";
 
 /// A `tenant_owner` row the declared apps' issuers reference. `ON CONFLICT DO NOTHING` only.
-const OWNERS: [(&str, &str); 1] = [("fr", "FR")];
+const OWNERS: [(&str, &str); 1] = [("agent", "Agent")];
 
 /// One app declaration, in the shape the reference's migrations used for `agent` (070) and the
 /// strata apps (067/078): app + standard plan + issuer, all insert-if-absent.
@@ -66,15 +66,15 @@ const APPS: [AppSpec; 1] = [
     // conveyor serves licensed action invocations at `/api/actions/{name}/invocations`
     // (`RequireLicence` in `crates/api/src/extract.rs`), and `APP_KEY` defaults to "conveyor"
     // (`crates/api/src/config.rs`); a rebuilt database had no `app` row for it, so a mint with
-    // `app=conveyor` failed. Issuers follow the Python override for this key
-    // (`APP_ISSUER_OVERRIDES["conveyor"] = ("fr",)`, migration 059).
+    // `app=conveyor` failed. The FR owner was retired (2026-12-17); the surviving `agent` owner
+    // already issues the live conveyor app's licences.
     AppSpec {
         key: "conveyor",
         name: "Conveyor",
         description: "Conveyor — per-tenant licence gating its licensed action invocations \
                       (/api/actions/{name}/invocations) and its own session channel.",
         audience: "human",
-        issuers: &["fr"],
+        issuers: &["agent"],
         plan: PlanSpec {
             code: "standard",
             name: "Standard",
