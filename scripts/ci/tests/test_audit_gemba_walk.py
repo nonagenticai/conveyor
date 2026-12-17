@@ -15,7 +15,9 @@ Run: python3 scripts/ci/tests/test_audit_gemba_walk.py
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import shutil
 import subprocess
@@ -73,6 +75,8 @@ class GembaWalkAcceptance(unittest.TestCase):
         capability = checks["GEMBA-WALK-gate"]
         self.assertEqual(capability.get("kind"), "command")
         self.assertIn("scripts/check-gemba-walk-gate.py", capability.get("command", ""))
+        self.assertIn("--check", capability.get("command", ""))
+        self.assertNotIn("--self-test", capability.get("command", ""))
         for identifier in gate_checks:
             self.assertIn(identifier, checks)
         self.assertTrue(all(checks[identifier].get("command") for identifier in gate_checks
@@ -129,6 +133,137 @@ class GembaWalkAcceptance(unittest.TestCase):
             # An unmapped declared clause is refused.
             problems = gate.verify_mapping(root, mapping, [clause, "an unmapped clause"])
             self.assertTrue(any("unmapped clause" in problem for problem in problems), problems)
+
+        # content-bound --check: matching digests and all four run classes pass regardless of
+        # commit; stale digests, wrong fields or a missing/failed class are refused.
+        good = {
+            "schema": "gate-evidence/v1",
+            "slice": "GEMBA-WALK",
+            "gate": "walk",
+            "commit": "0" * 40,
+            "filters": list(gate.REFS),
+            "exit": 0,
+            "tests_passed": list(gate.REFS),
+            "test_files": gate.test_file_digests(ROOT),
+            "source_files": gate.source_file_digests(ROOT),
+            "runs": {
+                "shell": {
+                    "statuses": {"scripts/ci/tests/walk_coverage.sh": 0},
+                    "exit": 0,
+                    "output_digest": "sha256:" + "b" * 64,
+                },
+                "node": {
+                    "statuses": {"apps/walk/src/forms/schema.test.js": 0},
+                    "exit": 0,
+                    "output_digest": "sha256:" + "c" * 64,
+                },
+                "playwright": {
+                    "exit": 0,
+                    "output_digest": "sha256:" + "d" * 64,
+                    "report_digest": "sha256:" + "e" * 64,
+                },
+                "deployed_oidc": {
+                    "exit": 0,
+                    "base_url": "https://game.nonagentic.ai",
+                    "output_digest": "sha256:" + "f" * 64,
+                    "report_digest": "sha256:" + "1" * 64,
+                },
+            },
+            "output_digest": "sha256:" + "a" * 64,
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            evidence_path = Path(temp) / "GEMBA-WALK-gate.json"
+            evidence_path.write_text(json.dumps(good), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(gate.check(evidence_path, ROOT), 0)
+            evidence_path.write_text(
+                json.dumps(dict(good, commit="f" * 40)), encoding="utf-8"
+            )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(gate.check(evidence_path, ROOT), 0)
+            test_key = next(iter(good["test_files"]))
+            source_key = next(iter(good["source_files"]))
+            missing_deployed = {
+                key: value
+                for key, value in good["runs"].items()
+                if key != "deployed_oidc"
+            }
+            failed_deployed = {
+                **good["runs"],
+                "deployed_oidc": {
+                    **good["runs"]["deployed_oidc"],
+                    "exit": 1,
+                    "base_url": "",
+                    "report_digest": None,
+                },
+            }
+            negatives = {
+                "stale test digest": dict(
+                    good,
+                    test_files={**good["test_files"], test_key: "sha256:" + "0" * 64},
+                ),
+                "stale source digest": dict(
+                    good,
+                    source_files={**good["source_files"], source_key: "sha256:" + "2" * 64},
+                ),
+                "short tests_passed": dict(good, tests_passed=list(gate.REFS[:-1])),
+                "wrong filters": dict(good, filters=list(gate.REFS[:-1])),
+                "wrong exit": dict(good, exit=1),
+                "bad output digest": dict(good, output_digest="nope"),
+                "missing deployed run": dict(good, runs=missing_deployed),
+                "failed deployed run": dict(good, runs=failed_deployed),
+                "missing shell statuses": dict(
+                    good,
+                    runs={**good["runs"], "shell": {"exit": 0, "output_digest": "sha256:" + "b" * 64}},
+                ),
+            }
+            for label, broken in negatives.items():
+                evidence_path.write_text(json.dumps(broken), encoding="utf-8")
+                with contextlib.redirect_stderr(io.StringIO()):
+                    self.assertNotEqual(gate.check(evidence_path, ROOT), 0, label)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                self.assertNotEqual(
+                    gate.check(Path(temp) / "absent.json", ROOT), 0
+                )
+            self.assertIn("no evidence", stderr.getvalue())
+
+        # the report parsers accept passing tests and never count a skipped or failed one.
+        self.assertEqual(
+            gate.parse_node_tap("TAP version 13\nok 1 - one\nnot ok 2 - two\n"), {"one"}
+        )
+        passed, failed, seen = gate.parse_playwright_report(
+            {
+                "suites": [
+                    {
+                        "file": "e2e/a.spec.ts",
+                        "specs": [
+                            {"title": "passes", "ok": True, "tests": [{"status": "expected"}]},
+                            {"title": "skips", "ok": True, "tests": [{"status": "skipped"}]},
+                            {"title": "fails", "ok": False, "tests": [{"status": "unexpected"}]},
+                        ],
+                        "suites": [
+                            {
+                                "file": "e2e/b.spec.ts",
+                                "specs": [
+                                    {
+                                        "title": "nested",
+                                        "ok": True,
+                                        "tests": [{"status": "expected"}],
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+        self.assertIn(("apps/walk/e2e/a.spec.ts", "passes"), passed)
+        self.assertNotIn(("apps/walk/e2e/a.spec.ts", "skips"), passed)
+        self.assertNotIn(("apps/walk/e2e/a.spec.ts", "fails"), passed)
+        self.assertIn("apps/walk/e2e/a.spec.ts", failed)
+        self.assertIn(("apps/walk/e2e/b.spec.ts", "nested"), passed)
+        self.assertIn("apps/walk/e2e/b.spec.ts", seen)
 
     def test_every_closure_output_names_its_recorded_gate_and_commit(self) -> None:
         """@verify=GEMBA-WALK.2"""

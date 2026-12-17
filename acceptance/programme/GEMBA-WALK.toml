@@ -44,4 +44,4 @@ id = "GEMBA-WALK-gate"
 kind = "command"
 severity = "P0"
 description = "every clause of the declared gate maps to named existing walk checks and tests: four-state Playwright specs per destination, reachable and schema-rendered census actions, write flows with Idempotency-Key/If-Match, the parity instrument with no expired exemption, accessibility and performance budgets, and the building map's home room for every census route"
-command = '''python3 -I scripts/check-gemba-walk-gate.py --self-test'''
+command = '''python3 -I scripts/check-gemba-walk-gate.py --check'''

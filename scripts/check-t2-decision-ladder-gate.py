@@ -6,12 +6,18 @@ human decision produce the same audit shape; a tenant refinement changes a thres
 a code change; every decision pins the refinement and laya config versions; a generated draft
 cannot transition a card". `acceptance/programme/T2.toml` carries that gate verbatim. This
 script binds every clause to the named real-Postgres tests that prove it, checks that each
-named test is actually defined as a test in its file, and can validate a SHA-bound recorded
-run. It never runs cargo: the compile/test verdict is the repository's CI.
+named test is actually defined as a test in its file, runs them through cargo in CI (``--run``)
+and validates recorded content-bound evidence (``--check``). The check never runs cargo: the
+compile/test verdict is the repository's CI.
+
+Evidence is content-bound (owner decision D3): it records the named test filters, the exit,
+the tests that passed, sha256 digests of the named test files and the tested source files, and
+an output digest. ``commit`` is audit metadata only and is never compared to HEAD.
 
 Modes:
   --self-test  assert every gate clause maps to named defined tests (no cargo)
-  --check      validate a recorded run's SHA, file digests and named tests
+  --run        run the named tests via cargo and write content-bound evidence
+  --check      validate the evidence against the current test and source file digests (no cargo)
 
 Dependency-free (standard library only).
 """
@@ -20,16 +26,31 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
-import subprocess
 import sys
 import tomllib
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "acceptance" / "programme" / "T2.toml"
 EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T2-gate.json"
+PACKAGE = "conveyor-actions"
+
+
+def _load_evidence_lib():
+    spec = importlib.util.spec_from_file_location(
+        "gate_evidence", ROOT / "scripts" / "ci" / "gate_evidence.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+evidence_lib = _load_evidence_lib()
 
 #: SPEC_V2 §12's T2 gate, clause by clause, and the (file, test) pairs that prove each one.
 CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -123,6 +144,36 @@ REFS: tuple[str, ...] = tuple(
     f"{path}::{name}" for refs in CLAUSES.values() for path, name in refs
 )
 
+#: the mapped test files plus the shared Rust test support module.
+SUPPORT_FILE = "crates/actions/tests/support/mod.rs"
+TEST_FILES: tuple[str, ...] = tuple(
+    sorted({path for refs in CLAUSES.values() for path, _name in refs} | {SUPPORT_FILE})
+)
+
+#: the tested source files (ladder, refinement, compose gate and their handlers).
+SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/ladder/mod.rs",
+    "crates/actions/src/ladder/laya.rs",
+    "crates/actions/src/documents/actions.rs",
+    "crates/actions/src/documents/mod.rs",
+    "crates/actions/src/control/approvals.rs",
+    "crates/actions/src/invoke.rs",
+    "crates/actions/src/registry.rs",
+    "crates/store/src/ladder.rs",
+)
+
+
+def _targets() -> dict[str, tuple[str, ...]]:
+    """The named tests grouped by cargo integration-test target, in first-seen order."""
+    grouped: dict[str, list[str]] = {}
+    for refs in CLAUSES.values():
+        for path, name in refs:
+            grouped.setdefault(Path(path).stem, []).append(name)
+    return {target: tuple(names) for target, names in grouped.items()}
+
+
+TARGETS = _targets()
+
 
 def canonical(clause: str) -> str:
     return " ".join(clause.split()).strip()
@@ -215,26 +266,12 @@ def digest(blob: bytes) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
-def current_head(root: Path = ROOT) -> str:
-    completed = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if completed.returncode != 0:
-        raise SystemExit(
-            f"t2-decision-ladder-gate: git rev-parse HEAD failed: {completed.stderr.strip()}"
-        )
-    return completed.stdout.strip()
-
-
 def test_file_digests(root: Path = ROOT) -> dict[str, str]:
-    paths = sorted({path for refs in CLAUSES.values() for path, _name in refs})
-    return {
-        path: f"sha256:{digest((root / path).read_bytes())}" for path in paths
-    }
+    return evidence_lib.file_digests(root, TEST_FILES)
+
+
+def source_file_digests(root: Path = ROOT) -> dict[str, str]:
+    return evidence_lib.file_digests(root, SOURCE_FILES)
 
 
 def self_test(root: Path = ROOT) -> int:
@@ -250,12 +287,101 @@ def self_test(root: Path = ROOT) -> int:
     return 0
 
 
+def run(evidence_path: Path = EVIDENCE, root: Path = ROOT) -> int:
+    """Run the named tests via cargo and write the content-bound evidence JSON."""
+    if self_test(root) != 0:
+        return 1
+    commands: list[list[str]] = []
+    outputs: list[str] = []
+    passed_by_target: dict[str, set[str]] = {}
+    exit_code = 0
+    for target, names in TARGETS.items():
+        command = [
+            "cargo",
+            "test",
+            "-p",
+            PACKAGE,
+            "--test",
+            target,
+            "--",
+            *names,
+            "--exact",
+        ]
+        commands.append(command)
+        try:
+            completed = subprocess.run(
+                command, cwd=root, capture_output=True, text=True, timeout=3600
+            )
+        except FileNotFoundError:
+            print("t2-decision-ladder-gate: cargo is not on PATH", file=sys.stderr)
+            return 127
+        except subprocess.TimeoutExpired:
+            print(
+                f"t2-decision-ladder-gate: the {target} test run timed out after 3600s",
+                file=sys.stderr,
+            )
+            return 124
+        outputs.append(
+            f"$ {' '.join(command)}\n{completed.stdout}{completed.stderr}"
+            f"\n# exit {completed.returncode}\n"
+        )
+        if completed.returncode != 0 and exit_code == 0:
+            exit_code = completed.returncode
+        passed_by_target[target] = {
+            name
+            for name in names
+            if re.search(rf"(?m)^test {re.escape(name)} \.\.\. ok$", completed.stdout)
+        }
+        if completed.returncode != 0:
+            print(
+                "\n".join((completed.stdout + completed.stderr).strip().splitlines()[-20:]),
+                file=sys.stderr,
+            )
+    passed_refs = [
+        ref
+        for ref in REFS
+        for path, name in [ref.split("::", 1)]
+        if name in passed_by_target.get(Path(path).stem, set())
+    ]
+    output = "".join(outputs)
+    evidence = {
+        "schema": evidence_lib.SCHEMA,
+        "slice": "T2",
+        "gate": "decision-ladder",
+        "commit": evidence_lib.current_head(root),
+        "commands": commands,
+        "filters": list(REFS),
+        "exit": exit_code,
+        "tests_passed": passed_refs,
+        "test_files": test_file_digests(root),
+        "source_files": source_file_digests(root),
+        "output_digest": evidence_lib.output_digest(output),
+        "ran_at": datetime.now(timezone.utc).isoformat(),
+    }
+    evidence_lib.write_evidence(evidence_path, evidence)
+    print(
+        f"t2-decision-ladder-gate: wrote "
+        f"{evidence_lib.display_path(evidence_path, root)} (exit {exit_code})"
+    )
+    if exit_code != 0:
+        return exit_code
+    missing = [ref for ref in REFS if ref not in passed_refs]
+    if missing:
+        print(
+            "t2-decision-ladder-gate: the run did not exercise: " + ", ".join(missing),
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def check(evidence_path: Path = EVIDENCE, root: Path = ROOT) -> int:
-    """Validate a recorded run against HEAD, the current test files and the named tests."""
+    """Validate the content-bound evidence against the current tree and named tests."""
     problems = validate_mapping(manifest_gate(), CLAUSES, root)
     if not evidence_path.is_file():
         print(
-            f"t2-decision-ladder-gate: no evidence at {evidence_path}; record a CI test run",
+            f"t2-decision-ladder-gate: no evidence at "
+            f"{evidence_lib.display_path(evidence_path, root)}; record a run with --run",
             file=sys.stderr,
         )
         return 1
@@ -264,29 +390,28 @@ def check(evidence_path: Path = EVIDENCE, root: Path = ROOT) -> int:
     except json.JSONDecodeError as error:
         print(f"t2-decision-ladder-gate: the evidence is not JSON: {error}", file=sys.stderr)
         return 1
-    head = current_head(root)
-    if evidence.get("commit") != head:
-        problems.append(
-            f"the evidence is bound to {evidence.get('commit')!r}, not HEAD {head}"
+    if not isinstance(evidence, dict):
+        print(
+            "t2-decision-ladder-gate: the evidence is not a JSON object", file=sys.stderr
         )
-    if evidence.get("filters") != list(REFS):
-        problems.append("the evidence's filters are not the gate's named tests")
-    if evidence.get("exit") != 0:
-        problems.append(f"the recorded run exited {evidence.get('exit')!r}, not 0")
-    if evidence.get("tests_passed") != list(REFS):
-        problems.append("the recorded run did not pass every named test")
-    recorded_files = evidence.get("test_files")
-    expected_files = test_file_digests(root)
-    if recorded_files != expected_files:
-        problems.append("the test files have changed since the recorded run")
-    if not re.fullmatch(r"sha256:[0-9a-f]{64}", str(evidence.get("output_digest") or "")):
-        problems.append("the evidence carries no sha256 output digest")
+        return 1
+    try:
+        problems.extend(
+            evidence_lib.validation_problems(
+                evidence,
+                filters=REFS,
+                test_files=test_file_digests(root),
+                source_files=source_file_digests(root),
+            )
+        )
+    except FileNotFoundError as error:
+        problems.append(str(error))
     if problems:
         for problem in problems:
             print(f"t2-decision-ladder-gate: {problem}", file=sys.stderr)
         return 1
     print(
-        f"t2-decision-ladder-gate: evidence at {evidence['commit']} covers all "
+        f"t2-decision-ladder-gate: evidence at {evidence.get('commit')} covers all "
         f"{len(REFS)} named tests"
     )
     return 0
@@ -296,16 +421,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--self-test", action="store_true", help="check the mapping without cargo")
+    mode.add_argument("--run", action="store_true", help="run the named tests and record evidence")
     mode.add_argument("--check", action="store_true", help="validate the recorded evidence")
     parser.add_argument(
         "--evidence",
         type=Path,
         default=EVIDENCE,
-        help="recorded run JSON for --check (default docs/evidence/rework/T2-gate.json)",
+        help="recorded run JSON for --check/--run (default docs/evidence/rework/T2-gate.json)",
     )
     args = parser.parse_args(argv)
     if args.self_test:
         return self_test()
+    if args.run:
+        return run(args.evidence)
     return check(args.evidence)
 
 

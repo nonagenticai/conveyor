@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nonagentic.ai/conveyor/schemas/gate-evidence/v1",
+  "title": "Programme clause-gate evidence (content-bound, owner decision D3)",
+  "description": "Evidence for check-t16-sop-gate.py, check-t2-decision-ladder-gate.py, check-t4-coach-gate.py and check-gemba-walk-gate.py. --check compares test_files and source_files sha256 digests, filters, exit, tests_passed and output_digest with the current tree. commit is audit metadata only and is never compared to HEAD, so evidence survives unrelated commits and squash merges and goes stale when a tested test or source file changes.",
+  "type": "object",
+  "required": [
+    "schema",
+    "filters",
+    "exit",
+    "tests_passed",
+    "test_files",
+    "source_files",
+    "output_digest"
+  ],
+  "properties": {
+    "schema": { "const": "gate-evidence/v1" },
+    "slice": { "type": "string" },
+    "gate": { "type": "string" },
+    "commit": {
+      "type": "string",
+      "description": "The commit at which --run recorded the evidence. Audit metadata only; never compared to HEAD."
+    },
+    "commands": {
+      "type": "array",
+      "description": "The cargo commands or phase commands --run executed.",
+      "items": { "type": "array", "items": { "type": "string" } }
+    },
+    "filters": {
+      "type": "array",
+      "description": "Gate-ordered file::test references (GEMBA-WALK: all 59 named checks/tests).",
+      "items": { "type": "string" }
+    },
+    "exit": {
+      "type": "integer",
+      "description": "Aggregate exit code of the recorded run; 0 required for pass."
+    },
+    "tests_passed": {
+      "type": "array",
+      "description": "The named filters that actually passed, in gate order.",
+      "items": { "type": "string" }
+    },
+    "test_files": {
+      "type": "object",
+      "description": "Repo-relative path to sha256 of every named test file (plus shared test support).",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "source_files": {
+      "type": "object",
+      "description": "Repo-relative path to sha256 of every tested source file/fixture.",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "runs": {
+      "type": "object",
+      "description": "GEMBA-WALK only: the four executed classes covering all 59 refs.",
+      "required": ["shell", "node", "playwright", "deployed_oidc"],
+      "properties": {
+        "shell": { "$ref": "#/$defs/run" },
+        "node": { "$ref": "#/$defs/run" },
+        "playwright": { "$ref": "#/$defs/playwright_run" },
+        "deployed_oidc": { "$ref": "#/$defs/deployed_run" }
+      }
+    },
+    "output_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ran_at": { "type": "string" }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "required": ["exit", "output_digest"],
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" } }
+        },
+        "statuses": {
+          "type": "object",
+          "additionalProperties": { "type": "integer" }
+        },
+        "exit": { "type": "integer" },
+        "output_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "playwright_run": {
+      "allOf": [
+        { "$ref": "#/$defs/run" },
+        {
+          "type": "object",
+          "required": ["report_digest"],
+          "properties": {
+            "report_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          }
+        }
+      ]
+    },
+    "deployed_run": {
+      "allOf": [
+        { "$ref": "#/$defs/playwright_run" },
+        {
+          "type": "object",
+          "required": ["base_url"],
+          "properties": {
+            "base_url": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    }
+  }
+}
