@@ -66,11 +66,11 @@ python3 -I scripts/model-artefacts.py --coverage --report --format md \
 # 2. The pages, rendered from the source Markdown (build-docs hashes the SOURCE documents).
 python3 docs/design/scripts/build-docs.py >/dev/null
 
-# 2a. Output provenance (#2918): a pack rendered before the output write path carried commit
+# 2a. Output provenance (#2857): a pack rendered before the output write path carried commit
 #     provenance has `commit: null` in outputs.js and `unrecorded` on the page. Fill it from the
 #     snapshot manifest's `git_sha` — the commit the snapshot renders its outputs from — and keep
-#     the page attribute in step. Idempotent; the final manifest re-pin in step 5 covers the
-#     changed bytes.
+#     the page attribute in step. The script is idempotent and the final manifest re-pin in
+#     step 5 covers the changed bytes.
 python3 -I scripts/normalize-outputs-provenance.py >/dev/null
 
 # 3. The record's analysis page (#1405), generated from the materialised pack — never committed.

@@ -1,0 +1,62 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "the branch SHA",
+    "compliance": "The acceptance manifest runs the decision record's checks against the published decision; an unmeasured value must be marked not recoverable.",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/S01.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+  "title": "Delivery contract \u2014 S01 (re-issued under the re-authored standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance_at": "the branch SHA",
+    "compliance": "The acceptance manifest runs the decision record's checks against the published decision; an unmeasured value must be marked not recoverable.",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "manifest": "acceptance/programme/S01.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27fa4-ab0f-760a-9dfa-109a0405310c",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+  "title": "Delivery contract \u2014 S01 (re-issued under the re-authored standing delegation, 2026-12-16)",
+  "version": 1
+}

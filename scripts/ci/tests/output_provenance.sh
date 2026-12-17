@@ -8,7 +8,8 @@
 #   - a missing gate, a missing commit, an `unrecorded` value in the index or page, an
 #     `unknown` commit and a page/index disagreement each exit non-zero and name the missing
 #     field and output;
-#   - the default (non-strict) run still accepts a legacy pack.
+#   - the default run is strict on the index; --allow-unrecorded-commit tolerates a legacy
+#     commit for the data-only precheck snapshot while still refusing a missing gate.
 #
 # Usage: bash scripts/ci/tests/output_provenance.sh
 set -euo pipefail
@@ -105,7 +106,11 @@ unknown_page="$work/unknown-page"
 write_pack "$unknown_page" gate-1 abc1234 gate-1 unknown
 expect_fail "page commit unknown" "$unknown_page" "page has no recorded provenance commit" --require-provenance
 
-expect_pass "legacy pack without the strict flag" "$no_gate"
+legacy_commit="$work/legacy-commit"
+write_pack "$legacy_commit" gate-1 "" gate-1 unrecorded
+expect_fail "default run refuses a missing commit" "$legacy_commit" "provenance.commit"
+expect_pass "legacy commit tolerated under --allow-unrecorded-commit" "$legacy_commit" --allow-unrecorded-commit
+expect_fail "legacy pack without a gate is refused under --allow-unrecorded-commit" "$no_gate" "provenance.gate" --allow-unrecorded-commit
 
 node "$check" --self-test >/dev/null
 
