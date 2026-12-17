@@ -1942,7 +1942,7 @@ async fn commercial_caller_records_small_hint_without_rerouting() {
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
     assert_eq!(row["served_provider"], "stub-openai");
-    assert_eq!(row["requested_model"], "gemma");
+    assert_eq!(row["requested_model"], "local-llm");
     assert_eq!(row["route_hint"], "tier-small");
 }
 
@@ -2150,7 +2150,7 @@ async fn short_prompt_records_small_hint_without_rerouting() {
     assert_eq!(response.status(), axum::http::StatusCode::OK);
     let row = one_row(&db.pool).await;
     assert_eq!(row["served_provider"], "stub-openai");
-    assert_eq!(row["requested_model"], "gemma");
+    assert_eq!(row["requested_model"], "local-llm");
     assert_eq!(row["route_hint"], "tier-small");
     assert_eq!(row["route_hint_reason"], "short_prompt");
 }
