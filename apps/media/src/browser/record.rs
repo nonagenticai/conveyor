@@ -3801,7 +3801,7 @@ pub(crate) fn chrome_binary() -> Option<PathBuf> {
 
 /// The browser candidates in resolution order: a configured `CHROME_BIN`, then the image's
 /// Chromium, the stock Google Chrome paths, and the macOS developer fallback.
-fn chrome_candidates(configured: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
+pub fn chrome_candidates(configured: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
     let mut candidates: Vec<PathBuf> = configured.map(PathBuf::from).into_iter().collect();
     candidates.extend([
         PathBuf::from(CHROME_DEFAULT),
