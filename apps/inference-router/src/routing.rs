@@ -1062,7 +1062,7 @@ impl RouterService {
         }
 
         // A name nothing in the catalog declares is not a request for "whichever provider is
-        // first": answering `claude-sonnet-5-5` with the local model is the silent substitution
+        // first": answering `undeclared-model` with the local model is the silent substitution
         // this refusal exists to prevent (measured 2026-11-19: 81 such calls, HTTP 200). The
         // router-pick sentinels are the documented "you choose" spellings, and a shared alias
         // rides the chain by design.
@@ -2012,11 +2012,11 @@ default_chain: [pgx-local]
 
     #[tokio::test]
     async fn an_undeclared_model_is_refused_instead_of_being_substituted() {
-        // Measured live 2026-11-19: 81 `claude-sonnet-5-5` calls were answered by the local model,
+        // Measured live 2026-11-19: 81 `undeclared-model` calls were answered by the local model,
         // HTTP 200. The refusal is the fix; no upstream is called at all.
         let service = service(Ok(()));
         let error = service
-            .complete(&request("claude-sonnet-5-5"), None, None)
+            .complete(&request("undeclared-model"), None, None)
             .await
             .response
             .expect_err("404");
@@ -2576,7 +2576,7 @@ no_failover_aliases:
             Route::Pinned { provider, .. } => assert_eq!(provider, "mini3-low"),
             _ => panic!("a provider-served model id must stay pinned"),
         }
-        match route_of(&service, &request("claude-sonnet-5-5"), None) {
+        match route_of(&service, &request("undeclared-model"), None) {
             Route::Refused(_) => {}
             _ => panic!("an unknown model must stay refused"),
         }

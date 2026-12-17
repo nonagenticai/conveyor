@@ -77,6 +77,14 @@ enum Command {
         /// explicit `--tenant` and never rides `--seed`.
         #[arg(long, requires = "tenant", conflicts_with = "seed")]
         process_catalogue: bool,
+        /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,
+        /// no `include_dir!` seed). Refused unless APP_ENV is an explicit development/test value.
+        #[arg(long, value_name = "PATH")]
+        test_tenant: Option<PathBuf>,
+        /// Explicitly rewrite capability_agent.model_ref rows that name an unserved alias to
+        /// `local-llm` for ONE tenant. Never runs automatically.
+        #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue"])]
+        reconcile_agent_models: bool,
     },
     /// Run the job poller: schedules, claims, fenced finishes (S02b).
     Worker,
@@ -703,7 +711,19 @@ async fn run(command: Command) -> Result<(), RunError> {
             seed: seed_catalogue,
             tenant,
             process_catalogue,
-        } => migrate(dev_seed, seed_catalogue, tenant, process_catalogue).await,
+            test_tenant,
+            reconcile_agent_models,
+        } => {
+            migrate(
+                dev_seed,
+                seed_catalogue,
+                tenant,
+                process_catalogue,
+                test_tenant,
+                reconcile_agent_models,
+            )
+            .await
+        }
         Command::Worker => worker().await,
         Command::RecordWorker { root } => record_worker(root).await,
         Command::Auth { command } => auth(command).await,
@@ -874,19 +894,21 @@ async fn migrate(
     seed_catalogue: bool,
     tenant: Option<String>,
     process_catalogue: bool,
+    test_tenant: Option<PathBuf>,
+    reconcile_agent_models: bool,
 ) -> Result<(), RunError> {
-    // A lone `--tenant` is a usage error: it names a target for one of the two imports.
-    if tenant.is_some() && !seed_catalogue && !process_catalogue {
+    // A lone `--tenant` is a usage error: it names a target for one of the imports.
+    if tenant.is_some() && !seed_catalogue && !process_catalogue && !reconcile_agent_models {
         return Err(RunError::Refused(
-            "--tenant requires --seed or --process-catalogue".into(),
+            "--tenant requires --seed, --process-catalogue or --reconcile-agent-models".into(),
         ));
     }
     let config = Config::from_env()?;
     // Fail closed: only an explicit development/test APP_ENV may seed. The helper is the
     // same allowlist the serving auth check uses, applied to the already-normalised value.
-    if dev_seed && !conveyor_auth::is_development_env(&config.app_env) {
+    if (dev_seed || test_tenant.is_some()) && !conveyor_auth::is_development_env(&config.app_env) {
         return Err(RunError::Refused(
-            "migrate --dev-seed is refused unless APP_ENV is a development/test value \
+            "migrate --dev-seed/--test-tenant is refused unless APP_ENV is a development/test value \
              (development, dev, test, local)"
                 .into(),
         ));
@@ -901,6 +923,16 @@ async fn migrate(
     if dev_seed {
         seed::dev(&pool).await?;
         tracing::info!("dev tenants dev-a and dev-b seeded");
+    }
+    if let Some(path) = test_tenant.as_deref() {
+        let counts = seed::register_test_tenant(&pool, path).await?;
+        tracing::info!(
+            tenant_id = %counts.tenant_id,
+            created = counts.created,
+            existing = counts.existing,
+            updated = counts.updated,
+            "DB-registered test tenant fixture applied"
+        );
     }
     // Every active tenant gets its maintenance schedule rows (idempotent). This runs after
     // the dev seed so a freshly seeded tenant is covered in the same command.
@@ -978,6 +1010,15 @@ async fn migrate(
                 "process catalogue installed for this tenant"
             );
         }
+    }
+    if reconcile_agent_models {
+        let Some(slug) = tenant.as_deref() else {
+            return Err(RunError::Refused(
+                "--reconcile-agent-models requires --tenant <slug>".into(),
+            ));
+        };
+        let updated = seed::reconcile_agent_models(&pool, slug).await?;
+        tracing::info!(tenant = %slug, updated, "stale agent model refs reconciled");
     }
     pool.close().await;
     Ok(())

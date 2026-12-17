@@ -229,6 +229,7 @@ pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
 pub mod snapshot;
+pub mod test_tenant;
 // #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap
 // and its byte-exact voice-over lines.
 pub mod storyboard;

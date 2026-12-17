@@ -1420,6 +1420,48 @@ pub async fn has_capability(pool: &PgPool, tenant: TenantId) -> Result<bool, sql
 
 /// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
 /// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
+
+/// Failures while reconciling a tenant's stale `capability_agent.model_ref` rows.
+#[derive(Debug, thiserror::Error)]
+pub enum ReconcileError {
+    /// The database refused the update.
+    #[error("database: {0}")]
+    Database(#[from] sqlx::Error),
+    /// The canonical target alias is not part of the served set.
+    #[error("the canonical model {0:?} is not a served alias")]
+    CanonicalUnserved(String),
+}
+
+/// Rewrite this tenant's agents that name an unserved model alias to `canonical`.
+///
+/// Tenant-scoped by both the explicit predicate and the RLS transaction; another tenant's rows
+/// are never touched. Idempotent: a second run matches zero rows and returns `0`.
+pub async fn reconcile_agent_models(
+    pool: &PgPool,
+    tenant: TenantId,
+    served: &[String],
+    canonical: &str,
+) -> Result<u64, ReconcileError> {
+    if !served.iter().any(|alias| alias == canonical) {
+        return Err(ReconcileError::CanonicalUnserved(canonical.to_owned()));
+    }
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let updated = sqlx::query(
+        "UPDATE capability_agent
+            SET model_ref = $2, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1
+            AND NOT (model_ref = ANY($3))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(canonical)
+    .bind(served.to_vec())
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    Ok(updated)
+}
+
 pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, ProcessSeedError> {
     let catalogue = catalogue()?;
     let mut state = State {

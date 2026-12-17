@@ -778,7 +778,7 @@ fn type_file_yaml(processes: &[(String, String, String)]) -> String {
     let mut yaml = String::from(
         "card_type: broken_type\n\
          capability: development\n\
-         agent: {key: broken_type, model: claude-sonnet-5-5}\n\
+         agent: {key: broken_type, model: local-llm}\n\
          sops:\n  - {key: broken_type.system, title: System}\n\
          processes:\n",
     );
@@ -899,7 +899,7 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
         let yaml = format!(
             "card_type: broken_type\n\
              capability: development\n\
-             agent: {{key: broken_type, model: claude-sonnet-5-5}}\n\
+             agent: {{key: broken_type, model: local-llm}}\n\
              sops:\n  - {{key: broken_type.system, title: System}}\n\
              processes:\n{}{}{}{}",
             stage("broken_type.READY", "ready", steps),
@@ -1101,7 +1101,7 @@ fn a_malformed_document_names_the_file_and_the_parse_problem() {
 /// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
 ///
 /// conveyor#1704: the router's `claude` provider is disabled, and its registry names `local-llm`
-/// "the model-agnostic name every consumer should use". A seed pinned to `claude-sonnet-5-5` seeded 125
+/// "the model-agnostic name every consumer should use". A seed pinned to the retired alias seeded 125
 /// unrunnable agents into a fresh tenant (#1661's drill: the coach run failed `404
 /// (configuration)`), while the live tenant had been hand-edited to `local-llm`. This pins the
 /// alias so the shipped catalogue cannot drift back to a model nothing serves.
@@ -1131,4 +1131,67 @@ fn every_seeded_agent_names_the_served_model() {
         wrong.is_empty(),
         "every seeded agent must name the served alias `local-llm`; found: {wrong:?}"
     );
+}
+
+/// @verify=SEEDCLEAN.4.1 — explicit reconciliation rewrites only the named tenant's unserved
+/// agent model refs to the served alias, leaves another tenant untouched, and is idempotent.
+#[tokio::test]
+async fn reconcile_agent_models_is_tenant_scoped_and_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let tenant_a = support::seed_tenant(&db.super_pool, "reconcile-a").await;
+    let tenant_b = support::seed_tenant(&db.super_pool, "reconcile-b").await;
+    for seed in [&tenant_a, &tenant_b] {
+        let capability: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability (tenant_id, code, label, status)
+             VALUES ($1, 'reconcile_cap', 'Reconcile', 'active')
+             RETURNING id",
+        )
+        .bind(seed.tenant)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("capability");
+        sqlx::query(
+            "INSERT INTO capability_agent
+                 (tenant_id, capability_id, key, status, model_ref, role)
+             VALUES ($1, $2, 'reconcile_agent', 'active', 'unserved-alias', 'tool_agent')",
+        )
+        .bind(seed.tenant)
+        .bind(capability)
+        .execute(&db.super_pool)
+        .await
+        .expect("agent");
+    }
+    let served = conveyor_store::test_tenant::served_aliases().expect("served aliases");
+    let tenant_a_id = TenantId::from_uuid(tenant_a.tenant).expect("tenant id");
+
+    let updated =
+        process_seed::reconcile_agent_models(&db.owner, tenant_a_id, &served, "local-llm")
+            .await
+            .expect("reconcile tenant a");
+    assert_eq!(updated, 1, "one unserved agent is rewritten");
+
+    let model_a: String = sqlx::query_scalar(
+        "SELECT model_ref FROM capability_agent
+          WHERE tenant_id = $1 AND key = 'reconcile_agent'",
+    )
+    .bind(tenant_a.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant a model");
+    assert_eq!(model_a, "local-llm");
+
+    let model_b: String = sqlx::query_scalar(
+        "SELECT model_ref FROM capability_agent
+          WHERE tenant_id = $1 AND key = 'reconcile_agent'",
+    )
+    .bind(tenant_b.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant b model");
+    assert_eq!(model_b, "unserved-alias", "another tenant is untouched");
+
+    let again = process_seed::reconcile_agent_models(&db.owner, tenant_a_id, &served, "local-llm")
+        .await
+        .expect("second reconcile");
+    assert_eq!(again, 0, "a second run changes no row");
 }

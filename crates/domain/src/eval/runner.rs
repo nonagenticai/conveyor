@@ -153,7 +153,7 @@ impl CaseDeadline {
 /// True when the model the response reports is the model the eval named.
 ///
 /// An exact match, or the configured id followed by a separator and a build suffix — a router
-/// that answers `claude-sonnet-5-5-20260101` for `claude-sonnet-5-5` served the model that was
+/// that answers `local-llm-20260101` for `local-llm` served the model that was
 /// asked for. Any other difference is a substitution, and a substituted model invalidates the
 /// comparison the eval exists to make (slice trap 7).
 pub fn served_model_matches(configured: &str, served: &str) -> bool {
@@ -480,25 +480,13 @@ mod tests {
 
     #[test]
     fn a_build_suffix_is_the_same_model_and_anything_else_is_not() {
-        assert!(served_model_matches(
-            "claude-sonnet-5-5",
-            "claude-sonnet-5-5"
-        ));
-        assert!(served_model_matches(
-            "claude-sonnet-5-5",
-            "claude-sonnet-5-5-20260101"
-        ));
-        assert!(served_model_matches(
-            "claude-sonnet-5-5",
-            "claude-sonnet-5-5@20260101"
-        ));
-        assert!(!served_model_matches(
-            "claude-sonnet-5-5",
-            "claude-opus-5-5"
-        ));
-        assert!(!served_model_matches("claude-sonnet-5-5", "gpt-4"));
-        assert!(!served_model_matches("claude-sonnet-5-5", ""));
-        assert!(!served_model_matches("", "claude-sonnet-5-5"));
+        assert!(served_model_matches("local-llm", "local-llm"));
+        assert!(served_model_matches("local-llm", "local-llm-20260101"));
+        assert!(served_model_matches("local-llm", "local-llm@20260101"));
+        assert!(!served_model_matches("local-llm", "tier-high"));
+        assert!(!served_model_matches("local-llm", "gpt-4"));
+        assert!(!served_model_matches("local-llm", ""));
+        assert!(!served_model_matches("", "local-llm"));
     }
 
     #[test]
@@ -537,13 +525,10 @@ mod tests {
         let request = subject_request(
             &SubjectInput { input: "why?" },
             &json!({}),
-            Some("claude-sonnet-5-5"),
+            Some("local-llm"),
         )
         .expect("built");
-        assert_eq!(
-            request,
-            json!({"input": "why?", "model": "claude-sonnet-5-5"})
-        );
+        assert_eq!(request, json!({"input": "why?", "model": "local-llm"}));
     }
 
     #[test]

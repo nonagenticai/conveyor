@@ -368,7 +368,7 @@ test("@verify=U3.2 the run's Context panel shows the recorded fields and names t
         action: "agent.run",
         status: "succeeded",
         input: {},
-        output: { prompt_sha256: "deadbeefcafe", model_ref: "claude-sonnet-5-5" },
+        output: { prompt_sha256: "deadbeefcafe", model_ref: "local-llm" },
         scenario_keys: [],
       },
     ],

@@ -17,9 +17,9 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      `published`, a known effect ceiling, and expected tool keys that exist in that toolkit's
      manifest.
   R4 role text — every bound role's `bound_roles` agents carry `role_text` (ADR 0028).
-  R5 models — every declared agent names a non-empty model/model_ref and not the alias #1704
-     proved the router does not serve (`claude-sonnet-5-5`). This is an offline check: it cannot
-     enumerate the router's served set, and it states that limit rather than pretending.
+  R5 models — every declared agent names a non-empty model/model_ref drawn from the served
+     alias list in `seed/model-aliases.json`. This is an offline check: the document mirrors the
+     router's registry, and updating the registry means updating the document together.
   R6 coding grant — the repository-touching process agents (development, testing, refactoring, bdd_tdd and
      code-reading analysis types) each declare `tools.call` and carry a `coding` grant at
      ceiling `write`
@@ -87,14 +87,12 @@ CODING_AGENTS = (
     "testing_plan",
     "testing_strategy",
 )
-UNSERVED_MODELS = {
-    # #1704: the router does not serve this alias.
-    "claude-sonnet-5-5",
-    # Measured 2026-12-09 on #1921 P3: the first router/medium call was refused
-    # `404 configuration`; the router's providers.yaml serves local-llm (and the tier-* aliases
-    # that map to it) and has no `router/medium` alias.
-    "router/medium",
-}
+def served_models(root: Path) -> set[str]:
+    document = load_json(root / "seed" / "model-aliases.json")
+    served = {str(alias).strip() for alias in document.get("served", []) if str(alias).strip()}
+    if not served:
+        raise ValueError("seed/model-aliases.json names no served aliases")
+    return served
 
 
 def load_json(path: Path) -> dict:
@@ -214,6 +212,7 @@ def check(root: Path) -> list[str]:
     role_agents = load_json(root / "seed" / "role-agents.json")
     grants_doc = load_json(root / "seed" / "agent-grants.json")
     dispositions = load_json(root / "seed" / "role-dispositions.json")
+    served = served_models(root)
 
     jobs = {job["key"]: job.get("status", "") for job in organisation.get("jobs", [])}
     governance = {job["key"] for job in programme.get("jobs", [])}
@@ -318,9 +317,9 @@ def check(root: Path) -> list[str]:
         model = (agent.get("model") or "").strip()
         if not model:
             errors.append(f"R5 model: {key} names none ({agent.get('source')})")
-        elif model in UNSERVED_MODELS:
+        elif model not in served:
             errors.append(
-                f"R5 model: {key} names {model}, which #1704 proved the router does not serve"
+                f"R5 model: {key} names {model}, which is not in seed/model-aliases.json's served set"
             )
 
     # R6 — the engineering process agents hold the published coding toolkit.
@@ -382,6 +381,7 @@ def fixture(root: Path) -> Path:
         "role-agents.json",
         "agent-grants.json",
         "role-dispositions.json",
+        "model-aliases.json",
     ):
         shutil.copyfile(ROOT / "seed" / name, copy / name)
     shutil.copyfile(ROOT / "seed" / "processes" / "named.yaml", copy / "processes" / "named.yaml")
@@ -439,7 +439,7 @@ def self_test() -> int:
             "R5 model",
             "role-agents.json",
             "json",
-            lambda doc: doc["agents"][0].update({"model_ref": "claude-sonnet-5-5"}),
+            lambda doc: doc["agents"][0].update({"model_ref": "unserved-alias"}),
         ),
         (
             "R6 coding grant",

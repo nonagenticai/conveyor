@@ -31,20 +31,91 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
         .find(|(slug, _)| slug == "dev-a")
         .map(|(_, counts)| counts)
         .expect("dev-a was installed");
-    // 288 card-type processes + 57 named (T4, #75, adds `cap.kanban_coach.handle_error.v2`;
-    // S18 P3a, #12, adds `swebench-fix`; #958 adds the computed-only `procedure.author`;
-    // #2574 adds `blog_article.article`), and the SOPs/agents/maps they need.
-    assert_eq!(dev_a.processes, 345, "{dev_a:?}");
-    assert_eq!(dev_a.maps, 3, "{dev_a:?}");
-    // 71 type agents + 55 named ones (an agent is shared by every process of its card type),
-    // and one SOP per process plus the mechanical `.system` SOP a gate or call step needs.
-    assert_eq!(dev_a.agents, 126, "{dev_a:?}");
-    assert!(dev_a.sops >= 404, "{dev_a:?}");
+    // Invariants, not frozen seed counts (#2970): the install created positive rows, the
+    // reported counts match the database rows, and no published process or agent step is orphaned.
+    assert!(
+        dev_a.processes > 0,
+        "the install creates processes: {dev_a:?}"
+    );
+    assert!(dev_a.maps > 0, "the install creates maps: {dev_a:?}");
+    assert!(dev_a.agents > 0, "the install creates agents: {dev_a:?}");
+    assert!(dev_a.sops > 0, "the install creates SOPs: {dev_a:?}");
 
     let tenant: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'dev-a'")
         .fetch_one(&db.super_pool)
         .await
         .expect("the tenant");
+
+    let (db_processes, db_agents, db_sops, db_maps): (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT
+           (SELECT count(*) FROM process WHERE tenant_id = $1),
+           (SELECT count(*) FROM capability_agent WHERE tenant_id = $1),
+           (SELECT count(*) FROM procedure WHERE tenant_id = $1),
+           (SELECT count(*) FROM process_map WHERE tenant_id = $1)",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("database row counts");
+    assert_eq!(
+        db_processes as usize, dev_a.processes,
+        "process count matches rows"
+    );
+    assert_eq!(db_agents as usize, dev_a.agents, "agent count matches rows");
+    assert_eq!(db_sops as usize, dev_a.sops, "SOP count matches rows");
+    assert_eq!(db_maps as usize, dev_a.maps, "map count matches rows");
+
+    let orphan_published: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.status = 'published'
+            AND NOT EXISTS (
+                SELECT 1 FROM process_step s
+                 WHERE s.process_id = p.id AND s.tenant_id = p.tenant_id)",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("orphan published processes");
+    assert_eq!(orphan_published, 0, "every published process has steps");
+
+    let unresolved_steps: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process_step s
+          WHERE s.tenant_id = $1 AND s.kind = 'agent'
+            AND (
+                s.process_agent_id IS NULL
+                OR s.capability_id IS NULL
+                OR s.procedure_id IS NULL
+                OR NOT EXISTS (
+                    SELECT 1 FROM capability_agent a
+                     WHERE a.id = s.process_agent_id AND a.tenant_id = s.tenant_id
+                       AND a.status = 'active')
+                OR NOT EXISTS (
+                    SELECT 1 FROM procedure pr
+                     WHERE pr.id = s.procedure_id AND pr.tenant_id = s.tenant_id
+                       AND pr.status = 'published')
+            )",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("unresolved agent steps");
+    assert_eq!(unresolved_steps, 0, "every agent step resolves");
+
+    let unserved_agents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM capability_agent a
+          WHERE a.tenant_id = $1
+            AND NOT EXISTS (
+                SELECT 1 FROM unnest($2::text[]) alias WHERE alias = a.model_ref)",
+    )
+    .bind(tenant)
+    .bind(conveyor_store::test_tenant::served_aliases().expect("served aliases"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("unserved agents");
+    assert_eq!(
+        unserved_agents, 0,
+        "every installed agent names a served alias"
+    );
 
     // The vocabulary a process NAMES is present: the gate code, the card types, the capability.
     let gates: i64 = sqlx::query_scalar(
@@ -62,7 +133,7 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
         .fetch_one(&db.super_pool)
         .await
         .expect("the card types");
-    assert!(card_types >= 70, "the catalogue's card types: {card_types}");
+    assert!(card_types > 0, "the catalogue's card types: {card_types}");
 
     let kata: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM capability WHERE tenant_id = $1 AND code = 'kata'",
@@ -127,10 +198,7 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
     .await
     .expect("the start process's readiness facts");
     assert!(agent_live >= 1, "bug_analysis.READY binds a live agent");
-    assert!(
-        sop_published >= 350,
-        "every SOP is published: {sop_published}"
-    );
+    assert!(sop_published > 0, "every SOP is published: {sop_published}");
 
     // Idempotent: a second install creates nothing.
     let again = conveyor_server::seed::seed_process_catalogue(&db.owner, Some("dev-a"))
@@ -143,4 +211,38 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
         .expect("dev-a again");
     assert_eq!(again.processes, 0, "a re-run creates no process: {again:?}");
     assert_eq!(again.maps, 0, "a re-run creates no map: {again:?}");
+
+    // The DB-registered test tenant is ordinary rows from a runtime fixture; its invariants
+    // hold independently of the embedded catalogue's counts.
+    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/conveyor-test.json");
+    let test_tenant = conveyor_store::test_tenant::register_test_tenant(&db.owner, &fixture)
+        .await
+        .expect("the conveyor-test fixture registers");
+    assert!(test_tenant.created > 0);
+    let served = conveyor_store::test_tenant::served_aliases().expect("served aliases");
+    let test_unserved: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM capability_agent a
+          WHERE a.tenant_id = $1
+            AND NOT EXISTS (
+                SELECT 1 FROM unnest($2::text[]) alias WHERE alias = a.model_ref)",
+    )
+    .bind(test_tenant.tenant_id)
+    .bind(served)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test tenant agents");
+    assert_eq!(test_unserved, 0, "test tenant agents name served aliases");
+    let test_unresolved: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process_step s
+          WHERE s.tenant_id = $1 AND s.kind = 'agent'
+            AND (s.process_agent_id IS NULL OR s.procedure_id IS NULL OR s.capability_id IS NULL
+                 OR NOT EXISTS (SELECT 1 FROM procedure pr
+                                 WHERE pr.id = s.procedure_id AND pr.status = 'published'))",
+    )
+    .bind(test_tenant.tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("test tenant steps");
+    assert_eq!(test_unresolved, 0, "test tenant process steps resolve");
 }

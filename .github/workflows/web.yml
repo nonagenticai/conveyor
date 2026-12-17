@@ -261,6 +261,9 @@ jobs:
       - name: migrate and seed the dev tenants
         run: ./target/debug/conveyor migrate --dev-seed
 
+      - name: register the DB-backed conveyor-test tenant fixture
+        run: ./target/debug/conveyor migrate --test-tenant fixtures/conveyor-test.json
+
       - name: install the default process catalogue on dev-a
         # The process, process-map and improvement specs assert the shipped catalogue
         # (capability agents, 280 processes, the Py2Rust map). It is tenant content and never

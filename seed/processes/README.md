@@ -173,3 +173,40 @@ A test in `crates/store/tests/process_seed.rs` asserts the manifest matches the 
 exactly (288 entries, four per file) and that every `process:` target in
 `parity/n8n-dispositions.tsv` resolves to a seeded key (the ledger test in
 `crates/actions/tests/n8n_migration.rs`).
+
+## Remaining embedded catalogue and the DB-registered test tenant (#2970)
+
+The embedded `seed/processes/**` catalogue is still compiled into the service with
+`include_dir!` (`crates/store/src/process_seed.rs`) and is still installed by the production
+command `conveyor migrate --process-catalogue --tenant <slug>`. That install path was deliberately
+left unchanged in #2970 because it is the live tenant-content path and the only supported way to
+give an existing tenant the shipped software-development catalogue. Removing the embedded
+catalogue is a later, separate unit: it needs a replacement content source for
+`--process-catalogue` and a migration for tenants that already installed it.
+
+Tests and CI no longer depend on the embedded catalogue's exact row counts. They assert
+invariants instead: every published process has steps, every agent step resolves an active agent,
+a published SOP and a capability, every agent names a served model alias, and reported counts
+match database rows.
+
+The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime fixture document
+(read from disk, not `include_dir!` or `include_str!`) loaded by
+`conveyor migrate --test-tenant fixtures/conveyor-test.json` (development/test `APP_ENV` only) and
+by `conveyor_store::test_tenant::register_test_tenant`. It inserts ordinary rows for the tenant,
+membership, active licence, provider service endpoints with model refs, catalogue vocabulary,
+prompt, capability, agent, SOP, published process and step. The registration is idempotent. The
+served model aliases come from `seed/model-aliases.json`.
+
+### Reconciling old tenants' stale agent model refs
+
+Agents installed before #1704 may still name the retired `claude-sonnet-5-5` alias, because the
+process-catalogue loader never revises an existing agent. This is never rewritten automatically.
+An operator reconciles one named tenant explicitly:
+
+```bash
+conveyor migrate --reconcile-agent-models --tenant <slug>
+```
+
+That command reads `seed/model-aliases.json` and rewrites only that tenant's `capability_agent`
+rows whose `model_ref` is not a served alias to `local-llm`; it is idempotent and touches no
+other tenant.

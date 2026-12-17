@@ -376,7 +376,7 @@ async fn seed_capability_agent(pg: &support::Pg, ctx: &Ctx) -> Uuid {
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
               timeout_secs)
-         VALUES ($1, $2, $3, 'tool_agent', 'draft', 'claude-sonnet-5-5', 'prompt_audit@1', 8, 300)
+         VALUES ($1, $2, $3, 'tool_agent', 'draft', 'local-llm', 'prompt_audit@1', 8, 300)
          RETURNING id",
     )
     .bind(ctx.tenant_id)
@@ -8000,7 +8000,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({
                     "capability_id": ctx.capability_id,
                     "key": "parity-agent",
-                    "model_ref": "claude-sonnet-5-5",
+                    "model_ref": "local-llm",
                     "prompt_ref": "prompt_audit@1",
                     "allowed_actions": ["cards.get"],
                 })
@@ -10970,7 +10970,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
               timeout_secs)
-         VALUES ($1, $2, 'parity-anchor', 'tool_agent', 'active', 'claude-sonnet-5-5', 'agent@1',
+         VALUES ($1, $2, 'parity-anchor', 'tool_agent', 'active', 'local-llm', 'agent@1',
                  8, 300)
          RETURNING id",
     )

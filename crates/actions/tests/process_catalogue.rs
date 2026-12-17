@@ -293,12 +293,72 @@ async fn the_shipped_catalogue_runs_a_process_end_to_end() {
     let counts = conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
         .await
         .expect("apply the shipped catalogue");
-    // 288 card-type processes (72 type files x four list stages) + the 57 named ones
-    // (52 `cap.*` — `cap.kanban_coach.handle_error.v2` is T4's — `ask_fr`, `kata.open`,
-    // `swebench-fix`, #958's `procedure.author`, and #2574's `blog_article.article`). The
-    // manifest's 288 is the type catalogue.
-    assert_eq!(counts.processes, 345, "{counts:?}");
-    assert_eq!(counts.maps, 3, "{counts:?}");
+    // Invariants, not frozen seed counts (#2970): the catalogue creates positive rows, the
+    // reported counts match the database, and no published process or agent step is orphaned.
+    assert!(
+        counts.processes > 0,
+        "the catalogue creates processes: {counts:?}"
+    );
+    assert!(
+        counts.agents > 0,
+        "the catalogue creates agents: {counts:?}"
+    );
+    assert!(counts.maps > 0, "the catalogue creates maps: {counts:?}");
+    let (db_processes, db_agents, db_sops, db_maps): (i64, i64, i64, i64) = sqlx::query_as(
+        "SELECT
+           (SELECT count(*) FROM process WHERE tenant_id = $1),
+           (SELECT count(*) FROM capability_agent WHERE tenant_id = $1),
+           (SELECT count(*) FROM procedure WHERE tenant_id = $1),
+           (SELECT count(*) FROM process_map WHERE tenant_id = $1)",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("database row counts");
+    assert_eq!(
+        db_processes as usize, counts.processes,
+        "process count matches rows"
+    );
+    assert_eq!(
+        db_agents as usize, counts.agents,
+        "agent count matches rows"
+    );
+    assert_eq!(db_sops as usize, counts.sops, "SOP count matches rows");
+    assert_eq!(db_maps as usize, counts.maps, "map count matches rows");
+    let orphan_published: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.status = 'published'
+            AND NOT EXISTS (
+                SELECT 1 FROM process_step s
+                 WHERE s.process_id = p.id AND s.tenant_id = p.tenant_id)",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("orphan published processes");
+    assert_eq!(orphan_published, 0, "every published process has steps");
+    let unresolved_steps: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process_step s
+          WHERE s.tenant_id = $1 AND s.kind = 'agent'
+            AND (
+                s.process_agent_id IS NULL
+                OR s.capability_id IS NULL
+                OR s.procedure_id IS NULL
+                OR NOT EXISTS (
+                    SELECT 1 FROM capability_agent a
+                     WHERE a.id = s.process_agent_id AND a.tenant_id = s.tenant_id
+                       AND a.status = 'active')
+                OR NOT EXISTS (
+                    SELECT 1 FROM procedure pr
+                     WHERE pr.id = s.procedure_id AND pr.tenant_id = s.tenant_id
+                       AND pr.status = 'published')
+            )",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("unresolved agent steps");
+    assert_eq!(unresolved_steps, 0, "every agent step resolves");
 
     let inference = inference_stub().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);

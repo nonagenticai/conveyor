@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "note": "Runtime fixture for the DB-registered conveyor-test tenant (#2970). Loaded by `conveyor migrate --test-tenant fixtures/conveyor-test.json` and by tests through conveyor_store::test_tenant::register_test_tenant; every value becomes an ordinary database row — no include_dir! seed and no committed receipt.",
+  "tenant": { "slug": "conveyor-test", "name": "Conveyor Test" },
+  "principal": {
+    "subject": "dev:test",
+    "email": "test@dev.invalid",
+    "display_name": "Conveyor Test User",
+    "role": "admin"
+  },
+  "licence": { "app_key": "conveyor", "status": "active" },
+  "model_refs": ["local-llm", "tier-medium"],
+  "service_endpoints": [
+    {
+      "service": "inference",
+      "destination_url": "https://inference.test.invalid",
+      "settings": { "model": "local-llm" }
+    },
+    {
+      "service": "laya",
+      "destination_url": "https://laya.test.invalid",
+      "settings": { "model": "tier-medium" }
+    }
+  ],
+  "capabilities": [
+    {
+      "code": "conveyor_test",
+      "label": "Conveyor test capability",
+      "description": "Capability owned by the DB-registered conveyor-test fixture",
+      "status": "active",
+      "meta": {}
+    }
+  ],
+  "catalogue_entries": [
+    { "kind": "project_type", "code": "delivery", "label": "Delivery", "meta": {}, "sort": 0 },
+    { "kind": "gate", "code": "human_approval", "label": "Human approval", "meta": {}, "sort": 0 },
+    {
+      "kind": "board_template",
+      "code": "standard",
+      "label": "Standard board",
+      "meta": { "lists": ["intake", "active", "waiting", "done", "archive"] },
+      "sort": 0
+    }
+  ],
+  "card_types": [{ "code": "feature", "label": "Feature" }],
+  "prompts": [
+    {
+      "key": "agent",
+      "version": 1,
+      "title": "Agent prompt",
+      "sections": [
+        {
+          "position": 1,
+          "source_kind": "system",
+          "required": true,
+          "template": "You are the conveyor-test process agent."
+        },
+        {
+          "position": 2,
+          "source_kind": "process",
+          "required": true,
+          "template": ""
+        }
+      ]
+    }
+  ],
+  "agents": [
+    {
+      "key": "conveyor_test_agent",
+      "capability": "conveyor_test",
+      "status": "active",
+      "model_ref": "local-llm",
+      "prompt_ref": "agent@1",
+      "role": "process_agent",
+      "process_key": "conveyor_test.READY",
+      "allowed_actions": [],
+      "max_iterations": 8,
+      "timeout_secs": 60,
+      "params": {}
+    }
+  ],
+  "sops": [
+    {
+      "key": "conveyor_test.ready",
+      "title": "Conveyor test — ready",
+      "status": "published",
+      "definition_of_ready": { "checks": [] },
+      "definition_of_done": { "checks": [] },
+      "acceptance_criteria": [],
+      "inspection": { "kind": "checker", "rule": "always" },
+      "outputs": []
+    }
+  ],
+  "processes": [
+    {
+      "key": "conveyor_test.READY",
+      "title": "Conveyor test — ready",
+      "status": "published",
+      "capability": "conveyor_test",
+      "steps": [
+        {
+          "position": 1,
+          "kind": "agent",
+          "actor": "process_agent",
+          "action": "agent.run",
+          "procedure": "conveyor_test.ready",
+          "agent": "conveyor_test_agent",
+          "capability": "conveyor_test"
+        }
+      ]
+    }
+  ]
+}
