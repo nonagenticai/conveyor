@@ -15,7 +15,7 @@ async function as(page: Page, login: string) {
 // T18-1 P2/P3: Portfolio reads the tenant's rows; the delivery view renders L1–L4; a spend row
 // with no priced call is `—*`, never `$0`.
 
-test("the portfolio renders the tenant's in-flight set, never a fixture", async ({
+test("[four-state][happy] the portfolio renders the tenant's in-flight set, never a fixture", async ({
   page,
   request,
 }) => {
@@ -117,7 +117,7 @@ test("an unpriced row is marked", async ({ page, request }) => {
 // for the whole suite — not dev-b, which processes.spec.ts:138 fills with a board card. The
 // refusal is the tenant boundary: Portfolio has no write surface to refuse, and the server's
 // scoping is the refusal this destination makes — another tenant's project id is a 404.
-test("an empty tenant says so, never a fixture", async ({ page }) => {
+test("[four-state][empty] an empty tenant says so, never a fixture", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
   await page.goto("/portfolio");
@@ -126,7 +126,7 @@ test("an empty tenant says so, never a fixture", async ({ page }) => {
   await expect(page.locator("#l1-projects")).toHaveCount(0);
 });
 
-test("a failed portfolio read is the error panel, with a retry", async ({ page }) => {
+test("[four-state][error] a failed portfolio read is the error panel, with a retry", async ({ page }) => {
   await page.route(/\/api\/projects\?limit=200/, (route) =>
     route.fulfill({
       status: 500,
@@ -209,7 +209,7 @@ test("@verify=D2.1 a programme's cadences render", async ({ page, request }) => 
   await expect(table).toContainText("sprint");
 });
 
-test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbatim", async ({
+test("@verify=D2.2 [four-state][refusal] the PI plan gate opens and a non-PI cadence is refused verbatim", async ({
   page,
   request,
 }) => {

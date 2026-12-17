@@ -1,6 +1,12 @@
+import { execFileSync } from "node:child_process";
+
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { authFor } from "./helpers";
+import { authFor, isDevAuth } from "./helpers";
+
+/** The e2e database the local harness and CI publish; the instrument fixture's psql seam. */
+const PG_URL =
+  process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e";
 
 // T18-4 (#565) P3.2 — Improve. A kata opens only with a named instrument and a success
 // threshold; without them the server refuses `422 kata_not_measurable` and the queue says why.
@@ -35,6 +41,262 @@ async function asFrTest(page: Page): Promise<void> {
   await page.context().addCookies([
     { name: "conveyor_dev", value: "fr-test", domain: host, path: "/" },
   ]);
+}
+
+/** Invoke an action in a named tenant as a named dev principal (the console's own header). */
+async function invokeTenant<T>(
+  request: APIRequestContext,
+  tenantId: string,
+  login: string,
+  name: string,
+  input: unknown,
+): Promise<T> {
+  const response = await request.post(`/api/actions/${name}/invocations`, {
+    headers: { ...authFor(login), "x-active-tenant": tenantId },
+    data: { input },
+  });
+  if (!response.ok()) {
+    throw new Error(
+      `${name} (tenant ${tenantId}, ${login}): ${response.status()} ${await response.text()}`,
+    );
+  }
+  const document = (await response.json()) as { output: T };
+  return document.output;
+}
+
+type PendingGate = { id: string; gate: string; kind?: string; status: string };
+
+async function pendingGatesTenant(
+  request: APIRequestContext,
+  tenantId: string,
+  login: string,
+): Promise<PendingGate[]> {
+  const page = await invokeTenant<{ items: PendingGate[] }>(
+    request,
+    tenantId,
+    login,
+    "approvals.list",
+    { status: "pending", limit: 50 },
+  );
+  return page.items;
+}
+
+async function newGateTenant(
+  request: APIRequestContext,
+  tenantId: string,
+  login: string,
+  before: Set<string>,
+  gate: string,
+  kind: string,
+): Promise<PendingGate> {
+  const opened = (await pendingGatesTenant(request, tenantId, login)).find(
+    (row) => !before.has(row.id) && row.gate === gate && row.kind === kind,
+  );
+  if (!opened) {
+    throw new Error(`no new ${kind} gate on ${gate} is pending in tenant ${tenantId}`);
+  }
+  return opened;
+}
+
+async function decideAsReviewerTenant(
+  request: APIRequestContext,
+  tenantId: string,
+  approvalId: string,
+): Promise<void> {
+  await invokeTenant(request, tenantId, "kata-reviewer", "approvals.decide", {
+    approval_id: approvalId,
+    decision: "approve",
+  });
+}
+
+/** A real ACTIVE internal_agent binding in the kata tenant (execution.spec's chain). */
+async function activeBinding(request: APIRequestContext, tenantId: string): Promise<string> {
+  const login = "fr-test";
+  const industry = await invokeTenant<{ id: string }>(
+    request,
+    tenantId,
+    login,
+    "industries.create",
+    {
+      key: `e2e_improve_industry_${Date.now()}`.slice(0, 40),
+      name: unique("e2e improve industry"),
+    },
+  );
+  const department = await invokeTenant<{ id: string }>(
+    request,
+    tenantId,
+    login,
+    "departments.create",
+    {
+      name: unique("e2e improve department"),
+      industry_id: industry.id,
+      ordinal: 1,
+      is_primary: true,
+    },
+  );
+  const job = await invokeTenant<{ id: string; version?: number }>(
+    request,
+    tenantId,
+    login,
+    "job_catalogue.create",
+    {
+      job_key: `e2e_improve_job_${Date.now()}`.slice(0, 60),
+      industry_id: industry.id,
+      family: "engineering",
+      title: unique("e2e improve position"),
+      definition: {
+        charter: "The e2e improve fixture position.",
+        grants: [{ op: "coding.jobs_get", max_side_effect: "read" }],
+      },
+      departments: [{ department_id: department.id, ordinal: 1, is_primary: true }],
+    },
+  );
+  const beforeActivation = new Set(
+    (await pendingGatesTenant(request, tenantId, login)).map((gate) => gate.id),
+  );
+  await invokeTenant(request, tenantId, login, "job_catalogue.update", {
+    id: job.id,
+    version: job.version ?? 1,
+    status: "active",
+  });
+  const activation = await newGateTenant(
+    request,
+    tenantId,
+    login,
+    beforeActivation,
+    "job_catalogue.update",
+    "job_activation",
+  );
+  await decideAsReviewerTenant(request, tenantId, activation.id);
+  const release = await invokeTenant<{ id: string; release_hash: string }>(
+    request,
+    tenantId,
+    login,
+    "job_releases.publish",
+    { job_id: job.id },
+  );
+  const capabilities = await invokeTenant<{ items: { id: string; status: string }[] }>(
+    request,
+    tenantId,
+    login,
+    "capabilities.list",
+    { limit: 50 },
+  );
+  const capability =
+    capabilities.items.find((row) => row.status === "active") ?? capabilities.items[0];
+  expect(capability, "the seeded catalogue gives the kata tenant a capability").toBeTruthy();
+  const agent = await invokeTenant<{ id: string }>(
+    request,
+    tenantId,
+    login,
+    "capability_agents.create",
+    {
+      capability_id: capability!.id,
+      key: `e2e-improve-agent-${Date.now()}`.slice(0, 60),
+      status: "active",
+      model_ref: "stub-model",
+      prompt_ref: "agent@1",
+    },
+  );
+  const beforeBinding = new Set(
+    (await pendingGatesTenant(request, tenantId, login)).map((gate) => gate.id),
+  );
+  const binding = await invokeTenant<{ id: string }>(
+    request,
+    tenantId,
+    login,
+    "job_bindings.create",
+    {
+      job_id: job.id,
+      release_id: release.id,
+      executor_kind: "internal_agent",
+      capability_agent_id: agent.id,
+      meta: { limits: { cost_budget_usd: 1 } },
+    },
+  );
+  const gate = await newGateTenant(
+    request,
+    tenantId,
+    login,
+    beforeBinding,
+    "job_bindings.create",
+    "job_binding",
+  );
+  await decideAsReviewerTenant(request, tenantId, gate.id);
+  return binding.id;
+}
+
+/** A locked eval instrument in the kata tenant whose candidate improves on its baseline. */
+function seedEvalInstrument(): {
+  versionId: string;
+  candidateRunId: string;
+  baselineRunId: string;
+} {
+  const stamp = Date.now();
+  const sql = `
+WITH tenant AS (SELECT id FROM tenant WHERE slug = 'kata'),
+ev AS (
+  INSERT INTO eval (tenant_id, name, subject_kind, entry_action)
+  SELECT id, 'e2e kata instrument ${stamp}', 'process', 'eval_runs.start' FROM tenant
+  RETURNING id, tenant_id
+),
+ver AS (
+  INSERT INTO eval_version (tenant_id, eval_id, version, digest, split_sha256, split_locked_at)
+  SELECT tenant_id, id, 1, 'e2e-kata-fixture-${stamp}', repeat('a', 64), now() FROM ev
+  RETURNING id, tenant_id, eval_id
+),
+met AS (
+  INSERT INTO eval_metric (tenant_id, version_id, key, role, kind, better, label, grader_kind, ordinal)
+  SELECT tenant_id, id, 'pass', 'quality', 'binary', 'higher', 'pass', 'programmatic', 0 FROM ver
+  RETURNING id
+),
+cases AS (
+  INSERT INTO eval_case (tenant_id, version_id, ordinal, input, split)
+  SELECT ver.tenant_id, ver.id, v.ord, v.inp, v.split
+  FROM ver,
+       (VALUES (0, 'e2e test case 0', 'test'), (1, 'e2e test case 1', 'test'),
+               (2, 'e2e train case 0', 'train'), (3, 'e2e train case 1', 'train'))
+         AS v(ord, inp, split)
+  RETURNING id, split
+),
+cand AS (
+  INSERT INTO eval_run (tenant_id, eval_id, version_id, variant, reps, case_count, status)
+  SELECT tenant_id, eval_id, id, 'v1', 1, 4, 'complete' FROM ver
+  RETURNING id, tenant_id
+),
+base AS (
+  INSERT INTO eval_run (tenant_id, eval_id, version_id, variant, reps, case_count, status)
+  SELECT tenant_id, eval_id, id, 'baseline', 1, 4, 'complete' FROM ver
+  RETURNING id, tenant_id
+),
+res_cand AS (
+  INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+  SELECT cand.tenant_id, cand.id, cases.id, 0, 'ok',
+         jsonb_build_object('pass', CASE WHEN cases.split = 'test' THEN 1.0 ELSE 0.0 END),
+         'fixture'
+  FROM cand, cases
+  RETURNING id
+),
+res_base AS (
+  INSERT INTO eval_case_result (tenant_id, eval_run_id, case_id, rep, status, grade, model)
+  SELECT base.tenant_id, base.id, cases.id, 0, 'ok',
+         jsonb_build_object('pass', CASE WHEN cases.split = 'train' THEN 0.5 ELSE 0.0 END),
+         'fixture'
+  FROM base, cases
+  RETURNING id
+)
+SELECT (SELECT id FROM ver), (SELECT id FROM cand), (SELECT id FROM base);
+`;
+  const out = execFileSync(
+    "psql",
+    [PG_URL, "-v", "ON_ERROR_STOP=1", "-tAc", sql],
+    { encoding: "utf8" },
+  ).trim();
+  const [versionId, candidateRunId, baselineRunId] = out.split("|");
+  expect(versionId, "the instrument version row").toBeTruthy();
+  expect(candidateRunId, "the candidate run row").toBeTruthy();
+  expect(baselineRunId, "the baseline run row").toBeTruthy();
+  return { versionId, candidateRunId, baselineRunId };
 }
 
 test("[four-state][refusal] an unmeasurable kata is not opened", async ({ page, request }) => {
@@ -395,37 +657,99 @@ test("@verify=IMP1.1 [four-state][happy] the Six Gets render and an adopt decisi
   page,
   request,
 }) => {
-  let adopted: { input?: Record<string, unknown> } | undefined;
-  await page.route("**/api/actions/kata.list/invocations", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ output: [kataView()] }),
-    }),
+  test.skip(
+    !isDevAuth(),
+    "the kata adoption gate needs a distinct human approver; the deployed suite has one principal",
   );
-  await page.route("**/api/actions/kata.adopt/invocations", async (route) => {
-    adopted = route.request().postDataJSON() as { input?: Record<string, unknown> };
-    await route.fulfill({
-      status: 201,
-      contentType: "application/json",
-      body: JSON.stringify({
-        output: kataView({
-          status: "adopted",
-          version: 4,
-          adoption: {
-            id: "0190a5f0-0000-7000-8000-0000000027a2",
-            note: "evidence-backed gain",
-            adopted_by: "fr-test",
-            recorded_at: "2026-12-15T11:00:00Z",
-          },
-        }),
-      }),
-    });
-  });
+  const members = await memberships(request);
+  const kata = members.find((membership) => membership.slug === "kata");
+  const coached = members.find((membership) => membership.slug === "execution");
+  expect(kata, "the dev seed gives fr-test the kata tenant").toBeTruthy();
+  expect(coached, "the dev seed gives fr-test a second tenant to coach").toBeTruthy();
+  const kataTenant = kata!.tenant_id;
+  const coachedTenant = coached!.tenant_id;
 
-  await improveAsKataAdmin(page, request);
+  // A real active binding, a locked eval instrument and a measured kata: every action below
+  // runs through the served action API in the kata tenant.
+  const bindingId = await activeBinding(request, kataTenant);
+  const instrument = seedEvalInstrument();
+  const kataTitle = unique("e2e improve kata");
+  const opened = await invokeTenant<{ id: string; signature: string }>(
+    request,
+    kataTenant,
+    "fr-test",
+    "kata.open",
+    {
+      job_binding_id: bindingId,
+      signature: unique("e2e-improve-kata"),
+      title: kataTitle,
+      target_surface: "procedure",
+      target_ref: "process:e2e-improve:v8",
+      target_tenant_id: coachedTenant,
+      instrument_version_id: instrument.versionId,
+      threshold: 0.05,
+    },
+  );
+  const kataId = opened.id;
+  for (const [action, input] of [
+    [
+      "kata.observe",
+      { kata_id: kataId, observation: "Observed the contract edits that caused rework." },
+    ],
+    [
+      "kata.analyse",
+      { kata_id: kataId, problem_statement: "Contract edits are not re-validated." },
+    ],
+    [
+      "kata.hypothesise",
+      {
+        kata_id: kataId,
+        prediction: "first-pass yield +10 pp",
+        instrument_version_id: instrument.versionId,
+      },
+    ],
+    [
+      "kata.propose",
+      { kata_id: kataId, candidate_ref: "process:e2e-improve:v8" },
+    ],
+  ] as [string, Record<string, unknown>][]) {
+    await invokeTenant(request, kataTenant, "fr-test", action, input);
+  }
+  const measured = await invokeTenant<{
+    status: string;
+    measurement: { verdict: string };
+  }>(request, kataTenant, "fr-test", "kata.measure", {
+    kata_id: kataId,
+    candidate_run_id: instrument.candidateRunId,
+    baseline_run_id: instrument.baselineRunId,
+  });
+  expect(measured.status).toBe("measured");
+  expect(measured.measurement.verdict).toBe("improved");
+
+  // A person's gate: requested by fr-test and approved by the distinct kata reviewer.
+  const gate = await invokeTenant<{ id: string }>(
+    request,
+    kataTenant,
+    "fr-test",
+    "approvals.request",
+    {
+      gate: "kata.adopt",
+      kind: "action",
+      action: "kata.adopt",
+      input: { kata_id: kataId },
+      description: "e2e: adopt the measured kata",
+    },
+  );
+  await decideAsReviewerTenant(request, kataTenant, gate.id);
+
+  await asFrTest(page);
+  await page.goto("/improve");
+  await expect(page.getByRole("heading", { name: "Improve" })).toBeVisible();
+  await page.getByLabel("Active tenant").selectOption(kataTenant);
 
   await page.getByRole("tab", { name: "Six Gets" }).click();
+  await page.getByLabel("Kata id").fill(kataId);
+  await page.getByRole("button", { name: "Read the kata" }).click();
   const six = page.getByTestId("six-gets-view");
   for (const label of [
     "Go to See",
@@ -437,27 +761,42 @@ test("@verify=IMP1.1 [four-state][happy] the Six Gets render and an adopt decisi
   ]) {
     await expect(six).toContainText(label);
   }
-  await expect(page.getByTestId("six-get-observe")).toContainText("Observed the contract edits");
-  await expect(page.getByTestId("six-get-solution")).toContainText("procedure:v8");
+  await expect(page.getByTestId("six-get-observe")).toContainText(
+    "Observed the contract edits that caused rework",
+  );
+  await expect(page.getByTestId("six-get-solution")).toContainText("process:e2e-improve:v8");
   await expect(page.getByRole("button", { name: "Record the observation" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Adoption" }).click();
-  await expect(page.getByTestId("adoption-table")).toContainText(
-    "Reduce rework on identity contract changes",
-  );
+  await expect(page.getByTestId("adoption-table")).toContainText(kataTitle);
   await expect(page.getByTestId("adoption-table")).toContainText("improved");
+  await page.getByLabel("Adoption kata id").fill(kataId);
   await page.getByLabel("Adoption note").fill("evidence-backed gain");
   await expect(page.getByRole("button", { name: "Adopt the kata" })).toBeVisible();
+  const adoptRequest = page.waitForRequest("**/api/actions/kata.adopt/invocations");
   await page.getByRole("button", { name: "Adopt the kata" }).click();
+  const adopted = (await adoptRequest).postDataJSON() as {
+    input?: Record<string, unknown>;
+    approval_id?: string;
+  };
 
   await expect(page.getByTestId("improve-notice")).toContainText(
     "Adoption decision recorded through kata.adopt.",
   );
-  expect(adopted?.input?.kata_id).toBe(KATA_ID);
+  expect(adopted?.input?.kata_id).toBe(kataId);
   expect(adopted?.input?.note).toBe("evidence-backed gain");
-  await expect(page.getByTestId("adoption-table")).toContainText(
-    "Adopted by fr-test: evidence-backed gain",
+  expect(adopted?.approval_id).toBe(gate.id);
+  await expect(page.getByTestId("adoption-table")).toContainText("Adopted by");
+  await expect(page.getByTestId("adoption-table")).toContainText("evidence-backed gain");
+  const read = await invokeTenant<{ status: string; adoption: { note?: string } }>(
+    request,
+    kataTenant,
+    "fr-test",
+    "kata.get",
+    { id: kataId },
   );
+  expect(read.status).toBe("adopted");
+  expect(read.adoption.note).toBe("evidence-backed gain");
 });
 
 test("the adoption controls are gated by the manifest: without kata.adopt no adopt button", async ({

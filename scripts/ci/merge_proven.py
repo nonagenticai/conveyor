@@ -11,8 +11,10 @@ required context on `main` is green at `--sha` in the `merge_group` runs at that
     `no-private-refs`, `checks-fast` success; `image` and `service-image` success or skipped
     (the merge queue skips both at job level by design, #2674/#2844 — a red, cancelled or
     missing job is NOT proven); `design-pack` / `design-precheck` success or skipped;
-  * `checks-merge` success and the four `checks-shard` jobs all success (or all skipped on the
-    generated-only queue path);
+  * `checks-merge` success and every planned `checks-shard` job success (or all skipped on the
+    generated-only queue path); the planned set comes from the single
+    `shard-plan (full|affected:N)` marker job — a missing/unknown marker, a missing planned
+    shard, an extra/unplanned shard or a red planned shard is not proven (#2805);
   * `checks-fast` success (or skipped only on the generated-only path);
   * the sibling `web` and `walk` merge_group runs at the same head SHA: both run conclusions
     success and their `web-gate` and `walk-gate` jobs success (required contexts that never
@@ -129,8 +131,6 @@ def evaluate_proof(
     reasons.extend(queue_reasons)
     if not shards:
         reasons.append("no checks-shard job in the merge_group run")
-    elif len(shards) < 4:
-        reasons.append(f"only {len(shards)} checks-shard job(s) in the merge_group run")
     generated_only = bool(shards) and all(s["conclusion"] == "skipped" for s in shards)
 
     checks = _job(jobs, "checks")
@@ -181,9 +181,23 @@ def _green_run(sha: str = "a" * 40) -> dict:
     for name in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
                  "checks-merge", "image", "service-image", "design-pack", "design-precheck"):
         _page(jobs, name, "success")
+    _page(jobs, "shard-plan (full)", "success")
     for n in range(1, 5):
         _page(jobs, f"checks-shard ({n})", "success")
     return {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": jobs}
+
+
+def _affected_run(sha: str, of: int) -> dict:
+    run = _green_run(sha)
+    jobs = [
+        job
+        for job in run["jobs"]
+        if not job["name"].startswith("checks-shard") and job["name"] != "shard-plan (full)"
+    ]
+    _page(jobs, f"shard-plan (affected:{of})", "success")
+    for n in range(1, of + 1):
+        _page(jobs, f"checks-shard ({n})", "success")
+    return {**run, "jobs": jobs}
 
 
 def _green_sibling_run(sha: str, context: str, run_id: int) -> dict:
@@ -218,9 +232,26 @@ def self_test() -> int:
     web = _green_sibling_run(sha, "web-gate", 2)
     walk = _green_sibling_run(sha, "walk-gate", 3)
     siblings = {"web-gate": web, "walk-gate": walk}
+    affected = _affected_run(sha, 2)
+    no_marker = _drop_job(ok, "shard-plan (full)")
+    unknown_marker = {
+        **ok,
+        "jobs": [
+            {**j, "name": "shard-plan (affected:9)"}
+            if j["name"] == "shard-plan (full)" else j
+            for j in ok["jobs"]
+        ],
+    }
+    affected_extra = {
+        **affected,
+        "jobs": affected["jobs"] + [{"name": "checks-shard (3)", "conclusion": "success"}],
+    }
+    affected_missing = _drop_job(affected, "checks-shard (2)")
     cases: list[tuple[str, dict | None, dict, str, bool, str]] = [
         ("a green queue run with green siblings at the same sha is proven",
          ok, siblings, sha, True, ""),
+        ("an affected plan with its planned shards is proven",
+         affected, siblings, sha, True, ""),
         ("no run is not proven", None, siblings, sha, False, ""),
         ("a red run conclusion is not proven", {**ok, "conclusion": "failure"},
          siblings, sha, False, ""),
@@ -238,6 +269,14 @@ def self_test() -> int:
          _replace_job(ok, "checks-shard (1)", "failure"), siblings, sha, False, "checks-shard"),
         ("a subset of shards is not proven",
          _drop_job(ok, "checks-shard (4)"), siblings, sha, False, "checks-shard"),
+        ("a missing plan marker is not proven",
+         no_marker, siblings, sha, False, "shard-plan"),
+        ("an unknown plan marker is not proven",
+         unknown_marker, siblings, sha, False, "shard-plan"),
+        ("an unplanned extra shard is not proven",
+         affected_extra, siblings, sha, False, "checks-shard (3)"),
+        ("a missing affected shard is not proven",
+         affected_missing, siblings, sha, False, "checks-shard (2)"),
         ("a red secret-scan is not proven",
          _replace_job(ok, "secret-scan", "failure"), siblings, sha, False, "secret-scan"),
         ("a red no-private-refs is not proven",

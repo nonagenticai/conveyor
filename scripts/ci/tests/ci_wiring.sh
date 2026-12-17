@@ -17,7 +17,7 @@
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
 # @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
-# @verify=ci-flow.early-format.1 checks-early carries fmt and the five cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
+# @verify=ci-flow.early-format.1 checks-early carries fmt and the cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
 # @verify=ci-flow.early-format.6 wiring mutation controls refuse a weakened early gate
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
@@ -93,7 +93,7 @@ job_block() {
   awk -v job="$1" '
     $0 ~ "^  " job ":$" {f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' "$2"
 }
-# #2804: `checks-early` carries fmt and the five cheap offline fixtures on ubuntu-latest; the
+# #2804: `checks-early` carries fmt and the cheap offline fixtures on ubuntu-latest; the
 # four shards and the queue aggregate wait on it, and `checks` names it.
 early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
   local wf="$1" out="" early fast shard merge checks early_if fast_if
@@ -128,7 +128,8 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
              'bash scripts/ci/tests/merge_verdict.sh' \
              'bash scripts/ci/tests/ci_shard_contract.sh' \
              'bash scripts/ci/tests/checks_shard_disk_reclaim.sh' \
-             'bash scripts/ci/tests/shard_package_split.sh'; do
+             'bash scripts/ci/tests/shard_package_split.sh' \
+             'bash scripts/ci/tests/affected.sh'; do
     grep -qF -- "$cmd" <<<"$early" \
       || out+="checks-early does not run $cmd; "
     grep -qF -- "$cmd" <<<"$fast" \
@@ -138,11 +139,11 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
     && out+="checks-fast still runs cargo fmt; "
   grep -qF -- 'cargo fmt --all -- --check' <<<"$fast" \
     && out+="checks-fast still runs cargo fmt --all -- --check; "
-  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early]' <<<"$shard" \
+  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]' <<<"$shard" \
     || out+="checks-shard needs checks-early; "
   grep -qF -- "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" <<<"$shard" \
     || out+="checks-shard does not gate on checks-early result; "
-  grep -qF -- 'needs: [classify, policy, checks-shard, checks-early]' <<<"$merge" \
+  grep -qF -- 'needs: [classify, policy, checks-shard, checks-early, shard-plan]' <<<"$merge" \
     || out+="checks-merge needs checks-early; "
   grep -qF -- 'EARLY_RESULT: ${{ needs.checks-early.result }}' <<<"$merge" \
     || out+="checks-merge does not read checks-early result; "
@@ -184,8 +185,8 @@ staging_gaps() {
   # conflict hunk, so no conflict was raised.
   grep -q 'PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh' <<<"$policy" \
     || out+="the policy design-pack step lost PACK_CARRY_REGISTER=1 (#2005); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early\]' "$wf" \
-    || out+="checks-shard does not need design-precheck and checks-early; "
+  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]' "$wf" \
+    || out+="checks-shard does not need design-precheck, checks-early and shard-plan; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
   grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
@@ -195,8 +196,8 @@ staging_gaps() {
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
-  grep -q 'needs: \[classify, policy, checks-shard, checks-early\]' <<<"$(job_block checks-merge "$wf")" \
-    || out+="checks-merge does not need policy, checks-shard and checks-early (a policy- or early-red queue entry pays the whole gate); "
+  grep -q 'needs: \[classify, policy, checks-shard, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
+    || out+="checks-merge does not need policy, checks-shard, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
   grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
     || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
@@ -309,7 +310,7 @@ fi
 # Mutation (h): the merge gate loses its policy need -> the fast-stop case must fail.
 awk '
   /^  checks-merge:$/ {in_job=1; print; next}
-  in_job && /^    needs: \[classify, policy, checks-shard, checks-early\]$/ {print "    needs: classify"; next}
+  in_job && /^    needs: \[classify, policy, checks-shard, checks-early, shard-plan\]$/ {print "    needs: classify"; next}
   in_job && /^  [A-Za-z0-9_-]+:$/ {in_job=0}
   {print}
 ' "$workflow" > "$tmpd/no-merge-gate.yml"
@@ -335,7 +336,7 @@ if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
 # Mutation (k): the old serial pack need restored -> refused (#2657).
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]/needs: [classify, policy, no-private-refs, design-pack]/' \
   "$workflow" > "$tmpd/old-serial-need.yml"
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
   echo "FAIL: mutation control (k) was not refused"; fail=1
@@ -355,7 +356,7 @@ fi
 # ---- #2804: the cheap early gate is wired and its regressions are refused ---------------------
 egaps="$(early_gaps "$workflow")"
 if [ -z "$egaps" ]; then
-  echo "ok: ci-flow.early-format.1 checks-early carries fmt and the five cheap offline fixtures on ubuntu-latest, and checks-fast no longer does"
+  echo "ok: ci-flow.early-format.1 checks-early carries fmt and the cheap offline fixtures on ubuntu-latest, and checks-fast no longer does"
 else
   printf 'FAIL: checks-early wiring: %s\n' "$egaps"; fail=1
 fi
@@ -377,14 +378,14 @@ if [ -z "$emut" ] || [[ "$emut" != *"ubuntu-latest"* ]]; then
   echo "FAIL: mutation control (checks-early arc-medium) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-shard drops its checks-early need -> refused, naming the shard need.
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early\]/needs: [classify, policy, no-private-refs, design-precheck]/' \
+sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
   "$workflow" > "$tmpd/shard-no-early.yml"
 emut="$(early_gaps "$tmpd/shard-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-shard needs checks-early"* ]]; then
   echo "FAIL: mutation control (checks-shard early need dropped) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-merge drops its checks-early need -> refused, naming the merge need.
-sed 's/needs: \[classify, policy, checks-shard, checks-early\]/needs: [classify, policy, checks-shard]/' \
+sed 's/needs: \[classify, policy, checks-shard, checks-early, shard-plan\]/needs: [classify, policy, checks-shard, shard-plan]/' \
   "$workflow" > "$tmpd/merge-no-early.yml"
 emut="$(early_gaps "$tmpd/merge-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-merge needs checks-early"* ]]; then
@@ -614,6 +615,90 @@ if [ -z "$audit_missing" ]; then
   echo "ok: ci-flow.queue-audit.4 checks-fast always runs the four merge-queue attribution fixtures"
 else
   echo "FAIL: checks-fast does not run: $audit_missing"
+  fail=1
+fi
+
+# ---- #2803: the service-image PR path gate is wired and its regressions are refused -----------
+# @verify=ci-flow.service-image-gate.3 classify emits a fail-closed service_image_needed output from the tested predicate
+# @verify=ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation
+service_image_gaps() { # <workflow> -> every missing service-image gate assertion, one per line
+  local wf="$1" out="" svc svc_if block_file
+  grep -qF 'service_image_needed: ${{ steps.classify.outputs.service_image_needed }}' "$wf" \
+    || out+="classify has no service_image_needed output; "
+  block_file="$(mktemp)"
+  if ! classify_script "$wf" "$block_file"; then
+    out+="classify step could not be extracted; "
+    rm -f "$block_file"
+    printf '%s' "$out"
+    return 0
+  fi
+  grep -qF 'echo "service_image_needed=true"' "$block_file" \
+    || out+="classify fail-safe block does not default service_image_needed=true; "
+  grep -qF 'echo "service_image_needed=$(printf' "$block_file" \
+    && grep -qF ' | python3 scripts/ci/classify_paths.py service-image)"' "$block_file" \
+    || out+="classify does not compute service_image_needed with classify_paths.py service-image; "
+  rm -f "$block_file"
+  svc="$(job_block service-image "$wf")"
+  svc_if="$(grep -m1 '^    if:' <<<"$svc" || true)"
+  grep -qF "github.event_name != 'merge_group'" <<<"$svc_if" \
+    || out+="service-image condition lacks the merge_group job skip; "
+  grep -qF "needs.classify.outputs.docs_only != 'true'" <<<"$svc_if" \
+    || out+="service-image condition lacks the docs_only skip; "
+  grep -qF "needs.classify.outputs.service_image_needed == 'true'" <<<"$svc_if" \
+    || out+="service-image condition lacks the PR service_image_needed clause; "
+  printf '%s' "$out"
+}
+svc_fail=0
+sgaps="$(service_image_gaps "$workflow")"
+if [ -n "$sgaps" ]; then
+  printf 'FAIL: service-image gate wiring: %s\n' "$sgaps"; svc_fail=1
+fi
+# Scenario .3: run the tested predicate over the fixture lists (crates/platform selects; apps/server skips).
+svc_true="$(printf '%s\n' 'crates/platform/Cargo.toml' | python3 -I scripts/ci/classify_paths.py service-image)"
+svc_false="$(printf '%s\n' 'apps/server/src/lib.rs' | python3 -I scripts/ci/classify_paths.py service-image)"
+if [ "$svc_true" = "true" ] && [ "$svc_false" = "false" ] && [ -z "$sgaps" ]; then
+  echo "ok: ci-flow.service-image-gate.3 classify emits a fail-closed service_image_needed output from the tested predicate"
+else
+  echo "FAIL: service-image predicate fixture: crates/platform=>'$svc_true' apps/server=>'$svc_false'"
+  svc_fail=1
+fi
+# Mutation control: remove the PR clause -> the assertion must refuse it.
+python3 - "$workflow" "$tmpd/no-svc-pr-clause.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+clause = " && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true')"
+if clause not in text:
+    raise SystemExit("mutation anchor not found: service-image PR clause")
+Path(sys.argv[2]).write_text(text.replace(clause, "", 1))
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/no-svc-pr-clause.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"PR service_image_needed clause"* ]]; then
+  echo "FAIL: mutation control: removing the service-image PR clause was not refused"; svc_fail=1
+fi
+# Mutation control: remove the classify_paths.py service-image computation -> refused.
+python3 - "$workflow" "$tmpd/no-svc-compute.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+lines = Path(sys.argv[1]).read_text().splitlines(keepends=True)
+kept = []
+removed = False
+for line in lines:
+    if 'echo "service_image_needed=$(printf' in line:
+        removed = True
+        continue
+    kept.append(line)
+if not removed:
+    raise SystemExit("mutation anchor not found: service-image classify computation")
+Path(sys.argv[2]).write_text("".join(kept))
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/no-svc-compute.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"compute service_image_needed"* ]]; then
+  echo "FAIL: mutation control: removing the service-image classify computation was not refused"; svc_fail=1
+fi
+if [ "$svc_fail" -eq 0 ]; then
+  echo "ok: ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation"
+else
   fail=1
 fi
 

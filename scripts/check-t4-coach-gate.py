@@ -59,14 +59,114 @@ CLAUSES: dict[str, tuple[str, ...]] = {
 
 TESTS: tuple[str, ...] = tuple(name for names in CLAUSES.values() for name in names)
 
+FUNCTION = re.compile(r"(?m)^(?:async\s+)?fn\s+(\w+)\s*\(")
+#: A mapped function is a test only when it carries a test attribute, is not ignored, and
+#: asserts something — a hollow or disabled test would otherwise satisfy the mapping and
+#: discharge the gate without exercising it.
+TEST_ATTRIBUTE = re.compile(r"#\[\s*(?:tokio::)?test\b")
+IGNORE_ATTRIBUTE = re.compile(r"#\[\s*ignore\b")
+ASSERTION = re.compile(
+    r"(?<![A-Za-z0-9_])(?:debug_)?assert(?:_eq|_ne|_matches)?\s*!"
+)
+
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def attribute_block(source: str, start: int) -> str:
+    """The attributes directly attached to the item starting at ``start``."""
+    lines = source[:start].splitlines(keepends=True)
+    collected: list[str] = []
+    for line in reversed(lines):
+        stripped = line.strip()
+        if stripped.startswith("#[") or stripped.startswith("//"):
+            collected.append(line)
+            continue
+        break
+    return "".join(reversed(collected))
+
+
+def body_span(source: str, open_brace: int) -> str | None:
+    """The text inside the balanced braces starting at ``open_brace``, string/comment aware."""
+    depth = 0
+    i = open_brace
+    length = len(source)
+    while i < length:
+        char = source[i]
+        if char == '"':
+            i += 1
+            while i < length:
+                if source[i] == "\\":
+                    i += 2
+                    continue
+                if source[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            continue
+        if char == "r" and i + 1 < length and source[i + 1] in ('"', "#"):
+            raw = re.match(r'r(#*)"', source[i:])
+            if raw:
+                marker = '"' + raw.group(1)
+                end = source.find(marker, i + raw.end())
+                i = length if end < 0 else end + len(marker)
+                continue
+        if char == "/" and i + 1 < length and source[i + 1] == "/":
+            end = source.find("\n", i)
+            i = length if end < 0 else end + 1
+            continue
+        if char == "/" and i + 1 < length and source[i + 1] == "*":
+            nesting = 1
+            j = i + 2
+            while j < length and nesting > 0:
+                if source.startswith("/*", j):
+                    nesting += 1
+                    j += 2
+                elif source.startswith("*/", j):
+                    nesting -= 1
+                    j += 2
+                else:
+                    j += 1
+            i = j
+            continue
+        if char == "'":
+            literal = re.match(r"'(?:\\.|[^\\'])'", source[i:])
+            if literal:
+                i += literal.end()
+                continue
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return source[open_brace + 1 : i]
+        i += 1
+    return None
+
+
+def test_details(source: str) -> dict[str, tuple[str, str | None]]:
+    """Every top-level function as ``name -> (attributes, body)``."""
+    details: dict[str, tuple[str, str | None]] = {}
+    for match in FUNCTION.finditer(source):
+        name = match.group(1)
+        attrs = attribute_block(source, match.start())
+        brace = source.find("{", match.end())
+        body = body_span(source, brace) if brace >= 0 else None
+        details[name] = (attrs, body)
+    return details
+
+
 def defined_tests(source: str) -> set[str]:
-    """Every ``async fn`` name in the coach test file."""
-    return set(re.findall(r"(?m)^async fn (\w+)\(", source))
+    """Every function name defined in the coach test file."""
+    return set(test_details(source))
 
 
 def digest(blob: bytes) -> str:
@@ -87,17 +187,27 @@ def current_head() -> str:
 
 
 def self_test() -> int:
-    """The gate's shape: every clause mapped, every named test defined, no duplicates."""
+    """The gate's shape: every clause mapped, every named test real and asserting, no duplicates."""
     source = read_text(TEST_FILE)
-    defined = defined_tests(source)
+    details = test_details(source)
     problems: list[str] = []
     seen: dict[str, str] = {}
     for clause, names in CLAUSES.items():
         if not names:
             problems.append(f"clause {clause!r} maps to no test")
         for name in names:
-            if name not in defined:
-                problems.append(f"{name} is not defined in {TEST_FILE.relative_to(ROOT)}")
+            if name not in details:
+                problems.append(f"{name} is not defined in {display_path(TEST_FILE)}")
+            else:
+                attrs, body = details[name]
+                if not TEST_ATTRIBUTE.search(attrs):
+                    problems.append(f"{name} is not annotated as a test")
+                if IGNORE_ATTRIBUTE.search(attrs):
+                    problems.append(f"{name} is marked #[ignore] and would not exercise the gate")
+                if body is None:
+                    problems.append(f"{name} has no body")
+                elif not ASSERTION.search(body):
+                    problems.append(f"{name} carries no assertion")
             if name in seen:
                 problems.append(f"{name} is mapped to both {seen[name]!r} and {clause!r}")
             seen[name] = clause
@@ -105,7 +215,10 @@ def self_test() -> int:
         for problem in problems:
             print(f"t4-coach-gate: {problem}", file=sys.stderr)
         return 1
-    print(f"t4-coach-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped")
+    print(
+        f"t4-coach-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped, "
+        "annotated and assert"
+    )
     return 0
 
 
