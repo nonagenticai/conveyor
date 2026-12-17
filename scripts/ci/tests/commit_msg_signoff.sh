@@ -9,6 +9,10 @@
 set -euo pipefail
 
 REPO="$(git rev-parse --show-toplevel)"
+# A git hook exports GIT_DIR/GIT_WORK_TREE for the real checkout; without scrubbing them the
+# temp repository's git init/commit act on the real repo instead (and can set core.bare=true).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+      GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_NAMESPACE GIT_SUPER_PREFIX
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/commit-msg-signoff.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 

@@ -272,7 +272,9 @@ check_fixture() {
     return 0
   fi
   rc=0
-  out="$(bash "$script" 2>&1)" || rc=$?
+  out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR \
+    -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES -u GIT_PREFIX \
+    -u GIT_NAMESPACE -u GIT_SUPER_PREFIX bash "$script" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then
     ok "fixture $name"
   else
