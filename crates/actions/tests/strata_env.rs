@@ -10,6 +10,7 @@ static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 const LEGACY_URL_ENV: &str = "CONVEYOR_STRATA_RAG_URL";
 
+/// `@verify=SE.1`
 #[test]
 fn configures_from_the_external_service_variable() {
     const URL: &str = "http://strata-rag:8092";
@@ -37,6 +38,7 @@ fn configures_from_the_external_service_variable() {
     }
 }
 
+/// `@verify=SE.2`
 #[test]
 fn the_legacy_variable_alone_does_not_configure() {
     let _guard = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
@@ -65,6 +67,7 @@ fn the_legacy_variable_alone_does_not_configure() {
     }
 }
 
+/// `@verify=SE.3`
 #[test]
 fn the_transport_and_catalogue_name_one_variable() {
     let declared = service::lookup("strata_rag")
