@@ -1185,7 +1185,7 @@ fn PoliciesTab(refresh: RwSignal<u32>, notice: RwSignal<Option<String>>) -> impl
                                         data-review-due=review_due.to_string()
                                     >
                                         <td class="mono">{kind}</td>
-                                        <td class="mono">{key}</td>
+                                        <td class="mono">{key.clone()}</td>
                                         <td>{name}</td>
                                         <td><StatusPill status=status_value.clone()/></td>
                                         <td>{owner}</td>
@@ -1848,7 +1848,7 @@ fn RegisterTab(
                                             <td>{owner}</td>
                                             <td>{review}</td>
                                             <td><StatusPill status=status_value.clone()/></td>
-                                            <td data-testid="obligation-mapped-controls">{mapped}</td>
+                                            <td data-testid="obligation-mapped-controls">{mapped.clone()}</td>
                                         </tr>
                                     }
                                 })
@@ -1913,7 +1913,7 @@ fn RegisterTab(
                                             <td>{owner}</td>
                                             <td>{frequency}</td>
                                             <td><StatusPill status=status_value.clone()/></td>
-                                            <td data-testid="control-mapped-obligations">{mapped}</td>
+                                            <td data-testid="control-mapped-obligations">{mapped.clone()}</td>
                                         </tr>
                                     }
                                 })
@@ -4185,9 +4185,9 @@ fn CalendarTab(
                                     >
                                         <td>{due_on}</td>
                                         <td><StatusPill status=status_value.clone()/></td>
-                                        <td class="mono">{kind}</td>
+                                        <td class="mono">{kind.clone()}</td>
                                         <td>{subject_kind}</td>
-                                        <td class="mono">{subject_id}</td>
+                                        <td class="mono">{subject_id.clone()}</td>
                                         <td>{title}</td>
                                     </tr>
                                 }
