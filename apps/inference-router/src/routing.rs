@@ -228,6 +228,21 @@ pub(crate) fn router_picks(model: &str) -> bool {
     matches!(model.trim(), "" | "default" | "gemma")
 }
 
+/// The caller-facing model identifier recorded on usage rows and cost events.
+///
+/// The reserved router-pick spellings (an omitted model arrives as the schema default `gemma`,
+/// and older clients spell the same intent `default` or empty) mean `local-llm`, the identifier
+/// the owner names for the default local model. Every other spelling is preserved verbatim so
+/// `local-llm`, `medium`, `small` and `large` remain distinct even when two of them resolve to
+/// the same provider model.
+pub fn requested_identifier(model: &str) -> String {
+    if router_picks(model) {
+        LOCAL_MODEL.to_owned()
+    } else {
+        model.trim().to_owned()
+    }
+}
+
 /// The router's answer status for a provider failure: a shed slot and an upstream 429/503 are
 /// "temporarily unavailable" (503, with pacing); every other upstream failure is a 502.
 fn refusal_status(error: &UpstreamError) -> StatusCode {
@@ -324,6 +339,10 @@ pub struct ProviderAttempt {
     pub bodies: Option<provider::UpstreamBodies>,
     /// The tenant credential used by a BYO attempt (`None` for platform/owner).
     pub credential_id: Option<Uuid>,
+    /// The model the upstream reported serving THIS attempt, when it answered.
+    pub served_model: Option<String>,
+    /// The upstream provider's per-call request id for THIS attempt, when it answered.
+    pub provider_request_id: Option<String>,
 }
 
 /// A failed attempt, reduced to what the ledger and the cost event may safely carry.
@@ -1952,6 +1971,14 @@ fn attempt_of(
         }),
         bodies: result.as_ref().ok().map(|upstream| upstream.bodies.clone()),
         credential_id: None,
+        served_model: result
+            .as_ref()
+            .ok()
+            .and_then(|upstream| upstream.response.served_model.clone()),
+        provider_request_id: result
+            .as_ref()
+            .ok()
+            .and_then(|upstream| upstream.response.provider_request_id.clone()),
     }
 }
 
@@ -2054,6 +2081,8 @@ fn attempt_of_stream(
         }),
         bodies: None,
         credential_id: None,
+        served_model: None,
+        provider_request_id: None,
     }
 }
 
