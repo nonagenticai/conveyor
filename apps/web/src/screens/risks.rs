@@ -1053,6 +1053,7 @@ pub fn RisksScreen() -> impl IntoView {
                             }
                             let submit = submit_create.clone();
                             let close = create_open;
+                            let min_review_date = min_review_date.clone();
                             view! {
                                 <div class="panel-body" data-testid="risk-create-form">
                                     <label class="field">
