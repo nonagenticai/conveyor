@@ -435,11 +435,6 @@ struct CaptureIndexRow {
     text_sha256: String,
 }
 
-/// Normalise a URL for comparison, ignoring trailing punctuation/slashes (homepage `_same_url`).
-fn url_key(url: &str) -> &str {
-    url.trim().trim_end_matches(['/', '.', ',', ';', ':'])
-}
-
 /// Validate a capture index document and its referenced planned files: every row must carry
 /// `url`, `fetched_at`, `text_path`, `title` and `text_sha256`, the `text_path` must be a direct
 /// file under `docs/blog/research/<slug>/web/`, non-empty, and its bytes must hash to the row's
@@ -572,7 +567,7 @@ fn validate_dossier_captures(
         let covered = index_rows.iter().any(|row| {
             row.get("url")
                 .and_then(Value::as_str)
-                .is_some_and(|indexed| url_key(indexed) == url_key(url))
+                .is_some_and(|indexed| indexed.trim() == url.trim())
         });
         if !covered {
             return Err(invalid(
@@ -1499,6 +1494,33 @@ async fn blog_publish(
                     ),
                 )
             })?;
+        let stored_url = document
+            .external_ref
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                document
+                    .meta
+                    .get("url")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            });
+        if let Some(stored) = stored_url.as_deref() {
+            if stored != url {
+                return Err(invalid(
+                    &format!("captures[{index}].url"),
+                    "capture_url_mismatch",
+                    format!(
+                        "capture document {} records url {stored:?}, not the supplied {url:?}",
+                        capture.document_id
+                    ),
+                ));
+            }
+        }
         let bytes = load_plan_document(&mut *tx, ctx.tenant, capture.document_id, action).await?;
         if bytes.is_empty() {
             return Err(invalid(

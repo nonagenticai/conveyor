@@ -798,22 +798,36 @@ async fn blog_dossier_merge(
                                 ),
                             )
                         })?;
+                    let document_url = captured
+                        .external_ref
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                        .map(str::to_owned)
+                        .or_else(|| {
+                            captured
+                                .meta
+                                .get("url")
+                                .and_then(Value::as_str)
+                                .map(str::trim)
+                                .filter(|value| !value.is_empty())
+                                .map(str::to_owned)
+                        });
+                    if let (Some(supplied), Some(stored)) =
+                        (url.as_deref(), document_url.as_deref())
+                    {
+                        if supplied != stored {
+                            return Err(bad(
+                                "capture_url_mismatch",
+                                format!(
+                                    "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
+                                    reference.source_id
+                                ),
+                            ));
+                        }
+                    }
                     if url.is_none() {
-                        url = captured
-                            .external_ref
-                            .as_deref()
-                            .map(str::trim)
-                            .filter(|value| !value.is_empty())
-                            .map(str::to_owned)
-                            .or_else(|| {
-                                captured
-                                    .meta
-                                    .get("url")
-                                    .and_then(Value::as_str)
-                                    .map(str::trim)
-                                    .filter(|value| !value.is_empty())
-                                    .map(str::to_owned)
-                            });
+                        url = document_url;
                     }
                 }
                 (url, capture.document_id.map(|id| id.to_string()))
@@ -1473,28 +1487,35 @@ async fn capture_summaries(
                     ),
                 )
             })?;
-        let url = source
+        let Some(url) = source
             .url
-            .clone()
-            .or_else(|| document.external_ref.clone())
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                document
+                    .external_ref
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            })
             .or_else(|| {
                 document
                     .meta
                     .get("url")
                     .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
                     .map(str::to_owned)
             })
-            .map(|value| value.trim().to_owned())
-            .filter(|value| !value.is_empty())
-            .ok_or_else(|| {
-                bad(
-                    "source_uncaptured",
-                    format!(
-                        "source '{}' capture document {document_id} carries no url",
-                        source.id
-                    ),
-                )
-            })?;
+        else {
+            // A capture document stored with no URL (e.g. a plain `documents.create` fixture)
+            // cannot become an index row; it stays out of the publish capture list rather than
+            // refusing the research hand-off.
+            continue;
+        };
         let body = document.body.clone().unwrap_or_default();
         let text_sha256 = document
             .meta
