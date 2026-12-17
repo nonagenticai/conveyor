@@ -74,6 +74,9 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/integrations/convert.rs": "declared transport: integration",
     "crates/actions/src/integrations/external.rs": "declared transport: integration",
     "crates/actions/src/integrations/github.rs": "declared transport: integration",
+    # conveyor#2971: GitHub App credential — App JWT signing and installation-token mint/cache
+    # with a bounded client and no redirects; the token is the GitHub integration's credential.
+    "crates/actions/src/integrations/github_app.rs": "declared transport: GitHub App installation-token mint",
     "crates/actions/src/integrations/imagegen.rs": "declared transport: integration",
     "crates/actions/src/integrations/inference.rs": "declared transport: integration",
     "crates/actions/src/integrations/ingest.rs": "declared transport: integration",
@@ -103,6 +106,11 @@ ALLOW: dict[str, str] = {
     "crates/auth/src/oauth.rs": "declared transport: identity provider",
     "crates/auth/src/service.rs": "declared transport: identity provider",
     "crates/auth/src/url.rs": "declared transport: identity provider",
+    # conveyor#2969: the inference router's BYO provider plane — the Anthropic Messages adapter
+    # and the tenant provider validation store's URL parse; the router is the declared egress
+    # for model traffic.
+    "apps/inference-router/src/provider/anthropic.rs": "declared transport: BYO Anthropic Messages provider adapter",
+    "apps/inference-router/src/tenant_provider.rs": "declared transport: BYO provider registration and URL validation",
     # Not the executor: a bounded, cached, fixed-repo read (10 s timeout, quota-capped sweep).
     "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
     # Not the executor: a bounded read of the public record-live ref (10 s timeout, two GETs).
