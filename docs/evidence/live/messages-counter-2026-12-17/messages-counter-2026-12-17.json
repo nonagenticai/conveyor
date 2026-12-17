@@ -1,0 +1,121 @@
+{
+ "claim": "after the image is deployed, one real /v1/messages turn moves sum(increase(inference_router_tokens_total[10m]))",
+ "commands": {
+  "identity": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 \"sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n inference-router get deploy inference-router-rust -o wide; kubectl -n inference-router get pods -o wide\"",
+  "metrics_post": "curl -sS http://127.0.0.1:19150/metrics | grep '^inference_router_tokens_total'",
+  "metrics_pre": "curl -sS http://127.0.0.1:19150/metrics | grep '^inference_router_tokens_total'",
+  "turn": "curl -sS -X POST http://127.0.0.1:18150/v1/messages -H 'Authorization: Bearer <redacted>' -H 'Content-Type: application/json' -d '<request body in turn.request.body>'"
+ },
+ "credential": {
+  "app": "inference-router",
+  "created_at": "2026-12-17T07:56:04.753952+00:00",
+  "expires_at": "2026-12-18T07:56:04.353591+00:00",
+  "license_id": "01a1e15d-f642-7793-b794-4a22f67b20d4",
+  "raw_token_stored": false,
+  "tenant_id": "01a1cf6d-23af-7e0e-8b07-89c8f06bafb4",
+  "token_id": "0854a88f-4390-443a-89ca-fa6533d597f9",
+  "token_len": 43,
+  "token_sha256_prefix": "c04e045433c0",
+  "token_type": "api"
+ },
+ "deployed": {
+  "config_revision": "2026-12-16-provider-capabilities",
+  "deployment": "inference-router-rust",
+  "deployment_revision": "141",
+  "digest": "sha256:15ffd3fdf12cfc7bf6963cbc331e87fe5443932d1f82b1398d398fadd71af74b",
+  "image": "ghcr.io/nonagenticai/conveyor-inference-router:main-008448@sha256:15ffd3fdf12cfc7bf6963cbc331e87fe5443932d1f82b1398d398fadd71af74b",
+  "namespace": "inference-router",
+  "pod": {
+   "image_id": "ghcr.io/nonagenticai/conveyor-inference-router@sha256:15ffd3fdf12cfc7bf6963cbc331e87fe5443932d1f82b1398d398fadd71af74b",
+   "name": "inference-router-rust-6b8587678-66wf4",
+   "node": "hp1",
+   "phase": "Running",
+   "uid": "393b4b88-4cc9-4d85-a441-91d496ac0d01"
+  },
+  "service": "inference-router",
+  "service_ports": {
+   "http": 8150,
+   "metrics": 9150
+  }
+ },
+ "endpoint": {
+  "access": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n inference-router port-forward pod/inference-router-rust-6b8587678-66wf4 18150:8150 19150:9150' with ssh -L forwarding both ports",
+  "metrics_url": "http://127.0.0.1:19150/metrics",
+  "request_url": "http://127.0.0.1:18150/v1/messages"
+ },
+ "metrics": {
+  "assertion": {
+   "criterion": "sum of pre/post delta over inference_router_tokens_total series > 0",
+   "delta_positive": true
+  },
+  "delta": {
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"mini3-local\",kind=\"completion\"}": 0,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"mini3-local\",kind=\"prompt\"}": 0,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"pgx-local\",kind=\"completion\"}": 2,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"pgx-local\",kind=\"prompt\"}": 30
+  },
+  "name": "inference_router_tokens_total",
+  "post": {
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"mini3-local\",kind=\"completion\"}": 0,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"mini3-local\",kind=\"prompt\"}": 0,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"pgx-local\",kind=\"completion\"}": 69446,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"pgx-local\",kind=\"prompt\"}": 30568418
+  },
+  "post_scraped_at": "2026-12-17T07:56:45.333Z",
+  "pre": {
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"mini3-local\",kind=\"completion\"}": 0,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"mini3-local\",kind=\"prompt\"}": 0,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"pgx-local\",kind=\"completion\"}": 69444,
+   "inference_router_tokens_total{service_key=\"inference-router\",provider=\"pgx-local\",kind=\"prompt\"}": 30568388
+  },
+  "pre_scraped_at": "2026-12-17T07:56:44.111Z",
+  "sum_delta": 32,
+  "sum_increase_10m": 32
+ },
+ "observed_at": "2026-12-17T07:56:45.333Z",
+ "operator": "claude-code (conveyor issue #2961 RUP-SHORTCUT.9)",
+ "result": "PASS",
+ "scenario": "IRMSG.3.1",
+ "turn": {
+  "http_status": 200,
+  "request": {
+   "body": {
+    "max_tokens": 16,
+    "messages": [
+     {
+      "content": "Reply with the single word: ok",
+      "role": "user"
+     }
+    ],
+    "model": "tier-medium"
+   },
+   "headers": [
+    "authorization: Bearer <redacted>",
+    "anthropic-version: 2023-06-01"
+   ],
+   "method": "POST",
+   "path": "/v1/messages"
+  },
+  "request_sent_at": "2026-12-17T07:56:44.292Z",
+  "response": {
+   "content": [
+    {
+     "text": "ok",
+     "type": "text"
+    }
+   ],
+   "id": "chatcmpl-09c4aa18-fed4-4322-baeb-8c5cbfe65278",
+   "model": "local-llm",
+   "role": "assistant",
+   "stop_reason": "end_turn",
+   "stop_sequence": null,
+   "type": "message",
+   "usage": {
+    "input_tokens": 30,
+    "output_tokens": 2
+   }
+  },
+  "response_received_at": "2026-12-17T07:56:45.333Z"
+ },
+ "unit": "conveyor#2961 RUP-SHORTCUT.9 / IRMSG.3.1"
+}
