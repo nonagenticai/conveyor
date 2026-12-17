@@ -1054,9 +1054,9 @@ mod tests {
 
     #[tokio::test]
     async fn plan_entitlements_are_parsed_and_a_missing_plan_grants_none() {
-        let (_seen, introspector) =
+        let (_seen, entitled_introspector) =
             introspector(entitled_payload(json!(["inference-router:large"])), 200).await;
-        let resolution = introspector.resolve(TOKEN, None).await;
+        let resolution = entitled_introspector.resolve(TOKEN, None).await;
         match resolution.verdict {
             Verdict::Resolved(licence) => {
                 assert_eq!(licence.entitlements, vec!["inference-router:large"])
