@@ -6,7 +6,7 @@ gate_checks = ["S02-project", "S02-baseline", "S02-charter", "S02-closure-output
 [[check]]
 id = "S02-project"
 check = "project"
-status = "closed"
+status = "active"
 severity = "P0"
 description = "S02 is closed on the P2 proof at the named SHA"
 
