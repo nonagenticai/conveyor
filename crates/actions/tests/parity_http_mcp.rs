@@ -3124,6 +3124,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("registers.list", p);
         }
+        "risks.dashboard" => {
+            let p = seed_parity_project(pg, ctx).await;
+            ctx.push("risks.dashboard", p);
+        }
         "project_dependencies.create" => {
             let from = seed_parity_project(pg, ctx).await;
             let to = seed_parity_project(pg, ctx).await;
@@ -9902,6 +9906,12 @@ fn spine_samples() -> Vec<Sample> {
             let mut sample = plain("registers.list", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("registers.list")}));
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("risks.dashboard", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("risks.dashboard")}));
             expecting(sample, 200)
         },
         {

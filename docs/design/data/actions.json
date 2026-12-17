@@ -827,6 +827,7 @@
     "review.remind",
     "review.request",
     "review.waive",
+    "risks.dashboard",
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
