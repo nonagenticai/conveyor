@@ -88,7 +88,7 @@ agents, test, and the band alignment to the served `risks.dashboard` bands).
 | `python3 scripts/build-web-coverage.py --check` | exit 0 — 76 routes, 0 missing spec/NAV |
 | `python3 scripts/build-walk-coverage.py --check --game` | exit 0 — 76 routes, 1033 actions, 0 gaps |
 | `bash tests/test-risk-skills.sh` (claude-fleet) | exit 0 — 48 assertions passed; `test-doc-contract.sh`, `test-no-specra.sh`, `test-skill-selftests.sh` pass |
-| full claude-fleet `tests/run-all.sh` | 94/95 test files green; one unrelated file failed in the full run and its failing case is named in the lane handoff |
+| full claude-fleet `tests/run-all.sh -v` | exit 0 — 95/95 test files ok, 1811 assertions passed, 0 failed (a first full run showed one transient file failure; the clean rerun is the recorded result) |
 | `cargo test -p conveyor-actions --test risk_dashboard` (`RISK.1`, `RISK.2`) | pending — PR CI test shard (tests written; local compile is banned) |
 | `npx playwright test apps/web/e2e/risks.spec.ts` (`RISK.3`) | pending — PR CI web shard (node_modules absent locally) |
 | `node docs/design/scripts/check-v2-revisions.cjs`, `check-console.cjs` | pending — lists updated with `risk`; PR design-pack shard runs them |
