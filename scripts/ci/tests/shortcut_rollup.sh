@@ -61,7 +61,7 @@ static_checks() {
   fi
 }
 
-cargo_allowed() { [ "${SHORTCUT_CARGO:-0}" = "1" ] || [ "${GITHUB_ACTIONS:-}" = "true" ]; }
+cargo_allowed() { [ "${SHORTCUT_CARGO:-0}" = "1" ]; }
 
 compiled() { # desc command...
   desc="$1"; shift

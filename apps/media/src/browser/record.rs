@@ -860,7 +860,33 @@ async fn record_screens(
             if let Some(id) = &step.capture_id {
                 let png_name = format!("{id}.png");
                 let png = config.out_dir.join(&png_name);
-                browser.screenshot(&png).await?;
+                if let Err(error) = browser.screenshot(&png).await {
+                    push_warning(
+                        &mut warnings,
+                        index,
+                        "screenshot",
+                        None,
+                        None,
+                        Some(id.as_str()),
+                        &error.to_string(),
+                    );
+                    // A failed navigation can detach the page target; rebuild one and capture
+                    // the original page so the named screenshot still lands (#2961 RUP-SHORTCUT.5).
+                    if browser.recover().await.is_ok() && browser.navigate(page).await.is_ok() {
+                        if let Err(error) = browser.screenshot(&png).await {
+                            push_warning(
+                                &mut warnings,
+                                index,
+                                "screenshot",
+                                None,
+                                None,
+                                Some(id.as_str()),
+                                &error.to_string(),
+                            );
+                        }
+                    }
+                }
+                let captured = png.is_file();
                 let mut capture = json!({
                     "capture_id": id,
                     "png": png_name,
@@ -885,7 +911,9 @@ async fn record_screens(
                     capture["clip"] = json!(clip_name.clone());
                     clips.push(clip_name);
                 }
-                captures.push(capture);
+                if captured {
+                    captures.push(capture);
+                }
             }
         }
         Ok::<_, CapabilityError>((captures, clips, warnings))
