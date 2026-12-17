@@ -148,7 +148,7 @@ async fn create_agent(
     let mut input = json!({
         "capability_id": capability_id,
         "key": key,
-        "model_ref": "claude-sonnet-5-5",
+        "model_ref": "local-llm",
     });
     if let Some(object) = overrides.as_object() {
         for (name, value) in object {
@@ -724,7 +724,7 @@ async fn agent_update_is_a_patch_behind_if_match() {
         .invoke_full(
             "capability_agents.update",
             TOKEN,
-            json!({"agent_id": id, "model_ref": "claude-opus-5-5"}),
+            json!({"agent_id": id, "model_ref": "tier-high"}),
             Some("\"1\""),
             None,
             None,
@@ -733,7 +733,7 @@ async fn agent_update_is_a_patch_behind_if_match() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(headers.get("etag").map(String::as_str), Some("\"2\""));
     let updated = output(&body).clone();
-    assert_eq!(text(&updated, "model_ref"), "claude-opus-5-5");
+    assert_eq!(text(&updated, "model_ref"), "tier-high");
     assert_eq!(
         text(&updated, "prompt_ref"),
         "audit@1",
@@ -747,7 +747,7 @@ async fn agent_update_is_a_patch_behind_if_match() {
         .invoke(
             "capability_agents.update",
             TOKEN,
-            json!({"agent_id": id, "model_ref": "claude-haiku-5-5"}),
+            json!({"agent_id": id, "model_ref": "tier-medium"}),
             Some("\"1\""),
             None,
             None,
@@ -755,17 +755,14 @@ async fn agent_update_is_a_patch_behind_if_match() {
         .await;
     assert_eq!(status, 412, "{body}");
     assert_eq!(slug(&body), "precondition-failed");
-    assert_eq!(
-        body["current"]["model_ref"].as_str(),
-        Some("claude-opus-5-5")
-    );
+    assert_eq!(body["current"]["model_ref"].as_str(), Some("tier-high"));
 
     // An edit with no precondition is refused the same way (CONTRACT §3).
     let (status, body) = running
         .invoke(
             "capability_agents.update",
             TOKEN,
-            json!({"agent_id": id, "model_ref": "claude-haiku-5-5"}),
+            json!({"agent_id": id, "model_ref": "tier-medium"}),
             None,
             None,
             None,

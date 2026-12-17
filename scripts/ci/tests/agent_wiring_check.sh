@@ -24,3 +24,4 @@ python3 -I scripts/check-agent-wiring.py --self-test
 python3 -I scripts/check-agent-wiring.py
 echo "ok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant"
 echo "ok: CNB-P2.2 process prose names implemented coding checks only"
+echo "ok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases"

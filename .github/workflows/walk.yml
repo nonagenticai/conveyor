@@ -318,6 +318,9 @@ jobs:
       - name: migrate and seed the dev tenants
         run: ./target/debug/conveyor migrate --dev-seed
 
+      - name: register the DB-backed conveyor-test tenant fixture
+        run: ./target/debug/conveyor migrate --test-tenant fixtures/conveyor-test.json
+
       - name: start serve
         run: |
           set -euo pipefail
