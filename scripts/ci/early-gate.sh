@@ -272,7 +272,9 @@ check_fixture() {
     return 0
   fi
   rc=0
-  out="$(bash "$script" 2>&1)" || rc=$?
+  # Fixtures create throwaway git repositories; a hook-inherited GIT_DIR would point their
+  # `git init` at the real checkout and flip core.bare (measured 2026-12-17). Drop it.
+  out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX -u GIT_OBJECT_DIRECTORY bash "$script" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then
     ok "fixture $name"
   else

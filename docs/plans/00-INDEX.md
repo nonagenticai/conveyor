@@ -19,10 +19,14 @@ cross-cutting projects are registered. The V2 units are #34 (T0) and #72–#88 (
 `seed/programme.json` is the frozen mapping of record — a change is a reviewable data PR.
 Measured 2026-11-17: T0, T1 (`e3d7c4e`) and T2 (`39363ba`) are merged; **#74 (T3) is claimed** and
 #76 (T13) is the other ready unit; #74 is the T-chain's remaining construction blocker and it
-unblocks T9 (#81), T10 (#82), T11 (#84) and T12 (#88). (Corrected 2026-12-14: this snapshot is historical. P0 closed 2026-11-20 with 21 of 21 expected
-outputs published — `tranche-review` was recorded via #503 (closed 2026-11-20); T0–T3 are closed;
-the gate units #302 (the closure gate) and #303 (the benefit/tranche retirement path) are closed;
-see `docs/plans/P0-programme-definition.md`.) `docs/design/data/coverage.json` is the measured status and tranche of every
+unblocks T9 (#81), T10 (#82), T11 (#84) and T12 (#88). (Corrected 2026-12-16: this snapshot is
+historical. P0 closed 2026-11-20 with 36 of 36 expected outputs published — the P0 class carries 36
+categories and all 36 have published P0 outputs in the 2026-12-15 snapshot; `tranche-review` was
+recorded via #503 (closed 2026-11-20); T0–T3 are closed; the gate units #302 (the closure gate) and
+#303 (the benefit/tranche retirement path) are closed. The live record carries 71 seed projects,
+73 published snapshot projects and 17 tranches — see
+[`docs/plans/PROGRAMME-PROGRESS.md`](PROGRAMME-PROGRESS.md) and
+`docs/plans/P0-programme-definition.md`.) `docs/design/data/coverage.json` is the measured status and tranche of every
 project — the slice frontmatter, the migrations, the compiled action registry and `v2.js` are the
 evidence, and `docs/design/scripts/check-coverage.cjs` is the gate. ADR 0005 still fixes the
 absorption order — absorption first (#44 → #45 → #46), the product spine behind it.
@@ -71,10 +75,10 @@ change is a reviewed authoring asset that publishes the next immutable `meeting_
 board subject decision can be taken in a sitting with per-seat `via='meeting'` decisions, and a
 cadence row materialises exactly one meeting. **#682** carried the plan and the MSP/TOGAF/SAFe
 artefact set (PR #686), **#683** the implementation (PR #700), **#684** the deployment-gated live
-proof (PR #711); **#722** recorded the human review and took the live gate to 12/12. The project
-is `active` at tranche 6 by the coverage graph (T19 tranche 4, T17 tranche 5); its closure review
-defers closure to the tranche-6 review rather than manufacturing an unledgered P0, and the strict
-conformance remediation is the follow-on unit.
+proof (PR #711); **#722** recorded the human review and took the live gate to 12/12. The project is
+**closed** at tranche 6 in the live record (2026-12-15 snapshot status `closed`; seed
+`measured_status=built`), after the closure review; the strict conformance remediation remains its
+follow-on unit.
 
 **BDD-WORK-PACKAGE added 2026-11-28.** The delivery-item standard is `docs/SPEC_V2.md` §5.8
 (D69) and its implementation plan is [`07-BDD-DELIVERY.md`](07-BDD-DELIVERY.md): one BDD user
@@ -101,7 +105,8 @@ carries the row, so the spec and the programme record move together.
 **The capability envelope registered 2026-12-13 (issue #2450).** SPEC_V2 §0 and D80–D86 state
 the whole envelope — the outcome chain, the three interaction surfaces, the product applications,
 the content/web scope, configuration evaluation and the CMMI-5 loop. This registration makes the
-record match it: M1 and M2 are recorded as delivered, M3–M7 join the merqi track, W1 (web presence)
+record match it: M1 is recorded delivered (closed) and M2 is recorded paused in tranche 14 by
+ADR 0037 (2026-12-15, not closed; its design was published via #2104), M3–M7 join the merqi track, W1 (web presence)
 and C1 (measurement and improvement) join as their own slices, A1 records the delivered agent layer,
 and the in-flight `BLOG-PROGRAMME` and `ASSET` registers become project rows. The `T15` content
 units are relabelled to M5A–M5C so the tool-authoring project is not credited with content work.
@@ -140,7 +145,8 @@ reviewed and changed by data PR; the live rows are the record after install:
   (M1–M4, M5A–M5C, M6–M7), the owner-vision coverage map, the autonomy-governance coverage note and
   the session playbook that starts them. The four source repositories are read-only inputs; conveyor
   takes no runtime dependency, and the old applications stay untouched. The delivery projects are
-  now registered rows (2026-12-13, #2450): M1 and M2 are delivered, M3–M7 are planned with their
+  now registered rows (2026-12-13, #2450): M1 is delivered (closed), M2 is paused in tranche 14 by
+  ADR 0037 (2026-12-15) with its design published via #2104, M3–M7 are planned with their
   first units in the queue, and the gate's "no non-built project without an open unit" rule holds.
 - M2 — Full capability design: the content workspace and fabric orchestration
   (`docs/plans/merqi/M2/architecture-design.md`, issue #2104): the capability map over the 183 M1
@@ -152,7 +158,7 @@ reviewed and changed by data PR; the live rows are the record after install:
   analysis tools, and the platform exposure and conveyor-tenant licences, run as a full SAFe project
   with the `merqi-proposed` artefact set. Registered now (tranche 15) because D10 authorises its
   definition/SAFe unit; M3, M4 and M5A–M5C now carry open units in the queue
-  (M2 closed 2026-12-13 via #2104).
+  (M2 paused 2026-12-15 via ADR 0037 after #2104 published its design).
 - M5V — Video editing studio — the multi-track NLE (`docs/plans/merqi/M5V/video-editor-design.md`,
   issue #1749): D11's delivery project. The multi-track NLE in the conveyor web app — the timeline
   document, media bin, preview, typed AI proposals a human accepts, partial re-render and
