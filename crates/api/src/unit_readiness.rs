@@ -137,6 +137,83 @@ static VERIFY_PREFIX_RE: LazyLock<Regex> = LazyLock::new(|| {
 static WHITESPACE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\s+").expect("the whitespace pattern is a constant"));
 
+/// A `Verify:` line in a scenario body (`VERIFY_LINE_RE`, `scenario_verify_commands`).
+static VERIFY_LINE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\s*[*_`]*verify\s*:\s*(.+?)\s*$")
+        .expect("the verify-line pattern is a constant")
+});
+
+/// A scenario tag on its own line (`TAG_LINE_RE`).
+static TAG_LINE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^\s*(?:[-*+]\s+)?`?@verify[=:]\s*([A-Za-z0-9._:/-]+)`?\s*$")
+        .expect("the tag-line pattern is a constant")
+});
+
+/// The first backticked span of a `Verify:` command (`BACKTICKED`).
+static BACKTICKED_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"`([^`]+)`").expect("the backticked pattern is a constant"));
+
+/// The commentary separator after a `Verify:` command (`_command_of`).
+static VERIFY_COMMENTARY_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\s+—\s+|\s+\(\s*").expect("the verify-commentary pattern is a constant")
+});
+
+/// A `path::test` target with its extension (`TEST_TARGET_RE`).
+static TEST_TARGET_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^(?P<path>[A-Za-z0-9_./-]+\.(?:rs|py|js|cjs|ts|sh|cpp))::(?P<name>[A-Za-z0-9_@:=<>.,\[\]-]+)$",
+    )
+    .expect("the test-target pattern is a constant")
+});
+
+/// A `bash scripts/ci/tests/*.sh` harness invocation (`HARNESS_RE`).
+static HARNESS_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^bash\s+scripts/ci/tests/(?P<file>[A-Za-z0-9_.-]+\.sh)(?:\s+(?P<filter>\S+))?$")
+        .expect("the harness pattern is a constant")
+});
+
+/// `cargo test` or its local wrapper (`CARGO_TEST_RE`).
+static CARGO_TEST_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?:\S*/)?cargo-guard\.py\s+test\b|^cargo\s+test\b")
+        .expect("the cargo-test pattern is a constant")
+});
+
+/// A `--test <target>` flag inside a cargo test command.
+static CARGO_TEST_TARGET_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?:^|\s)--test[\s=]\S+").expect("the cargo-test-target pattern is a constant")
+});
+
+/// A repository script the attestation may execute (`SCRIPT_RE`).
+static SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^(?:python3?(?:\s+-I)?\s+(?:scripts|docs/design/scripts)/\S+|node\s+docs/design/scripts/\S+|bash\s+scripts/\S+|(?:\./)?scripts/\S+)",
+    )
+    .expect("the script pattern is a constant")
+});
+
+/// A declared live/produced outcome (`PRODUCED_RE`).
+static PRODUCED_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)^(?:live\s*:|produced\s*:)").expect("the produced pattern is a constant")
+});
+
+/// The DoD evidence cell's typed produced citation (`PRODUCER_TOKEN_RE`).
+static PRODUCER_TOKEN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\bproducer\s*[:=]\s*`?([A-Za-z0-9._-]+)`?")
+        .expect("the producer-token pattern is a constant")
+});
+
+/// The DoD evidence cell's produced-at head sha (`PRODUCED_AT_TOKEN_RE`).
+static PRODUCED_AT_TOKEN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(?:produced[_\s-]?at|head(?:_sha)?|sha)\s*[:=]\s*`?([0-9a-f]{7,40})`?")
+        .expect("the produced-at-token pattern is a constant")
+});
+
+/// The DoD evidence cell's deferral date (`DEFERRED_SINCE_TOKEN_RE`).
+static DEFERRED_SINCE_TOKEN_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\bdeferred(?:[\s_-]+since)?\s*[:=]\s*`?(\d{4}-\d{2}-\d{2})`?")
+        .expect("the deferred-since-token pattern is a constant")
+});
+
 /// The two per-criterion patterns: the bold DoR label at the row's start (`_criterion_line`) and
 /// the criterion word for locating its evidence (`_dor_evidence`).
 struct CriterionRes {
@@ -159,11 +236,12 @@ static CRITERION_RES: LazyLock<[CriterionRes; 6]> = LazyLock::new(|| {
     })
 });
 
-/// The unit's four typed artefacts, safe to publish (SPEC_V2 §5.8, D69).
+/// The unit's typed artefacts, safe to publish (SPEC_V2 §5.8, D69).
 ///
 /// The body's story sentence, every scenario's Given/When/Then with its `@verify` key, the six
-/// INVEST rows with their evidence, and the DoD rows. A field the parser cannot read is empty,
-/// never guessed; the body itself and any author identity never enter the result.
+/// INVEST rows with their evidence, the DoD rows with their `Verify` command, and each
+/// scenario's proof route. A field the parser cannot read is empty, never guessed; the body
+/// itself and any author identity never enter the result.
 pub fn detail(body: &str) -> Value {
     json!({
         "schema": SCHEMA,
@@ -171,6 +249,7 @@ pub fn detail(body: &str) -> Value {
         "scenarios": scenario_detail(body),
         "invest": invest_detail(body),
         "dod": dod_detail(body),
+        "routes": route_detail(body),
     })
 }
 
@@ -423,6 +502,7 @@ fn dod_detail(body: &str) -> Vec<Value> {
     let mut rows = Vec::new();
     let mut header = true;
     let mut evidence_index = 1usize;
+    let mut verify_index = 2usize;
     for line in content {
         let stripped = line.trim();
         if !stripped.starts_with('|') {
@@ -439,16 +519,245 @@ fn dod_detail(body: &str) -> Vec<Value> {
                 .iter()
                 .position(|cell| cell.to_lowercase().contains("evidence"))
                 .unwrap_or(1);
+            verify_index = cells
+                .iter()
+                .position(|cell| cell.to_lowercase().contains("verify"))
+                .unwrap_or(evidence_index + 1);
             continue;
         }
         let value = cells.get(evidence_index).cloned().unwrap_or_default();
+        let verify = cells.get(verify_index).cloned().unwrap_or_default();
         let normalised = normalise_evidence(&value);
         rows.push(json!({
             "scenario": scenario_cell(cells.first().map_or("", |cell| cell.as_str())),
             "evidence": value,
             "evidenced": !normalised.is_empty()
                 && !UNDONE_DOD_CELLS.contains(&normalised.as_str()),
+            "verify": if verify.is_empty() { String::new() } else { command_of(&verify) },
         }));
+    }
+    rows
+}
+
+/// The command a `Verify:` line carries: its first backticked span, else the leading clause
+/// (`_command_of`).
+fn command_of(raw: &str) -> String {
+    if let Some(captures) = BACKTICKED_RE.captures(raw) {
+        if let Some(inner) = captures.get(1) {
+            return inner.as_str().trim().to_owned();
+        }
+    }
+    VERIFY_COMMENTARY_RE
+        .split(raw)
+        .next()
+        .unwrap_or("")
+        .trim()
+        .trim_matches('`')
+        .trim()
+        .to_owned()
+}
+
+/// `(offset, id)` for every scenario tag on its own line (`_tag_locations`).
+fn tag_locations(text: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut offset = 0usize;
+    for line in text.split_inclusive('\n') {
+        let stripped = line.strip_suffix('\n').unwrap_or(line);
+        if let Some(captures) = TAG_LINE_RE.captures(stripped) {
+            if let Some(id) = captures.get(1) {
+                out.push((offset + id.start(), id.as_str().to_owned()));
+            }
+        }
+        offset += line.len();
+    }
+    out
+}
+
+/// The distinct `@verify` ids of the parts' scenarios, in body order (`scenario_verify_ids`).
+fn scenario_verify_ids(body: &str) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    for (_part, block) in part_blocks(body) {
+        for (_pos, value) in tag_locations(&block) {
+            if !ids.contains(&value) {
+                ids.push(value);
+            }
+        }
+    }
+    ids
+}
+
+/// Whether the cell names this `@verify` id as a whole token (`_cell_names`).
+///
+/// Python writes this as regex look-around; the Rust regex crate has neither, so the two
+/// boundary checks are made directly against the ASCII id characters.
+fn cell_names(cell: &str, value: &str) -> bool {
+    if value.is_empty() {
+        return false;
+    }
+    let bytes = cell.as_bytes();
+    for (index, _) in cell.match_indices(value) {
+        let before = index == 0 || !is_id_char(bytes[index - 1]);
+        let end = index + value.len();
+        let after = end == bytes.len() || !is_id_char(bytes[end]);
+        if before && after {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether a byte is one of `ID_CHARS`' `[A-Za-z0-9._:/-]`.
+fn is_id_char(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'/' | b'-')
+}
+
+/// Each `@verify` id mapped to its bound `Verify:` command (`scenario_verify_commands`).
+fn scenario_verify_commands(body: &str) -> BTreeMap<String, String> {
+    let mut commands: BTreeMap<String, String> = BTreeMap::new();
+    let mut order: Vec<String> = Vec::new();
+    for line in body.lines() {
+        if let Some(verify) = VERIFY_LINE_RE.captures(line) {
+            let raw = verify.get(1).map_or("", |m| m.as_str());
+            let unassigned: Vec<String> = order
+                .iter()
+                .filter(|value| !commands.contains_key(*value))
+                .cloned()
+                .collect();
+            let named = unassigned
+                .iter()
+                .find(|value| cell_names(raw, value.as_str()))
+                .cloned();
+            let target = named.or_else(|| unassigned.first().cloned());
+            if let Some(target) = target {
+                commands.insert(target, command_of(raw));
+            }
+            continue;
+        }
+        if let Some(tag) = TAG_LINE_RE.captures(line) {
+            if let Some(value) = tag.get(1) {
+                let id = value.as_str().to_owned();
+                if !order.contains(&id) {
+                    order.push(id);
+                }
+            }
+        }
+    }
+    commands
+}
+
+/// `(route, detail)` for one `Verify:` command, mirroring Python `verify_route()` and the
+/// generated decision table `scripts/ci/verify_route_rules.py`.
+fn verify_route(command: &str) -> (&'static str, String) {
+    let cmd = command.trim().trim_matches('`').trim();
+    let (test_target, ext) = match TEST_TARGET_RE.captures(cmd) {
+        Some(captures) => {
+            let path = captures.name("path").map_or("", |m| m.as_str());
+            let ext = path.rsplit('.').next().unwrap_or("").to_lowercase();
+            let kind = match ext.as_str() {
+                "rs" => "rs",
+                "ts" | "js" => "ts_js",
+                _ => "other",
+            };
+            (kind, ext)
+        }
+        None => ("none", String::new()),
+    };
+    let empty = cmd.is_empty();
+    let produced = PRODUCED_RE.is_match(cmd);
+    let harness = HARNESS_RE.is_match(cmd);
+    let cargo_test = CARGO_TEST_RE.is_match(cmd);
+    let cargo_test_has_target = CARGO_TEST_TARGET_RE.is_match(cmd);
+    let script = SCRIPT_RE.is_match(cmd);
+    if empty {
+        return ("refused", "no `Verify:` command on the scenario".to_owned());
+    }
+    if produced {
+        return ("produced", cmd.to_owned());
+    }
+    if test_target == "rs" {
+        return ("test:rust", cmd.to_owned());
+    }
+    if test_target == "ts_js" {
+        return ("test:web", cmd.to_owned());
+    }
+    if test_target == "other" {
+        return (
+            "refused",
+            format!(
+                "`{cmd}` names a `.`{ext}` target the pipeline has no executed corpus for; cite a `scripts/ci/tests/*.sh` harness instead"
+            ),
+        );
+    }
+    if harness {
+        return ("harness", cmd.to_owned());
+    }
+    if cargo_test && cargo_test_has_target {
+        return ("test:rust", cmd.to_owned());
+    }
+    if cargo_test && !cargo_test_has_target {
+        return (
+            "refused",
+            format!(
+                "`{cmd}` names no test target, so no executed node can prove the scenario; add `--test <target>` or cite `path::test`"
+            ),
+        );
+    }
+    if script {
+        return ("script", cmd.to_owned());
+    }
+    (
+        "refused",
+        format!(
+            "`{cmd}` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+        ),
+    )
+}
+
+/// Per scenario: its id, the route its `Verify:` maps to, and the command when refused
+/// (`_route_detail`).
+fn route_detail(body: &str) -> Vec<Value> {
+    let commands = scenario_verify_commands(body);
+    let evidence_by_id: BTreeMap<String, String> = dod_detail(body)
+        .iter()
+        .map(|row| {
+            (
+                row["scenario"].as_str().unwrap_or("").to_owned(),
+                row["evidence"].as_str().unwrap_or("").to_owned(),
+            )
+        })
+        .collect();
+    let mut rows = Vec::new();
+    for verify_id in scenario_verify_ids(body) {
+        let command = commands.get(&verify_id).map(String::as_str).unwrap_or("");
+        let (route, detail) = verify_route(command);
+        let mut row = serde_json::Map::new();
+        row.insert("id".to_owned(), json!(verify_id.clone()));
+        row.insert("route".to_owned(), json!(route));
+        if route == "refused" {
+            row.insert("reason".to_owned(), json!(detail));
+        }
+        if route == "produced" {
+            let evidence = evidence_by_id
+                .get(&verify_id)
+                .map(String::as_str)
+                .unwrap_or("");
+            if let Some(producer) = PRODUCER_TOKEN_RE.captures(evidence).and_then(|c| c.get(1)) {
+                row.insert("producer".to_owned(), json!(producer.as_str()));
+            }
+            if let Some(produced_at) = PRODUCED_AT_TOKEN_RE
+                .captures(evidence)
+                .and_then(|c| c.get(1))
+            {
+                row.insert("produced_at".to_owned(), json!(produced_at.as_str()));
+            }
+            if let Some(since) = DEFERRED_SINCE_TOKEN_RE
+                .captures(evidence)
+                .and_then(|c| c.get(1))
+            {
+                row.insert("deferred_since".to_owned(), json!(since.as_str()));
+            }
+        }
+        rows.push(Value::Object(row));
     }
     rows
 }
