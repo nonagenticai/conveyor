@@ -34,6 +34,76 @@ const SOURCE_KINDS: [(&str, &str); 7] = [
 /// The version statuses the list can be filtered by.
 const STATUSES: [&str; 3] = ["draft", "active", "retired"];
 
+/// `prompt_recipes.diff` — one section's state in a compared version.
+#[allow(dead_code)]
+#[derive(Clone, Debug, serde::Deserialize)]
+struct PromptSectionSnapshotView {
+    #[serde(default)]
+    position: i32,
+    #[serde(default)]
+    source_kind: String,
+    #[serde(default)]
+    required: bool,
+    #[serde(default)]
+    template: String,
+    #[serde(default)]
+    selector: Value,
+    #[serde(default)]
+    budget_chars: Option<u32>,
+}
+
+/// One line of a template diff.
+#[allow(dead_code)]
+#[derive(Clone, Debug, serde::Deserialize)]
+struct PromptLineDiffView {
+    #[serde(default)]
+    op: String,
+    #[serde(default)]
+    text: String,
+}
+
+/// `prompt_recipes.diff` — one matched section position.
+#[allow(dead_code)]
+#[derive(Clone, Debug, serde::Deserialize)]
+struct PromptSectionDiffView {
+    #[serde(default)]
+    position: i32,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    changes: Vec<String>,
+    #[serde(default)]
+    before: Option<PromptSectionSnapshotView>,
+    #[serde(default)]
+    after: Option<PromptSectionSnapshotView>,
+    #[serde(default)]
+    template_diff: Vec<PromptLineDiffView>,
+}
+
+/// The `prompt_recipes.diff` answer.
+#[allow(dead_code)]
+#[derive(Clone, Debug, serde::Deserialize)]
+struct PromptDiffView {
+    #[serde(default)]
+    key: String,
+    #[serde(default)]
+    from_version: i32,
+    #[serde(default)]
+    to_version: i32,
+    #[serde(default)]
+    title_before: String,
+    #[serde(default)]
+    title_after: String,
+    #[serde(default)]
+    budget_chars_before: Option<u32>,
+    #[serde(default)]
+    budget_chars_after: Option<u32>,
+    #[serde(default)]
+    changes: Vec<String>,
+    #[serde(default)]
+    sections: Vec<PromptSectionDiffView>,
+}
+
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
     serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
 }
@@ -169,6 +239,19 @@ fn RecipeBody(
         .detail
         .as_ref()
         .map(|detail| (detail.key.clone(), detail.version));
+    let detail_versions: Vec<i32> = data
+        .detail
+        .as_ref()
+        .map(|detail| {
+            let mut versions: Vec<i32> = rows
+                .iter()
+                .filter(|row| row.key == detail.key)
+                .map(|row| row.version)
+                .collect();
+            versions.sort_unstable();
+            versions
+        })
+        .unwrap_or_default();
 
     view! {
         {move || notice.get().map(|message| view! {
@@ -186,7 +269,7 @@ fn RecipeBody(
                         </div>
                     }.into_any(),
                     Some(detail) => view! {
-                        <RecipeDetail detail=detail refresh=refresh notice=notice/>
+                        <RecipeDetail detail=detail versions=detail_versions.clone() refresh=refresh notice=notice/>
                     }.into_any(),
                 }}
             </div>
@@ -245,6 +328,7 @@ fn RecipeBody(
 #[component]
 fn RecipeDetail(
     detail: PromptRecipe,
+    versions: Vec<i32>,
     refresh: Callback<()>,
     notice: RwSignal<Option<String>>,
 ) -> impl IntoView {
@@ -256,6 +340,15 @@ fn RecipeDetail(
     let can_retire = status != "retired";
     let activate_key = key.clone();
     let retire_key = key.clone();
+    let compare_key = key.clone();
+    let other_versions: Vec<i32> = versions
+        .into_iter()
+        .filter(|other| *other != version)
+        .collect();
+    let fallback_other = other_versions.first().copied();
+    let compare_version = RwSignal::new(String::new());
+    let diff = RwSignal::new(Option::<Result<PromptDiffView, ApiError>>::None);
+    let comparing = RwSignal::new(false);
 
     let activate = move |_| {
         let ctx = ctx;
@@ -266,7 +359,7 @@ fn RecipeDetail(
             match ctx
                 .invoke(
                     "prompt_recipes.activate",
-                    json!({"key": key, "version": version}),
+                    json!({"key": key.clone(), "version": version}),
                     InvokeOptions::default(),
                 )
                 .await
@@ -274,6 +367,50 @@ fn RecipeDetail(
                 Ok(_) => {
                     notice.set(Some(format!("v{version} activated.")));
                     refresh.run(());
+                }
+                Err(ApiError::Invalid { detail, errors })
+                    if detail.contains("prompt-audit findings") =>
+                {
+                    let mut message = detail.clone();
+                    for error in &errors {
+                        message.push_str(&format!(
+                            "\n{} [{}]: {}",
+                            error.field, error.code, error.detail
+                        ));
+                    }
+                    let confirmed = web_sys::window()
+                        .and_then(|window| {
+                            window
+                                .confirm_with_message(&format!(
+                                    "{message}\n\nActivate anyway and record the acknowledgement?"
+                                ))
+                                .ok()
+                        })
+                        .unwrap_or(false);
+                    if !confirmed {
+                        notice.set(Some(format!("Activation refused: {message}")));
+                        return;
+                    }
+                    match ctx
+                        .invoke(
+                            "prompt_recipes.activate",
+                            json!({
+                                "key": key,
+                                "version": version,
+                                "acknowledge_findings": true,
+                            }),
+                            InvokeOptions::default(),
+                        )
+                        .await
+                    {
+                        Ok(_) => {
+                            notice.set(Some(format!(
+                                "v{version} activated (findings acknowledged)."
+                            )));
+                            refresh.run(());
+                        }
+                        Err(error) => notice.set(Some(error.to_string())),
+                    }
                 }
                 Err(error) => notice.set(Some(error.to_string())),
             }
@@ -301,6 +438,42 @@ fn RecipeDetail(
             }
         });
     };
+    let compare = move |_| {
+        let ctx = ctx;
+        let key = compare_key.clone();
+        let current = version;
+        let other = compare_version
+            .get_untracked()
+            .parse::<i32>()
+            .ok()
+            .or(fallback_other);
+        let Some(other) = other else {
+            return;
+        };
+        let (from, to) = if other <= current {
+            (other, current)
+        } else {
+            (current, other)
+        };
+        comparing.set(true);
+        leptos::task::spawn_local(async move {
+            let outcome = ctx
+                .invoke(
+                    "prompt_recipes.diff",
+                    json!({"key": key, "from_version": from, "to_version": to}),
+                    InvokeOptions::default(),
+                )
+                .await
+                .and_then(|invocation| {
+                    serde_json::from_value::<PromptDiffView>(invocation.output)
+                        .map_err(|error| ApiError::Network(format!("diff: {error}")))
+                });
+            diff.set(Some(outcome));
+            comparing.set(false);
+        });
+    };
+    let has_compare = !other_versions.is_empty();
+    let compare_options = other_versions;
 
     view! {
         <section class="panel">
@@ -308,6 +481,29 @@ fn RecipeDetail(
                 <span class="mono">{format!("{key} v{version}")}</span>
                 <span class="filterbar">
                     <StatusPill status=status.clone()/>
+                    {has_compare.then(move || view! {
+                        <select
+                            aria-label="Compare with version"
+                            on:change=move |event| {
+                                if let Some(select) = event.target().and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok()) {
+                                    compare_version.set(select.value());
+                                }
+                            }
+                        >
+                            {compare_options.iter().map(|other| {
+                                let value = other.to_string();
+                                let selected_value = value.clone();
+                                view! {
+                                    <option value=value selected=move || compare_version.get() == selected_value>
+                                        {format!("v{other}")}
+                                    </option>
+                                }
+                            }).collect_view()}
+                        </select>
+                        <button class="btn small" on:click=compare disabled=move || comparing.get()>
+                            "Compare with…"
+                        </button>
+                    })}
                     {can_activate.then(|| view! {
                         <button class="btn small pri" on:click=activate>"Activate"</button>
                     })}
@@ -329,16 +525,93 @@ fn RecipeDetail(
                     },
                 )}
             </p>
+            {move || diff.get().map(|outcome| match outcome {
+                Err(error) => view! {
+                    <div class="callout bad" role="status"><p>{error.to_string()}</p></div>
+                }.into_any(),
+                Ok(diff) => view! {
+                    <div class="panel" style="margin-top:8px">
+                        <div class="ph">
+                            <span>{format!("{} v{} → v{}", diff.key, diff.from_version, diff.to_version)}</span>
+                            <span class="muted">
+                                {if diff.changes.is_empty() {
+                                    "no recipe-level change".to_owned()
+                                } else {
+                                    format!("changed: {}", diff.changes.join(", "))
+                                }}
+                            </span>
+                        </div>
+                        {(!diff.changes.is_empty()).then(|| view! {
+                            <p class="muted" style="font-size:11px">
+                                {format!(
+                                    "title: {:?} → {:?} · budget: {:?} → {:?}",
+                                    diff.title_before,
+                                    diff.title_after,
+                                    diff.budget_chars_before,
+                                    diff.budget_chars_after,
+                                )}
+                            </p>
+                        })}
+                        {diff.sections.iter().map(|section| {
+                            let tone = match section.status.as_str() {
+                                "added" => "add",
+                                "removed" => "del",
+                                _ => "",
+                            };
+                            let label = match section.status.as_str() {
+                                "added" => "added",
+                                "removed" => "removed",
+                                "changed" => "changed",
+                                _ => "unchanged",
+                            };
+                            view! {
+                                <div class=tone style="margin-top:6px">
+                                    <div class="fh">
+                                        <span class="pill">{format!("#{}", section.position)}</span>
+                                        <span class="pill">{label.to_owned()}</span>
+                                        <span class="muted">
+                                            {if section.changes.is_empty() {
+                                                String::new()
+                                            } else {
+                                                format!("changed: {}", section.changes.join(", "))
+                                            }}
+                                        </span>
+                                    </div>
+                                    {section.template_diff.iter().map(|line| {
+                                        let (prefix, class) = match line.op.as_str() {
+                                            "removed" => ("- ", "del"),
+                                            "added" => ("+ ", "add"),
+                                            _ => ("  ", ""),
+                                        };
+                                        view! {
+                                            <div class=class style="white-space:pre-wrap;font-family:monospace">
+                                                {format!("{prefix}{}", line.text)}
+                                            </div>
+                                        }
+                                    }).collect_view()}
+                                </div>
+                            }
+                        }).collect_view()}
+                    </div>
+                }.into_any(),
+            })}
             <table class="wtbl" style="margin-top:8px">
                 <thead><tr><th class="n">"#"</th><th>"Source"</th><th>"Required"</th><th>"Content"</th></tr></thead>
                 <tbody>
                     {detail.sections.iter().map(|section| {
-                        let content = if !section.template.is_empty() {
-                            section.template.clone()
-                        } else if !section.selector.is_null() {
-                            section.selector.to_string()
-                        } else {
+                        let content = if section.source_kind == "system" {
+                            if section.template.is_empty() {
+                                "—".to_owned()
+                            } else {
+                                section.template.clone()
+                            }
+                        } else if section.selector.is_null()
+                            || section.selector.as_object().is_some_and(|object| object.is_empty())
+                        {
                             "—".to_owned()
+                        } else {
+                            serde_json::to_string_pretty(&section.selector)
+                                .unwrap_or_else(|_| section.selector.to_string())
                         };
                         view! {
                             <tr>
@@ -353,6 +626,9 @@ fn RecipeDetail(
             </table>
             <p class="muted" style="font-size:10.5px;margin-top:6px">
                 {format!("version {}", short_id(Some(&format!("{key}:{version}"))))}
+            </p>
+            <p class="hint adv blk" style="margin-top:8px">
+                "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire · prompt_recipes.discard · prompt_recipes.diff"
             </p>
         </section>
     }

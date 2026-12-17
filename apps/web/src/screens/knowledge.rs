@@ -1115,7 +1115,14 @@ fn EvaluationTab() -> impl IntoView {
     let navigate = use_navigate();
     let kind = RwSignal::new("process".to_owned());
     let id = RwSignal::new(String::new());
-    let kinds = ["completions", "copilot", "process", "external", "agent_run"];
+    let kinds = [
+        "completions",
+        "copilot",
+        "process",
+        "external",
+        "agent_run",
+        "prompt",
+    ];
     let open = move |_| {
         let target = format!(
             "/evals?subject={}&id={}",

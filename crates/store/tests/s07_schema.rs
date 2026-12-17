@@ -253,6 +253,108 @@ async fn tenant_b_rows_are_invisible_to_tenant_a_in_the_five_s07_tables() {
     tx.rollback().await.expect("roll back the read scope");
 }
 
+/// Unit 5: `eval_subject_kind_check` carries all six members (including `prompt`) and
+/// `eval_prompt_subject_pin` requires a prompt subject's `prompt_ref` to be a `<key>@<version>`
+/// pin. Existing kinds remain insertable without a prompt_ref.
+#[tokio::test]
+async fn eval_subject_kind_check_carries_prompt_and_the_pin_rule() {
+    let db = support::TestDb::fresh().await;
+    let tenant = support::seed_tenant(&db.super_pool, "s07-eval-prompt")
+        .await
+        .tenant;
+
+    let definitions: Vec<(String, String)> = sqlx::query_as(
+        "SELECT conname, pg_get_constraintdef(oid)
+           FROM pg_constraint
+          WHERE conrelid = 'eval'::regclass
+            AND conname IN ('eval_subject_kind_check', 'eval_prompt_subject_pin')
+          ORDER BY conname",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read eval CHECK constraints");
+    let kind_def = definitions
+        .iter()
+        .find(|(name, _)| name == "eval_subject_kind_check")
+        .map(|(_, definition)| definition.clone())
+        .expect("eval_subject_kind_check must exist");
+    for member in [
+        "completions",
+        "copilot",
+        "process",
+        "external",
+        "agent_run",
+        "prompt",
+    ] {
+        assert!(
+            kind_def.contains(&format!("'{member}'")),
+            "eval_subject_kind_check must carry `{member}`: {kind_def}"
+        );
+    }
+    let pin_def = definitions
+        .iter()
+        .find(|(name, _)| name == "eval_prompt_subject_pin")
+        .map(|(_, definition)| definition.clone())
+        .expect("eval_prompt_subject_pin must exist");
+    assert!(
+        pin_def.contains("prompt_ref") && pin_def.contains("subject_kind") && pin_def.contains('@'),
+        "the pin CHECK ties prompt_ref to subject_kind='prompt': {pin_def}"
+    );
+
+    // Every pre-existing subject kind is still insertable without a prompt_ref.
+    for kind in ["completions", "copilot", "process", "external", "agent_run"] {
+        let inserted: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
+            "INSERT INTO eval (tenant_id, name, subject_kind, entry_action)
+             VALUES ($1, $2, $3, 'completions.create') RETURNING id",
+        )
+        .bind(tenant)
+        .bind(format!("old kind {kind}"))
+        .bind(kind)
+        .fetch_one(&db.super_pool)
+        .await;
+        assert!(
+            inserted.is_ok(),
+            "subject_kind `{kind}` must remain valid: {inserted:?}"
+        );
+    }
+
+    // A prompt subject without a pin, or with a non-pin spelling, is refused by the CHECK.
+    for prompt_ref in [
+        None,
+        Some("classifier"),
+        Some("classifier@0"),
+        Some("classifier@01"),
+        Some("Classifier@1"),
+    ] {
+        let refused = sqlx::query(
+            "INSERT INTO eval (tenant_id, name, subject_kind, entry_action, prompt_ref)
+             VALUES ($1, 'bad prompt', 'prompt', 'completions.create', $2)",
+        )
+        .bind(tenant)
+        .bind(prompt_ref)
+        .execute(&db.super_pool)
+        .await;
+        assert!(
+            refused.is_err(),
+            "prompt subject prompt_ref {prompt_ref:?} must be refused by eval_prompt_subject_pin"
+        );
+    }
+
+    // A prompt subject with a proper pin is accepted.
+    let accepted: Result<Uuid, sqlx::Error> = sqlx::query_scalar(
+        "INSERT INTO eval (tenant_id, name, subject_kind, entry_action, prompt_ref)
+         VALUES ($1, 'prompt subject', 'prompt', 'completions.create', 'classifier@2')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await;
+    assert!(
+        accepted.is_ok(),
+        "a pinned prompt subject must insert: {accepted:?}"
+    );
+}
+
 /// (e) The ledger records every shipped migration and never a reserved number (S06a ships no 0006).
 ///
 /// Structural, not a frozen list (#1426): the applied set must be ordered, duplicate-free and

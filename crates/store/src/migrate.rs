@@ -887,6 +887,21 @@ mod tests {
                 // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
                 // batch merge, after the 0210-0212 data-governance migrations).
                 (213, "music library lifecycle".to_owned()),
+                // Prompt-management plan Unit 1: the finding's prompt/section identity columns
+                // (0214_prompt_audit_identity.sql).
+                (214, "prompt audit identity".to_owned()),
+                // Prompt-management plan Unit 2: finding application records who applied it, when
+                // and the draft version it created (0215_prompt_finding_apply.sql).
+                (215, "prompt finding apply".to_owned()),
+                // Prompt-management plan Unit 3: inference_call.call_role and the audit-exclusion
+                // index predicate (0216_inference_call_call_role.sql).
+                (216, "inference call call role".to_owned()),
+                // Prompt-management plan Unit 4: catalogue listing index and version lineage
+                // (0217_prompt_catalogue_hardening.sql).
+                (217, "prompt catalogue hardening".to_owned()),
+                // Prompt-management plan Unit 5: a prompt recipe version is an eval subject
+                // (0218_eval_prompt_subject.sql).
+                (218, "eval prompt subject".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -317,6 +317,7 @@ async fn ledger_call(
             prompt_ref: Some(prompt_ref),
             prompt_version: None,
             prompt_sha256: None,
+            call_role: None,
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {
@@ -383,6 +384,7 @@ async fn ledger_cache_call(
             prompt_ref: Some("eval:completions.create"),
             prompt_version: None,
             prompt_sha256: None,
+            call_role: None,
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {

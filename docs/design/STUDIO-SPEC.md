@@ -662,6 +662,7 @@ memory records, policies and jobs. The subject table makes the measured thing ex
 | Memory | recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions |
 | Scope policies | cross-card/project/tenant exclusion and authorised recall |
 | Job outcomes | acceptance, failures, latency, context size and cost |
+| Prompt recipe | instruction adherence, cost, cache-hit ratio and per-section budget calibration |
 
 A memory change can compare **memory disabled / current policy / candidate policy**. Replay tests
 have a defined time cutoff and isolated memory state so later information cannot leak into earlier

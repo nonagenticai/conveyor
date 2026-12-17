@@ -1,8 +1,13 @@
 #![forbid(unsafe_code)]
 //! `prompt_audits.start` · `.get` · `.list` · `.check`.
 
-use conveyor_domain::prompt_audit::{AuditScope, Confidence, FindingDraft};
+use conveyor_domain::capability::PromptRef;
+use conveyor_domain::prompt::{
+    PromptFacts, PromptSource, cache_hostile_layout, compile_with_layout,
+};
+use conveyor_domain::prompt_audit::{AuditScope, FindingDraft};
 use conveyor_store as store;
+use conveyor_store::prompt::PromptRecord;
 use conveyor_store::prompt_audit::{
     ListFindings, NewPromptAudit, PROMPT_REF_V1, get_audit_tx, insert_audit_tx, list_audits_tx,
     list_findings_tx,
@@ -45,6 +50,7 @@ async fn prompt_audits_start(
     let scope_value = serde_json::json!({
         "surfaces": input.scope.surfaces,
         "process_ids": input.scope.process_ids,
+        "prompt_refs": input.scope.prompt_refs,
     });
     let scope = AuditScope::from_value(&scope_value)
         .map_err(|error| invalid("scope", "invalid", error.to_string()))?;
@@ -58,6 +64,25 @@ async fn prompt_audits_start(
                 ActionError::internal()
             })?
             .ok_or_else(|| ActionError::resource_not_found("process"))?;
+    }
+    // The same resolution for named recipe versions: a ref outside this tenant is absent.
+    for reference in &scope.prompt_refs {
+        let parsed = PromptRef::parse(reference)
+            .map_err(|error| invalid("scope.prompt_refs", "invalid_value", error.to_string()))?;
+        let version = i32::try_from(parsed.version).map_err(|_| {
+            invalid(
+                "scope.prompt_refs",
+                "invalid_value",
+                format!("{reference:?} has a version outside the supported range"),
+            )
+        })?;
+        store::prompt::get_prompt_tx(&mut *tx, ctx.tenant, &parsed.name, version)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "resolve a prompt in the audit scope");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("prompt"))?;
     }
 
     let audit_id = insert_audit_tx(
@@ -214,10 +239,83 @@ pub(crate) fn check_draft(
     steps: &[conveyor_store::process::ProcessStepRecord],
 ) -> PromptAuditCheckOut {
     let items = scan::process_items(process, steps);
-    let findings = scan::scan(&items);
-    let blocking = findings
+    verdict(items)
+}
+
+/// The deterministic check for one catalogue recipe version; used by `prompt_recipes.activate`
+/// so activation and publication gate on the same verdict.
+pub(crate) fn recipe_check(record: &PromptRecord) -> PromptAuditCheckOut {
+    let items = scan::recipe_items(record);
+    let extra: Vec<FindingDraft> = recipe_cache_hostile(record).into_iter().collect();
+    verdict_with(items, extra)
+}
+
+/// The deterministic cache-hostile layout finding for a recipe that compiles with no run facts
+/// (an all-`System` recipe). A fact-bearing recipe's layout depends on the run and is checked
+/// where it compiles (`agent.run` / the audit run). Medium confidence, so it never blocks.
+fn recipe_cache_hostile(record: &PromptRecord) -> Option<FindingDraft> {
+    let (compiled, layout) =
+        compile_with_layout(&record.definition, &PromptFacts::default()).ok()?;
+    let total = u32::try_from(compiled.text.chars().count()).unwrap_or(u32::MAX);
+    let hostile = cache_hostile_layout(&layout, total)?;
+    let position = record
+        .definition
+        .sections
         .iter()
-        .any(|finding| finding.confidence == Confidence::High);
+        .find(|section| section.source == PromptSource::System)
+        .map(|section| section.position)
+        .unwrap_or(1);
+    Some(cache_hostile_finding(
+        format!(
+            "recipe:{}@{}#{}",
+            record.definition.key, record.definition.version, position
+        ),
+        &hostile,
+    ))
+}
+
+/// The deterministic finding a cache-hostile layout yields (Pattern 4, Medium, Flag).
+pub(crate) fn cache_hostile_finding(
+    location: String,
+    hostile: &conveyor_domain::prompt::CacheHostile,
+) -> FindingDraft {
+    FindingDraft {
+        location,
+        evidence: hostile.evidence(),
+        pattern: hostile.pattern(),
+        why_obsolete: "a volatile block before substantial stable text defeats prompt caching; \
+                       put stable content first"
+            .to_owned(),
+        confidence: hostile.confidence(),
+        action: hostile.action(),
+        replacement: None,
+    }
+}
+
+/// The shared deterministic verdict: the ordered scan findings and whether any is high enough to
+/// block.
+fn verdict(items: Vec<scan::SurfaceItem>) -> PromptAuditCheckOut {
+    verdict_with(items, Vec::new())
+}
+
+/// [`verdict`] with extra deterministic findings (such as the layout check) merged in the same
+/// `(location, pattern, evidence)` order and deduplicated the same way.
+fn verdict_with(items: Vec<scan::SurfaceItem>, extra: Vec<FindingDraft>) -> PromptAuditCheckOut {
+    let mut findings = scan::query_items(&items);
+    findings.extend(extra);
+    findings.sort_by(|left, right| {
+        (&left.location, left.pattern.as_str(), &left.evidence).cmp(&(
+            &right.location,
+            right.pattern.as_str(),
+            &right.evidence,
+        ))
+    });
+    findings.dedup_by(|left, right| {
+        left.location == right.location
+            && left.pattern == right.pattern
+            && left.evidence == right.evidence
+    });
+    let blocking = scan::blocking_high(&findings);
     PromptAuditCheckOut {
         findings: findings.into_iter().map(check_view).collect(),
         blocking,

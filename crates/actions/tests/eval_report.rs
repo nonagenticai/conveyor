@@ -334,6 +334,7 @@ async fn call(
     tenant: TenantId,
     run_id: Uuid,
     prompt_ref: Option<&str>,
+    call_role: Option<&str>,
     outcome: &str,
     usage: Option<Usage>,
     surface: Option<(&str, Decimal)>,
@@ -354,6 +355,7 @@ async fn call(
             prompt_ref,
             prompt_version: None,
             prompt_sha256: None,
+            call_role,
             model: "stub-model",
             served_model: None,
             usage,
@@ -467,13 +469,15 @@ async fn every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit()
     slot.judge_usage = Some(json!({ "prompt_tokens": 999_999 }));
     fill(&pg, seeded.tenant, &version_id, run_id, &[slot]).await;
 
-    // The ledger, as the runner writes it: the subject's call, its judge call, a billed failed
-    // attempt, a call whose response carried no usage, and a non-token surface.
+    // The ledger, as the runner writes it now: the subject's call, its judge call, a billed
+    // failed attempt, a call whose response carried no usage, and a non-token surface. No
+    // synthetic prompt ref — the role names the slot.
     call(
         &pg,
         seeded.tenant,
         run_id,
-        Some("eval:completions.create"),
+        None,
+        Some("subject"),
         "ok",
         Some(Usage {
             prompt_tokens: 1000,
@@ -488,7 +492,8 @@ async fn every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit()
         &pg,
         seeded.tenant,
         run_id,
-        Some("eval_judge"),
+        None,
+        Some("judge"),
         "ok",
         Some(Usage {
             prompt_tokens: 200,
@@ -503,7 +508,8 @@ async fn every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit()
         &pg,
         seeded.tenant,
         run_id,
-        Some("eval:completions.create"),
+        None,
+        Some("subject"),
         "timeout",
         Some(Usage {
             prompt_tokens: 10,
@@ -517,7 +523,8 @@ async fn every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit()
         &pg,
         seeded.tenant,
         run_id,
-        Some("eval:completions.create"),
+        None,
+        Some("subject"),
         "ok",
         None,
         None,
@@ -527,7 +534,8 @@ async fn every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit()
         &pg,
         seeded.tenant,
         run_id,
-        Some("eval:completions.create"),
+        None,
+        Some("subject"),
         "ok",
         Some(Usage::default()),
         Some(("image", Decimal::new(2, 0))),
@@ -566,6 +574,94 @@ async fn every_amount_is_derived_from_the_ledger_and_the_remainder_is_explicit()
     assert!(close(&cost["failed"], 10.0), "{cost}");
     assert!(close(&cost["total"], 1810.0), "{cost}");
     assert_eq!(cost["unpriced"], 2);
+}
+
+/// Rows written before `call_role` existed carry only the synthetic `eval_judge` / `eval_audit`
+/// prompt-ref prefixes; `spend_slot` must still price them as judge spend, while a current row
+/// with no ref and `call_role = 'judge'` lands in the same slot.
+#[tokio::test]
+async fn legacy_prompt_ref_prefixes_still_classify_judge_spend() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = instrument(&running, &["triage"]).await;
+    let run_id = run_row(&pg, seeded.tenant, &eval_id, &version_id, 1, 1).await;
+    fill(
+        &pg,
+        seeded.tenant,
+        &version_id,
+        run_id,
+        &[Slot::ok(0, 0, 1.0)],
+    )
+    .await;
+    set_prices(
+        &pg,
+        seeded.tenant,
+        &version_id,
+        json!({ "input": 1.0, "output": 0.0 }),
+    )
+    .await;
+
+    let usage = Some(Usage {
+        prompt_tokens: 1000,
+        completion_tokens: 0,
+        total_tokens: 1000,
+        ..Usage::default()
+    });
+    call(
+        &pg,
+        seeded.tenant,
+        run_id,
+        Some("eval:completions.create"),
+        None,
+        "ok",
+        usage,
+        None,
+    )
+    .await;
+    call(
+        &pg,
+        seeded.tenant,
+        run_id,
+        Some("eval_judge"),
+        None,
+        "ok",
+        usage,
+        None,
+    )
+    .await;
+    call(
+        &pg,
+        seeded.tenant,
+        run_id,
+        Some("eval_audit:quality"),
+        None,
+        "ok",
+        usage,
+        None,
+    )
+    .await;
+    call(
+        &pg,
+        seeded.tenant,
+        run_id,
+        None,
+        Some("judge"),
+        "ok",
+        usage,
+        None,
+    )
+    .await;
+
+    let (status, body) = report(&running, run_id, None).await;
+    assert_eq!(status, 200, "{body}");
+    let cost = &body["output"]["cost"];
+    assert_eq!(cost["unit"], "cents");
+    // (1000 * 1.0) / 10_000 = 0.1 cents per call.
+    assert!(close(&cost["subject"], 0.1), "{cost}");
+    assert!(close(&cost["judge"], 0.3), "{cost}");
+    assert!(close(&cost["total"], 0.4), "{cost}");
+    assert_eq!(cost["unpriced"], 0);
 }
 
 #[tokio::test]

@@ -149,6 +149,7 @@ impl Fixture {
                 prompt_sha256: None,
                 correlation_id: None,
                 benchmark_case_id: None,
+                call_role: None,
             }),
         }
     }

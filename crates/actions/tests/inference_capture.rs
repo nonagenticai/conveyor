@@ -106,6 +106,7 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
             prompt_sha256: None,
             correlation_id: Some("corr-1".to_owned()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     };
     let outcome = invoke(&pg.runtime, registry(), seeded.tenant, request)
@@ -303,6 +304,7 @@ async fn a_capture_failure_keeps_the_call_and_never_retries_the_paid_request() {
             prompt_sha256: None,
             correlation_id: Some("corr-capture-failure".to_owned()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     };
     let outcome = invoke(&pg.runtime, registry(), seeded.tenant, request)

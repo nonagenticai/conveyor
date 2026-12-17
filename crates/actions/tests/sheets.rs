@@ -44,6 +44,7 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             prompt_sha256: None,
             correlation_id: Some("corr-sheets".to_owned()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     }
 }

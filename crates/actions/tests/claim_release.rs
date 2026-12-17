@@ -94,6 +94,7 @@ fn request(user_id: Uuid, key: &str) -> InvokeRequest {
             prompt_sha256: None,
             correlation_id: Some("corr-claim".to_owned()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     }
 }

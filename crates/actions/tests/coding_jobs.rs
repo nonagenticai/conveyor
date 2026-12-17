@@ -122,6 +122,7 @@ fn usage_for(run_id: Uuid) -> UsageContext {
         prompt_sha256: None,
         correlation_id: Some("corr-coding-jobs".to_owned()),
         benchmark_case_id: None,
+        call_role: None,
     }
 }
 

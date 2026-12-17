@@ -85,6 +85,7 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             prompt_sha256: None,
             correlation_id: Some("corr-svg".to_owned()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     }
 }

@@ -337,3 +337,172 @@ async fn the_action_description_surface_is_audited_or_named_out_of_scope() {
         "the typed not-applicable reason is recorded: {scope}"
     );
 }
+
+/// Unit 1 — a `recipe` surface audit inventories the recipe's literal system sections and
+/// persists the server-computed section identity on the finding (never the model's claim).
+#[tokio::test]
+async fn a_recipe_surface_audit_inventories_the_recipe_and_persists_section_identity() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) = seed_audit_with_scope(
+        &db,
+        json!({
+            "surfaces": ["recipe"],
+            "process_ids": [],
+            "prompt_refs": ["recipe_probe@1"]
+        }),
+    )
+    .await;
+
+    let template = "Think step by step and answer.";
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt (tenant_id, key, version, status, title)
+         VALUES ($1, 'recipe_probe', 1, 'active', 'Recipe probe') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert prompt");
+    sqlx::query(
+        "INSERT INTO prompt_section
+             (tenant_id, prompt_id, position, source_kind, required, template)
+         VALUES ($1, $2, 1, 'system', true, $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(prompt_id)
+    .bind(template)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert section");
+
+    let expected_sha = conveyor_actions::spec::sha256_hex(template.as_bytes());
+    let answer = json!({
+        "findings": [{
+            "location": "recipe:recipe_probe@1#1",
+            "evidence": "Think step by step",
+            "pattern": "1d",
+            "why_obsolete": "incantation",
+            "confidence": "high",
+            "action": "remove",
+            // A model's claimed identity is ignored; the server computes it from the recipe.
+            "prompt_key": "invented",
+            "prompt_version": 99,
+            "section_position": 7,
+            "section_sha256": "f".repeat(64)
+        }]
+    })
+    .to_string();
+    let (base, bodies) = stub_capturing(answer).await;
+    set_router(&base);
+
+    prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect("the recipe audit run");
+
+    let bodies = bodies.lock().expect("captured requests");
+    assert_eq!(bodies.len(), 1, "one bounded model call");
+    let sent = bodies[0].to_string();
+    assert!(
+        sent.contains(template) && sent.contains("recipe:recipe_probe@1#1"),
+        "the inventory carries the recipe section and its location: {sent}"
+    );
+    assert!(
+        sent.contains(&format!("recipe_probe@1 sha256:{expected_sha}")),
+        "the inventory carries the section identity: {sent}"
+    );
+
+    let row: (
+        String,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<String>,
+    ) = sqlx::query_as(
+        "SELECT location, prompt_key, prompt_version, section_position, section_sha256
+           FROM prompt_audit_finding
+          WHERE tenant_id = $1 AND audit_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(audit_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the persisted finding");
+    assert_eq!(row.0, "recipe:recipe_probe@1#1");
+    assert_eq!(row.1.as_deref(), Some("recipe_probe"));
+    assert_eq!(row.2, Some(1));
+    assert_eq!(row.3, Some(1));
+    assert_eq!(
+        row.4.as_deref(),
+        Some(expected_sha.as_str()),
+        "the server-computed section sha, not the model's claim"
+    );
+}
+
+/// Unit 1 — with no `prompt_refs`, the recipe inventory reads each key's active version and its
+/// latest draft, bounded, and never a retired version.
+#[tokio::test]
+async fn the_recipe_inventory_defaults_to_active_and_latest_draft() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) =
+        seed_audit_with_scope(&db, json!({"surfaces": ["recipe"], "process_ids": []})).await;
+
+    for (key, status, marker) in [
+        ("active_probe", "active", "ACTIVE-PROBE-TEXT"),
+        ("draft_probe", "draft", "DRAFT-PROBE-TEXT"),
+        ("retired_probe", "retired", "RETIRED-PROBE-TEXT"),
+    ] {
+        let prompt_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO prompt (tenant_id, key, version, status, title)
+             VALUES ($1, $2, 1, $3, $2) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .bind(status)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert prompt");
+        sqlx::query(
+            "INSERT INTO prompt_section
+                 (tenant_id, prompt_id, position, source_kind, required, template)
+             VALUES ($1, $2, 1, 'system', true, $3)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(prompt_id)
+        .bind(marker)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert section");
+    }
+
+    let answer = json!({"findings": []}).to_string();
+    let (base, bodies) = stub_capturing(answer).await;
+    set_router(&base);
+
+    prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect("the recipe audit run");
+
+    let bodies = bodies.lock().expect("captured requests");
+    let sent = bodies[0].to_string();
+    assert!(
+        sent.contains("ACTIVE-PROBE-TEXT"),
+        "an active recipe is inventoried: {sent}"
+    );
+    assert!(
+        sent.contains("DRAFT-PROBE-TEXT"),
+        "the latest draft is inventoried: {sent}"
+    );
+    assert!(
+        !sent.contains("RETIRED-PROBE-TEXT"),
+        "a retired recipe is not inventoried: {sent}"
+    );
+}

@@ -135,6 +135,7 @@ async fn one_real_call_through_the_router_writes_one_ledger_row_with_a_served_mo
             prompt_sha256: None,
             correlation_id: Some(Uuid::now_v7().to_string()),
             benchmark_case_id: None,
+            call_role: None,
         }),
     };
     let outcome = invoke(&pg.runtime, registry(), seeded.tenant, request)

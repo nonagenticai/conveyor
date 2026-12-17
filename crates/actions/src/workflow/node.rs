@@ -715,9 +715,12 @@ impl Host<'_> {
                 run_step_id: Some(row_id),
                 conversation_turn_id: None,
                 eval_run_id: None,
-                prompt_ref: Some(format!("workflow:{}", self.workflow_key)),
-                prompt_version: Some(format!("{}:{}", self.workflow_key, request.node_id)),
+                // The node dispatch compiles no recipe: prompt identity stays empty, and the
+                // attempt role names what the call was.
+                prompt_ref: None,
+                prompt_version: None,
                 prompt_sha256: None,
+                call_role: Some("attempt".to_owned()),
                 correlation_id: Some(format!(
                     "run:{}:{}:{}",
                     self.run_id, request.position, request.attempt

@@ -204,6 +204,7 @@ async fn finish_run(
                     prompt_ref: Some("eval:completions.create"),
                     prompt_version: None,
                     prompt_sha256: None,
+                    call_role: None,
                     model: "stub-model",
                     served_model: None,
                     usage: Some(Usage {

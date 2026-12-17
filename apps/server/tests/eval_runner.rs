@@ -552,3 +552,183 @@ async fn the_tick_does_not_finalise_a_regrade_run_while_its_job_is_pending() {
          `eval.case.run` reports zero and the tick voids the run before its first job runs"
     );
 }
+
+// ── Unit 5: a pinned prompt recipe is an eval subject ─────────────────────────────────────
+
+#[tokio::test]
+async fn a_literal_prompt_subject_compiles_the_environment_prompt_and_calls() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: refund"]).await;
+    conveyor_store::seed::prompts_for_tenant(&db.super_pool, fixture.tenant.as_uuid())
+        .await
+        .expect("seed the prompt catalogue");
+
+    // The eval names `copilot_system@1`, while the round's `environment.prompt` snapshots
+    // `prompt_audit@1`: the runner must honour the environment snapshot, not the eval's column.
+    sqlx::query(
+        "UPDATE eval
+            SET subject_kind = 'prompt', entry_action = 'completions.create',
+                prompt_ref = 'copilot_system@1'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.eval_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("a prompt eval");
+    sqlx::query("UPDATE eval_run SET environment = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(fixture.tenant.as_uuid())
+        .bind(fixture.run_id)
+        .bind(json!({
+            "entry_action": "completions.create",
+            "prompt": "prompt_audit@1",
+        }))
+        .execute(&db.super_pool)
+        .await
+        .expect("the round's environment snapshot");
+
+    let compiled =
+        conveyor_actions::prompt::compile_for_audit(&db.runtime, fixture.tenant, "prompt_audit@1")
+            .await
+            .expect("the pinned literal recipe compiles");
+
+    run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        fixture.cases[0],
+        0,
+    )
+    .await
+    .expect("the prompt case ran");
+
+    let rows = fx::results(&db, &fixture).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0].status, "ok", "{rows:?}");
+    assert_eq!(
+        rows[0].grade,
+        json!({"label_accuracy": 1.0}),
+        "the compiled prompt's answer is graded like any other subject: {rows:?}"
+    );
+
+    // The ledger row carries the compiled recipe's identity, not a synthetic eval label.
+    let calls: Vec<(
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        String,
+    )> = sqlx::query_as(
+        "SELECT prompt_ref, prompt_version, prompt_sha256, call_role, caller_kind
+           FROM inference_call
+          WHERE tenant_id = $1 AND eval_run_id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the ledger");
+    assert_eq!(calls.len(), 1, "one subject call: {calls:?}");
+    let (prompt_ref, prompt_version, prompt_sha256, call_role, caller_kind) = &calls[0];
+    assert_eq!(
+        prompt_ref.as_deref(),
+        Some("prompt_audit@1"),
+        "environment.prompt is the recipe compiled"
+    );
+    assert_eq!(prompt_version.as_deref(), Some("1"));
+    assert_eq!(prompt_sha256.as_deref(), Some(compiled.sha256.as_str()));
+    assert_eq!(call_role.as_deref(), Some("subject"));
+    assert_eq!(caller_kind, "eval");
+
+    // The transcript's first turn is the compiled system prompt.
+    let mut tx = begin_scoped(&db.owner, fixture.tenant)
+        .await
+        .expect("scope");
+    let turns: Value = sqlx::query_scalar(
+        "SELECT turns FROM eval_trace
+          WHERE tenant_id = $1 AND eval_run_id = $2 LIMIT 1",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("read the transcript");
+    tx.commit().await.expect("commit");
+    let array = turns.as_array().expect("a turn list");
+    assert_eq!(array[0]["role"], "system", "{turns}");
+    assert!(
+        array[0]["content"]
+            .as_str()
+            .is_some_and(|text| text.contains("You audit prompts")),
+        "the compiled recipe is the system turn: {turns}"
+    );
+    assert_eq!(array[1]["role"], "user", "{turns}");
+}
+
+#[tokio::test]
+async fn a_fact_bearing_prompt_subject_is_refused_before_any_call() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: refund"]).await;
+    conveyor_store::seed::prompts_for_tenant(&db.super_pool, fixture.tenant.as_uuid())
+        .await
+        .expect("seed the prompt catalogue");
+
+    // `agent@1` carries a required process section: v1 compiles only literal all-System
+    // recipes, so this is refused by name before any model call.
+    sqlx::query(
+        "UPDATE eval
+            SET subject_kind = 'prompt', entry_action = 'completions.create',
+                prompt_ref = 'agent@1'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.eval_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("a fact-bearing prompt eval");
+    sqlx::query("UPDATE eval_run SET environment = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(fixture.tenant.as_uuid())
+        .bind(fixture.run_id)
+        .bind(json!({"entry_action": "completions.create", "prompt": "agent@1"}))
+        .execute(&db.super_pool)
+        .await
+        .expect("the environment snapshot");
+
+    let failure = run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        fixture.cases[0],
+        0,
+    )
+    .await
+    .expect_err("a fact-bearing recipe is refused at v1");
+    assert!(
+        failure.permanent,
+        "the refusal is configuration, not a transient failure: {failure:?}"
+    );
+    assert!(
+        failure.message.contains("prompt_fact_bearing_unsupported"),
+        "the refusal carries the typed code: {failure:?}"
+    );
+    assert!(
+        fx::results(&db, &fixture).await.is_empty(),
+        "no slot was written"
+    );
+    let errors = fx::attempt_errors(&db, &fixture).await;
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert_eq!(errors[0].1, "harness", "{errors:?}");
+    let calls: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM inference_call WHERE tenant_id = $1 AND eval_run_id = $2",
+    )
+    .bind(fixture.tenant.as_uuid())
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count ledger rows");
+    assert_eq!(calls, 0, "no model call was made for a refused recipe");
+}

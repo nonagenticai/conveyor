@@ -210,6 +210,7 @@ async fn ledger_call(pg: &support::Pg, tenant: TenantId, run_id: Uuid) {
             prompt_ref: Some("eval_judge"),
             prompt_version: None,
             prompt_sha256: None,
+            call_role: None,
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {

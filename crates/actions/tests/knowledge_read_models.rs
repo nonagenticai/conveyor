@@ -857,3 +857,183 @@ async fn imported_source_is_not_reviewed_or_published() {
         "{body}"
     );
 }
+
+/// Unit 7 + Unit 6 — the context manifest records the rendered block layout, the cache-hostile
+/// verdict, the effective context budget and the context-call correlation id; memory is not
+/// selected (or recorded) when the recipe has no Memory section.
+#[tokio::test]
+async fn context_manifest_records_layout_cache_hostile_budget_and_gates_memory() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, _prompts) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    let (project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.create",
+            TOKEN,
+            json!({
+                "key": "layout_probe",
+                "title": "Layout probe",
+                "sections": [
+                    {"position": 1, "source_kind": "system", "required": true,
+                     "template": "Write a short layout test note."},
+                    {"position": 2, "source_kind": "process"},
+                    {"position": 3, "source_kind": "capability"},
+                    {"position": 4, "source_kind": "role"},
+                    {"position": 5, "source_kind": "project_card"}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "layout_probe", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (capability, agent) = seed_agent(&pg, &seeded, "layout_probe@1", "router/medium").await;
+    // A long declared role is the stable tail after the volatile Process block.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    sqlx::query("UPDATE capability_agent SET params = $1::jsonb WHERE tenant_id = $2 AND id = $3")
+        .bind(json!({"role": "r".repeat(1200)}))
+        .bind(seeded.tenant.as_uuid())
+        .bind(agent)
+        .execute(&mut *tx)
+        .await
+        .expect("role params");
+    // A card memory row: the recipe has no Memory section, so it must not be selected.
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, capability_id, kind, source, body, meta)
+         VALUES ($1, $2, $3, $4, 'fact', 'human', 'a memory row the recipe never renders', '{}')",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&project).expect("project id"))
+    .bind(Uuid::parse_str(&card).expect("card id"))
+    .bind(capability)
+    .execute(&mut *tx)
+    .await
+    .expect("memory row");
+    tx.commit().await.expect("commit");
+
+    let (job, release) = seed_job(&pg, &seeded, "layout_job", "layout_probe@1").await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (status, created) = running
+        .invoke(
+            "runs.create",
+            TOKEN,
+            json!({"card_id": card, "job_binding_id": binding}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let run_id = Uuid::parse_str(&text(output(&created), "id")).expect("run id");
+    conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run_id)
+        .await
+        .expect("run.execute");
+    let run_status: String = scalar(
+        &pg,
+        seeded.tenant,
+        "SELECT status FROM run WHERE tenant_id = $1 AND id = $2",
+        run_id,
+    )
+    .await;
+    assert_eq!(run_status, "succeeded", "the internal_agent run completes");
+
+    let (status, body) = running
+        .invoke(
+            "runs.context_get",
+            TOKEN,
+            json!({"id": run_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let manifest = output(&body);
+    let calls = manifest["calls"].as_array().expect("calls");
+    assert_eq!(calls.len(), 1, "{manifest}");
+    let call = &calls[0];
+    let budget = &call["budget"];
+    let blocks = budget["blocks"].as_array().expect("blocks");
+    let sources: Vec<&str> = blocks
+        .iter()
+        .filter_map(|block| block["source"].as_str())
+        .collect();
+    assert_eq!(
+        sources,
+        ["system", "process", "capability", "role", "project_card"]
+    );
+    assert!(
+        blocks
+            .iter()
+            .any(|block| block["source"] == "process" && block["volatile"] == true),
+        "the Process block is volatile when a step is executing: {budget}"
+    );
+    assert!(
+        blocks
+            .iter()
+            .any(|block| block["source"] == "role" && block["volatile"] == false),
+        "Role is stable: {budget}"
+    );
+    let hostile = &budget["cache_hostile"];
+    assert_eq!(
+        hostile["source"], "process",
+        "a volatile Process before a long stable Role is cache-hostile: {budget}"
+    );
+    assert!(
+        hostile["tail_chars"]
+            .as_u64()
+            .is_some_and(|tail| tail >= 1024),
+        "{budget}"
+    );
+    assert_eq!(budget["context_budget_chars"], 60_000, "{budget}");
+    assert!(
+        budget["compiled_prompt_chars"].as_u64().is_some(),
+        "{budget}"
+    );
+    assert!(
+        budget["memory_limit"].is_null(),
+        "no Memory section: {budget}"
+    );
+    assert_eq!(call["eligible_memory"].as_array().map(Vec::len), Some(0));
+    assert!(
+        call["entries"]
+            .as_array()
+            .is_some_and(|entries| entries.iter().all(|entry| entry["kind"] != "memory")),
+        "memory is not materialized into the manifest: {call}"
+    );
+    assert_eq!(call["reconstructable"], true, "{call}");
+
+    // The context-call id is the correlation id the model call carried.
+    let call_id = call["id"].as_str().expect("call id");
+    let correlation: Option<String> = sqlx::query_scalar(
+        "SELECT correlation_id FROM inference_call
+          WHERE tenant_id = $1 AND run_id = $2
+          ORDER BY created_at LIMIT 1",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("inference call correlation");
+    let expected = format!("run:{run_id}:context_call:{call_id}");
+    assert_eq!(correlation.as_deref(), Some(expected.as_str()));
+}
