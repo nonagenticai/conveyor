@@ -29,5 +29,7 @@ fi
 run_case CLASSPATHS.1 PathFormatTests "quoted, spaced, deleted and renamed paths classify correctly"
 run_case CLASSPATHS.2 FailSafeTests "unreadable, empty or malformed input fails safe to true"
 run_case CLASSPATHS.3 DeterminismTests "deterministic verdicts, kind isolation and mutation controls"
+run_case ci-flow.service-image-gate.1 ServiceImageGateTests "input paths select the gate and unrelated paths do not"
+run_case ci-flow.service-image-gate.2 ServiceImageFailSafeTests "empty or unreadable diff fails closed and the mutation control fails an inverted predicate"
 
 exit "$fail"

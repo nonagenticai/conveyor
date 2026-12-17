@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Which changed paths require the heavy conditional jobs.
 
-`design-pack` and `lean-model` cost runner minutes and run on every event today. This predicate
-is the one place that decides whether their inputs changed; `classify` in
-`.github/workflows/ci-public.yml` calls it and the two jobs gate on its answer.
+`design-pack`, `lean-model` and (on a pull request) `service-image` cost runner minutes and run
+on every event today. This predicate is the one place that decides whether their inputs changed;
+`classify` in `.github/workflows/ci-public.yml` calls it and the three jobs gate on its answer.
 
 Fail-safe: an absent, empty, unreadable or unparseable diff prints `true`. A gate that cannot see
 the diff has not seen that the paths are untouched, so it must run (the same rule as
@@ -19,8 +19,11 @@ input safe to `true` instead of being treated as an unrelated path.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 # @verify=ci-policy.gate.1 — the fail-safe and batch cases below are the tagged test.
@@ -28,6 +31,18 @@ DESIGN_PREFIXES = ("docs/design/", "docs/decisions/", "seed/")
 DESIGN_FILES = ("scripts/ci/board.py", "scripts/ci/control_snapshot.py")
 LEAN_PREFIXES = ("docs/spec/lean/", "scripts/lean/")
 LEAN_FILES = ("scripts/ci/tests/lean_model_workflow.sh",)
+# #2803: the inputs of the `docker/Dockerfile.service` build of conveyor-platform/conveyor-health,
+# plus the gate's own definition (the workflow and this classifier) so a gate edit re-runs it.
+SERVICE_IMAGE_PREFIXES = (".cargo/", "crates/platform/")
+SERVICE_IMAGE_FILES = (
+    "docker/Dockerfile.service",
+    ".dockerignore",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    ".github/workflows/ci-public.yml",
+    "scripts/ci/classify_paths.py",
+)
 
 # Name-status rows: A/C/D/M/R/T/U/X/B with an optional similarity score for R/C.
 _STATUS_RE = re.compile(r"^([ACDMRTUXB])(\d*)$")
@@ -95,6 +110,10 @@ def needed(kind: str, paths: list[str]) -> bool:
         return False
     if kind == "lean":
         return any(path.startswith(LEAN_PREFIXES) or path in LEAN_FILES for path in paths)
+    if kind == "service-image":
+        return any(
+            path.startswith(SERVICE_IMAGE_PREFIXES) or path in SERVICE_IMAGE_FILES for path in paths
+        )
     raise ValueError(f"unknown kind: {kind}")
 
 
@@ -294,7 +313,7 @@ def read_paths(source: str | None) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="which changed paths need a heavy CI job")
-    parser.add_argument("kind", nargs="?", choices=("design", "lean"))
+    parser.add_argument("kind", nargs="?", choices=("design", "lean", "service-image"))
     parser.add_argument("--diff", default=None, help="changed-path list (default: stdin)")
     parser.add_argument("--self-test", action="store_true", help="run the fixture cases")
     args = parser.parse_args(argv)
@@ -327,6 +346,23 @@ def _cases() -> list[tuple[str, list[str], bool]]:
         ("lean", ["scripts/ci/tests/lean_model_workflow.sh"], True),
         ("lean", ["src/main.rs"], False),
         ("lean", [], True),
+        # #2803: Dockerfile.service inputs and the gate's own definition select service-image.
+        ("service-image", ["docker/Dockerfile.service"], True),
+        ("service-image", [".dockerignore"], True),
+        ("service-image", ["Cargo.toml"], True),
+        ("service-image", ["Cargo.lock"], True),
+        ("service-image", ["rust-toolchain.toml"], True),
+        ("service-image", [".cargo/config.toml"], True),
+        ("service-image", ["crates/platform/Cargo.toml"], True),
+        ("service-image", ["crates/platform/src/lib.rs"], True),
+        # Global gate paths: editing the workflow or the classifier re-runs the gate.
+        ("service-image", [".github/workflows/ci-public.yml"], True),
+        ("service-image", ["scripts/ci/classify_paths.py"], True),
+        ("service-image", ["apps/server/src/lib.rs"], False),
+        ("service-image", ["crates/domain/src/lib.rs"], False),
+        ("service-image", ["docs/plans/03-DELIVERY.md"], False),
+        ("service-image", ["apps/server/src/lib.rs", "Cargo.lock"], True),
+        ("service-image", [], True),
     ]
 
 
@@ -401,6 +437,40 @@ def self_test() -> int:
         globals()["needed"] = original
     if not flipped:
         failures.append("mutation control: the inverted predicate did not fail any case")
+    # #2803 mutation control: an inverted service-image predicate specifically must fail its own
+    # fixtures; the positive and negative cases are the proof that branch is exercised.
+    original_svc = globals()["needed"]
+    globals()["needed"] = lambda kind, paths: (
+        not original_svc(kind, paths) if kind == "service-image" else original_svc(kind, paths)
+    )
+    try:
+        svc_flipped = [
+            c for c in _cases() if c[0] == "service-image" and needed(c[0], c[1]) != c[2]
+        ]
+    finally:
+        globals()["needed"] = original_svc
+    if not svc_flipped:
+        failures.append("mutation control: the inverted service-image predicate did not fail any case")
+    # #2803: an empty diff and an unreadable --diff through main must print true and exit 0
+    # (fail-closed); the empty changed-path list is the same answer through `needed`.
+    with tempfile.TemporaryDirectory() as tmp:
+        empty = Path(tmp) / "empty-changed-paths.txt"
+        empty.write_text("", encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            rc_empty = main(["service-image", "--diff", str(empty)])
+        if rc_empty != 0 or output.getvalue().strip() != "true":
+            failures.append(
+                f"service-image empty --diff: got rc={rc_empty} out={output.getvalue().strip()!r}, want rc=0 out='true'"
+            )
+        missing = Path(tmp) / "missing-changed-paths.txt"
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            rc = main(["service-image", "--diff", str(missing)])
+        if rc != 0 or output.getvalue().strip() != "true":
+            failures.append(
+                f"service-image unreadable --diff: got rc={rc} out={output.getvalue().strip()!r}, want rc=0 out='true'"
+            )
     # Mutation control: a parser that skips git unquoting must fail the quoted-path cases. If it
     # does not, the fixtures never exercised quoted paths through the real parser path.
     original_unquote = globals()["_unquote_git_path"]
