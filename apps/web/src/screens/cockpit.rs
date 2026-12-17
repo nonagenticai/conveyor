@@ -263,14 +263,21 @@ fn CockpitBody(
                         .get("id")
                         .and_then(|value| value.as_str())
                         .map(str::to_owned);
-                    if let Some(run_id) = run_id {
-                        let _ = ctx
+                    if let Some(run_id) = run_id
+                        && let Err(error) = ctx
                             .invoke(
                                 "runs.start",
                                 json!({ "id": run_id }),
                                 InvokeOptions::default(),
                             )
-                            .await;
+                            .await
+                    {
+                        // The run exists as `queued`; only starting it refused. Report the
+                        // refusal and still refetch so the queued row (and its Start recovery
+                        // button) is visible.
+                        ctx.toast.set(Some(format!(
+                            "The run was created, but starting it failed: {error}"
+                        )));
                     }
                     resource.refetch();
                 }

@@ -59,6 +59,15 @@ pub const EVAL_CASE_TIMEOUT: Duration = Duration::from_secs(300);
 /// The default policy is 5 attempts; the literal is here because `default()` is not `const`.
 const MAX_ATTEMPTS: u32 = 5;
 
+/// How many times [`grade_and_record`] attempts the slot-writing transaction.
+///
+/// The subject and judge calls have already been paid for when this transaction runs, so a
+/// transient outbox/commit fault is retried here without re-buying them.
+const RECORD_ATTEMPTS: u32 = 3;
+
+/// The base delay between slot-writing attempts (`attempt ×` this).
+const RECORD_RETRY_DELAY: Duration = Duration::from_millis(50);
+
 /// Run one `(case, rep)` of one run.
 ///
 /// Returns `Ok(())` when the slot is filled, already filled, or the run is no longer running —
@@ -608,76 +617,139 @@ async fn grade_and_record(
         judge_usage,
     } = grades;
 
-    // ── write the slot: trace and result together, in one transaction ──────────────────
+    // ── write the slot: trace, result and event together, in one transaction ──────────
+    //
+    // The append failure propagates (and the transaction rolls back) rather than being dropped:
+    // an unannounced result is a slot the world cannot see. The write transaction is retried
+    // boundedly without repeating the already-paid subject/judge calls, and before each retry
+    // the slot is probed so a commit whose acknowledgement was lost is recognised as success
+    // rather than turned into a duplicate-key refusal.
     let status = if pending_label { "pending_label" } else { "ok" };
     let grade = Value::Object(grade);
+    let explanation = Value::Object(explanation);
+    let mut last_failure: Option<JobFailure> = None;
 
-    let mut tx = store::begin_scoped(pool, tenant)
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-    store::eval::insert_trace_tx(
-        &mut tx,
-        tenant,
-        &NewTrace {
-            eval_run_id: run_id,
-            case_id,
-            rep,
-            turns,
-        },
-    )
-    .await
-    .map_err(|error| permanent(format!("the transcript was refused: {error}")))?;
-    let result_id = store::eval::insert_case_result_tx(
-        &mut tx,
-        tenant,
-        &NewCaseResult {
-            eval_run_id: run_id,
-            case_id,
-            rep,
-            status,
-            stop_reason,
-            grade: &grade,
-            explanation: &Value::Object(explanation),
-            model: served,
-            usage,
-            latency_ms,
-            tool_calls,
-            action_invocation_id,
-            subject_run_id,
-            judge_model: judge_model.as_deref(),
-            judge_usage: judge_usage.as_ref(),
-            // A human label is a person's judgement of one result; a regrade writes
-            // `pending_label` and a person labels the new row (`eval_results.label`).
-            human_score: None,
-        },
-    )
-    .await
-    .map_err(|error| permanent(format!("the result was refused: {error}")))?;
+    for attempt in 1..=RECORD_ATTEMPTS {
+        let write: Result<(), JobFailure> = async {
+            let mut tx = store::begin_scoped(pool, tenant)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            store::eval::insert_trace_tx(
+                &mut tx,
+                tenant,
+                &NewTrace {
+                    eval_run_id: run_id,
+                    case_id,
+                    rep,
+                    turns,
+                },
+            )
+            .await
+            .map_err(|error| permanent(format!("the transcript was refused: {error}")))?;
+            let result_id = store::eval::insert_case_result_tx(
+                &mut tx,
+                tenant,
+                &NewCaseResult {
+                    eval_run_id: run_id,
+                    case_id,
+                    rep,
+                    status,
+                    stop_reason,
+                    grade: &grade,
+                    explanation: &explanation,
+                    model: served,
+                    usage,
+                    latency_ms,
+                    tool_calls,
+                    action_invocation_id,
+                    subject_run_id,
+                    judge_model: judge_model.as_deref(),
+                    judge_usage: judge_usage.as_ref(),
+                    // A human label is a person's judgement of one result; a regrade writes
+                    // `pending_label` and a person labels the new row (`eval_results.label`).
+                    human_score: None,
+                },
+            )
+            .await
+            .map_err(|error| permanent(format!("the result was refused: {error}")))?;
 
-    // `eval_result.recorded` rides the same transaction as the row it announces.
-    let ctx = service_ctx(tenant, app_key, action);
-    let _ = conveyor_actions::board::events::append_raw_event(
-        &mut tx,
-        &ctx,
-        &conveyor_actions::board::events::RawEvent {
-            topic: format!("eval_run:{run_id}"),
-            board_id: None,
-            aggregate_type: "eval_run",
-            aggregate_id: run_id,
-            event_type: conveyor_actions::eval::EVAL_RESULT_RECORDED,
-            payload: json!({"result_id": result_id, "case_id": case_id, "rep": rep, "status": status}),
-            data: json!({"result_id": result_id, "status": status}),
-            prev_data: Value::Null,
-        },
-    )
-    .await;
+            // `eval_result.recorded` rides the same transaction as the row it announces.
+            let ctx = service_ctx(tenant, app_key, action);
+            conveyor_actions::board::events::append_raw_event(
+                &mut tx,
+                &ctx,
+                &conveyor_actions::board::events::RawEvent {
+                    topic: format!("eval_run:{run_id}"),
+                    board_id: None,
+                    aggregate_type: "eval_run",
+                    aggregate_id: run_id,
+                    event_type: conveyor_actions::eval::EVAL_RESULT_RECORDED,
+                    payload: json!({"result_id": result_id, "case_id": case_id, "rep": rep, "status": status}),
+                    data: json!({"result_id": result_id, "status": status}),
+                    prev_data: Value::Null,
+                },
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(
+                    run = %run_id,
+                    case = %case_id,
+                    rep,
+                    %error,
+                    "appending the eval_result.recorded event failed"
+                );
+                JobFailure::retryable(format!("eval_result.recorded outbox: {error}"))
+            })?;
 
-    tx.commit()
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            tx.commit()
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            Ok(())
+        }
+        .await;
 
-    tracing::info!(run = %run_id, case = %case_id, rep, action, score = ?grade, "eval case recorded");
-    Ok(())
+        match write {
+            Ok(()) => {
+                tracing::info!(
+                    run = %run_id,
+                    case = %case_id,
+                    rep,
+                    action,
+                    score = ?grade,
+                    "eval case recorded"
+                );
+                return Ok(());
+            }
+            Err(failure) if failure.permanent => return Err(failure),
+            Err(failure) => {
+                tracing::error!(
+                    run = %run_id,
+                    case = %case_id,
+                    rep,
+                    attempt,
+                    %failure,
+                    "recording the eval case failed; retrying the write transaction"
+                );
+                // A commit whose acknowledgement was lost may already be durable: the slot
+                // (and its event) landed with it.
+                if already_filled(pool, tenant, run_id, case_id, rep).await? {
+                    tracing::info!(
+                        run = %run_id,
+                        case = %case_id,
+                        rep,
+                        "the slot was already durable after a failed write acknowledgement"
+                    );
+                    return Ok(());
+                }
+                last_failure = Some(failure);
+                if attempt < RECORD_ATTEMPTS {
+                    tokio::time::sleep(RECORD_RETRY_DELAY * attempt).await;
+                }
+            }
+        }
+    }
+
+    Err(last_failure.expect("RECORD_ATTEMPTS is at least one"))
 }
 
 /// What one pass of the grader loop produced: the two maps the rows carry, and the judge's

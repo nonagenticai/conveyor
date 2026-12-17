@@ -3,6 +3,8 @@
 //! exact state and router the binary serves.
 
 pub mod admin;
+// Orphaned `running` audit rows: the bounded reconciler called from the worker tick.
+pub mod audit_reconciler;
 pub mod benchmark_improvement;
 pub mod benchmark_producer;
 pub mod benchmark_worker;
