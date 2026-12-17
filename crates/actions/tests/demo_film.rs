@@ -1788,6 +1788,11 @@ async fn caption_mode_and_loudness_contract() {
     assert_eq!(burned[0]["text"], json!("Burned caption"));
     assert_eq!(burned[0]["start_ticks"], json!(0_u64));
     assert_eq!(burned[0]["end_ticks"], json!(90_000_u64));
+    assert_eq!(
+        burned[0]["words"],
+        json!([]),
+        "the cue carries the plan Cue's serialised empty words so the segment key matches: {plan}"
+    );
 
     let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
     assert!(
