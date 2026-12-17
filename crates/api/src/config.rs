@@ -976,7 +976,7 @@ mod tests {
             ("CONVEYOR_DEV_AUTH", "1"),
             (
                 "CONVEYOR_WALK_HOSTS",
-                " Conveyor.Conveyor.Svc.Cluster.Local:8930 , walk.internal ",
+                " Conveyor.Conveyor.Svc.Cluster.Local:8930 , walk.example.com ",
             ),
             ("CONVEYOR_GAME_OIDC_CLIENT_ID", "conveyor-game"),
         ])
@@ -987,7 +987,7 @@ mod tests {
             walk.walk_hosts,
             vec![
                 "conveyor.conveyor.svc.cluster.local".to_owned(),
-                "walk.internal".to_owned(),
+                "walk.example.com".to_owned(),
             ]
         );
         assert!(walk.is_walk_host("conveyor.conveyor.svc.cluster.local:8930"));

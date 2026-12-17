@@ -447,6 +447,84 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "compliance.assessments_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.assessments_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.capa_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.capa_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.controls_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.controls_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.dashboard": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.exceptions_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.exceptions_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.findings_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.findings_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.obligations_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "compliance.obligations_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "content.benchmark_record": {
       "class": "unclassified",
       "reason": "no probe recorded",
@@ -837,6 +915,18 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "governance.bodies_update": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "governance.policies_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "inference_usage.report": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [body:invalid]",
@@ -1116,6 +1206,12 @@
     "retrieval.query": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "risks.dashboard": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
       "owner": "operations",
       "review_at": "2027-01-12"
     },

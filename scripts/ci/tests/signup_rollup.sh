@@ -22,8 +22,8 @@ need() { # id description pattern file
 
 check_1() {
   local id="RUP-SIGNUP.1"
-  [ -s migrations/0202_signup_approvals.sql ] && pass "$id" "migration 0202 exists" || bad "$id" "migration 0202 exists"
-  need "$id" "signup_approvals table" 'CREATE TABLE.*signup_approvals' migrations/0202_signup_approvals.sql
+  [ -s migrations/0214_signup_approvals.sql ] && pass "$id" "migration 0214 exists" || bad "$id" "migration 0214 exists"
+  need "$id" "signup_approvals table" 'CREATE TABLE.*signup_approvals' migrations/0214_signup_approvals.sql
   need "$id" "intake handler" 'pub async fn intake' crates/api/src/routes/signup.rs
   need "$id" "intake route registered" 'routes::signup::intake' crates/api/src/lib.rs
   need "$id" "intake path declared" '/api/signup-approvals/intake' crates/api/src/routes/signup.rs
