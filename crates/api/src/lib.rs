@@ -28,6 +28,7 @@ pub mod jobs_artefacts;
 pub mod meetings;
 pub mod metrics;
 pub mod models;
+pub mod provisioning;
 pub mod record;
 pub mod request_id;
 pub mod routes;
@@ -72,6 +73,7 @@ pub use state::{AppState, Authenticator};
         (name = "channels", description = "Inbound channel callbacks (Telegram)"),
         (name = "copilot", description = "Conversations, turns and proposals"),
         (name = "platform", description = "Super-admin tenant provisioning and recovery"),
+        (name = "signup", description = "Early-access signup intake and approval"),
         (name = "billing", description = "A tenant's cost and usage, read from billing_service"),
         (name = "jobs", description = "The runner's byte routes: pod-side reads/writes fenced by a job token, and the tenant-scoped human artefact reads"),
         (name = "issues", description = "The live issue registry read from GitHub")
@@ -137,6 +139,15 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::platform::create))
         .routes(routes!(routes::platform::invite_admin))
         .routes(routes!(routes::platform::retry))
+        // conveyor#2441 P3: early-access signup intake, Telegram decision and the
+        // super-admin queue.
+        .routes(routes!(routes::signup::intake))
+        .routes(routes!(routes::signup::telegram_decision))
+        .routes(routes!(routes::signup::list))
+        .routes(routes!(routes::signup::detail))
+        .routes(routes!(routes::signup::approve))
+        .routes(routes!(routes::signup::reject))
+        .routes(routes!(routes::signup::retry))
         .routes(routes!(routes::billing::tenant_billing))
 }
 

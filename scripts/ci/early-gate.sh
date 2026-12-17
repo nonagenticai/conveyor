@@ -32,7 +32,14 @@ self_test() {
     esac
   }
 
-  git -C "$tmp" init -q
+  # Git exports GIT_DIR and friends to hooks; the throwaway repo and its nested runs
+  # must not inherit them or they target the real checkout's .git (measured 2026-12-17).
+  clean_git_env() {
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR \
+        -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES "$@"
+  }
+
+  clean_git_env git -C "$tmp" init -q
   mkdir -p "$tmp/scripts/ci/tests" "$tmp/.github/workflows"
 
   write_ok_sh() {
@@ -70,7 +77,7 @@ YML
 
   # 1. clean fixture: everything passes (or actionlint is absent and skipped).
   rc=0
-  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  out="$(cd "$tmp" && clean_git_env bash "$self" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ] \
      && has "$out" "ok: shell syntax" \
      && has "$out" "ok: python syntax" \
@@ -96,7 +103,7 @@ YML
 if then
 SH
   rc=0
-  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  out="$(cd "$tmp" && clean_git_env bash "$self" 2>&1)" || rc=$?
   if [ "$rc" -eq 1 ] && has "$out" "FAIL: shell syntax: scripts/ci/ok.sh"; then
     st_ok "seeded shell syntax fails"
   else
@@ -108,7 +115,7 @@ SH
   # 3. seeded Python syntax defect fails and names the check.
   printf 'def broken(:\n' >"$tmp/scripts/ci/ok.py"
   rc=0
-  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  out="$(cd "$tmp" && clean_git_env bash "$self" 2>&1)" || rc=$?
   if [ "$rc" -eq 1 ] && has "$out" "FAIL: python syntax"; then
     st_ok "seeded python syntax fails"
   else
@@ -124,7 +131,7 @@ echo "seeded fixture failure"
 exit 1
 SH
   rc=0
-  out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+  out="$(cd "$tmp" && clean_git_env bash "$self" 2>&1)" || rc=$?
   if [ "$rc" -eq 1 ] && has "$out" "FAIL: fixture merge_proven"; then
     st_ok "seeded fixture failure fails"
   else
@@ -137,7 +144,7 @@ SH
   if [ "$actionlint_state" = present ]; then
     printf 'name: bad\non: [\n' >"$tmp/.github/workflows/bad.yml"
     rc=0
-    out="$(cd "$tmp" && bash "$self" 2>&1)" || rc=$?
+    out="$(cd "$tmp" && clean_git_env bash "$self" 2>&1)" || rc=$?
     if [ "$rc" -eq 1 ] && has "$out" "FAIL: workflow lint"; then
       st_ok "seeded workflow defect fails"
     else
@@ -160,7 +167,7 @@ SH
     fi
   done
   rc=0
-  out="$(cd "$tmp" && PATH="$bin" bash "$self" 2>&1)" || rc=$?
+  out="$(cd "$tmp" && clean_git_env env PATH="$bin" bash "$self" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ] && has "$out" "SKIP: workflow lint"; then
     st_ok "missing actionlint skips fail-open"
   else
