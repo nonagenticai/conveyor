@@ -127,35 +127,35 @@ pub(crate) async fn provision_tenant(
 
     // The licence row is the synced, authoritative value — never hand-written here. A failure is
     // not fatal: the tenant exists and the periodic `licence.sync` retries.
-    if input.sync_licence {
-        if let Some(sync) = &state.services.licence_sync {
-            match sync.fetch(tenant, &state.config.app_key).await {
-                Ok(outcome) => {
-                    let update = conveyor_store::licence::LicenceUpsert {
-                        status: outcome.status,
-                        expires_at: outcome.expires_at,
-                        raw: outcome.raw,
-                    };
-                    if let Err(error) = conveyor_store::licence::upsert(
-                        &state.pool,
-                        tenant,
-                        &state.config.app_key,
-                        &update,
-                    )
-                    .await
-                    {
-                        tracing::warn!(
-                            %error,
-                            "licence upsert after provisioning failed; the job will retry"
-                        );
-                    }
-                }
-                Err(error) => {
+    if input.sync_licence
+        && let Some(sync) = &state.services.licence_sync
+    {
+        match sync.fetch(tenant, &state.config.app_key).await {
+            Ok(outcome) => {
+                let update = conveyor_store::licence::LicenceUpsert {
+                    status: outcome.status,
+                    expires_at: outcome.expires_at,
+                    raw: outcome.raw,
+                };
+                if let Err(error) = conveyor_store::licence::upsert(
+                    &state.pool,
+                    tenant,
+                    &state.config.app_key,
+                    &update,
+                )
+                .await
+                {
                     tracing::warn!(
                         %error,
-                        "licence sync after provisioning failed; the job will retry"
+                        "licence upsert after provisioning failed; the job will retry"
                     );
                 }
+            }
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    "licence sync after provisioning failed; the job will retry"
+                );
             }
         }
     }
