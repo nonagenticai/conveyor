@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "303a990cf63ee165274e94af5e5525ebafc510e8",
+    "git_sha": "9d52c9f8b9228dc0bb874be9607d36ea0fb4cfae",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 1019,
-    "attrs": 947,
+    "actions": 1023,
+    "attrs": 951,
     "manual": 72
   },
   "provenance": {
     "app_sha256": "0be87a4720f065cb3ff42ace7c6a35fce740df8682f79c7e1ca04da97cc70ded",
-    "actions_sha256": "7fa3068c043a62617dc25785ffc085ed4d5f5440ef2f925775f86c47127cfe4f",
-    "actions_json_sha256": "d0292ee9a5705e0aa62fbf15b61d2392362bc26b65bb048247f3b32e22f036df",
+    "actions_sha256": "889c47d97d3a74efd90c2ef103d779dbd1c1fc8ee469ea84665a2bcb87ec3f79",
+    "actions_json_sha256": "f4ee64bb2179ba6aa49168571c1cd1b93c1e6bd5b0d85d76924db6ffdd62e6f7",
     "scope_map_entries": 83
   },
   "routes": [
@@ -5077,6 +5077,67 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "content.benchmark_record",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.evidence_ingest",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write",
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.evidence_revise",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "content.leaderboard_snapshot",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

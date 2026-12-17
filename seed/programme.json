@@ -4090,6 +4090,50 @@
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "status": "active"
+    },
+    {
+      "description": "Delivery project (plan: docs/plans/content-production.md)",
+      "key": "CONTENT",
+      "meta": {
+        "adm_phase": "A",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter",
+        "issues": [
+          2941
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/content-production.md",
+        "plan_status": "planned",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "content",
+        "tranche": 15
+      },
+      "name": "Content production",
+      "programme_stage": "delivery",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
     }
   ],
   "version": 1

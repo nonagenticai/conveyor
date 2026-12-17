@@ -193,6 +193,11 @@ reviewed and changed by data PR; the live rows are the record after install:
   from the in-flight `blog` units.
 - ASSET (`docs/plans/asset-authoring-synthesis.md`, tranche 15): the asset-authoring register,
   registered from the in-flight `asset-authoring` units.
+- CONTENT — Content production (`docs/plans/content-production.md`, tranche 15): the shared
+  channel-neutral content core; inception set in `docs/plans/inception/CONTENT/`, issue map
+  `docs/plans/content-production/issue-map.md` and model-backed register
+  `docs/architecture/content/`. Channel specifics remain on W1, BLOG-PROGRAMME, M5A/M5T/M5V, M4
+  and M8; registered by WP1 (#2941).
 
 Each project carries `meta.plan`, `meta.track` and `meta.issues`; each slice plan carries a
 one-line `Programme project:` header. Each delivery unit's issue carries the same context in four

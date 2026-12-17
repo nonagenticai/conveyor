@@ -674,6 +674,34 @@
    "expires": "2027-03-14"
   },
   {
+   "surface": "content.benchmark_record",
+   "disposition": "plan",
+   "reason": "CONTENT WP1 API-first action (conveyor#2941); the walk/workbench surface arrives with WP5 (#2945)",
+   "signer": "conveyor#2941 delivery author",
+   "expires": "2027-03-17"
+  },
+  {
+   "surface": "content.evidence_ingest",
+   "disposition": "plan",
+   "reason": "CONTENT WP1 API-first action (conveyor#2941); the walk/workbench surface arrives with WP5 (#2945)",
+   "signer": "conveyor#2941 delivery author",
+   "expires": "2027-03-17"
+  },
+  {
+   "surface": "content.evidence_revise",
+   "disposition": "plan",
+   "reason": "CONTENT WP1 API-first action (conveyor#2941); the walk/workbench surface arrives with WP5 (#2945)",
+   "signer": "conveyor#2941 delivery author",
+   "expires": "2027-03-17"
+  },
+  {
+   "surface": "content.leaderboard_snapshot",
+   "disposition": "plan",
+   "reason": "CONTENT WP1 API-first action (conveyor#2941); the walk/workbench surface arrives with WP5 (#2945)",
+   "signer": "conveyor#2941 delivery author",
+   "expires": "2027-03-17"
+  },
+  {
    "surface": "data.catalog_get",
    "disposition": "plan",
    "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",

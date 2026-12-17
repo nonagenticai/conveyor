@@ -193347,6 +193347,226 @@
           "the DoD row for `M8-LIVE-DOCS` has no evidence"
         ]
       }
+    },
+    {
+      "number": 2941,
+      "title": "content: WP1 \u2014 content contract, evidence and corrections, plus project registration",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2941",
+      "updatedAt": "2026-12-17T05:25:14Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a tenant content owner, I want one validated content contract that pins every claim to evidence and normalises benchmarks without official-rank overclaim, so that every channel can build on checked, provable content instead of parallel specs and unverified numbers.",
+        "scenarios": [
+          {
+            "key": "contentwp1.1",
+            "name": "the CONTENT row lands with pinned counts and an open unit",
+            "part": "P1",
+            "given": [
+              "the live register at baseline with 71 projects and no CONTENT row"
+            ],
+            "when": [
+              "the first build unit adds the CONTENT row and updates the pinned counts, coverage entry and plan index"
+            ],
+            "then": [
+              "seed/programme.json carries CONTENT and the four pinned count tests expect 72 projects",
+              "scripts/build-coverage.py carries the planned CONTENT entry and coverage reports an open unit for the non-built project",
+              "no umbrella merqi row exists and channel specifics remain on W1, BLOG-PROGRAMME, M5A, M5T, M5V, M4 and M8"
+            ]
+          },
+          {
+            "key": "contentwp1.2",
+            "name": "a /2 content spec stores typed blocks and /1 stays legacy",
+            "part": "P2",
+            "given": [
+              "a W1 page spec document at schema site.page_spec/1"
+            ],
+            "when": [
+              "a content spec draft is composed at site.page_spec/2 with a channel, target and closed typed blocks"
+            ],
+            "then": [
+              "it stores schema /2 in documents.meta.page_spec with server-owned tenant and review_status",
+              "every referenced brief, evidence, figure and asset document is active in the same tenant",
+              "/1 documents remain readable and updatable through prepare_page_spec_tx",
+              "an unknown block kind, raw HTML, duplicate block id, unsafe URL or missing asset reference is refused with a typed 422"
+            ]
+          },
+          {
+            "key": "contentwp1.3",
+            "name": "a content brief names channel, audience and claims",
+            "part": "P2",
+            "given": [
+              "a tenant document composed as content.content_brief/1"
+            ],
+            "when": [
+              "the brief names channel, audience, goals, claims, caveats, i18n policy and target binding"
+            ],
+            "then": [
+              "the brief is stored as an active tenant document and referenced from the spec by brief.document_id",
+              "a brief missing channel, audience, claims or the i18n policy is refused with a typed validation error"
+            ]
+          },
+          {
+            "key": "contentwp1.4",
+            "name": "evidence ingest records pinned committed sources and typed absences",
+            "part": "P3",
+            "given": [
+              "a content brief and a request to ingest a pinned repository path at a full commit"
+            ],
+            "when": [
+              "content.evidence_ingest reads the pinned committed source through the GitHub transport"
+            ],
+            "then": [
+              "content.evidence_ledger/1 records the source with repository, ref, full commit, path, sha256 and retrieved_at",
+              "ingesting the same content hash again is idempotent and returns the existing ledger entry",
+              "uncommitted worktree data is refused and a missing path becomes a typed absence open question, never invented data"
+            ]
+          },
+          {
+            "key": "contentwp1.5",
+            "name": "a grounding audit correction supersedes an old claim with cited evidence",
+            "part": "P3",
+            "given": [
+              "a content.evidence_ledger/1 with a verified claim and a content.architecture_audit/1 correction citing evidence"
+            ],
+            "when": [
+              "content.evidence_revise applies the correction to the ledger"
+            ],
+            "then": [
+              "a new ledger revision marks the old claim superseded and the corrected claim cites the correction evidence",
+              "a correction naming an unknown claim or citing no evidence is refused and leaves the ledger unchanged",
+              "content citing a superseded or retracted claim is refused by the evidence precedence rule"
+            ]
+          },
+          {
+            "key": "contentwp1.6",
+            "name": "benchmark records normalise paired counts and comparability",
+            "part": "P4",
+            "given": [
+              "committed benchmark record files with provenance, score, paired counts and results"
+            ],
+            "when": [
+              "content.benchmark_record parses and normalises them into ledger entries"
+            ],
+            "then": [
+              "paired counts use the existing crates/domain/src/benchmark/mcnemar.rs and crates/domain/src/eval/climb.rs code",
+              "a misordered W/L/T array is refused and mixing committed and branch-rerun labels in one group is refused",
+              "comparability is recorded false for self-graded, gold-scope or branch-rerun records with a comparability_reason and caveats"
+            ]
+          },
+          {
+            "key": "contentwp1.7",
+            "name": "a pinned leaderboard snapshot records source facts and official_rank false",
+            "part": "P4",
+            "given": [
+              "a pinned leaderboard URL, revision and CSV document on the source allowlist"
+            ],
+            "when": [
+              "content.leaderboard_snapshot ingests the CSV"
+            ],
+            "then": [
+              "the ledger leaderboards entry records revision, CSV sha256, hidden-row policy, total and visible counts and the visible median",
+              "official_rank is false and a comparison with the leaderboard requires reference-only caveats and refuses any official-rank claim",
+              "a source outside the allowlist or a redirect to a disallowed target is refused and no submission automation exists"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; it lands the CONTENT registration files (`seed/programme.json`, `seed/programme-definition.json`, the four pinned count tests, `scripts/build-coverage.py`, `docs/plans/00-INDEX.md`, `docs/plans/inception/README.md`), new `crates/actions/src/content/` modules and `crates/actions/tests/content_{spec,evidence,benchmarks}.rs` without WP2\u2013WP5 files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome fixed is registration, spec `/2` with legacy `/1`, the brief, ledger/corrections and benchmark/leaderboard records; internal module layout, parser shapes and helper names are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gaps that no channel-neutral content spec, brief, evidence ledger or benchmark/leaderboard contract exists and that CONTENT is not registered (R1\u2013R6, R19; CONTENT.1\u2013CONTENT.3, CONTENT.12).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@ea4b8d2f7b` measured 2026-12-16; files named: `crates/actions/src/site/page_spec.rs`, new `crates/actions/src/content/`, `seed/programme.json`, `seed/programme-definition.json`, four pinned count tests, `scripts/build-coverage.py`, `docs/design/scripts/check-coverage.cjs`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR for WP1's five absorbed units (U1, U2, U8, U9, REG1), sequenced first in the queue.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "seven scenarios `contentwp1.1`\u2013`contentwp1.7`, each with a `Verify:` route: `crates/store/tests/seed_programme.rs::content_project_registered`, `crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1`, `content_spec.rs::content_brief_document`, `content_evidence.rs::ledger_ingest_pinned_and_absent`, `content_evidence.rs::ledger_trace_and_supersedes`, `content_benchmarks.rs::benchmark_record_paired_and_comparability` and `content_benchmarks.rs::leaderboard_snapshot_official_rank_false` (all to create in this WP).",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "contentwp1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "contentwp1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "contentwp1.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "contentwp1.4",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "contentwp1.5",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "contentwp1.6",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "contentwp1.7",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      },
+      "verdict": {
+        "ready": false,
+        "gaps": [
+          "the DoD row for `contentwp1.1` has no evidence",
+          "the DoD row for `contentwp1.2` has no evidence",
+          "the DoD row for `contentwp1.3` has no evidence",
+          "the DoD row for `contentwp1.4` has no evidence",
+          "the DoD row for `contentwp1.5` has no evidence",
+          "the DoD row for `contentwp1.6` has no evidence",
+          "the DoD row for `contentwp1.7` has no evidence"
+        ]
+      }
     }
   ]
 }

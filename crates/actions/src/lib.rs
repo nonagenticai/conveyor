@@ -56,6 +56,9 @@ pub mod coach;
 // message threads and the three computed queues.
 pub mod collaboration;
 pub mod control;
+// CONTENT WP1 (conveyor#2941): the channel-neutral content contract, evidence ledger, corrections
+// and benchmark/leaderboard records.
+pub mod content;
 // conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
 // and idempotent turn import over the S10 conversation tables.
 pub mod conversations;

@@ -699,9 +699,13 @@ async fn documents_compose(
         }
         meta["generated_by"] = Value::Object(generated_by);
     }
-    // W1 (conveyor#2652): a page spec composed through the documents family is validated against
-    // the site.page_spec/1 shape; tenant and draft review status are server-owned.
+    // W1 (conveyor#2652) and CONTENT WP1 (conveyor#2941): a page spec composed through the
+    // documents family is validated against the legacy site.page_spec/1 or channel-neutral
+    // site.page_spec/2 shape, and a content brief against content.content_brief/1; tenant and
+    // draft review status are server-owned.
     let page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, &mut meta).await?;
+    let _content_brief =
+        crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, &mut meta).await?;
     let created = store::document::create_document_tx(
         &mut *tx,
         ctx.tenant,
@@ -1249,6 +1253,8 @@ async fn documents_update(
         // W1 (conveyor#2652): validate a page spec after a meta/body update and reset its draft
         // review status server-side; the prior approval is stale because `updated_at` moves.
         page_spec = crate::site::prepare_page_spec_tx(&mut *tx, ctx.tenant, merged).await?;
+        let _content_brief =
+            crate::site::prepare_content_brief_tx(&mut *tx, ctx.tenant, merged).await?;
     }
     let patch = DocumentPatch {
         title: input.title.map(|title| title.trim().to_owned()),

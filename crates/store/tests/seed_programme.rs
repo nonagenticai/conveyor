@@ -24,7 +24,7 @@ async fn seed_programme_is_idempotent() {
     assert_eq!(first.len(), 1, "one tenant targeted");
     let (slug, counts) = &first[0];
     assert_eq!(slug, "prog");
-    assert_eq!(counts.created, 72, "the programme and its 71 projects");
+    assert_eq!(counts.created, 73, "the programme and its 72 projects");
     assert_eq!(counts.updated, 0);
     assert_eq!(counts.skipped, 0);
 
@@ -34,7 +34,7 @@ async fn seed_programme_is_idempotent() {
     let counts = second[0].1;
     assert_eq!(counts.created, 0, "a second run creates nothing");
     assert_eq!(counts.updated, 0, "a second run updates nothing");
-    assert_eq!(counts.skipped, 72);
+    assert_eq!(counts.skipped, 73);
 
     let programmes: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM programme WHERE tenant_id = $1 AND name = 'conveyor buildout'",
@@ -53,7 +53,7 @@ async fn seed_programme_is_idempotent() {
     .fetch_one(&db.super_pool)
     .await
     .expect("count projects");
-    assert_eq!(projects, 71);
+    assert_eq!(projects, 72);
 
     let versions: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM project
@@ -185,7 +185,7 @@ async fn seed_programme_preserves_meta_the_seed_does_not_own() {
         second[0].1.updated, 0,
         "the seed does not rewrite its own rows"
     );
-    assert_eq!(second[0].1.skipped, 72);
+    assert_eq!(second[0].1.skipped, 73);
 
     let (plan, note): (Option<String>, Option<String>) = sqlx::query_as(
         "SELECT meta ->> 'plan', meta ->> 'owner_note'
@@ -252,7 +252,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
         .await
         .expect("scoped tx");
     let first = seed_programme_tx(&mut tx, tenant).await.expect("first run");
-    assert_eq!(first.created, 72, "the programme and its 71 projects");
+    assert_eq!(first.created, 73, "the programme and its 72 projects");
     assert_eq!(first.skipped, 0);
     tx.commit().await.expect("commit");
 
@@ -264,7 +264,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
         .expect("second run");
     assert_eq!(second.created, 0, "a second run creates nothing");
     assert_eq!(second.updated, 0, "a second run updates nothing");
-    assert_eq!(second.skipped, 72);
+    assert_eq!(second.skipped, 73);
     tx.commit().await.expect("commit");
 
     // A rollback publishes nothing: the caller owns the transaction.
@@ -281,7 +281,7 @@ async fn seed_programme_tx_is_idempotent_and_rolls_back_whole() {
     let pending = seed_programme_tx(&mut tx, other_tenant)
         .await
         .expect("pending run");
-    assert_eq!(pending.created, 72);
+    assert_eq!(pending.created, 73);
     tx.rollback().await.expect("rollback");
     let after: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
         .bind(other.tenant)
@@ -307,7 +307,7 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
     let first = seed_programme(&db.super_pool, Some("parity"))
         .await
         .expect("seed the programme");
-    assert_eq!(first[0].1.created, 72);
+    assert_eq!(first[0].1.created, 73);
 
     // #2104 M2 (playbook §4/§5): the M2 row is live with its definition fields, and a docs-only
     // project takes no development_projects charter.
@@ -429,4 +429,133 @@ async fn the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it() {
         after, seed_keys,
         "the unit did not rewrite the seed's projects"
     );
+}
+
+/// @verify=contentwp1.1 — the proposed CONTENT project is registered with pinned counts, an
+/// open first unit, no umbrella merqi row and the channel specifics left on their owning rows.
+#[tokio::test]
+async fn content_project_registered() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "content").await;
+    let first = seed_programme(&db.super_pool, Some("content"))
+        .await
+        .expect("seed the programme");
+    assert_eq!(first[0].1.created, 73, "the programme and its 72 projects");
+
+    let projects: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project
+          WHERE tenant_id = $1 AND programme_id IS NOT NULL AND meta ? 'track'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the seeded projects");
+    assert_eq!(projects, 72, "the register carries the pinned 72 projects");
+
+    let (name, programme_stage, status, repo_url, meta): (
+        String,
+        String,
+        String,
+        String,
+        serde_json::Value,
+    ) = sqlx::query_as(
+        "SELECT name, programme_stage, status, repo_url, meta
+           FROM project WHERE tenant_id = $1 AND key = 'CONTENT'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the CONTENT project row");
+    assert_eq!(name, "Content production");
+    assert_eq!(programme_stage, "delivery");
+    assert_eq!(status, "active");
+    assert_eq!(repo_url, "https://github.com/nonagenticai/conveyor");
+    assert_eq!(
+        meta["plan"],
+        serde_json::json!("docs/plans/content-production.md")
+    );
+    assert_eq!(meta["track"], serde_json::json!("content"));
+    assert_eq!(meta["tranche"], serde_json::json!(15));
+    assert_eq!(meta["adm_phase"], serde_json::json!("A"));
+    assert_eq!(meta["measured_status"], serde_json::json!("proposed"));
+    assert_eq!(meta["plan_status"], serde_json::json!("planned"));
+    assert!(
+        meta["depends_on"].as_array().is_some(),
+        "the CONTENT row declares meta.depends_on: {meta}"
+    );
+    assert_eq!(meta["issues"], serde_json::json!([2941]));
+    let outputs: Vec<&str> = meta["expected_outputs"]
+        .as_array()
+        .expect("the CONTENT row declares expected_outputs")
+        .iter()
+        .filter_map(|value| value.as_str())
+        .collect();
+    for wanted in [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done",
+    ] {
+        assert!(
+            outputs.contains(&wanted),
+            "the CONTENT row declares {wanted}: {outputs:?}"
+        );
+    }
+    assert!(
+        meta["gate"]
+            .as_str()
+            .is_some_and(|gate| !gate.trim().is_empty()),
+        "the CONTENT row declares a gate: {meta}"
+    );
+
+    let umbrella: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project
+          WHERE tenant_id = $1 AND upper(key) LIKE 'MERQI%'",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count umbrella merqi rows");
+    assert_eq!(umbrella, 0, "no umbrella merqi project row exists");
+
+    for (key, track, plan) in [
+        ("W1", "web", "docs/plans/web-presence.md"),
+        ("BLOG-PROGRAMME", "programme", "docs/plans/blog/00-INDEX.md"),
+        (
+            "M5A",
+            "merqi",
+            "docs/plans/merqi/M0/briefs/M5A-content-creation.md",
+        ),
+        (
+            "M5T",
+            "merqi",
+            "docs/plans/merqi/M0/briefs/M5T-content-tool-estate.md",
+        ),
+        (
+            "M5V",
+            "merqi",
+            "docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md",
+        ),
+        (
+            "M4",
+            "merqi",
+            "docs/plans/merqi/M0/briefs/M4-marketing-capability.md",
+        ),
+        ("M8", "merqi", "docs/plans/merqi/M8/strategy-capability.md"),
+    ] {
+        let row: (String, String) = sqlx::query_as(
+            "SELECT meta ->> 'track', meta ->> 'plan'
+               FROM project WHERE tenant_id = $1 AND key = $2",
+        )
+        .bind(seeded.tenant)
+        .bind(key)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the channel-specific project row");
+        assert_eq!(row.0, track, "{key} keeps track {track}");
+        assert_eq!(row.1, plan, "{key} keeps plan {plan}");
+    }
 }
