@@ -1704,7 +1704,6 @@ class ReadProof(unittest.TestCase):
         self.assertEqual(value, {})
         self.assertTrue(missing.startswith("input fixture absent (project_id)"), missing)
 
-    # @verify=RESID.2
     def test_synthesis_handles_const_anyof_parent_and_nested_objects(self) -> None:
         module = load_verify_claims()
         value, missing = module.synth_input(
@@ -1757,7 +1756,6 @@ class ReadProof(unittest.TestCase):
             },
         )
 
-    # @verify=RESID.2
     def test_a_discovered_field_without_uuid_format_resolves(self) -> None:
         module = load_verify_claims()
         calls = []
