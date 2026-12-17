@@ -409,6 +409,9 @@ DATA=(
   # models) and the committed live receipts the operator path recorded, plus their negative arms.
   "bash scripts/ci/tests/agent_wiring_check.sh"
   "SELFTEST=1 bash scripts/ci/tests/agent_wiring.sh"
+  # conveyor#2826: the coding-surface Lean obligation and its generated proof artefacts stay in
+  # lockstep (the full lake build + axiom check run in proof.yml).
+  "bash scripts/ci/tests/coding_surface_proof.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
   # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,

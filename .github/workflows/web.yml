@@ -114,9 +114,6 @@ jobs:
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.
       CONVEYOR_S3_BACKEND: memory
-      # Pulled through mirror.gcr.io (#2449): Docker Hub's anonymous pull limit is shared across a
-      # GitHub-hosted runner pool's egress IP and reddens a job at the pull (`toomanyrequests`)
-      # before a test runs; the retry helper cannot outlast a quota window. Same images, no quota.
       PG_IMAGE: mirror.gcr.io/library/postgres:19
       REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
@@ -137,9 +134,6 @@ jobs:
       - name: start Postgres 19 and Redis
         run: |
           set -euo pipefail
-          # The pull is the network edge: a transient Docker Hub auth/quota failure reds the
-          # whole job before a test runs. Pull both public images through the bounded retry
-          # helper first; `docker run` then uses the local image (default pull policy missing).
           bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # Same measured flags as the checks job: --shm-size=1g because Postgres parallel
           # workers allocate in /dev/shm (64 MB default), and NO tmpfs data dir because the

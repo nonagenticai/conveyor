@@ -333,7 +333,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `programme_tranche_review` | delivery | force | append-only | 9 | `0051_tranche_review.sql` |
 | `project` | delivery | force | mutable | 21 | `0002_domain.sql` |
 | `project_baseline` | delivery | force | mutable | 12 | `0044_plan_spine.sql` |
-| `project_deliverable` | delivery | force | mutable | 11 | `0209_project_lifecycle.sql` |
+| `project_deliverable` | delivery | force | mutable | 11 | `0202_project_lifecycle.sql` |
 | `project_dependency` | delivery | force | mutable | 11 | `0044_plan_spine.sql` |
 | `project_register_item` | delivery | force | mutable | 35 | `0044_plan_spine.sql` |
 | `project_repository` | delivery | force | append-only | 5 | `0013_documents.sql` |

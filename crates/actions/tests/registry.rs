@@ -211,7 +211,7 @@ use serde_json::{Value, json};
 /// #2781's metadata catalogue/glossary reads and #2779's strategy/brand actions):
 /// **1047 actions, 998 internal + 49 external**.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1047] = [
+const EXPECTED: [&str; 1064] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -475,16 +475,33 @@ const EXPECTED: [&str; 1047] = [
     "coach.list",
     "coach.remedy",
     "coach.triage",
+    "coding_capabilities.get",
+    "coding_github.call",
+    "coding_jobs.cancel",
     "coding_jobs.create",
+    "coding_jobs.events",
+    "coding_jobs.files",
     "coding_jobs.get",
+    "coding_jobs.list",
     "coding_workspaces.apply",
+    "coding_workspaces.architecture",
+    "coding_workspaces.blob",
+    "coding_workspaces.checkpoint",
     "coding_workspaces.create",
+    "coding_workspaces.delete",
+    "coding_workspaces.diagrams",
     "coding_workspaces.diff",
+    "coding_workspaces.graph",
+    "coding_workspaces.impact",
     "coding_workspaces.import",
+    "coding_workspaces.list",
     "coding_workspaces.read",
+    "coding_workspaces.restore",
+    "coding_workspaces.revisions",
     "coding_workspaces.search",
     "coding_workspaces.status",
     "coding_workspaces.symbols",
+    "coding_workspaces.traceability",
     "coding_workspaces.tree",
     "collaboration.answer",
     "collaboration.list",
@@ -1435,7 +1452,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // action, #2719's campaign/lead/sales actions and main's #2460 book/coaching/lead
     // capture/email actions at the 2026-12-16 merge:
     // 998 internal + 49 external = 1047.
-    assert_eq!((internal, external), (998, 49));
+    assert_eq!((internal, external), (998, 66));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

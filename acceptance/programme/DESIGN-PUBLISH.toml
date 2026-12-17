@@ -6,6 +6,7 @@ gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBL
 [[check]]
 id = "DESIGN-PUBLISH-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "DESIGN-PUBLISH is closed"
 
