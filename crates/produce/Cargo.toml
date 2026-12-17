@@ -12,6 +12,8 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+# #2748: the package scan patterns are compiled once as static regexes.
+regex = { workspace = true }
 # The pure workflow document model and its publish rules. `conveyor-workflow` depends only on
 # `conveyor-domain`, so the dependency stays transport- and store-free.
 conveyor-workflow = { path = "../workflow" }
