@@ -29,6 +29,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 import tomllib
 from datetime import datetime, timezone

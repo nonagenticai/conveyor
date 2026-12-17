@@ -284,6 +284,7 @@ def check_6(root: Path):
         _need(errs, "--run" in py, f"{name}: gate script has no honest --run generator")
         _need(errs, "rev-parse" not in py, f"{name}: gate script still compares evidence.commit to HEAD")
         _need(errs, "sha256" in py, f"{name}: gate script does not compare content digests")
+        _need(errs, "import subprocess" in py, f"{name}: --run uses subprocess without importing it")
         _need(errs, _exists(root, f"{EVIDENCE_DIR}/{evidence}"), f"{name}: committed evidence {EVIDENCE_DIR}/{evidence} is missing")
     _need(errs, _exists(root, "scripts/ci/gate_evidence.py"), "shared content-bound evidence helper missing")
     _need(errs, _exists(root, "scripts/ci/tests/test_gate_evidence.py"), "negative-control test test_gate_evidence.py missing")
