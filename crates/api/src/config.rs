@@ -65,6 +65,33 @@ impl std::fmt::Debug for Secret {
     }
 }
 
+/// The resolved Telegram sender settings for signup notifications (conveyor#2441 P3).
+///
+/// `Debug` redacts the bot token: the token is a path segment of the Bot API URL, so any
+/// log line carrying it would leak a credential.
+#[derive(Clone)]
+pub struct SignupTelegramConfig {
+    /// `CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN` — @nonagenticaibot's token.
+    pub bot_token: String,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID`.
+    pub chat_id: String,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID`, parsed.
+    pub thread_id: i64,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_API_URL`.
+    pub api_base: String,
+}
+
+impl std::fmt::Debug for SignupTelegramConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SignupTelegramConfig")
+            .field("chat_id", &self.chat_id)
+            .field("thread_id", &self.thread_id)
+            .field("api_base", &self.api_base)
+            .field("bot_token", &"<redacted>")
+            .finish()
+    }
+}
+
 /// Everything a process needs.
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -154,6 +181,37 @@ pub struct Config {
     pub github_read_token: Option<Secret>,
     /// `CONVEYOR_GITHUB_API_BASE` — the GitHub API base; the tests point it at a stub.
     pub github_api_base: String,
+    /// `CONVEYOR_SIGNUP_ENABLED` — master switch for the early-access signup routes (off by
+    /// default, conveyor#2441 P3).
+    pub signup_enabled: bool,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN` — @nonagenticaibot's token (never logged).
+    pub signup_telegram_bot_token: Option<Secret>,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID`.
+    pub signup_telegram_chat_id: Option<String>,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID` — the forum topic (validated at use).
+    pub signup_telegram_thread_id: Option<String>,
+    /// `CONVEYOR_SIGNUP_TELEGRAM_API_URL` — the Bot API base.
+    pub signup_telegram_api_base: String,
+    /// `CONVEYOR_SIGNUP_APPROVER_IDS` (or `TELEGRAM_GEORGE_USER_ID`) — the Telegram user ids
+    /// allowed to decide through the Telegram door. Empty means the caller (chat-bridge) owns
+    /// the sender check alone.
+    pub signup_approver_ids: Vec<i64>,
+    /// `CONVEYOR_SIGNUP_INTAKE_ISSUER` — issuer pin(s) accepted at the intake door.
+    pub signup_intake_issuers: Vec<String>,
+    /// `CONVEYOR_SIGNUP_INTAKE_AZP` — client id(s) accepted at the intake door.
+    pub signup_intake_azp: Vec<String>,
+    /// `CONVEYOR_SIGNUP_INTAKE_ROLE` — realm role required at the intake door.
+    pub signup_intake_role: String,
+    /// `CONVEYOR_SIGNUP_DECIDER_ISSUER` — issuer pin(s) accepted at the Telegram decision door.
+    pub signup_decider_issuers: Vec<String>,
+    /// `CONVEYOR_SIGNUP_DECIDER_AZP` — client id(s) accepted at the Telegram decision door.
+    pub signup_decider_azp: Vec<String>,
+    /// `CONVEYOR_SIGNUP_DECIDER_ROLE` — realm role required at the Telegram decision door.
+    pub signup_decider_role: String,
+    /// `CONVEYOR_SIGNUP_PUBLIC_URL` — the origin of the "Open in conveyor" deep link.
+    pub signup_public_url: Option<String>,
+    /// `CONVEYOR_SIGNUP_QUEUE_MAX_PENDING` — pending rows past which intake refuses.
+    pub signup_queue_max_pending: i64,
 }
 
 impl Config {
@@ -215,6 +273,54 @@ impl Config {
                 })?
                 .max(1),
         };
+        let keycloak_admin_url = get("KEYCLOAK_ADMIN_URL");
+        let signup_enabled = match get("CONVEYOR_SIGNUP_ENABLED") {
+            None => false,
+            Some(raw) => parse_signup_bool(&raw)?,
+        };
+        let approver_env = if get("CONVEYOR_SIGNUP_APPROVER_IDS").is_some() {
+            "CONVEYOR_SIGNUP_APPROVER_IDS"
+        } else {
+            "TELEGRAM_GEORGE_USER_ID"
+        };
+        let signup_approver_ids = parse_approver_ids(
+            approver_env,
+            get("CONVEYOR_SIGNUP_APPROVER_IDS").or_else(|| get("TELEGRAM_GEORGE_USER_ID")),
+        )?;
+        let secure_apps_issuer = keycloak_admin_url
+            .as_deref()
+            .map(|base| format!("{}/realms/secure-apps", base.trim().trim_end_matches('/')));
+        let signup_intake_issuers = parse_issuers(
+            get("CONVEYOR_SIGNUP_INTAKE_ISSUER"),
+            secure_apps_issuer.clone(),
+        );
+        let signup_decider_issuers =
+            parse_issuers(get("CONVEYOR_SIGNUP_DECIDER_ISSUER"), secure_apps_issuer);
+        let signup_intake_azp = parse_azp(get("CONVEYOR_SIGNUP_INTAKE_AZP"), "fr-signup-intake");
+        let signup_decider_azp = parse_azp(
+            get("CONVEYOR_SIGNUP_DECIDER_AZP"),
+            "chat-bridge-signup-decider-fr",
+        );
+        let signup_intake_role = get("CONVEYOR_SIGNUP_INTAKE_ROLE")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "fr-signup-intake".to_owned());
+        let signup_decider_role = get("CONVEYOR_SIGNUP_DECIDER_ROLE")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "fr-signup-decide".to_owned());
+        let signup_public_url = get("CONVEYOR_SIGNUP_PUBLIC_URL")
+            .map(|value| value.trim().trim_end_matches('/').to_owned())
+            .filter(|value| !value.is_empty());
+        let signup_queue_max_pending = get("CONVEYOR_SIGNUP_QUEUE_MAX_PENDING")
+            .and_then(|value| value.trim().parse::<i64>().ok())
+            .filter(|value| *value >= 1)
+            .unwrap_or(500);
+        let signup_telegram_api_base = get("CONVEYOR_SIGNUP_TELEGRAM_API_URL")
+            .unwrap_or_else(|| "https://api.telegram.org".to_owned())
+            .trim()
+            .trim_end_matches('/')
+            .to_owned();
         Ok(Self {
             app_env,
             bind_addr,
@@ -240,7 +346,7 @@ impl Config {
             session_client_secret: get("CONVEYOR_SESSION_CLIENT_SECRET").map(Secret),
             provisioning_base_url: get("PROVISIONING_BASE_URL"),
             billing_base_url: get("BILLING_BASE_URL"),
-            keycloak_admin_url: get("KEYCLOAK_ADMIN_URL"),
+            keycloak_admin_url,
             keycloak_admin_realm: get("KEYCLOAK_ADMIN_REALM"),
             keycloak_admin_client_id: get("KEYCLOAK_ADMIN_CLIENT_ID"),
             keycloak_admin_client_secret: get("KEYCLOAK_ADMIN_CLIENT_SECRET").map(Secret),
@@ -266,6 +372,52 @@ impl Config {
             github_read_token: get("GITHUB_READ_TOKEN").map(Secret),
             github_api_base: get("CONVEYOR_GITHUB_API_BASE")
                 .unwrap_or_else(|| "https://api.github.com".into()),
+            signup_enabled,
+            signup_telegram_bot_token: get("CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN").map(Secret),
+            signup_telegram_chat_id: get("CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID")
+                .map(|value| value.trim().to_owned()),
+            signup_telegram_thread_id: get("CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID")
+                .map(|value| value.trim().to_owned()),
+            signup_telegram_api_base,
+            signup_approver_ids,
+            signup_intake_issuers,
+            signup_intake_azp,
+            signup_intake_role,
+            signup_decider_issuers,
+            signup_decider_azp,
+            signup_decider_role,
+            signup_public_url,
+            signup_queue_max_pending,
+        })
+    }
+
+    /// The resolved Telegram sender settings, or `None` when any required setting is absent or
+    /// the thread id is not an integer.
+    pub fn signup_telegram_config(&self) -> Option<SignupTelegramConfig> {
+        let bot_token = self
+            .signup_telegram_bot_token
+            .as_ref()?
+            .expose()
+            .trim()
+            .to_owned();
+        if bot_token.is_empty() {
+            return None;
+        }
+        let chat_id = self.signup_telegram_chat_id.as_deref()?.trim().to_owned();
+        if chat_id.is_empty() {
+            return None;
+        }
+        let thread_id = self
+            .signup_telegram_thread_id
+            .as_deref()?
+            .trim()
+            .parse::<i64>()
+            .ok()?;
+        Some(SignupTelegramConfig {
+            bot_token,
+            chat_id,
+            thread_id,
+            api_base: self.signup_telegram_api_base.clone(),
         })
     }
 
@@ -493,6 +645,90 @@ fn game_public_url(raw: Option<String>, hosts: Option<String>) -> Option<String>
     parse_game_hosts(hosts)
         .first()
         .map(|host| format!("https://{host}"))
+}
+
+fn parse_signup_bool(raw: &str) -> Result<bool, ConfigError> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Ok(true),
+        "0" | "false" | "no" | "off" => Ok(false),
+        _ => Err(ConfigError::Invalid {
+            name: "CONVEYOR_SIGNUP_ENABLED",
+            reason: format!("{raw:?} must be 1, 0, true or false"),
+        }),
+    }
+}
+
+fn parse_approver_ids(name: &'static str, raw: Option<String>) -> Result<Vec<i64>, ConfigError> {
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
+    let mut ids = Vec::new();
+    for token in raw
+        .split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        let id = token.parse::<i64>().map_err(|error| ConfigError::Invalid {
+            name,
+            reason: format!("{token:?}: {error}"),
+        })?;
+        if id <= 0 {
+            return Err(ConfigError::Invalid {
+                name,
+                reason: format!("{token:?} must be a positive Telegram user id"),
+            });
+        }
+        ids.push(id);
+    }
+    if ids.is_empty() {
+        return Err(ConfigError::Invalid {
+            name,
+            reason: "must name at least one Telegram user id".into(),
+        });
+    }
+    Ok(ids)
+}
+
+fn parse_issuers(raw: Option<String>, fallback: Option<String>) -> Vec<String> {
+    let mut issuers: Vec<String> = Vec::new();
+    if let Some(raw) = raw {
+        for issuer in raw.split(',').map(str::trim) {
+            let issuer = issuer.trim_end_matches('/');
+            if !issuer.is_empty() && !issuers.iter().any(|existing| existing.as_str() == issuer) {
+                issuers.push(issuer.to_owned());
+            }
+        }
+    }
+    if issuers.is_empty()
+        && let Some(issuer) = fallback
+    {
+        list_push_unique(&mut issuers, issuer);
+    }
+    issuers
+}
+
+fn parse_azp(raw: Option<String>, default: &str) -> Vec<String> {
+    let mut values: Vec<String> = Vec::new();
+    if let Some(raw) = raw {
+        for value in raw.split(',').map(str::trim) {
+            if !value.is_empty() && !values.iter().any(|existing| existing.as_str() == value) {
+                values.push(value.to_owned());
+            }
+        }
+    }
+    if values.is_empty() {
+        values.push(default.to_owned());
+    }
+    values
+}
+
+fn list_push_unique(values: &mut Vec<String>, value: String) {
+    if !values
+        .iter()
+        .any(|existing| existing.as_str() == value.as_str())
+    {
+        values.push(value);
+    }
 }
 
 /// `kind=image[,kind=image]`. An empty value is "no runner configured", not an error; a malformed
@@ -758,6 +994,79 @@ mod tests {
             c.bundle_minter_credentials().unwrap_err(),
             "bundle minter credential not configured: BUNDLE_MINTER_CLIENT_ID"
         );
+    }
+
+    #[test]
+    fn signup_defaults_are_off_with_fr_service_doors() {
+        let c = cfg(&[]).unwrap();
+        assert!(!c.signup_enabled, "signup is disabled by default");
+        assert_eq!(c.signup_intake_azp, vec!["fr-signup-intake".to_owned()]);
+        assert_eq!(c.signup_intake_role, "fr-signup-intake");
+        assert_eq!(
+            c.signup_decider_azp,
+            vec!["chat-bridge-signup-decider-fr".to_owned()]
+        );
+        assert_eq!(c.signup_decider_role, "fr-signup-decide");
+        assert!(c.signup_approver_ids.is_empty());
+        assert!(c.signup_telegram_config().is_none());
+        assert_eq!(c.signup_queue_max_pending, 500);
+        assert!(c.signup_intake_issuers.is_empty());
+        assert!(c.signup_decider_issuers.is_empty());
+    }
+
+    #[test]
+    fn signup_settings_parse_issuers_approvers_and_telegram() {
+        let c = cfg(&[
+            ("CONVEYOR_SIGNUP_ENABLED", "true"),
+            ("KEYCLOAK_ADMIN_URL", "https://auth.example/"),
+            ("CONVEYOR_SIGNUP_TELEGRAM_BOT_TOKEN", "bot-token"),
+            ("CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID", "-1003934173351"),
+            ("CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID", "2205"),
+            ("CONVEYOR_SIGNUP_APPROVER_IDS", "42, 43"),
+            ("CONVEYOR_SIGNUP_PUBLIC_URL", "https://conveyor.example/"),
+            ("CONVEYOR_SIGNUP_QUEUE_MAX_PENDING", "12"),
+        ])
+        .unwrap();
+        assert!(c.signup_enabled);
+        assert_eq!(
+            c.signup_intake_issuers,
+            vec!["https://auth.example/realms/secure-apps".to_owned()]
+        );
+        assert_eq!(c.signup_decider_issuers, c.signup_intake_issuers);
+        assert_eq!(c.signup_approver_ids, vec![42, 43]);
+        assert_eq!(
+            c.signup_public_url.as_deref(),
+            Some("https://conveyor.example")
+        );
+        assert_eq!(c.signup_queue_max_pending, 12);
+        let telegram = c.signup_telegram_config().expect("telegram configured");
+        assert_eq!(telegram.chat_id, "-1003934173351");
+        assert_eq!(telegram.thread_id, 2205);
+        assert_eq!(telegram.api_base, "https://api.telegram.org");
+        assert!(
+            !format!("{telegram:?}").contains("bot-token"),
+            "Debug must redact the bot token: {telegram:?}"
+        );
+    }
+
+    #[test]
+    fn signup_approver_ids_fall_back_to_telegram_george_and_malformed_refuses() {
+        let c = cfg(&[("TELEGRAM_GEORGE_USER_ID", "12345")]).unwrap();
+        assert_eq!(c.signup_approver_ids, vec![12345]);
+        assert!(matches!(
+            cfg(&[("CONVEYOR_SIGNUP_APPROVER_IDS", "not-a-number")]).unwrap_err(),
+            ConfigError::Invalid {
+                name: "CONVEYOR_SIGNUP_APPROVER_IDS",
+                ..
+            }
+        ));
+        assert!(matches!(
+            cfg(&[("CONVEYOR_SIGNUP_APPROVER_IDS", "0")]).unwrap_err(),
+            ConfigError::Invalid {
+                name: "CONVEYOR_SIGNUP_APPROVER_IDS",
+                ..
+            }
+        ));
     }
 
     /// The session client (conveyor-channel) is its own credential and never falls back to the
