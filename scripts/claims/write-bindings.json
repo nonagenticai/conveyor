@@ -2131,6 +2131,30 @@
       "owner": "programme owner",
       "review_at": "2027-01-12"
     },
+    "analyse.brand_extract": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "analyse.icp": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "analyse.ocr": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "analyse.vision": {
+      "class": "spend",
+      "reason": "the deployed manifest serves this action as spend; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
     "app_review.capture": {
       "class": "write",
       "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
@@ -2371,9 +2395,27 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "coding_github.call": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_jobs.cancel": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "coding_workspaces.apply": {
       "class": "write",
       "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.checkpoint": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -2383,9 +2425,159 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "coding_workspaces.delete": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "coding_workspaces.import": {
       "class": "write",
       "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.restore": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "email.send": {
+      "class": "send",
+      "reason": "external email send; no execution binding or recorded run exists yet \u2014 add a binding or record the owner disposition after the next deploy",
+      "owner": "programme owner",
+      "review_at": "2027-01-12"
+    },
+    "github.actions_runs_cancel": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.actions_runs_rerun": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.branches_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.branches_delete": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.commits_create_file_changes": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_assignees_add": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_assignees_remove": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_close": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_comment": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_labels_add": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_labels_remove": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_milestones_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.issues_update": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.pulls_comment": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.pulls_create": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.pulls_merge": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.pulls_review": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.pulls_update": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.workflows_disable": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.workflows_dispatch": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "github.workflows_enable": {
+      "class": "write",
+      "reason": "the deployed manifest serves this action as write; no execution binding or recorded run exists yet \u2014 add a binding or record the dispositive receipt",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -2597,6 +2789,12 @@
       "class": "write",
       "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "studio.propose": {
+      "class": "spend",
+      "reason": "machine-only scope studio:propose is role-filtered from the approver manifest; the action is served but not visible to the read sweep \u2014 probe via the operator/machine path and record the receipt",
+      "owner": "programme owner",
       "review_at": "2027-01-12"
     },
     "studio.render_finalize": {

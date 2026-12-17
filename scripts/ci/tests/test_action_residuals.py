@@ -221,7 +221,9 @@ class ResidualSet(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         document = json.loads(RESIDUALS.read_text(encoding="utf-8"))
         intake = {n: e for n, e in document["residuals"].items() if e["class"] in ("intake", "missing")}
-        self.assertTrue(intake, "no intake/missing residual is named")
+        self.assertTrue(document["residuals"], "no residual is named")
+        # After the live sweep the intake/missing class is empty: every deployed action was
+        # probed. If a future deploy lag re-introduces one, it must name the deploy lag.
         for name, entry in intake.items():
             # The reason names the serving build or the landed-branch: the deploy lag is recorded.
             self.assertTrue(

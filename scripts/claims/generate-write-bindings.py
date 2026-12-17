@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive `scripts/claims/write-bindings.json` from the test tree.
 
-The binding map is not hand-authored. For every measured write, destructive or spend action this
+The binding map is not hand-authored. For every measured write-class (write, destructive, spend, send) action this
 script finds the test functions that execution-reference it — a `#[test]` / `#[tokio::test]` whose
 body (or the helpers it calls) passes the action name to an invocation, or opens an
 `/api/actions/<name>/invocations` path.
@@ -29,7 +29,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
 LEDGER = ROOT / "docs" / "evidence" / "claims.json"
-WRITE_CLASSES = ("write", "destructive", "spend")
+WRITE_CLASSES = ("write", "destructive", "spend", "send")
 # #2496: a residual is an owned gap — it names who resolves it and when it is reviewed. A
 # write-class residual's owner is the role that lands the execution; a destructive or spend
 # residual's owner is the programme owner who authorises it. The review date is the standing

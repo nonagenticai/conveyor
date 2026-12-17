@@ -1071,7 +1071,7 @@ class WriteProofs(unittest.TestCase):
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
         self.assertEqual(
             {effect: sum(1 for item in effects.values() if item == effect)
-             for effect in ("write", "destructive", "spend")},
+             for effect in ("write", "destructive", "spend", "send")},
             # Measured 2026-12-11 on the tree that merged origin/main, from the deployed
             # manifest's Tier-A effect classes and the recorded run: the merged manifest serves
             # media.generate_deck, media.mux_video and storyboards.fork (write) and
@@ -1096,7 +1096,10 @@ class WriteProofs(unittest.TestCase):
             # produce.demo_film, produce.film_storyboard, produce.film_timeline,
             # produce.package, produce.scene_plan, produce.vo_pack) and the #2935
             # media.verify_recording write action: 523 writes, 44 destructive, 25 spend.
-            {"write": 559, "destructive": 45, "spend": 26},
+            # Re-measured 2026-12-17 from the live actions sweep on the deployed manifest
+            # (#3011 residual synthesis): 590 writes, 45 destructive, 28 spend and one send
+            # (email.send, a Tier-A external send classified as a write class).
+            {"write": 590, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1196,11 +1199,14 @@ class WriteProofs(unittest.TestCase):
         # claims against named owners), the #2711 demo-film actions and #2935's bound
         # media.verify_recording and content write actions plus the merged lanes: 529 bindings and 97 residuals reproduce from
         # the tree.
+        # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
+        # (write, destructive, spend, send) and named the 33 previously unowned rows: 529
+        # bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("529 bindings and 97 residuals reproduce", generated.stdout)
+        self.assertIn("529 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1623,10 +1629,11 @@ class ReadProof(unittest.TestCase):
     """#2143 — a read action is proven by an executed, schema-checked, receipt-bound call."""
 
     def proven_actions(self):
-        # #2143 proves a READ action by its receipt and conformance record. A write, destructive
-        # or spend action is a different proof: a bound test run or a scratch receipt, gated by
-        # `--writes` (#2084). It carries no read receipt, so it is not a read and is not here.
-        write_classes = {"write", "destructive", "spend"}
+        # #2143 proves a READ action by its receipt and conformance record. A write-class action
+        # (write, destructive, spend, send) is a different proof: a bound test run or a scratch
+        # receipt, gated by `--writes` (#2084). It carries no read receipt, so it is not a read
+        # and is not here.
+        write_classes = {"write", "destructive", "spend", "send"}
         return [
             row
             for row in ledger()["rows"]
@@ -1696,6 +1703,76 @@ class ReadProof(unittest.TestCase):
         )
         self.assertEqual(value, {})
         self.assertTrue(missing.startswith("input fixture absent (project_id)"), missing)
+
+    def test_synthesis_handles_const_anyof_parent_and_nested_objects(self) -> None:
+        module = load_verify_claims()
+        value, missing = module.synth_input(
+            {"const": {"fixed": True}}, {}, "x.y", {}, lambda *args: (None, "")
+        )
+        self.assertEqual((value, missing), ({"fixed": True}, ""))
+
+        schema = {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "mode": {"const": "live"},
+                "until": {"type": "string", "format": "date-time"},
+                "target": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string"},
+                        "id": {"type": "string", "format": "uuid"},
+                        "kind": {"type": "string"},
+                    },
+                    "required": ["label", "kind"],
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "properties": {"id": {"type": "string", "format": "uuid"}},
+                            "required": ["id"],
+                        }
+                    ],
+                },
+            },
+            "required": ["name", "mode", "until", "target"],
+        }
+        value, missing = module.synth_input(
+            schema,
+            schema,
+            "x.y",
+            {},
+            lambda action, field, values: ("00000000-0000-0000-0000-000000000001", ""),
+        )
+        self.assertEqual(missing, "")
+        self.assertEqual(value["name"], "verify-claims")
+        self.assertEqual(value["mode"], "live")
+        self.assertEqual(value["until"], "2027-01-01T00:00:00Z")
+        self.assertEqual(
+            value["target"],
+            {
+                "label": "verify-claims",
+                "id": "00000000-0000-0000-0000-000000000001",
+                "kind": "verify-claims",
+            },
+        )
+
+    def test_a_discovered_field_without_uuid_format_resolves(self) -> None:
+        module = load_verify_claims()
+        calls = []
+        value, missing = module.synth_field(
+            {"type": "string"},
+            {},
+            "capabilities.get",
+            "capability_id",
+            {},
+            lambda action, field, values: (
+                calls.append((action, field)) or "00000000-0000-0000-0000-000000000002",
+                "",
+            ),
+        )
+        self.assertEqual(missing, "")
+        self.assertEqual(value, "00000000-0000-0000-0000-000000000002")
+        self.assertEqual(calls, [("capabilities.get", "capability_id")])
 
     # @verify=READ.5
     def test_a_conforming_response_is_proven(self) -> None:
