@@ -172,6 +172,9 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # #2987 (from #2441 P3): signup intake/approval rows are platform-scoped like `invite`
+    # and `approval`, outside tenant RLS; no prefix rule names the table.
+    "signup_approvals": "spine",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

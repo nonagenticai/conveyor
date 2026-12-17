@@ -41,6 +41,7 @@
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
+    "signup_approvals": "platform-scoped signup intake/approval queue outside tenant RLS; tenant_id is only set after approval",
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data"
   },
@@ -7892,6 +7893,126 @@
       "definition": "Identifier of the Workflow step associated with a row.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "approving_claim",
+      "definition": "The approving_claim attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "approving_until",
+      "definition": "The approving_until attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "company",
+      "definition": "The company attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "decided_via",
+      "definition": "The decided_via attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "decider_actor",
+      "definition": "The decider_actor attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "identity_minted",
+      "definition": "The identity_minted attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "intake_client",
+      "definition": "The intake_client attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "kc_user_id",
+      "definition": "The kc_user_id attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "locale",
+      "definition": "The locale attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "reject_repair",
+      "definition": "The reject_repair attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "removal",
+      "definition": "The removal attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "retention_until",
+      "definition": "The retention_until attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "signup_approvals",
+      "definition": "Early-access signup requests and their approval/provisioning decision record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps",
+      "definition": "The steps attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_attempts",
+      "definition": "The steps_attempts attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_lease_token",
+      "definition": "The steps_lease_token attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_lease_until",
+      "definition": "The steps_lease_until attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "steps_next_attempt_at",
+      "definition": "The steps_next_attempt_at attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "tenant_name",
+      "definition": "The tenant_name attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "tenant_slug",
+      "definition": "The tenant_slug attribute of a signup approval record.",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward"
     }
   ],
   "external_stores": [
@@ -48964,6 +49085,387 @@
           "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "signup_approvals",
+      "context": "spine",
+      "created_in": "0202_signup_approvals.sql",
+      "tenancy": "none",
+      "lifecycle_class": "append-only",
+      "definition": "Early-access signup requests, their Telegram approval decision and provisioning steps (platform-scoped).",
+      "glossary_term": "signup_approvals",
+      "owner": "conveyor-platform-data-owner",
+      "classification": "confidential",
+      "retention_class": "operational",
+      "core": false,
+      "notes": "Platform-scoped intake/approval queue; PII fields are confidential. Removed-tenant records retain 90 days then purge (P5).",
+      "relationships": [],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "id column of the signup_approvals row.",
+          "glossary_term": "id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "email column of the signup_approvals row.",
+          "glossary_term": "email",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [],
+          "definition": "name column of the signup_approvals row.",
+          "glossary_term": "name",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "company",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "company column of the signup_approvals row.",
+          "glossary_term": "company",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (message IS NULL OR char_length(message) <= 2000)"
+          ],
+          "definition": "message column of the signup_approvals row.",
+          "glossary_term": "message",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "locale",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (locale IS NULL OR locale IN ('ar', 'de', 'en', 'es', 'fr', 'he', 'nl', 'pl'))"
+          ],
+          "definition": "locale column of the signup_approvals row.",
+          "glossary_term": "locale",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (source IN ('web', 'chat', 'invite'))"
+          ],
+          "definition": "source column of the signup_approvals row.",
+          "glossary_term": "source",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "intake_client",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "intake_client column of the signup_approvals row.",
+          "glossary_term": "intake_client",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'",
+          "constraints": [
+            "check: (status IN ('pending', 'approved', 'rejected', 'removed'))"
+          ],
+          "definition": "status column of the signup_approvals row.",
+          "glossary_term": "status",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "created_at column of the signup_approvals row.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "decided_at column of the signup_approvals row.",
+          "glossary_term": "decided_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decided_by",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "decided_by column of the signup_approvals row.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decided_via",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (decided_via IS NULL OR decided_via IN ('onboarding', 'telegram'))"
+          ],
+          "definition": "decided_via column of the signup_approvals row.",
+          "glossary_term": "decided_via",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "decider_actor",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "decider_actor column of the signup_approvals row.",
+          "glossary_term": "decider_actor",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "approving_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "approving_until column of the signup_approvals row.",
+          "glossary_term": "approving_until",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "approving_claim",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "approving_claim column of the signup_approvals row.",
+          "glossary_term": "approving_claim",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_name",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "tenant_name column of the signup_approvals row.",
+          "glossary_term": "tenant_name",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_slug",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (tenant_slug IS NULL OR tenant_slug ~ '^[a-z0-9-]{2,40}$')"
+          ],
+          "definition": "tenant_slug column of the signup_approvals row.",
+          "glossary_term": "tenant_slug",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "tenant_id column of the signup_approvals row.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "kc_user_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "kc_user_id column of the signup_approvals row.",
+          "glossary_term": "kc_user_id",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "confidential",
+          "retention_class": "operational"
+        },
+        {
+          "name": "identity_minted",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "constraints": [],
+          "definition": "identity_minted column of the signup_approvals row.",
+          "glossary_term": "identity_minted",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb",
+          "constraints": [],
+          "definition": "steps column of the signup_approvals row.",
+          "glossary_term": "steps",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_lease_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "steps_lease_until column of the signup_approvals row.",
+          "glossary_term": "steps_lease_until",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_lease_token",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "steps_lease_token column of the signup_approvals row.",
+          "glossary_term": "steps_lease_token",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_next_attempt_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "steps_next_attempt_at column of the signup_approvals row.",
+          "glossary_term": "steps_next_attempt_at",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "steps_attempts",
+          "type": "integer",
+          "nullable": false,
+          "default": "0",
+          "constraints": [
+            "check: (steps_attempts >= 0)"
+          ],
+          "definition": "steps_attempts column of the signup_approvals row.",
+          "glossary_term": "steps_attempts",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "reject_repair",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "reject_repair column of the signup_approvals row.",
+          "glossary_term": "reject_repair",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "removal",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "removal column of the signup_approvals row.",
+          "glossary_term": "removal",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
+        },
+        {
+          "name": "retention_until",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "retention_until column of the signup_approvals row.",
+          "glossary_term": "retention_until",
+          "owner": "conveyor-platform-data-owner",
+          "classification": "internal",
+          "retention_class": "operational"
         }
       ]
     },
