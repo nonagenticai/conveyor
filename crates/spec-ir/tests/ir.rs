@@ -85,8 +85,8 @@ fn every_committed_formal_scenario_has_an_obligation_and_its_link() {
     )
     .expect("build the IR");
     // The committed formal set: the #2335 spine scenario plus the three wave-1 decisions
-    // (#2422) and the three wave-2 decisions (#2579). A scenario moves into this list only with
-    // an obligation and an extracted link.
+    // (#2422), the three wave-2 decisions (#2579) and the coding surface (#2780/#2826). A
+    // scenario moves into this list only with an obligation and an extracted link.
     let mut formal: Vec<&str> = ir
         .scenarios
         .iter()
@@ -97,6 +97,7 @@ fn every_committed_formal_scenario_has_an_obligation_and_its_link() {
     assert_eq!(
         formal,
         [
+            "CODING-SURFACE",
             "PROOF-ORDER",
             "WAVE1-APPROVAL",
             "WAVE1-RUN-STATUS",
@@ -417,8 +418,8 @@ fn an_informal_scenario_is_only_a_gap_comment_and_a_manifest_gap() {
     let entries = manifest["scenarios"].as_array().expect("entries");
     assert_eq!(
         entries.len(),
-        7,
-        "the wave-1 and wave-2 decisions join the #2335 spine as formal entries"
+        8,
+        "the wave-1, wave-2 and coding-surface decisions join the #2335 spine as formal entries"
     );
     let order = entries
         .iter()

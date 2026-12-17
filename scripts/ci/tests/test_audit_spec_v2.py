@@ -25,6 +25,35 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+def ensure_design_pack() -> None:
+    """Materialise the published design-pack bundle in a clean checkout.
+
+    The scenario-attest job checks out only the head commit; docs/design/data and
+    docs/design/docs are build outputs and absent there. Install the published
+    design-pack-data bundle so the assertions read the real index and pages instead
+    of failing on a missing build artefact.
+    """
+    pack = ROOT / "docs" / "design"
+    if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
+        return
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    completed = subprocess.run(
+        ["bash", str(installer), "refs/heads/design-pack-data"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            "materialise the design pack failed (exit %s): %s"
+            % (completed.returncode, (completed.stderr or completed.stdout)[-800:])
+        )
+
+
+def setUpModule() -> None:
+    ensure_design_pack()
 SPEC_V2_ID = "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
 MANIFEST = ROOT / "acceptance" / "programme" / "SPEC-V2.toml"
 GATE_SCRIPT = ROOT / "scripts" / "check-spec-v2-acceptance-gate.py"

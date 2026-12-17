@@ -49,7 +49,7 @@ sops:
     definition_of_done: {checks: [workspace_test_run_green, openapi_diff_slice_routes_present_and_equal]}
     acceptance_criteria:
       - {name: diff_only_planned_files, text: "The diff adds the slice's own source files and their tests and touches nothing else: no other slice's routes, and none of the shared plumbing the plan assigns to a later slice, even where the port would compile sooner with it."}
-      - {name: workspace_test_run_green, text: "The unified workspace run — pytest against the sources and nextest against the Rust workspace, with the ported slice's tests included — is green on the diff. Both halves are required: a slice whose tests pass in isolation but whose workspace run is red has not landed."}
+      - {name: workspace_test_run_green, text: "The unified workspace run — a coding evaluate/check job over the workspace slices (pytest against each Python source root and nextest against the Rust target root, with the ported slice's tests included) — is green on the diff. Both halves are required: a slice whose tests pass in isolation but whose workspace run is red has not landed."}
       - {name: openapi_diff_slice_routes_present_and_equal, text: "openapi-diff between the source specs and the ported service shows every route the slice names present, with the same method, same path and equal request and response shape. A named route that is missing, renamed, or differing in one field fails the check, and so does a route the slice did not name appearing in the target."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [pr_number, pr_url, head_sha]

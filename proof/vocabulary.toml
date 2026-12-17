@@ -501,3 +501,138 @@ statement = """
 backend = "extracted"
 name = "conveyor_proof_core.wip_slots"
 type = "WipLimit → U32 → Result WipSlots"
+
+
+# ── CODING-SURFACE (#2780): the coding action surface ──
+
+[[step]]
+id = "coding_surface.extracted"
+text = "CodingAction extracted by Aeneas from crates/proof-core"
+
+[[step]]
+id = "coding_surface.quantification"
+text = "the generated statement quantifies over every action"
+
+[[step]]
+id = "coding_surface.method"
+text = "every action's method equals the documented method table"
+
+[[step]]
+id = "coding_surface.path"
+text = "every action's path equals the documented route table"
+
+[[step]]
+id = "coding_surface.write"
+text = "every action's write class equals the documented set"
+
+[[obligation]]
+verify = "CODING-SURFACE"
+theorem = "coding_surface"
+prologue = """
+/-- The documented coding action route tables for the broker actions that reach the coding
+    service's `/api` surface (crates/actions/src/integrations/external.rs). This is
+    the statement, not a copy of the implementation. -/
+def documentedCodingPath : CodingAction → Str
+  | CodingAction.JobsCreate => toStr "/api/jobs"
+  | CodingAction.JobsGet => toStr "/api/jobs/status"
+  | CodingAction.JobsCancel => toStr "/api/jobs/cancel"
+  | CodingAction.JobsEvents => toStr "/api/jobs/events"
+  | CodingAction.JobsList => toStr "/api/jobs/list"
+  | CodingAction.JobsFiles => toStr "/api/jobs/files"
+  | CodingAction.WorkspacesCreate => toStr "/api/workspaces"
+  | CodingAction.WorkspacesStatus => toStr "/api/workspaces/status"
+  | CodingAction.WorkspacesTree => toStr "/api/workspaces/tree"
+  | CodingAction.WorkspacesRead => toStr "/api/workspaces/read"
+  | CodingAction.WorkspacesSearch => toStr "/api/workspaces/search"
+  | CodingAction.WorkspacesApply => toStr "/api/workspaces/apply"
+  | CodingAction.WorkspacesImport => toStr "/api/workspaces/import"
+  | CodingAction.WorkspacesDiff => toStr "/api/workspaces/diff"
+  | CodingAction.WorkspacesSymbols => toStr "/api/workspaces/symbols"
+  | CodingAction.WorkspacesList => toStr "/api/workspaces/list"
+  | CodingAction.WorkspacesDelete => toStr "/api/workspaces/delete"
+  | CodingAction.WorkspacesRestore => toStr "/api/workspaces/restore"
+  | CodingAction.WorkspacesBlob => toStr "/api/workspaces/blob"
+  | CodingAction.WorkspacesRevisions => toStr "/api/workspaces/revisions"
+  | CodingAction.WorkspacesCheckpoint => toStr "/api/workspaces/checkpoint"
+  | CodingAction.GithubCall => toStr "/api/github"
+  | CodingAction.CapabilitiesGet => toStr "/api/capabilities"
+  | CodingAction.WorkspacesGraph => toStr "/api/workspaces/graph"
+  | CodingAction.WorkspacesDiagrams => toStr "/api/workspaces/diagrams"
+  | CodingAction.WorkspacesArchitecture => toStr "/api/workspaces/architecture"
+  | CodingAction.WorkspacesTraceability => toStr "/api/workspaces/traceability"
+  | CodingAction.WorkspacesImpact => toStr "/api/workspaces/impact"
+
+/-- The documented HTTP method table: one GET (the capability document), the rest POST. -/
+def documentedCodingMethod : CodingAction → Str
+  | CodingAction.JobsCreate => toStr "POST"
+  | CodingAction.JobsGet => toStr "POST"
+  | CodingAction.JobsCancel => toStr "POST"
+  | CodingAction.JobsEvents => toStr "POST"
+  | CodingAction.JobsList => toStr "POST"
+  | CodingAction.JobsFiles => toStr "POST"
+  | CodingAction.WorkspacesCreate => toStr "POST"
+  | CodingAction.WorkspacesStatus => toStr "POST"
+  | CodingAction.WorkspacesTree => toStr "POST"
+  | CodingAction.WorkspacesRead => toStr "POST"
+  | CodingAction.WorkspacesSearch => toStr "POST"
+  | CodingAction.WorkspacesApply => toStr "POST"
+  | CodingAction.WorkspacesImport => toStr "POST"
+  | CodingAction.WorkspacesDiff => toStr "POST"
+  | CodingAction.WorkspacesSymbols => toStr "POST"
+  | CodingAction.WorkspacesList => toStr "POST"
+  | CodingAction.WorkspacesDelete => toStr "POST"
+  | CodingAction.WorkspacesRestore => toStr "POST"
+  | CodingAction.WorkspacesBlob => toStr "POST"
+  | CodingAction.WorkspacesRevisions => toStr "POST"
+  | CodingAction.WorkspacesCheckpoint => toStr "POST"
+  | CodingAction.GithubCall => toStr "POST"
+  | CodingAction.CapabilitiesGet => toStr "GET"
+  | CodingAction.WorkspacesGraph => toStr "POST"
+  | CodingAction.WorkspacesDiagrams => toStr "POST"
+  | CodingAction.WorkspacesArchitecture => toStr "POST"
+  | CodingAction.WorkspacesTraceability => toStr "POST"
+  | CodingAction.WorkspacesImpact => toStr "POST"
+
+/-- The documented write-class table: the coding actions that can mutate state. -/
+def documentedCodingWrite (a : CodingAction) : Bool :=
+  match a with
+  | CodingAction.JobsCreate => true
+  | CodingAction.JobsGet => false
+  | CodingAction.JobsCancel => true
+  | CodingAction.JobsEvents => false
+  | CodingAction.JobsList => false
+  | CodingAction.JobsFiles => false
+  | CodingAction.WorkspacesCreate => true
+  | CodingAction.WorkspacesStatus => false
+  | CodingAction.WorkspacesTree => false
+  | CodingAction.WorkspacesRead => false
+  | CodingAction.WorkspacesSearch => false
+  | CodingAction.WorkspacesApply => true
+  | CodingAction.WorkspacesImport => true
+  | CodingAction.WorkspacesDiff => false
+  | CodingAction.WorkspacesSymbols => false
+  | CodingAction.WorkspacesList => false
+  | CodingAction.WorkspacesDelete => true
+  | CodingAction.WorkspacesRestore => true
+  | CodingAction.WorkspacesBlob => false
+  | CodingAction.WorkspacesRevisions => false
+  | CodingAction.WorkspacesCheckpoint => true
+  | CodingAction.GithubCall => true
+  | CodingAction.CapabilitiesGet => false
+  | CodingAction.WorkspacesGraph => false
+  | CodingAction.WorkspacesDiagrams => false
+  | CodingAction.WorkspacesArchitecture => false
+  | CodingAction.WorkspacesTraceability => false
+  | CodingAction.WorkspacesImpact => false
+"""
+statement = """
+(∀ (a : CodingAction),
+  CodingAction.method a = Result.ok (documentedCodingMethod a)
+  ∧ CodingAction.path a = Result.ok (documentedCodingPath a)
+  ∧ (∀ (w : Bool), CodingAction.is_write a = Result.ok w → w = documentedCodingWrite a))
+"""
+
+[obligation.link]
+backend = "extracted"
+name = "conveyor_proof_core.CodingAction.path"
+type = "CodingAction → Result Str"

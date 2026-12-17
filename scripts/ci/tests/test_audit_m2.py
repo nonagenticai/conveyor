@@ -23,6 +23,35 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
+
+
+def ensure_design_pack() -> None:
+    """Materialise the published design-pack bundle in a clean checkout.
+
+    The scenario-attest job checks out only the head commit; docs/design/data and
+    docs/design/docs are build outputs and absent there. Install the published
+    design-pack-data bundle so the assertions read the real index and pages instead
+    of failing on a missing build artefact.
+    """
+    pack = ROOT / "docs" / "design"
+    if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
+        return
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    completed = subprocess.run(
+        ["bash", str(installer), "refs/heads/design-pack-data"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            "materialise the design pack failed (exit %s): %s"
+            % (completed.returncode, (completed.stderr or completed.stdout)[-800:])
+        )
+
+
+def setUpModule() -> None:
+    ensure_design_pack()
 KEY = "M2"
 ISSUE = 2859
 PROJECT_ID = "01a260f9-567f-7bf9-a803-d62df315f434"
