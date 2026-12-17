@@ -2703,6 +2703,7 @@ dependencies = [
  "conveyor-motion",
  "conveyor-ops",
  "conveyor-produce",
+ "conveyor-proof-core",
  "conveyor-render",
  "conveyor-runner",
  "conveyor-sheets",
