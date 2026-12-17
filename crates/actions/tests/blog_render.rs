@@ -26,6 +26,7 @@ fn contract(sources: &str) -> Value {
         "rqs": "rq1:supports",
         "evidence": "measurement",
         "sources": sources,
+        "research": "research/bounded-queue.toml",
         "published": "2026-12-09",
         "updated": "2026-12-09",
         "og_slug": "bounded-queue",

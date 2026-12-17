@@ -20,6 +20,8 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, age, short_id};
 use crate::models::ApprovalOut;
+use crate::screens::v2_data::rows;
+use crate::screens::walk_reads::WalkReads;
 use crate::state::AppCtx;
 
 #[derive(Clone, Debug)]
@@ -31,6 +33,8 @@ struct ApprovalsData {
     me: String,
     /// Whether the caller may record the sole-holder waiver (D77) on a gate's policy.
     can_write_policies: bool,
+    /// Published decision documents a delegated decision can act under (#2181 P2).
+    decision_docs: Vec<Value>,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
@@ -64,11 +68,34 @@ fn load(ctx: AppCtx) -> LocalResource<Result<ApprovalsData, ApiError>> {
             policies.insert(row.gate.clone(), pair);
         }
         let me = ctx.me.get().map(|me| me.principal.id).unwrap_or_default();
+        let mut decision_docs = Vec::new();
+        if ctx.has_action("documents.list") && ctx.has_action("approvals.decide") {
+            if let Ok(invocation) = client
+                .invoke(
+                    "documents.list",
+                    json!({"category": "decision", "limit": 100}),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                decision_docs = rows(&invocation.output)
+                    .into_iter()
+                    .filter(|document| {
+                        document.get("status").and_then(Value::as_str) == Some("active")
+                            && document
+                                .get("published_at")
+                                .and_then(Value::as_str)
+                                .is_some()
+                    })
+                    .collect();
+            }
+        }
         Ok(ApprovalsData {
             rows: page.items,
             policies,
             me,
             can_write_policies: ctx.has_action("approval_policies.set"),
+            decision_docs,
         })
     })
 }
@@ -103,6 +130,30 @@ pub fn Approvals() -> impl IntoView {
                         "approve" => "Approved.".to_owned(),
                         _ => "Rejected.".to_owned(),
                     }));
+                    data.refetch();
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+
+    let delegation_doc = RwSignal::new(String::new());
+    let delegate = move |approval_id: String, delegation_ref: String| {
+        let ctx = ctx;
+        leptos::task::spawn_local(async move {
+            let input = json!({
+                "approval_id": approval_id,
+                "decision": "delegate",
+                "delegation_ref": delegation_ref,
+            });
+            match ctx
+                .invoke("approvals.decide", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    notice.set(Some(
+                        "Delegated under the named decision document.".to_owned(),
+                    ));
                     data.refetch();
                 }
                 Err(error) => notice.set(Some(error.to_string())),
@@ -171,6 +222,8 @@ pub fn Approvals() -> impl IntoView {
                         let me = loaded.me.clone();
                         let policies = loaded.policies.clone();
                         let can_write_policies = loaded.can_write_policies;
+                        let decision_docs = loaded.decision_docs.clone();
+                        let has_decision_docs = !decision_docs.is_empty();
                         let rows = loaded.rows.iter().cloned().map(|row| {
                             let (.., self_approval) = policies
                                 .get(&row.gate)
@@ -276,6 +329,28 @@ pub fn Approvals() -> impl IntoView {
                                                 requires_answer.then(|| answer.get_untracked()),
                                             )
                                         >"Reject"</button>
+                                        {has_decision_docs.then(|| {
+                                            let delegate_id = row.id.clone();
+                                            let refusal_title = refusal
+                                                .clone()
+                                                .unwrap_or("Delegate under the selected published decision document");
+                                            view! {
+                                                <button
+                                                    class="btn small ghost"
+                                                    data-testid="delegate-approval"
+                                                    disabled=refusal.is_some()
+                                                    title=refusal_title
+                                                    on:click=move |_| {
+                                                        let delegation_ref = delegation_doc.get_untracked();
+                                                        if delegation_ref.is_empty() {
+                                                            notice.set(Some("Choose a published decision document first.".to_owned()));
+                                                        } else {
+                                                            delegate(delegate_id.clone(), delegation_ref);
+                                                        }
+                                                    }
+                                                >"Delegate"</button>
+                                            }
+                                        })}
                                         {refusal.clone().map(|reason| view! {
                                             <span class="muted refusal">{reason}</span>
                                         })}
@@ -291,10 +366,29 @@ pub fn Approvals() -> impl IntoView {
                                 </article>
                             }
                         }).collect_view();
-                        view! { <div class="approvals">{rows}</div> }.into_any()
+                        view! {
+                            {has_decision_docs.then(|| view! {
+                                <div class="filterbar">
+                                    <label class="filter">
+                                        <span>"Published decision document (delegate)"</span>
+                                        <select on:change=move |event| delegation_doc.set(event_target_value(&event))>
+                                            <option value="">"Choose a decision document"</option>
+                                            {decision_docs.into_iter().map(|document| {
+                                                let id = document.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
+                                                let title = document.get("title").and_then(Value::as_str).unwrap_or("decision").to_owned();
+                                                let label = format!("{title} · {}", short_id(Some(&id)));
+                                                view! { <option value=id.clone()>{label}</option> }
+                                            }).collect_view()}
+                                        </select>
+                                    </label>
+                                </div>
+                            })}
+                            <div class="approvals">{rows}</div>
+                        }.into_any()
                     }
                 }
             }}
+        <WalkReads title="Approvals".to_owned() actions=vec!["approval_policies.list"]/>
         </section>
     }
 }

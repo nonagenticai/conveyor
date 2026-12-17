@@ -1825,7 +1825,10 @@ fn new_step_decision(
     verdict: &judge::Verdict,
     decided: &StepDecision,
 ) -> store::ladder::NewDecision {
-    let input_hash = conveyor_domain::compare::content_hash(output);
+    // Mask the volatile ids (UUIDs, timestamps) before hashing, the same rule the workflow and
+    // process traces use, so an identical replay's verdict hash compares equal.
+    let input_hash =
+        conveyor_domain::compare::content_hash(&conveyor_workflow::trace::mask_value(output));
     let mut meta = json!({
         "judge": decided.judge,
         "sop_version": decided.sop_version,
@@ -1906,14 +1909,19 @@ async fn settle(
     // the raw answer.
     let decision = new_step_decision(context, row, &output, &verdict, decided);
     // S13 §5.5: the verdict records WHAT it judged against and the hash of the output it judged.
-    // Without them "accepted" is an opinion with no reproducible subject: the criteria could be
-    // edited afterwards and the output could not be re-hashed from the run.
+    // The hash is computed over the masked output — UUIDs, timestamps, `usage` and the
+    // request/trace/idempotency keys masked by `workflow::trace::mask_value` — the same rule the
+    // traces use, so an identical replay hashes equal. Without it "accepted" is an opinion with
+    // no reproducible subject: the criteria could be edited afterwards and the output could not
+    // be re-hashed from the run.
     let document = json!({
         "decision": if verdict.accepted { "accept" } else { "reject" },
         "score": verdict.score,
         "reason": verdict.reason,
         "criteria": criteria_names(criteria),
-        "output_hash": conveyor_domain::compare::content_hash(&output),
+        "output_hash": conveyor_domain::compare::content_hash(
+            &conveyor_workflow::trace::mask_value(&output),
+        ),
         "raw": verdict.raw,
     });
     if verdict.accepted {

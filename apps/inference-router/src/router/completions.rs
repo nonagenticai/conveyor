@@ -23,10 +23,8 @@ use crate::contract::chunks::ChatCompletionChunk;
 use crate::contract::schemas::{
     ChatCompletionRequest, ChatCompletionResponse, HTTPValidationError, Usage,
 };
-use crate::ledger::{self, CallContext, LedgerRow, StreamRow};
-use crate::metering::{
-    CostEvent, ZERO_COST_USD, licence_is_absent, tenant_id_rejection_reason, tenant_is_unattributed,
-};
+use crate::ledger::{CallContext, LedgerRow, StreamRow};
+use crate::metering::{CostEvent, ZERO_COST_USD};
 use crate::policy::{self, ResolvedHop};
 use crate::provider::{BoxFuture, ChunkStream};
 use crate::routing::{
@@ -37,6 +35,7 @@ use crate::state::AppState;
 use crate::stream::{
     STREAM_CLIENT_DISCONNECT, STREAM_COMPLETED, STREAM_UPSTREAM_ERROR, StreamCapture,
 };
+use crate::write_queue::{self, TelemetryJob};
 
 /// FastAPI's body-validation document. The common case is a missing required field, where the
 /// reference answers `{type: "missing", loc: ["body", field], msg: "Field required", input}`;
@@ -123,6 +122,7 @@ pub async fn create_chat_completion(
     headers: HeaderMap,
     body: axum::body::Bytes,
 ) -> Response {
+    let pre_dispatch_started = Instant::now();
     // Parsed through axum's `Json::from_bytes` (the framework's serde path), but the rejection is
     // translated, not axum's extractor body: FastAPI answers an invalid body with a 422 JSON
     // document (`detail[0] = {type, loc, msg, input}`), while axum's rejection is a text/plain
@@ -159,8 +159,8 @@ pub async fn create_chat_completion(
     let x_provider = headers
         .get("x-provider")
         .and_then(|value| value.to_str().ok());
-    // The route hint is computed from the request alone: recorded on the row always, and passed
-    // to selection only in enforce mode (policy tenants below, non-policy tenants at dispatch).
+    // The route hint is computed from the request alone and recorded on the row; since #2842
+    // it is record-only and never passed to selection.
     let hint = crate::route_hint::compute(
         state.config().route_hint_mode,
         &request,
@@ -169,17 +169,20 @@ pub async fn create_chat_completion(
     // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
     // an observation row, never change or delay this request.
     crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
-    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
-    let decision =
-        match tenant_policy(&state, &identity, &effective, &request, x_provider, hint).await {
-            Ok(decision) => decision,
-            Err(refusal) => {
-                crate::metrics::record_unrouted("policy");
-                refusal.log(&request.model, effective.tenant_id.as_deref(), None);
-                return refusal.into_response();
-            }
-        };
+    let decision = match tenant_policy(&state, &identity, &effective, &request, x_provider).await {
+        Ok(decision) => decision,
+        Err(refusal) => {
+            crate::metrics::record_unrouted("policy");
+            crate::metrics::record_router_pre_dispatch(
+                "buffered",
+                "policy_refused",
+                pre_dispatch_started.elapsed(),
+            );
+            refusal.log(&request.model, effective.tenant_id.as_deref(), None);
+            return refusal.into_response();
+        }
+    };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
@@ -191,14 +194,21 @@ pub async fn create_chat_completion(
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         crate::metrics::record_unrouted("budget");
+        crate::metrics::record_router_pre_dispatch(
+            "buffered",
+            "budget_refused",
+            pre_dispatch_started.elapsed(),
+        );
         let refusal = budget_refusal(&gate);
         refusal.log(&request.model, effective.tenant_id.as_deref(), None);
         return refusal.into_response();
     }
-    let outcome = state
-        .router()
-        .complete_hinted(&request, x_provider, hops, hinted_alias.as_deref())
-        .await;
+    crate::metrics::record_router_pre_dispatch(
+        "buffered",
+        "admitted",
+        pre_dispatch_started.elapsed(),
+    );
+    let outcome = state.router().complete(&request, x_provider, hops).await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -231,37 +241,6 @@ pub async fn create_chat_completion(
             refusal.into_response()
         }
     }
-}
-
-/// The hinted catalog alias selection may prefer first, or `None`.
-///
-/// Enforce mode only, and only when the hinted alias's single enabled owner is declared
-/// `customer_eligible` in the catalog — the same flag the listing endpoints and policy authoring
-/// read, so the routing population cannot drift from the catalog's own rule. A caller on the
-/// estate's `COMMERCIAL_PLATFORM_TENANT_IDS` list keeps the fast tier even when the catalog flag is
-/// off (the early-access semantics #1386 shipped). Every other caller keeps today's route while the
-/// hint is still recorded; an unknown, shared or disabled owner answers `false` here and
-/// `hint_first` fails open to the chain.
-fn hinted_alias_for(
-    state: &AppState,
-    identity: &CallerIdentity,
-    effective: &EffectiveTenant,
-    hint: Option<crate::route_hint::RouteHint>,
-) -> Option<String> {
-    if !state.config().route_hint_mode.enforces() || !hint.is_some_and(|hint| hint.is_small()) {
-        return None;
-    }
-    let alias = &state.config().route_hint_small_alias;
-    let catalog_eligible = state
-        .router()
-        .catalog()
-        .alias_owner_is_customer_eligible(alias);
-    let commercial = auth::has_commercial_access(
-        &state.config().commercial_platform_tenant_ids,
-        identity,
-        effective.tenant_id.as_deref(),
-    );
-    (catalog_eligible || commercial).then(|| alias.clone())
 }
 
 /// The reference's token estimate: `max(1, chars // 4)` over the prompt text, where a
@@ -317,7 +296,6 @@ async fn tenant_policy(
     effective: &EffectiveTenant,
     request: &ChatCompletionRequest,
     x_provider: Option<&str>,
-    hint: Option<crate::route_hint::RouteHint>,
 ) -> Result<Option<PolicyDecision>, Refusal> {
     if state.config().policy_mode != PolicyMode::On {
         return Ok(None);
@@ -347,32 +325,9 @@ async fn tenant_policy(
         return Err(refusal);
     }
     let model_explicit = request.model != policy::DEFAULT_MODEL;
+    // The route hint is record-only (#2842): a policy tenant resolves strictly by its requested
+    // model/tier, never by prompt-length hint tier-small.
     let resolved = policy::resolve(&active.doc, &request.model, model_explicit, x_provider);
-    // Enforce mode: a router-pick request resolves its declared small tier first. The document's
-    // own inheritance already falls back within itself (`small -> medium -> high`), so a document
-    // with no small tier resolves exactly as today; a first hop with no free slot also falls back
-    // to the caller's own resolution. Fail-open by construction.
-    let enforce = state.config().route_hint_mode.enforces()
-        && hint.is_some_and(|hint| hint.is_small())
-        && crate::routing::router_picks(&request.model)
-        && x_provider.is_none();
-    let resolved = if enforce {
-        let hinted = policy::resolve(&active.doc, "tier-small", true, None);
-        match hinted {
-            Some(hops)
-                if hops.first().is_none_or(|hop| {
-                    state
-                        .router()
-                        .provider_has_capacity(&hop.hop.target.provider)
-                }) =>
-            {
-                Some(hops)
-            }
-            _ => resolved,
-        }
-    } else {
-        resolved
-    };
     match resolved {
         Some(hops) => Ok(Some(PolicyDecision {
             hops,
@@ -477,42 +432,19 @@ fn capture_allowed(headers: &HeaderMap, allowlist: &[String]) -> bool {
     !app_id.is_empty() && allowlist.iter().any(|caller| caller.trim() == app_id)
 }
 
-/// Write one ledger row, booking a refused write onto the write-failure family.
-///
-/// `db_error` is the reference's insert/commit failure (`inference_ledger.py:717`);
-/// `db_not_initialised` is its missing-session-factory outcome (`:619`), which in this port is the
-/// absent pool only unit and health builds have. The reference's other two reasons are NOT
-/// simulated, because their mechanisms do not exist here: `backpressure` needs its bounded
-/// in-flight task set, and `stream_capture` needs its swallowed `on_finish` finaliser. Both writes
-/// in this port are awaited inline in the request path, so neither can fail independently; the two
-/// pre-seeded series stay, so "always zero" is distinguishable from "never registered".
+/// The streaming path's inline ledger write: the stream finalisers stay awaited inline and use the
+/// same helper the background writer calls with its own cloned pool.
 async fn write_ledger(state: &AppState, row: &LedgerRow) {
-    // One line per hinted call so shadow mode is visible while it runs; off mode logs nothing
-    // extra (the ledger is the durable surface either way).
-    if let Some(hint) = row.route_hint.as_deref() {
-        tracing::info!(
-            route_hint = hint,
-            route_hint_reason = row.route_hint_reason.as_deref(),
-            requested_model = %row.requested_model,
-            served_provider = ?row.served_provider,
-            status = %row.status,
-            "route hint recorded"
-        );
-    }
-    let Some(pool) = state.deps().ledger.as_ref() else {
-        crate::metrics::record_write_failed("db_not_initialised");
-        return;
-    };
-    if let Err(error) = ledger::insert(pool, row).await {
-        crate::metrics::record_write_failed("db_error");
-        tracing::warn!(%error, "inference ledger write failed");
-    }
+    write_queue::write_ledger(state.deps().ledger.as_ref(), row).await;
 }
 
 /// One ledger row for the served attempt, and one cost event per attempt.
 ///
-/// Both failures are booked, logged and dropped: the reference never turns a write-path problem
-/// into a failed inference, and neither does this port.
+/// The row and every `CostEvent` are built on the request path exactly as before. With a
+/// background writer installed, ONE bounded job carrying the row and the events in attempt order
+/// is enqueued with `try_send`; the response does not await the INSERT or the cost XADD. A full
+/// or closed queue drops the telemetry without failing inference and books `backpressure`. When
+/// no writer is installed (unit and integration tests), the original inline awaits are kept.
 async fn record(
     state: &AppState,
     context: CallContext,
@@ -534,15 +466,14 @@ async fn record(
     // selection.
     let served_attempt = served.and(outcome.attempts.last());
 
-    if let (Some(response), Some(attempt)) = (served, served_attempt) {
-        let row = LedgerRow::served(
+    let row = if let (Some(response), Some(attempt)) = (served, served_attempt) {
+        Some(LedgerRow::served(
             &context,
             request,
             response,
             attempt.bodies.as_ref(),
             attempt.latency.as_millis() as i64,
-        );
-        write_ledger(state, &row).await;
+        ))
     } else if let Err(refusal) = &outcome.response {
         // A request that reached a provider is a call the estate paid for, even when the answer is
         // refused — the reference records it (measured 2026-11-15 from the contract oracle: the
@@ -555,41 +486,79 @@ async fn record(
                 .iter()
                 .map(|attempt| attempt.latency.as_millis() as i64)
                 .sum();
-            let row = LedgerRow::refused(
+            Some(LedgerRow::refused(
                 &context,
                 request,
                 &refusal.status.as_u16().to_string(),
                 latency_ms,
-            );
-            write_ledger(state, &row).await;
+            ))
+        } else {
+            None
         }
-    }
+    } else {
+        None
+    };
 
-    // A refusal taken before dispatch has no attempt and therefore no cost event (the contract is
-    // one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
-    if outcome.attempts.is_empty() {
-        crate::metrics::record_unrouted("route");
-    }
     let caller = crate::metrics::caller_label(context.app_id.as_deref());
-    for (index, attempt) in outcome.attempts.iter().enumerate() {
-        crate::metrics::record_attempt(
-            &attempt.provider,
-            attempt.path,
-            attempt.outcome,
-            &caller,
-            attempt.latency,
-            attempt_reason(attempt.outcome, attempt),
-        );
-        let event = cost_event(
-            &context,
-            request,
-            served,
-            attempt,
-            index > 0,
-            reservation_id,
-            state.router().catalog().provider(&attempt.provider),
-        );
-        emit_cost(state, &event).await;
+    if let Some(writer) = state.deps().writer.as_ref() {
+        // A refusal taken before dispatch has no attempt and therefore no cost event (the contract
+        // is one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
+        if outcome.attempts.is_empty() {
+            crate::metrics::record_unrouted("route");
+        }
+        let mut events = Vec::with_capacity(outcome.attempts.len());
+        for (index, attempt) in outcome.attempts.iter().enumerate() {
+            crate::metrics::record_attempt(
+                &attempt.provider,
+                attempt.path,
+                attempt.outcome,
+                &caller,
+                attempt.latency,
+                attempt_reason(attempt.outcome, attempt),
+            );
+            events.push(cost_event(
+                &context,
+                request,
+                served,
+                attempt,
+                index > 0,
+                reservation_id,
+                state.router().catalog().provider(&attempt.provider),
+            ));
+        }
+        let job = TelemetryJob { row, events };
+        if !job.is_empty() {
+            let _ = writer.try_enqueue(job);
+        }
+    } else {
+        if let Some(row) = &row {
+            write_ledger(state, row).await;
+        }
+        // A refusal taken before dispatch has no attempt and therefore no cost event (the contract
+        // is one event per ATTEMPT); it would otherwise be invisible, so it is counted by reason.
+        if outcome.attempts.is_empty() {
+            crate::metrics::record_unrouted("route");
+        }
+        for (index, attempt) in outcome.attempts.iter().enumerate() {
+            crate::metrics::record_attempt(
+                &attempt.provider,
+                attempt.path,
+                attempt.outcome,
+                &caller,
+                attempt.latency,
+                attempt_reason(attempt.outcome, attempt),
+            );
+            let event = cost_event(
+                &context,
+                request,
+                served,
+                attempt,
+                index > 0,
+                reservation_id,
+                state.router().catalog().provider(&attempt.provider),
+            );
+            emit_cost(state, &event).await;
+        }
     }
 }
 
@@ -609,71 +578,10 @@ fn attempt_reason(outcome: &str, attempt: &ProviderAttempt) -> Option<&'static s
     }
 }
 
-/// The unlicensed trio's inputs for one event, or `None` when the event carries a licence.
-///
-/// Split out of [`emit_cost`] so the classification is unit-testable without a live recorder. The
-/// reference decides "unlicensed" on the licence identifier alone ([`licence_is_absent`] — none,
-/// blank, or the literal `unknown`); the caller and worker labels go through the same bounded
-/// normalisers as every other family, so a raw header can never reach a series.
-fn unlicensed_trio(event: &CostEvent) -> Option<(String, String, f64, i64)> {
-    if !licence_is_absent(&event.license_id) {
-        return None;
-    }
-    let caller = crate::metrics::caller_label(event.app_id.as_deref());
-    let worker = crate::metrics::worker_label(event.worker_name.as_deref());
-    // A malformed decimal books zero dollars; it never fails the request.
-    let cost_usd = event.cost_usd.parse::<f64>().unwrap_or(0.0);
-    let tokens = event.input_tokens.max(0) + event.output_tokens.max(0);
-    Some((caller, worker, cost_usd, tokens))
-}
-
-/// Book one cost event: refuse an unattributable tenant FIRST, then the unlicensed trio, then the
-/// XADD, then the token totals ONLY when the sink confirms delivery.
-///
-/// The order is the reference's own (`metering.py` :574, :679, :797-835, then :1011-1035). Billing
-/// dead-letters an event with no usable tenant, so the reference never emits one — it counts the
-/// refusal on its own alert-keyed family and returns before the trio, the XADD and the tokens. The
-/// trio then records what was spent without a licence whether or not the stream write succeeds
-/// (the spend happened either way), while `tokens_total` is booked after a successful XADD, so a
-/// dropped event cannot inflate the token families. Every emit site goes through this one helper
-/// so none can drift.
+/// The streaming path's inline cost emit: the stream finalisers stay awaited inline and share the
+/// exact pre-check/XADD/token ordering through [`write_queue::emit_cost`].
 async fn emit_cost(state: &AppState, event: &CostEvent) {
-    if tenant_is_unattributed(&event.tenant_id) {
-        crate::metrics::record_cost_unattributed(&event.service_key, &event.provider);
-        return;
-    }
-    if let Some(reason) = event
-        .tenant_id
-        .as_deref()
-        .and_then(tenant_id_rejection_reason)
-    {
-        crate::metrics::record_cost_malformed_tenant(&event.service_key, &event.provider, reason);
-        return;
-    }
-    if let Some((caller, worker, cost_usd, tokens)) = unlicensed_trio(event) {
-        crate::metrics::record_cost_unlicensed(
-            &event.service_key,
-            &event.provider,
-            &caller,
-            &worker,
-            cost_usd,
-            tokens,
-        );
-    }
-    if state.deps().cost.emit(event).await {
-        crate::metrics::record_tokens(
-            &event.service_key,
-            &event.provider,
-            "prompt",
-            event.input_tokens,
-        );
-        crate::metrics::record_tokens(
-            &event.service_key,
-            &event.provider,
-            "completion",
-            event.output_tokens,
-        );
-    }
+    write_queue::emit_cost(&state.deps().cost, event).await;
 }
 
 /// The terminal outcome of a streamed attempt, as the reference's `_record_stream_attempt`
@@ -787,6 +695,7 @@ async fn stream_completion(
     effective: EffectiveTenant,
 ) -> Response {
     let started = Instant::now();
+    let pre_dispatch_started = Instant::now();
     let x_provider = headers
         .get("x-provider")
         .and_then(|value| value.to_str().ok())
@@ -799,20 +708,24 @@ async fn stream_completion(
     // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
     // an observation row, never change or delay this request.
     crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
-    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
+    // The route hint is record-only (#2842); policy resolution never reads it.
     let decision = match tenant_policy(
         &state,
         &identity,
         &effective,
         &request,
         x_provider.as_deref(),
-        hint,
     )
     .await
     {
         Ok(decision) => decision,
         Err(refusal) => {
             crate::metrics::record_unrouted("policy");
+            crate::metrics::record_router_pre_dispatch(
+                "stream",
+                "policy_refused",
+                pre_dispatch_started.elapsed(),
+            );
             refusal.log(&request.model, effective.tenant_id.as_deref(), None);
             return refusal.into_response();
         }
@@ -825,23 +738,27 @@ async fn stream_completion(
         .await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         crate::metrics::record_unrouted("budget");
+        crate::metrics::record_router_pre_dispatch(
+            "stream",
+            "budget_refused",
+            pre_dispatch_started.elapsed(),
+        );
         let refusal = budget_refusal(&gate);
         refusal.log(&request.model, effective.tenant_id.as_deref(), None);
         return refusal.into_response();
     }
+    crate::metrics::record_router_pre_dispatch(
+        "stream",
+        "admitted",
+        pre_dispatch_started.elapsed(),
+    );
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
-    let open_hint = hinted_alias.clone();
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream_hinted(
-                &open_request,
-                x_provider.as_deref(),
-                open_hops.as_deref(),
-                open_hint.as_deref(),
-            )
+            .stream(&open_request, x_provider.as_deref(), open_hops.as_deref())
             .await
     });
 
@@ -1786,20 +1703,20 @@ mod tests {
             ..crate::metering::CostEvent::default()
         };
         assert_eq!(
-            super::unlicensed_trio(&event),
+            crate::write_queue::unlicensed_trio(&event),
             Some(("w2v".to_owned(), "core-app".to_owned(), 0.25, 3)),
             "no licence at all: the trio moves, labelled through the bounded normalisers"
         );
 
         event.license_id = Some("unknown".to_owned());
         assert!(
-            super::unlicensed_trio(&event).is_some(),
+            crate::write_queue::unlicensed_trio(&event).is_some(),
             "the licence server's unresolved literal is unlicensed"
         );
 
         event.license_id = Some("lic-0123456789abcdef".to_owned());
         assert_eq!(
-            super::unlicensed_trio(&event),
+            crate::write_queue::unlicensed_trio(&event),
             None,
             "a licence present means no unlicensed cost"
         );
@@ -1807,7 +1724,7 @@ mod tests {
         event.license_id = None;
         event.cost_usd = "not-a-decimal".to_owned();
         assert_eq!(
-            super::unlicensed_trio(&event).map(|trio| trio.2),
+            crate::write_queue::unlicensed_trio(&event).map(|trio| trio.2),
             Some(0.0),
             "a malformed decimal books zero dollars rather than failing"
         );

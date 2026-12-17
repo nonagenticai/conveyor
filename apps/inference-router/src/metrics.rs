@@ -11,7 +11,7 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use ::metrics::{counter, gauge};
+use ::metrics::{counter, gauge, histogram};
 use axum::Router;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -148,6 +148,9 @@ pub fn record_attempt(
         "caller" => caller.clone()
     )
     .increment(1);
+    // Operational stage histogram: the same timing and the same bounded labels as the alert trio,
+    // so its count and sum always align with the attempts family.
+    record_provider_attempt_duration(&provider, &path, &outcome, &caller, latency);
     // ⚠️ A GAUGE, and only because the `metrics` crate's `Counter` is integer-only while this
     // series must carry fractional seconds. The reference increments a float counter; the
     // estate's rules only ever `increase()` this family over a range, and `increase()` on a
@@ -534,4 +537,181 @@ pub fn router() -> Router {
 /// this family is their only record. `reason` is a closed three-value set, never a caller header.
 pub fn record_unrouted(reason: &'static str) {
     counter!("inference_router_requests_unrouted_total", "reason" => reason).increment(1);
+}
+
+// ── operational stage metrics ────────────────────────────────────────────────────────────────
+//
+// These families explain where a request spends its time and which stage dropped a shadow
+// observation. They are deliberately NOT members of [`FAMILIES`] and are never pre-seeded: a
+// synthetic zero observation on a histogram would make its count lie. Every label value is a
+// closed set chosen by the router — never a tenant, model, request hash, URL or body.
+
+/// Observe one provider concurrency-slot acquisition.
+///
+/// `path` is `buffered` or `stream`; `outcome` is `acquired` or `timeout`. `wait` is the time
+/// spent waiting for the slot (including the immediate-acquire case).
+pub fn record_provider_slot_wait(provider: &str, path: &str, outcome: &str, wait: Duration) {
+    histogram!(
+        "inference_router_provider_slot_wait_seconds",
+        "provider" => provider.to_owned(),
+        "path" => path.to_owned(),
+        "outcome" => outcome.to_owned()
+    )
+    .record(wait.as_secs_f64());
+}
+
+/// Observe the time from opening a stream to its first accepted chunk.
+///
+/// Called only after the upstream open succeeded and the first parsed chunk was accepted, so an
+/// open failure or an empty stream never records a misleading zero.
+pub fn record_stream_first_token(provider: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_stream_first_token_seconds",
+        "provider" => provider.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Observe one provider attempt's full wall clock, with the same labels and timing as
+/// [`record_attempt`]'s alert-keyed families.
+pub fn record_provider_attempt_duration(
+    provider: &str,
+    path: &str,
+    outcome: &str,
+    caller: &str,
+    latency: Duration,
+) {
+    histogram!(
+        "inference_router_provider_attempt_duration_seconds",
+        "provider" => provider.to_owned(),
+        "path" => path.to_owned(),
+        "outcome" => outcome.to_owned(),
+        "caller" => caller.to_owned()
+    )
+    .record(latency.as_secs_f64());
+}
+
+/// Observe the router's pre-dispatch stage (parse, policy, budget, route) on a completion.
+///
+/// `path` is `buffered` or `stream`; `outcome` is `admitted`, `policy_refused` or
+/// `budget_refused`.
+pub fn record_router_pre_dispatch(path: &str, outcome: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_router_pre_dispatch_seconds",
+        "path" => path.to_owned(),
+        "outcome" => outcome.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Observe one inference ledger write attempt. `outcome` is `ok`, `db_error` or
+/// `db_not_initialised` — the same closed set as the write-failure alert family.
+pub fn record_ledger_write(outcome: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_ledger_write_seconds",
+        "outcome" => outcome.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Observe one cost-bus write attempt. `outcome` is `delivered` or `failed`.
+pub fn record_cost_write(outcome: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_cost_write_seconds",
+        "outcome" => outcome.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Count one Laya shadow decision or outcome.
+///
+/// `outcome` is the bounded set: the early drop reasons `mode_off`, `disabled`, `tools`,
+/// `no_text`, `sampled_out`, `saturated`, `no_ledger`; the progress markers `sampled`, `started`;
+/// and the terminal outcomes `ok`, `error`, `write_failed`.
+pub fn record_laya_shadow(outcome: &str) {
+    counter!(
+        "inference_router_laya_shadow_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one failed Laya classification under its bounded error class.
+///
+/// `reason` comes from [`crate::laya::LayaError::coverage_class`] — HTTP statuses collapse to
+/// `http_4xx` / `http_5xx` / `http_other`, so a status code never fans out the label set.
+pub fn record_laya_shadow_error(reason: &str) {
+    counter!(
+        "inference_router_laya_shadow_errors_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}
+
+/// Observe one Laya classification's latency, split by `outcome` (`ok` or `error`).
+pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_laya_shadow_duration_seconds",
+        "outcome" => outcome.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Count one catalog reload outcome (`applied`, `unchanged`, `rejected`).
+pub fn record_catalog_reload(outcome: &str) {
+    counter!(
+        "inference_router_catalog_reload_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// The active catalog generation after a successful load.
+pub fn set_catalog_generation(generation: u64) {
+    gauge!("inference_router_catalog_generation").set(generation as f64);
+}
+
+/// Count one scheduler selection result (`selected`, `no_capable_provider`).
+pub fn record_scheduler_selection(outcome: &str) {
+    counter!(
+        "inference_router_scheduler_selection_total",
+        "outcome" => outcome.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one candidate hard-filtered by capability, keyed by the bounded reason.
+pub fn record_scheduler_excluded(reason: &str) {
+    counter!(
+        "inference_router_scheduler_excluded_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a scheduler or budget-gate breaker state transition (`open` / `half_open`).
+pub fn record_scheduler_breaker(state: &str) {
+    counter!(
+        "inference_router_scheduler_breaker_total",
+        "state" => state.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a budget-gate breaker transition or short-circuit.
+pub fn record_budget_breaker(state: &str) {
+    counter!(
+        "inference_router_budget_breaker_total",
+        "state" => state.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count a Laya observation abstained for `reason` (`top_probability` / `margin`).
+pub fn record_laya_abstain(reason: &str) {
+    counter!(
+        "inference_router_laya_abstain_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
 }

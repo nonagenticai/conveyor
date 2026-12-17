@@ -64,13 +64,13 @@
     },
     {
       "path": "/knowledge/memory",
-      "view": "MemoryScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3"
     },
     {
       "path": "/knowledge/sources",
-      "view": "SourcesScreen",
+      "view": "KnowledgeScreen",
       "room": "knowledge",
       "owner": "S3"
     },
@@ -427,6 +427,30 @@
       "view": "StudioEditorScreen",
       "room": "procedures",
       "owner": "M5V"
+    },
+    {
+      "path": "/modes",
+      "view": "ModesScreen",
+      "room": "governance",
+      "owner": "U2"
+    },
+    {
+      "path": "/audit",
+      "view": "AuditScreen",
+      "room": "governance",
+      "owner": "U2"
+    },
+    {
+      "path": "/spend",
+      "view": "SpendScreen",
+      "room": "measure",
+      "owner": "U2"
+    },
+    {
+      "path": "/halt",
+      "view": "HaltScreen",
+      "room": "operations",
+      "owner": "U2"
     }
   ]
 }

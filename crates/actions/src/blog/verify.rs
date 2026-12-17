@@ -100,6 +100,11 @@ pub struct VerifyRetrievalIn {
     /// A resync run id from an earlier fire. Present ⇒ this is the bounded re-query.
     #[serde(default)]
     pub resync_run_id: Option<String>,
+    /// The merge commit SHA the `blog.verify_start` entry read from `blog.pr_status`. When set,
+    /// verification is pinned to this SHA and refuses if GitHub now reports a different merge
+    /// commit (the PR moved); absent reads the merge SHA from the PR itself.
+    #[serde(default)]
+    pub merge_sha: Option<String>,
 }
 
 /// One publish path's presence in the merged tree.
@@ -340,6 +345,16 @@ async fn blog_verify_retrieval(
     ctx: HandlerCtx,
     input: VerifyRetrievalIn,
 ) -> Result<HandlerOutput<VerifyRetrievalOut>, ActionError> {
+    verify_retrieval_core(&mut *tx, &ctx, input).await
+}
+
+/// The verification core shared by `blog.verify_retrieval` and the `blog.verify_start` entry:
+/// verify a merged article's retrieval from a run pinned to the merge SHA.
+pub(crate) async fn verify_retrieval_core(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: VerifyRetrievalIn,
+) -> Result<HandlerOutput<VerifyRetrievalOut>, ActionError> {
     let action = "blog.verify_retrieval";
     if input.slug.trim().is_empty() || input.slug.contains('/') {
         return Err(invalid(
@@ -411,6 +426,22 @@ async fn blog_verify_retrieval(
             ));
         }
     };
+    if let Some(expected) = input
+        .merge_sha
+        .as_deref()
+        .map(str::trim)
+        .filter(|sha| !sha.is_empty())
+        && expected != merge_sha
+    {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_moved",
+            format!(
+                "PR #{} now reports merge SHA {merge_sha}, not the pinned {expected}; re-read `blog.pr_status` before verifying",
+                input.pr_number
+            ),
+        ));
+    }
 
     // Read the merged tree at the merge SHA.
     let tree_sha = github

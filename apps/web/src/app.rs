@@ -18,6 +18,7 @@ use crate::screens::admin::AdminScreen;
 use crate::screens::agents::AgentsScreen;
 use crate::screens::approvals::Approvals;
 use crate::screens::architecture::ArchitectureScreen;
+use crate::screens::audit::AuditScreen;
 use crate::screens::authoring::Authoring;
 use crate::screens::benchmarks::{BenchmarkRunDetail, Benchmarks};
 use crate::screens::boards::{BoardIndex, BoardScreen};
@@ -28,6 +29,7 @@ use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
+use crate::screens::halt::HaltScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
 use crate::screens::jobs::JobsScreen;
@@ -35,9 +37,9 @@ use crate::screens::knowledge::KnowledgeScreen;
 use crate::screens::measure::MeasureScreen;
 use crate::screens::meetings::{MeetingRoomScreen, MeetingsScreen};
 use crate::screens::members::Members;
-use crate::screens::memory::MemoryScreen;
 use crate::screens::metering::Metering;
 use crate::screens::models::{ModelDetail, ModelsScreen};
+use crate::screens::modes::ModesScreen;
 use crate::screens::operations::Operations;
 use crate::screens::org_chart::{OrgChartScreen, PositionSeatScreen, RaciScreen};
 use crate::screens::organisation::OrganisationScreen;
@@ -59,7 +61,7 @@ use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::services::Services;
 use crate::screens::sign_in::SignIn;
-use crate::screens::sources::SourcesScreen;
+use crate::screens::spend::SpendScreen;
 use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::studio::{StudioEditorScreen, StudioScreen};
 use crate::screens::system_architecture::SystemArchitectureScreen;
@@ -69,7 +71,9 @@ use crate::screens::usage::Usage;
 use crate::screens::v2::{PortfolioScreen, ProgrammeScreen};
 use crate::screens::validation::ValidationScreen;
 use crate::state::AppCtx;
-use crate::status::{DestinationMap, NAV, StatusRail, permitted};
+use crate::status::{
+    DestinationMap, InboxButton, NAV, RolePresetPicker, ShellInbox, StatusRail, permitted,
+};
 
 async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     let config = auth::load_config().await;
@@ -192,9 +196,27 @@ fn Shell() -> impl IntoView {
         }
     });
 
+    // The router intercepts every same-origin anchor click (leptos_router's global click
+    // listener) and scrolls to the fragment without moving focus. Activating the skip link
+    // must put keyboard focus on the main region, so prevent that navigation and focus #main
+    // directly.
+    let skip_to_main = move |event: web_sys::MouseEvent| {
+        event.prevent_default();
+        let Some(main) = web_sys::window()
+            .and_then(|window| window.document())
+            .and_then(|document| document.get_element_by_id("main"))
+        else {
+            return;
+        };
+        if let Some(main) = main.dyn_ref::<web_sys::HtmlElement>() {
+            let _ = main.focus();
+        }
+    };
+
     view! {
         <Router>
             <div class="app" class:nav-open=move || nav_open.get()>
+                <a class="skip-link" href="#main" on:click=skip_to_main>"Skip to content"</a>
                 <Sidebar/>
                 <div
                     class="nav-scrim"
@@ -203,7 +225,7 @@ fn Shell() -> impl IntoView {
                 ></div>
                 <div class="shell">
                     <TopBar nav_open=nav_open/>
-                    <main class="content">
+                    <main class="content" id="main" tabindex="-1">
                         <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
                             <Route path=path!("/") view=Today/>
                             <Route path=path!("/boards") view=BoardIndex/>
@@ -211,6 +233,9 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/card/:card_id") view=Cockpit/>
                             <Route path=path!("/runs") view=RunQueue/>
                             <Route path=path!("/approvals") view=Approvals/>
+                            <Route path=path!("/modes") view=ModesScreen/>
+                            <Route path=path!("/audit") view=AuditScreen/>
+                            <Route path=path!("/halt") view=HaltScreen/>
                             <Route path=path!("/runs/:run_id") view=RunDetail/>
                             <Route path=path!("/design/requirements") view=RequirementsScreen/>
                             <Route path=path!("/design/requirements/:id") view=RequirementDetail/>
@@ -223,6 +248,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/build/process-map/:map_id") view=ProcessMapDetail/>
                             <Route path=path!("/search") view=SearchScreen/>
                             <Route path=path!("/measure/usage") view=Usage/>
+                            <Route path=path!("/spend") view=SpendScreen/>
                             <Route path=path!("/measure/prompt-audit") view=PromptAuditScreen/>
                             <Route path=path!("/recipes") view=RecipesScreen/>
                             <Route path=path!("/evals/benchmarks") view=Benchmarks/>
@@ -275,8 +301,8 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/review") view=ReviewScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
-                            <Route path=path!("/knowledge/sources") view=SourcesScreen/>
-                            <Route path=path!("/knowledge/memory") view=MemoryScreen/>
+                            <Route path=path!("/knowledge/sources") view=KnowledgeScreen/>
+                            <Route path=path!("/knowledge/memory") view=KnowledgeScreen/>
                             <Route path=path!("/measure") view=MeasureScreen/>
                             <Route path=path!("/feedback") view=FeedbackScreen/>
                         </Routes>
@@ -304,6 +330,7 @@ fn Shell() -> impl IntoView {
                 <Toast/>
                 <Palette/>
                 <RecordsOverlay/>
+                <ShellInbox/>
                 <DestinationMap/>
             </div>
         </Router>
@@ -365,6 +392,7 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 >
                     "Search workspace " <kbd>"⌘ K"</kbd>
                 </button>
+                <InboxButton/>
                 <button
                     class="icon-button"
                     aria-label="Switch color theme"
@@ -472,6 +500,7 @@ fn Sidebar() -> impl IntoView {
                     .collect_view()}
             </nav>
             <div class="sidebar-bottom">
+                <RolePresetPicker/>
                 <span class="muted mono">{move || format!("role: {}", role_label(&role()))}</span>
             </div>
         </aside>
@@ -570,6 +599,10 @@ fn destination_label(path: &str) -> &'static str {
         ("/card", "Card"),
         ("/runs", "Runs"),
         ("/approvals", "Approvals"),
+        ("/modes", "Modes"),
+        ("/audit", "Audit"),
+        ("/halt", "Halt"),
+        ("/spend", "Spend"),
         ("/plan", "Plan"),
         ("/execution", "Execution room"),
         ("/operations", "Operations"),

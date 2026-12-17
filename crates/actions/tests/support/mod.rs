@@ -29,7 +29,7 @@ use axum::Router;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::routing::{any, get, post};
+use axum::routing::{get, post};
 use conveyor_api::{AppState, Config};
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
@@ -1149,6 +1149,23 @@ pub fn config_with_github(pg: &Pg, github_base: &str) -> Config {
     .expect("test config")
 }
 
+/// [`config`] with the public health route's deployment-injected digest (#2310 Design A).
+pub fn config_with_deployed_digest(pg: &Pg, digest: &str) -> Config {
+    let runtime_url = pg.runtime_url.clone();
+    let owner_url = pg.owner_url.clone();
+    let digest = digest.to_owned();
+    Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_DEPLOYED_DIGEST" => Some(digest.clone()),
+        _ => None,
+    })
+    .expect("test config")
+}
+
 /// The project's recorded CI step: `Some((run_id, sha))`. A `GitHubStub` registers the run with
 /// the same sha the evidence names, so the receipt resolution and the evidence cannot disagree
 /// (#1480). `None` when the step is not recorded — the close refuses `steps_missing` before it
@@ -1528,6 +1545,23 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("coding", "POST", "/api/workspaces/import"),
     ("coding", "POST", "/api/workspaces/diff"),
     ("coding", "POST", "/api/workspaces/symbols"),
+    ("coding", "POST", "/api/workspaces/list"),
+    ("coding", "POST", "/api/workspaces/delete"),
+    ("coding", "POST", "/api/workspaces/restore"),
+    ("coding", "POST", "/api/workspaces/revisions"),
+    ("coding", "POST", "/api/workspaces/checkpoint"),
+    ("coding", "POST", "/api/workspaces/blob"),
+    ("coding", "POST", "/api/jobs/list"),
+    ("coding", "POST", "/api/jobs/cancel"),
+    ("coding", "POST", "/api/jobs/events"),
+    ("coding", "POST", "/api/jobs/files"),
+    ("coding", "GET", "/api/capabilities"),
+    ("coding", "POST", "/api/github"),
+    ("coding", "POST", "/api/workspaces/graph"),
+    ("coding", "POST", "/api/workspaces/architecture"),
+    ("coding", "POST", "/api/workspaces/diagrams"),
+    ("coding", "POST", "/api/workspaces/traceability"),
+    ("coding", "POST", "/api/workspaces/impact"),
     ("strata_rag", "POST", "/api/query"),
     ("billing_shim", "POST", "/api/usage/rollup"),
     ("scientific", "POST", "/api/stats/meta-analysis"),
@@ -1705,67 +1739,12 @@ impl GitHubStub {
     }
 }
 
-// ── the registry and live-check stubs (#1764) ─────────────────────────────────────────────
+// ── the live-check probe stub (#1764, #2310 Design A) ──────────────────────────────────
 
-/// The project `meta` key the closure receipt reads its sources from (#1764).
-pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
-
-/// A container-registry v2 stub for the closure receipt (#1764).
+/// A live-check probe stub for the closure receipt (#1764, #2310 Design A).
 ///
-/// `HEAD /v2/<repository>/manifests/<reference>` answers `200` with the configured
-/// `Docker-Content-Digest`; anything else answers `404`, as a registry does for an absent
-/// manifest.
-pub struct RegistryStub {
-    /// The base URL to put in the project's `receipt_sources.registry`.
-    pub base: String,
-    /// How many manifest reads the stub answered.
-    pub hits: StubHits,
-    task: tokio::task::JoinHandle<()>,
-}
-
-impl RegistryStub {
-    /// Start a stub serving `digest` at `repository:reference`.
-    pub async fn start(repository: &str, reference: &str, digest: &str) -> RegistryStub {
-        let repository = repository.to_owned();
-        let reference = reference.to_owned();
-        let digest = digest.to_owned();
-        let hits = StubHits::default();
-        let handler_hits = hits.clone();
-        let app = Router::new().route(
-            "/v2/{*rest}",
-            any(move |Path(rest): Path<String>| {
-                let repository = repository.clone();
-                let reference = reference.clone();
-                let digest = digest.clone();
-                let hits = handler_hits.clone();
-                async move {
-                    hits.record();
-                    if rest == format!("{repository}/manifests/{reference}") {
-                        (StatusCode::OK, [("docker-content-digest", digest)]).into_response()
-                    } else {
-                        StatusCode::NOT_FOUND.into_response()
-                    }
-                }
-            }),
-        );
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-            .await
-            .expect("bind registry stub");
-        let addr = listener.local_addr().expect("registry stub addr");
-        let task = tokio::spawn(async move {
-            let _ = axum::serve(listener, app).await;
-        });
-        RegistryStub {
-            base: format!("http://{addr}"),
-            hits,
-            task,
-        }
-    }
-}
-
-/// A live-check probe stub for the closure receipt (#1764).
-///
-/// `GET /health` answers the configured status with a JSON body naming `digest`.
+/// `GET /health` answers the configured status with the public digest route's JSON body
+/// (`{"status":"ok","digest":"…"}`), omitted digest included.
 pub struct ProbeStub {
     /// The base URL; [`Self::check_url`] is the URL the evidence records.
     pub base: String,
@@ -1779,7 +1758,22 @@ impl ProbeStub {
     pub async fn start(status: u16, digest: &str) -> ProbeStub {
         Self::serve(
             status,
-            json!({"digest": digest}).to_string(),
+            json!({
+                "status": if status == 200 { "ok" } else { "unavailable" },
+                "digest": digest,
+            })
+            .to_string(),
+            "application/json",
+        )
+        .await
+    }
+
+    /// Start a stub answering `status` with the public route's body and no `digest` field
+    /// (the shape an unstamped deployment serves).
+    pub async fn start_without_digest(status: u16) -> ProbeStub {
+        Self::serve(
+            status,
+            json!({"status": "ok"}).to_string(),
             "application/json",
         )
         .await
@@ -1837,79 +1831,16 @@ impl ProbeStub {
     }
 }
 
-/// Point one development project's closure receipt at a registry source and its tenant secret.
-///
-/// The secret is sealed on the runtime role; the coordinates are merged into the chartered
-/// project row's `meta` (never the action input, so the served schema is unchanged).
-pub async fn point_receipt_sources(
-    pg: &Pg,
-    tenant: TenantId,
-    development_project_id: &str,
-    registry_base: &str,
-    repository: &str,
-    reference: &str,
-) -> String {
-    let id = Uuid::parse_str(development_project_id).expect("a development project uuid");
-    let project_id: Uuid = sqlx::query_scalar(
-        "SELECT project_id FROM development_project WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the chartered project");
-    let secret = format!("receipt.registry.{}", Uuid::now_v7().simple());
-    let mut tx = begin_scoped(&pg.runtime, tenant)
-        .await
-        .expect("scope the receipt secret");
-    conveyor_store::secret::create_secret_tx(
-        &mut tx,
-        tenant,
-        &secret,
-        br#"{"token":"test-registry-credential"}"#,
-        "tenant",
-    )
-    .await
-    .expect("seal the registry credential");
-    tx.commit().await.expect("commit the receipt secret");
-    let meta = json!({
-        RECEIPT_SOURCES_META: {
-            "secret": secret,
-            "registry": registry_base,
-            "repository": repository,
-            "reference": reference,
-        }
-    });
-    sqlx::query("UPDATE project SET meta = meta || $3::jsonb WHERE tenant_id = $1 AND id = $2")
-        .bind(tenant.as_uuid())
-        .bind(project_id)
-        .bind(meta)
-        .execute(&pg.super_pool)
-        .await
-        .expect("point the project at its receipt sources");
-    secret
-}
-
-/// A happy-path registry and live-check source for one development project.
-pub struct ReceiptStubs {
-    /// The registry the receipt resolves against.
-    pub registry: RegistryStub,
-    /// The live check the receipt re-observes.
-    pub probe: ProbeStub,
-    /// The tenant secret name carrying the registry credential.
-    pub secret: String,
-}
-
-/// Give one development project a registry and probe that serve its recorded deploy digest,
-/// and record the probe's URL as the `live_verify` step's `check_url`.
+/// Give one development project a live-check probe serving its recorded deploy digest, and
+/// record the probe's URL as the `live_verify` step's `check_url` (#2310 Design A).
 ///
 /// This is the fixture for tests whose subject is elsewhere (the close path's other rules): the
-/// #1764 sources exist and agree, so they add no refusal of their own.
-pub async fn seed_receipt_sources(
+/// public digest route exists and agrees, so it adds no refusal of its own.
+pub async fn seed_live_check_probe(
     pg: &Pg,
     tenant: TenantId,
     development_project_id: &str,
-) -> ReceiptStubs {
+) -> ProbeStub {
     let digest: String = sqlx::query_scalar(
         "SELECT coalesce(evidence->>'digest', '') FROM development_step
           WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'deploy'",
@@ -1919,17 +1850,7 @@ pub async fn seed_receipt_sources(
     .fetch_one(&pg.super_pool)
     .await
     .expect("the deploy step");
-    let registry = RegistryStub::start("nonagenticai/conveyor", "latest", &digest).await;
     let probe = ProbeStub::start(200, &digest).await;
-    let secret = point_receipt_sources(
-        pg,
-        tenant,
-        development_project_id,
-        &registry.base,
-        "nonagenticai/conveyor",
-        "latest",
-    )
-    .await;
     sqlx::query(
         "UPDATE development_step
             SET evidence = evidence || $3::jsonb
@@ -1941,11 +1862,7 @@ pub async fn seed_receipt_sources(
     .execute(&pg.super_pool)
     .await
     .expect("record the live check's URL");
-    ReceiptStubs {
-        registry,
-        probe,
-        secret,
-    }
+    probe
 }
 
 // ── the laya stub ────────────────────────────────────────────────────────────────────────
@@ -2441,4 +2358,98 @@ pub fn unset_env(key: &str) {
     // SAFETY: as `set_env` — called before the action is invoked and while no other thread
     // reads the environment in this test process.
     unsafe { std::env::remove_var(key) };
+}
+
+/// A stub Kubernetes API for the `ops.rollback` path: one Deployment at `current_revision`
+/// whose previous ReplicaSet carries `previous_revision`, accepting the merge-patch that
+/// restores its pod template. Returns the base URL and the PATCH counter.
+pub async fn ops_rollback_stub(
+    namespace: &str,
+    deployment: &str,
+    current_revision: u32,
+    previous_revision: u32,
+) -> (String, Arc<AtomicUsize>) {
+    let namespace = namespace.to_owned();
+    let deployment = deployment.to_owned();
+    let document = Arc::new(std::sync::Mutex::new(json!({
+        "kind": "Deployment",
+        "apiVersion": "apps/v1",
+        "metadata": {
+            "name": deployment,
+            "namespace": namespace,
+            "annotations": { "deployment.kubernetes.io/revision": current_revision.to_string() },
+        },
+        "spec": {
+            "replicas": 1,
+            "template": {
+                "metadata": { "labels": { "app": deployment } },
+                "spec": { "containers": [{ "name": deployment, "image": "conveyor:failed" }] },
+            },
+        },
+    })));
+    let previous_template = json!({
+        "metadata": { "labels": { "app": deployment } },
+        "spec": { "containers": [{ "name": deployment, "image": "conveyor:previous" }] },
+    });
+    let replica_sets = json!({
+        "items": [{
+            "metadata": {
+                "name": format!("{deployment}-previous"),
+                "annotations": { "deployment.kubernetes.io/revision": previous_revision.to_string() },
+                "ownerReferences": [{ "kind": "Deployment", "name": deployment }],
+            },
+            "spec": { "template": previous_template },
+        }],
+    });
+    let patches = Arc::new(AtomicUsize::new(0));
+    let counter = patches.clone();
+    let doc_for_get = document.clone();
+    let doc_for_patch = document.clone();
+    let app = Router::new()
+        .route(
+            "/apis/apps/v1/namespaces/{namespace}/deployments/{deployment}",
+            get({
+                let doc = doc_for_get.clone();
+                move || {
+                    let doc = doc.clone();
+                    async move {
+                        let value = doc.lock().expect("deployment doc").clone();
+                        axum::Json(value)
+                    }
+                }
+            })
+            .patch({
+                let doc = doc_for_patch.clone();
+                let counter = counter.clone();
+                move |axum::Json(body): axum::Json<Value>| {
+                    let doc = doc.clone();
+                    let counter = counter.clone();
+                    async move {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                        let mut value = doc.lock().expect("deployment doc");
+                        if let Some(template) = body.pointer("/spec/template")
+                            && let Some(slot) = value.pointer_mut("/spec/template")
+                        {
+                            *slot = template.clone();
+                        }
+                        axum::Json(value.clone())
+                    }
+                }
+            }),
+        )
+        .route(
+            "/apis/apps/v1/namespaces/{namespace}/replicasets",
+            get(move || {
+                let replica_sets = replica_sets.clone();
+                async move { axum::Json(replica_sets) }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind ops stub");
+    let base = format!("http://{}", listener.local_addr().expect("ops stub addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, patches)
 }

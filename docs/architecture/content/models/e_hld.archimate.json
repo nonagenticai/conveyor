@@ -1,0 +1,1037 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "content-archimate-e-hld-v1",
+  "title": "CONTENT — Project context and benefits (E / HLD)",
+  "description": "The five content-production work packages and deliverables against the components and services they touch, and the driver, goal and outcomes the work packages, services and components realize.",
+  "elements": [
+    {
+      "key": "stakeholder-tenant",
+      "kind": "stakeholder",
+      "name": "Tenant content owner",
+      "documentation": "Owns the content programme: commissions briefs, accepts delivered content and holds the tenant-scoped evidence and delivery records."
+    },
+    {
+      "key": "stakeholder-sro",
+      "kind": "stakeholder",
+      "name": "SRO / programme board",
+      "documentation": "Sponsors the programme, accepts the architecture and benefit claims, and signs gates through a distinct approver."
+    },
+    {
+      "key": "drv-content",
+      "kind": "driver",
+      "name": "Content production is fragmented across channels",
+      "documentation": "Website pages, newsletters, video inputs and multimedia assets each follow a separate ad hoc path, so evidence, checks and delivery cannot be compared or assured."
+    },
+    {
+      "key": "goal-content",
+      "kind": "goal",
+      "name": "One governed channel-neutral content path",
+      "documentation": "One channel-neutral content core turns a brief and a pinned evidence ledger into checked, provenanced and delivered content for every channel."
+    },
+    {
+      "key": "outcome-verified",
+      "kind": "outcome",
+      "name": "Content is checked, provenanced and approved before delivery",
+      "documentation": "Every delivered item passes deterministic checks, browser QA and build/verify on the same plan sha, with claims grounded in committed pinned evidence."
+    },
+    {
+      "key": "outcome-owned",
+      "kind": "outcome",
+      "name": "One owning row for the content core with channel specifics preserved",
+      "documentation": "The content core has one owning project row; channel specifics stay on W1, BLOG-PROGRAMME, M5A/M5T/M5V, M4 and M8."
+    },
+    {
+      "key": "svc-content",
+      "kind": "business_service",
+      "name": "Content production core",
+      "documentation": "Tenant-facing content production core: brief, content spec at /2, evidence ledger, figure plan and deterministic checks through documents.* and content.* actions."
+    },
+    {
+      "key": "svc-delivery",
+      "kind": "business_service",
+      "name": "Channel delivery and hand-off",
+      "documentation": "Channel delivery and hand-off: the website adapter file plan, the git delivery lane, the approval-gated newsletter send and the video-input pack."
+    },
+    {
+      "key": "svc-review",
+      "kind": "business_service",
+      "name": "Content review and QA",
+      "documentation": "Content review and QA: deterministic checks, browser QA reports and sandboxed build/verify that gate delivery."
+    },
+    {
+      "key": "app-engine",
+      "kind": "application_component",
+      "name": "Conveyor engine",
+      "documentation": "Runs the seeded content workflow one node at a time, executes builtin actions and records the run ledger."
+    },
+    {
+      "key": "app-registry",
+      "kind": "application_component",
+      "name": "Builtin action registry",
+      "documentation": "Compiled ActionSpec registry and projections for the content.*, site.* and media.* actions."
+    },
+    {
+      "key": "app-content-core",
+      "kind": "application_component",
+      "name": "Content core",
+      "documentation": "Builtin content core actions: spec /2 validation hook, evidence ingest/revise, benchmark and leaderboard records and deterministic checks."
+    },
+    {
+      "key": "app-docs",
+      "kind": "application_component",
+      "name": "Document store",
+      "documentation": "Tenant-scoped versioned document store carrying every content document format and its revisions."
+    },
+    {
+      "key": "app-workflow",
+      "kind": "application_component",
+      "name": "Content workflow and card type",
+      "documentation": "Seeded content_publication card type, content.publication workflow and the versioned prompt/checklist pack for fresh agent roles."
+    },
+    {
+      "key": "app-media-runner",
+      "kind": "application_component",
+      "name": "Media and render runner",
+      "documentation": "Media and render runner kinds: media.render_mermaid, media.render_html extensions, content.render_chart and content.figure_check."
+    },
+    {
+      "key": "app-browser-qa",
+      "kind": "application_component",
+      "name": "Browser QA runner",
+      "documentation": "Browser QA runner media.qa_page with one Chromium per pod (LaunchLock), viewport matrix and allow_network false by default."
+    },
+    {
+      "key": "app-build-verify",
+      "kind": "application_component",
+      "name": "Sandbox build/verify runner",
+      "documentation": "Sandboxed workspace build/verify runner limited to repository-admin configured profiles, read-only fetch, non-root and caps."
+    },
+    {
+      "key": "app-git-lane",
+      "kind": "application_component",
+      "name": "Git delivery lane",
+      "documentation": "Git delivery lane: branch claim, bounded non-forcing commit retry, one non-draft PR, single bounded status read, never merges."
+    },
+    {
+      "key": "app-website-adapter",
+      "kind": "application_component",
+      "name": "Website adapter (homepage_manifest_v1)",
+      "documentation": "Versioned repo-native homepage_manifest_v1 adapter emitting manifest, typed-block body, assets and optional index entry beside W1's site.publish_page."
+    },
+    {
+      "key": "app-newsletter-gate",
+      "kind": "application_component",
+      "name": "Newsletter gate",
+      "documentation": "Newsletter gate: per-issue distinct-reviewer approval, approved recipient set, consent and suppression check, then existing email.send per recipient."
+    },
+    {
+      "key": "app-video-handoff",
+      "kind": "application_component",
+      "name": "Video-input hand-off",
+      "documentation": "Video-input pack composition and hand-off to M5V timeline; exposes no render action or render output."
+    },
+    {
+      "key": "wp1-content-contract",
+      "kind": "work_package",
+      "name": "WP1 Content contract, evidence and corrections (and registration)",
+      "documentation": "Content spec /2 and brief, evidence ledger and grounding audit, benchmark and leaderboard records, corrections and CONTENT row registration."
+    },
+    {
+      "key": "wp2-figures-checks",
+      "kind": "work_package",
+      "name": "WP2 Figures, deterministic checks and shared multimedia assets",
+      "documentation": "Figure plan and pinned renderers, deterministic copy/evidence/seo/a11y/figure/link checks, and shared stills, audio and deck assets."
+    },
+    {
+      "key": "wp3-qa-build-verify",
+      "kind": "work_package",
+      "name": "WP3 Browser QA report/gate and sandboxed build/verify",
+      "documentation": "media.qa_page runner and content.qa_report/1 gate on the plan sha, plus sandboxed content.build_verify with a repository-admin profile."
+    },
+    {
+      "key": "wp4-delivery-adapters",
+      "kind": "work_package",
+      "name": "WP4 Delivery adapters and governance (website, delivery lane, newsletter, video hand-off)",
+      "documentation": "homepage_manifest_v1 website adapter, git delivery lane, approval-gated newsletter send and the video-input pack hand-off."
+    },
+    {
+      "key": "wp5-orchestration-ui-proof",
+      "kind": "work_package",
+      "name": "WP5 Orchestration, roles, UI and end-to-end proof",
+      "documentation": "Seeded content card type and workflow, versioned prompt/checklist pack, workbench read actions and the deterministic end-to-end record."
+    },
+    {
+      "key": "dl1-content-contract",
+      "kind": "deliverable",
+      "name": "WP1 Content contract, evidence and corrections (and registration) — deliverable",
+      "documentation": "Published spec /2, brief, evidence ledger, audit, benchmark/leaderboard contracts, registration checklist and acceptance evidence."
+    },
+    {
+      "key": "dl2-figures-checks",
+      "kind": "deliverable",
+      "name": "WP2 Figures, deterministic checks and shared multimedia assets — deliverable",
+      "documentation": "Published figure plan, pinned renderer metadata, five deterministic check actions, shared multimedia plan and acceptance evidence."
+    },
+    {
+      "key": "dl3-qa-build-verify",
+      "kind": "deliverable",
+      "name": "WP3 Browser QA report/gate and sandboxed build/verify — deliverable",
+      "documentation": "Published qa_page runner, qa_report contract, qa gate and sandboxed build/verify report with acceptance evidence."
+    },
+    {
+      "key": "dl4-delivery-adapters",
+      "kind": "deliverable",
+      "name": "WP4 Delivery adapters and governance (website, delivery lane, newsletter, video hand-off) — deliverable",
+      "documentation": "Published website adapter, delivery lane actions, newsletter gate and video-input pack with per-channel acceptance evidence."
+    },
+    {
+      "key": "dl5-orchestration-ui-proof",
+      "kind": "deliverable",
+      "name": "WP5 Orchestration, roles, UI and end-to-end proof — deliverable",
+      "documentation": "Published card type, workflow, prompt/checklist pack, workbench actions and the recorded end-to-end M1 slice evidence."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "e1",
+      "kind": "composition",
+      "source": "wp1-content-contract",
+      "target": "dl1-content-contract"
+    },
+    {
+      "key": "e2",
+      "kind": "composition",
+      "source": "wp2-figures-checks",
+      "target": "dl2-figures-checks"
+    },
+    {
+      "key": "e3",
+      "kind": "composition",
+      "source": "wp3-qa-build-verify",
+      "target": "dl3-qa-build-verify"
+    },
+    {
+      "key": "e4",
+      "kind": "composition",
+      "source": "wp4-delivery-adapters",
+      "target": "dl4-delivery-adapters"
+    },
+    {
+      "key": "e5",
+      "kind": "composition",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "dl5-orchestration-ui-proof"
+    },
+    {
+      "key": "e6",
+      "kind": "serving",
+      "source": "wp1-content-contract",
+      "target": "app-content-core"
+    },
+    {
+      "key": "e7",
+      "kind": "serving",
+      "source": "wp1-content-contract",
+      "target": "app-docs"
+    },
+    {
+      "key": "e8",
+      "kind": "serving",
+      "source": "wp1-content-contract",
+      "target": "app-engine"
+    },
+    {
+      "key": "e9",
+      "kind": "serving",
+      "source": "wp1-content-contract",
+      "target": "app-registry"
+    },
+    {
+      "key": "e10",
+      "kind": "serving",
+      "source": "wp1-content-contract",
+      "target": "svc-content"
+    },
+    {
+      "key": "e11",
+      "kind": "serving",
+      "source": "wp2-figures-checks",
+      "target": "app-media-runner"
+    },
+    {
+      "key": "e12",
+      "kind": "serving",
+      "source": "wp2-figures-checks",
+      "target": "app-content-core"
+    },
+    {
+      "key": "e13",
+      "kind": "serving",
+      "source": "wp2-figures-checks",
+      "target": "svc-review"
+    },
+    {
+      "key": "e14",
+      "kind": "serving",
+      "source": "wp3-qa-build-verify",
+      "target": "app-browser-qa"
+    },
+    {
+      "key": "e15",
+      "kind": "serving",
+      "source": "wp3-qa-build-verify",
+      "target": "app-build-verify"
+    },
+    {
+      "key": "e16",
+      "kind": "serving",
+      "source": "wp3-qa-build-verify",
+      "target": "svc-review"
+    },
+    {
+      "key": "e17",
+      "kind": "serving",
+      "source": "wp4-delivery-adapters",
+      "target": "app-git-lane"
+    },
+    {
+      "key": "e18",
+      "kind": "serving",
+      "source": "wp4-delivery-adapters",
+      "target": "app-website-adapter"
+    },
+    {
+      "key": "e19",
+      "kind": "serving",
+      "source": "wp4-delivery-adapters",
+      "target": "app-newsletter-gate"
+    },
+    {
+      "key": "e20",
+      "kind": "serving",
+      "source": "wp4-delivery-adapters",
+      "target": "app-video-handoff"
+    },
+    {
+      "key": "e21",
+      "kind": "serving",
+      "source": "wp4-delivery-adapters",
+      "target": "svc-delivery"
+    },
+    {
+      "key": "e22",
+      "kind": "serving",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "app-workflow"
+    },
+    {
+      "key": "e23",
+      "kind": "serving",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "app-engine"
+    },
+    {
+      "key": "e24",
+      "kind": "serving",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "app-content-core"
+    },
+    {
+      "key": "e25",
+      "kind": "serving",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "svc-content"
+    },
+    {
+      "key": "e26",
+      "kind": "influence",
+      "source": "drv-content",
+      "target": "goal-content"
+    },
+    {
+      "key": "e27",
+      "kind": "influence",
+      "source": "stakeholder-tenant",
+      "target": "goal-content"
+    },
+    {
+      "key": "e28",
+      "kind": "influence",
+      "source": "stakeholder-sro",
+      "target": "goal-content"
+    },
+    {
+      "key": "e29",
+      "kind": "realization",
+      "source": "outcome-verified",
+      "target": "goal-content"
+    },
+    {
+      "key": "e30",
+      "kind": "realization",
+      "source": "outcome-owned",
+      "target": "goal-content"
+    },
+    {
+      "key": "e31",
+      "kind": "realization",
+      "source": "wp1-content-contract",
+      "target": "outcome-owned"
+    },
+    {
+      "key": "e32",
+      "kind": "realization",
+      "source": "wp1-content-contract",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e33",
+      "kind": "realization",
+      "source": "wp2-figures-checks",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e34",
+      "kind": "realization",
+      "source": "wp3-qa-build-verify",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e35",
+      "kind": "realization",
+      "source": "wp4-delivery-adapters",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e36",
+      "kind": "realization",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e37",
+      "kind": "realization",
+      "source": "wp5-orchestration-ui-proof",
+      "target": "outcome-owned"
+    },
+    {
+      "key": "e38",
+      "kind": "realization",
+      "source": "svc-content",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e39",
+      "kind": "realization",
+      "source": "svc-delivery",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e40",
+      "kind": "realization",
+      "source": "svc-review",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e41",
+      "kind": "realization",
+      "source": "app-content-core",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e42",
+      "kind": "realization",
+      "source": "app-media-runner",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e43",
+      "kind": "realization",
+      "source": "app-browser-qa",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e44",
+      "kind": "realization",
+      "source": "app-build-verify",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e45",
+      "kind": "realization",
+      "source": "app-git-lane",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e46",
+      "kind": "realization",
+      "source": "app-website-adapter",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e47",
+      "kind": "realization",
+      "source": "app-newsletter-gate",
+      "target": "outcome-verified"
+    },
+    {
+      "key": "e48",
+      "kind": "realization",
+      "source": "app-video-handoff",
+      "target": "outcome-verified"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "CONTENT — Project context and benefits (E / HLD) — view-project-context",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "wp1-content-contract",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "wp2-figures-checks",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "wp3-qa-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "wp4-delivery-adapters",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "wp5-orchestration-ui-proof",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "dl1-content-contract",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "dl2-figures-checks",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "dl3-qa-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "dl4-delivery-adapters",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "dl5-orchestration-ui-proof",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "app-registry",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "app-content-core",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "app-docs",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "app-workflow",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "app-media-runner",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "app-browser-qa",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "app-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "app-git-lane",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "app-website-adapter",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "app-newsletter-gate",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "app-video-handoff",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "svc-content",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
+        },
+        {
+          "element": "svc-delivery",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 23
+        },
+        {
+          "element": "svc-review",
+          "bounds": {
+            "x": 1080,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 24
+        }
+      ],
+      "connections": [
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "e5",
+        "e6",
+        "e7",
+        "e8",
+        "e9",
+        "e10",
+        "e11",
+        "e12",
+        "e13",
+        "e14",
+        "e15",
+        "e16",
+        "e17",
+        "e18",
+        "e19",
+        "e20",
+        "e21",
+        "e22",
+        "e23",
+        "e24",
+        "e25"
+      ]
+    },
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "CONTENT — Project context and benefits (E / HLD) — view-benefits",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stakeholder-tenant",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "stakeholder-sro",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "drv-content",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "goal-content",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "outcome-verified",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "outcome-owned",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "wp1-content-contract",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "wp2-figures-checks",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "wp3-qa-build-verify",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "wp4-delivery-adapters",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "wp5-orchestration-ui-proof",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "svc-content",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "svc-delivery",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "svc-review",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "app-content-core",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "app-media-runner",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "app-browser-qa",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "app-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "app-git-lane",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "app-website-adapter",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "app-newsletter-gate",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "app-video-handoff",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        }
+      ],
+      "connections": [
+        "e26",
+        "e27",
+        "e28",
+        "e29",
+        "e30",
+        "e31",
+        "e32",
+        "e33",
+        "e34",
+        "e35",
+        "e36",
+        "e37",
+        "e38",
+        "e39",
+        "e40",
+        "e41",
+        "e42",
+        "e43",
+        "e44",
+        "e45",
+        "e46",
+        "e47",
+        "e48"
+      ]
+    }
+  ]
+}

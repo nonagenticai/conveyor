@@ -628,6 +628,63 @@ pub async fn finalize_succeeded_render(pool: &PgPool, app_key: &str, tenant: Ten
     }
 }
 
+/// Invoke one scheduled internal action as the tenant's own service actor (the same identity
+/// rule as `finalize_succeeded_render`): the actor comes from the store, never from a request.
+async fn invoke_scheduled_action(
+    pool: &PgPool,
+    app_key: &str,
+    tenant: TenantId,
+    action: &str,
+    input: serde_json::Value,
+) -> Result<(), JobFailure> {
+    let actor = match store::identity::tenant_actor(pool, tenant).await {
+        Ok(Some(actor)) => actor,
+        Ok(None) => {
+            tracing::warn!(action, tenant = %tenant, "scheduled action skipped: no active tenant member");
+            return Ok(());
+        }
+        Err(error) => {
+            return Err(JobFailure::retryable(format!(
+                "{action}: read the tenant actor: {error}"
+            )));
+        }
+    };
+    let request = conveyor_actions::invoke::InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "service".to_owned(),
+        // The scheduled book actions carry `cards:write` / `messages:write`, which are
+        // admin-granted scopes; the tenant's service actor is the admin role for these ticks.
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::invoke::Authority::Internal,
+        request_id: Some(format!("{action}:{}", Uuid::now_v7())),
+        trace_id: None,
+        depth: 1,
+        app_key: app_key.to_owned(),
+        usage: None,
+    };
+    match conveyor_actions::invoke::invoke(pool, conveyor_actions::registry(), tenant, request)
+        .await
+    {
+        Ok(outcome) if (200..300).contains(&outcome.status) => Ok(()),
+        Ok(outcome) if (400..500).contains(&outcome.status) => Err(JobFailure::permanent(format!(
+            "{action} refused with status {}",
+            outcome.status
+        ))),
+        Ok(outcome) => Err(JobFailure::retryable(format!(
+            "{action} refused with status {}",
+            outcome.status
+        ))),
+        Err(error) => Err(JobFailure::retryable(format!("{action} failed: {error}"))),
+    }
+}
+
 /// One uuid out of a job payload, or a permanent failure naming what is missing.
 fn payload_uuid(payload: &serde_json::Value, key: &str) -> Result<Uuid, JobFailure> {
     payload
@@ -911,8 +968,28 @@ async fn dispatch(
                 .map_err(JobFailure::permanent)?;
             let minter = LicenceSyncClient::with_credentials(base, creds)
                 .map_err(|error| JobFailure::permanent(format!("bundle minter client: {error}")))?;
+            // The standalone `conveyor` licence token mints as the session client. An absent
+            // credential is not fatal to the whole tick: the other rows still refresh and the
+            // `image_gen.token` row reports the named refusal.
+            let mut session_error: Option<String> = None;
+            let session_client =
+                match config.session_client_credentials() {
+                    Ok(creds) => Some(LicenceSyncClient::with_credentials(base, creds).map_err(
+                        |error| JobFailure::permanent(format!("session client: {error}")),
+                    )?),
+                    Err(error) => {
+                        session_error = Some(error);
+                        None
+                    }
+                };
+            let clients = crate::admin::upstream_tokens::MintClients {
+                bundle_minter: Some(&minter),
+                session_client: session_client.as_ref(),
+                bundle_minter_error: None,
+                session_client_error: session_error.as_deref(),
+            };
             let report =
-                crate::admin::upstream_tokens::refresh_minted_tokens(pool, &minter, tenant).await;
+                crate::admin::upstream_tokens::refresh_minted_tokens(pool, clients, tenant).await;
             for filled in &report.refreshed {
                 tracing::info!(
                     tenant = %tenant,
@@ -926,6 +1003,13 @@ async fn dispatch(
                     tenant = %tenant,
                     secret = *secret,
                     "upstream_token.refresh skipped a BYO/raw row"
+                );
+            }
+            for secret in &report.kept {
+                tracing::debug!(
+                    tenant = %tenant,
+                    secret = *secret,
+                    "upstream_token.refresh kept a fresh licence token"
                 );
             }
             for (secret, error) in &report.failed {
@@ -1135,6 +1219,38 @@ async fn dispatch(
         // whose kind has an image in `CONVEYOR_RUNNER_IMAGES` is handled by `runner_dispatch`
         // BEFORE this match (see `tick`), because the step needs the job row and its lease.
         "runner.reap" => crate::runner_dispatch::reap(pool, config, tenant).await?,
+        // #2377 U2: the book campaign's schedule ticks. The due card is chosen by `card.start_at`
+        // inside the action, never by the cron; each tick is bounded and idempotent.
+        "book.followup.run" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.followup_run",
+                serde_json::json!({ "limit": 100 }),
+            )
+            .await?
+        }
+        "book.downloads.expire" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.downloads_expire",
+                serde_json::json!({}),
+            )
+            .await?
+        }
+        "book.coaching.reap" => {
+            invoke_scheduled_action(
+                pool,
+                &config.app_key,
+                tenant,
+                "book.coaching_reap",
+                serde_json::json!({ "idle_minutes": 15, "batch": 200 }),
+            )
+            .await?
+        }
         // S18 — the conveyor arm's producer (one case per job) and the improvement loop's verdict.
         "benchmark.case.produce" => {
             crate::benchmark_producer::produce(pool, tenant, &config.app_key, payload).await?
@@ -1273,15 +1389,15 @@ async fn run_resume(
         })
 }
 
-/// `run.reap` — fail every run whose driving `run.execute` job died, and every card-scoped
-/// `running` run whose agent loop stopped beating (conveyor#2359 P6).
+/// `run.reap` — fail every run whose driving `run.execute`, `workflow.node` or `run.resume` job
+/// died, and every card-scoped `running` run whose agent loop stopped beating (conveyor#2359 P6).
 ///
-/// The store closes the runs in the caller's transaction; this handler announces `run.failed`
-/// with `error_class='crashed'` for a dead job (S06 §7 property c) and `error_class='overdue'`
-/// for a stalled loop, then enqueues `err.card` for each. A crashed run is only here because no
-/// live job remains, so its announcement cannot race a retry that would start it again; an
-/// overdue run's write is guarded on the same progress predicate, so a beat between the read and
-/// the write leaves it running.
+/// The store closes the runs in the caller's transaction (naming the dead job kind on the run's
+/// `error_message`); this handler announces `run.failed` with `error_class='crashed'` for a dead
+/// job (S06 §7 property c) and `error_class='overdue'` for a stalled loop, then enqueues `err.card`
+/// for each. A crashed run is only here because no live job remains, so its announcement cannot
+/// race a retry that would start it again; an overdue run's write is guarded on the same progress
+/// predicate, so a beat between the read and the write leaves it running.
 async fn run_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
     let reaped = store::run::reap_dead_runs_tx(&mut tx, tenant)
@@ -1473,6 +1589,11 @@ async fn workflow_start(
     .map_err(|error| {
         if error.status >= 500 {
             JobFailure::retryable(error.to_string())
+        } else if error.code == "live_run_exists" {
+            // A scheduled occurrence whose project/card already holds its one live run is
+            // waiting for the slot, not failing permanently: defer it on the same attempt so
+            // catch-up keeps the job pending instead of consuming the occurrence with no run.
+            JobFailure::deferred(error.to_string(), RETRY_AFTER)
         } else {
             JobFailure::permanent(error.to_string())
         }

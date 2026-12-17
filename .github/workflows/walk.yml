@@ -58,6 +58,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MQ_HEAD: ${{ github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
@@ -65,7 +66,17 @@ jobs:
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
-            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            # #2674: HEADGREEN chains the queue commits (each entry on the previous entry), so
+            # base_sha..head sees only the last entry. Diff the whole stack from the base branch
+            # merge-base; an unreadable range falls through to the fail-safe gate=true branch.
+            merge_group)
+              mq_base="${MQ_BASE_REF#refs/heads/}"
+              if [ -n "$mq_base" ] && mb="$(git merge-base "origin/$mq_base" "$MQ_HEAD" 2>/dev/null)"; then
+                diff_range="${mb}..${MQ_HEAD}"
+              else
+                diff_range=""
+              fi
+              ;;
             workflow_dispatch) echo "walk=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
             *)            exit 0 ;;
           esac
@@ -199,8 +210,10 @@ jobs:
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
       CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      # Pulled through mirror.gcr.io (#2449/#2451): Docker Hub's anonymous pull limit is shared
+      # across the runner pool's IP and refuses bursts with 429/unauthorized.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
@@ -242,6 +255,7 @@ jobs:
       - name: start Postgres and Redis
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           docker run -d --rm --name walk-pg \
             -e POSTGRES_PASSWORD=postgres \
             --shm-size=1g \

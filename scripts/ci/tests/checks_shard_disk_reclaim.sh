@@ -3,7 +3,7 @@
 #
 # @verify=CI-SHARD-DISK.1 — the shard reclaims the toolchains the Rust suite does not use, and prints `df -h /` before and after
 # @verify=CI-SHARD-DISK.2 — reclaiming node_modules is safe: the checks-shard job invokes no node/npm/npx
-# @verify=CI-SHARD-DISK.3 — the reclaim is pinned offline (this fixture) and wired into checks-fast
+# @verify=CI-SHARD-DISK.3 — the reclaim is pinned offline (this fixture) and wired into checks-early
 # @verify=CI-SHARD-DISK.4 — the test profile is debug-free by manifest ([profile.test] debug = 0), not by env alone
 # @verify=CI-SHARD-DISK.5 — the shard cache identity carries both profile debug keys
 # @verify=CI-SHARD-DISK.6 — the disk account probes the largest build artefacts, so a failure names them
@@ -105,18 +105,18 @@ for tool in ("node", "npm", "npx"):
 if not fail:
     print("ok: `checks-shard` invokes no node/npm/npx (removing node_modules is safe)")
 
-# #CI-SHARD-DISK.3: the fixture is wired into checks-fast, so CI runs it.
-fast = "\n".join(job_block("checks-fast"))
-if "scripts/ci/tests/checks_shard_disk_reclaim.sh" not in fast:
+# #CI-SHARD-DISK.3: the fixture is wired into checks-early, so CI runs it.
+early = "\n".join(job_block("checks-early"))
+if "scripts/ci/tests/checks_shard_disk_reclaim.sh" not in early:
     print(
-        "FAIL: checks-fast does not run scripts/ci/tests/checks_shard_disk_reclaim.sh",
+        "FAIL: checks-early does not run scripts/ci/tests/checks_shard_disk_reclaim.sh",
         file=sys.stderr,
     )
     fail = True
 
 if fail:
     sys.exit(1)
-print("ok: `checks-shard` reclaims the runner disk and the fixture is wired into checks-fast")
+print("ok: `checks-shard` reclaims the runner disk and the fixture is wired into checks-early")
 PY
 
 # ---- #2540: the debug-info control and the artefact probe --------------------------------------

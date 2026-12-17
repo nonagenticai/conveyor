@@ -41,11 +41,11 @@ concurrency:
 
 env:
   # The suite's images, named once (ci-public.yml `checks-shard`).
-  PG_IMAGE: postgres:19
-  REDIS_IMAGE: library/redis:8.10.1-alpine
+  PG_IMAGE: mirror.gcr.io/library/postgres:19
+  REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
   # Supply-chain tools. Both tags verified with `docker manifest inspect` on 2026-12-08.
-  SYFT_IMAGE: anchore/syft:v1.57.2
-  GRYPE_IMAGE: anchore/grype:v0.122.1
+  SYFT_IMAGE: mirror.gcr.io/anchore/syft:v1.57.2
+  GRYPE_IMAGE: mirror.gcr.io/anchore/grype:v0.122.1
   # The image under test. A variable, never a literal in a `docker` line.
   IMG: conveyor:release
 
@@ -101,6 +101,7 @@ jobs:
       - name: start Postgres 19 and Redis (the suite's servers)
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           # --shm-size and the absence of a data tmpfs are load-bearing; see ci-public.yml.
           docker run -d --rm --name ci-pg \
             -e POSTGRES_PASSWORD=postgres \
@@ -161,8 +162,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: pull the BuildKit driver image through the mirror
+        run: bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: set up buildx (the Dockerfile uses a BuildKit cache mount)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       # The Dockerfile copies docs/design/{data,docs}, which are build outputs (#1215).
       - name: the design pack from its build output
@@ -175,6 +180,7 @@ jobs:
         run: |
           set -euo pipefail
           docker buildx build --file Dockerfile \
+            --build-arg "BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc" \
             --build-arg "GIT_SHA=$GITHUB_SHA" \
             --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --tag "$IMG" --load .
@@ -182,6 +188,7 @@ jobs:
       - name: SBOM (syft pinned; SPDX JSON)
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$SYFT_IMAGE" "$GRYPE_IMAGE"
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             "$SYFT_IMAGE" "$IMG" -o spdx-json > "$RUNNER_TEMP/sbom.spdx.json"
           packages=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["packages"]))' "$RUNNER_TEMP/sbom.spdx.json")
@@ -246,8 +253,12 @@ jobs:
             *) echo "::error::publish requires a v* tag, got $RELEASE_REF"; exit 1 ;;
           esac
 
+      - name: pull the BuildKit driver image through the mirror
+        run: bash scripts/ci/docker-pull-retry.sh mirror.gcr.io/moby/buildkit:buildx-stable-1
       - name: set up buildx (the Dockerfile uses a BuildKit cache mount)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       - name: the design pack from its build output
         run: |
@@ -259,6 +270,7 @@ jobs:
         run: |
           set -euo pipefail
           docker buildx build --file Dockerfile \
+            --build-arg "BASE_IMAGE=mirror.gcr.io/library/debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc" \
             --build-arg "GIT_SHA=$GITHUB_SHA" \
             --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --tag "$IMG" --load .

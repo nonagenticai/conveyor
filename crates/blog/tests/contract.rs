@@ -7,8 +7,18 @@ mod common;
 
 use conveyor_blog::{ArticleInput, ArticleReport, check_article};
 
+/// The fixtures predate the unconditional research requirement (docs/blog fixtures are refreshed
+/// by the parity slice); add a valid `research:` path so these tests isolate their own rule.
+fn with_research(source: String, slug: &str) -> String {
+    source.replacen(
+        "sources: msp-5\n",
+        &format!("sources: msp-5\nresearch: research/{slug}.toml\n"),
+        1,
+    )
+}
+
 fn report(name: &str, slug: &str, card: &[u8]) -> ArticleReport {
-    let source = common::source(name);
+    let source = with_research(common::source(name), slug);
     let vocabulary = common::vocabulary();
     check_article(
         ArticleInput {
@@ -65,6 +75,31 @@ fn field_ranges_and_claim_verbatim() {
         &card,
     );
     assert_eq!(common::rules(&share), vec!["share.length"]);
+}
+
+#[test]
+fn non_question_heading_label_is_refused() {
+    let card = common::clean_card();
+    let source = with_research(
+        common::source("contract/fields-clean.html")
+            .replace("<h2>What is the evidence?</h2>", "<h2>The evidence</h2>"),
+        "fields-clean",
+    );
+    let vocabulary = common::vocabulary();
+    let report = check_article(
+        ArticleInput {
+            slug: "fields-clean",
+            source: source.as_str(),
+            og_card_png: Some(card.as_slice()),
+        },
+        &vocabulary,
+    );
+    assert_eq!(common::rules(&report), vec!["a11y.heading_label"]);
+    assert!(
+        report.findings[0].message.contains("The evidence"),
+        "the finding names the beat-label heading: {:?}",
+        report.findings
+    );
 }
 
 #[test]

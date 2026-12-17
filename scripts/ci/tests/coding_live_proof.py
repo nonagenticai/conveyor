@@ -10,10 +10,18 @@ toolkit through `tools.call`:
   3. a protected-root write refused `path_protected` (no revision bump);
   4. search/symbols/read against the protected roots;
   5. a target edit, a multi-slice `evaluate` job, and `repo_create` + `github_op` delivery;
-  6. PR feedback through `coding.github_call`.
+  6. PR feedback through `coding.github_call`;
+  7. the round-4 coding surface: `coding_capabilities.get`, the five workspace intelligence
+     routes, the round-3 workspace reads/history/checkpoint/restore/delete, the batch
+     code-intelligence job kinds (`graph`, `diagram`, `architecture`, `traceability`,
+     `impact`), `test` options (`list_tests` and `coverage`) on Rust and Python fixtures,
+     bounded `parity_schema` and CLI `parity_behaviour` jobs, the bounded GitHub gateway ops
+     (`pulls_files`, `commits_files`, `commits_compare`, `pulls_commits_list`) and the
+     static job operations (`jobs.list`, `jobs.events`, `jobs.files`, `jobs.cancel`).
 
 It then reads the run row (`run.external_ref`) and the `tool_call` ledger row from the conveyor
-database (read-only SELECT) and writes the evidence JSON.
+database (read-only SELECT) and writes the evidence JSON. On success it prints
+`ok: CONV.COD.5` beside the LIVE.2 PASS line.
 
     python3 -I scripts/ci/tests/coding_live_proof.py \
         --evidence docs/evidence/coding-live-proof.json
@@ -21,13 +29,13 @@ database (read-only SELECT) and writes the evidence JSON.
 Environment:
   CONVEYOR_KUBECTL   kubectl command (default `kubectl`; prefix with ssh/sudo for a remote
                      control plane)
-  CONVEYOR_SSH       ssh command for read-only psql queries (default `ssh -i ~/.ssh/strato-vps
-                     admin@100.81.177.99`)
+  CONVEYOR_SSH       ssh command for read-only psql queries (operator-supplied; default `ssh`)
   TENANT             tenant slug (default `nonagentic`)
   ACTOR_ID           member uuid to act as (default georgiedekker member)
   EVIDENCE_FILE      default docs/evidence/coding-live-proof.json
   PROJECT_KEY        project to run the proof on (default CODING-DRILL)
   CARD_TYPE          card type code for the run (default rewrite_slice)
+  PROCESS_KEY        published process to start the proof run with (default <CARD_TYPE>.DOING)
   TARGET_REPO/SOURCE_A/SOURCE_B  fixture repositories (conveyor-coding sandbox)
 """
 
@@ -176,6 +184,29 @@ class Proof:
                 raise RuntimeError(f"coding job {job_id} did not finish in {timeout}s")
             time.sleep(5)
 
+    def create_job(self, name: str, payload: dict, timeout: int | None = None) -> dict:
+        created = self.unwrap(
+            self.tool(
+                name,
+                "jobs_create",
+                payload,
+                f"broker-proof-{self.run_token}-{name}-create",
+            )[0]
+        )
+        job_id = created.get("id") if isinstance(created, dict) else None
+        if not job_id:
+            raise RuntimeError(f"{name}: jobs_create returned no id: {created}")
+        job = self.wait_job(job_id, timeout if timeout is not None else self.args.job_timeout)
+        self.evidence.setdefault("jobs", []).append(
+            {
+                "name": name,
+                "id": job_id,
+                "kind": payload.get("kind"),
+                "status": job.get("status"),
+            }
+        )
+        return job
+
     # ── scenario ──────────────────────────────────────────────────────────────────────
     def run(self):
         args = self.args
@@ -207,6 +238,19 @@ class Proof:
         if missing_tools:
             raise RuntimeError(f"published coding toolkit lacks tools: {missing_tools}")
         self.evidence["tools"] = {"expected": len(expected_tools), "published": len(coding_tools)}
+
+        # 1b. Round-4 capabilities document: every toolchain profile is advertised.
+        caps_body, _ = self.tool("capabilities_get", "capabilities_get", {})
+        caps = self.unwrap(caps_body)
+        caps_text = json.dumps(caps)
+        profiles = ("rust", "python", "js", "go", "c", "java", "csharp")
+        for profile in profiles:
+            if profile not in caps_text:
+                raise RuntimeError(
+                    f"coding capabilities omit profile {profile}: {caps_text[:400]}"
+                )
+        self.record("capabilities_get", "tools.call coding.capabilities_get", {}, caps_body)
+        self.evidence["capabilities"] = {"profiles": list(profiles)}
 
         # 2. Resolve the probe project and an authorised tranche.
         programmes = self.ok("programmes.list", {"limit": 50}).get("items", [])
@@ -273,7 +317,11 @@ class Proof:
         }
 
         # 3. Card + run (cancelled promptly so no model call is spent; the broker only needs the
-        # run's capability-agent binding).
+        # run's capability-agent binding). The run starts through the published process for the
+        # card type: the live card types carry no capability_id of their own, so `runs.create`
+        # resolves no executor, while the process names both the capability and its process
+        # agent — the same path the board's Start run uses, which records the agent whose
+        # enabled role grant is the coding binding.
         board = self.ok("boards.get", {"id": boards[0]["id"]})
         lists = [entry["list"] for entry in board.get("lists", [])]
         intake = next((lst for lst in lists if lst.get("kind") == "intake"), None) or lists[0]
@@ -288,11 +336,20 @@ class Proof:
             },
         )
         card_id = card["id"]
-        run = self.ok("runs.create", {"card_id": card_id})
+        process_key = args.process_key or f"{args.card_type}.DOING"
+        run = self.ok(
+            "process_runs.start", {"card_id": card_id, "process_key": process_key}
+        )
         self.run_id = run["id"]
         self.evidence["run_id"] = self.run_id
         self.evidence["card_id"] = card_id
-        self.record("run_create", "runs.create", {"card_id": card_id}, run)
+        self.evidence["process_key"] = process_key
+        self.record(
+            "run_create",
+            "process_runs.start",
+            {"card_id": card_id, "process_key": process_key},
+            run,
+        )
         try:
             self.ok("runs.cancel", {"id": self.run_id, "reason": "LIVE.2 proof run; card only"})
         except RuntimeError as error:
@@ -425,6 +482,60 @@ class Proof:
             {"hit": hits[0]["path"], "symbols": len(outline["symbols"])},
         )
 
+        # 6b. Round-3 workspace surface: list, tree, blob, revisions, checkpoint.
+        ws_list = self.unwrap(
+            self.tool("workspace_list", "workspace_list", {"limit": 200})[0]
+        )
+        if ws_id not in json.dumps(ws_list):
+            raise RuntimeError(f"workspace_list does not include the proof workspace: {ws_list}")
+        self.record("workspace_list", "tools.call coding.workspace_list", {}, ws_list)
+
+        tree = self.unwrap(
+            self.tool(
+                "workspace_tree",
+                "workspace_tree",
+                {"id": ws_id, "prefix": "sources/a", "limit": 50},
+            )[0]
+        )
+        tree_paths = [entry.get("path", "") for entry in tree.get("entries", [])]
+        if not tree_paths or not all(path.startswith("sources/a/") for path in tree_paths):
+            raise RuntimeError(f"workspace_tree omitted sources/a entries: {tree_paths[:10]}")
+        self.record("workspace_tree", "tools.call coding.workspace_tree", {}, tree)
+
+        blob = self.unwrap(
+            self.tool(
+                "workspace_blob",
+                "workspace_blob",
+                {"id": ws_id, "path": hits[0]["path"], "offset": 0, "length": 128},
+            )[0]
+        )
+        if not blob.get("data") or blob.get("path") != hits[0]["path"]:
+            raise RuntimeError(f"workspace_blob returned no data: {blob}")
+        self.record("workspace_blob", "tools.call coding.workspace_blob", {}, blob)
+
+        revisions = self.unwrap(
+            self.tool(
+                "workspace_revisions", "workspace_revisions", {"id": ws_id, "limit": 50}
+            )[0]
+        )
+        revs = revisions.get("revisions", [])
+        if not revs or not any(entry.get("revision") == revision for entry in revs):
+            raise RuntimeError(
+                f"workspace_revisions omitted revision {revision}: {json.dumps(revisions)[:400]}"
+            )
+        self.record("workspace_revisions", "tools.call coding.workspace_revisions", {}, revisions)
+
+        checkpoint = self.unwrap(
+            self.tool(
+                "workspace_checkpoint",
+                "workspace_checkpoint",
+                {"id": ws_id, "revision": revision, "label": f"proof-{self.run_token}"},
+            )[0]
+        )
+        if checkpoint.get("label") != f"proof-{self.run_token}":
+            raise RuntimeError(f"workspace_checkpoint returned the wrong label: {checkpoint}")
+        self.record("workspace_checkpoint", "tools.call coding.workspace_checkpoint", {}, checkpoint)
+
         # 7. Edit target, evaluate (multi-slice), create repo, deliver, PR feedback.
         edit = self.unwrap(
             self.tool(
@@ -449,6 +560,46 @@ class Proof:
         )
         revision = edit["revision"]
         self.record("apply_target_edit", "tools.call coding.workspace_apply", {}, edit)
+
+        # 7b. Diff and the five workspace intelligence routes over the edited workspace.
+        diff = self.unwrap(self.tool("workspace_diff", "workspace_diff", {"id": ws_id})[0])
+        if "proof_broker_marker" not in json.dumps(diff):
+            raise RuntimeError(f"workspace_diff omitted the edited file: {json.dumps(diff)[:400]}")
+        self.record("workspace_diff", "tools.call coding.workspace_diff", {}, diff)
+
+        for name, tool_name, payload in [
+            ("workspace_graph", "workspace_graph", {"id": ws_id, "analyses": ["cycles"]}),
+            (
+                "workspace_diagrams",
+                "workspace_diagrams",
+                {
+                    "id": ws_id,
+                    "diagrams": [{"kind": "package", "formats": ["mermaid"]}],
+                },
+            ),
+            ("workspace_architecture", "workspace_architecture", {"id": ws_id}),
+            (
+                "workspace_traceability",
+                "workspace_traceability",
+                {
+                    "id": ws_id,
+                    "anchors": [{"id": "LIVE.2", "verify": ["LIVE.2"]}],
+                },
+            ),
+            (
+                "workspace_impact",
+                "workspace_impact",
+                {
+                    "id": ws_id,
+                    "paths": ["tests/proof_broker_marker.rs"],
+                    "include_workspace_diff": True,
+                },
+            ),
+        ]:
+            response = self.unwrap(self.tool(name, tool_name, payload)[0])
+            if response in (None, {}, []):
+                raise RuntimeError(f"coding.{tool_name} returned an empty report")
+            self.record(name, f"tools.call coding.{tool_name}", {}, response)
 
         evaluate_create = self.unwrap(
             self.tool(
@@ -507,6 +658,207 @@ class Proof:
         for expected in ("target", "source-a", "source-b"):
             if expected not in slices:
                 raise RuntimeError(f"evaluate missing slice {expected}: {sorted(slices)}")
+
+        # 7c. Round-4 batch code-intelligence job kinds over the pinned workspace.
+        for kind, intelligence in [
+            ("graph", {"analyses": ["cycles"]}),
+            ("diagram", {"diagrams": [{"kind": "package", "formats": ["mermaid"]}]}),
+            ("architecture", {}),
+            ("traceability", {"anchors": [{"id": "LIVE.2", "verify": ["LIVE.2"]}]}),
+            ("impact", {"paths": ["tests/proof_broker_marker.rs"]}),
+        ]:
+            job = self.create_job(
+                f"job_{kind}",
+                {
+                    "kind": kind,
+                    "input": {
+                        "profile": "rust",
+                        "source": {"kind": "workspace", "id": ws_id, "revision": revision},
+                        "intelligence": intelligence,
+                    },
+                    "idempotency_key": f"broker-proof-{self.run_token}-{kind}",
+                },
+                args.job_timeout,
+            )
+            result = job.get("result") or {}
+            if not isinstance(result, dict) or not result:
+                raise RuntimeError(f"{kind} job returned an empty result: {json.dumps(job)[:500]}")
+            self.record(f"job_{kind}", f"jobs_create {kind}", {}, result)
+
+        # 7d. Test options (list_tests, coverage) on the Rust target and a Python fixture.
+        rust_source = {"kind": "workspace", "id": ws_id, "revision": revision}
+        for option in ("list_tests", "coverage"):
+            job = self.create_job(
+                f"rust_{option}",
+                {
+                    "kind": "test",
+                    "input": {
+                        "profile": "rust",
+                        "source": rust_source,
+                        "options": {option: True},
+                    },
+                    "idempotency_key": f"broker-proof-{self.run_token}-rust-{option}",
+                },
+                args.job_timeout,
+            )
+            result = job.get("result") or {}
+            report = result.get(option)
+            if not isinstance(report, dict):
+                raise RuntimeError(
+                    f"rust {option} returned no {option} report: {json.dumps(result)[:500]}"
+                )
+            if option == "list_tests":
+                if not report.get("names") or report.get("reason"):
+                    raise RuntimeError(f"rust list_tests returned no names: {report}")
+            elif report.get("computed") is not True:
+                raise RuntimeError(f"rust coverage did not compute: {report}")
+            self.record(f"rust_{option}", f"jobs_create test options.{option}", {}, result)
+
+        py_ws_body, _ = self.tool(
+            "python_workspace_create",
+            "workspace_create",
+            {
+                "name": f"broker-proof-python-{self.run_token}",
+                "from": {"kind": "git", "repo": args.source_a, "ref": args.source_ref},
+            },
+            f"broker-proof-{self.run_token}-py-ws-create",
+        )
+        py_ws = self.unwrap(py_ws_body)
+        py_ws_id = py_ws["id"]
+        py_ws_revision = py_ws.get("revision", 0)
+        self.record("python_workspace_create", "tools.call coding.workspace_create", {}, py_ws_body)
+        py_source = {"kind": "workspace", "id": py_ws_id, "revision": py_ws_revision}
+        for option in ("list_tests", "coverage"):
+            job = self.create_job(
+                f"python_{option}",
+                {
+                    "kind": "test",
+                    "input": {
+                        "profile": "python",
+                        "source": py_source,
+                        "options": {option: True},
+                    },
+                    "idempotency_key": f"broker-proof-{self.run_token}-python-{option}",
+                },
+                args.job_timeout,
+            )
+            result = job.get("result") or {}
+            report = result.get(option)
+            if not isinstance(report, dict):
+                raise RuntimeError(
+                    f"python {option} returned no {option} report: {json.dumps(result)[:500]}"
+                )
+            if option == "list_tests":
+                if not report.get("names") or report.get("reason"):
+                    raise RuntimeError(f"python list_tests returned no names: {report}")
+            elif report.get("computed") is not True:
+                raise RuntimeError(f"python coverage did not compute: {report}")
+            self.record(f"python_{option}", f"jobs_create test options.{option}", {}, result)
+
+        # 7e. Rewrite parity: parity_schema over inline schema.sql trees and CLI parity_behaviour.
+        schema_sql = "CREATE TABLE proof_item (id bigint PRIMARY KEY, name text NOT NULL);\n"
+        schema_job = self.create_job(
+            "parity_schema",
+            {
+                "kind": "parity_schema",
+                "input": {
+                    "sources": [
+                        {
+                            "name": "target",
+                            "profile": "rust",
+                            "source": {
+                                "kind": "inline",
+                                "files": [{"path": "schema.sql", "text": schema_sql}],
+                            },
+                        },
+                        {
+                            "name": "origin",
+                            "profile": "rust",
+                            "source": {
+                                "kind": "inline",
+                                "files": [{"path": "schema.sql", "text": schema_sql}],
+                            },
+                        },
+                    ],
+                    "parity": {
+                        "target": "target",
+                        "schema": {"mapping": {}, "ignore": {}},
+                    },
+                },
+                "idempotency_key": f"broker-proof-{self.run_token}-parity-schema",
+            },
+            args.job_timeout,
+        )
+        schema_result = schema_job.get("result") or {}
+        schema_report = schema_result.get("parity_schema")
+        if (
+            not isinstance(schema_report, dict)
+            or schema_report.get("computed") is not True
+            or schema_report.get("equal") is not True
+        ):
+            raise RuntimeError(
+                f"parity_schema did not compute an equal schema: {json.dumps(schema_result)[:600]}"
+            )
+        self.record("parity_schema", "jobs_create parity_schema", {}, schema_result)
+
+        greeting = "import sys\nprint('hello', ' '.join(sys.argv[1:]))\n"
+        behaviour_job = self.create_job(
+            "parity_behaviour",
+            {
+                "kind": "parity_behaviour",
+                "input": {
+                    "sources": [
+                        {
+                            "name": "target",
+                            "profile": "python",
+                            "source": {
+                                "kind": "inline",
+                                "files": [{"path": "main.py", "text": greeting}],
+                            },
+                        },
+                        {
+                            "name": "origin",
+                            "profile": "python",
+                            "source": {
+                                "kind": "inline",
+                                "files": [{"path": "main.py", "text": greeting}],
+                            },
+                        },
+                    ],
+                    "parity": {
+                        "target": "target",
+                        "behaviour": {
+                            "cases": [
+                                {
+                                    "name": "greet",
+                                    "args": ["world"],
+                                    "expected_exit": 0,
+                                    "expected_stdout": "hello world\n",
+                                }
+                            ],
+                            "sides": {
+                                "target": {"kind": "cli", "start": ["python3", "main.py"]},
+                                "origin": {"kind": "cli", "start": ["python3", "main.py"]},
+                            },
+                        },
+                    },
+                },
+                "idempotency_key": f"broker-proof-{self.run_token}-parity-behaviour",
+            },
+            args.job_timeout,
+        )
+        behaviour_result = behaviour_job.get("result") or {}
+        behaviour_report = behaviour_result.get("parity_behaviour")
+        if (
+            not isinstance(behaviour_report, dict)
+            or behaviour_report.get("computed") is not True
+            or behaviour_report.get("equal") is not True
+        ):
+            raise RuntimeError(
+                f"parity_behaviour did not compute equal CLI cases: "
+                f"{json.dumps(behaviour_result)[:600]}"
+            )
+        self.record("parity_behaviour", "jobs_create parity_behaviour", {}, behaviour_result)
 
         repo_name = f"conveyor-coding/broker-proof-{self.run_token}"
         repo_create = self.unwrap(
@@ -589,6 +941,64 @@ class Proof:
             raise RuntimeError(f"protected sources leaked into the PR: {names}")
         if "tests/proof_broker_marker.rs" not in names:
             raise RuntimeError(f"broker edit missing from PR files: {names[:20]}")
+
+        # 7f. Round-4 bounded GitHub gateway operations against the delivered PR.
+        head_sha = delivered.get("head_sha")
+        if not head_sha:
+            raise RuntimeError(f"delivery returned no head_sha: {delivered}")
+        pulls_files = self.unwrap(
+            self.tool(
+                "gateway_pulls_files",
+                "github_call",
+                {"op": "pulls_files", "repo": repo_name, "pull_number": pr_number},
+                f"broker-proof-{self.run_token}-pr-files-bounded",
+            )[0]
+        )
+        if "proof_broker_marker" not in json.dumps(pulls_files):
+            raise RuntimeError(
+                f"pulls_files omitted the marker file: {json.dumps(pulls_files)[:400]}"
+            )
+        self.record("gateway_pulls_files", "tools.call coding.github_call", {}, pulls_files)
+        for name, payload in [
+            (
+                "gateway_commits_files",
+                {"op": "commits_files", "repo": repo_name, "sha": head_sha},
+            ),
+            (
+                "gateway_commits_compare",
+                {
+                    "op": "commits_compare",
+                    "repo": repo_name,
+                    "base": default_branch,
+                    "head": head_sha,
+                },
+            ),
+        ]:
+            response = self.unwrap(
+                self.tool(
+                    name,
+                    "github_call",
+                    payload,
+                    f"broker-proof-{self.run_token}-{name}",
+                )[0]
+            )
+            if "proof_broker_marker" not in json.dumps(response):
+                raise RuntimeError(f"{name} omitted the marker file: {json.dumps(response)[:400]}")
+            self.record(name, "tools.call coding.github_call", {}, response)
+        pr_commits = self.unwrap(
+            self.tool(
+                "gateway_pulls_commits_list",
+                "github_call",
+                {"op": "pulls_commits_list", "repo": repo_name, "pull_number": pr_number},
+                f"broker-proof-{self.run_token}-pr-commits",
+            )[0]
+        )
+        if head_sha not in json.dumps(pr_commits):
+            raise RuntimeError(
+                f"pulls_commits_list omitted the delivered head sha: {json.dumps(pr_commits)[:400]}"
+            )
+        self.record("gateway_pulls_commits_list", "tools.call coding.github_call", {}, pr_commits)
+
         comment = self.unwrap(
             self.tool(
                 "gateway_pulls_comment",
@@ -603,7 +1013,78 @@ class Proof:
             )[0]
         )
 
-        # 8. Evidence from the conveyor database: the run's external_ref is a coding job id and
+        # 8. Static job operations and workspace history/cleanup.
+        jobs_page = self.unwrap(self.tool("jobs_list", "jobs_list", {"limit": 200})[0])
+        if deliver["id"] not in json.dumps(jobs_page):
+            raise RuntimeError(f"jobs_list omitted the delivery job: {json.dumps(jobs_page)[:400]}")
+        self.record("jobs_list", "tools.call coding.jobs_list", {}, jobs_page)
+
+        events = self.unwrap(
+            self.tool(
+                "jobs_events", "jobs_events", {"id": evaluate_job_id, "limit": 100}
+            )[0]
+        )
+        if not isinstance(events, dict) or "events" not in events:
+            raise RuntimeError(f"jobs_events returned no event page: {events}")
+        self.record("jobs_events", "tools.call coding.jobs_events", {}, events)
+
+        job_files = self.unwrap(
+            self.tool(
+                "jobs_files", "jobs_files", {"id": deliver["id"], "limit": 100}
+            )[0]
+        )
+        if not isinstance(job_files, dict) or "files" not in job_files:
+            raise RuntimeError(f"jobs_files returned no files page: {job_files}")
+        self.record("jobs_files", "tools.call coding.jobs_files", {}, job_files)
+
+        cancelled = self.unwrap(
+            self.tool("jobs_cancel", "jobs_cancel", {"id": evaluate_job_id})[0]
+        )
+        if cancelled.get("id") != evaluate_job_id:
+            raise RuntimeError(f"jobs_cancel returned another job: {cancelled}")
+        self.record("jobs_cancel", "tools.call coding.jobs_cancel", {}, cancelled)
+
+        restored = self.unwrap(
+            self.tool(
+                "workspace_restore",
+                "workspace_restore",
+                {"id": ws_id, "expected_revision": revision, "revision": 0},
+                f"broker-proof-{self.run_token}-ws-restore",
+            )[0]
+        )
+        if restored.get("id") != ws_id:
+            raise RuntimeError(f"workspace_restore returned another workspace: {restored}")
+        self.record("workspace_restore", "tools.call coding.workspace_restore", {}, restored)
+
+        for label, workspace_id in (
+            ("workspace_delete", ws_id),
+            ("python_workspace_delete", py_ws_id),
+        ):
+            deleted = self.unwrap(
+                self.tool(
+                    label,
+                    "workspace_delete",
+                    {"id": workspace_id},
+                    f"broker-proof-{self.run_token}-{label}",
+                )[0]
+            )
+            if deleted.get("deleted") is not True:
+                raise RuntimeError(f"{label} did not delete {workspace_id}: {deleted}")
+            self.record(label, "tools.call coding.workspace_delete", {}, deleted)
+        remaining = self.unwrap(
+            self.tool("workspace_list_after_delete", "workspace_list", {"limit": 200})[0]
+        )
+        remaining_ids = [entry.get("id") for entry in remaining.get("workspaces", [])]
+        if ws_id in remaining_ids or py_ws_id in remaining_ids:
+            raise RuntimeError("deleted workspace still appears in workspace_list")
+        self.record(
+            "workspace_list_after_delete",
+            "tools.call coding.workspace_list",
+            {},
+            remaining,
+        )
+
+        # 9. Evidence from the conveyor database: the run's external_ref is a coding job id and
         # the tool_call ledger carries the broker calls.
         tenant_sql = f"(SELECT id FROM tenant WHERE slug = '{self.tenant}')"
         external_ref = self.db_scalar(
@@ -637,7 +1118,19 @@ class Proof:
                 "comment": {"id": comment.get("id"), "url": comment.get("html_url")},
                 "external_ref": external_ref,
                 "tool_call_rows": tool_call_rows,
-                "kinds": ["evaluate", "repo_create", "github_op"],
+                "kinds": [
+                    "evaluate",
+                    "repo_create",
+                    "github_op",
+                    "graph",
+                    "diagram",
+                    "architecture",
+                    "traceability",
+                    "impact",
+                    "test",
+                    "parity_schema",
+                    "parity_behaviour",
+                ],
                 "no_command_job": True,
                 "finished_at": datetime.now(UTC).isoformat(),
                 "passed": True,
@@ -659,19 +1152,14 @@ def main() -> int:
         default=os.environ.get("EVIDENCE_FILE", "docs/evidence/coding-live-proof.json"),
     )
     parser.add_argument("--kubectl", default=os.environ.get("CONVEYOR_KUBECTL", "kubectl"))
-    parser.add_argument(
-        "--ssh",
-        default=os.environ.get(
-            "CONVEYOR_SSH",
-            "ssh -i " + os.path.expanduser("~/.ssh/strato-vps") + " admin@100.81.177.99",
-        ),
-    )
+    parser.add_argument("--ssh", default=os.environ.get("CONVEYOR_SSH", "ssh"))
     parser.add_argument("--tenant", default=os.environ.get("TENANT", "nonagentic"))
     parser.add_argument(
         "--actor-id", default=os.environ.get("ACTOR_ID", "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e")
     )
     parser.add_argument("--project-key", default=os.environ.get("PROJECT_KEY", "CODING-DRILL"))
     parser.add_argument("--card-type", default=os.environ.get("CARD_TYPE", "rewrite_slice"))
+    parser.add_argument("--process-key", default=os.environ.get("PROCESS_KEY") or None)
     parser.add_argument(
         "--target-repo",
         default=os.environ.get("TARGET_REPO", "conveyor-coding/py2rs-fixture-svc-rs"),
@@ -699,6 +1187,7 @@ def main() -> int:
         return 1
     proof.write()
     print(f"PASS: LIVE.2 evidence written to {args.evidence}")
+    print("ok: CONV.COD.5 the #2785 live wiring and no-bash broker proof harness passed")
     return 0
 
 

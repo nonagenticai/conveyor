@@ -69,6 +69,22 @@ def receipt(
     checks: list[dict] | None = None,
 ) -> pathlib.Path:
     """One `project-acceptance/v1` receipt in the shape `verify-project.py` writes."""
+    manifest_path = root / "acceptance" / "programme" / f"{key}.toml"
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(
+        f"""[project]
+key = "{key}"
+name = "{key}"
+gate = "the fixture gate"
+gate_checks = ["{key}-project"]
+
+[[check]]
+id = "{key}-project"
+check = "project"
+severity = "P0"
+""",
+        encoding="utf-8",
+    )
     path = root / "docs" / "evidence" / "rework" / f"{key}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     document = {
@@ -243,9 +259,22 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.3
     def test_an_unproven_screen_is_published_as_unproven(self) -> None:
-        result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+        json_path = ROOT / "docs" / "design" / "data" / "coverage.json"
+        js_path = ROOT / "docs" / "design" / "data" / "coverage.js"
+        if not (json_path.exists() and js_path.exists()):
+            # Both are gitignored build outputs: scripts/ci/build-design-pack.sh materialises them
+            # before checking, so a clean checkout (the scenario-attest runner included) has
+            # neither. Generate to the same fixpoint (up to 3 rounds) before --check must pass.
+            for _ in range(3):
+                generated = run(sys.executable, "-I", "scripts/build-coverage.py")
+                self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+                result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+                if result.returncode == 0:
+                    break
+        else:
+            result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
+        record = json.loads(json_path.read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
                 # A live screen is proven by a PROVEN design-pack probe or by its production
@@ -272,7 +301,7 @@ class Claims(unittest.TestCase):
     def test_the_gate_refuses_a_hand_typed_live(self) -> None:
         result = run("node", "docs/design/scripts/check-coverage.cjs", "--self-test")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("7/7", result.stdout)
+        self.assertIn("8/8", result.stdout)
 
     # @verify=CLAIM.5
     def test_every_served_operation_is_invoked_and_classed(self) -> None:
@@ -339,6 +368,45 @@ class Claims(unittest.TestCase):
                 self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
                 self.assertTrue(row["reason"], f"{row['id']} is unproven with no reason")
 
+    # @verify=REDRESS.1
+    def test_a_record_only_replay_never_cites_an_unprobed_screen(self) -> None:
+        # Measured 2026-12-14: record_screens assigned evidence before the screen-is-None
+        # branch, so a record-only replay cited the probe file for a destination the probe had
+        # not visited (screen:scope) and the ledger test refused it. The producer must leave the
+        # row evidence-free and UNPROVEN, whatever order the branches take.
+        module = load_verify_claims()
+        ledger = {
+            "rows": [
+                {
+                    "kind": "screen",
+                    "id": "screen:scope",
+                    "subject": "scope",
+                    "verdict": "UNPROVEN",
+                    "reason": "no probe recorded",
+                    "evidence": None,
+                    "verified_by": None,
+                    "remediation_issue": None,
+                }
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence_file = pathlib.Path(tmp) / "screens.json"
+            evidence_file.write_text(
+                json.dumps({"signed_in": True, "lease_owner": "test", "screens": []}),
+                encoding="utf-8",
+            )
+            module.record_screens(
+                ledger,
+                json.loads(evidence_file.read_text(encoding="utf-8")),
+                evidence_file,
+                record_only=True,
+            )
+        row = ledger["rows"][0]
+        self.assertIsNone(row["evidence"], "an unprobed screen must not cite the probe file")
+        self.assertIsNone(row.get("verified_by"), "an unprobed screen has no verifier")
+        self.assertEqual(row["verdict"], "UNPROVEN")
+        self.assertEqual(row["reason"], "the probe produced no record for this screen")
+
     # @verify=CLAIM.8
     def test_rows_from_neither_the_api_nor_the_record_are_false(self) -> None:
         module = load_verify_claims()
@@ -370,12 +438,13 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,248 rows)
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,203 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,203 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        self.assertEqual(len(rows), 2248, "the published output set changed without a re-record")
+        self.assertEqual(len(rows), 2203, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
         # publish detail. The re-record above is what makes the two sets legitimate.
@@ -416,7 +485,7 @@ class Claims(unittest.TestCase):
         module = load_verify_claims()
         complete = {
             "outputs": [
-                {"id": row["subject"]}
+                {"id": row["subject"], "category": row.get("category") or "uncategorised"}
                 for row in ledger()["rows"]
                 if row["kind"] == "output"
             ]
@@ -444,6 +513,35 @@ class Claims(unittest.TestCase):
         self.assertEqual(module.missing_published_outputs(ledger(), index), [])
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
+    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+        rows = ledger()["rows"]
+        fr_test = [
+            row
+            for row in rows
+            if row["kind"] == "output"
+            and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
+        ]
+        self.assertEqual(
+            {row["subject"] for row in fr_test},
+            {
+                "01a27f49-15d6-731d-b22f-454e49f22774",
+                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
+                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
+            },
+        )
+        for row in fr_test:
+            self.assertEqual(row["verdict"], "FALSE", row["id"])
+            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
+            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
+        category = next(
+            row for row in rows if row["id"] == "output-category:uncategorised"
+        )
+        self.assertEqual(category["category"], "uncategorised")
+        self.assertEqual(category["verdict"], "UNPROVEN")
+        self.assertIn("FALSE", category["reason"])
+        self.assertIn("test identity", category["reason"])
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
@@ -684,124 +782,247 @@ class Intake(unittest.TestCase):
         self.assertEqual(document["deployment"]["revision"], "816")
 
 
-class ProjectAcceptance(unittest.TestCase):
-    """#2167 — a project's claim names its own plan's acceptance, executes it and is receipted.
+def write_manifest(root: pathlib.Path, key: str, gate_checks: tuple[str, ...]) -> pathlib.Path:
+    path = root / "acceptance" / "programme" / f"{key}.toml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = "".join(
+        f'[[check]]\nid = "{identifier}"\nkind = "command"\nseverity = "P0"\n'
+        f'command = "exit 0"\n\n'
+        for identifier in gate_checks
+    )
+    path.write_text(
+        f'[project]\nkey = "{key}"\nname = "{key}"\ngate = "the fixture gate"\n'
+        f"gate_checks = {json.dumps(list(gate_checks))}\n\n{rows}",
+        encoding="utf-8",
+    )
+    return path
 
-    @verify=PROJ.1, @verify=PROJ.2, @verify=PROJ.3 and @verify=PROJ.4
+
+class ProjectAcceptance(unittest.TestCase):
+    """#2497 — the project's own acceptance manifest is the source and its receipt is the proof.
+
+    @verify=PRJ.P1.1, @verify=PRJ.P1.2, @verify=PRJ.P2.1, @verify=PRJ.P2.2,
+    @verify=PRJ.P3.1, @verify=PRJ.P3.2 and @verify=PRJ.P4.1
     """
 
-    # @verify=PROJ.1
-    def test_a_behavioural_project_carries_its_plans_command(self) -> None:
+    # @verify=PRJ.P1.1
+    def test_a_manifest_bearing_project_is_probed_not_declared_empty(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "seed").mkdir()
+            (root / "seed" / "programme.json").write_text(
+                json.dumps(
+                    {
+                        "projects": [
+                            {
+                                "key": "FIXTURE",
+                                "name": "Fixture project",
+                                "meta": {"plan": "docs/plans/fixture.md"},
+                            },
+                            {
+                                "key": "OTHER",
+                                "name": "Other project",
+                                "meta": {"plan": "docs/plans/other.md"},
+                            },
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (root / "docs" / "plans").mkdir(parents=True)
+            # The plan declares no Verify line; the manifest is still the acceptance source.
+            (root / "docs" / "plans" / "fixture.md").write_text(
+                "# Fixture\n\nNo executable acceptance here.\n", encoding="utf-8"
+            )
+            (root / "docs" / "plans" / "other.md").write_text(
+                "# Other\n\n| **OTHER** | output | signed off |\n", encoding="utf-8"
+            )
+            write_manifest(root, "FIXTURE", ("FIXTURE-project", "FIXTURE-check"))
+            claims = {claim["subject"]: claim for claim in module.project_claims(root)}
+        row = claims["FIXTURE"]
+        self.assertIn("acceptance/programme/FIXTURE.toml", row["probe"])
+        self.assertIn("FIXTURE-project", row["probe"])
+        self.assertIn("FIXTURE-check", row["probe"])
+        self.assertNotIn("honest_empty", row)
+        other = claims["OTHER"]
+        self.assertIn("honest_empty", other)
+        self.assertIn("acceptance/programme/OTHER.toml", other["honest_empty"])
+        self.assertIn('output: "Other project"', other["honest_empty"])
+        self.assertIn("gate:", other["honest_empty"])
+        # The committed ledger carries the manifest probe for the manifest-bearing projects.
         rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
-        row = rows["T19F"]
-        self.assertTrue(row["plan"].endswith("docs/plans/T19F-meeting-bindings.md"), row["plan"])
-        self.assertIn("cargo test -p conveyor-api --test meetings_authoring", row["probe"])
-        self.assertIn("docs/plans/T19F-meeting-bindings.md", row["probe"])
-        # A slice plan declares its acceptance as a `## 7. Gate` bash block, not a `Verify:`
-        # line; the probe must name that command and the plan path.
-        slice_row = rows["S02"]
-        self.assertIn("cargo test --workspace", slice_row["probe"])
-        self.assertIn("docs/plans/slices/S02-skeleton.md", slice_row["probe"])
+        for key in ("S00", "SPEC-V2", "T20", "DESIGN-PUBLISH"):
+            self.assertIn(f"acceptance/programme/{key}.toml", rows[key]["probe"], key)
+            self.assertNotEqual(rows[key]["verdict"], "HONEST-EMPTY", key)
 
-    # @verify=PROJ.2
-    def test_a_document_only_project_is_honest(self) -> None:
+    # @verify=PRJ.P1.2
+    def test_an_unresolved_gate_check_is_refused(self) -> None:
+        module = load_verify_project()
+        manifest_document = {
+            "project": {"gate": "fixture gate", "gate_checks": ["missing-check"]},
+            "check": [{"id": "ok", "severity": "P0"}],
+        }
+        required, detail = module.gate_problem(
+            manifest_document,
+            {"status": "active"},
+            [{"id": "ok", "result": "pass"}],
+        )
+        self.assertTrue(required)
+        self.assertTrue(detail and "resolves to no check" in detail, detail)
+        # The executor's own self-test carries the resolving and non-resolving gate fixtures.
+        result = run(sys.executable, "-I", str(ROOT / "scripts" / "verify-project.py"), "--self-test")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    # @verify=PRJ.P2.1
+    def test_a_project_manifest_runs_and_writes_its_receipt(self) -> None:
+        module = load_verify_project()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            data = base / "data"
+            (base / "docs").mkdir(parents=True)
+            data.mkdir()
+            (data / "programme.json").write_text(
+                json.dumps({"projects": [{"key": "FIXTURE", "id": "p1", "status": "active", "meta": {}}]}),
+                encoding="utf-8",
+            )
+            for name in ("architecture", "work", "msp", "artefacts"):
+                (data / f"{name}.json").write_text(json.dumps({}), encoding="utf-8")
+            (data / "manifest.json").write_text(
+                json.dumps({"git_sha": "a" * 40, "generated_at": "2026-12-14T00:00:00+00:00"}),
+                encoding="utf-8",
+            )
+            (base / "docs" / "outputs.js").write_text(
+                'window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8"
+            )
+            evidence_dir = base / "evidence"
+            manifest_path = base / "FIXTURE.toml"
+            manifest_path.write_text(
+                '[project]\nkey = "FIXTURE"\ngate = "fixture gate"\n'
+                'gate_checks = ["FIXTURE-ok"]\n\n'
+                '[[check]]\nid = "FIXTURE-ok"\nkind = "command"\nseverity = "P0"\n'
+                'command = "exit 0"\n',
+                encoding="utf-8",
+            )
+            green = module.run_project(
+                "FIXTURE", data, manifest_path, evidence_dir, quiet=True
+            )
+            stored = json.loads((evidence_dir / "FIXTURE.json").read_text(encoding="utf-8"))
+            self.assertEqual(green["verdict"], "green")
+            self.assertEqual(stored["schema"], "project-acceptance/v1")
+            self.assertEqual(stored["snapshot"]["git_sha"], "a" * 40)
+            self.assertTrue(stored["checks"])
+            for check in stored["checks"]:
+                self.assertIn("result", check)
+            manifest_path.write_text(
+                '[project]\nkey = "FIXTURE"\ngate = "fixture gate"\n'
+                'gate_checks = ["FIXTURE-ok"]\n\n'
+                '[[check]]\nid = "FIXTURE-ok"\nkind = "command"\nseverity = "P0"\n'
+                'command = "exit 1"\n',
+                encoding="utf-8",
+            )
+            red = module.run_project(
+                "FIXTURE", data, manifest_path, evidence_dir, quiet=True
+            )
+            self.assertEqual(red["verdict"], "red")
+            self.assertFalse(any(c["result"] == "pass" and c["id"] == "FIXTURE-ok" for c in red["checks"]))
+
+    # @verify=PRJ.P2.2
+    def test_a_red_or_absent_receipt_is_unproven_with_its_first_failing_check(self) -> None:
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            write_manifest(root, "FIXTURE", ("FIXTURE-project",))
+            receipt(
+                root,
+                verdict="red",
+                failures=["FIXTURE-project (P0): status is 'active', expected 'closed'"],
+            )
+            row = claim_row()
+            row["receipt"] = {
+                "state": "RUN",
+                "conclusion": "success",
+                "run_id": "1",
+                "revision": "a" * 40,
+                "exit": 0,
+            }
+            ledger = {"schema": "claims/v1", "evidence_window_days": 30, "rows": [row]}
+            unproven = module.probe_projects(ledger, root, now=NOW)
+            red_row = ledger["rows"][0]
+            self.assertEqual(unproven, 1)
+            self.assertEqual(red_row["verdict"], "UNPROVEN")
+            self.assertIn("FIXTURE-project", red_row["reason"])
+            self.assertEqual(red_row["remediation_issue"], "#2497")
+            self.assertNotIn("receipt", red_row)
+            self.assertNotIn("execution", red_row)
+            # An absent receipt is refused with the path named.
+            pathlib.Path(root / "docs" / "evidence" / "rework" / "FIXTURE.json").unlink()
+            absent = {"schema": "claims/v1", "evidence_window_days": 30, "rows": [claim_row()]}
+            unproven = module.probe_projects(absent, root, now=NOW)
+            self.assertEqual(unproven, 1)
+            self.assertEqual(absent["rows"][0]["verdict"], "UNPROVEN")
+            self.assertIn("no acceptance receipt", absent["rows"][0]["reason"])
+            self.assertEqual(absent["rows"][0]["remediation_issue"], "#2497")
+
+    # @verify=PRJ.P3.1
+    def test_the_ledger_uses_the_manifest_not_the_plans_prose(self) -> None:
         rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
-        for key in ("S00", "SPEC-V2"):
-            row = rows[key]
-            self.assertEqual(row["verdict"], "HONEST-EMPTY", key)
-            self.assertIn("output:", row["reason"], key)
-            self.assertIn("gate:", row["reason"], key)
-        for row in rows.values():
-            self.assertNotIn(
-                "SPEC_V2 section-12", row["probe"], f"{row['id']} keeps a manufactured probe"
+        manifests = sorted(
+            path.stem for path in (ROOT / "acceptance" / "programme").glob("*.toml")
+        )
+        for key in manifests:
+            row = rows.get(key)
+            self.assertIsNotNone(row, key)
+            self.assertIn(f"acceptance/programme/{key}.toml", row["probe"], key)
+            self.assertNotEqual(row["verdict"], "HONEST-EMPTY", f"{key} stays honest-empty")
+            self.assertNotIn("receipt", row, f"{key} carries a CI-run receipt")
+            self.assertTrue(
+                (ROOT / "docs" / "evidence" / "rework" / f"{key}.json").is_file(),
+                f"{key} has no receipt",
             )
 
-    # @verify=PROJ.3
-    def test_a_behavioural_project_carries_a_receipt(self) -> None:
+    # @verify=PRJ.P3.2
+    def test_a_manifestless_project_is_honest_with_its_output_and_gate(self) -> None:
         rows = {row["subject"]: row for row in ledger()["rows"] if row["kind"] == "project"}
-        receipt = rows["S08"]["receipt"]
-        self.assertEqual(receipt["state"], "RUN", receipt)
-        self.assertIs(receipt["executed"], True, receipt)
-        self.assertEqual(receipt["basis"], "the ci run's workspace test/clippy steps", receipt)
-        self.assertEqual(receipt["exit"], 0, receipt)
-        self.assertEqual(receipt["run_id"], "48587426050", receipt)
-        self.assertEqual(receipt["revision"], "4dfed152b053d44f000551686e435ca8434d7806", receipt)
-        self.assertEqual(receipt["conclusion"], "success", receipt)
-        self.assertTrue(receipt["recorded_at"], receipt)
-        self.assertIn("cargo test -p conveyor-api --test portfolio_roundtrip", receipt["command"])
-        # Every exit claim is an executed command with the run's basis; no blanket receipts.
-        # A recorded failure carries its non-zero exit and names why; it is never a green receipt.
-        receipted = [row for row in rows.values() if "receipt" in row]
-        self.assertTrue(receipted, "the executed receipt set is empty")
-        for row in receipted:
-            detail = row["receipt"]
-            if detail["state"] in ("RUN", "FAILED"):
-                # An exit claim is an executed command with the run's basis and identity.
-                self.assertTrue(detail["basis"], row["id"])
-                self.assertRegex(detail["run_id"], r"^\d+$", row["id"])
-                self.assertRegex(detail["revision"], r"^[0-9a-f]{40}$", row["id"])
-            else:
-                # A NOT-RUN stub carries no exit claim and no execution identity.
-                self.assertIsNone(detail["basis"], row["id"])
-                self.assertIsNone(detail["run_id"], row["id"])
-                self.assertIsNone(detail["revision"], row["id"])
-            if detail["state"] == "RUN":
-                self.assertIs(detail["executed"], True, row["id"])
-                self.assertEqual(detail["exit"], 0, row["id"])
-                self.assertEqual(detail["conclusion"], "success", row["id"])
-            elif detail["state"] == "FAILED":
-                self.assertIs(detail["executed"], True, row["id"])
-                self.assertIsInstance(detail["exit"], int, row["id"])
-                self.assertNotEqual(detail["exit"], 0, row["id"])
-                self.assertEqual(detail["conclusion"], "failure", row["id"])
-                self.assertTrue(detail["reason"], row["id"])
-            else:
-                self.assertIsNone(detail["exit"], row["id"])
-                self.assertTrue(detail["reason"], row["id"])
-        for key in ("S00", "SPEC-V2"):
-            self.assertNotIn("receipt", rows[key], f"{key} manufactures a receipt")
-            self.assertNotIn("execution", rows[key], f"{key} manufactures an execution record")
+        seed = json.loads((ROOT / "seed" / "programme.json").read_text(encoding="utf-8"))
+        for project in seed["projects"]:
+            key = project["key"]
+            if (ROOT / "acceptance" / "programme" / f"{key}.toml").is_file():
+                continue
+            row = rows[key]
+            self.assertEqual(row["verdict"], "HONEST-EMPTY", key)
+            self.assertIn(f"acceptance/programme/{key}.toml", row["reason"], key)
+            self.assertIn("output:", row["reason"], key)
+            self.assertIn("gate:", row["reason"], key)
+            self.assertEqual(row["remediation_issue"], "#2497", key)
+        # GEMBA-WALK gained a manifest and a green receipt.
+        self.assertTrue((ROOT / "acceptance" / "programme" / "GEMBA-WALK.toml").is_file())
+        self.assertTrue((ROOT / "docs" / "evidence" / "rework" / "GEMBA-WALK.json").is_file())
+        self.assertNotEqual(rows["GEMBA-WALK"]["verdict"], "HONEST-EMPTY")
 
-    # @verify=PROJ.4
-    def test_a_not_executed_command_never_claims_an_exit(self) -> None:
+    # @verify=PRJ.P4.1
+    def test_every_unproven_project_names_its_remediation(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "project"]
-        by_key = {row["subject"]: row for row in rows}
-        not_executed = [row for row in rows if "execution" in row]
-        self.assertTrue(not_executed, "no not-executed row was recorded")
-        # The measured failures: a psql RLS check, a dev stack, and release evidence/playwright
-        # steps were never executed by the named CI run.
-        for key in ("S14", "S17", "S19"):
-            self.assertIn("execution", by_key[key], key)
-            self.assertNotIn("receipt", by_key[key], key)
         for row in rows:
-            if "receipt" in row:
-                detail = row["receipt"]
-                if detail["state"] == "RUN":
-                    self.assertIs(detail["executed"], True, f"{row['id']} claims an exit")
-                    self.assertEqual(detail["exit"], 0, f"{row['id']} records a failing exit")
-                    self.assertEqual(detail["conclusion"], "success", row["id"])
-                elif detail["state"] == "FAILED":
-                    self.assertIs(detail["executed"], True, f"{row['id']} hid a failure")
-                    self.assertNotEqual(detail["exit"], 0, f"{row['id']} calls a failure a pass")
-                    self.assertEqual(detail["conclusion"], "failure", row["id"])
-                    self.assertTrue(detail["reason"], row["id"])
-                else:
-                    self.assertIsNone(detail["exit"], f"{row['id']} claims an exit it did not observe")
-                    self.assertTrue(detail["reason"], row["id"])
-                self.assertNotIn("execution", row, f"{row['id']} carries both record kinds")
-            if "execution" in row:
-                execution = row["execution"]
-                self.assertIs(execution["executed"], False, row["id"])
-                self.assertTrue(execution["reason"], row["id"])
-                self.assertTrue(execution["run_id"], row["id"])
-                self.assertTrue(execution["revision"], row["id"])
-                self.assertNotIn("exit", execution, f"{row['id']} claims an exit it did not observe")
-                self.assertNotIn("receipt", row, f"{row['id']} carries both record kinds")
-                self.assertEqual(row["verdict"], "UNPROVEN", f"{row['id']} is not left UNPROVEN")
-            if "receipt" in row or "execution" in row:
-                self.assertNotEqual(
-                    row["verdict"], "HONEST-EMPTY", f"{row['id']} is honest-empty with provenance"
-                )
+            if row["verdict"] == "UNPROVEN":
+                self.assertEqual(row["remediation_issue"], "#2497", row["id"])
+            if row["verdict"] in ("UNPROVEN", "HONEST-EMPTY"):
+                self.assertTrue(row.get("reason"), row["id"])
+            if row["verdict"] == "PROVEN":
+                self.assertEqual(row["remediation_issue"], None, row["id"])
+        # The probe stamps the remediation on a missing receipt as well.
+        module = load_verify_claims()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            write_manifest(root, "FIXTURE", ("FIXTURE-project",))
+            fixture = {
+                "schema": "claims/v1",
+                "evidence_window_days": 30,
+                "rows": [claim_row()],
+            }
+            module.probe_projects(fixture, root, now=NOW)
+        self.assertEqual(fixture["rows"][0]["verdict"], "UNPROVEN")
+        self.assertEqual(fixture["rows"][0]["remediation_issue"], "#2497")
 
 
 class WriteProofs(unittest.TestCase):
@@ -843,6 +1064,7 @@ class WriteProofs(unittest.TestCase):
 
     # @verify=WRITE.1
     # @verify=INTAKE.8
+    # @verify=ci-flow.verify-claims-remeasure.1
     def test_every_measured_write_claim_is_bound_or_named(self) -> None:
         module = load_verify_claims()
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
@@ -858,12 +1080,17 @@ class WriteProofs(unittest.TestCase):
             # deployed manifest (deploy lag, #2128), so Tier A carries both MISSING — not in this
             # measured set; produce.run stays named in the bindings file and bound to
             # crates/actions/tests/produce_run.rs.
-            # Re-measured 2026-12-15 on the merge of main (#2416 narration/audiobook, the #2418
-            # per-clip studio operations, conveyor#2568's conversation writes) with
-            # conveyor#2383: `site.publish` is one additional write claim, bound in
-            # scripts/claims/write-bindings.json to its executing test in
-            # crates/actions/tests/site_actions.rs.
-            {"write": 453, "destructive": 41, "spend": 15},
+            # Re-measured 2026-12-16 on the merge of main (#2416 narration/audiobook, #2418
+            # per-clip studio ops, #2568 conversation writes, #2383 site.*, #2574 blog
+            # actions) with #2377 and #2779's three strategy write claims
+            # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
+            # `business_capabilities.create|update` are retired with the table
+            # (`capabilities.create|update` replace them) and `site.publish` is one write
+            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
+            # 41 destructive, 15 spend.
+            # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
+            # action claims against named owners): 513 writes, 44 destructive, 22 spend.
+            {"write": 513, "destructive": 44, "spend": 22},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -919,6 +1146,7 @@ class WriteProofs(unittest.TestCase):
         self.assertIn("no binding and no residual", result.stderr)
 
     # @verify=WRITE.2
+    # @verify=ci-flow.verify-claims-remeasure.2
     def test_an_unresolved_binding_target_is_refused(self) -> None:
         document = write_bindings()
         document["bindings"]["widgets.create"]["target"] = (
@@ -955,12 +1183,16 @@ class WriteProofs(unittest.TestCase):
                 self.assertIn("not a #[test]", result.stderr)
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
-        # 470 bindings at the 2026-12-15 merge (main's 469 + conveyor#2383's `site.publish`).
+        # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
+        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
+        # bindings and 34 residuals reproduce from the merged tree.
+        # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
+        # claims against named owners): 476 bindings and 97 residuals reproduce from the tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("472 bindings and 35 residuals reproduce", generated.stdout)
+        self.assertIn("476 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

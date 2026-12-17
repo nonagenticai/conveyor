@@ -27,7 +27,7 @@ corpus = json.loads((root / "proof/audit/corpus.json").read_text(encoding="utf-8
 verdicts_doc = json.loads((root / "proof/audit/verdicts.json").read_text(encoding="utf-8"))
 conformance = json.loads((root / "proof/audit/conformance.json").read_text(encoding="utf-8"))
 
-CLASSES = ("proven", "extraction-wall", "unimplemented", "contradicted")
+CLASSES = ("proven", "extraction-wall", "unimplemented", "contradicted", "spec-mismatch")
 errors: list[str] = []
 
 corpus_rows = corpus["scenarios"]
@@ -111,18 +111,17 @@ for verify in sorted(corpus_ids & set(conf_by_verify)):
     if conf.get("evidence") != verdict.get("evidence"):
         errors.append(f"{verify}: conformance evidence != verdict evidence")
 
-# No orphan witness scripts: every svc-*.py under witnesses/ must belong to a contradicted verdict.
-expected_witnesses = {
-    Path(by_verify[v]["witness"]["path"]).name
-    for v in by_verify
-    if by_verify[v].get("classification") == "contradicted" and by_verify[v].get("witness")
-}
-actual_witnesses = {p.name for p in (root / "proof/audit/witnesses").glob("svc-*.py")}
-if expected_witnesses != actual_witnesses:
-    errors.append(
-        f"witness files differ from verdicts: missing={sorted(expected_witnesses - actual_witnesses)} "
-        f"extra={sorted(actual_witnesses - expected_witnesses)}"
-    )
+# Executable witnesses only: no static source-regex svc-*.py script may remain, and every
+# contradicted verdict must point at the executable probe runner.
+static_witnesses = sorted(p.name for p in (root / "proof/audit/witnesses").glob("svc-*.py"))
+if static_witnesses:
+    errors.append(f"static source-regex contradicted witnesses remain: {static_witnesses}")
+for verify in sorted(by_verify):
+    verdict = by_verify[verify]
+    if verdict.get("classification") == "contradicted":
+        witness = verdict.get("witness") or {}
+        if witness.get("path") != "proof/audit/witnesses/proof_bridge.py":
+            errors.append(f"{verify}: witness path is not the executable runner: {witness.get('path')!r}")
 
 def run_check(verify: str, spec: dict, label: str):
     command = spec["command"]
@@ -134,33 +133,51 @@ def run_check(verify: str, spec: dict, label: str):
         return None, (
             f"{verify}: {label} exited {result.returncode}, expected {expect_exit}\n"
             f"  command: {command}\n  output: {output.strip()[:400]}"
-        )
+        ), None
     if marker not in output:
         return None, (
             f"{verify}: {label} output lacks marker {marker!r}\n"
             f"  command: {command}\n  output: {output.strip()[:400]}"
-        )
-    return f"PASS {verify} {label} exit={result.returncode} marker={marker!r}", None
+        ), None
+    record = None
+    if label == "witness":
+        record = {
+            "command": command,
+            "expect_exit": expect_exit,
+            "exit": result.returncode,
+            "marker_seen": True,
+        }
+    return f"PASS {verify} {label} exit={result.returncode} marker={marker!r}", None, record
 
+probe_results = {}
 if not errors:
-    jobs = []
+    # Contradiction probes compile/run Rust tests against Postgres and must run one at a time
+    # (concurrent cargo invocations fight over the target lock); absence probes are cheap.
     for verify in sorted(by_verify):
         verdict = by_verify[verify]
         if verdict["classification"] == "contradicted":
-            jobs.append((verify, verdict["witness"], "witness"))
-        elif verdict["classification"] == "unimplemented":
-            jobs.append((verify, verdict["absence"], "absence"))
-    # Independent read-only checks run concurrently to keep the gate fast; results are reported
-    # in the deterministic sorted order above.
-    from concurrent.futures import ThreadPoolExecutor
-
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        results = list(pool.map(lambda job: run_check(*job), jobs))
-    for line, error in results:
-        if error is not None:
-            errors.append(error)
-        else:
-            print(line)
+            line, error, record = run_check(verify, verdict["witness"], "witness")
+            if error is not None:
+                errors.append(error)
+            else:
+                print(line)
+                if record is not None:
+                    probe_results[verify] = record
+    for verify in sorted(by_verify):
+        verdict = by_verify[verify]
+        if verdict["classification"] == "unimplemented":
+            line, error, _ = run_check(verify, verdict["absence"], "absence")
+            if error is not None:
+                errors.append(error)
+            else:
+                print(line)
+    if not errors:
+        import importlib.util
+        module_path = root / "scripts/proof/probe-record.py"
+        spec = importlib.util.spec_from_file_location("probe_record", module_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.write_record(root, probe_results)
 
 if errors:
     print("", file=sys.stderr)

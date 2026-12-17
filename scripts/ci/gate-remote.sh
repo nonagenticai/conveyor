@@ -3,7 +3,8 @@
 #
 # Usage:
 #   GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh          # routed here
-#   bash scripts/ci/gate-remote.sh [--host m1] [--provision]
+#   GATE_AFFECTED_REMOTE=m1,m4 bash scripts/ci/gate-affected.sh       # host pool (first free lock)
+#   bash scripts/ci/gate-remote.sh [--host m1[,m4...]] [--provision]
 #
 # It pushes the exact local HEAD and BASE commits to a private checkout on the remote host
 # (~/gate/<repo>), checks that commit out there, runs gate-affected.sh with a private cargo
@@ -11,7 +12,14 @@
 # its exact exit code. On success it writes the local worktree's conveyor-gate-ok stamp
 # (scripts/ci/gate-stamp.sh format) so block-ungated-pr.py sees the pass.
 #
-# Unreachable host: exits 69 with a clear message; it never silently falls back to a local run.
+# With a comma-separated host list (two or more hosts), the wrapper probes each host, pushes the
+# refs to the reachable ones, and runs the runner on each with WAIT=0 so a held lock (exit 75)
+# falls through to the next free host; every host busy until GATE_REMOTE_QUEUE expires exits 75.
+# A gate verdict (any non-zero exit other than 75/69/255) is propagated as-is and never retried on
+# another host. A single host keeps the blocking wait on that host's lock.
+#
+# Unreachable host(s): when no host in the list is reachable it exits 69 with a clear message; it
+# never silently falls back to a local run.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
@@ -21,39 +29,55 @@ REPO_NAME="$(basename "$(dirname "$COMMON")")"
 RUNNER="$ROOT/scripts/ci/gate-remote-runner.sh"
 SSH_BIN="${GATE_REMOTE_SSH:-ssh}"
 
-HOST="${GATE_REMOTE_HOST:-${GATE_AFFECTED_REMOTE:-m1}}"
+HOSTS_RAW="${GATE_REMOTE_HOST:-${GATE_AFFECTED_REMOTE:-m1}}"
 WAIT="${GATE_REMOTE_QUEUE:-600}"
+POLL="${GATE_REMOTE_POLL_INTERVAL:-3}"
 PROVISION=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --provision) PROVISION=1 ;;
-    --host) shift; HOST="${1:-}" ;;
-    --host=*) HOST="${1#--host=}" ;;
+    --host) shift; HOSTS_RAW="${1:-}" ;;
+    --host=*) HOSTS_RAW="${1#--host=}" ;;
     --no-fetch) ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "gate-remote: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
-case "$HOST" in
-  ''|*[!A-Za-z0-9._-]*) echo "gate-remote: invalid host '$HOST'" >&2; exit 2 ;;
-esac
+HOST_LIST=""
+for h in $(printf '%s' "$HOSTS_RAW" | tr ',' ' '); do
+  case "$h" in
+    ''|*[!A-Za-z0-9._-]*) echo "gate-remote: invalid host '$h'" >&2; exit 2 ;;
+  esac
+  HOST_LIST="${HOST_LIST:+$HOST_LIST }$h"
+done
+if [ -z "$HOST_LIST" ]; then
+  echo "gate-remote: invalid host '$HOSTS_RAW'" >&2
+  exit 2
+fi
+HOST_COUNT=0
+for h in $HOST_LIST; do HOST_COUNT=$((HOST_COUNT + 1)); done
 case "$REPO_NAME" in
   ''|*[!A-Za-z0-9._-]*) echo "gate-remote: unsupported repo name '$REPO_NAME'" >&2; exit 2 ;;
 esac
 case "$WAIT" in
   ''|*[!0-9]*) echo "gate-remote: GATE_REMOTE_QUEUE must be seconds" >&2; exit 2 ;;
 esac
+case "$POLL" in
+  ''|*[!0-9]*) echo "gate-remote: GATE_REMOTE_POLL_INTERVAL must be seconds" >&2; exit 2 ;;
+esac
 
-ssh_remote() {
+ssh_remote_for() {
+  local host="$1"
+  shift
   "$SSH_BIN" -o BatchMode=yes -o ConnectTimeout=10 \
-    -o ServerAliveInterval=30 -o ServerAliveCountMax=10 "$HOST" "$@"
+    -o ServerAliveInterval=30 -o ServerAliveCountMax=10 "$host" "$@"
 }
 
-provision() {
-  local rc=0
-  ssh_remote "bash -s -- '$REPO_NAME'" <<'REMOTE' || rc=$?
+provision_one() {
+  local host="$1" rc=0
+  ssh_remote_for "$host" "bash -s -- '$REPO_NAME'" <<'REMOTE' || rc=$?
 set -uo pipefail
 REPO_NAME="$1"
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -93,8 +117,12 @@ REMOTE
 }
 
 if [ "$PROVISION" = 1 ]; then
-  provision
-  exit $?
+  rc=0
+  for h in $HOST_LIST; do
+    [ "$HOST_COUNT" -gt 1 ] && echo "gate-remote: provisioning host $h"
+    provision_one "$h" || rc=$?
+  done
+  exit "$rc"
 fi
 
 HEAD_SHA="$(git rev-parse --verify --quiet "${HEAD:-HEAD}^{commit}")" || { echo "gate-remote: HEAD does not resolve" >&2; exit 2; }
@@ -115,10 +143,26 @@ if [ ! -f "$RUNNER" ]; then
   exit 2
 fi
 
-if ! ssh_remote true; then
-  echo "gate-remote: cannot reach $HOST over ssh (exit 255); not falling back to a local gate." >&2
-  echo "  Retry when $HOST is online, or run locally on purpose: GATE_AFFECTED_REMOTE= bash scripts/ci/gate-affected.sh" >&2
+REACHABLE=""
+UNREACHABLE=""
+for h in $HOST_LIST; do
+  if ssh_remote_for "$h" true >/dev/null 2>&1; then
+    REACHABLE="${REACHABLE:+$REACHABLE }$h"
+  else
+    UNREACHABLE="${UNREACHABLE:+$UNREACHABLE }$h"
+  fi
+done
+if [ -z "$REACHABLE" ]; then
+  if [ "$HOST_COUNT" -eq 1 ]; then
+    echo "gate-remote: cannot reach $HOST_LIST over ssh (exit 255); not falling back to a local gate." >&2
+    echo "  Retry when $HOST_LIST is online, or run locally on purpose: GATE_AFFECTED_REMOTE= bash scripts/ci/gate-affected.sh" >&2
+  else
+    echo "gate-remote: cannot reach any gate host over ssh ($HOST_LIST); not falling back to a local gate." >&2
+  fi
   exit 69
+fi
+if [ -n "$UNREACHABLE" ]; then
+  echo "gate-remote: cannot reach $UNREACHABLE over ssh (exit 255); skipping it in the host pool" >&2
 fi
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/gate-remote.XXXXXX")"
@@ -141,16 +185,26 @@ DPL="$(git rev-parse --verify --quiet refs/heads/design-pack-live^{commit} 2>/de
 if [ -n "$DPL" ]; then
   refspecs+=("+$DPL:refs/heads/design-pack-live")
 fi
-URL="${GATE_REMOTE_URL:-$HOST:gate/$REPO_NAME}"
-if ! git --git-dir="$TMP/repo.git" push --quiet "$URL" "${refspecs[@]}"; then
-  echo "gate-remote: push to $URL failed; if the remote repo is missing run: bash scripts/ci/gate-remote.sh --provision" >&2
+
+LIVE=""
+for h in $REACHABLE; do
+  URL="${GATE_REMOTE_URL:-$h:gate/$REPO_NAME}"
+  if git --git-dir="$TMP/repo.git" push --quiet "$URL" "${refspecs[@]}" 2>/dev/null; then
+    LIVE="${LIVE:+$LIVE }$h"
+  elif [ "$HOST_COUNT" -eq 1 ]; then
+    echo "gate-remote: push to $URL failed; if the remote repo is missing run: bash scripts/ci/gate-remote.sh --provision" >&2
+    exit 69
+  else
+    echo "gate-remote: push to $URL failed; skipping host $h (if the remote repo is missing run: bash scripts/ci/gate-remote.sh --host $h --provision)" >&2
+  fi
+done
+if [ -z "$LIVE" ]; then
+  echo "gate-remote: push failed for every reachable gate host ($REACHABLE); if the remote repos are missing run: bash scripts/ci/gate-remote.sh --provision" >&2
   exit 69
 fi
 
-ssh_remote "bash -s -- '$REPO_NAME' '$HEAD_SHA' '$BASE_SHA' '$MAIN_SHA' '$WAIT'" < "$RUNNER"
-rc=$?
-
-if [ "$rc" -eq 0 ]; then
+stamp_ok() {
+  local now
   now="$(git rev-parse HEAD)"
   if [ "$now" != "$HEAD_SHA" ]; then
     echo "gate-remote: HEAD moved during the remote run ($now != $HEAD_SHA); not stamping" >&2
@@ -158,7 +212,52 @@ if [ "$rc" -eq 0 ]; then
   fi
   printf '%s %s\n' "$HEAD_SHA" "$(date +%s)" > "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok"
   echo "gate-remote: OK — local gate stamp written for ${HEAD_SHA:0:12}"
-elif [ "$rc" -eq 255 ]; then
-  echo "gate-remote: ssh to $HOST failed during the run (exit 255); no verdict — retry" >&2
+}
+
+if [ "$HOST_COUNT" -eq 1 ]; then
+  ssh_remote_for "$HOST_LIST" "bash -s -- '$REPO_NAME' '$HEAD_SHA' '$BASE_SHA' '$MAIN_SHA' '$WAIT'" < "$RUNNER"
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    stamp_ok
+  elif [ "$rc" -eq 255 ]; then
+    echo "gate-remote: ssh to $HOST_LIST failed during the run (exit 255); no verdict — retry" >&2
+  fi
+  exit "$rc"
 fi
-exit "$rc"
+
+# Host pool: try each live host with WAIT=0; the runner answers 75 at once for a held lock.
+# The first pass always runs (so GATE_REMOTE_QUEUE=0 still tries every host once).
+DEADLINE=$(( $(date +%s) + WAIT ))
+while :; do
+  NEXT_LIVE=""
+  for h in $LIVE; do
+    rc=0
+    ssh_remote_for "$h" "bash -s -- '$REPO_NAME' '$HEAD_SHA' '$BASE_SHA' '$MAIN_SHA' '0'" < "$RUNNER" || rc=$?
+    case "$rc" in
+      0)
+        stamp_ok
+        exit 0
+        ;;
+      75)
+        NEXT_LIVE="${NEXT_LIVE:+$NEXT_LIVE }$h"
+        ;;
+      69|255)
+        echo "gate-remote: host $h unavailable (exit $rc); dropping it from the pool" >&2
+        ;;
+      *)
+        # A gate verdict (failure, usage, ...) is propagated as-is and never retried elsewhere.
+        exit "$rc"
+        ;;
+    esac
+  done
+  LIVE="$NEXT_LIVE"
+  if [ -z "$LIVE" ]; then
+    echo "gate-remote: no gate host available in the pool ($HOST_LIST)" >&2
+    exit 69
+  fi
+  if [ "$(date +%s)" -ge "$DEADLINE" ]; then
+    echo "GATE BUSY: all gate hosts busy ($LIVE); waited ${WAIT}s" >&2
+    exit 75
+  fi
+  [ "$POLL" -gt 0 ] && sleep "$POLL"
+done

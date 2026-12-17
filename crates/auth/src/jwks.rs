@@ -541,22 +541,34 @@ mod tests {
 
     #[tokio::test]
     async fn an_unknown_kid_obeys_the_negative_floor_and_then_refetches() {
+        // Two caches, not one with a short floor: under a loaded shard a context switch can
+        // outlast an 80 ms floor and make the second call refetch before the sleep. A floor
+        // far above any scheduler pause proves "no stampede"; a millisecond floor proves the
+        // post-floor retry deterministically after a sleep that is always longer.
         let source = CountingSource::new(OCT_SET);
-        let cache = JwksCache::with_ttl(
+        let fresh = JwksCache::with_ttl(
             source.clone(),
             Duration::from_secs(300),
-            Duration::from_millis(80),
+            Duration::from_secs(60),
         );
-        cache.key("https://good.example/certs", "k1").await.unwrap();
+        fresh.key("https://good.example/certs", "k1").await.unwrap();
         assert_eq!(source.calls(), 1);
 
-        let err = cache
+        let err = fresh
             .key("https://good.example/certs", "missing")
             .await
             .expect_err("an unknown kid must fail");
         assert!(matches!(err, AuthError::InvalidToken), "{err:?}");
         assert_eq!(source.calls(), 1, "an unknown kid must not stampede");
 
+        let source = CountingSource::new(OCT_SET);
+        let cache = JwksCache::with_ttl(
+            source.clone(),
+            Duration::from_secs(300),
+            Duration::from_millis(1),
+        );
+        cache.key("https://good.example/certs", "k1").await.unwrap();
+        assert_eq!(source.calls(), 1);
         tokio::time::sleep(Duration::from_millis(120)).await;
         let _ = cache.key("https://good.example/certs", "missing").await;
         assert_eq!(source.calls(), 2, "after the floor a rotation is retried");

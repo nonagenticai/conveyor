@@ -1067,6 +1067,68 @@ pub async fn approved_for_target_tx(
     .await
 }
 
+/// One approved gate for a target with its approving approvers and requester.
+#[derive(Clone, Debug)]
+pub struct TargetApprovalState {
+    /// The approval row id.
+    pub id: Uuid,
+    /// Who requested the gate, when a person did.
+    pub requested_by: Option<Uuid>,
+    /// When the gate was requested.
+    pub created_at: DateTime<Utc>,
+    /// Every principal whose recorded decision was `approve`.
+    pub approving_approvers: Vec<Uuid>,
+}
+
+/// The latest approved gate named `gate` whose `meta.target` is `target`, opened at or after
+/// `not_before`, with its approving approvers. Same freshness rule as [`approved_for_target_tx`]:
+/// a decision opened before the gated row's current version authorises nothing.
+pub async fn approved_target_state_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    gate: &str,
+    target: &str,
+    not_before: DateTime<Utc>,
+) -> Result<Option<TargetApprovalState>, sqlx::Error> {
+    let row: Option<(Uuid, Option<Uuid>, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT a.id, a.requested_by, a.created_at
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.gate = $2 AND a.status = 'approved'
+            AND a.meta->>'target' = $3
+            AND a.created_at >= $4
+            AND EXISTS (
+                SELECT 1 FROM approval_decision d
+                 WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                   AND d.decision = 'approve')
+          ORDER BY a.created_at DESC, a.id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(gate)
+    .bind(target)
+    .bind(not_before)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((id, requested_by, created_at)) = row else {
+        return Ok(None);
+    };
+    let approvers: Vec<(Uuid,)> = sqlx::query_as(
+        "SELECT approver_id FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
+          ORDER BY created_at, approver_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(Some(TargetApprovalState {
+        id,
+        requested_by,
+        created_at,
+        approving_approvers: approvers.into_iter().map(|(approver,)| approver).collect(),
+    }))
+}
+
 /// Whether an approval resolved `approved` with at least one approving decision, and the card it
 /// gates. `None` when the row is absent in the tenant.
 ///
@@ -1194,6 +1256,15 @@ pub async fn record_decision_tx(
     .await?;
     let prior = u16::try_from(prior).unwrap_or(u16::MAX);
     let gate = row.gate.clone();
+    // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
+    // A policy row or a delegation authorisation never admits a machine decision on either gate.
+    if matches!(
+        gate.as_str(),
+        "strategy.claim.approve" | "strategy.brand_identity.approve"
+    ) && decision.decided_by_kind != DeciderKind::Human
+    {
+        return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
+    }
     let approval = row.into_approval(prior)?;
     let required = approval.required_decisions;
     let next = approval.decide(decision.clone(), required)?;

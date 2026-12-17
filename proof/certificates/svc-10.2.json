@@ -11,9 +11,10 @@
     "Quot.sound"
   ],
   "contract_digest": "cbfff580449377d92f936593688ad8dde8e8c050882ff3dbc7e7e53349af25e4",
+  "proof_digest": "3bc4b6a6c8cfd86087a5fcf5ac5af32a6615cfbcd285138ebe4b7ba4eac6b3b8",
   "theory_digest": "26b1febf8c21c9be2e05889975e2bf9383ad23be3a0cc7d54d965a5c9d1a3b0b",
   "implementation_digest": "cd5b85b3e86fc91bcb584ec713d58271812ec19e04ba455abd10da48735bc06c",
-  "extracted_digest": "43eab35658f310b480258dae5302d64b9b27b178d1ec3d577eca647970ff1edc",
+  "extracted_digest": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee",
   "checker": {
     "lean_toolchain": "leanprover/lean4:v4.36.0",
     "verifier": "proof/scripts/verify-lean.py"

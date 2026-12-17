@@ -93,10 +93,10 @@ fn no_handler_calls_a_service_directly() {
     //     the composite web capture also stores a content-addressed document. Same shape as
     //     `ingest.rs`/`produce.rs`; every call has a bounded deadline and a typed absence. Added
     //     2026-12-07.
-    //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
-    //     digest and the live-check `GET`. The close handler owns the timeout and maps every
-    //     failure; the credential is a caller-named tenant secret held only in the client. Added
-    //     2026-12-07.
+    //   * `registry.rs` — #1764's closure-receipt live-check `GET` of the public digest route
+    //     (#2310 Design A retired the registry manifest `HEAD`). The close handler owns the
+    //     timeout and maps every failure; the probe sends no credential. Added 2026-12-07,
+    //     narrowed 2026-12-15.
     //   * `verify.rs` — #1719's `blog.verify_retrieval`: a second run after the merge that reads
     //     the merged tree at the merge SHA through the GitHub transport, fires the knowledge
     //     resync, re-queries the run and asks the site chat the article's question. No
@@ -136,8 +136,18 @@ fn no_handler_calls_a_service_directly() {
     //     ledger surgery no `HandlerRef::External` passthrough can express; a refused send rolls
     //     the transaction back, so a failed call is retried with the row still un-drained.
     //     Added 2026-12-13.
+    //   * `email.rs` — #2377 U3's `email.send`: the governed Microsoft 365 Graph `sendMail`
+    //     transport. One bounded POST with a timeout, a typed error mapping, the suppression
+    //     check and its own `email_send` + `usage_event` ledger rows; the token is the tenant's
+    //     sealed sender credential, never an input value. Added 2026-12-14.
+    //   * `page_spec.rs` — W1's governed publish seam into the shared website harness (`site.publish_page`,
+    //     conveyor#2652): one bounded content-bundle POST from a reviewed, versioned page spec.
+    //     The handler owns its timeout (`HARNESS_TIMEOUT`), maps every harness failure to a typed
+    //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
+    //     `HandlerRef::External` passthrough because it writes the publish event in the same
+    //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 21] = [
+    const ALLOWED: [&str; 23] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -159,6 +169,8 @@ fn no_handler_calls_a_service_directly() {
         "providers.rs",
         "run_gate.rs",
         "usage.rs",
+        "email.rs",
+        "page_spec.rs",
     ];
 
     let mut offenders = Vec::new();

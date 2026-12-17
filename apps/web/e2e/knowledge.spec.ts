@@ -130,6 +130,179 @@ test("memory recalls a work package and refuses a lesson with one evidence ref",
   await expect(page.locator('[data-testid="memory-notice"]')).toContainText("Refused");
 });
 
+// conveyor#2736 — the knowledge workbench carries the source inspector (the seven-state chain
+// and passages) and the memory record lifecycle (Current / History / Derivation, successor and
+// exclusion reason). The reads are the #2671 record model; while that is in flight the manifest
+// and the two read responses are injected at the network seam so the screen's rendering is the
+// subject, with the exact output shapes #2671 serves (`sources.list`, `memory.records_list`,
+// `memory.record_get`). Once the actions are on main the manifest entries are already present
+// and the same assertions hold.
+test("@verify=KN1.1 the source inspector and memory lifecycle views render their records", async ({
+  page,
+}) => {
+  const originalId = "00000000-0000-4000-8000-000000002736";
+  const successorId = "00000000-0000-4000-8000-000000002737";
+  const cardId = "00000000-0000-4000-8000-000000002738";
+  const source = {
+    id: "00000000-0000-4000-8000-000000002739",
+    key: "e2e-source-2736",
+    title: "Delivery handbook",
+    kind: "document",
+    origin: { url: "https://example.test/handbook" },
+    licence: "internal",
+    verifier: "A. Reviewer",
+    next_review_at: "2027-01-15T00:00:00Z",
+    extraction_state: "extracted",
+    extraction_error: null,
+    passages: [
+      {
+        id: "00000000-0000-4000-8000-000000002740",
+        ordinal: 0,
+        locator: "p.42 §3.2",
+        content: "A rollback restores the previous release pin.",
+        extract_state: "extracted",
+        review_state: "reviewed",
+        enabled: true,
+      },
+    ],
+    chain: {
+      imported: true,
+      extracted: true,
+      reviewed: true,
+      published: true,
+      eligible: true,
+      retrieved: true,
+      included: false,
+    },
+  };
+  const record = {
+    id: originalId,
+    record_kind: "work_package_memory",
+    taxonomy: "claim",
+    status: "superseded",
+    body: "Original claim text",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T08:00:00Z",
+      valid_from: "2026-12-15T08:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: successorId },
+    exclusion: {
+      id: "00000000-0000-4000-8000-000000002741",
+      reason: "superseded by a corrected work-package claim",
+      excluded_at: "2026-12-15T09:00:00Z",
+    },
+    card_id: cardId,
+    created_at: "2026-12-15T08:00:00Z",
+    source: "agent",
+  };
+  const successor = {
+    id: successorId,
+    record_kind: "work_package_memory",
+    taxonomy: "claim",
+    status: "current",
+    body: "Successor claim text",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T09:30:00Z",
+      valid_from: "2026-12-15T09:30:00Z",
+      valid_until: null,
+    },
+    supersession: {
+      supersedes_id: originalId,
+      supersedes_reason: "the corrected evidence changed the claim",
+    },
+    card_id: cardId,
+    created_at: "2026-12-15T09:30:00Z",
+    source: "agent",
+  };
+
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions ??= [];
+    const present = new Set(body.actions.map((entry) => entry.name));
+    for (const name of [
+      "sources.list",
+      "memory.records_list",
+      "memory.record_get",
+      "memory.record_supersede",
+      "memory.record_exclude",
+    ]) {
+      if (!present.has(name)) body.actions.push({ name });
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/sources.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [source], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/memory.records_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [record], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/memory.record_get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          record,
+          successor,
+          successors: [successor],
+          exclusion_reason: "superseded by a corrected work-package claim",
+          exclusion: record.exclusion,
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/knowledge/sources");
+  await expect(page.locator('[data-testid="source-inspector"]')).toBeVisible();
+  const chain = page.locator('[data-testid="source-chain"]');
+  for (const state of [
+    "imported",
+    "extracted",
+    "reviewed",
+    "published",
+    "eligible",
+    "retrieved",
+    "included",
+  ]) {
+    await expect(page.getByTestId(`source-chain-${state}`)).toBeVisible();
+  }
+  await expect(chain).toContainText("Imported");
+  await expect(page.getByTestId("source-chain-imported")).toContainText("reached");
+  await expect(page.getByTestId("source-chain-included")).toContainText("not reached");
+  const passages = page.locator('[data-testid="source-passages"]');
+  await expect(passages).toContainText("p.42 §3.2");
+  await expect(passages).toContainText("A rollback restores the previous release pin.");
+  await expect(passages).toContainText("reviewed");
+  await expect(passages).toContainText("enabled");
+
+  await page.goto("/knowledge/memory");
+  await expect(page.locator('[data-testid="memory-record-lifecycle"]')).toBeVisible();
+  await page.getByTestId("memory-record-row").first().getByRole("button", { name: "Inspect" }).click();
+  await expect(page.locator('[data-testid="memory-record-inspector"]')).toBeVisible();
+  await page.getByRole("tab", { name: "History" }).click();
+  const history = page.locator('[data-testid="memory-record-history"]');
+  await expect(history).toBeVisible();
+  await expect(history).toContainText("Original claim text");
+  await expect(history).toContainText("Successor claim text");
+  await expect(history).toContainText("superseded by a corrected work-package claim");
+  await expect(page.getByTestId("memory-record-successor")).toContainText("Successor claim text");
+  await expect(page.getByTestId("memory-record-exclusion-reason")).toContainText(
+    "superseded by a corrected work-package claim",
+  );
+});
+
 test("measure renders the retained instruments", async ({ page }) => {
   await page.goto("/measure");
   await expect(page.locator('[data-testid="measure"]')).toBeVisible();
@@ -137,4 +310,149 @@ test("measure renders the retained instruments", async ({ page }) => {
     await expect(page.locator(`[data-testid="${id}"]`)).toBeVisible();
   }
   await expect(page.locator(".problem[role=alert]")).toHaveCount(0);
+});
+
+// #2670 — the knowledge and memory workbench: one URL-tabbed surface over the six flows, the
+// run's Context panel, and the Evaluate link from an object into the filtered instrument list.
+
+test("@verify=U3.1 the workbench URL names the flow and survives reload and back", async ({
+  page,
+}) => {
+  await page.goto("/knowledge?tab=sources");
+  await expect(page.getByTestId("knowledge-workbench")).toBeVisible();
+  await expect(page.getByTestId("sources-retrieval")).toBeVisible();
+  await expect(page.getByTestId("knowledge-tab-sources")).toHaveClass(/selected/);
+
+  await page.reload();
+  await expect(page.getByTestId("sources-retrieval")).toBeVisible();
+  expect(page.url()).toContain("tab=sources");
+
+  await page.getByTestId("knowledge-tab-memory").click();
+  await expect(page.getByTestId("memory-workbench")).toBeVisible();
+  expect(page.url()).toContain("tab=memory");
+
+  await page.goBack();
+  await expect(page.getByTestId("sources-retrieval")).toBeVisible();
+  expect(page.url()).toContain("tab=sources");
+
+  // The two old routes keep working and open the matching tab.
+  await page.goto("/knowledge/sources");
+  await expect(page.getByTestId("sources-retrieval")).toBeVisible();
+  await page.goto("/knowledge/memory");
+  await expect(page.getByTestId("memory-workbench")).toBeVisible();
+});
+
+test("@verify=U3.2 the run's Context panel shows the recorded fields and names the gate", async ({
+  page,
+}) => {
+  const runId = "11111111-1111-7111-8111-111111111111";
+  const fixture = {
+    run: {
+      id: runId,
+      card_id: null,
+      project_id: "22222222-2222-7222-8222-222222222222",
+      status: "succeeded",
+      attempt: 1,
+      version: 1,
+      executor_kind: "internal_agent",
+      job_binding_id: "binding-1",
+      release_hash: "release-sha-1",
+      created_at: "2026-12-15T10:00:00Z",
+      scenario_keys: [],
+    },
+    steps: [
+      {
+        id: "33333333-3333-7333-8333-333333333333",
+        position: 0,
+        attempt: 1,
+        action: "agent.run",
+        status: "succeeded",
+        input: {},
+        output: { prompt_sha256: "deadbeefcafe", model_ref: "claude-sonnet-5-5" },
+        scenario_keys: [],
+      },
+    ],
+    approvals: [],
+    process: null,
+    tree: { parent_run_id: null, step_id: null, depth: 0, children: [] },
+    inputs: {},
+  };
+  await page.route("**/api/actions/runs.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: fixture }),
+    }),
+  );
+
+  await page.goto(`/runs/${runId}`);
+  const panel = page.getByTestId("run-context");
+  await expect(panel).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId("run-context-executor")).toHaveText("internal_agent");
+  await expect(page.getByTestId("run-context-binding")).toHaveText("binding-1");
+  await expect(page.getByTestId("run-context-release")).toHaveText("release-sha-1");
+  await expect(page.getByTestId("run-context-prompts")).toContainText("deadbeefcafe");
+  await expect(page.getByTestId("run-context-gate")).toContainText("runs.context_get");
+  await expect(page.getByTestId("run-context-gate")).toContainText("not in this action manifest");
+});
+
+test("@verify=U3.3 an object opens evaluation filtered to its subject", async ({ page }) => {
+  const tag = Date.now();
+  const procedureId = `44444444-4444-7444-8444-${String(tag).slice(-12).padStart(12, "0")}`;
+  await page.route("**/api/actions/procedures.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              id: procedureId,
+              key: `PR-${tag}`,
+              title: `Evaluated procedure ${tag}`,
+              status: "draft",
+              version: 1,
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/evals.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              id: "55555555-5555-7555-8555-555555555555",
+              name: `Process instrument ${tag}`,
+              subject_kind: "process",
+              entry_action: "procedures.publish",
+              status: "draft",
+            },
+            {
+              id: "66666666-6666-7666-8666-666666666666",
+              name: `Completions instrument ${tag}`,
+              subject_kind: "completions",
+              entry_action: "completions.create",
+              status: "draft",
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/procedures");
+  const link = page.locator(`a[href="/evals?subject=process&id=${procedureId}"]`);
+  await expect(link).toBeVisible({ timeout: 40_000 });
+  await link.click();
+  await expect(page).toHaveURL(/\/evals\?subject=process&id=/);
+  await expect(page.getByTestId("evals-subject-filter")).toContainText("process");
+  await expect(page.getByText(`Process instrument ${tag}`)).toBeVisible();
+  await expect(page.getByText(`Completions instrument ${tag}`)).toHaveCount(0);
 });

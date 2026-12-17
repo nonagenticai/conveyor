@@ -26,14 +26,20 @@ use conveyor_blog::{
 
 /// Run `blog.check` over a fixture with its OG card present.
 fn check_fixture(relative: &str, slug: &str) -> conveyor_blog::CheckReport {
-    let source = common::source(relative);
+    // Fixtures predate the unconditional research requirement; add a valid dossier path and
+    // mark it present so these tests isolate the B06 row under test.
+    let source = common::source(relative).replacen(
+        "sources: msp-5\n",
+        &format!("sources: msp-5\nresearch: research/{slug}.toml\n"),
+        1,
+    );
     let og_cards = vec![format!("blog-{slug}")];
     let input = CheckInput {
         slug: slug.to_string(),
         source,
         og_cards,
         dossier_toml: None,
-        dossier_present: false,
+        dossier_present: true,
         sources_toml: None,
     };
     check(&input, &common::vocabulary())

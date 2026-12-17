@@ -62,16 +62,17 @@ pub use render::{Beat, Draft, Question, RenderContract, RenderError, render};
 pub use review::{
     ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
     FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError, apply_fixer,
-    changed_beats, request_verdict, validate_verdict,
+    beat_for_check_rule, beat_for_text, changed_beats, request_verdict, validate_verdict,
 };
 
 pub use contract::{
     ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, PinnedCheck,
-    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio,
+    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio, heading_label_problems,
 };
 pub use finding::{Finding, Severity};
 pub use manifest::{
-    BLOG_KEYS, ManifestParseReport, ParsedManifest, SITE_KEYS, manifest_parse, parse_manifest,
+    BLOG_KEYS, CONDITIONAL_KEYS, EXEMPT_DOSSIERS, ManifestParseReport, ParsedManifest, SITE_KEYS,
+    is_exempt_dossier, manifest_parse, parse_manifest,
 };
 pub use vocabulary::{LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary};
 

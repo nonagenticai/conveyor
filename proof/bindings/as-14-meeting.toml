@@ -1,0 +1,125 @@
+# AS-14 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an open meeting of a type with a quorum and a decision rule"
+[step.emit]
+kind = "precondition"
+name = "meeting_open_quorum_rule"
+
+[[step]]
+kind = "given"
+pattern = "the qualifying seats have responded"
+[step.emit]
+kind = "precondition"
+name = "qualifying_seats_responded"
+
+[[step]]
+kind = "given"
+pattern = "a meeting type that requires a department that is absent"
+[step.emit]
+kind = "precondition"
+name = "meeting_type_missing_department"
+
+[[step]]
+kind = "given"
+pattern = "an agenda item linked to an approval with dual control and evidence"
+[step.emit]
+kind = "precondition"
+name = "agenda_item_linked_approval"
+[step.emit.args]
+dual_control = true
+evidence = true
+
+[[step]]
+kind = "given"
+pattern = "an invited seat acting over MCP instead of the web room"
+[step.emit]
+kind = "precondition"
+name = "invited_seat_mcp"
+
+[[step]]
+kind = "when"
+pattern = "meetings.close_item is invoked for an agenda item"
+[step.emit]
+kind = "when"
+action = "meetings.close_item"
+
+[[step]]
+kind = "when"
+pattern = "meetings.close_item is invoked to waive that evidence"
+[step.emit]
+kind = "when"
+action = "meetings.close_item"
+
+[[step]]
+kind = "when"
+pattern = "that seat responds to the item"
+[step.emit]
+kind = "when"
+action = "meetings.close_item"
+
+[[step]]
+kind = "then"
+pattern = "one decision row is written per qualifying seat"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "decision"
+per = "qualifying_seat"
+
+[[step]]
+kind = "then"
+pattern = "the item outcome is derived by the type's rule"
+[step.emit]
+kind = "clause"
+name = "outcome"
+[step.emit.args]
+by = "type_rule"
+
+[[step]]
+kind = "then"
+pattern = "the item is deferred as inquorate"
+[step.emit]
+kind = "clause"
+name = "deferred"
+[step.emit.args]
+reason = "inquorate"
+
+[[step]]
+kind = "then"
+pattern = "no decision row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "decision"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the approval's policy is unchanged"
+[step.emit]
+kind = "clause"
+name = "row_unchanged"
+[step.emit.args]
+entity = "approval_policy"
+
+[[step]]
+kind = "then"
+pattern = "the decision row records via='meeting'"
+[step.emit]
+kind = "clause"
+name = "decision_via"
+[step.emit.args]
+via = "meeting"
+
+[[step]]
+kind = "then"
+pattern = "the item's arithmetic is recomputed"
+[step.emit]
+kind = "clause"
+name = "recomputed"
+[step.emit.args]
+subject = "item_arithmetic"

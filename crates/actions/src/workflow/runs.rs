@@ -154,6 +154,10 @@ pub async fn start_published_tx(
     // one that can answer with a typed 4xx before a run exists. Gate nodes declare nothing and
     // are skipped; a document that does not decode is left to the executor's own refusal.
     assert_declarations_well_formed(&workflow.definition)?;
+    // A procedure node starts a child procedure under this run and step, and the executor
+    // requires the run to be card-scoped for that edge (`node::Host::start_procedure`). Refuse
+    // here, before any run row exists, rather than stranding the run on its first tick.
+    assert_procedure_requires_card(workflow, &workflow.definition, card_id)?;
 
     let card = match card_id {
         Some(card_id) => {
@@ -314,7 +318,18 @@ pub async fn start_published_tx(
             }
             let run = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
                 .await
-                .map_err(|error| crate::control::run_error(error, action))?;
+                .map_err(|error| match error {
+                    // A root start refused by the one-live-run index is a WAIT on the target's
+                    // slot, not a permanent refusal. Give it its own slug so the scheduled
+                    // `workflow.start` seam can defer the occurrence until the slot frees instead
+                    // of dead-lettering it; every other refusal keeps its existing status/slug.
+                    store::RunStoreError::LiveRunExists => ActionError::new(
+                        409,
+                        "live_run_exists",
+                        format!("{action}: the run target already has a live run"),
+                    ),
+                    other => crate::control::run_error(other, action),
+                })?;
             // §5.8 (conveyor#1099): a ROOT run on a work-package card records the plan it
             // executes and pins the spec version. A child inherits its parent's plan in the
             // store; a project-scoped run has no card and records no plan.
@@ -396,6 +411,47 @@ pub async fn start_by_key_tx(
         None,
     )
     .await
+}
+
+/// Refuse a card-less workflow start whose definition carries a procedure node.
+///
+/// A procedure node starts a child procedure under this run and step, and the workflow executor
+/// requires the run to be card-scoped for that edge (`node::Host::start_procedure`). This holds
+/// for a root and a child alike: a child copies its parent's `card_id`, so a card-less parent
+/// yields a card-less child that would fail the same way on its first tick. Refuse with the same
+/// typed field refusal `produce.run` raises for a procedure-bound blueprint, naming the workflow
+/// and the procedure phase, before any run row, trace step or tick exists. A document that does
+/// not decode is left to the executor's existing refusal.
+fn assert_procedure_requires_card(
+    workflow: &store::workflow::workflow::WorkflowRecord,
+    definition: &Value,
+    card_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    if card_id.is_some() {
+        return Ok(());
+    }
+    let Ok(bytes) = serde_json::to_vec(definition) else {
+        return Ok(());
+    };
+    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+        return Ok(());
+    };
+    if let Some(node) = document
+        .nodes
+        .iter()
+        .find(|node| node.kind == conveyor_workflow::NodeKindTag::Procedure)
+    {
+        return Err(invalid(
+            "card_id",
+            "produce.procedure_requires_card",
+            format!(
+                "workflow {:?} procedure phase {:?} is a procedure step and needs a \
+                 card-scoped run; name card_id",
+                workflow.key, node.id
+            ),
+        ));
+    }
+    Ok(())
 }
 
 /// Refuse a run whose workflow declares a scenario key its plan does not carry.

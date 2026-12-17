@@ -126,7 +126,7 @@ async fn decide(running: &support::Running, approval_id: Uuid, decision: &str) -
         .invoke(
             "approvals.decide",
             support::REVIEWER,
-            json!({"approval_id": approval_id, "decision": decision}),
+            json!({"approval_id": approval_id, "decision": decision, "note": "second-principal decision"}),
             None,
             None,
             None,

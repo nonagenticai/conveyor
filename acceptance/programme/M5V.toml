@@ -1,0 +1,124 @@
+[project]
+key = "M5V"
+name = "Video editing studio — the multi-track NLE"
+gate = "M5V is accepted when a video project opens with a timeline and a media bin, a multi-track edit persists with exact undo/redo, the preview composes at a requested time, narration/music/captions mix to the loudness contract, an AI proposal is an ordinary human-accepted revision, a one-clip change re-renders only the affected segments, a stale save is refused and rebased, generated media uses the tenant's service and sealed token, a named version restores exactly, and a 60-second multi-track deliverable is produced. The checks below are exactly the brief's ten Verify lines (docs/plans/merqi/M0/briefs/M5V-video-editing-studio.md, Acceptance)."
+gate_checks = ["M5V.1", "M5V.2", "M5V.3", "M5V.4", "M5V.5", "M5V.6", "M5V.7", "M5V.8", "M5V.9", "M5V.10"]
+
+# The Rust and web acceptance rows run the plan's exact targets only where that execution is
+# permitted: local Rust compilation is withheld (owner direction 2026-11-20) and the web e2e
+# needs the browser lease and a served studio. Where neither a CI evidence pin nor the
+# permission exists, the row reds naming the target and the reason, so M5V stays UNPROVEN
+# instead of being called built on a file's presence.
+
+# M5V.1 — the brief's Verify line: crates/actions/tests/studio_media.rs (to create).
+[[check]]
+id = "M5V.1"
+kind = "command"
+severity = "P0"
+description = "a video project opens with one timeline document and a media bin, and a second tenant reads neither: crates/actions/tests/studio_media.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.1 crates/actions/tests/studio_media.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_media
+'''
+
+# M5V.2 — the brief's Verify line: crates/actions/tests/studio_timeline.rs (to create).
+[[check]]
+id = "M5V.2"
+kind = "command"
+severity = "P0"
+description = "a multi-track edit is persisted with its operation record and undo/redo restore the exact bodies: crates/actions/tests/studio_timeline.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.2 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_timeline
+'''
+
+# M5V.3 — the brief's Verify line: apps/media/tests/render_frame.rs (to create) and
+# apps/web/e2e/studio.spec.ts (to create).
+[[check]]
+id = "M5V.3"
+kind = "command"
+severity = "P0"
+description = "the preview composes two clips and an overlay at a requested time: apps/media/tests/render_frame.rs and apps/web/e2e/studio.spec.ts"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.3 apps/media/tests/render_frame.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_frame
+[ "${CONVEYOR_ALLOW_WEB_E2E:-0}" = 1 ] || { echo "M5V.3 apps/web/e2e/studio.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V"; exit 1; }
+npx playwright test apps/web/e2e/studio.spec.ts
+'''
+
+# M5V.4 — the brief's Verify line: apps/media/tests/render_timeline.rs (to create).
+[[check]]
+id = "M5V.4"
+kind = "command"
+severity = "P0"
+description = "narration, music and word-timed captions mix under the loudness contract with ducking and an SRT export: apps/media/tests/render_timeline.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.4 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_timeline
+'''
+
+# M5V.5 — the brief's Verify line: crates/actions/tests/studio_proposals.rs (to create).
+[[check]]
+id = "M5V.5"
+kind = "command"
+severity = "P0"
+description = "an accepted AI proposal writes a normal human-attributed revision and a rejected one writes nothing: crates/actions/tests/studio_proposals.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.5 crates/actions/tests/studio_proposals.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_proposals
+'''
+
+# M5V.6 — the brief's Verify line: apps/media/tests/render_timeline.rs (to create).
+[[check]]
+id = "M5V.6"
+kind = "command"
+severity = "P0"
+description = "editing one clip reuses the unchanged segment artefacts and re-renders only the affected segment: apps/media/tests/render_timeline.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.6 apps/media/tests/render_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-media --test render_timeline
+'''
+
+# M5V.7 — the brief's Verify line: crates/actions/tests/studio_collab.rs (to create).
+[[check]]
+id = "M5V.7"
+kind = "command"
+severity = "P0"
+description = "a stale save is refused with a conflict and a diff, then rebased, and presence and comments are visible: crates/actions/tests/studio_collab.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.7 crates/actions/tests/studio_collab.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_collab
+'''
+
+# M5V.8 — the brief's Verify line: crates/actions/tests/studio_generate.rs (to create).
+[[check]]
+id = "M5V.8"
+kind = "command"
+severity = "P0"
+description = "generated narration, stills and clips use the tenant's destination and sealed credential, with no credential in a response, event or log: crates/actions/tests/studio_generate.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.8 crates/actions/tests/studio_generate.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_generate
+'''
+
+# M5V.9 — the brief's Verify line: crates/actions/tests/studio_timeline.rs (to create).
+[[check]]
+id = "M5V.9"
+kind = "command"
+severity = "P0"
+description = "a named version restores exactly after later edits and the restore is recorded as a new revision: crates/actions/tests/studio_timeline.rs"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ] || { echo "M5V.9 crates/actions/tests/studio_timeline.rs: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5V"; exit 1; }
+cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test studio_timeline
+'''
+
+# M5V.10 — the brief's Verify line: apps/web/e2e/studio-end-to-end.spec.ts (to create).
+[[check]]
+id = "M5V.10"
+kind = "command"
+severity = "P0"
+description = "a 60-second multi-track deliverable is produced from brief to export with every phase resolved to a registered action: apps/web/e2e/studio-end-to-end.spec.ts"
+command = '''set -e
+[ "${CONVEYOR_ALLOW_WEB_E2E:-0}" = 1 ] || { echo "M5V.10 apps/web/e2e/studio-end-to-end.spec.ts: not executed — the web e2e needs the browser lease and a served studio, and no web-gate evidence pin is recorded for M5V"; exit 1; }
+npx playwright test apps/web/e2e/studio-end-to-end.spec.ts
+'''

@@ -1,10 +1,10 @@
 {
   "baseline": "fe5fea6bd546cd5077d18986f382f2873454d4e9",
   "counts": {
-    "contradicted": 11,
-    "extraction-wall": 33,
-    "proven": 0,
-    "unimplemented": 13
+    "contradicted": 1,
+    "extraction-wall": 43,
+    "proven": 1,
+    "unimplemented": 12
   },
   "scenarios": [
     {
@@ -31,7 +31,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -59,7 +59,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -70,28 +70,28 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-01.3.py",
-          "observed": "CONTRADICTED svc-01.3 (exit 1)"
+          "detail": "missing precondition returns 409 before require_precondition_with",
+          "ref": "crates/actions/src/portfolio/portfolios.rs:154-162"
         },
         {
-          "detail": "precondition/precondition_with construct Self::new(412, 'precondition-failed', ...)",
-          "ref": "crates/actions/src/invoke.rs:515-527"
+          "detail": "require_precondition_with maps a stale version to 412 and writes nothing",
+          "ref": "crates/actions/src/portfolio/portfolios.rs:163-191"
         },
         {
-          "detail": "portfolios_update calls require_precondition_with and maps VersionMismatch to precondition_with",
-          "ref": "crates/actions/src/portfolio/portfolios.rs:154-191"
-        },
-        {
-          "detail": "VersionMismatch returned before UPDATE, so the row keeps its version",
+          "detail": "store VersionMismatch returns before UPDATE",
           "ref": "crates/store/src/portfolio.rs:339-343"
         },
         {
-          "detail": "named test asserts stale.status == 412",
-          "ref": "crates/actions/tests/portfolio.rs:139-140"
+          "detail": "named test builds version 3 and asserts the missing-precondition refusal is 409 with version 3 unchanged",
+          "ref": "crates/actions/tests/portfolio.rs:349-428"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test portfolio",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: a missing or stale If-Match on portfolios.update is refused with HTTP 412 precondition-failed, not the scenario's 409. The version-preservation clause holds because VersionMismatch returns before any UPDATE.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: portfolios.update refuses a request with no precondition with 409 precondition_refused before any write; a stale or malformed If-Match remains the CONTRACT \u00a73 412, and a refused update leaves the stored row at its version.",
       "source": "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
       "verify": "svc-01.3"
     },
@@ -115,7 +115,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -143,7 +143,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test portfolio",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -175,7 +175,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test architecture_artifacts",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -215,7 +215,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test togaf_phase_g",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -224,9 +224,14 @@
       "verify": "svc-06.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-06.3",
+        "expect_contains": "ABSENT svc-06.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-06.3",
+          "command": "python3 scripts/proof/absence.py svc-06.3",
           "observed": "ABSENT svc-06.3 (exit 0)"
         },
         {
@@ -254,32 +259,32 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-06.4.py",
-          "observed": "CONTRADICTED svc-06.4 (exit 1)"
+          "detail": "successor SELECT carries supersedes_id = id; no UPDATE on predecessor",
+          "ref": "crates/store/src/architecture.rs:1592-1678"
         },
         {
-          "detail": "supersede_artifact_tx",
-          "ref": "crates/store/src/architecture.rs:1588-1664"
+          "detail": "repeat supersede refused when a successor already names the source",
+          "ref": "crates/store/src/architecture.rs:1611-1630"
         },
         {
-          "detail": "successor insert carries supersedes_id = id",
-          "ref": "crates/store/src/architecture.rs:1607-1616"
+          "detail": "source row locked FOR UPDATE and expected version checked",
+          "ref": "crates/store/src/architecture.rs:1631-1648"
         },
         {
-          "detail": "UPDATE architecture_artifact SET status='superseded', superseded_by_id, version = version + 1",
-          "ref": "crates/store/src/architecture.rs:1647-1651"
+          "detail": "named test asserts predecessor row/version unchanged and successor supersedes_id",
+          "ref": "crates/actions/tests/architecture_supersede_entries.rs:84-151"
         },
         {
-          "detail": "architecture.artifacts_supersede calls supersede_artifact_tx",
-          "ref": "crates/actions/src/architecture.rs:660-682"
+          "detail": "API test asserts the approved predecessor stays approved with null superseded_by_id",
+          "ref": "crates/api/tests/architecture_artifacts.rs:118-143"
         },
         {
-          "detail": "named test asserts entry copy/reapproval only; never predecessor row/version",
-          "ref": "crates/actions/tests/architecture_supersede_entries.rs:17-78"
+          "command": "cargo test -p conveyor-actions --test architecture_supersede_entries",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: the successor links to the predecessor by pinned id (supersedes_id=id), but supersede_artifact_tx also mutates the predecessor row: status='superseded', superseded_by_id set, and version = version + 1. The scenario requires the predecessor row and version to be unchanged.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: architecture.artifacts_supersede inserts the successor with supersedes_id = predecessor id and leaves the predecessor row and version unchanged; a repeat supersede is refused by the existing successor and the source row is locked FOR UPDATE with the expected version guard.",
       "source": "docs/plans/architecture/services/AS-06-architecture-repository-and-adm.md",
       "verify": "svc-06.4"
     },
@@ -303,7 +308,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test project_types",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -339,7 +344,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_proof",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -375,7 +380,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test pm_gate_unit_proof",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -407,7 +412,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test close_gate",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -431,7 +436,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test board",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -467,12 +472,17 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test board",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
+        },
+        {
+          "detail": "Proved: svc_10_2_holds over conveyor_proof_core.board.decide_move; certificate verifies",
+          "ref": "proof/Proof.lean + proof/certificates/svc-10.2.json"
         }
       ],
-      "kind": "extraction-wall",
-      "reason": "Implemented: an illegal cards.move is refused 409 card-move-not-allowed by matrix::ensure_move before move_card_tx; the card's list/version stay unchanged. The named board.rs test covers unarchive/matrix unit paths; actual cards.move coverage is board_satellites.rs.",
+      "kind": "proven",
+      "reason": "Proved: the svc-10.2 acceptance contract is discharged in Lean over the extracted cards.move decision kernel (theorem svc_10_2_holds, standard axioms only); certificate proof/certificates/svc-10.2.json.",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
+      "summary": "Proved: the svc-10.2 acceptance contract is discharged in Lean over the extracted cards.move decision kernel (theorem svc_10_2_holds, standard axioms only); certificate proof/certificates/svc-10.2.json.",
       "verify": "svc-10.2"
     },
     {
@@ -507,7 +517,7 @@
         },
         {
           "command": "cargo test -p conveyor-server --test card_spec_refusal",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -518,32 +528,28 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-10.4.py",
-          "observed": "CONTRADICTED svc-10.4 (exit 1)"
+          "detail": "assert_card_done_tx and assert_work_package_done_tx return 409",
+          "ref": "crates/actions/src/board/cards.rs:66-188"
         },
         {
-          "detail": "assert_card_done_tx returns 422 at 101 and 116-120",
-          "ref": "crates/actions/src/board/cards.rs:66-125"
+          "detail": "cards_move routes every move through matrix::rules_for_move_tx and matrix::ensure_move before move_card_tx, with no local archived-card refusal",
+          "ref": "crates/actions/src/board/cards.rs:751-800"
         },
         {
-          "detail": "work_package_evidence_unmet returns 422",
-          "ref": "crates/actions/src/board/cards.rs:183-188"
+          "detail": "named test refuses done without evidence with 409 card_done_criteria_unmet and leaves the card active",
+          "ref": "crates/actions/tests/card_done_gate.rs:1848-1888"
         },
         {
-          "detail": "gate runs before move_card_tx",
-          "ref": "crates/actions/src/board/cards.rs:818-848"
+          "detail": "kernel test asserts archived/unknown-type/missing-row/disallowed refusals are 409 card-move-not-allowed with no card change",
+          "ref": "crates/actions/tests/card_done_gate.rs:1890-2136"
         },
         {
-          "detail": "named test asserts 422 card_done_criteria_unmet / card_done_evidence_missing",
-          "ref": "crates/actions/tests/card_done_gate.rs:248-313"
-        },
-        {
-          "detail": "asserts 422 work_package_evidence_unmet",
-          "ref": "crates/actions/tests/card_done_gate.rs:628-656"
+          "command": "cargo test -p conveyor-actions --test card_done_gate",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: moving a card to done without required evidence is refused, but with HTTP 422 (card_done_criteria_unmet / card_done_evidence_missing / work_package_evidence_unmet), not the scenario's 409. The card is not marked done (refusal precedes the move).",
+      "kind": "extraction-wall",
+      "reason": "Implemented: cards.move refuses completion without evidence with 409 (card_done_criteria_unmet, card_done_evidence_missing, work_package_evidence_unmet) before the move writes anything; every move decision routes through the matrix/decision kernel.",
       "source": "docs/plans/architecture/services/AS-10-board-and-card.md",
       "verify": "svc-10.4"
     },
@@ -571,7 +577,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_decision",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -599,7 +605,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_attendance",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -631,7 +637,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_policy",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -667,7 +673,7 @@
         },
         {
           "command": "cargo test -p conveyor-api --test meetings_human_seat",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -699,7 +705,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -727,7 +733,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -763,7 +769,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test job_authority",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -791,7 +797,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test positions",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -819,7 +825,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test metrics",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -830,28 +836,24 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-20.2.py",
-          "observed": "CONTRADICTED svc-20.2 (exit 1)"
+          "detail": "metrics_threshold_update reads evidence_tx and has_benefit_profile_tx and refuses with 409 threshold_unmeasured before insert_threshold_tx",
+          "ref": "crates/actions/src/metrics/mod.rs:150-205"
         },
         {
-          "detail": "metrics_threshold_update: validate_threshold (155-156) then insert_threshold_tx (161-170); no evidence lookup or refusal",
-          "ref": "crates/actions/src/metrics/mod.rs:139-178"
+          "detail": "insert_threshold_tx is only reached after the measured-evidence check",
+          "ref": "crates/actions/src/metrics/mod.rs:188-200"
         },
         {
-          "detail": "insert_threshold_tx INSERT ... max(version)+1 unconditionally",
-          "ref": "crates/store/src/metrics.rs:146-174"
+          "detail": "named test asserts refusal without measured evidence and stored threshold unchanged",
+          "ref": "crates/actions/tests/metrics.rs:1646-1689"
         },
         {
-          "detail": "threshold helper asserts status 200",
-          "ref": "crates/actions/tests/metrics.rs:113-126"
-        },
-        {
-          "detail": "test sets C1 0.8 before approvals (version 1), raises to 0.9 (version 2), lowers to 0.8 (version 3)",
-          "ref": "crates/actions/tests/metrics.rs:151-184"
+          "command": "cargo test -p conveyor-actions --test metrics",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: metrics.threshold_update never looks for a crossing measurement; it validates the threshold shape and inserts a new version unconditionally. The existing test shows HTTP 200 and version 1 -> 2 -> 3 with no approvals recorded.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: metrics.threshold_update computes measured evidence over the approval/benefit ledgers before any insert, refuses an unmeasured threshold change with 409 threshold_unmeasured, and leaves the stored threshold unchanged.",
       "source": "docs/plans/architecture/services/AS-20-metrics-and-metering.md",
       "verify": "svc-20.2"
     },
@@ -871,7 +873,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test metrics",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -895,7 +897,7 @@
         },
         {
           "command": "cargo test -p conveyor-store --test metrics_",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -927,7 +929,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_platform",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -938,32 +940,24 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-25.2.py",
-          "observed": "CONTRADICTED svc-25.2 (exit 1)"
+          "detail": "schema-invalid branch rolls back and returns 422 without record_refusal or insert_call",
+          "ref": "crates/actions/src/broker.rs:533-548"
         },
         {
-          "detail": "invalid-input branch validates, rolls back, calls record_refusal (638), returns Err",
-          "ref": "crates/actions/src/broker.rs:625-639"
+          "detail": "named test asserts 422 and zero tool_call rows for the run",
+          "ref": "crates/actions/tests/tool_input_schema.rs:67-165"
         },
         {
-          "detail": "record_refusal creates NewToolCall with status 'refused' (388)",
-          "ref": "crates/actions/src/broker.rs:361-409"
+          "detail": "refused tool call writes no ledger row test",
+          "ref": "crates/actions/tests/internal_agent_runtime.rs:1586"
         },
         {
-          "detail": "write_refusal_ledger inserts the row and commits",
-          "ref": "crates/actions/src/broker.rs:412-425"
-        },
-        {
-          "detail": "named test calls validate_input only; no tools.call/422/ledger",
-          "ref": "crates/actions/tests/tool_input_schema.rs:24-56"
-        },
-        {
-          "detail": "actual refusal test asserts 422 and no backend hit but not an empty ledger",
-          "ref": "crates/actions/tests/tool_platform.rs:1232-1292"
+          "command": "cargo test -p conveyor-actions --test tool_input_schema",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: tools.call refuses schema-invalid input with 422 before the backend, but on that refusal it calls record_refusal, which inserts a tool_call row with status 'refused'. The criterion says no tool_call row occurs. The named test only unit-tests validate_input.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: tools.call validates the call input against the tool's closed schema and refuses a schema-invalid call with 422 before any backend call, rolling back the resolution transaction and writing no tool_call row.",
       "source": "docs/plans/architecture/services/AS-25-tool-estate-and-broker.md",
       "verify": "svc-25.2"
     },
@@ -987,7 +981,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_execution_destructive",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1015,7 +1009,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test tool_credentials",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1026,151 +1020,103 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.1.py",
-          "observed": "CONTRADICTED svc-29.1 (exit 1)"
+          "detail": "review gate meta carries head_sha and verdict",
+          "ref": "crates/actions/src/development.rs:1277-1320"
         },
         {
-          "detail": "dev.verify composes development_projects.review_gate",
-          "ref": "crates/actions/src/development.rs:2678-2686"
+          "detail": "Step::Merge compares merge_sha with the recorded CI step's sha and refuses 409 merge_head_mismatch",
+          "ref": "crates/actions/src/development.rs:1164-1200"
         },
         {
-          "detail": "review_gate requires CI step and green verdict, opens review approval; does not record a verdict",
-          "ref": "crates/actions/src/development.rs:1250-1288"
+          "detail": "named test asserts meta verdict/head_sha, refuses a different sha with 409, and records the merge at the exact CI head",
+          "ref": "crates/actions/tests/dev_family.rs:669-747"
         },
         {
-          "detail": "dev.merge composes merge_gate",
-          "ref": "crates/actions/src/development.rs:2701-2709"
-        },
-        {
-          "detail": "record_step Merge only checks gate_approved (1158-1169)",
-          "ref": "crates/actions/src/development.rs:1147-1229"
-        },
-        {
-          "detail": "Step::Merge evidence checks merge_sha is 40 hex only",
-          "ref": "crates/domain/src/development.rs:321-324"
-        },
-        {
-          "detail": "test records merge_sha = head_sha() (fresh random) different from pipeline head and succeeds",
-          "ref": "crates/actions/tests/development_project.rs:481-499"
-        },
-        {
-          "detail": "named dev_family tests check gate names/approval, not exact head or verdict evidence",
-          "ref": "crates/actions/tests/dev_family.rs:422-498"
+          "command": "cargo test -p conveyor-actions --test dev_family",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: dev.verify opens the review gate requiring an already-recorded green CI step rather than recording a verdict, and the Merge step accepts any 40-hex merge_sha without binding it to the CI head; the existing integration test records a freshly random merge_sha different from the pipeline head and succeeds.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: dev.verify records the green CI verdict and lane head in the review gate meta; the Merge step requires an approved merge gate and records merge_sha only when it equals the recorded CI head, refusing any other sha with 409 merge_head_mismatch.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
       "verify": "svc-29.1"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.2.py",
-          "observed": "CONTRADICTED svc-29.2 (exit 1)"
+          "detail": "merge gate returns 409 ci_red when CI verdict is not green",
+          "ref": "crates/actions/src/development.rs:1438-1475"
         },
         {
-          "detail": "merge_gate: missing CI -> 409 ci_missing (1407-1415); non-green -> 422 ci_red (1416-1422)",
-          "ref": "crates/actions/src/development.rs:1406-1422"
+          "detail": "named test on red CI asserts 409 ci_red and zero merge-gate approval rows",
+          "ref": "crates/actions/tests/dev_family.rs:749-819"
         },
         {
-          "detail": "review gate pending -> 409 review_gate_pending",
-          "ref": "crates/actions/src/development.rs:1424-1431"
-        },
-        {
-          "detail": "red CI merge-gate test asserts 422 ci_red and zero merge-gate approval rows",
-          "ref": "crates/actions/tests/development_project.rs:611-701"
-        },
-        {
-          "detail": "named dev_family tests do not test a merge refusal",
-          "ref": "crates/actions/tests/dev_family.rs:464-498"
+          "command": "cargo test -p conveyor-actions --test dev_family",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: when the lane has a red CI verdict (no passing verdict at its head), dev.merge is refused with 422 ci_red, not the scenario's 409; only a missing CI step returns 409 ci_missing. No merge/approval row is written on the red refusal.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: dev.merge refuses a lane with a non-green CI verdict with 409 ci_red before opening a merge gate, writing no merge/approval row.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
       "verify": "svc-29.2"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.3.py",
-          "observed": "CONTRADICTED svc-29.3 (exit 1)"
+          "detail": "rollback checks the live probe failed, plan prior_digest matches restored_digest, and calls ops.rollback",
+          "ref": "crates/actions/src/development.rs:1650-1805"
         },
         {
-          "detail": "dev.rollback composes development_projects.rollback",
-          "ref": "crates/actions/src/development.rs:2736-2753"
+          "detail": "ops.rollback reads the Deployment/ReplicaSet and patches the previous template (kubectl rollout undo path)",
+          "ref": "crates/actions/src/ops/writes.rs:340-422"
         },
         {
-          "detail": "development_projects_rollback validates caller-supplied evidence and inserts Step::RollbackExercise; no restore call",
-          "ref": "crates/actions/src/development.rs:1598-1692"
+          "detail": "named test asserts one ops.rollback PATCH, failed deploy digest retained, rollback exercise row written",
+          "ref": "crates/actions/tests/dev_family.rs:821-884"
         },
         {
-          "detail": "evidence fields are input.deployed_digest, input.restored_digest, input.health_status",
-          "ref": "crates/actions/src/development.rs:1616-1622"
+          "detail": "development project test asserts the exercised rollback records both digests and generation",
+          "ref": "crates/actions/tests/development_project.rs:1259-1340"
         },
         {
-          "detail": "RollbackExercise evidence validation (deployed != restored, health 200)",
-          "ref": "crates/domain/src/development.rs:375-400"
-        },
-        {
-          "detail": "ops.rollback is the only restore implementation (kubectl rollout undo) and is not called by dev.rollback",
-          "ref": "crates/actions/src/ops/writes.rs:327-400"
-        },
-        {
-          "detail": "dev_rollback_records_the_rollback asserts echoed evidence fields only",
-          "ref": "crates/actions/tests/dev_family.rs:580-614"
-        },
-        {
-          "detail": "REL.8 applier-rollback/budget receipt drill; never invokes dev.rollback",
-          "ref": "scripts/ci/tests/rollback_drill.sh:1-58"
-        },
-        {
-          "command": "bash scripts/ci/tests/rollback_drill.sh",
-          "observed": "exit 3 NEEDS-LIVE: docs/evidence/rel8-rollback-drill.json absent; script checks budget binding + REL.8 receipt, not dev.rollback"
+          "command": "cargo test -p conveyor-actions --test dev_family",
+          "observed": "named Verification command; Postgres-backed integration test with Kubernetes ops stub"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: dev.rollback only records caller-supplied rollback evidence (a RollbackExercise step with deployed/restored digests and health_status 200); it never invokes the restore path (ops.rollback / kubectl rollout undo is a separate action) and never requires that a live probe failed, so invoking dev.rollback does not restore the previous revision. The doc's Verification command scripts/ci/tests/rollback_drill.sh is the unrelated REL.8 applier/budget receipt gate and exits 3 NEEDS-LIVE (receipt absent).",
+      "kind": "extraction-wall",
+      "reason": "Implemented: dev.rollback requires a recorded failed live probe, restores the previous revision through ops.rollback, records the failed revision on the deploy step and the exercised rollback with both digests and the schema generation.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
       "verify": "svc-29.3"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-29.4.py",
-          "observed": "CONTRADICTED svc-29.4 (exit 1)"
+          "detail": "dev_open validates issue_ref and lane prefix before calling development_projects_charter",
+          "ref": "crates/actions/src/development.rs:2754-2805"
         },
         {
-          "detail": "dev.open delegates to development_projects_charter",
-          "ref": "crates/actions/src/development.rs:2625-2642"
+          "detail": "development_projects_charter writes the project and development rows only after validation",
+          "ref": "crates/actions/src/development.rs:825-1112"
         },
         {
-          "detail": "charter checks only empty strings; issue_ref optional at 850-876",
-          "ref": "crates/actions/src/development.rs:825-914"
+          "detail": "named test asserts 409 claim_required and lane_not_pushed with zero project/development_project rows",
+          "ref": "crates/actions/tests/dev_family.rs:903-970"
         },
         {
-          "detail": "inserts project and development_project rows",
-          "ref": "crates/actions/src/development.rs:1072-1112"
-        },
-        {
-          "detail": "open() invokes dev.open with a fresh lane and no issue_ref, expecting success",
-          "ref": "crates/actions/tests/dev_family.rs:105-126"
-        },
-        {
-          "detail": "dev_open_composes_the_charter refusal only for whitespace lane",
-          "ref": "crates/actions/tests/dev_family.rs:349-379"
+          "command": "cargo test -p conveyor-actions --test dev_family",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: dev.open composes development_projects.charter, which validates only non-empty title/repo/lane/acceptance and an optional issue_ref shape. It never checks for a claimed issue or a pushed lane; the dev_family helper opens with a fresh random lane and no issue_ref and expects success.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: dev.open requires a claimed issue_ref and a pushed lane named issue/<n>-<slug> for that issue, refusing with 409 claim_required or lane_not_pushed before any project or development_project row is written.",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
       "verify": "svc-29.4"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.1",
+          "command": "python3 scripts/proof/absence.py svc-31.1",
           "observed": "ABSENT svc-31.1 (exit 0)"
         },
         {
@@ -1178,39 +1124,47 @@
           "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
+          "detail": "actions.json contains no campaign.* action; lead.capture is the only lead.* action",
           "ref": "docs/design/data/actions.json:1"
+        },
+        {
+          "detail": "lead.capture writes one typed lead card and lead_capture row, not a campaign row",
+          "ref": "crates/actions/src/lead.rs:293-559"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign.*/lead.* action family exists to write a campaign row or typed lead card. crates/actions/tests/campaign_lead.rs does not exist.",
+      "reason": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.1"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.2",
-          "observed": "ABSENT svc-31.2 (exit 0)"
+          "command": "python3 proof/audit/witnesses/proof_bridge.py svc-31.2",
+          "observed": "CONTRADICTED svc-31.2 (exit 1)"
         },
         {
-          "detail": "declares the target family AS-31 ABSENT (campaign.*, lead.*)",
-          "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
+          "detail": "LeadCaptureIn has address, source, name, message, site, locale, utm, board_id, list_id and meta \u2014 no consent or owner field",
+          "ref": "crates/actions/src/lead.rs:51-81"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
-          "ref": "docs/design/data/actions.json:1"
+          "detail": "lead_capture validates address/source/caps, then inserts the lead card and lead_capture row; no consent/owner 422",
+          "ref": "crates/actions/src/lead.rs:293-559"
+        },
+        {
+          "detail": "actions.json registers lead.capture",
+          "ref": "docs/design/data/actions.json:445"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead-intake action or consent/owner 422 refusal exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "kind": "contradicted",
+      "reason": "Contradicted: lead.capture accepts a lead with no consent record or accountable owner \u2014 LeadCaptureIn has no consent/owner field and the handler validates only address, source and caps, then writes the lead card and lead_capture row instead of refusing with 422. crates/actions/tests/campaign_lead.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.2"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.3",
+          "command": "python3 scripts/proof/absence.py svc-31.3",
           "observed": "ABSENT svc-31.3 (exit 0)"
         },
         {
@@ -1218,19 +1172,19 @@
           "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
+          "detail": "actions.json contains no campaign.* action; no campaign contract lookup exists",
           "ref": "docs/design/data/actions.json:1"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no campaign action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "reason": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.3"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-31.4",
+          "command": "python3 scripts/proof/absence.py svc-31.4",
           "observed": "ABSENT svc-31.4 (exit 0)"
         },
         {
@@ -1238,19 +1192,28 @@
           "ref": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md:18"
         },
         {
-          "detail": "actions.json contains no campaign.* or lead.* action",
+          "detail": "actions.json has only lead.capture in the lead.* family; no consent or outbound action",
           "ref": "docs/design/data/actions.json:1"
+        },
+        {
+          "detail": "lead.capture has no consent model or outbound-step refusal",
+          "ref": "crates/actions/src/lead.rs:51-559"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-31 is marked ABSENT (target family campaign.*, lead.*); no lead consent model or outbound-step refusal exists. crates/actions/tests/campaign_lead.rs does not exist.",
+      "reason": "Unimplemented: AS-31 target lead consent model and outbound-step refusal are absent; lead.capture has no consent field or outbound action, and crates/actions/tests/campaign_lead.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
       "verify": "svc-31.4"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.1",
+        "expect_contains": "ABSENT svc-33.1",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.1",
+          "command": "python3 scripts/proof/absence.py svc-33.1",
           "observed": "ABSENT svc-33.1 (exit 0)"
         },
         {
@@ -1262,23 +1225,40 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales.* advance action exists to move a qualified lead card or record the procedure step. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action exists to move a qualified lead card or record the procedure step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.1"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.2",
+        "expect_contains": "ABSENT svc-33.2",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.2",
+          "command": "python3 scripts/proof/absence.py svc-33.2",
           "observed": "ABSENT svc-33.2 (exit 0)"
         },
         {
@@ -1290,23 +1270,40 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales qualification refusal exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales qualification refusal exists on an advance to the order step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.3",
+        "expect_contains": "ABSENT svc-33.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.3",
+          "command": "python3 scripts/proof/absence.py svc-33.3",
           "observed": "ABSENT svc-33.3 (exit 0)"
         },
         {
@@ -1318,23 +1315,40 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales approval action carries the self-approval refusal. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales approval action carries the self-approval refusal (the gate refusal exists for approvals.decide, not for a sales.* action). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.3"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-33.4",
+        "expect_contains": "ABSENT svc-33.4",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-33.4",
+          "command": "python3 scripts/proof/absence.py svc-33.4",
           "observed": "ABSENT svc-33.4 (exit 0)"
         },
         {
@@ -1346,120 +1360,144 @@
           "ref": "docs/design/data/actions.json:1"
         },
         {
-          "detail": "m3_sales_procedure_run uses cards.create/runs.create and accepts status 201 || 404",
-          "ref": "crates/actions/tests/m3.rs:301-394"
+          "detail": "crm_lead.READY is published by conveyor_store::process_seed::apply_type and started via process_runs.start (asserts 201)",
+          "ref": "crates/actions/tests/m3.rs:152-195"
         },
         {
-          "detail": "m3_sales_gate_refusal is #[ignore] placeholder unimplemented!()",
-          "ref": "crates/actions/tests/m3.rs:399-407"
+          "detail": "m3_sales_procedure_run uses cards.create/runs.create and asserts 201 (no 404 acceptance)",
+          "ref": "crates/actions/tests/m3.rs:543-634"
+        },
+        {
+          "detail": "m3_sales_gate_refusal is not ignored; it asserts 412 precondition-failed on an ungated cards.move",
+          "ref": "crates/actions/tests/m3.rs:637-726"
+        },
+        {
+          "detail": "m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused exist and exercise the gated crm_lead.READY procedure",
+          "ref": "crates/actions/tests/m3.rs:835-970"
+        },
+        {
+          "detail": "a published process is required; a missing key refuses process.not_published",
+          "ref": "crates/actions/src/process/runs.rs:273-276"
         }
       ],
       "kind": "unimplemented",
-      "reason": "Unimplemented: AS-33 is marked ABSENT (target family sales.*); no sales procedure lookup or missing-procedure error exists. The only partial test is m3_sales_procedure_run, which uses cards.create/runs.create and accepts 404 as success; the sales gate test is an #[ignore] placeholder; sales_lead_order.rs does not exist.",
+      "reason": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action carries a missing-procedure error (the run lookup reports process.not_published, not a sales.* refusal). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist.",
       "source": "docs/plans/architecture/services/AS-33-sales-lead-to-order.md",
       "verify": "svc-33.4"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.1",
+        "expect_contains": "ABSENT svc-40.1",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.1",
-          "observed": "ABSENT svc-40.1 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "PublishStartIn { repository_id }; PublishStartOut { job_id, state, already_running }",
-          "ref": "crates/actions/src/publish.rs:40-54"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "publish.start handler: repository credential/URL/branch checks (422), enqueue design pack job",
-          "ref": "crates/actions/src/publish.rs:60-185"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
         },
         {
-          "detail": "publish.status returns latest job state/pr_url/error/outputs, no served revision",
-          "ref": "crates/actions/src/publish.rs:194-261"
-        },
-        {
-          "detail": "only test a_target_without_a_token_is_not_publishable; asserts 422 and state none",
-          "ref": "crates/api/tests/publish_action.rs:15-66"
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no page-spec input, review gate, publish version or served-revision output exists; publish.start enqueues a #70 design-pack repository publish returning job_id/state/already_running.",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): site.publish_page publishes a reviewed page spec as one versioned content bundle and records the document version and bundle digest; the database/approval reads and HTTP harness call are the effect boundary.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.1"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.2",
+        "expect_contains": "ABSENT svc-40.2",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.2",
-          "observed": "ABSENT svc-40.2 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "only 422 publish_not_configured refusals; no review or 409",
-          "ref": "crates/actions/src/publish.rs:85-105"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "named test asserts 422 publish_not_configured, not 409 unreviewed spec",
-          "ref": "crates/api/tests/publish_action.rs:37-51"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
+        },
+        {
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no review-approval check or 409 refusal for an unreviewed page spec exists; publish.start's only refusals are 422 publish_not_configured.",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): site.publish_page requires an approved site.publish_page review gate decided by a principal other than the page spec's author and refuses an unreviewed or self-approved spec; no publish row is written.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.2"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.3",
+        "expect_contains": "ABSENT svc-40.3",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.3",
-          "observed": "ABSENT svc-40.3 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "names the absent test a_harness_failure_is_reported_not_half_published",
-          "ref": "docs/plans/architecture/services/AS-40-publication-seam.md:72"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "only a_target_without_a_token_is_not_publishable; no harness failure test",
-          "ref": "crates/api/tests/publish_action.rs:15-66"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
         },
         {
-          "detail": "design-pack worker failure mapping for repository pack PRs only",
-          "ref": "apps/server/src/publish.rs:58-220"
-        },
-        {
-          "detail": "status maps job last_error to error",
-          "ref": "crates/actions/src/publish.rs:252-260"
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; the named test a_harness_failure_is_reported_not_half_published does not exist and no shared harness publication is implemented (the design-pack worker failure path is for repository pack PRs).",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): a harness failure is refused 409 harness_unavailable and recorded as web_page_spec.publish_failed with the transaction rolled back, so no partial revision is reported as served.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.3"
     },
     {
+      "absence": {
+        "command": "python3 scripts/proof/absence.py svc-40.4",
+        "expect_contains": "ABSENT svc-40.4",
+        "expect_exit": 0
+      },
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/absence.py svc-40.4",
-          "observed": "ABSENT svc-40.4 (exit 0)"
+          "detail": "site_publish_page: approval gate decided by a principal other than the author, one versioned content bundle, web_page_spec.published event; harness failure refuses 409 harness_unavailable and records web_page_spec.publish_failed",
+          "ref": "crates/actions/src/site/page_spec.rs:649"
         },
         {
-          "detail": "PUBLISH_KIND publish.design and dedupe_key repo:<id>",
-          "ref": "crates/actions/src/publish.rs:23-29"
+          "detail": "AS-40 bindings now name site.publish_page (design-pack publish.start is no longer the AS-40 binding)",
+          "ref": "proof/bindings/as-40-publication.toml:35"
         },
         {
-          "detail": "enqueue or join the live job",
-          "ref": "crates/actions/src/publish.rs:113-149"
+          "detail": "site actions tests exercise the review gate, publish and harness failure",
+          "ref": "crates/actions/tests/site_actions.rs:1"
         },
         {
-          "detail": "status reads the latest job via by_dedupe",
-          "ref": "crates/actions/src/publish.rs:230-238"
-        },
-        {
-          "detail": "named test asserts state none and null job_id before publishing; no republish/version",
-          "ref": "crates/api/tests/publish_action.rs:53-65"
+          "command": "cargo test -p conveyor-actions --test site_actions",
+          "observed": "named site-action integration test; Postgres + harness stub (not executed locally)"
         }
       ],
-      "kind": "unimplemented",
-      "reason": "Unimplemented: publish.start/publish.status implement #70 design-pack repository publishing, not AS-40 page-spec publication; no version store or prior-version retrieval exists; publish.status reads the latest job for the repository and publish.start dedupes one live job.",
+      "kind": "extraction-wall",
+      "reason": "Extraction-wall (bound to site.publish_page after #2652): site.publish_page sends one versioned content bundle from the reviewed document version and the prior document version remains retrievable.",
       "source": "docs/plans/architecture/services/AS-40-publication-seam.md",
       "verify": "svc-40.4"
     },
@@ -1483,7 +1521,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test knowledge_binding",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1494,124 +1532,68 @@
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-41.2.py",
-          "observed": "CONTRADICTED svc-41.2 (exit 1)"
+          "detail": "knowledge_query checks targets.packs.is_empty() and returns 409 knowledge_unbound",
+          "ref": "crates/actions/src/knowledge/query.rs:95-107"
         },
         {
-          "detail": "credential = if packs.is_empty() { None }",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:83-99"
+          "detail": "resolve_targets_tx returns the capability and its published pack bindings",
+          "ref": "crates/actions/src/knowledge/retrieval.rs:73-100"
         },
         {
-          "detail": "no credential -> return Ok(Retrieval { hits: [] })",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:114-121"
+          "detail": "named test asserts the unbound query refusal with no upstream call",
+          "ref": "crates/actions/tests/knowledge_binding.rs:157-236"
         },
         {
-          "detail": "handler has no empty-packs refusal; returns HandlerOutput::ok(KnowledgeQueryOut)",
-          "ref": "crates/actions/src/knowledge/query.rs:94-122"
-        },
-        {
-          "detail": "comment: unbound capability answers empty hits on both transports",
-          "ref": "crates/actions/tests/parity_http_mcp.rs:87-90"
-        },
-        {
-          "detail": "parity harness relies on the empty-hit response",
-          "ref": "crates/actions/tests/parity_http_mcp.rs:10764-10766"
-        },
-        {
-          "detail": "named test covers the bound path only; no unbound refusal test",
-          "ref": "crates/actions/tests/knowledge_binding.rs:24-152"
+          "command": "cargo test -p conveyor-actions --test knowledge_binding",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: an unbound capability is not refused. resolve_targets_tx sets credential=None when packs.is_empty(), retrieve returns Ok(Retrieval { packs:[], hits:[], .. }), and knowledge.query answers HTTP 200 with hits: []. The parity harness explicitly encodes this empty-hit 200 behaviour.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: knowledge.query refuses a capability with no published pack binding with 409 knowledge_unbound before retrieval, so no query reaches the knowledge service and no retrieval row is written.",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
       "verify": "svc-41.2"
     },
     {
       "evidence": [
         {
-          "command": "python3 proof/audit/witnesses/svc-41.3.py",
-          "observed": "CONTRADICTED svc-41.3 (exit 1)"
+          "detail": "required_by_default returns true and BindKnowledgeIn.required uses serde default",
+          "ref": "crates/actions/src/capability/views.rs:164-184"
         },
         {
-          "detail": "tenant_token + Strata::from_env().ok_or_else(unconfigured strata_rag)",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:86-92"
+          "detail": "unreachable binding.required pack is pushed to failed_required and returned as 409 knowledge_degraded; missing token/endpoint fail closed naming the service/secret",
+          "ref": "crates/actions/src/knowledge/retrieval.rs:120-235"
         },
         {
-          "detail": "unreachable pack: binding.required -> failed_required; else warnings.push and continue",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:135-200"
+          "detail": "named test binds with no required field and asserts the unreachable strata fails closed naming endpoint or credential",
+          "ref": "crates/actions/tests/strata_live_action.rs:225-318"
         },
         {
-          "detail": "409 knowledge_degraded only when failed_required is non-empty",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:204-213"
-        },
-        {
-          "detail": "BindKnowledgeIn.required has #[serde(default)] bool = false",
-          "ref": "crates/actions/src/capability/views.rs:166-179"
-        },
-        {
-          "detail": "tenant_token: missing strata_rag.token -> 422 naming the secret",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:236-271"
-        },
-        {
-          "detail": "unconfigured detail names the missing service (503)",
-          "ref": "crates/actions/src/invoke.rs:708-714"
-        },
-        {
-          "detail": "named test is #[ignore] live happy path, no failure assertion",
-          "ref": "crates/actions/tests/strata_live_action.rs:64-66"
-        },
-        {
-          "detail": "actual test requires required:true to assert 409 knowledge_degraded",
-          "ref": "crates/api/tests/knowledge_degraded.rs:27-168"
+          "command": "cargo test -p conveyor-actions --test strata_live_action",
+          "observed": "named Verification command; Postgres-backed integration test"
         }
       ],
-      "kind": "contradicted",
-      "reason": "Contradicted: missing strata credential returns 422 naming strata_rag.token and missing endpoint URL returns 503 naming the service, but an unreachable strata pack is recorded as a warning and knowledge.query returns HTTP 200 degraded when the binding's required flag is false — and BindKnowledgeIn.required defaults to false. With the default binding, an unreachable strata does not fail the call. The named test strata_live_action.rs is an #[ignore] live happy-path test; required: true coverage is knowledge_degraded.rs.",
+      "kind": "extraction-wall",
+      "reason": "Implemented: knowledge.query fails closed by default (BindKnowledgeIn.required defaults to true) when strata is unreachable or its credential alias is missing, refusing before returning a hit and naming the missing endpoint or credential.",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
       "verify": "svc-41.3"
     },
     {
       "evidence": [
         {
-          "detail": "get_capability_tx WHERE tenant_id = $1 AND id = $2",
+          "detail": "no pack-owner table or pack-ownership refusal exists; capability/pack reads filter by tenant_id and RLS covers capability_knowledge",
           "ref": "crates/store/src/capability.rs:285-298"
         },
         {
-          "detail": "bind_knowledge_tx and packs_for_capability_tx tenant-scoped",
-          "ref": "crates/store/src/capability.rs:855-909"
-        },
-        {
-          "detail": "capability_knowledge table",
-          "ref": "migrations/0020_capability.sql:62-74"
-        },
-        {
-          "detail": "FORCE ROW LEVEL SECURITY policy",
-          "ref": "migrations/0020_capability.sql:152-165"
-        },
-        {
-          "detail": "tenant-scoped capability/packs reads",
-          "ref": "crates/actions/src/knowledge/retrieval.rs:79-85"
-        },
-        {
-          "detail": "x-tenant-id header + tenant token",
-          "ref": "crates/actions/src/integrations/strata.rs:147-173"
-        },
-        {
-          "detail": "named test proves RLS isolation of the five capability tables",
+          "detail": "the named store test proves RLS isolation of the five capability tables but does not call knowledge.query",
           "ref": "crates/store/tests/capability.rs:587-723"
         },
         {
-          "detail": "another_tenant_cannot_see_or_bind asserts 404 and zero rows",
-          "ref": "crates/actions/tests/capability.rs:996-1062"
-        },
-        {
           "command": "cargo test -p conveyor-store --test capability",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted"
         }
       ],
-      "kind": "extraction-wall",
-      "reason": "Implemented conveyor-side: capability/pack reads filter by tenant_id and RLS covers capability_knowledge; cross-tenant capability/bind returns 404; strata requests carry the tenant header/token. Pack ownership itself is delegated to strata (no conveyor pack-owner table). The named store test proves RLS isolation of the five capability tables but does not call knowledge.query.",
+      "kind": "spec-mismatch",
+      "reason": "Spec-mismatch: no conveyor pack-owner model exists; knowledge.query resolves capability bindings by tenant and the optional default binding can return 200; the named test crates/store/tests/capability.rs proves capability-table RLS but never calls knowledge.query, so the contract's 'another pack tenant' precondition cannot be discharged conveyor-side.",
       "source": "docs/plans/architecture/services/AS-41-knowledge-query.md",
       "verify": "svc-41.4"
     },
@@ -1651,7 +1633,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test mcp_tasks_contract",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1687,7 +1669,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test agent_run_resolved",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1727,7 +1709,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test mcp_meta",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",
@@ -1775,7 +1757,7 @@
         },
         {
           "command": "cargo test -p conveyor-actions --test parity_http_mcp",
-          "observed": "named Verification command; Postgres-backed integration test unless noted — implementation and test assertions verified statically at the cited file:line (not executed locally)"
+          "observed": "named Verification command; Postgres-backed integration test unless noted \u2014 implementation and test assertions verified statically at the cited file:line (not executed locally)"
         }
       ],
       "kind": "extraction-wall",

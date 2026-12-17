@@ -596,6 +596,10 @@ fn JobsCatalogue(
                                                     <button class="btn small" on:click=move |_| selected.set(Some(open.clone()))>
                                                         "Open"
                                                     </button>
+                                                    " "
+                                                    <A href=format!("/evals?subject=agent_run&id={id}") attr:class="btn small">
+                                                        "Evaluate"
+                                                    </A>
                                                 </td>
                                             </tr>
                                         }

@@ -10,8 +10,8 @@
 //!
 //! The endpoint is the licence-gated gateway (`https://api.nonagentic.ai/laya`, app `laya`),
 //! the same path the agent API uses — no pod can dial the pgx bridge directly. The request is the
-//! Jev System-1 contract: `POST /v1/systemone` with `model`, `state` (the last user message) and
-//! one fixed `score` question.
+//! Jev System-1 contract: `POST /v1/systemone` with `model`, `state` (bounded conversation
+//! context) and one fixed `score` question.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -29,13 +29,14 @@ use crate::state::AppState;
 /// The fixed question id, mirrored in every stored `laya_probabilities` map.
 const QUESTION_ID: &str = "complexity";
 
-/// The five-word shape of the answer: how much answer the request needs. Level 1 is the class
-/// the deterministic hint would send to the small tier; levels 2 and 3 are the primary engine.
-const INSTRUCTIONS: &str = "How much work does answering this request require?";
+/// The answer bands map to routing actions: level 1 is small-model-safe, level 2 needs the
+/// primary reasoning engine, and level 3 needs external data or tools. The examples are part of
+/// the question so the classifier judges the task, not just its length.
+const INSTRUCTIONS: &str = "Which model capability does answering the final user message require? Judge the task and conversation context, not wording or length.";
 const CRITERIA: [&str; 3] = [
-    "a short, simple answer from general knowledge",
-    "careful multi-step reasoning, with no external data",
-    "external lookup, current facts, or tool use",
+    "level 1 - small model: a direct answer needing no multi-step reasoning or code; e.g. extraction, rewriting, translation, a short summary, or a basic fact from general knowledge",
+    "level 2 - primary reasoning model: writing or debugging code, maths, multi-step planning or analysis, or a task where a subtle mistake matters; no external data needed",
+    "level 3 - external data or tools: current facts, live data, private documents, or an action outside the model's knowledge; e.g. checking today's status or looking up a record",
 ];
 
 /// The Jev endpoint below the configured base URL.
@@ -81,6 +82,21 @@ impl LayaError {
             Self::InvalidLevel => "invalid_level".to_owned(),
         }
     }
+
+    /// The bounded metric class for a failed observation: HTTP statuses collapse to
+    /// `http_4xx` / `http_5xx` / `http_other`, so no status code can fan out the label set.
+    pub fn coverage_class(&self) -> &'static str {
+        match self {
+            Self::NoToken => "no_token",
+            Self::Timeout => "timeout",
+            Self::Connect => "connect",
+            Self::Http(code) if (400..500).contains(code) => "http_4xx",
+            Self::Http(code) if (500..600).contains(code) => "http_5xx",
+            Self::Http(_) => "http_other",
+            Self::InvalidBody => "invalid_body",
+            Self::InvalidLevel => "invalid_level",
+        }
+    }
 }
 
 /// The one client per process. Built once at boot so reqwest's connection pool keeps the warm
@@ -92,6 +108,8 @@ pub struct LayaClient {
     max_state_chars: usize,
     token: Option<LicenceToken>,
     permits: Arc<Semaphore>,
+    min_top_probability: f64,
+    min_margin: f64,
 }
 
 impl LayaClient {
@@ -105,6 +123,14 @@ impl LayaClient {
             config.laya_max_state_chars,
             config.laya_licence_token.clone(),
         )
+        .with_abstain(config.laya_min_top_probability, config.laya_min_margin)
+    }
+
+    /// Configure the shadow-only abstain thresholds (`0` records the argmax as before).
+    pub fn with_abstain(mut self, min_top_probability: f64, min_margin: f64) -> Self {
+        self.min_top_probability = min_top_probability;
+        self.min_margin = min_margin;
+        self
     }
 
     /// Explicit constructor (tests point it at a stub).
@@ -129,6 +155,8 @@ impl LayaClient {
             max_state_chars,
             token,
             permits: Arc::new(Semaphore::new(max_concurrency.max(1))),
+            min_top_probability: 0.0,
+            min_margin: 0.0,
         }
     }
 
@@ -154,6 +182,11 @@ impl LayaClient {
     }
 
     /// One classify call. The caller holds a permit; every failure maps to [`LayaError`].
+    /// The bounded reason this answer abstains, or `None` when it clears both thresholds.
+    fn abstain_reason(&self, answer: &LayaAnswer) -> Option<&'static str> {
+        abstain_reason(answer, self.min_top_probability, self.min_margin)
+    }
+
     pub async fn classify(&self, state: &str) -> Result<LayaAnswer, LayaError> {
         let Some(token) = self.token.as_ref() else {
             return Err(LayaError::NoToken);
@@ -199,6 +232,34 @@ pub fn request_body(model: &str, state: &str) -> Value {
             }
         }
     })
+}
+
+/// Shadow-only abstain decision: the bounded reason `top_probability` or `margin` when the
+/// answer does not clear the thresholds, `None` when it does (or both thresholds are zero).
+pub fn abstain_reason(
+    answer: &LayaAnswer,
+    min_top_probability: f64,
+    min_margin: f64,
+) -> Option<&'static str> {
+    if min_top_probability <= 0.0 && min_margin <= 0.0 {
+        return None;
+    }
+    let mut probabilities: Vec<f64> = answer
+        .probabilities
+        .as_object()
+        .map(|map| map.values().filter_map(Value::as_f64).collect())
+        .unwrap_or_default();
+    probabilities.sort_by(|a, b| b.total_cmp(a));
+    let top = probabilities.first().copied().unwrap_or(answer.confidence);
+    let second = probabilities.get(1).copied().unwrap_or(0.0);
+    let margin = (top - second).max(0.0);
+    if top < min_top_probability {
+        return Some("top_probability");
+    }
+    if margin < min_margin {
+        return Some("margin");
+    }
+    None
 }
 
 /// Parse the bridge's projected answer. `score` is 0-based over the three criteria.
@@ -263,29 +324,92 @@ fn level_from_probabilities(probabilities: &Value) -> Option<i64> {
     best.map(|(_, level)| level)
 }
 
-/// The last user message's text, whitespace-trimmed and truncated to `max_chars` (by chars, so
-/// a multi-byte request is never cut mid-scalar). `None` when no user text exists.
+/// Bounded conversation context for the classifier: system instructions, recent prior turns and
+/// the last usable user message, all within `max_chars` characters. The current message keeps
+/// both ends on overflow, so a pasted file followed by the actual question does not hide the
+/// question. `None` when no user text exists.
 pub fn state_text(request: &ChatCompletionRequest, max_chars: usize) -> Option<String> {
-    for message in request.messages.iter().rev() {
-        if message.role != Role::User {
-            continue;
-        }
-        let text = match &message.content {
-            Value::String(text) => text.clone(),
-            Value::Array(parts) => parts
-                .iter()
-                .filter_map(|part| part.get("text").and_then(Value::as_str))
-                .collect::<Vec<_>>()
-                .join("\n"),
-            _ => continue,
-        };
-        let trimmed = text.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        return Some(trimmed.chars().take(max_chars).collect());
+    if max_chars == 0 {
+        return None;
     }
-    None
+    let last_user = request.messages.iter().rposition(|message| {
+        message.role == Role::User && message_text(&message.content).is_some()
+    })?;
+    let current = message_text(&request.messages[last_user].content)?;
+
+    let mut context_lines = Vec::new();
+    let prior = &request.messages[..last_user];
+    let recent_start = prior.len().saturating_sub(8);
+    for (index, message) in prior.iter().enumerate() {
+        if index < recent_start && message.role != Role::System {
+            continue;
+        }
+        if let Some(text) = message_text(&message.content) {
+            context_lines.push(format!("{}: {text}", role_name(&message.role)));
+        }
+    }
+
+    if context_lines.is_empty() || max_chars < 16 {
+        return Some(head_tail(&current, max_chars));
+    }
+
+    let current_need = current.chars().count();
+    let current_budget = current_need.min((max_chars * 2 / 3).max(1));
+    let context_budget = max_chars.saturating_sub(current_budget + 1);
+    if context_budget == 0 {
+        return Some(head_tail(&current, max_chars));
+    }
+    let context = head_tail(&context_lines.join("\n"), context_budget);
+    let remaining = max_chars.saturating_sub(context.chars().count() + 1);
+    let current = head_tail(&current, remaining);
+    Some(format!("{context}\n{current}"))
+}
+
+/// The text parts of one message, whitespace-trimmed; arrays join their text parts with a
+/// newline exactly as the captured reference does.
+fn message_text(content: &Value) -> Option<String> {
+    let text = match content {
+        Value::String(text) => text.clone(),
+        Value::Array(parts) => parts
+            .iter()
+            .filter_map(|part| part.get("text").and_then(Value::as_str))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => return None,
+    };
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+fn role_name(role: &Role) -> &'static str {
+    match role {
+        Role::System => "system",
+        Role::User => "user",
+        Role::Assistant => "assistant",
+        Role::Tool => "tool",
+    }
+}
+
+/// Keep at most `max_chars` characters. When truncation is needed, keep the opening and the
+/// ending with a single-character marker between them; never split a multi-byte scalar.
+fn head_tail(text: &str, max_chars: usize) -> String {
+    if max_chars == 0 {
+        return String::new();
+    }
+    let total = text.chars().count();
+    if total <= max_chars {
+        return text.to_owned();
+    }
+    if max_chars == 1 {
+        return text.chars().take(1).collect();
+    }
+    let head_chars = max_chars / 2;
+    let tail_chars = max_chars - head_chars - 1;
+    let head: String = text.chars().take(head_chars).collect();
+    let mut tail: Vec<char> = text.chars().rev().take(tail_chars).collect();
+    tail.reverse();
+    let tail: String = tail.into_iter().collect();
+    format!("{head}…{tail}")
 }
 
 /// The ledger's own canonical request fingerprint, so a shadow row joins its `inference_call`.
@@ -307,10 +431,12 @@ pub fn record_shadow(
     hint: Option<RouteHint>,
 ) {
     if !state.config().laya_mode.shadowing() {
+        crate::metrics::record_laya_shadow("mode_off");
         return;
     }
     let client = Arc::clone(&state.deps().laya);
     if !client.enabled() {
+        crate::metrics::record_laya_shadow("disabled");
         return;
     }
     // The deterministic tools rule owns every tool-bearing request; classifying one could only
@@ -320,22 +446,28 @@ pub fn record_shadow(
         .as_ref()
         .is_some_and(|tools| !tools.is_empty())
     {
+        crate::metrics::record_laya_shadow("tools");
         return;
     }
     let Some(text) = state_text(request, client.max_state_chars()) else {
+        crate::metrics::record_laya_shadow("no_text");
         return;
     };
     let sha = request_sha(request);
     let bucket = u16::from_str_radix(sha.get(..4).unwrap_or("0"), 16).unwrap_or(0) % 100;
     if u32::from(bucket) >= u32::from(state.config().laya_sample_percent) {
+        crate::metrics::record_laya_shadow("sampled_out");
         return;
     }
+    crate::metrics::record_laya_shadow("sampled");
     let Ok(permit) = Arc::clone(&client.permits).try_acquire_owned() else {
         // Saturated: losing the observation is the bound, and adding a row here would add load
         // exactly when the pod is already busy.
+        crate::metrics::record_laya_shadow("saturated");
         return;
     };
     let Some(pool) = state.deps().ledger.clone() else {
+        crate::metrics::record_laya_shadow("no_ledger");
         return;
     };
     let tenant = tenant_id.and_then(|value| Uuid::parse_str(value.trim()).ok());
@@ -343,11 +475,33 @@ pub fn record_shadow(
     let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
     tokio::spawn(async move {
         let _permit = permit;
+        crate::metrics::record_laya_shadow("started");
         let started = Instant::now();
         let result = client.classify(&text).await;
-        let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
+        let elapsed = started.elapsed();
+        let latency_ms = i32::try_from(elapsed.as_millis()).unwrap_or(i32::MAX);
+        let abstain = result
+            .as_ref()
+            .ok()
+            .and_then(|answer| client.abstain_reason(answer));
+        match (&result, abstain) {
+            (Ok(_), Some(reason)) => {
+                crate::metrics::record_laya_shadow("abstain");
+                crate::metrics::record_laya_abstain(reason);
+                crate::metrics::record_laya_shadow_latency("ok", elapsed);
+            }
+            (Ok(_), None) => {
+                crate::metrics::record_laya_shadow("ok");
+                crate::metrics::record_laya_shadow_latency("ok", elapsed);
+            }
+            (Err(error), _) => {
+                crate::metrics::record_laya_shadow("error");
+                crate::metrics::record_laya_shadow_error(error.coverage_class());
+                crate::metrics::record_laya_shadow_latency("error", elapsed);
+            }
+        }
         let row = match result {
-            Ok(answer) => ShadowRow {
+            Ok(answer) if abstain.is_none() => ShadowRow {
                 request_sha256: sha,
                 tenant_id: tenant,
                 route_hint,
@@ -357,6 +511,18 @@ pub fn record_shadow(
                 laya_confidence: Some(answer.confidence),
                 laya_latency_ms: latency_ms,
                 laya_error: None,
+                laya_model: answer.model,
+            },
+            Ok(answer) => ShadowRow {
+                request_sha256: sha,
+                tenant_id: tenant,
+                route_hint,
+                route_hint_reason,
+                laya_level: None,
+                laya_probabilities: Some(answer.probabilities),
+                laya_confidence: Some(answer.confidence),
+                laya_latency_ms: latency_ms,
+                laya_error: Some(format!("abstain_{}", abstain.unwrap_or("top_probability"))),
                 laya_model: answer.model,
             },
             Err(error) => ShadowRow {
@@ -374,6 +540,7 @@ pub fn record_shadow(
         };
         if let Err(error) = ledger::insert_shadow(&pool, &row).await {
             // The observation is optional; the request it observed is already answered.
+            crate::metrics::record_laya_shadow("write_failed");
             tracing::warn!(%error, "laya shadow row write failed");
         }
     });
@@ -404,6 +571,26 @@ mod tests {
         );
     }
 
+    /// @verify=LAYA-CTX-2.1
+    #[test]
+    fn criteria_are_actionable_route_bands() {
+        let body = request_body("jev-latest", "hello");
+        let criteria = body["questions"][QUESTION_ID]["criteria"]
+            .as_array()
+            .expect("criteria");
+        let text = criteria
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(" | ");
+        assert!(text.contains("small model"));
+        assert!(text.contains("primary reasoning model"));
+        assert!(text.contains("external data"));
+        assert!(text.contains("code"));
+        assert!(text.contains("e.g."));
+    }
+
+    /// @verify=LAYA-CTX-2.2
     #[test]
     fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
         // The live bridge's exact shape (measured 2026-12-04): a FLOAT expected-level score,
@@ -473,7 +660,7 @@ mod tests {
     }
 
     #[test]
-    fn the_state_is_the_last_user_message() {
+    fn state_includes_system_and_prior_turns_with_the_last_user_message() {
         let request = request(json!({
             "messages": [
                 {"role": "system", "content": "be brief"},
@@ -482,7 +669,30 @@ mod tests {
                 {"role": "user", "content": "  second  "}
             ]
         }));
-        assert_eq!(state_text(&request, 4000).as_deref(), Some("second"));
+        let state = state_text(&request, 4000).expect("state");
+        assert!(state.contains("system: be brief"));
+        assert!(state.contains("user: first"));
+        assert!(state.contains("assistant: ok"));
+        assert!(state.ends_with("second"));
+    }
+
+    /// @verify=LAYA-CTX-1.1
+    #[test]
+    fn state_text_keeps_context_and_both_ends_of_the_current_message() {
+        let long = format!("{}TAIL_QUESTION", "x".repeat(500));
+        let request = request(json!({
+            "messages": [
+                {"role": "system", "content": "Follow repo rules"},
+                {"role": "user", "content": "earlier"},
+                {"role": "assistant", "content": "noted"},
+                {"role": "user", "content": long}
+            ]
+        }));
+        let state = state_text(&request, 200).expect("state");
+        assert!(state.chars().count() <= 200);
+        assert!(state.starts_with("system: Follow repo rules"));
+        assert!(state.contains("TAIL_QUESTION"));
+        assert!(state.contains('…'));
     }
 
     #[test]
@@ -495,9 +705,10 @@ mod tests {
             ]}]
         }));
         assert_eq!(state_text(&request, 4000).as_deref(), Some("héllo\nwörld"));
-        assert_eq!(state_text(&request, 5).as_deref(), Some("héllo"));
+        assert_eq!(state_text(&request, 5).as_deref(), Some("hé…ld"));
     }
 
+    /// @verify=LAYA-CTX-1.2
     #[test]
     fn no_user_text_is_no_observation() {
         let system_only = request(json!({

@@ -440,6 +440,12 @@ pub enum Effect {
     Read,
     /// Creates or updates.
     Write,
+    /// Publishes to a surface outside the tenant: a site, a feed, a repository. Ranked above
+    /// `write` because the change becomes visible beyond the tenant's own readers.
+    Publish,
+    /// Sends a message to a person or an outside channel. Ranked above `publish` because it
+    /// reaches a named recipient and cannot be recalled.
+    Send,
     /// Costs the tenant money without deleting anything: a model call, a render, a metered render
     /// seconds. Ranked above `write` because an approval ceiling that permits writes must not
     /// silently permit spending, and below `destructive` because nothing is removed (§11.4).
@@ -454,12 +460,15 @@ impl Effect {
         match self {
             Self::Read => "read",
             Self::Write => "write",
+            Self::Publish => "publish",
+            Self::Send => "send",
             Self::Spend => "spend",
             Self::Destructive => "destructive",
         }
     }
 
-    /// How far up the scale this effect sits: `read < write < spend < destructive`.
+    /// How far up the scale this effect sits:
+    /// `read < write < publish < send < spend < destructive`.
     ///
     /// The order is the whole point of a binding's ceiling — a job bound to `read` may not reach a
     /// `write`, and comparisons are made on this rank, never on the string.
@@ -467,8 +476,10 @@ impl Effect {
         match self {
             Self::Read => 0,
             Self::Write => 1,
-            Self::Spend => 2,
-            Self::Destructive => 3,
+            Self::Publish => 2,
+            Self::Send => 3,
+            Self::Spend => 4,
+            Self::Destructive => 5,
         }
     }
 
@@ -478,6 +489,8 @@ impl Effect {
         match text {
             "read" => Some(Self::Read),
             "write" => Some(Self::Write),
+            "publish" => Some(Self::Publish),
+            "send" => Some(Self::Send),
             "spend" => Some(Self::Spend),
             "destructive" => Some(Self::Destructive),
             _ => None,
@@ -1106,5 +1119,244 @@ pub fn wip_slots(limit: WipLimit, busy: u32) -> WipSlots {
     match limit {
         WipLimit::Unlimited => WipSlots::Unlimited,
         WipLimit::Capped(cap) => WipSlots::Remaining(cap.saturating_sub(busy)),
+    }
+}
+
+// ── the coding action surface (#2780) ────────────────────────────────────────────────────
+
+/// One conveyor broker action that reaches the coding service, in registry order.
+///
+/// The mapping is the single source for the action name, the static `/api` path, HTTP method
+/// and whether it can mutate state. `crates/actions/src/integrations/external.rs` builds the
+/// `coding_github.call` spec from [`CodingAction::GithubCall`], and its integration test checks
+/// every [`CodingAction::ALL`] entry against the live action registry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CodingAction {
+    /// `coding_jobs.create` — create a job.
+    JobsCreate,
+    /// `coding_jobs.get` — read one job's status.
+    JobsGet,
+    /// `coding_jobs.cancel` — cancel a job.
+    JobsCancel,
+    /// `coding_jobs.events` — read a job's event log.
+    JobsEvents,
+    /// `coding_jobs.list` — list tenant jobs.
+    JobsList,
+    /// `coding_jobs.files` — page a job's artifact files.
+    JobsFiles,
+    /// `coding_workspaces.create` — create a workspace.
+    WorkspacesCreate,
+    /// `coding_workspaces.status` — read workspace metadata and roots.
+    WorkspacesStatus,
+    /// `coding_workspaces.tree` — list workspace files.
+    WorkspacesTree,
+    /// `coding_workspaces.read` — read workspace files.
+    WorkspacesRead,
+    /// `coding_workspaces.search` — search workspace text.
+    WorkspacesSearch,
+    /// `coding_workspaces.apply` — apply an atomic edit batch.
+    WorkspacesApply,
+    /// `coding_workspaces.import` — import a source root.
+    WorkspacesImport,
+    /// `coding_workspaces.diff` — diff against the base snapshot.
+    WorkspacesDiff,
+    /// `coding_workspaces.symbols` — outline workspace symbols.
+    WorkspacesSymbols,
+    /// `coding_workspaces.list` — list workspaces.
+    WorkspacesList,
+    /// `coding_workspaces.delete` — delete a workspace.
+    WorkspacesDelete,
+    /// `coding_workspaces.restore` — restore a workspace revision.
+    WorkspacesRestore,
+    /// `coding_workspaces.blob` — read a base64 byte chunk.
+    WorkspacesBlob,
+    /// `coding_workspaces.revisions` — page workspace history.
+    WorkspacesRevisions,
+    /// `coding_workspaces.checkpoint` — label a revision.
+    WorkspacesCheckpoint,
+    /// `coding_github.call` — run one typed GitHub gateway operation.
+    GithubCall,
+    /// `coding_capabilities.get` — read the coding service's static capability document.
+    CapabilitiesGet,
+    /// `coding_workspaces.graph` — build the deterministic code graph.
+    WorkspacesGraph,
+    /// `coding_workspaces.diagrams` — render programmatic UML / architecture diagrams.
+    WorkspacesDiagrams,
+    /// `coding_workspaces.architecture` — read a low-level architecture artifact bundle.
+    WorkspacesArchitecture,
+    /// `coding_workspaces.traceability` — read BDD and artifact-anchor traceability.
+    WorkspacesTraceability,
+    /// `coding_workspaces.impact` — read change impact for changed workspace paths.
+    WorkspacesImpact,
+}
+
+impl CodingAction {
+    /// Every coding action, in registry order.
+    pub const ALL: [CodingAction; 28] = [
+        CodingAction::JobsCreate,
+        CodingAction::JobsGet,
+        CodingAction::JobsCancel,
+        CodingAction::JobsEvents,
+        CodingAction::JobsList,
+        CodingAction::JobsFiles,
+        CodingAction::WorkspacesCreate,
+        CodingAction::WorkspacesStatus,
+        CodingAction::WorkspacesTree,
+        CodingAction::WorkspacesRead,
+        CodingAction::WorkspacesSearch,
+        CodingAction::WorkspacesApply,
+        CodingAction::WorkspacesImport,
+        CodingAction::WorkspacesDiff,
+        CodingAction::WorkspacesSymbols,
+        CodingAction::WorkspacesList,
+        CodingAction::WorkspacesDelete,
+        CodingAction::WorkspacesRestore,
+        CodingAction::WorkspacesBlob,
+        CodingAction::WorkspacesRevisions,
+        CodingAction::WorkspacesCheckpoint,
+        CodingAction::GithubCall,
+        CodingAction::CapabilitiesGet,
+        CodingAction::WorkspacesGraph,
+        CodingAction::WorkspacesDiagrams,
+        CodingAction::WorkspacesArchitecture,
+        CodingAction::WorkspacesTraceability,
+        CodingAction::WorkspacesImpact,
+    ];
+
+    /// The registered action name.
+    pub fn action_name(self) -> &'static str {
+        match self {
+            Self::JobsCreate => "coding_jobs.create",
+            Self::JobsGet => "coding_jobs.get",
+            Self::JobsCancel => "coding_jobs.cancel",
+            Self::JobsEvents => "coding_jobs.events",
+            Self::JobsList => "coding_jobs.list",
+            Self::JobsFiles => "coding_jobs.files",
+            Self::WorkspacesCreate => "coding_workspaces.create",
+            Self::WorkspacesStatus => "coding_workspaces.status",
+            Self::WorkspacesTree => "coding_workspaces.tree",
+            Self::WorkspacesRead => "coding_workspaces.read",
+            Self::WorkspacesSearch => "coding_workspaces.search",
+            Self::WorkspacesApply => "coding_workspaces.apply",
+            Self::WorkspacesImport => "coding_workspaces.import",
+            Self::WorkspacesDiff => "coding_workspaces.diff",
+            Self::WorkspacesSymbols => "coding_workspaces.symbols",
+            Self::WorkspacesList => "coding_workspaces.list",
+            Self::WorkspacesDelete => "coding_workspaces.delete",
+            Self::WorkspacesRestore => "coding_workspaces.restore",
+            Self::WorkspacesBlob => "coding_workspaces.blob",
+            Self::WorkspacesRevisions => "coding_workspaces.revisions",
+            Self::WorkspacesCheckpoint => "coding_workspaces.checkpoint",
+            Self::GithubCall => "coding_github.call",
+            Self::CapabilitiesGet => "coding_capabilities.get",
+            Self::WorkspacesGraph => "coding_workspaces.graph",
+            Self::WorkspacesDiagrams => "coding_workspaces.diagrams",
+            Self::WorkspacesArchitecture => "coding_workspaces.architecture",
+            Self::WorkspacesTraceability => "coding_workspaces.traceability",
+            Self::WorkspacesImpact => "coding_workspaces.impact",
+        }
+    }
+
+    /// The HTTP method the coding service route expects: POST for every action except the
+    /// static capability document read.
+    pub fn method(self) -> &'static str {
+        match self {
+            Self::CapabilitiesGet => "GET",
+            Self::JobsCreate
+            | Self::JobsGet
+            | Self::JobsCancel
+            | Self::JobsEvents
+            | Self::JobsList
+            | Self::JobsFiles
+            | Self::WorkspacesCreate
+            | Self::WorkspacesStatus
+            | Self::WorkspacesTree
+            | Self::WorkspacesRead
+            | Self::WorkspacesSearch
+            | Self::WorkspacesApply
+            | Self::WorkspacesImport
+            | Self::WorkspacesDiff
+            | Self::WorkspacesSymbols
+            | Self::WorkspacesList
+            | Self::WorkspacesDelete
+            | Self::WorkspacesRestore
+            | Self::WorkspacesBlob
+            | Self::WorkspacesRevisions
+            | Self::WorkspacesCheckpoint
+            | Self::GithubCall
+            | Self::WorkspacesGraph
+            | Self::WorkspacesDiagrams
+            | Self::WorkspacesArchitecture
+            | Self::WorkspacesTraceability
+            | Self::WorkspacesImpact => "POST",
+        }
+    }
+
+    /// The static coding-service path the action calls.
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::JobsCreate => "/api/jobs",
+            Self::JobsGet => "/api/jobs/status",
+            Self::JobsCancel => "/api/jobs/cancel",
+            Self::JobsEvents => "/api/jobs/events",
+            Self::JobsList => "/api/jobs/list",
+            Self::JobsFiles => "/api/jobs/files",
+            Self::WorkspacesCreate => "/api/workspaces",
+            Self::WorkspacesStatus => "/api/workspaces/status",
+            Self::WorkspacesTree => "/api/workspaces/tree",
+            Self::WorkspacesRead => "/api/workspaces/read",
+            Self::WorkspacesSearch => "/api/workspaces/search",
+            Self::WorkspacesApply => "/api/workspaces/apply",
+            Self::WorkspacesImport => "/api/workspaces/import",
+            Self::WorkspacesDiff => "/api/workspaces/diff",
+            Self::WorkspacesSymbols => "/api/workspaces/symbols",
+            Self::WorkspacesList => "/api/workspaces/list",
+            Self::WorkspacesDelete => "/api/workspaces/delete",
+            Self::WorkspacesRestore => "/api/workspaces/restore",
+            Self::WorkspacesBlob => "/api/workspaces/blob",
+            Self::WorkspacesRevisions => "/api/workspaces/revisions",
+            Self::WorkspacesCheckpoint => "/api/workspaces/checkpoint",
+            Self::GithubCall => "/api/github",
+            Self::CapabilitiesGet => "/api/capabilities",
+            Self::WorkspacesGraph => "/api/workspaces/graph",
+            Self::WorkspacesDiagrams => "/api/workspaces/diagrams",
+            Self::WorkspacesArchitecture => "/api/workspaces/architecture",
+            Self::WorkspacesTraceability => "/api/workspaces/traceability",
+            Self::WorkspacesImpact => "/api/workspaces/impact",
+        }
+    }
+
+    /// Whether the action can mutate coding or GitHub state.
+    pub fn is_write(self) -> bool {
+        match self {
+            Self::JobsCreate
+            | Self::JobsCancel
+            | Self::WorkspacesCreate
+            | Self::WorkspacesApply
+            | Self::WorkspacesImport
+            | Self::WorkspacesDelete
+            | Self::WorkspacesRestore
+            | Self::WorkspacesCheckpoint
+            | Self::GithubCall => true,
+            Self::JobsGet
+            | Self::JobsEvents
+            | Self::JobsList
+            | Self::JobsFiles
+            | Self::WorkspacesStatus
+            | Self::WorkspacesTree
+            | Self::WorkspacesRead
+            | Self::WorkspacesSearch
+            | Self::WorkspacesDiff
+            | Self::WorkspacesSymbols
+            | Self::WorkspacesList
+            | Self::WorkspacesBlob
+            | Self::WorkspacesRevisions
+            | Self::CapabilitiesGet
+            | Self::WorkspacesGraph
+            | Self::WorkspacesDiagrams
+            | Self::WorkspacesArchitecture
+            | Self::WorkspacesTraceability
+            | Self::WorkspacesImpact => false,
+        }
     }
 }

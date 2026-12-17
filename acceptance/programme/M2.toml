@@ -1,0 +1,105 @@
+[project]
+key = "M2"
+name = "Full capability design — content workspace and fabric orchestration"
+gate = "M2 is accepted when one live architecture contract and its typed artefacts exist for the whole merqi capability, every capability screen reuses an existing destination, the four input repositories stay read-only, and a fresh agent has validated the design before the owner's implementation decision. The checks below are exactly the brief's five Verify lines (docs/plans/merqi/M0/briefs/M2-target-architecture.md, Acceptance)."
+gate_checks = ["M2.1", "M2.2", "M2.3", "M2.4", "M2.5"]
+
+# M2.1 — the brief's Verify line for docs/plans/merqi/M2/architecture-design.md: "To contain:
+# the contract version and its approval, the flows, aggregates, actions, modules, integrations,
+# tools, licence-gate and per-programme-budget sections, and the input-only confirmation; an
+# empty file fails." The check asserts the file is non-empty and carries those named sections
+# and the contract version/approval columns; it invents no new artefact.
+[[check]]
+id = "M2.1"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M2/architecture-design.md is non-empty and carries the contract version and approval and the flows, aggregates/modules, tools, and licence/budget sections the brief names"
+command = '''python3 -c '
+import pathlib
+p = pathlib.Path("docs/plans/merqi/M2/architecture-design.md")
+t = p.read_text(encoding="utf-8")
+assert len(t.splitlines()) > 20, "the architecture design is empty"
+for needle in (
+    "## 2. The flows",
+    "## 3. Aggregates and modules",
+    "## 4. The tool catalogue",
+    "## 5. Orchestration, connections, licences and budget",
+    "## 7. Typed artefacts and the contract",
+    "| Version",
+    "| Board approval",
+    "| Approved by",
+):
+    assert needle in t, "the architecture design lacks " + repr(needle)
+print("M2.1: the architecture design carries the contract version and approval and the named sections")
+'
+'''
+
+# M2.2 — the brief's Verify line verbatim, except that the brief's own path
+# (docs/plans/merqi/M2-target-architecture.md) does not exist; the plan document is the brief
+# at docs/plans/merqi/M0/briefs/M2-target-architecture.md (the project row's meta.plan).
+[[check]]
+id = "M2.2"
+kind = "command"
+severity = "P0"
+description = "the modelling-skills gate passes for the M2 plan with its typed model: python3 -I scripts/ci/check-modelling-skills.py --plan <the M2 brief> --require-model"
+command = '''python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M0/briefs/M2-target-architecture.md --require-model'''
+
+# M2.3 — the brief's Verify line for docs/plans/merqi/M2/client-surface-map.md: "one row per
+# capability screen, each naming an existing apps/web or walk destination, and no new walk
+# room; an empty file fails."
+[[check]]
+id = "M2.3"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M2/client-surface-map.md maps every capability screen to an existing apps/web or walk destination and proposes no new walk room"
+command = '''python3 -c '
+import pathlib
+t = pathlib.Path("docs/plans/merqi/M2/client-surface-map.md").read_text(encoding="utf-8")
+assert len(t.splitlines()) > 10, "the client-surface map is empty"
+assert "| Capability screen | Destination" in t, "the capability-to-destination table is absent"
+assert "apps/web" in t or "walk" in t, "no existing apps/web or walk destination is named"
+assert "No new walk room" in t, "the no-new-walk-room rule is absent"
+rows = [line for line in t.splitlines() if line.startswith("| ") and "---" not in line]
+assert len(rows) >= 6, "the map carries no capability rows"
+print("M2.3: every capability screen names an existing apps/web or walk destination; no new walk room is proposed")
+'
+'''
+
+# M2.4 — the brief's Verify line for docs/plans/merqi/M2/dependency-decisions.md: "the
+# input-only confirmation for each of the four repositories and a recorded reopen decision for
+# any measured M1 case; an empty file fails."
+[[check]]
+id = "M2.4"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M2/dependency-decisions.md confirms the input-only posture for sales, marketing, growth and Twenty and records the reopen condition"
+command = '''python3 -c '
+import pathlib
+t = pathlib.Path("docs/plans/merqi/M2/dependency-decisions.md").read_text(encoding="utf-8")
+assert len(t.splitlines()) > 10, "the dependency decisions are empty"
+low = t.lower()
+for repo in ("sales", "marketing", "growth", "twenty"):
+    assert repo in low, "the input-only posture names no " + repo + " decision"
+assert "read-only input" in low, "the input-only confirmation is absent"
+assert "reopen" in low, "no reopen condition is recorded"
+print("M2.4: the four inputs are read-only and a reopen needs a measured M1 case and a recorded decision")
+'
+'''
+
+# M2.5 — the brief's Verify line for docs/plans/merqi/M2/design-validation.md: "the independent
+# verifier's verdict, its evidence and the owner's implementation decision; an empty file fails."
+[[check]]
+id = "M2.5"
+kind = "command"
+severity = "P0"
+description = "docs/plans/merqi/M2/design-validation.md records the independent verifier's verdict and evidence and names the owner's implementation decision"
+command = '''python3 -c '
+import pathlib
+t = pathlib.Path("docs/plans/merqi/M2/design-validation.md").read_text(encoding="utf-8")
+assert len(t.splitlines()) > 10, "the design validation is empty"
+assert "PASS" in t, "the independent verdict is absent"
+assert "validator" in t.lower(), "the independent verifier is not named"
+assert "owner" in t.lower() and "decision" in t.lower(), "the owner implementation decision is not named"
+print("M2.5: the independent verdict, its evidence and the owner decision are recorded")
+'
+'''

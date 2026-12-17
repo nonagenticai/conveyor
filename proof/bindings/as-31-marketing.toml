@@ -1,0 +1,111 @@
+# AS-31 acceptance step bindings (#2675).
+
+[[step]]
+kind = "given"
+pattern = "an authorised marketing seat and a reviewed campaign brief"
+[step.emit]
+kind = "precondition"
+name = "authorised_seat"
+[step.emit.args]
+role = "admin"
+tenancy = "tenant"
+brief = "reviewed"
+
+[[step]]
+kind = "given"
+pattern = "a lead with no consent record or no accountable seat"
+[step.emit]
+kind = "precondition"
+name = "lead_missing_consent_or_owner"
+
+[[step]]
+kind = "given"
+pattern = "no published campaign contract for the tenant"
+[step.emit]
+kind = "precondition"
+name = "no_campaign_contract"
+
+[[step]]
+kind = "given"
+pattern = "a lead that has not consented to contact"
+[step.emit]
+kind = "precondition"
+name = "lead_unconsented_contact"
+
+[[step]]
+kind = "when"
+pattern = "the target campaign create is invoked with the brief and its accountable seat"
+[step.emit]
+kind = "when"
+action = "campaign.create"
+
+[[step]]
+kind = "when"
+pattern = "the target lead intake is invoked"
+[step.emit]
+kind = "when"
+action = "lead.intake"
+
+[[step]]
+kind = "when"
+pattern = "the target campaign create is invoked"
+[step.emit]
+kind = "when"
+action = "campaign.create"
+
+[[step]]
+kind = "when"
+pattern = "any outbound step is requested"
+[step.emit]
+kind = "when"
+action = "messages.send"
+
+[[step]]
+kind = "then"
+pattern = "the lead is written as one typed card with its custom fields"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "lead_card"
+count = 1
+shape = "typed"
+fields = "custom"
+
+[[step]]
+kind = "then"
+pattern = "no campaign or lead row is written"
+[step.emit]
+kind = "clause"
+name = "row_count"
+[step.emit.args]
+entity = "campaign_or_lead"
+count = 0
+
+[[step]]
+kind = "then"
+pattern = "the call fails before any model call"
+[step.emit]
+kind = "clause"
+name = "failed_closed"
+[step.emit.args]
+before = "model"
+
+[[step]]
+kind = "then"
+pattern = "the error names the missing contract"
+[step.emit]
+kind = "clause"
+name = "error_names"
+[step.emit.args]
+subject = "campaign_contract"
+
+[[step]]
+kind = "then"
+pattern = "no message is sent"
+[step.emit]
+kind = "clause"
+name = "effect_count"
+[step.emit.args]
+effect = "message"
+count = 0

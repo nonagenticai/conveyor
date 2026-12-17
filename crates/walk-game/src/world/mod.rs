@@ -16,6 +16,7 @@ mod labels;
 mod scene;
 mod sheet;
 mod state;
+pub(crate) mod touch;
 pub(crate) mod travel;
 
 use bevy::app::RunFixedMainLoopSystems;
@@ -198,6 +199,14 @@ impl Plugin for WorldPlugin {
             .init_resource::<CollisionMap>()
             .init_resource::<crate::model::navigation::ClickWalk>()
             .init_resource::<travel::Travel>()
+            .init_resource::<touch::Fingers>()
+            .add_systems(
+                First,
+                (touch::finish_taps, touch::sample)
+                    .chain()
+                    .before(bevy::picking::PickingSystems::Input),
+            )
+            .add_systems(Update, touch::paint)
             .init_resource::<input::Motion>()
             .init_resource::<input::GroundInput>()
             .init_resource::<input::InspectRequests>()

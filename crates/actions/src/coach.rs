@@ -1013,6 +1013,7 @@ async fn coach_interrupt(
             description: None,
             card_type_code: store::coach::COACH_CARD_TYPE.to_owned(),
             due_at: None,
+            start_at: None,
             parent_card_id: None,
             job_binding_id: None,
             feature_id: None,

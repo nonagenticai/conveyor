@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
@@ -34,6 +34,23 @@ jobs:
   proof:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    services:
+      postgres:
+        # Pinned to the multi-arch index digest, pulled through mirror.gcr.io (#2449):
+        # Docker Hub's anonymous pull limit is shared across the GitHub-hosted runner
+        # pool's egress IP and returns 429 Too Many Requests (measured 2026-12-16 on #2838).
+        image: mirror.gcr.io/library/postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -69,11 +86,26 @@ jobs:
       - name: the conformance corpus is derived from the 14 service documents
         run: python3 scripts/proof/conformance-corpus.py --check
 
+      - name: compile the executable contradiction probes
+        run: cargo test --locked -p conveyor-actions --test proof_bridge_witnesses --no-run
+
       - name: every audit witness fails as recorded and every absence reproduces
         run: bash proof/scripts/audit-witnesses.sh
 
+      - name: the committed probe record is the fresh witness output
+        run: git diff --exit-code proof/classification/probe-results.json
+
       - name: the conformance audit tests
         run: python3 scripts/proof/tests/test_conformance.py
+
+      - name: the computed scenario classification is current
+        run: python3 scripts/proof/bridge-report.py --check
+
+      - name: the classification generator's tests
+        run: python3 scripts/proof/tests/test_bridge_report.py
+
+      - name: the contract-derived absence probes reproduce
+        run: python3 scripts/proof/absence.py --all
 
       - name: a hand edit must leave proof/generated dirty
         run: git diff --exit-code proof/generated
@@ -86,6 +118,12 @@ jobs:
 
       - name: the svc-10.2 scenario theorem carries only standard kernel axioms
         run: bash proof/scripts/verify-slice.sh svc_10_2_holds
+
+      - name: the acceptance certificate replays the fresh verifier record
+        run: python3 scripts/proof/certificate.py --check
+
+      - name: the committed verifier record is the fresh verifier output
+        run: git diff --exit-code proof/verifier
 
       - name: the proof bridge controls — generated-layer imports and verifier axiom refusal
         run: bash scripts/ci/tests/proof_bridge.sh

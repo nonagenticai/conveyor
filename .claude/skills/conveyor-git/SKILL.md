@@ -26,6 +26,27 @@ here and a step there differ, this card wins for commits and pushes.
   re-run `commit-with-retry.sh`. For a bare `index.lock`, confirm no other git process is running
   (another worktree is not this branch), then retry once.
 
+## The local hook chain
+
+Install the checked-in hooks once per clone:
+
+```bash
+python3 scripts/install-hooks.sh
+```
+
+It sets `core.hooksPath=.githooks` and installs:
+
+- `.githooks/pre-commit` -> `scripts/ci/early-gate.sh` — about 2–3 s of offline static checks
+  (shell and Python syntax under `scripts/ci`, actionlint when installed, the offline
+  `merge_proven`/`commit_msg_signoff`/`board` fixtures). A failing check refuses the commit and
+  names itself; it also chains any shared `<git-common-dir>/hooks/pre-commit`.
+- `.githooks/commit-msg` — refuses a message without a `Signed-off-by:` trailer.
+- `.githooks/pre-push` — chains the shared `<git-common-dir>/hooks/pre-push` (the local secret
+  scan).
+
+Run `scripts/ci/push-check.sh` before every delivery push; the pre-push guard mirrors its
+unfinished-commit rules.
+
 ## Push — three kinds of event, never a save button
 
 A push is a claim or a delivery, never a save button.
@@ -38,8 +59,11 @@ A push is a claim or a delivery, never a save button.
 
 Rules that hold across all three:
 
-- Branch pushes run **no CI** (the workflows trigger on `pull_request` and `push: main`). Never
-  push "to see CI" — there is nothing to see.
+- Branch pushes run **no PR CI**: `ci-public.yml` triggers only on `pull_request`, `merge_group`
+  and `push: main`, so there is no PR suite to see on a branch push — never push "to see CI".
+  A push to `issue/**`, `lane/**` or `slice/**` **does** start `preflight.yml` automatically:
+  it is the free GitHub-hosted compile/lint loop (no required status, no test suite; the merge
+  queue never waits on it), so the compile verdict arrives from the push you make anyway.
 - **never force-push**: a rejected push is a fetch, not a rewrite. Never push a scratch branch.
 - After each push, verify the remote SHA and update the issue's Claim HEAD field.
 
@@ -64,6 +88,8 @@ the one next step. Never leave a pushed branch without either a resumption or a 
 | Failure | Do this instead |
 |---|---|
 | non-fast-forward / `[rejected]` | fetch and **resume the same branch**; never force |
+| push rejected because the branch is in the merge queue | dequeue (`dequeuePullRequest`), push the fixed commit, re-enqueue with `gh pr merge <n> --auto` only when `pr_state.py` shows no blockers; load `queue-operations` |
+| early-gate refusal (`FAIL: shell syntax` / `FAIL: python syntax` / `FAIL: fixture …` from `.githooks/pre-commit`) | run `bash scripts/ci/early-gate.sh` to see the named check, fix that defect, then retry the same commit; never `--no-verify` |
 | exit `128` | remote or auth failed — name the exact failed command in the handoff |
 | exit `144` | the retry wrapper refused; re-run `~/.claude/scripts/commit-with-retry.sh` |
 | `index.lock` | confirm no other git process, then one retry |

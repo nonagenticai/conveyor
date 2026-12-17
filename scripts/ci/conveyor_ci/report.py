@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
@@ -118,5 +119,12 @@ def run(
             duration_ms=int((time.monotonic() - started) * 1000),
         )
     print(report.render())
-    report.write(report_path)
+    try:
+        report.write(report_path)
+    except OSError as exc:
+        print(
+            f"{check}: INSTRUMENT FAILURE — cannot write report {report_path}: {exc}",
+            file=sys.stderr,
+        )
+        return 2
     return report.exit_code

@@ -1,17 +1,11 @@
 {
   "schema": "action-residuals/v1",
   "policy_version": 1,
-  "remediation": "#2496",
+  "remediation": "#2596",
   "residuals": {
     "actions.available": {
       "class": "fixture",
       "reason": "input fixture absent (id: no discovery is declared for actions.available)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "analyse.assess": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [rubric:invalid_value]",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -21,15 +15,33 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "analyse.compare": {
+      "class": "fixture",
+      "reason": "input fixture absent (before_id: no discovery is declared for analyse.compare)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "analyse.content": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [document_ids:invalid_value]",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "analyse.fixes_rank": {
+      "class": "fixture",
+      "reason": "input fixture absent (analysis_id: no discovery is declared for analyse.fixes_rank)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "analyse.report": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no such document bytes in this tenant)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "analyse.report_pdf": {
+      "class": "fixture",
+      "reason": "input fixture absent (analysis_id: no discovery is declared for analyse.report_pdf)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -46,27 +58,15 @@
       "review_at": "2027-01-12"
     },
     "annotations.list": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [run_step_id:one_of]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "app_review.capture": {
-      "class": "missing",
-      "reason": "the action landed 74bfaba01d 2026-12-11T01:23:26+00:00, after the deployed manifest probe of 858 actions (the image predates #2128's merge at 2026-12-10T19:04Z); re-probe after the next deploy",
-      "owner": "release-manager",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "app_review.report": {
-      "class": "missing",
-      "reason": "the action landed 74bfaba01d 2026-12-11T01:23:26+00:00, after the deployed manifest probe of 858 actions (the image predates #2128's merge at 2026-12-10T19:04Z); re-probe after the next deploy",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "app_review.start": {
-      "class": "missing",
-      "reason": "the action landed 74bfaba01d 2026-12-11T01:23:26+00:00, after the deployed manifest probe of 858 actions (the image predates #2128's merge at 2026-12-10T19:04Z); re-probe after the next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (review_id: no discovery is declared for app_review.report)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "approval_policies.get": {
@@ -78,6 +78,12 @@
     "architecture.iterations_get": {
       "class": "fixture",
       "reason": "input fixture absent (id): architecture.iterations_list returned no rows",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "authority.autonomy": {
+      "class": "fixture",
+      "reason": "input fixture absent (capability_id: no discovery is declared for authority.autonomy)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -99,46 +105,28 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "benefits.baseline": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "benefits.close": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
     "benefits.measurement_list": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [benefit_id:benefit_scope_required]",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "benefits.realization_plan": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/benefit_track.rs::the_realization_plan_names_baseline_and_post_per_transition (@verify=BEN.2) will prove it once a build serves it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (benefit_id: no discovery is declared for benefits.realization_plan)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "benefits.report": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/benefit_track.rs::the_report_never_reports_an_unmeasured_benefit_as_realized (@verify=BEN.3) will prove it once a build serves it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (programme_id: no discovery is declared for benefits.report)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "benefits.strategy": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/benefit_track.rs::the_strategy_reads_the_programmes_benefit_map (@verify=BEN.1) will prove it once a build serves it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "benefits.transition": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (benefit_id: no discovery is declared for benefits.strategy)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "blog.check": {
@@ -148,26 +136,26 @@
       "review_at": "2027-01-12"
     },
     "blog.check_merge_plan": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [judgement.ranking:required, judgement.scores:required, judgement.disqualifications:required, judgement.merge_plan:required]",
+      "class": "fixture",
+      "reason": "input fixture absent (judgement: unsupported type None)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "blog.check_shape": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [draft.sections:required, draft.questions:required]",
+      "class": "fixture",
+      "reason": "input fixture absent (draft: unsupported type None)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "blog.claim_map": {
       "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [dossier_toml:invalid_dossier]",
+      "reason": "input rejected (422): dossier ceead8c8-10b7-5a55-b872-6e5b750c712d has no evidence rows; run blog.dossier_merge first",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "blog.claims_query": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
+    "blog.contract_build": {
+      "class": "rejected",
+      "reason": "input rejected (422): the input does not match the action schema [vocabulary.content_ref:required, vocabulary.digests:required, vocabulary.taxonomy:required, vocabulary.roles:required]",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -177,16 +165,10 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "blog.cores_compose": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "blog.dossier_validate": {
-      "class": "rejected",
-      "reason": "input rejected (422): pass document_id or inline toml",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "blog.framings_plan": {
@@ -196,9 +178,9 @@
       "review_at": "2027-01-12"
     },
     "blog.metrics": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [project_id:blog_scope_required]",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "blog.pr_status": {
@@ -207,45 +189,33 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "blog.research_compose": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "blog.research_plan": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "blog.review_converge": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "blog.review_fix": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [request.failing_beat:required, request.replacement:required, sections.order:required, sections.beats:required]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "blog.review_plan": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
+      "class": "fixture",
+      "reason": "input fixture absent (request: unsupported type None)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "blog.review_recheck": {
       "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [attempt:invalid_value]",
+      "reason": "input rejected (422): pass an attempt object or a check result",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "blog.review_target": {
+      "class": "fixture",
+      "reason": "input fixture absent (verdict: unsupported type None)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "blog.split_refuse": {
-      "class": "broker",
-      "reason": "served read measured at the 2026-12-12T06:35:56Z manifest; it is an internal (broker-only) action, so the HTTP read proof cannot invoke it and no other probe has recorded one",
+      "class": "rejected",
+      "reason": "input rejected (422): the plan refused (needs_split); no node downstream of a split may run",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "blog.vocabulary_fetch": {
+      "class": "rejected",
+      "reason": "input rejected (422): blog.vocabulary_fetch: \"verify-claims\" is not an owner/name or GitHub URL",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -261,52 +231,34 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "business_capabilities.get": {
+    "book.coaching_get": {
       "class": "fixture",
-      "reason": "input fixture absent (id): business_capabilities.list returned no rows",
+      "reason": "input fixture absent (session_id: no discovery is declared for book.coaching_get)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "cadences.demo": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/cadence_execution.rs::a_demo_records_one_approval_and_refuses_an_evidenceless_deliverable (@verify=CAD.2) will prove it once a build serves it",
-      "owner": "release-manager",
+    "book.coaching_transcript_read": {
+      "class": "unclassified",
+      "reason": "unclassified status 410",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "cadences.plan": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/cadence_execution.rs::a_pi_plan_selects_items_and_records_the_planning_cadence (@verify=CAD.1) will prove it once a build serves it",
-      "owner": "release-manager",
+    "book.delivery_read": {
+      "class": "unclassified",
+      "reason": "unclassified status 410",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
-    "cadences.refine": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/cadence_execution.rs::a_refinement_rescores_wsjf_without_overwriting_the_prior_score (@verify=CAD.4) will prove it once a build serves it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "cadences.retro": {
-      "class": "intake",
-      "reason": "the branch declares it; the deployed 2026-12-12T06:35:56Z manifest (868 actions) does not serve it; crates/actions/tests/cadence_execution.rs::a_retro_turns_each_finding_into_an_evidenced_lesson (@verify=CAD.3) will prove it once a build serves it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "capabilities.design": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+    "book.downloads_read": {
+      "class": "unclassified",
+      "reason": "unclassified status 410",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "capabilities.get": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [capability_id:required]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "capabilities.publish": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "cards.get": {
@@ -321,16 +273,40 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "cards.spec_get": {
-      "class": "fixture",
-      "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no work-package spec in this tenant)",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "channels.get": {
       "class": "fixture",
       "reason": "input fixture absent (binding_id): channels.list returned no rows",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_capabilities.get": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_github.call": {
+      "class": "unclassified",
+      "reason": "new static coding route covered by the coding_wiring branch test; awaiting a deployed revision sweep",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "coding_jobs.cancel": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_jobs.events": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_jobs.files": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "coding_jobs.get": {
@@ -339,58 +315,124 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "coding_workspaces.apply": {
+    "coding_jobs.list": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
-    "coding_workspaces.create": {
+    "coding_workspaces.architecture": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.blob": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.checkpoint": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.delete": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.diagrams": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.diff": {
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.graph": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
-    "coding_workspaces.import": {
+    "coding_workspaces.impact": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.list": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.read": {
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.restore": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.revisions": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.search": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.status": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.symbols": {
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "coding_workspaces.traceability": {
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "coding_workspaces.tree": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): coding refused the call with 400 (request)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "data.catalog_get": {
+      "class": "fixture",
+      "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no catalogue table \"verify-claims\" in this tenant)",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "data.glossary_get": {
+      "class": "fixture",
+      "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no glossary term \"verify-claims\" in this tenant)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "decision_options.get": {
@@ -400,15 +442,15 @@
       "review_at": "2027-01-12"
     },
     "decks.slide_preview": {
-      "class": "intake",
-      "reason": "no live invocation yet: the action is new and agent-facing (#2346); its bound test crates/actions/tests/decks_templates_preview.rs::preview_renders_png (@verify=DECKPREV.1, preview_rejects_range @verify=DECKPREV.2) proves the behaviour, and the read receipt is recorded once a deployed build carries it",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): the input does not match the action schema [deck.title:required, deck.slides:required]",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "decks.templates": {
-      "class": "intake",
-      "reason": "no live invocation yet: the action is new and agent-facing (#2346); its bound test crates/actions/tests/decks_templates_preview.rs::templates_four_layouts (@verify=DECKTPL.1, templates_examples_parse @verify=DECKTPL.2) proves the behaviour, and the read receipt is recorded once a deployed build carries it",
-      "owner": "release-manager",
+    "email.send": {
+      "class": "unclassified",
+      "reason": "effect send: this probe invokes reads; the scratch round trip is #2084",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "epics.get": {
@@ -501,12 +543,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "job_authorities.get": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [meta_role:unknown_meta_role]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "job_bindings.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): job_bindings.list returned no rows",
@@ -519,46 +555,28 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "knowledge.query": {
+      "class": "unclassified",
+      "reason": "unclassified status 409",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "ladder.prepare": {
       "class": "rejected",
       "reason": "input rejected (422): no decision policy covers this case",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "media.export_captions": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "media.render_segment": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "media.render_timeline": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
     "meetings.type_get": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [id:required]",
+      "class": "fixture",
+      "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no meeting type in this tenant)",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "metrics.job": {
-      "class": "rejected",
-      "reason": "input rejected (422): name a job_binding_id or a run_id",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "metrics.usage": {
-      "class": "rejected",
-      "reason": "input rejected (422): unknown level \"verify-claims\"; expected tenant, department, programme, project, job, run, step or call",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "models.compare": {
@@ -574,9 +592,9 @@
       "review_at": "2027-01-12"
     },
     "narration.phrases_list": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2416). the list handler runs against Postgres in phrase_rows_round_trip and derives status from the event track",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (project_id: no discovery is declared for narration.phrases_list)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "nonfunctional_requirements.get": {
@@ -633,12 +651,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "ops.stack": {
-      "class": "schema",
-      "reason": "2xx body does not satisfy the output schema: output.pods: missing items",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
     "pi_objectives.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): pi_objectives.list returned no rows",
@@ -648,12 +660,6 @@
     "pi_risks.get": {
       "class": "fixture",
       "reason": "input fixture absent (id): pi_risks.list returned no rows",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "positions.chart": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [scope_id:required]",
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
@@ -670,57 +676,27 @@
       "review_at": "2027-01-12"
     },
     "procedures.get": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [procedure_id:required]",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "process_maps.get": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [map_id:required]",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "processes.get": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [process_id:required]",
-      "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "produce.asset": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "produce.blueprints": {
-      "class": "missing",
-      "reason": "the deployed manifest does not serve this action (declared at main; check the deploy lag before calling it broken)",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "produce.deck": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "produce.publish_youtube": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "produce.qc": {
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [jobs:too_few]",
       "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "produce.render": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "project_requests.get": {
@@ -737,14 +713,8 @@
     },
     "proofs.attest": {
       "class": "rejected",
-      "reason": "input rejected (422): development project 01a24f59-bffa-7124-b2fe-42cf285bae61 has no proof policy; the charter pins the specification digest a unit certificate answers",
+      "reason": "input rejected (422): development project 01a2660a-ea80-762e-8b41-43927f3b01f8 has no proof policy; the charter pins the specification digest a unit certificate answers",
       "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "proofs.catalogue": {
-      "class": "unclassified",
-      "reason": "served and covered by tests/proofs_catalogue.rs; no live invocation recorded, so the read claim is unproven until a live sweep runs",
-      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "proofs.get": {
@@ -778,9 +748,9 @@
       "review_at": "2027-01-12"
     },
     "registers.list": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [project_id:register_scope_required]",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "research.artifact_lookup": {
@@ -792,12 +762,6 @@
     "retrieval.query": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "run.gate": {
-      "class": "unclassified",
-      "reason": "declared by conveyor#2359 after the 10:28 intake sweep; the local scenario tests pass but no probe has run against a deployed build serving it - the next sweep intakes it",
       "owner": "operations",
       "review_at": "2027-01-12"
     },
@@ -850,21 +814,15 @@
       "review_at": "2027-01-12"
     },
     "site.plan": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch unit tests in crates/actions/src/site/plan.rs are the recorded proof, awaiting a run at a served revision",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): the input does not match the action schema [pages:required]",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "site.verify": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured; its branch unit and integration tests in crates/actions/src/site/verify.rs and crates/actions/tests/site_actions.rs are the recorded proof, awaiting a run at a served revision",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "speech.voices": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2345); its tests in crates/actions/tests/speech_voices.rs (voices_one_default @verify=VOICES.1, voices_language_gender @verify=VOICES.2, voices_rejects_unknown @verify=VOICES.3) prove the behaviour, and the read receipt is recorded once a deployed build serves it",
-      "owner": "release-manager",
+      "class": "rejected",
+      "reason": "input rejected (422): the input does not match the action schema [markers:required]",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "stakeholders.get": {
@@ -903,130 +861,64 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "studio.caption_transcribe": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+    "strategy.claim_use": {
+      "class": "fixture",
+      "reason": "input fixture absent (claim_id: no discovery is declared for strategy.claim_use)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "studio.caption_update": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.media_generate": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.media_import": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+    "strategy.set_get": {
+      "class": "fixture",
+      "reason": "input fixture absent (strategy_set_id: no discovery is declared for strategy.set_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.media_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (card_id: no discovery is declared for studio.media_list)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.presence_list": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (document_id: no discovery is declared for studio.presence_list)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.presence_report": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.preview_render": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.project_create": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (document_id: no discovery is declared for studio.presence_report)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.project_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.proposal_decide": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (card_id: no discovery is declared for studio.project_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.propose": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.render_finalize": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.render_start": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
+      "class": "missing",
+      "reason": "the deployed manifest does not serve this action (declared at main; check the deploy lag before calling it broken)",
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "studio.render_status": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.timeline_apply": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.timeline_create": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (job_id: no discovery is declared for studio.render_status)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.timeline_get": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.timeline_restore": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "studio.timeline_revert": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (document_id: no discovery is declared for studio.timeline_get)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "studio.timeline_revisions": {
-      "class": "intake",
-      "reason": "declared at main after the 06:37 intake sweep; no probe has run against a build serving it \u2014 the next sweep intakes it",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (document_id: no discovery is declared for studio.timeline_revisions)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "teams.get": {
@@ -1047,22 +939,10 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "tools.absence_probe": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "tools.call": {
       "class": "fixture",
       "reason": "input fixture absent (input: unsupported type None)",
       "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "tools.caller_matrix": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "tools.contract_check": {
@@ -1077,18 +957,6 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
-    "tools.drop_register": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "tools.drop_sign": {
-      "class": "unclassified",
-      "reason": "no probe recorded",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
     "tools.get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no tool in this tenant)",
@@ -1096,15 +964,9 @@
       "review_at": "2027-01-12"
     },
     "tools.progress": {
-      "class": "unclassified",
-      "reason": "declared by conveyor#2359 after the 10:28 intake sweep; the local scenario tests pass but no probe has run against a deployed build serving it - the next sweep intakes it",
-      "owner": "operations",
-      "review_at": "2027-01-12"
-    },
-    "tools.publish": {
-      "class": "missing",
-      "reason": "the action landed 8cf248e62e 2026-12-11T03:16:23+00:00, after the deployed manifest probe of 858 actions (the image predates #2128's merge at 2026-12-10T19:04Z); re-probe after the next deploy",
-      "owner": "release-manager",
+      "class": "fixture",
+      "reason": "input fixture absent (run_id: no discovery is declared for tools.progress)",
+      "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
     "tools.resume": {
@@ -1114,9 +976,9 @@
       "review_at": "2027-01-12"
     },
     "trace_links.view": {
-      "class": "rejected",
-      "reason": "input rejected (422): the input does not match the action schema [requirement_id:required]",
-      "owner": "solution-architect",
+      "class": "unclassified",
+      "reason": "input schema has no satisfiable branch",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "value_stream_budgets.get": {
@@ -1129,18 +991,6 @@
       "class": "fixture",
       "reason": "input fixture absent (id): wbs.list returned no rows",
       "owner": "solution-architect",
-      "review_at": "2027-01-12"
-    },
-    "webdesign.redesign": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured (868 actions); its branch scenario redesign_stores_html (@verify=WD.1) is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
-      "review_at": "2027-01-12"
-    },
-    "webdesign.refine": {
-      "class": "intake",
-      "reason": "not served by the deployed manifest the last sweep measured (868 actions); its branch scenario refine_new_document (@verify=WD.3) is the proof recorded, awaiting a run at a served revision",
-      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "workflow_runs.get": {

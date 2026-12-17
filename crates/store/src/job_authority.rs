@@ -178,11 +178,18 @@ pub fn compiled_default(meta_role: &str, action: &str) -> Option<bool> {
 }
 
 /// [`effective`]'s pure decision: a stored row wins; an absent row is the compiled default for a
-/// governed row, and **allowed** for an action the §6.7 matrix does not name.
-fn resolve_row(stored: Option<&JobAuthority>, meta_role: &str, action: &str) -> bool {
+/// governed row, and **allowed** for an action the §6.7 matrix does not name only at or below
+/// `write`. Above `write` (`publish`, `send`, `spend`, `destructive`) an absent row is refused:
+/// the compiled matrix pre-dates the wider effect scale, so silence must not grant it.
+fn resolve_row(
+    stored: Option<&JobAuthority>,
+    meta_role: &str,
+    action: &str,
+    above_write: bool,
+) -> bool {
     match stored {
         Some(row) => row.allowed,
-        None => compiled_default(meta_role, action).unwrap_or(true),
+        None => compiled_default(meta_role, action).unwrap_or(!above_write),
     }
 }
 
@@ -260,14 +267,18 @@ pub async fn set(
 
 /// Whether this tenant lets `meta_role` call `action`: the stored row when present, else the
 /// compiled §6.7 cell. **The resolver's read.**
+///
+/// `above_write` states that the action's effect ranks above `write`: an action the compiled
+/// matrix does not name is then refused rather than allowed.
 pub async fn effective(
     conn: &mut PgConnection,
     tenant: TenantId,
     meta_role: &str,
     action: &str,
+    above_write: bool,
 ) -> Result<bool, JobAuthorityError> {
     let stored = get(&mut *conn, tenant, meta_role, action).await?;
-    Ok(resolve_row(stored.as_ref(), meta_role, action))
+    Ok(resolve_row(stored.as_ref(), meta_role, action, above_write))
 }
 
 /// Refuse the action unless `run`'s binding may call it. **The run path's check.**
@@ -282,16 +293,18 @@ pub async fn effective(
 ///    disallowed or absent action is refused even when the tenant row allows it. A free-form
 ///    value of another JSON type does not narrow.
 /// 4. The tenant row, else [`compiled_default`] for a governed row, must allow the action. A
-///    role the matrix does not know, or an action it does not name, is ungoverned: allowed here,
-///    with the RBAC scope check remaining its authority.
+///    role the matrix does not know, or an action it does not name, is ungoverned: allowed here
+///    at or below `write`, refused above it (`above_write`), with the RBAC scope check remaining
+///    the authority for the lower ranks.
 ///
 /// The caller passes a `begin_scoped` connection (the `_tx` convention); both reads run under
-/// the tenant's RLS.
+/// the tenant's RLS. `above_write` is the caller's `effect.rank() > Effect::Write.rank()`.
 pub async fn enforce_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     action: &str,
+    above_write: bool,
 ) -> Result<(), JobAuthorityError> {
     let found: Option<(Option<Uuid>, Option<Value>, Option<String>)> = sqlx::query_as(
         "SELECT r.job_binding_id, b.meta, j.family
@@ -337,7 +350,7 @@ pub async fn enforce_run_tx(
         }
     }
 
-    if !effective(&mut *conn, tenant, &meta_role, action).await? {
+    if !effective(&mut *conn, tenant, &meta_role, action, above_write).await? {
         return Err(JobAuthorityError::Forbidden {
             meta_role,
             action: action.to_owned(),
@@ -472,11 +485,16 @@ mod tests {
             updated_by: Some("dev:alice".to_owned()),
             updated_at: Utc::now(),
         };
-        assert!(resolve_row(Some(&stored), "delivery", "coach.remedy"));
-        assert!(!resolve_row(None, "delivery", "coach.remedy"));
-        assert!(resolve_row(None, "pm", "pm.plan"));
+        assert!(resolve_row(
+            Some(&stored),
+            "delivery",
+            "coach.remedy",
+            false
+        ));
+        assert!(!resolve_row(None, "delivery", "coach.remedy", false));
+        assert!(resolve_row(None, "pm", "pm.plan", false));
         // The matrix does not name ordinary work, so an absent row does not deny it.
-        assert!(resolve_row(None, "delivery", "documents.create"));
+        assert!(resolve_row(None, "delivery", "documents.create", false));
         // A tenant's explicit deny still wins on an ungoverned action.
         let denied = JobAuthority {
             meta_role: "delivery".to_owned(),
@@ -485,6 +503,21 @@ mod tests {
             updated_by: Some("dev:alice".to_owned()),
             updated_at: Utc::now(),
         };
-        assert!(!resolve_row(Some(&denied), "delivery", "documents.create"));
+        assert!(!resolve_row(
+            Some(&denied),
+            "delivery",
+            "documents.create",
+            false
+        ));
+    }
+
+    /// P4a: an action outside the §6.7 matrix is allowed only at or below `write`. Above `write`
+    /// an absent row is a refusal; a governed compiled default is unaffected.
+    #[test]
+    fn an_absent_row_above_write_is_refused() {
+        assert!(!resolve_row(None, "delivery", "documents.create", true));
+        assert!(resolve_row(None, "delivery", "documents.create", false));
+        // A compiled default that allows the action still allows it above `write`.
+        assert!(resolve_row(None, "pm", "pm.plan", true));
     }
 }

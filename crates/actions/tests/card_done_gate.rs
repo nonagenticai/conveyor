@@ -259,7 +259,7 @@ async fn a_card_with_a_definition_cannot_enter_done_without_its_gate() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a card type with a Definition of Done must not enter done unproven");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_criteria_unmet");
 }
 
@@ -308,7 +308,7 @@ async fn an_approved_gate_with_no_evidence_or_waiver_is_refused() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("an empty Definition-of-Done gate proves nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "card_done_evidence_missing");
 }
 
@@ -651,7 +651,7 @@ async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("every scenario needs its own evidence before done");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-second-part"),
@@ -747,7 +747,7 @@ async fn step_scoped_evidence() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a step that carries no key verifies nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -839,7 +839,7 @@ async fn a_failed_attempt_is_not_evidence_for_the_retry() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("the failed attempt's row verifies nothing");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
 }
 
@@ -882,7 +882,7 @@ async fn a_scenario_evidenced_by_another_cards_run_reads_unverified_and_is_refus
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("another card's run never verifies this card's scenario");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -928,7 +928,7 @@ async fn a_numeric_run_id_is_never_evidence() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a numeric id cannot name a run");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("the-first-part"),
@@ -1102,7 +1102,7 @@ async fn a_waiver_does_not_excuse_a_missing_spec() {
     let refused = move_to_done(&pg, &seeded, &card, version, &done)
         .await
         .expect_err("a waiver excuses evidence, never the spec");
-    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.status, 409, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(
         refused.detail.contains("no spec"),
@@ -1709,27 +1709,24 @@ async fn start_scenario_agent_run(
     seeded: &support::Seeded,
     card: &str,
     binding: Uuid,
+    plan: Option<&[&str]>,
 ) -> Uuid {
-    let created = call(
-        pg,
-        seeded,
-        request(
-            seeded.user_id,
-            "runs.create",
-            json!({
-                "card_id": card,
-                "job_binding_id": binding,
-                "scenario_keys": ["p1-1"],
-                "inputs": {"brief": "close the work package"}
-            }),
-        ),
-    )
-    .await
-    .expect("create the bound run");
+    let mut input = json!({
+        "card_id": card,
+        "job_binding_id": binding,
+        "inputs": {"brief": "close the work package"}
+    });
+    if let Some(plan) = plan {
+        input["scenario_keys"] = json!(plan);
+    }
+    let created = call(pg, seeded, request(seeded.user_id, "runs.create", input))
+        .await
+        .expect("create the bound run");
     assert_eq!(created.status, 201, "{}", created.body);
+    let expected = plan.map(|keys| keys.to_vec()).unwrap_or_default();
     assert_eq!(
         output(&created.body)["scenario_keys"],
-        json!(["p1-1"]),
+        json!(expected),
         "{}",
         created.body
     );
@@ -1742,8 +1739,26 @@ async fn start_scenario_agent_run(
     Uuid::parse_str(&text(output(&created.body), "id")).expect("the run id")
 }
 
+/// The approval's derived evidence and its source marker.
+async fn approval_evidence_and_source(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    approval: &str,
+) -> (Option<Value>, Option<String>) {
+    sqlx::query_as(
+        "SELECT meta -> 'evidence', meta ->> 'evidence_source'
+           FROM approval WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approval's derived evidence and source")
+}
+
 /// @verify=AG5.3 — a declared scenario key lands on the succeeded agent step and closes the
-/// work package.
+/// work package through the explicit-citation path.
+/// @verify=AG6.3 — the existing explicit-citation path still passes (conveyor#2691).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn agent_step_scenario_key_closes_package() {
     let (pg, seeded) = fixture().await;
@@ -1758,7 +1773,7 @@ async fn agent_step_scenario_key_closes_package() {
     let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
     let (job, release) = seed_evidence_job(&pg, &seeded).await;
     let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
-    let run = start_scenario_agent_run(&pg, &seeded, &card, binding).await;
+    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, Some(&["p1-1"])).await;
 
     conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
         .await
@@ -1838,4 +1853,494 @@ async fn agent_step_scenario_key_closes_package() {
         .expect("the agent step's declared key closes the work package");
     assert_eq!(moved.status, 200, "{}", moved.body);
     assert_eq!(output(&moved.body)["list_id"], done);
+}
+
+/// @verify=AG6.1 — a bound agent step satisfies the automatic card_done evidence path.
+///
+/// SPEC_V2 §5.8 owner amendment 2026-12-15 (conveyor#2691): the automatic derivation admits a
+/// succeeded bound `internal_agent` step's recorded scenario key and classifies the evidence
+/// `asserted`, never `executed`, so the declaration is visible to the override metric.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_step_scenario_key_automatic_path() {
+    let (pg, seeded) = fixture().await;
+    let router = agent_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_agent_spec(&pg, &seeded, &card)
+        .await
+        .expect("the work-package spec is stored");
+    let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
+    let (job, release) = seed_evidence_job(&pg, &seeded).await;
+    let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
+    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, Some(&["p1-1"])).await;
+
+    conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
+        .await
+        .expect("run.execute");
+
+    let (status, step_id, keys): (String, Uuid, Vec<String>) = {
+        let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (String, Uuid, Vec<String>) = sqlx::query_as(
+            "SELECT r.status, s.id, s.scenario_keys
+               FROM run r
+               JOIN run_step s ON s.tenant_id = r.tenant_id AND s.run_id = r.id
+              WHERE r.tenant_id = $1 AND r.id = $2 AND s.position = 1 AND s.attempt = 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the finished run and its step");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "succeeded", "the bound agent run succeeds");
+    assert_eq!(
+        keys,
+        vec!["p1-1".to_owned()],
+        "the bound agent step records its declared scenario key"
+    );
+
+    // No scenario_evidence citation: the automatic derivation is the only evidence source.
+    let requested = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("the automatic path admits the bound agent step's recorded key");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+    let gate = text(output(&requested.body), "id");
+    let (evidence, source) = approval_evidence_and_source(&pg, &seeded, &gate).await;
+    let rows = evidence
+        .expect("the derived evidence is on the approval")
+        .as_array()
+        .cloned()
+        .expect("evidence is an array");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["scenario"], json!("p1-1"));
+    assert_eq!(rows[0]["step_id"], json!(step_id.to_string()));
+    assert_eq!(
+        source.as_deref(),
+        Some("asserted"),
+        "a bound agent step's recorded key is asserted evidence, not executed"
+    );
+
+    // The DoD projection states the source, and the approved gate still lets the card move.
+    approve(&pg, &seeded, &gate).await;
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    assert_eq!(
+        output(&spec.body)["evidence_source"],
+        json!("asserted"),
+        "{}",
+        spec.body
+    );
+    assert_eq!(
+        output(&spec.body)["dod"][0]["source"],
+        json!("asserted"),
+        "{}",
+        spec.body
+    );
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("the approved gate lets the card move to done");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    assert_eq!(output(&moved.body)["list_id"], done);
+}
+
+/// @verify=AG6.2 — a bound agent step that records no scenario key still fails closed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_step_without_scenario_key_fails_closed() {
+    let (pg, seeded) = fixture().await;
+    let router = agent_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_agent_spec(&pg, &seeded, &card)
+        .await
+        .expect("the work-package spec is stored");
+    let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
+    let (job, release) = seed_evidence_job(&pg, &seeded).await;
+    let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
+    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, None).await;
+
+    conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
+        .await
+        .expect("run.execute");
+
+    let (status, keys): (String, Vec<String>) = {
+        let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let row: (String, Vec<String>) = sqlx::query_as(
+            "SELECT r.status, s.scenario_keys
+               FROM run r
+               JOIN run_step s ON s.tenant_id = r.tenant_id AND s.run_id = r.id
+              WHERE r.tenant_id = $1 AND r.id = $2 AND s.position = 1 AND s.attempt = 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the finished run and its step");
+        tx.commit().await.expect("commit");
+        row
+    };
+    assert_eq!(status, "succeeded", "the bound agent run succeeds");
+    assert!(
+        keys.is_empty(),
+        "an undeclared bound agent step records no keys: {keys:?}"
+    );
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a step with no scenario key proves nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("p1-1"),
+        "the refusal names the uncovered scenario: {}",
+        refused.detail
+    );
+}
+
+/// An `agent.run` step is admitted only when its run is bound to the `internal_agent` executor;
+/// an unbound run's declaration is not the bound agent step the owner amendment admits.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unbound_agent_step_does_not_prove_a_scenario() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_agent_spec(&pg, &seeded, &card)
+        .await
+        .expect("the work-package spec is stored");
+    let created = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "runs.create",
+            json!({ "card_id": card, "scenario_keys": ["p1-1"] }),
+        ),
+    )
+    .await
+    .expect("create the unbound run");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let run = text(output(&created.body), "id");
+    sqlx::query("UPDATE run SET status = 'succeeded' WHERE tenant_id = $1 AND id = $2::uuid")
+        .bind(seeded.tenant_id)
+        .bind(&run)
+        .execute(&pg.super_pool)
+        .await
+        .expect("finish the unbound run");
+    let _step = record_run_step(&pg, &seeded, &run, "p1-1").await;
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("an unbound agent step is not a bound agent step");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("p1-1"),
+        "the refusal names the uncovered scenario: {}",
+        refused.detail
+    );
+}
+
+// ── proof-bridge acceptance (issue #2718) ─────────────────────────────────────────────────
+
+/// @verify=PBF-10.4 — AS-10 svc-10.4: completion without evidence is refused with 409 and the
+/// card is not marked done.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn done_without_evidence_is_refused_with_409_and_the_card_is_not_done() {
+    let (pg, seeded) = fixture().await;
+    set_dod(
+        &pg,
+        &seeded,
+        json!({ "acceptance": ["DONE: the work is finished"] }),
+    )
+    .await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card(&pg, &seeded, &board, &active).await;
+
+    let refused = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("a card with no evidence linked is refused with 409");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card_done_criteria_unmet");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let stored: (Uuid, i64) =
+        sqlx::query_as("SELECT list_id, version FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(card_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the card after the refusal");
+    assert_eq!(
+        stored.0,
+        Uuid::parse_str(&active).expect("active uuid"),
+        "the card is still in its active lane"
+    );
+    assert_eq!(stored.1, version, "the refused move wrote nothing");
+    assert_ne!(
+        stored.0,
+        Uuid::parse_str(&done).expect("done uuid"),
+        "the card is not marked done"
+    );
+}
+
+/// @verify=PBF-10.4-KERNEL — AS-10 svc-10.4: every cards.move refusal is the extracted kernel's
+/// decision mapped to 409 and no card change is stored; cards.rs carries no duplicate
+/// archived-card refusal and does not bypass the kernel for a same-kind move.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_cards_move_refusal_is_the_kernel_decision() {
+    let (pg, seeded) = fixture().await;
+    conveyor_actions::board::matrix::clear_cache_for(seeded.tenant);
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+
+    // Read every lane kind the delivery board carries, and add a waiting lane for the
+    // missing-matrix-row case and a second active lane for the same-kind case.
+    let board_doc = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "boards.get", json!({"id": board})),
+    )
+    .await
+    .expect("read the board");
+    assert_eq!(board_doc.status, 200, "{}", board_doc.body);
+    let lists = output(&board_doc.body)["lists"]
+        .as_array()
+        .expect("lists")
+        .clone();
+    let lane = |kind: &str| {
+        lists
+            .iter()
+            .find(|row| row["list"]["kind"] == kind)
+            .map(|row| text(&row["list"], "id"))
+            .unwrap_or_else(|| panic!("no {kind} lane in {}", board_doc.body))
+    };
+    let intake = lane("intake");
+    let waiting = lane("waiting");
+    let created_second_active = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "lists.create",
+            json!({"board_id": board, "name": "Second active", "kind": "active", "after_id": active}),
+        ),
+    )
+    .await
+    .expect("create the second active lane");
+    assert_eq!(
+        created_second_active.status, 201,
+        "{}",
+        created_second_active.body
+    );
+    let second_active = text(output(&created_second_active.body), "id");
+
+    // 1. archived card: the kernel's Archived decision maps to 409 card-move-not-allowed.
+    let (archived_card, archived_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    sqlx::query("UPDATE card SET archived_at = now() WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&archived_card).expect("card uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive the card");
+    let before = card_row_state(&pg, seeded.tenant_id, &archived_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": archived_card, "list_id": done}),
+            Some(Precondition::Version(archived_version)),
+        ),
+    )
+    .await
+    .expect_err("an archived card is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert!(refused.detail.contains("archived"), "{}", refused.detail);
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &archived_card).await,
+        before,
+        "no card change stored"
+    );
+
+    // 2. unknown card type (the matrix resolved for another type): 409, nothing stored.
+    let orphan_type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'orphan_kernel', 'Orphan kernel type') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the orphan card type");
+    let (unknown_card, unknown_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "orphan_kernel").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &unknown_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": unknown_card, "list_id": done}),
+            Some(Precondition::Version(unknown_version)),
+        ),
+    )
+    .await
+    .expect_err("a card whose type has no rules is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &unknown_card).await,
+        before,
+        "no card change stored"
+    );
+    let _ = orphan_type_id;
+
+    // 3. missing matrix row (a bug card leaving a waiting lane the bug matrix omits).
+    let (missing_row_card, missing_row_version) =
+        create_card_of_type(&pg, &seeded, &board, &waiting, "bug").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &missing_row_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": missing_row_card, "list_id": active}),
+            Some(Precondition::Version(missing_row_version)),
+        ),
+    )
+    .await
+    .expect_err("a lane with no matrix row is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &missing_row_card).await,
+        before,
+        "no card change stored"
+    );
+
+    // 4. disallowed destination (active → intake is not listed).
+    let (disallowed_card, disallowed_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &disallowed_card).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": disallowed_card, "list_id": intake}),
+            Some(Precondition::Version(disallowed_version)),
+        ),
+    )
+    .await
+    .expect_err("a destination the matrix does not list is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &disallowed_card).await,
+        before,
+        "no card change stored"
+    );
+
+    // 5. same-kind move (active → another active lane): a reorder is still routed through
+    // the kernel, which allows it when the row exists and the card is movable.
+    let (same_kind_card, same_kind_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    let before = card_row_state(&pg, seeded.tenant_id, &same_kind_card).await;
+    let moved = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": same_kind_card, "list_id": second_active}),
+            Some(Precondition::Version(same_kind_version)),
+        ),
+    )
+    .await
+    .expect("a same-kind reorder is allowed through the kernel");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    let after = card_row_state(&pg, seeded.tenant_id, &same_kind_card).await;
+    assert_eq!(
+        after.0,
+        Uuid::parse_str(&second_active).expect("second active uuid"),
+        "the reordered card lands in the second active lane"
+    );
+    assert_eq!(after.1, before.1 + 1, "the allowed move bumps the version");
+
+    // A same-kind move on an archived card is the kernel's Archived decision: 409 and no
+    // change stored (cards.rs carries no local archived-card refusal).
+    let (archived_same_kind, archived_same_kind_version) =
+        create_card_of_type(&pg, &seeded, &board, &active, "feature").await;
+    sqlx::query("UPDATE card SET archived_at = now() WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&archived_same_kind).expect("card uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("archive the card");
+    let before = card_row_state(&pg, seeded.tenant_id, &archived_same_kind).await;
+    let refused = call(
+        &pg,
+        &seeded,
+        request_with(
+            seeded.user_id,
+            "cards.move",
+            json!({"id": archived_same_kind, "list_id": second_active}),
+            Some(Precondition::Version(archived_same_kind_version)),
+        ),
+    )
+    .await
+    .expect_err("an archived card cannot reorder");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "card-move-not-allowed");
+    assert!(refused.detail.contains("archived"), "{}", refused.detail);
+    assert_eq!(
+        card_row_state(&pg, seeded.tenant_id, &archived_same_kind).await,
+        before,
+        "no card change stored"
+    );
+
+    // The source carries no duplicate archived-card refusal and calls the kernel before any
+    // kind-change branch.
+    let source = include_str!("../src/board/cards.rs");
+    assert!(
+        !source.contains("an archived card must be restored before it can move"),
+        "cards.rs must not duplicate the kernel's archived-card refusal"
+    );
+    let move_body = source
+        .split("async fn cards_move(")
+        .nth(1)
+        .expect("cards_move in source");
+    let kernel = move_body
+        .find("matrix::ensure_move(&current.card, from.list.kind, to.list.kind, &rules)?;")
+        .expect("cards_move calls the kernel");
+    let kind_branch = move_body
+        .find("if from.list.kind != to.list.kind")
+        .expect("cards_move has the kind-change branch");
+    assert!(
+        kernel < kind_branch,
+        "cards_move must route every move through the kernel before the kind-change branch"
+    );
+}
+
+async fn card_row_state(pg: &support::Pg, tenant_id: Uuid, card: &str) -> (Uuid, i64) {
+    sqlx::query_as("SELECT list_id, version FROM card WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant_id)
+        .bind(Uuid::parse_str(card).expect("card uuid"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the card state")
 }

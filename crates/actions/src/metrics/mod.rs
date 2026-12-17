@@ -154,6 +154,39 @@ async fn metrics_threshold_update(
 ) -> Result<ThresholdOut, ActionError> {
     let level = rules::validate_threshold(&input.level, &input.metrics)
         .map_err(|message| ActionError::new(422, "invalid_threshold", message))?;
+    // AS-20 svc-20.2: a threshold change without measured evidence is refused and the stored
+    // threshold is unchanged. The evidence is computed from the ledgers, not from the caller:
+    // an approvals metric needs a decided approval in the window and a benefits metric needs a
+    // live benefit profile. A refusal happens before any INSERT.
+    let (since, until) = window(None, None);
+    let evidence = evidence_tx(&mut *tx, ctx.tenant, None, since, until).await?;
+    let decided = evidence.get("approvals.decided").copied().unwrap_or(0.0);
+    let has_benefits = store::metrics::has_benefit_profile_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(store_internal)?;
+    for name in input.metrics.keys() {
+        let measured = match name.as_str() {
+            "approvals.decided"
+            | "approvals.approved"
+            | "approvals.rejected"
+            | "approvals.approval_rate"
+            | "approvals.evidence_completeness" => decided > 0.0,
+            "benefits.realised" | "benefits.planned" => has_benefits,
+            // `runs.*` is a real count over the run ledger; zero runs is still a measured zero.
+            _ => true,
+        };
+        if !measured {
+            return Err(ActionError::new(
+                409,
+                "threshold_unmeasured",
+                format!(
+                    "{}: {name} has no measured evidence in the window; a threshold change \
+                     requires measured evidence",
+                    ctx.action
+                ),
+            ));
+        }
+    }
     let metrics = serde_json::to_value(&input.metrics).map_err(|error| {
         tracing::error!(%error, "metrics: encode threshold");
         ActionError::internal()
@@ -393,6 +426,40 @@ pub struct GateOut {
     pub never_refused: bool,
 }
 
+/// One defect class's returns in the window: the checklist row a rejected approval named, the
+/// distinct units returned under it, and the approval count.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReworkClassOut {
+    pub checklist_row: String,
+    pub units: i64,
+    pub approvals: i64,
+}
+
+/// The RQ-1 rework reading: the terms and the rate, all derived at read time over the same
+/// tenant window as `gates`, `tokens` and `runs` (the ledgers carry no programme link).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ReworkOut {
+    /// Cards that reached a `done` list in the window — the measure's denominator.
+    pub completed_units: i64,
+    /// Distinct units (cards) returned by a rejected approval in the window — the numerator.
+    pub returned_units: i64,
+    /// Rejected approvals in the window, linked to a unit or not.
+    pub returned_approvals: i64,
+    /// Rejected approvals with no unit link (no `approval.card_id` and no `run.card_id`).
+    pub unlinked_rejections: i64,
+    /// Rejected approvals grouped by the checklist row their `meta` names (`C1`…`C19`).
+    pub by_defect_class: Vec<ReworkClassOut>,
+    /// `returned_units / completed_units * 100`; null when the window completed no unit.
+    pub rework_per_100_completed_units: Option<f64>,
+    /// Distinct cards with a retried run (`attempt > 1`) in the window — a second term, not the
+    /// gate-return numerator.
+    pub retried_units: i64,
+    /// Runs in the window that were rework by the run-level definition.
+    pub rework_runs: i64,
+    /// Every run in the window.
+    pub total_runs: i64,
+}
+
 /// The MSP programme metric set and the governance section.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProgrammeOut {
@@ -414,6 +481,9 @@ pub struct ProgrammeOut {
     pub never_refused: Vec<String>,
     pub tokens: i64,
     pub runs: i64,
+    /// The RQ-1 rework reading: completed units, units returned from a gate, recorded defect
+    /// classes, the retry term, and rework per 100 completed units.
+    pub rework: ReworkOut,
 }
 
 #[crate::action(
@@ -520,6 +590,33 @@ async fn metrics_programme(
         .await
         .map_err(|error| metrics_error(error, ctx.action))?
         .total;
+    let reading = store::metrics::rework_reading_tx(&mut *tx, ctx.tenant, since, until)
+        .await
+        .map_err(|error| metrics_error(error, ctx.action))?;
+    let rework_per_100_completed_units = if reading.completed_units == 0 {
+        None
+    } else {
+        Some(reading.returned_units as f64 / reading.completed_units as f64 * 100.0)
+    };
+    let rework = ReworkOut {
+        completed_units: reading.completed_units,
+        returned_units: reading.returned_units,
+        returned_approvals: reading.returned_approvals,
+        unlinked_rejections: reading.unlinked_rejections,
+        by_defect_class: reading
+            .by_defect_class
+            .into_iter()
+            .map(|row| ReworkClassOut {
+                checklist_row: row.checklist_row,
+                units: row.units,
+                approvals: row.approvals,
+            })
+            .collect(),
+        rework_per_100_completed_units,
+        retried_units: reading.retried_units,
+        rework_runs: reading.rework_runs,
+        total_runs: reading.total_runs,
+    };
     Ok(ProgrammeOut {
         benefit_ratio: if planned == 0 {
             None
@@ -550,6 +647,7 @@ async fn metrics_programme(
         never_refused,
         tokens,
         runs,
+        rework,
     })
 }
 
@@ -1335,6 +1433,7 @@ async fn metrics_reconcile(
                 internal_coach_card: false,
                 internal_system_card: true,
                 due_at: None,
+                start_at: None,
                 parent_card_id: None,
                 job_binding_id: None,
                 feature_id: None,
