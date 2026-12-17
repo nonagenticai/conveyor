@@ -51,13 +51,14 @@ fi
 
 if runs RUP-GOV.4; then
   has "$REVIEW" '^None\.$|^None\.' "RUP-GOV.4 the closure record carries no open item"
-  if python3 scripts/verify-project.py --project S18 >/tmp/governance-s18-$$.log 2>&1; then
+  tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/governance-s18.XXXXXX")"
+  if python3 scripts/verify-project.py --project S18 --evidence-dir "$tmpdir" >/tmp/governance-s18-$$.log 2>&1; then
     ok "RUP-GOV.4 verify-project --project S18 exits zero"
   else
     tail -5 /tmp/governance-s18-$$.log
     bad "RUP-GOV.4 verify-project --project S18 is red"
   fi
-  rm -f /tmp/governance-s18-$$.log
+  rm -rf "$tmpdir" /tmp/governance-s18-$$.log
 fi
 
 if runs RUP-GOV.5; then
