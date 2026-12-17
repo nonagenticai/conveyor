@@ -190,24 +190,28 @@ class Snapshot:
 def check_project(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
-    """The project's live status, with a manifest pin that predates a closure recorded as drift.
+    """The project's live status agrees with its manifest status pin.
 
-    A manifest written while its project was active pins `status = "active"`. When the project
-    later closes correctly, the pin must not red the closure: the row is the measured fact, and
-    the manifest's older value is the deviation to record, not a regression to fail. A closed pin
-    against a row that is active again is still a failure — the manifest claims a closure the
-    record does not have.
+    Any contradiction between the manifest pin and the measured row — a stale `active` pin
+    against a `closed` row, a `closed` pin against an `active` row, or any other mismatch —
+    fails unless an active, evidenced `architecture_waiver` attached to the project's
+    architecture review records the deviation.
     """
     row = snapshot.project(key)
     actual = row.get("status")
     expected = params.get("status")
     if expected and actual != expected:
-        if expected == "active" and actual == "closed":
+        waiver = _active_pin_waiver(snapshot, str(row.get("id") or ""))
+        if waiver is not None:
             return True, (
-                f"project {key} is closed; the manifest pins the pre-closure state 'active' — "
-                "the closure is recorded as the deviation"
+                f"project {key} is {actual!r}, the manifest pins {expected!r}; deviation "
+                f"waived by architecture_waiver {waiver.get('id')}"
             )
-        return False, f"status is {actual!r}, expected {expected!r}"
+        return False, (
+            f"status is {actual!r}, expected {expected!r}; the manifest pin contradicts the "
+            f"measured row and no active evidenced architecture_waiver records the deviation "
+            f"for project {key}"
+        )
     return True, f"project {key} is {actual}"
 
 
@@ -344,6 +348,35 @@ def _active_waiver(snapshot: Snapshot, project_id: str) -> dict[str, Any] | None
             waiver.get("kind") or waiver.get("waiver_type") or "architecture_waiver"
         )
         if kind != "architecture_waiver" or not waiver.get("review_id"):
+            continue
+        if _timestamp(waiver.get("reassessment_at")) <= now:
+            continue
+        return waiver
+    return None
+
+
+def _active_pin_waiver(
+    snapshot: Snapshot, project_id: str
+) -> dict[str, Any] | None:
+    """An active, evidenced architecture_waiver on the project's compliance review, if any.
+
+    A status-pin contradiction is only suppressed by an `architecture_waiver` that is active
+    and carries its evidence: a named owner and reason, and a reassessment date in the future.
+    A programme or other-kind waiver never suppresses it; an expired waiver, or one whose
+    status is no longer active, does not either (ADR 0012).
+    """
+    now = datetime.now(timezone.utc)
+    for waiver in snapshot.waivers(project_id):
+        if waiver.get("status") != "active":
+            continue
+        kind = str(
+            waiver.get("kind") or waiver.get("waiver_type") or "architecture_waiver"
+        )
+        if kind != "architecture_waiver" or not waiver.get("review_id"):
+            continue
+        if not str(waiver.get("owner_user_id") or "").strip():
+            continue
+        if not str(waiver.get("reason") or "").strip():
             continue
         if _timestamp(waiver.get("reassessment_at")) <= now:
             continue
@@ -1395,25 +1428,104 @@ def self_test() -> int:
     if not PLACEHOLDER.search("TBD"):
         raise AssertionError("PLACEHOLDER misses a standalone TBD")
 
-    # The status pin follows the measured row: an active pin predating a correct closure passes
-    # and records the deviation; a closed pin against an active row still fails.
-    class _ProjectRow:
-        def __init__(self, status: str) -> None:
-            self.status = status
-
-        def project(self, key: str) -> dict[str, Any]:
-            return {"key": key, "status": self.status}
-
-    passed, detail = check_project(_ProjectRow("closed"), "TEST", {"status": "active"})
-    if not passed:
-        raise AssertionError(f"an active pin redded a correct closure: {detail}")
-    passed, _detail = check_project(_ProjectRow("active"), "TEST", {"status": "closed"})
-    if passed:
-        raise AssertionError("a closed pin passed against an active row")
+    failures: list[str] = []
     workdir = Path(tempfile.mkdtemp(prefix="verify-project-selftest-"))
     snapshot = workdir / "snapshot"
     (snapshot / "data").mkdir(parents=True)
     (snapshot / "docs").mkdir()
+
+    # Status pins: a contradiction between the manifest pin and the measured row fails
+    # unless an active, evidenced architecture_waiver records the deviation.
+    def pin_snapshot(tag: str, status: str, waivers: list[dict[str, Any]]) -> Snapshot:
+        base = workdir / f"pin-{tag}"
+        (base / "data").mkdir(parents=True)
+        (base / "docs").mkdir()
+        (base / "data" / "programme.json").write_text(
+            json.dumps(
+                {"projects": [
+                    {"key": "TEST", "id": "project-1", "status": status, "meta": {}}
+                ]}
+            )
+        )
+        (base / "data" / "architecture.json").write_text(
+            json.dumps(
+                {
+                    "contracts": [],
+                    "compliance_reviews": [
+                        {"id": "rv-1", "project_id": "project-1", "level": "compliant"}
+                    ],
+                    "waivers": waivers,
+                }
+            )
+        )
+        (base / "data" / "work.json").write_text(json.dumps({}))
+        (base / "data" / "msp.json").write_text(json.dumps({}))
+        (base / "data" / "artefacts.json").write_text(json.dumps({"documents": []}))
+        (base / "data" / "manifest.json").write_text(json.dumps({"git_sha": "self-test"}))
+        (base / "docs" / "outputs.js").write_text(
+            'window.CONVEYOR_OUTPUTS = {"outputs": []};\n'
+        )
+        return Snapshot(base / "data")
+
+    def arch_waiver(**overrides: Any) -> dict[str, Any]:
+        waiver: dict[str, Any] = {
+            "id": "w-pin",
+            "review_id": "rv-1",
+            "kind": "architecture_waiver",
+            "status": "active",
+            "owner_user_id": "u-owner",
+            "reason": "pin deviation accepted for this period",
+            "reassessment_at": "2099-01-01T00:00:00+00:00",
+        }
+        waiver.update(overrides)
+        return {key: value for key, value in waiver.items() if value is not None}
+
+    pin_cases: list[tuple[str, Snapshot, str, bool, str]] = [
+        ("stale-no-waiver", pin_snapshot("stale-none", "closed", []), "active", False,
+         "architecture_waiver"),
+        ("stale-architecture-waiver",
+         pin_snapshot("stale-arch", "closed", [arch_waiver()]), "active", True, ""),
+        ("stale-live-waiver-without-kind",
+         pin_snapshot("stale-live", "closed", [arch_waiver(kind=None)]),
+         "active", True, ""),
+        ("stale-programme-waiver",
+         pin_snapshot("stale-prog", "closed", [arch_waiver(kind="programme")]),
+         "active", False, "architecture_waiver"),
+        ("stale-waiver-type-programme",
+         pin_snapshot(
+             "stale-progtype", "closed",
+             [arch_waiver(kind=None, waiver_type="programme")],
+         ),
+         "active", False, "architecture_waiver"),
+        ("stale-expired-status",
+         pin_snapshot("stale-expired", "closed", [arch_waiver(status="expired")]),
+         "active", False, "architecture_waiver"),
+        ("stale-past-reassessment",
+         pin_snapshot("stale-past", "closed",
+                      [arch_waiver(reassessment_at="2020-01-01T00:00:00+00:00")]),
+         "active", False, "architecture_waiver"),
+        ("stale-waiver-without-owner",
+         pin_snapshot("stale-noowner", "closed", [arch_waiver(owner_user_id="")]),
+         "active", False, "architecture_waiver"),
+        ("stale-waiver-without-reason",
+         pin_snapshot("stale-noreason", "closed", [arch_waiver(reason="  ")]),
+         "active", False, "architecture_waiver"),
+        ("closed-pin-active-row",
+         pin_snapshot("closed-pin", "active", []), "closed", False, "architecture_waiver"),
+        ("consistent-active",
+         pin_snapshot("consistent-active", "active", []), "active", True, ""),
+        ("consistent-closed",
+         pin_snapshot("consistent-closed", "closed", []), "closed", True, ""),
+    ]
+    for name, case_snapshot, expected, expect_pass, needle in pin_cases:
+        passed, detail = check_project(case_snapshot, "TEST", {"status": expected})
+        if passed is not expect_pass:
+            failures.append(
+                f"status pin {name}: expected {'pass' if expect_pass else 'fail'}, got {detail}"
+            )
+        elif needle and needle not in detail:
+            failures.append(f"status pin {name}: detail does not name {needle!r}: {detail}")
+
     (snapshot / "data" / "programme.json").write_text(
         json.dumps(
             {
@@ -1519,7 +1631,6 @@ check = "closure_outputs"
 severity = "P0"
 """
     )
-    failures: list[str] = []
 
     red = run_project(
         "TEST", snapshot / "data", manifest, workdir / "evidence", quiet=True
