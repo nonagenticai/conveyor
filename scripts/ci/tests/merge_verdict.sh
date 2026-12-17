@@ -11,6 +11,9 @@
 # No network, no clock: the live half is the `merge-verdict` job on the push to main.
 #
 # @verify=redo-1475 — both contract harnesses are re-run at the package head (#1656 P4).
+# @verify=ci-flow.affected-shards.6 — an affected plan is green only with all its planned shards;
+#                                      missing/red/extra/partial-skipped shards, a full plan with
+#                                      fewer than four, and missing/unknown markers are red.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -38,6 +41,7 @@ write_run() {
   "jobs": [
     {"name": "classify", "conclusion": "success"},
     {"name": "checks", "conclusion": "$aggregate"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
     {"name": "checks-shard (1)", "conclusion": "$shard1"},
     {"name": "checks-shard (2)", "conclusion": "$shard2"},
     {"name": "checks-shard (3)", "conclusion": "$shard3"},
@@ -89,7 +93,8 @@ cat >"$run" <<'EOF'
   "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
   "jobs": [
     {"name": "classify", "conclusion": "success"},
-    {"name": "checks", "conclusion": "success"}
+    {"name": "checks", "conclusion": "success"},
+    {"name": "shard-plan (full)", "conclusion": "success"}
   ]
 }
 EOF
@@ -109,7 +114,8 @@ cat >"$run" <<'EOF'
   "id": 9005,
   "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
   "jobs": [
-    {"total_count": 4, "jobs": [
+    {"total_count": 5, "jobs": [
+      {"name": "shard-plan (full)", "conclusion": "success"},
       {"name": "checks-shard (1)", "conclusion": "success"},
       {"name": "checks-shard (2)", "conclusion": "success"},
       {"name": "checks-shard (3)", "conclusion": "success"},
@@ -131,7 +137,8 @@ cat >"$run" <<'EOF'
   "id": 9006,
   "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
   "jobs": [
-    {"total_count": 4, "jobs": [
+    {"total_count": 5, "jobs": [
+      {"name": "shard-plan (full)", "conclusion": "success"},
       {"name": "checks-shard (1)", "conclusion": "success"},
       {"name": "checks-shard (2)", "conclusion": "failure"},
       {"name": "checks-shard (3)", "conclusion": "success"},
@@ -176,6 +183,7 @@ write_mq() {
   "jobs": [
     {"name": "classify", "conclusion": "success"},
     {"name": "checks-merge", "conclusion": "$merge"},
+    {"name": "shard-plan (full)", "conclusion": "success"},
     {"name": "checks-shard (1)", "conclusion": "$shard1"},
     {"name": "checks-shard (2)", "conclusion": "$shard2"},
     {"name": "checks-shard (3)", "conclusion": "$shard3"},
@@ -331,6 +339,127 @@ if [ "$rc" -eq 2 ] && [[ "$out" == *"simulated outage"* ]]; then
 else
   bad "CISCRIPT.4 gh failure expected exit 2 naming the error, got exit $rc: $out"
 fi
+
+# ── #2805 plan-bound verdicts ────────────────────────────────────────────────────────────────
+# @verify=ci-flow.affected-shards.6
+python3 - "$tmp" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+tmp = Path(sys.argv[1])
+sha = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"
+failures = []
+
+
+def ok(name):
+    print(f"ok: ci-flow.affected-shards.6 {name}")
+
+
+def bad(name, detail):
+    failures.append(name)
+    print(f"FAIL: {name}: {detail}")
+
+
+def write(name, jobs):
+    path = tmp / name
+    path.write_text(json.dumps({"id": 9100 + len(list(tmp.glob("plan-*.json"))),
+                                "head_sha": sha, "jobs": jobs}))
+    return path
+
+
+def run(path, *extra):
+    cp = subprocess.run(
+        [sys.executable, "scripts/ci/merge_verdict.py", "--run-json", str(path), *extra],
+        capture_output=True, text=True, check=False,
+    )
+    return cp.returncode, cp.stdout + cp.stderr
+
+
+def case(name, jobs, rc_want, needles):
+    path = write("plan-" + name.replace(" ", "-") + ".json", jobs)
+    rc, out = run(path)
+    if rc == rc_want and all(needle in out for needle in needles):
+        ok(name)
+    else:
+        bad(name, f"rc={rc} want={rc_want} out={out.strip()[:400]}")
+
+
+def jobs(plan, shards, extra=()):
+    result = [
+        {"name": "classify", "conclusion": "success"},
+        {"name": "checks", "conclusion": "success"},
+    ]
+    if plan is not None:
+        result.append({"name": f"shard-plan ({plan})", "conclusion": "success"})
+    for n, conclusion in enumerate(shards, 1):
+        result.append({"name": f"checks-shard ({n})", "conclusion": conclusion})
+    result.extend(extra)
+    return result
+
+
+case("affected plan with planned shards is green",
+     jobs("affected:2", ["success", "success"]), 0, ("GREEN",))
+case("affected plan missing a planned shard is red and named",
+     jobs("affected:2", ["success"]), 1, ("checks-shard (2)", "missing planned"))
+case("affected plan with an extra shard is red and named",
+     jobs("affected:2", ["success", "success", "success"]), 1,
+     ("checks-shard (3)", "unplanned"))
+case("affected plan with a red shard is red and named",
+     jobs("affected:2", ["success", "failure"]), 1,
+     ("checks-shard (2)", "failure"))
+case("affected plan with a partial skip is red and named",
+     jobs("affected:2", ["success", "skipped"]), 1,
+     ("checks-shard (2)", "skipped"))
+case("full plan with fewer than four shards is red and named",
+     jobs("full", ["success", "success"]), 1,
+     ("missing planned checks-shard (3)", "missing planned checks-shard (4)"))
+case("a missing plan marker is red and named",
+     jobs(None, ["success", "success", "success", "success"]), 1,
+     ("no shard-plan marker",))
+case("an unknown plan marker is red and named",
+     [{"name": "shard-plan (affected:9)", "conclusion": "success"}]
+     + jobs(None, ["success", "success", "success", "success"]), 1,
+     ("unknown shard-plan marker",))
+
+# A push-main skip validates the merge-queue run's marker and planned set.
+push_skip = tmp / "push-skip.json"
+mq_affected = write("plan-mq-affected.json", [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "shard-plan (affected:2)", "conclusion": "success"},
+    {"name": "checks-shard (1)", "conclusion": "success"},
+    {"name": "checks-shard (2)", "conclusion": "success"},
+])
+rc, out = run(push_skip, "--push-main-skip", "--merge-group-run-json", str(mq_affected))
+if rc == 0 and "GREEN" in out:
+    ok("push-main skip accepts a marked affected merge-queue plan")
+else:
+    bad("push-main skip accepts a marked affected merge-queue plan", f"rc={rc} {out[:300]}")
+mq_no_marker = write("plan-mq-no-marker.json", [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks-merge", "conclusion": "success"},
+    {"name": "checks-shard (1)", "conclusion": "success"},
+    {"name": "checks-shard (2)", "conclusion": "success"},
+])
+rc, out = run(push_skip, "--push-main-skip", "--merge-group-run-json", str(mq_no_marker))
+if rc == 1 and "shard-plan" in out:
+    ok("push-main skip rejects a merge-queue run with no plan marker")
+else:
+    bad("push-main skip rejects a merge-queue run with no plan marker", f"rc={rc} {out[:300]}")
+push_subset = write("plan-push-subset.json", jobs("full", ["success"]))
+rc, out = run(push_subset, "--push-main-skip", "--merge-group-run-json", str(mq_affected))
+if rc == 1 and "checks-shard (2)" in out:
+    ok("a push run carrying only a subset of planned shards is red")
+else:
+    bad("a push run carrying only a subset of planned shards is red", f"rc={rc} {out[:300]}")
+
+if failures:
+    sys.exit(1)
+PY
+rc=$?
+if [ "$rc" -ne 0 ]; then fail=1; fi
 
 if [ "$fail" -ne 0 ]; then
   echo "merge_verdict: FAILED"

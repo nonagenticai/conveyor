@@ -71,7 +71,9 @@ jobs:
     # so a queued fork would put untrusted code on the estate runners (the public-repo rule at the
     # head of this file). The merge-gate cost of staying on GitHub-hosted is the price of that rule.
     runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    # #2805: cargo metadata runs here to compute the affected shard plan; ubuntu-latest may need
+    # to materialise the pinned toolchain, so keep headroom over the old 5-minute budget.
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -81,6 +83,8 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
+      # #2803: on a pull request the service-image job runs only when its inputs changed.
+      service_image_needed: ${{ steps.classify.outputs.service_image_needed }}
       # #2470: the two heavy conditional jobs run only when their inputs changed (or on main).
       design_needed: ${{ steps.classify.outputs.design_needed }}
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
@@ -88,6 +92,12 @@ jobs:
       game_touch: ${{ steps.classify.outputs.game_touch }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
+      # #2805: the fail-closed shard plan; full/global/CI/unowned/empty/unreadable means four legs.
+      shard_plan: ${{ steps.classify.outputs.shard_plan }}
+      shard_of: ${{ steps.classify.outputs.shard_of }}
+      shard_matrix: ${{ steps.classify.outputs.shard_matrix }}
+      shard_plan_matrix: ${{ steps.classify.outputs.shard_plan_matrix }}
+      shard_packages: ${{ steps.classify.outputs.shard_packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -111,6 +121,8 @@ jobs:
             # Fail safe: an unreadable or empty diff builds the image. Only a readable diff
             # whose paths touch nothing packaging-related may skip it on a pull request.
             echo "image_needed=true"
+            # #2803 fail safe: an unreadable or empty diff runs the service template build.
+            echo "service_image_needed=true"
             # #2470 fail safe: an unreadable or empty diff keeps both heavy jobs. A gate that
             # cannot see the diff has not seen that the paths are untouched.
             echo "design_needed=true"
@@ -121,6 +133,13 @@ jobs:
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
+            # #2805 fail safe: an unreadable, empty, global, CI or unowned diff runs the full
+            # four-shard plan; only a readable owned code diff may shrink the shard matrix.
+            echo "shard_plan=full"
+            echo "shard_of=4"
+            echo 'shard_matrix={"shard":[1,2,3,4]}'
+            echo 'shard_plan_matrix={"include":[{"label":"full"}]}'
+            echo "shard_packages="
           } >> "$GITHUB_OUTPUT"
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
@@ -179,6 +198,7 @@ jobs:
           {
             echo "design_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py design)"
             echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
+            echo "service_image_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py service-image)"
           } >> "$GITHUB_OUTPUT"
           generated_only=true
           while IFS= read -r path; do
@@ -208,6 +228,20 @@ jobs:
           # matrix is computed only for a push, the one event publish-service-images runs on.
           if [ "$EVENT_NAME" = "push" ]; then
             echo "service_matrix=$(printf '%s\n' "$changed" | python3 scripts/ci/service-images-affected.py)" >> "$GITHUB_OUTPUT"
+          fi
+          # #2805: fail-closed affected selection -> the shard plan. Any failure leaves the full
+          # four-shard defaults above; the push event skips the shards and its proof reads the
+          # merge_group marker instead.
+          if [ "$EVENT_NAME" != "push" ]; then
+            selection="$(python3 scripts/ci/affected.py --fail-closed --range "$diff_range" 2>/dev/null || true)"
+            if [ -n "$selection" ]; then
+              plan_out="$(mktemp)"
+              if python3 scripts/ci/shard_packages.py --plan --github-output \
+                  --packages "$selection" > "$plan_out" 2>/dev/null; then
+                cat "$plan_out" >> "$GITHUB_OUTPUT"
+              fi
+              rm -f "$plan_out"
+            fi
           fi
           if [ "$EVENT_NAME" != "pull_request" ]; then
             exit 0
@@ -246,6 +280,64 @@ jobs:
             echo "::warning title=merge_proven lookup failed::$out"
             echo "merge_proven=false" >> "$GITHUB_OUTPUT"
           fi
+
+  # The shard-plan marker (#2805). Its matrix comes from classify's fail-closed plan, so the one
+  # job's name in the run's job list records the expected shard set: `shard-plan (full)` or
+  # `shard-plan (affected:N)`. The proof helpers (`conveyor_ci/verdict.py`, `merge_proven.py`)
+  # require this marker and accept only the planned `checks-shard (N)` jobs. It is cheap
+  # (ubuntu-latest, no compile) and runs on PR, queue and dispatch — including docs/generated-only
+  # runs, so a queued generated-only run still carries the marker; a push to main skips it because
+  # the queue's run is the proof. A label that disagrees with classify's shard_of is a failure.
+  shard-plan:
+    needs: classify
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.classify.outputs.shard_plan_matrix) }}
+    name: shard-plan (${{ matrix.label }})
+    steps:
+      - name: record the shard plan for the run
+        env:
+          SHARD_PLAN: ${{ needs.classify.outputs.shard_plan }}
+          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
+          SHARD_PACKAGES: ${{ needs.classify.outputs.shard_packages }}
+          MATRIX_LABEL: ${{ matrix.label }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SHARD_PLAN}" ]; then
+            echo "::error::classify emitted no shard plan"
+            exit 1
+          fi
+          if [ "${SHARD_PLAN}" != "${MATRIX_LABEL}" ]; then
+            echo "::error::shard-plan matrix label '${MATRIX_LABEL}' != classify plan '${SHARD_PLAN}'"
+            exit 1
+          fi
+          case "${SHARD_PLAN}" in
+            full)
+              if [ "${SHARD_OF}" != "4" ]; then
+                echo "::error::full shard plan has shard_of=${SHARD_OF}, not 4"
+                exit 1
+              fi
+              ;;
+            affected:[1-4])
+              want="${SHARD_PLAN#affected:}"
+              if [ "${SHARD_OF}" != "${want}" ]; then
+                echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF}"
+                exit 1
+              fi
+              if [ -z "${SHARD_PACKAGES}" ]; then
+                echo "::error::affected shard plan carries no selected packages"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::unknown shard plan '${SHARD_PLAN}'"
+              exit 1
+              ;;
+          esac
+          echo "shard plan: ${SHARD_PLAN} (of ${SHARD_OF})"
 
   # The Lean delivery model and its negative controls (#1756). The model is core Lean and lives
   # under docs/, so this job is deliberately not path-filtered: a docs-only PR can change it, and
@@ -297,7 +389,8 @@ jobs:
 
   # The cheap fast-fail gate (#2804). A formatting or cheap shard/gate contract defect used to pay
   # the four shard compiles before the late step in `checks-fast` red. This job runs `cargo fmt`
-  # and the five cheap offline shard/gate fixtures first, on a hosted runner with the pinned
+  # and the cheap offline shard/gate fixtures (including #2805's affected selection) first, on a
+  # hosted runner with the pinned
   # toolchain (`arc-medium` lacks rustup, see the note above `lean-model`). The job is internal:
   # the live required set stays nine, and `checks` names a failure here directly.
   checks-early:
@@ -342,6 +435,9 @@ jobs:
 
       - name: the shard compile is partitioned by package (ENOSPC class)
         run: bash scripts/ci/tests/shard_package_split.sh
+
+      - name: affected workspace selection fixtures (#2805)
+        run: bash scripts/ci/tests/affected.sh
 
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
@@ -1173,23 +1269,25 @@ jobs:
     # `pull_request`; only the shard's ordering changed.
     # #2804: `checks-early` is the cheap static gate (fmt + the offline shard/gate fixtures); a red
     # there stops the four shard compiles before they start. It skips on the docs-only /
-    # generated-only / merge-proven paths, where the shards skip too.
-    needs: [classify, policy, no-private-refs, design-precheck, checks-early]
+    # generated-only / merge-proven paths, where the shards skip too. #2805: the shard-plan marker
+    # must succeed before the planned legs start.
+    needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan]
     # THE PR AND QUEUE SUITE (#1152, extended to the PR by #1489, narrowed by #1885,
     # re-scoped onto the queue by #2575, stopped re-running on push-to-main by #2635). It runs on
     # `pull_request` (the PR's required verdict), a manual dispatch, and `merge_group` — the merge
-    # queue's thin `checks-merge` aggregate below requires these four package-partitioned shards
+    # queue's thin `checks-merge` aggregate below requires the planned package-partitioned shards
     # to pass on the synthetic merged tree (the whole-workspace `checks-merge` build hit ~117 GB
     # against ~114 GB free, run 49219288642). A `push` to main skips it: the merge queue already
-    # proved the same four shards on the exact merged commit (#2635), and `merge-verdict` verifies
-    # the push against that merge-queue run. The suite is also skipped on a docs-only or
-    # generated-only pull request.
+    # proved the shards on the exact merged commit (#2635), and `merge-verdict` verifies the push
+    # against that merge-queue run. The suite is also skipped on a docs-only or generated-only
+    # pull request. The matrix comes from classify's fail-closed plan (#2805): full/global/CI/
+    # unowned diffs run four legs; an affected selection runs only its planned legs.
     # Admission control (#2101): 22 of the 35 open PRs are red on design-pack from one base
     # defect; 4 shards each is ~88 job-slots spent on runs that cannot merge, and `checks` is
     # already red for those PRs because design-pack is a required check. Since #2657 the gate is
     # the fast `design-precheck` (subset of the data list, ~1 min with snapshot materialisation),
     # not the full `design-pack`: the pack runs in parallel and no longer delays shard start.
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.design-precheck.result == 'success' || needs.design-precheck.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -1209,8 +1307,7 @@ jobs:
     # clippy, doctests, the audit, the contract fixtures) live in `checks-fast`.
     strategy:
       fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
+      matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       # The test profile inherits `dev`; pin it too so a restored cached dev artefact cannot
@@ -1385,12 +1482,14 @@ jobs:
           bash -c "$DISK_ACCOUNT" || true
           exit 0
 
-      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 4)
+      - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of ${{ needs.classify.outputs.shard_of }})
         env:
           # Through the environment, not interpolated into the script: `run:` text built from an
           # expression is zizmor's template-injection finding, and this workflow's own `lint` job
           # gates that at medium.
           SHARD: ${{ matrix.shard }}
+          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
+          SHARD_PACKAGES: ${{ needs.classify.outputs.shard_packages }}
         run: |
           set -euo pipefail
           curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
@@ -1413,7 +1512,12 @@ jobs:
           # (#2472); it inherits `default`, so the serial test groups apply unchanged. Each
           # invocation writes its own JUnit file so a second pass does not overwrite the first.
           shard_args="$RUNNER_TEMP/shard-args.txt"
-          python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of 4 > "$shard_args"
+          if [ -n "${SHARD_PACKAGES}" ]; then
+            python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of "$SHARD_OF" \
+              --packages "$SHARD_PACKAGES" > "$shard_args"
+          else
+            python3 -I scripts/ci/shard_packages.py --shard "$SHARD" --of "$SHARD_OF" > "$shard_args"
+          fi
           mapfile -t arg_lines < "$shard_args"
           if [ "${#arg_lines[@]}" -eq 0 ]; then
             echo "::error::shard ${SHARD} selected no nextest arguments"
@@ -1676,8 +1780,9 @@ jobs:
     # aggregate still report a skipped/failed shard as its own red rather than vanishing into a
     # missing context.
     # #2804: `checks-early` is a direct need so a cheap static failure is named here as a red
-    # rather than only through the skipped shards.
-    needs: [classify, policy, checks-shard, checks-early]
+    # rather than only through the skipped shards. #2805: shard-plan is a direct need so a
+    # missing/unknown plan marker is named here too.
+    needs: [classify, policy, checks-shard, checks-early, shard-plan]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1685,23 +1790,51 @@ jobs:
       - name: the queue's package-partitioned shards passed
         env:
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          SHARD_PLAN_RESULT: ${{ needs.shard-plan.result }}
+          SHARD_PLAN: ${{ needs.classify.outputs.shard_plan }}
+          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
           EARLY_RESULT: ${{ needs.checks-early.result }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
         run: |
           set -euo pipefail
-          if [ "${GENERATED_ONLY}" = "true" ]; then
-            echo "generated-only change: the shards were skipped by classify"
-            exit 0
+          # The marker is validated before the generated-only shortcut: a red or unknown plan
+          # must not make the queue aggregate green.
+          if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
+            echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}' on the merge queue, not 'success'"
+            exit 1
           fi
+          case "${SHARD_PLAN}" in
+            full)
+              if [ "${SHARD_OF}" != "4" ]; then
+                echo "::error::full shard plan names ${SHARD_OF} shards on the merge queue, not 4"
+                exit 1
+              fi
+              ;;
+            affected:[1-4])
+              want="${SHARD_PLAN#affected:}"
+              if [ "${SHARD_OF}" != "${want}" ]; then
+                echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF} on the merge queue"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::unknown shard plan '${SHARD_PLAN}' on the merge queue"
+              exit 1
+              ;;
+          esac
           if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ]; then
             echo "::error::checks-early finished '${EARLY_RESULT}' on the merge queue, not 'success'"
             exit 1
+          fi
+          if [ "${GENERATED_ONLY}" = "true" ]; then
+            echo "generated-only change: the shards were skipped by classify"
+            exit 0
           fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}' on the merge queue, not 'success'"
             exit 1
           fi
-          echo "merge queue: the four package-partitioned shards passed on the merged diff"
+          echo "merge queue: the planned shards (${SHARD_PLAN}) passed on the merged diff"
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
@@ -1787,7 +1920,7 @@ jobs:
   checks:
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.
-    needs: [classify, checks-early, checks-fast, checks-shard, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
+    needs: [classify, checks-early, checks-fast, checks-shard, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -1824,6 +1957,9 @@ jobs:
           EARLY_RESULT: ${{ needs.checks-early.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
           SHARD_RESULT: ${{ needs.checks-shard.result }}
+          SHARD_PLAN_RESULT: ${{ needs.shard-plan.result }}
+          SHARD_PLAN: ${{ needs.classify.outputs.shard_plan }}
+          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
           SCENARIO_RESULT: ${{ needs.scenario-attest.result }}
           TOUCH_RESULT: ${{ needs.walk-game-touch.result }}
           CHECKS_MERGE_RESULT: ${{ needs.checks-merge.result }}
@@ -1928,6 +2064,36 @@ jobs:
           if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ] && [ "${EARLY_RESULT}" != "cancelled" ]; then
             echo "::error::checks-early finished '${EARLY_RESULT}', not 'success'"
             exit 1
+          fi
+          # #2805: every non-push event that reaches the shard checks carries a plan marker; a
+          # missing/red marker or a plan that disagrees with its shard count is red here too.
+          # A push to main skips the marker by design; merge-verdict checks the queue's proof.
+          # The marker is validated before the docs-only/generated-only shortcuts so a red plan
+          # cannot be masked by classify.
+          if [ "${EVENT_NAME}" != "push" ]; then
+            if [ "${SHARD_PLAN_RESULT}" != "success" ]; then
+              echo "::error::shard-plan finished '${SHARD_PLAN_RESULT}', not 'success'"
+              exit 1
+            fi
+            case "${SHARD_PLAN}" in
+              full)
+                if [ "${SHARD_OF}" != "4" ]; then
+                  echo "::error::full shard plan names ${SHARD_OF} shards, not 4"
+                  exit 1
+                fi
+                ;;
+              affected:[1-4])
+                want="${SHARD_PLAN#affected:}"
+                if [ "${SHARD_OF}" != "${want}" ]; then
+                  echo "::error::affected shard plan '${SHARD_PLAN}' disagrees with shard_of=${SHARD_OF}"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::error::unknown shard plan '${SHARD_PLAN}'"
+                exit 1
+                ;;
+            esac
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
             echo "docs-only PR: the code gates were skipped by classify"
@@ -2291,9 +2457,11 @@ jobs:
   # job never exercises: that job builds the deployable, this one builds one package's binary
   # through the template every absorbed service will ship with. The probe needs no database, so
   # the smoke is "build, start, answer /health".
+  # #2803: a pull_request runs it only when classify's service_image_needed predicate saw a
+  # Dockerfile.service input change; push stays always-on and merge_group skips at job level.
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' }}
+    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.service_image_needed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -66,24 +66,8 @@ description = "no active waiver is expired or owned by its reviewer"
 id = "S01-decision-record"
 kind = "command"
 severity = "P0"
-description = "the decision record marks the values nobody can now establish as not recoverable"
-command = '''python3 -c '
-import json, os, pathlib
-s = os.environ["VERIFY_SNAPSHOT"]
-programme = json.load(open(s + "/programme.json"))
-row = next(p for p in programme["projects"] if p["key"] == "S01")
-text = open(s + "/../docs/outputs.js").read()
-index = json.loads(text[text.find("{"):text.rfind("}") + 1])
-outputs = [o for o in index["outputs"] if o.get("project_id") == row["id"]]
-assert outputs, "S01 publishes no output"
-pages = []
-for o in outputs:
-    if o.get("path"):
-        pages.append(pathlib.Path(s).parent.joinpath("docs", pathlib.Path(o["path"]).name).read_text())
-body = "\n".join(pages).lower()
-assert "not recoverable" in body, "the decision record does not mark an unrecoverable value"
-'
-'''
+description = "the decision record states what is observable, marks metrics 5–7 not recoverable, and the project re-closed through the one gate"
+command = "python3 scripts/check-s01-decision-record.py"
 
 [[check]]
 id = "S01-pi-cadence"

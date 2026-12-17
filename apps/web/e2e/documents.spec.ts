@@ -6,7 +6,7 @@ import { authFor, decideAsReviewer, invoke, isDevAuth } from "./helpers";
 // Markdown body, the revisions and the publish window. Every document is created through the
 // action API; the screen renders the server's rows, never a fixture.
 
-test("@verify=D3.1 /documents is a real destination and compose creates a document", async ({
+test("@verify=D3.1 [four-state][happy] /documents is a real destination and compose creates a document", async ({
   page,
 }) => {
   const tag = Date.now();
@@ -127,7 +127,40 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
   await expect(page.getByTestId("documents-download-link")).toBeVisible();
 });
 
-test("@verify=D3.3 refusals and empty states are honest", async ({ page, request }) => {
+test("[four-state][empty] an empty documents read names how a document is created, never a fixture", async ({
+  page,
+}) => {
+  await page.route(/\/api\/actions\/documents\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [], next_cursor: null } }),
+    }),
+  );
+  await page.goto("/documents");
+  await expect(
+    page.getByText("No document matches. Compose one below, or clear the filters."),
+  ).toBeVisible();
+  await expect(page.getByTestId("documents-list")).toHaveCount(0);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed documents read is the error panel, with a retry", async ({ page }) => {
+  await page.route(/\/api\/actions\/documents\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/documents");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("@verify=D3.3 [four-state][refusal] refusals and empty states are honest", async ({ page, request }) => {
   const tag = Date.now();
   const title = `Published note ${tag}`;
 

@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+  "target": "document/01a27fd3-ff39-747c-874b-47912450a826",
+  "proposed_input": {
+    "id": "01a27fd3-ff39-747c-874b-47912450a826",
+    "publish": true
+  },
+  "description": "Publish the T16 SAFe epic output 01a27fd3-ff39-747c-874b-47912450a826 composed from the live record for issue #2896 (std-safe-epic-t16:T16)."
+}
