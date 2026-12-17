@@ -1,6 +1,7 @@
-//! @verify=B07.5 / @verify=B07.6 / @verify=B07.7 — `blog.verify_retrieval` is pinned to the merge
-//! SHA, refuses an unmerged PR, treats a queued run as UNVERIFIED, and confirms retrieval end to
-//! end after the run is terminal and the site chat cites the page.
+//! @verify=B07.5 / @verify=B07.6 / @verify=B07.7 / @verify=VR.1 / @verify=VR.2 / @verify=VR.3 —
+//! `blog.verify_retrieval` is pinned to the merge SHA, refuses an unmerged PR, treats a running
+//! run as UNVERIFIED, follows the live care-bus source-scoped run route, and confirms retrieval
+//! through the public webchat session/message/citation contract.
 
 mod blog_support;
 mod support;
@@ -13,6 +14,11 @@ const SLUG: &str = "lineage-article";
 const PAGE_URL: &str = "https://example.test/blog/lineage-article";
 const MERGE_SHA: &str = "merge-sha-M";
 const HEAD_SHA: &str = "head-sha-7";
+const SOURCE_ID: &str = "11111111-1111-4111-8111-111111111111";
+const CHAT_WIDGET_KEY: &str = "wk_abcdefghijklmnopqrstuvwx";
+const CHAT_ORIGIN: &str = "https://nonagentic.ai";
+const QUESTION: &str = "How many pull requests does one lineage article need?";
+const ARGUMENT: &str = "one branch and one pull request";
 const PNG_1X1: &[u8] = &[
     0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
 ];
@@ -81,11 +87,21 @@ fn input(fixture: &Fixture, run_id: Option<&str>, chat: Option<Value>) -> Value 
         "pr_number": 7,
         "slug": SLUG,
         "page_url": PAGE_URL,
-        "knowledge_source_id": "site-blog",
+        "knowledge_source_id": SOURCE_ID,
         "site_base": fixture.site.base.clone(),
         "bearer_secret": "site.token",
         "resync_run_id": run_id,
         "chat": chat,
+    })
+}
+
+fn chat_input(fixture: &Fixture) -> Value {
+    json!({
+        "url": fixture.site.base,
+        "widget_key": CHAT_WIDGET_KEY,
+        "origin": CHAT_ORIGIN,
+        "question": QUESTION,
+        "argument": ARGUMENT,
     })
 }
 
@@ -165,31 +181,32 @@ async fn unmerged_refused_queued_unverified() {
     assert_eq!(error.code, "pr_not_merged");
     assert!(error.detail.contains("merged=false"), "{}", error.detail);
 
-    // (b) A queued resync run is UNVERIFIED, never a pass.
-    fixture.site.set_run_status("queued");
-    let outcome = verify(
-        &pg,
-        &seeded,
-        &fixture,
-        input(&fixture, Some("run-queued"), None),
-    )
-    .await
-    .expect("a queued run answers");
+    // (b) A still-running resync run is UNVERIFIED, never a pass.
+    fixture.site.set_run_status("running");
+    let outcome = verify(&pg, &seeded, &fixture, input(&fixture, Some("run-1"), None))
+        .await
+        .expect("a running run answers");
     assert_eq!(outcome.status, 200, "{}", outcome.body);
     let output = &outcome.body["output"];
     assert_eq!(output["status"], json!("unverified"));
     assert_eq!(output["reason"], json!("run_pending"));
     assert_eq!(output["run"]["terminal"], json!(false));
+    assert_eq!(output["run"]["id"], json!("run-1"));
 }
 
+/// @verify=VR.2 — the bounded re-query follows the live care-bus run route and asks the public
+/// webchat session/message protocol, accepting the page from `citations[].provenance.source_url`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn retrieval_confirmed_after_merge() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let fixture = fixture(&pg, &seeded).await;
     fixture.site.set_answer(json!({
-        "answer": "Lineage proves one branch and one pull request.",
-        "sources": [{"url": PAGE_URL}],
+        "text": "Lineage proves one branch and one pull request.",
+        "citations": [{
+            "title": "Lineage article",
+            "provenance": {"source_url": PAGE_URL},
+        }],
     }));
 
     // Fire step: the resync is posted and the run is recorded; the action does not poll.
@@ -203,19 +220,26 @@ async fn retrieval_confirmed_after_merge() {
     assert_eq!(fired["resync"]["accepted"], json!(true));
     assert_eq!(fired["resync"]["status"], json!(202));
     assert_eq!(fired["resync"]["run_id"], json!("run-1"));
-    assert_eq!(fixture.site.count("POST", "/resync"), 1, "one resync fired");
+    let resync_path = format!("/api/internal/knowledge/sources/{SOURCE_ID}/resync");
+    let run_path = format!("/api/internal/knowledge/sources/{SOURCE_ID}/run");
     assert_eq!(
-        fixture.site.count("GET", "/resync/runs/run-1"),
+        fixture.site.count("POST", &resync_path),
+        1,
+        "one resync fired"
+    );
+    assert_eq!(
+        fixture.site.count("GET", &run_path),
         0,
         "the fire step never polls the run"
     );
-    // The resync carried the service bearer and the active-tenant header.
+    // The resync carried the care-bus service bearer and the active-tenant header.
     let resync = fixture
         .site
         .calls()
         .into_iter()
-        .find(|call| call.method == "POST" && call.path.ends_with("/resync"))
+        .find(|call| call.method == "POST" && call.path == resync_path)
         .expect("the resync call");
+    assert_eq!(resync.body, json!({}));
     assert_eq!(
         resync.header("authorization"),
         Some("Bearer test-site-bearer")
@@ -223,17 +247,13 @@ async fn retrieval_confirmed_after_merge() {
     let tenant = seeded.tenant_id.to_string();
     assert_eq!(resync.header("x-active-tenant-id"), Some(tenant.as_str()));
 
-    // Re-query: the run is terminal, the answer cites this page and states the argument.
-    let chat = json!({
-        "url": format!("{}/chat", fixture.site.base),
-        "question": "How many pull requests does one lineage article need?",
-        "argument": "one branch and one pull request",
-    });
+    // Re-query: the run is completed, the webchat answer cites this page via provenance and
+    // states the argument.
     let outcome = verify(
         &pg,
         &seeded,
         &fixture,
-        input(&fixture, Some("run-1"), Some(chat)),
+        input(&fixture, Some("run-1"), Some(chat_input(&fixture))),
     )
     .await
     .expect("the re-query");
@@ -242,10 +262,173 @@ async fn retrieval_confirmed_after_merge() {
     assert_eq!(output["status"], json!("verified"), "{}", output);
     assert_eq!(output["sitemap"], json!(true));
     assert_eq!(output["run"]["terminal"], json!(true));
-    assert_eq!(output["run"]["status"], json!("succeeded"));
+    assert_eq!(output["run"]["status"], json!("completed"));
+    assert_eq!(output["run"]["id"], json!("run-1"));
     assert_eq!(output["citation"]["cited_this_page"], json!(true));
     assert_eq!(output["citation"]["states_argument"], json!(true));
     assert!(output["missing"].as_array().expect("missing").is_empty());
+
+    // The bounded re-query read the source-scoped newest-run route with the care-bus auth.
+    let calls = fixture.site.calls();
+    let run_call = calls
+        .iter()
+        .find(|call| call.method == "GET" && call.path == run_path)
+        .expect("the source-scoped run read");
+    assert_eq!(
+        run_call.header("authorization"),
+        Some("Bearer test-site-bearer")
+    );
+    assert_eq!(run_call.header("x-active-tenant-id"), Some(tenant.as_str()));
+    assert_eq!(fixture.site.count("GET", &run_path), 1);
+
+    // The webchat session: widget key and Origin only; never the care-bus bearer/tenant headers.
+    let session_call = calls
+        .iter()
+        .find(|call| call.method == "POST" && call.path == "/api/webchat/sessions")
+        .expect("the webchat session call");
+    assert_eq!(session_call.body, json!({"widget_key": CHAT_WIDGET_KEY}));
+    assert_eq!(session_call.header("origin"), Some(CHAT_ORIGIN));
+    assert_eq!(session_call.header("authorization"), None);
+    assert_eq!(session_call.header("x-active-tenant-id"), None);
+
+    // The webchat message: live request shape, Origin, session bearer and no care-bus headers.
+    let message_call = calls
+        .iter()
+        .find(|call| call.method == "POST" && call.path == "/api/webchat/messages")
+        .expect("the webchat message call");
+    assert_eq!(message_call.header("origin"), Some(CHAT_ORIGIN));
+    assert_eq!(
+        message_call.header("authorization"),
+        Some("Bearer session-token-1")
+    );
+    assert_eq!(message_call.header("x-active-tenant-id"), None);
+    assert_eq!(message_call.body["widget_key"], json!(CHAT_WIDGET_KEY));
+    assert_eq!(message_call.body["visitor_id"], json!("conveyor-verify"));
+    let message_id = message_call.body["message_id"]
+        .as_str()
+        .expect("message_id is a string");
+    assert!(
+        (8..=64).contains(&message_id.len())
+            && message_id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'),
+        "message_id must match the edge's [A-Za-z0-9_-]{{8,64}}: {message_id}"
+    );
+    assert_eq!(
+        message_call.body["messages"],
+        json!([{"role": "user", "text": QUESTION}])
+    );
+}
+
+/// @verify=VR.1 — the bounded re-query reads the source-scoped care-bus route and refuses a
+/// non-UUID source id or a newest run that is not the recorded run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resync_run_read_uses_source_route() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let fixture = fixture(&pg, &seeded).await;
+
+    // (a) A slug-shaped source id is refused before any remote call.
+    let mut slug_source = input(&fixture, Some("run-7"), None);
+    slug_source["knowledge_source_id"] = json!("site-blog");
+    let refused = verify(&pg, &seeded, &fixture, slug_source)
+        .await
+        .expect_err("a non-UUID source id is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "knowledge_source_id" && error.code == "invalid_source_id"),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        fixture.site.calls().is_empty(),
+        "no site call for a bad source id"
+    );
+    assert!(
+        fixture.github.calls().is_empty(),
+        "no GitHub call for a bad source id"
+    );
+
+    // (b) The read uses GET /api/internal/knowledge/sources/{id}/run and parses SourceRun.
+    fixture.site.set_run_id("run-7");
+    fixture.site.set_run_status("completed");
+    let outcome = verify(&pg, &seeded, &fixture, input(&fixture, Some("run-7"), None))
+        .await
+        .expect("the source-scoped run read answers");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["run"]["id"], json!("run-7"));
+    assert_eq!(output["run"]["status"], json!("completed"));
+    assert_eq!(output["run"]["terminal"], json!(true));
+    assert_eq!(output["reason"], json!("citation_unchecked"));
+
+    let run_path = format!("/api/internal/knowledge/sources/{SOURCE_ID}/run");
+    let calls = fixture.site.calls();
+    let run_call = calls
+        .iter()
+        .find(|call| call.method == "GET" && call.path == run_path)
+        .expect("the source-scoped run read");
+    assert_eq!(
+        run_call.header("authorization"),
+        Some("Bearer test-site-bearer")
+    );
+    let tenant = seeded.tenant_id.to_string();
+    assert_eq!(run_call.header("x-active-tenant-id"), Some(tenant.as_str()));
+    assert!(
+        calls.iter().all(|call| !call
+            .path
+            .starts_with("/api/internal/knowledge/resync/runs/")),
+        "never the old run-id route: {calls:?}"
+    );
+
+    // (c) The route answers the newest run; a different run id is not this run's outcome.
+    fixture.site.set_run_id("run-other");
+    let mismatch = verify(&pg, &seeded, &fixture, input(&fixture, Some("run-7"), None))
+        .await
+        .expect_err("a newest run that is not the recorded run is refused");
+    assert_eq!(mismatch.status, 502, "{mismatch:?}");
+    assert_eq!(mismatch.code, "site_protocol", "{mismatch:?}");
+    assert!(
+        mismatch.detail.contains("run-other") && mismatch.detail.contains("run-7"),
+        "{}",
+        mismatch.detail
+    );
+}
+
+/// @verify=VR.3 — a citation of a sibling page sharing the canonical URL as a prefix is not
+/// this page; the answer is unverified with citation_not_this_page.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn citation_must_match_this_page() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let fixture = fixture(&pg, &seeded).await;
+    let sibling = format!("{PAGE_URL}-notes");
+    fixture.site.set_answer(json!({
+        "text": format!("Lineage proves one branch and one pull request. See {sibling}"),
+        "citations": [{
+            "title": "Lineage notes",
+            "provenance": {"source_url": sibling},
+        }],
+    }));
+
+    let outcome = verify(
+        &pg,
+        &seeded,
+        &fixture,
+        input(&fixture, Some("run-1"), Some(chat_input(&fixture))),
+    )
+    .await
+    .expect("the re-query answers");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["status"], json!("unverified"), "{}", output);
+    assert_eq!(output["reason"], json!("citation_not_this_page"));
+    assert_eq!(output["citation"]["cited_this_page"], json!(false));
+    assert_eq!(output["citation"]["states_argument"], json!(true));
 }
 
 /// @verify=B07.6 — a verify pinned to a merge SHA GitHub no longer reports refuses
