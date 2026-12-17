@@ -977,6 +977,10 @@
       "class": "spend",
       "target": "crates/actions/tests/speech_transcribe.rs::transcribe_stores_a_transcript"
     },
+    "media.verify_recording": {
+      "class": "write",
+      "target": "crates/actions/tests/verify_recording.rs::verify_recording_passes_clean_film_and_refuses_each_finding"
+    },
     "media.verify_selectors": {
       "class": "write",
       "target": "crates/actions/tests/media_selectors.rs::one_selector_form_is_enforced_before_the_browser_runs"

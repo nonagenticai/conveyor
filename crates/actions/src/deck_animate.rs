@@ -443,7 +443,7 @@ enum ThemeResolution {
     /// Named `conveyor`/`default`: the writer's fixed palette and font, clearing any deck theme.
     Plain,
     /// An explicit inline or stored design-theme profile.
-    Profile(Theme),
+    Profile(Box<Theme>),
 }
 
 /// Resolve the action's `theme` input exactly as the standalone deck writer does: a named theme
@@ -473,7 +473,7 @@ async fn resolve_theme(
         },
         crate::deck::ThemeInput::Inline(theme) => {
             theme.validate().map_err(theme_refusal)?;
-            Ok(ThemeResolution::Profile(theme.clone()))
+            Ok(ThemeResolution::Profile(Box::new(theme.clone())))
         }
         crate::deck::ThemeInput::Document(reference) => {
             let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
@@ -520,7 +520,7 @@ async fn resolve_theme(
                     )
                 })?;
             theme.validate().map_err(theme_refusal)?;
-            Ok(ThemeResolution::Profile(theme))
+            Ok(ThemeResolution::Profile(Box::new(theme)))
         }
     }
 }
@@ -804,8 +804,8 @@ impl Prepared {
                 None
             }
             ThemeResolution::Profile(theme) => {
-                deck.set_theme(Some(theme.clone()));
-                Some(theme)
+                deck.set_theme(Some((*theme).clone()));
+                Some(*theme)
             }
         };
 

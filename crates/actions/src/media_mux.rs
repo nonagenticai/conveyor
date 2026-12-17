@@ -264,6 +264,7 @@ async fn media_mux_video(
 ///
 /// The dedupe key is the SHA-256 of the exact payload the dispatcher will read, so two identical
 /// calls made while the first is live coalesce and two calls differing in one parameter do not.
+#[allow(clippy::too_many_arguments)]
 async fn enqueue_job(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,

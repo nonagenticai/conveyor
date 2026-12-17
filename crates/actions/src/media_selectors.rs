@@ -439,7 +439,7 @@ async fn compose(
     if let Some(session) = session {
         let name = format!("{SESSION_SECRET_PREFIX}{}", Uuid::now_v7());
         let bytes = serde_json::to_vec(&session).map_err(|_| ActionError::internal())?;
-        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, "job")
+        store::secret::create_secret_tx(&mut tx, ctx.tenant, &name, &bytes, "job")
             .await
             .map_err(|error| crate::documents::secret_error(error, ACTION))?;
         params["session_secret"] = Value::String(name);
@@ -447,7 +447,7 @@ async fn compose(
     if let Some(login) = login {
         let name = format!("{LOGIN_SECRET_PREFIX}{}", Uuid::now_v7());
         let bytes = serde_json::to_vec(&login).map_err(|_| ActionError::internal())?;
-        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, "job")
+        store::secret::create_secret_tx(&mut tx, ctx.tenant, &name, &bytes, "job")
             .await
             .map_err(|error| crate::documents::secret_error(error, ACTION))?;
         params["login_secret"] = Value::String(name);
@@ -455,7 +455,7 @@ async fn compose(
     if params.get("otp").is_some() {
         params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
     }
-    let job = crate::media::enqueue_job(&mut *tx, ctx, ACTION, params, None).await?;
+    let job = crate::media::enqueue_job(&mut tx, ctx, ACTION, params, None).await?;
     tx.commit().await.map_err(|error| {
         tracing::error!(%error, "media.verify_selectors: commit the enqueue transaction");
         ActionError::internal()
@@ -568,7 +568,7 @@ async fn store_selector_documents(
         .find(|artefact| artefact.name == selector_probe::CORPUS_DOCUMENT)
         .ok_or_else(|| missing_document_error(job_id, selector_probe::CORPUS_DOCUMENT))?;
     let corpus = store_selector_document_tx(
-        &mut *tx,
+        &mut tx,
         ctx,
         job_id,
         corpus_artefact,
@@ -583,7 +583,7 @@ async fn store_selector_documents(
         .find(|artefact| artefact.name == selector_probe::BROWSER_PASS_DOCUMENT)
         .ok_or_else(|| missing_document_error(job_id, selector_probe::BROWSER_PASS_DOCUMENT))?;
     let browser_pass = store_selector_document_tx(
-        &mut *tx,
+        &mut tx,
         ctx,
         job_id,
         pass_artefact,
@@ -600,7 +600,7 @@ async fn store_selector_documents(
             .find(|artefact| artefact.name == *file)
             .ok_or_else(|| missing_document_error(job_id, file))?;
         let stored = store_selector_document_tx(
-            &mut *tx,
+            &mut tx,
             ctx,
             job_id,
             artefact,
