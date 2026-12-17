@@ -184,10 +184,11 @@ give an existing tenant the shipped software-development catalogue. Removing the
 catalogue is a later, separate unit: it needs a replacement content source for
 `--process-catalogue` and a migration for tenants that already installed it.
 
-Tests and CI no longer depend on the embedded catalogue's exact row counts. They assert
-invariants instead: every published process has steps, every agent step resolves an active agent,
-a published SOP and a capability, every agent names a served model alias, and reported counts
-match database rows.
+Tests and CI no longer depend on the embedded catalogue's exact tenant install counts (the 345
+processes / 126 agents). They assert invariants instead: every published process has steps, every
+agent step resolves an active agent, a published SOP and a capability, every agent names a served
+model alias, and reported counts match database rows. The manifest structure tests still assert
+the catalogue's own generated index shape (288 type entries, four per type file).
 
 The test tenant is **DB-registered**: `fixtures/conveyor-test.json` is a runtime fixture document
 (read from disk, not `include_dir!` or `include_str!`) loaded by

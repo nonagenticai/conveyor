@@ -135,7 +135,32 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
         .fetch_one(&db.super_pool)
         .await
         .expect("the card types");
-    assert!(card_types > 0, "the catalogue's card types: {card_types}");
+    assert!(card_types >= 70, "the catalogue's card types: {card_types}");
+    let dangling_card_types: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.card_type_id IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM card_type c
+                 WHERE c.id = p.card_type_id AND c.tenant_id = p.tenant_id)",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("dangling card type processes");
+    assert_eq!(dangling_card_types, 0, "every process card type resolves");
+    let card_type_processes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+           JOIN card_type c ON c.id = p.card_type_id AND c.tenant_id = p.tenant_id
+          WHERE p.tenant_id = $1",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("card type processes");
+    assert!(
+        card_type_processes > 0,
+        "the catalogue binds card-type processes"
+    );
 
     let kata: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM capability WHERE tenant_id = $1 AND code = 'kata'",
@@ -200,7 +225,27 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
     .await
     .expect("the start process's readiness facts");
     assert!(agent_live >= 1, "bug_analysis.READY binds a live agent");
-    assert!(sop_published > 0, "every SOP is published: {sop_published}");
+    assert!(
+        sop_published >= 350,
+        "the published SOP catalogue is installed: {sop_published}"
+    );
+    let unsupported_processes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM process p
+          WHERE p.tenant_id = $1 AND p.status = 'published'
+            AND NOT EXISTS (
+                SELECT 1 FROM process_step s
+                  JOIN procedure pr ON pr.id = s.procedure_id
+                 WHERE s.process_id = p.id AND s.tenant_id = p.tenant_id
+                   AND pr.tenant_id = p.tenant_id AND pr.status = 'published')",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("published processes without a published SOP");
+    assert_eq!(
+        unsupported_processes, 0,
+        "every published process binds a published SOP"
+    );
 
     // Idempotent: a second install creates nothing.
     let again = conveyor_server::seed::seed_process_catalogue(&db.owner, Some("dev-a"))

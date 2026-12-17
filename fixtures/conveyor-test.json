@@ -19,7 +19,7 @@
     {
       "service": "laya",
       "destination_url": "https://laya.test.invalid",
-      "settings": { "model": "tier-medium" }
+      "settings": {}
     }
   ],
   "capabilities": [

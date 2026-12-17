@@ -103,12 +103,27 @@ async fn the_test_tenant_fixture_registers_ordinary_db_rows_idempotently() {
         "both provider endpoints are ordinary rows"
     );
     for (service, model) in &endpoints {
-        let model = model.as_deref().expect("the endpoint names a model ref");
-        assert!(
-            served.iter().any(|alias| alias == model),
-            "{service} endpoint model {model:?} is a served alias"
-        );
+        if let Some(model) = model.as_deref() {
+            assert!(
+                served.iter().any(|alias| alias == model),
+                "{service} endpoint model {model:?} is a served alias"
+            );
+        }
     }
+    let inference_model = endpoints
+        .iter()
+        .find(|(service, _)| service == "inference")
+        .and_then(|(_, model)| model.as_deref())
+        .expect("the inference endpoint names a model ref");
+    assert!(served.iter().any(|alias| alias == inference_model));
+    assert_eq!(
+        endpoints
+            .iter()
+            .find(|(service, _)| service == "laya")
+            .and_then(|(_, model)| model.clone()),
+        None,
+        "the laya service vocabulary admits no model setting"
+    );
 
     let agents: Vec<(String, String, String)> =
         sqlx::query_as("SELECT key, model_ref, status FROM capability_agent WHERE tenant_id = $1")
