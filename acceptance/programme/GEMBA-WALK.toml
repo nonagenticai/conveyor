@@ -2,7 +2,7 @@
 key = "GEMBA-WALK"
 name = "The Gemba Walk — a separate game-style client"
 gate = "every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility and performance budgets are met; the building map assigns every census route a home room"
-gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation"]
+gate_checks = ["GEMBA-WALK-project", "GEMBA-WALK-walk-coverage", "GEMBA-WALK-walk-grounding", "GEMBA-WALK-walk-gate", "GEMBA-WALK-motivation", "GEMBA-WALK-gate"]
 
 [[check]]
 id = "GEMBA-WALK-project"
@@ -38,3 +38,10 @@ kind = "command"
 severity = "P0"
 description = "the motivation skill edges and the recorded operator proof pass"
 command = '''bash scripts/ci/tests/gemba_walk_motivation.sh'''
+
+[[check]]
+id = "GEMBA-WALK-gate"
+kind = "command"
+severity = "P0"
+description = "every clause of the declared gate maps to named existing walk checks and tests: four-state Playwright specs per destination, reachable and schema-rendered census actions, write flows with Idempotency-Key/If-Match, the parity instrument with no expired exemption, accessibility and performance budgets, and the building map's home room for every census route"
+command = '''python3 -I scripts/check-gemba-walk-gate.py --self-test'''

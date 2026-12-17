@@ -1,0 +1,24 @@
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T17:09:17.326818Z",
+  "decisions": [],
+  "description": "Publish the T18 SAFe epic output (category epic, project T18 01a20c80-b734-748a-b299-879ea19be681) composed from the live record; required by SAFe \u00a78.2 for an active project (rework package std-safe-epic-t18:T18).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a27fd4-6c83-7f14-92cb-4076e5bccce9",
+  "kind": "gate",
+  "project_id": null,
+  "proposed_input": {
+    "id": "01a27fd3-ea47-702b-a669-4e90a0d4cece",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a27fd3-ea47-702b-a669-4e90a0d4cece",
+  "version": 2
+}

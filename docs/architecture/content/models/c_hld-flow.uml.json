@@ -1,0 +1,260 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "content-uml-c-hld-flow-v1",
+  "title": "CONTENT \u2014 Deterministic content pipeline (C / HLD, sequence)",
+  "description": "One ordered deterministic pipeline: compose the /2 spec, ingest pinned evidence, render figures, run deterministic checks, run browser QA, refuse and revise via a bounded correction loop on failure, emit the channel file plan, commit and open exactly one PR that is never merged, read status once, gate newsletter send behind a distinct reviewer approval and hand off the video-input pack to the studio without rendering.",
+  "elements": [
+    {
+      "key": "ll-workflow",
+      "kind": "lifeline",
+      "name": "Content workflow run",
+      "documentation": "The seeded content.publication workflow run: starts the deterministic pipeline and requests the approval gate; holds no merge or send authority."
+    },
+    {
+      "key": "ll-spec",
+      "kind": "lifeline",
+      "name": "Content spec",
+      "documentation": "site.page_spec/2 document in documents.meta.page_spec: typed closed blocks, channel target and references to the brief, evidence ledger and figure plan."
+    },
+    {
+      "key": "ll-evidence",
+      "kind": "lifeline",
+      "name": "Evidence ledger",
+      "documentation": "content.evidence_ledger/1 and content.architecture_audit/1: pinned committed sources, claims, corrections via supersedes, benchmarks and leaderboards with official_rank false."
+    },
+    {
+      "key": "ll-figure",
+      "kind": "lifeline",
+      "name": "Figure render",
+      "documentation": "content.figure_plan/1 and pinned renderers (media.render_mermaid, media.render_html, content.render_chart); records source and render sha256, renderer version, alt, caption and dimensions."
+    },
+    {
+      "key": "ll-checks",
+      "kind": "lifeline",
+      "name": "Deterministic checks",
+      "documentation": "content.copy_check, content.evidence_check, content.seo_a11y_check, content.figure_check and content.public_link_check; findings name rule, block id, severity and checklist_version."
+    },
+    {
+      "key": "ll-qa",
+      "kind": "lifeline",
+      "name": "Browser QA",
+      "documentation": "media.qa_page runner and content.qa_record: record content.qa_report/1 bound to page_plan_sha and source commit; allow_network false; one Chromium at a time."
+    },
+    {
+      "key": "ll-adapter",
+      "kind": "lifeline",
+      "name": "Channel adapter",
+      "documentation": "homepage_manifest_v1 website file plan, newsletter issue preview and send request, and content.video_input_pack/1; emits a file plan only, no render output."
+    },
+    {
+      "key": "ll-git",
+      "kind": "lifeline",
+      "name": "Git delivery lane",
+      "documentation": "content.page_commit, content.page_open_pr and content.page_status: claims a branch, retries non-fast-forward at most twice without force, opens one non-draft PR and never merges."
+    },
+    {
+      "key": "ll-gate",
+      "kind": "lifeline",
+      "name": "Approval gate",
+      "documentation": "approvals.request and approvals.decide composed with content.newsletter_send: requires a current distinct-reviewer approval for the issue version and an approved recipient set."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "sq1",
+      "kind": "message",
+      "source": "ll-workflow",
+      "target": "ll-spec"
+    },
+    {
+      "key": "sq2",
+      "kind": "message",
+      "source": "ll-spec",
+      "target": "ll-evidence"
+    },
+    {
+      "key": "sq3",
+      "kind": "message",
+      "source": "ll-evidence",
+      "target": "ll-figure"
+    },
+    {
+      "key": "sq4",
+      "kind": "message",
+      "source": "ll-figure",
+      "target": "ll-checks"
+    },
+    {
+      "key": "sq5",
+      "kind": "message",
+      "source": "ll-checks",
+      "target": "ll-qa"
+    },
+    {
+      "key": "sq6",
+      "kind": "message",
+      "source": "ll-qa",
+      "target": "ll-evidence"
+    },
+    {
+      "key": "sq7",
+      "kind": "message",
+      "source": "ll-qa",
+      "target": "ll-adapter"
+    },
+    {
+      "key": "sq8",
+      "kind": "message",
+      "source": "ll-adapter",
+      "target": "ll-git"
+    },
+    {
+      "key": "sq9",
+      "kind": "message",
+      "source": "ll-git",
+      "target": "ll-workflow"
+    },
+    {
+      "key": "sq10",
+      "kind": "message",
+      "source": "ll-workflow",
+      "target": "ll-gate"
+    },
+    {
+      "key": "sq11",
+      "kind": "message",
+      "source": "ll-gate",
+      "target": "ll-adapter"
+    },
+    {
+      "key": "sq12",
+      "kind": "message",
+      "source": "ll-adapter",
+      "target": "ll-workflow"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-content-flow",
+      "artifact_type_key": "sequence_diagram",
+      "kind": "uml_diagram",
+      "name": "CONTENT \u2014 Deterministic content pipeline (C / HLD, sequence) \u2014 view-content-flow",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence"
+      },
+      "objects": [
+        {
+          "element": "ll-workflow",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-spec",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-evidence",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-figure",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-checks",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-qa",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-adapter",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "ll-git",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "ll-gate",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "sq1",
+        "sq2",
+        "sq3",
+        "sq4",
+        "sq5",
+        "sq6",
+        "sq7",
+        "sq8",
+        "sq9",
+        "sq10",
+        "sq11",
+        "sq12"
+      ]
+    }
+  ]
+}

@@ -58,6 +58,8 @@ add_items "conveyor_proof_core::Role::" ALL as_str is_admin is_kata_executor
 add_items "conveyor_proof_core::Scope::" granted_to
 # WIP admission (WAVE2-WIP); `wip_slots` pulls `WipLimit` and `WipSlots`.
 add_items "conveyor_proof_core::" wip_slots
+# The coding action surface (#2780): the enum and its route/method/write decisions.
+add_items "conveyor_proof_core::CodingAction::" ALL action_name method path is_write
 # Board move decision leaf (S1, #2665): `cards.move` / svc-10.2. The function lives in the
 # board module, so check that file rather than lib.rs before adding the start-from item.
 if grep -qE "pub fn decide_move[^A-Za-z0-9_]" "${REPO_ROOT}/crates/proof-core/src/board.rs"; then

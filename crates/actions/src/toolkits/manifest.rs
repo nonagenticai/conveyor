@@ -232,6 +232,10 @@ pub struct VerifyManifest {
     /// The tool key of a read-back tool in THIS toolkit (asynchronous writes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_back: Option<String>,
+    /// A synchronous write whose own 2xx response is the confirmation: there is no separate
+    /// read-back tool to name (for example `coding_github.call` -> `POST /api/github`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synchronous: Option<bool>,
 }
 
 /// The scope one tool sends and requires its destination to echo (P7, #2359).
@@ -407,6 +411,17 @@ pub enum ManifestError {
         tool: String,
         /// The sibling that must read.
         verification: String,
+    },
+    /// A verification declaration mixes incompatible shapes (read_back, synchronous, or
+    /// verdict + checks).
+    #[error("toolkit {toolkit:?} tool {tool:?} declares conflicting verification shapes: {detail}")]
+    ConflictingVerification {
+        /// The toolkit.
+        toolkit: String,
+        /// The tool key inside the toolkit.
+        tool: String,
+        /// What conflicted.
+        detail: String,
     },
 }
 
@@ -585,6 +600,19 @@ pub fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
             }
         }
         if let Some(verify) = &tool.verify {
+            let synchronous = verify.synchronous == Some(true);
+            let has_halves = verify.verdict.is_some() || verify.checks.is_some();
+            let shapes = usize::from(synchronous)
+                + usize::from(verify.read_back.is_some())
+                + usize::from(has_halves);
+            if shapes > 1 {
+                return Err(ManifestError::ConflictingVerification {
+                    toolkit: manifest.key.clone(),
+                    tool: tool.key.clone(),
+                    detail: "declare exactly one of read_back, synchronous, or verdict + checks"
+                        .to_owned(),
+                });
+            }
             if let Some(read_back) = &verify.read_back {
                 let resolves = effects.iter().any(|(candidate, candidate_effect)| {
                     candidate.key == *read_back && *candidate_effect == Effect::Read
@@ -596,9 +624,12 @@ pub fn validate(manifest: &ToolkitManifest) -> Result<(), ManifestError> {
                         read_back: read_back.clone(),
                     });
                 }
+            } else if synchronous {
+                // A synchronous write's own 2xx response is the confirmation; there is no
+                // sibling read-back tool for this service operation.
             } else if verify.verdict.is_none() || verify.checks.is_none() {
-                // Synchronous writes need both halves: a verdict says pass/fail, `checks[]` says
-                // what was read back. Either one alone is not a verification path.
+                // Synchronous verdict/checks writes need both halves: a verdict says pass/fail,
+                // `checks[]` says what was read back. Either one alone is not a verification path.
                 return Err(ManifestError::UnverifiedWrite {
                     toolkit: manifest.key.clone(),
                     tool: tool.key.clone(),
@@ -793,6 +824,7 @@ mod tests {
             verdict: None,
             checks: None,
             read_back: Some("jobs_absent".to_owned()),
+            synchronous: None,
         };
         assert_eq!(
             validate(&coding_manifest(Some(verify))),
@@ -810,8 +842,34 @@ mod tests {
             verdict: Some("verdict".to_owned()),
             checks: Some("checks".to_owned()),
             read_back: None,
+            synchronous: None,
         };
         assert_eq!(validate(&coding_manifest(Some(verify))), Ok(()));
+    }
+
+    #[test]
+    fn a_synchronous_response_write_is_accepted_without_a_read_back_tool() {
+        let verify = VerifyManifest {
+            verdict: None,
+            checks: None,
+            read_back: None,
+            synchronous: Some(true),
+        };
+        assert_eq!(validate(&coding_manifest(Some(verify))), Ok(()));
+    }
+
+    #[test]
+    fn a_conflicting_verification_declaration_is_refused() {
+        let verify = VerifyManifest {
+            verdict: Some("verdict".to_owned()),
+            checks: Some("checks".to_owned()),
+            read_back: None,
+            synchronous: Some(true),
+        };
+        assert!(matches!(
+            validate(&coding_manifest(Some(verify))),
+            Err(ManifestError::ConflictingVerification { .. })
+        ));
     }
 
     /// The verification declaration is part of what "the same manifest" means: a verify-only
@@ -848,6 +906,7 @@ mod tests {
             verdict: None,
             checks: None,
             read_back: Some("jobs_get".to_owned()),
+            synchronous: None,
         });
         assert_ne!(content_hash(&unverified), content_hash(&verified));
     }

@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "content-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "CONTENT — Business capability map",
+  "purpose": "The nine capabilities of the content-production core under the root Content production capability, and how specification, evidence and figures serve checks while checks, QA and build/verify serve delivery.",
+  "scope": "CONTENT — the content-production capability set, from specification through delivery and orchestration to the workbench.",
+  "stakeholders": [
+    "The programme office",
+    "the content programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

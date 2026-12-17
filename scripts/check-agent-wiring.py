@@ -23,10 +23,9 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
   R5 models — every declared agent names a non-empty model/model_ref and not the alias #1704
      proved the router does not serve (`claude-sonnet-5-5`). This is an offline check: it cannot
      enumerate the router's served set, and it states that limit rather than pretending.
-  R6 coding grant — the eight engineering process agents (`rewrite_slice`,
-     `rewrite_parity_qa`, `rewrite_plan`, `rewrite_cutover_readiness`,
-     `development_feature_new`, `development_feature_update`, `development_bug_fix`,
-     `development_chore`) each declare `tools.call` and carry a `coding` grant at ceiling `write`
+  R6 coding grant — the repository-touching process agents (development, testing, refactoring, bdd_tdd and
+     code-reading analysis types) each declare `tools.call` and carry a `coding` grant at
+     ceiling `write`
      whose `expected_tools` equal the published coding toolkit manifest's tool keys
      (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591).
 
@@ -52,14 +51,44 @@ EFFECTS = ("read", "write", "spend", "destructive")
 DISPOSITIONS = ("bound", "governance-only", "standby")
 RECORDED_COUNTS = {"bound": 3, "governance-only": 4, "standby": 19}
 CODING_AGENTS = (
-    "rewrite_slice",
-    "rewrite_parity_qa",
-    "rewrite_plan",
-    "rewrite_cutover_readiness",
-    "development_feature_new",
-    "development_feature_update",
+    "architecture_refactoring",
+    "bdd_test_development",
+    "bdd_test_evaluation",
+    "bdd_test_improvement",
+    "bug_analysis",
+    "change_impact_analysis",
+    "code_quality_analysis",
+    "code_smell_refactoring",
+    "consistency_analysis",
+    "decoupling_refactoring",
+    "dependency_refactoring",
     "development_bug_fix",
     "development_chore",
+    "development_feature_new",
+    "development_feature_update",
+    "development_iac_security_patch",
+    "development_poc",
+    "development_security_patch",
+    "development_source_security_patch",
+    "function_class_reallocation",
+    "library_refactoring",
+    "optimization_refactoring",
+    "re_engineering",
+    "rewrite_cutover_readiness",
+    "rewrite_parity_qa",
+    "rewrite_plan",
+    "rewrite_slice",
+    "security_analysis",
+    "structure_analysis",
+    "tdd_test_development",
+    "tdd_test_evaluation",
+    "tdd_test_improvement",
+    "test_development",
+    "test_process_evaluation",
+    "testing_evaluation",
+    "testing_execution",
+    "testing_plan",
+    "testing_strategy",
 )
 UNSERVED_MODELS = {
     # #1704: the router does not serve this alias.

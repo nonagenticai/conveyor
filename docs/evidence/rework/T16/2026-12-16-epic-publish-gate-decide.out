@@ -1,0 +1,63 @@
+== write: approvals.decide ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T17:08:59.075756Z",
+  "decisions": [],
+  "description": "Publish the T16 SAFe epic output 01a27fd3-ff39-747c-874b-47912450a826 composed from the live record for issue #2896 (std-safe-epic-t16:T16).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a27fd4-265f-7375-87e7-bce3b461058f",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+  "proposed_input": {
+    "id": "01a27fd3-ff39-747c-874b-47912450a826",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a27fd3-ff39-747c-874b-47912450a826",
+  "version": 2
+}
+== read-back: approvals.list ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T17:08:59.075756Z",
+  "decisions": [
+    {
+      "approver": "conveyor-approver",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "decided_at": "2026-12-16T17:09:10.075334Z",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the T16 SAFe epic output carries the standard required headings and content derived from the live T16 record (issue #2896).",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+      }
+    }
+  ],
+  "description": "Publish the T16 SAFe epic output 01a27fd3-ff39-747c-874b-47912450a826 composed from the live record for issue #2896 (std-safe-epic-t16:T16).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a27fd4-265f-7375-87e7-bce3b461058f",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+  "proposed_input": {
+    "id": "01a27fd3-ff39-747c-874b-47912450a826",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a27fd3-ff39-747c-874b-47912450a826",
+  "version": 2
+}

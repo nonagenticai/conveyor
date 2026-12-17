@@ -49,9 +49,9 @@ sops:
     definition_of_ready: {checks: [source_shas_pinned]}
     definition_of_done: {checks: [schema_diff_equal, openapi_diff_equal_to_source_union, behaviour_replay_equal]}
     acceptance_criteria:
-      - {name: schema_diff_equal, text: "The schema comparison reports equal on the pinned shas: every table, column, type, nullability, default and key a source holds exists in the rewrite with the same definition, and the computed difference set is empty with no entry excused as known, cosmetic or pending."}
+      - {name: schema_diff_equal, text: "The schema comparison runs as the implemented coding parity_schema job (throwaway Postgres 19 per side, catalog snapshot diff, bounded report) and reports equal on the pinned shas: every table, column, type, nullability, default and key a source holds exists in the rewrite with the same definition, and the computed difference set is empty with no entry excused as known, cosmetic or pending. Only parity_perf remains refused at create."}
       - {name: openapi_diff_equal_to_source_union, text: "The OpenAPI comparison runs against the union of every source's spec, not against one source picked as the reference, and its computed difference set is empty: every path, method, parameter, request and response the union declares is served by the rewrite's contract."}
-      - {name: behaviour_replay_equal, text: "The behaviour comparison replays the same recorded inputs through each source and through the rewrite and compares the outputs, and every replayed case is equal — no case dropped, skipped, or called equal because its difference is small."}
+      - {name: behaviour_replay_equal, text: "The behaviour comparison runs as the implemented coding parity_behaviour job (bounded CLI/HTTP ordered case replay, allowlisted argv) and replays the same recorded inputs through each source and through the rewrite, comparing the outputs: every replayed case is equal — no case dropped, skipped, or called equal because its difference is small."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [draft_artifact_id]
 

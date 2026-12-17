@@ -2,12 +2,13 @@
 key = "T16"
 name = "SOP, RDF/OWL and process-document ingestion"
 gate = "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
-gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-closure-outputs", "T16-contract", "T16-review", "T16-closure-gate", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework"]
+gate_checks = ["T16-project", "T16-baseline", "T16-charter", "T16-contract", "T16-review", "T16-waivers", "T16-pi-cadence", "T16-pi-plan", "T16-pi-objectives", "T16-wsjf", "T16-demo-credits", "T16-lessons", "T16-product", "T16-artefact-standard", "T16-rework", "T16-sop-gate"]
 [[check]]
 id = "T16-project"
 check = "project"
+status = "active"
 severity = "P0"
-description = "T16 is closed"
+description = "T16 is active (reopened 2026-12-16); closed only when the measured acceptance is green"
 
 [[check]]
 id = "T16-baseline"
@@ -33,12 +34,6 @@ assert gates.get("charter")=="approved", gates
 '''
 
 [[check]]
-id = "T16-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
-
-[[check]]
 id = "T16-contract"
 check = "contract"
 severity = "P0"
@@ -49,12 +44,6 @@ id = "T16-review"
 check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
-
-[[check]]
-id = "T16-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "T16-waivers"
@@ -115,3 +104,10 @@ id = "T16-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "T16-sop-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests exercise the declared gate clause by clause: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds"
+command = "python3 -I scripts/check-t16-sop-gate.py --self-test"
