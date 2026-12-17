@@ -343,6 +343,7 @@
     "M3": {
       "adm_phase": "A",
       "closure_deferred_to_tranche": 15,
+      "deferred": true,
       "programme_stage": "delivery"
     },
     "M4": {

@@ -48,17 +48,33 @@ const VERIFIABLE: [&str; 2] = ["lean4.check", "lean4.prove"];
 
 /// Derive a certificate's link grade from its facts `kind` (#2335, #2580).
 ///
-/// A `trace` facts document is an observed run checked against `TraceModel.lean`, so its link is
-/// `traced`. Every other facts kind this plane produces (`slice`, `programme`, `package`,
-/// `unit_record`, `unit_ledger`, `scenario_contract`) describes a hand-written model, so its
-/// link is `assumed`. The grade is derived here from the producer's own document, never taken
-/// from the caller; `extracted` is never produced on this plane.
+/// The canonical vocabulary is `assumed | traced | extracted` (#3002 S5): a `trace` facts
+/// document is an observed run checked against `TraceModel.lean`, so its link is `traced`;
+/// every other facts kind this plane produces (`slice`, `programme`, `package`, `unit_record`,
+/// `unit_ledger`, `scenario_contract`) describes a hand-written model, so its link is
+/// `assumed`. The grade is derived here from the producer's own document, never taken from the
+/// caller; `extracted` is never produced on this plane.
 fn derived_link_grade(kind: &str) -> LinkGrade {
     if kind == "trace" {
         LinkGrade::Traced
     } else {
         LinkGrade::Assumed
     }
+}
+
+/// Whether a facts document claims `extracted` linkage in any of its producer metadata fields.
+///
+/// Until an extraction producer record exists on this plane, a certificate must not masquerade
+/// as code-level evidence: the top-level `link_grade`/`grade`/`backend` and the nested `link`
+/// metadata are all checked, not only one spelling.
+fn facts_claim_extracted(facts: &Value) -> bool {
+    let extracted = |value: Option<&Value>| value.and_then(Value::as_str) == Some("extracted");
+    extracted(facts.get("link_grade"))
+        || extracted(facts.get("grade"))
+        || extracted(facts.get("backend"))
+        || extracted(facts.pointer("/link/link_grade"))
+        || extracted(facts.pointer("/link/grade"))
+        || extracted(facts.pointer("/link/backend"))
 }
 
 /// `proofs.record`'s input.
@@ -557,22 +573,17 @@ async fn proofs_record(
     })?;
 
     // A facts document cannot claim `extracted`: no producer on this plane extracts code. The
-    // extracted evidence is the cross-repo `lake build`, recorded by that path; until then a
-    // hand-written model's certificate must not masquerade as code-level evidence. Refuse the
-    // claim (`422 proof_link_grade_not_produced`) rather than silently downgrading it.
-    let claims_extracted = facts_value.get("link_grade").and_then(Value::as_str)
-        == Some("extracted")
-        || facts_value
-            .pointer("/link/link_grade")
-            .and_then(Value::as_str)
-            == Some("extracted")
-        || facts_value.pointer("/link/grade").and_then(Value::as_str) == Some("extracted");
-    if claims_extracted {
+    // extracted evidence is the cross-repo `lake build` result recorded against a verifier
+    // record (`proof/verifier/<theorem>.json`, checked by `scripts/proof/certificate.py
+    // --check`); until an extraction producer path exists here, a hand-written model's
+    // certificate must not masquerade as code-level evidence. Refuse the claim (`422
+    // proof_link_grade_not_produced`) rather than silently downgrading it.
+    if facts_claim_extracted(&facts_value) {
         return Err(refuse(
             "facts_canonical",
             "proof_link_grade_not_produced",
             "no producer on this plane emits `extracted` evidence; extraction is the cross-repo \
-             `lake build` result, recorded by that path, not by a facts claim",
+             `lake build` result recorded against a verifier record, not a facts claim",
         ));
     }
 
@@ -940,13 +951,15 @@ async fn proofs_list(
 }
 
 /// `proofs.catalogue` — every recorded certificate, the lake-verified extractions and the named
-/// gaps, in one bounded, tenant-scoped read (#2423 P3).
+/// gaps, in one bounded, tenant-scoped read (#2423 P3, #3002 REM.3).
 ///
-/// The certificates are the tenant's own rows, newest first. The extractions and gaps are read
-/// verbatim from the extraction index the design pack's build produces; nothing here re-derives
-/// them, and no row is synthesised from a manifest or a caller's claim. A missing or unreadable
-/// index is an empty extraction list plus one named gap — the absence is published honestly
-/// rather than hidden behind an error.
+/// The certificates are the tenant's own rows, newest first. The extractions and the index's
+/// gaps are read verbatim from the extraction index the design pack's build produces; nothing
+/// here re-derives them, and no certificate row is synthesised from a manifest or a caller's
+/// claim. A missing or unreadable index is an empty extraction list plus one named gap — the
+/// absence is published honestly rather than hidden behind an error. Beside the index gaps,
+/// the catalogue publishes one `policy_gap` entry for each required `proof_policy` whose unit
+/// has no valid certificate, evaluated through the same `lean_proof` arm the close gate uses.
 #[crate::action(
     name = "proofs.catalogue",
     version = 1,
@@ -967,11 +980,59 @@ async fn proofs_catalogue(
         .await
         .map_err(|error| store_failure(error, "proofs.catalogue"))?;
     let (extractions, gaps) = extraction_index_sections();
+    let mut merged_gaps = gaps.as_array().cloned().unwrap_or_default();
+    merged_gaps.extend(policy_gap_entries(&mut *tx, ctx.tenant, input.limit).await?);
     Ok(HandlerOutput::ok(ProofCatalogueOut {
         certificates: rows.iter().map(ProofOut::of).collect(),
         extractions,
-        gaps,
+        gaps: Value::Array(merged_gaps),
     }))
+}
+
+/// One named `policy_gap` entry per required `proof_policy` in the tenant whose unit has no
+/// valid certificate (#3002 REM.3).
+///
+/// The classification reuses [`crate::proof::facts::evaluate_unit_policy`], the same
+/// derivation, facts match and `lean_proof` evidence arm `development_projects.close` resolves,
+/// so a gap the catalogue reports is the gap the close refuses with. The bounded `limit` is
+/// the catalogue's own (clamped to `1..=200`).
+async fn policy_gap_entries(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    limit: u16,
+) -> Result<Vec<Value>, ActionError> {
+    let policies =
+        store::development::list_required_proof_policies_tx(&mut *conn, tenant, i64::from(limit))
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "proofs.catalogue: list required proof policies");
+                ActionError::internal()
+            })?;
+    let mut gaps = Vec::new();
+    for policy in policies {
+        let status = facts::evaluate_unit_policy(
+            &mut *conn,
+            tenant,
+            policy.development_project_id,
+            &policy.spec_sha256,
+            &policy.required_link_grade,
+        )
+        .await?;
+        if let facts::UnitPolicyStatus::Gap { code, reason } = status {
+            gaps.push(json!({
+                "verify": "PROOF-POLICY",
+                "source": "proof_policy",
+                "classification": "policy_gap",
+                "code": code,
+                "development_project_id": policy.development_project_id.to_string(),
+                "spec_name": policy.spec_name,
+                "spec_sha256": policy.spec_sha256,
+                "required_link_grade": policy.required_link_grade,
+                "reason": reason,
+            }));
+        }
+    }
+    Ok(gaps)
 }
 
 /// The installed extraction index's path, resolved exactly as the server reads the pack's

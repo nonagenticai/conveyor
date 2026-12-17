@@ -8,7 +8,8 @@ half: the bindings gate, the recorded run and the scratch-tenant guard.
 
 The `PRJ.*` tests are issue #2224's acceptance: the project probe reads each committed
 `docs/evidence/rework/<KEY>.json` receipt, the ledger keeps the static status beside the verdict,
-and a correct closure does not red its manifest's status pin.
+and a manifest status pin that contradicts the measured row fails unless an active evidenced
+architecture waiver records the deviation.
 
     python3 scripts/ci/tests/test_verify_claims.py
 """
@@ -1611,21 +1612,69 @@ class ProjectProbe(unittest.TestCase):
         )
 
     # @verify=PRJ.6
-    def test_an_active_pin_does_not_red_a_correct_closure(self) -> None:
+    # @verify=REM.1 — a stale status pin fails unless an evidenced architecture waiver records it
+    def test_a_stale_pin_requires_an_active_evidenced_architecture_waiver(self) -> None:
         module = load_verify_project()
 
         class Snapshot:
-            def __init__(self, status: str) -> None:
+            def __init__(self, status: str, waivers: list | None = None) -> None:
                 self.status = status
+                self._waivers = waivers or []
 
             def project(self, key: str) -> dict:
-                return {"key": key, "status": self.status}
+                return {"key": key, "id": "project-1", "status": self.status}
 
-        passed, detail = module.check_project(Snapshot("closed"), "S05", {"status": "active"})
+            def waivers(self, project_id: str) -> list:
+                return [w for w in self._waivers if project_id == "project-1"]
+
+        def waiver(**overrides) -> dict:
+            row = {
+                "id": "w-pin",
+                "review_id": "rv-1",
+                "kind": "architecture_waiver",
+                "status": "active",
+                "owner_user_id": "u-owner",
+                "reason": "pin deviation accepted for this period",
+                "reassessment_at": "2099-01-01T00:00:00+00:00",
+            }
+            row.update(overrides)
+            return {key: value for key, value in row.items() if value is not None}
+
+        passed, detail = module.check_project(
+            Snapshot("closed"), "S05", {"status": "active"}
+        )
+        self.assertFalse(passed, "a stale active pin passed without a waiver")
+        self.assertIn("architecture_waiver", detail)
+        passed, detail = module.check_project(
+            Snapshot("closed", [waiver()]), "S05", {"status": "active"}
+        )
         self.assertTrue(passed, detail)
-        self.assertIn("closure", detail)
-        passed, _detail = module.check_project(Snapshot("active"), "S04", {"status": "closed"})
+        self.assertIn("w-pin", detail)
+        for label, bad in [
+            ("programme kind", waiver(kind="programme")),
+            ("programme waiver_type", waiver(kind=None, waiver_type="programme")),
+            ("expired status", waiver(status="expired")),
+            ("past reassessment", waiver(reassessment_at="2020-01-01T00:00:00+00:00")),
+            ("no owner", waiver(owner_user_id="")),
+            ("no reason", waiver(reason=" ")),
+        ]:
+            passed, detail = module.check_project(
+                Snapshot("closed", [bad]), "S05", {"status": "active"}
+            )
+            self.assertFalse(passed, f"{label} suppressed the stale pin: {detail}")
+            self.assertIn("architecture_waiver", detail)
+        passed, _detail = module.check_project(
+            Snapshot("active"), "S04", {"status": "closed"}
+        )
         self.assertFalse(passed, "a closed pin passed against an active row")
+        passed, _detail = module.check_project(
+            Snapshot("active"), "S04", {"status": "active"}
+        )
+        self.assertTrue(passed, "a consistent active pin failed")
+        passed, _detail = module.check_project(
+            Snapshot("closed"), "S05", {"status": "closed"}
+        )
+        self.assertTrue(passed, "a consistent closed pin failed")
 
 
 class ReadProof(unittest.TestCase):

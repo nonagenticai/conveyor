@@ -321,7 +321,7 @@ pub async fn record_step(pg: &Pg, seeded: &Seeded, unit: &Unit, step: &str, evid
     .await;
 }
 
-/// Open a development gate and approve it as the distinct reviewer.
+/// Open a development gate and approve it as a principal distinct from the unit's implementer.
 pub async fn approve_gate(pg: &Pg, seeded: &Seeded, unit: &Unit, action: &str) {
     let gate = invoke_ok(
         pg,
@@ -332,7 +332,22 @@ pub async fn approve_gate(pg: &Pg, seeded: &Seeded, unit: &Unit, action: &str) {
     )
     .await;
     let approval_id = gate["approval_id"].as_str().expect("an approval id");
-    let reviewer = super::reviewer_id(pg).await;
+    let implementer: Uuid =
+        sqlx::query_scalar("SELECT implementer_id FROM development_project WHERE id = $1")
+            .bind(Uuid::parse_str(&unit.development_project_id).expect("a development project id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the unit's implementer");
+    let preferred = super::reviewer_id(pg).await;
+    let reviewer = if preferred == implementer {
+        super::reviewer_two_id(pg).await
+    } else {
+        preferred
+    };
+    assert_ne!(
+        reviewer, implementer,
+        "the gate approver is a distinct principal from the implementer"
+    );
     invoke_ok(
         pg,
         seeded,

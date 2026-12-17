@@ -1765,7 +1765,15 @@ async fn unit_dod(
     };
     if policy.spec_sha256.trim().is_empty() {
         if policy.required {
-            return Err(crate::pm::missing_required_kind("lean_proof"));
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_missing",
+                format!(
+                    "the unit's required proof_policy ({}) pins no specification digest; a \
+                     lean_proof certificate cannot exist",
+                    policy.spec_name
+                ),
+            ));
         }
         return Ok(json!({
             "required": false,
@@ -1798,7 +1806,15 @@ async fn unit_dod(
     .await?;
     let Some(proof) = proof else {
         if policy.required {
-            return Err(crate::pm::missing_required_kind("lean_proof"));
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_missing",
+                format!(
+                    "the unit's required proof_policy ({} pinned to {}) requires a proven \
+                     lean_proof certificate over the current facts; none exists",
+                    policy.spec_name, policy.spec_sha256
+                ),
+            ));
         }
         return Ok(json!({
             "required": false,

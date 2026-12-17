@@ -233,6 +233,9 @@ window.installV2 = function (api, enterprise) {
   // #1045: the pure delivery-tree, queue-action and unit-path logic; `check-portfolio.cjs`
   // drives the same functions with fixtures.
   const PORTFOLIO = window.CONVEYOR_PORTFOLIO || null;
+  // Roadmap waves and the deferred marker (`meta.roadmap`, `meta.deferred`); pure, shared
+  // with `check-roadmap.cjs` and the REM.2 harness.
+  const ROADMAP = window.CONVEYOR_ROADMAP || null;
   const consoleOn = () => !!(C && C.signedIn());
   // The shell states the mode this page is actually in: the signed-in console (rows read and
   // written through the app's actions), the published snapshot (rows published at build), or
@@ -3702,6 +3705,8 @@ window.installV2 = function (api, enterprise) {
       '<a class="e-project-link" href="data/programme.json" download>programme.json ↓</a> · ' +
       '<a class="e-project-link" href="data/programme.csv" download>programme.csv ↓</a>';
     const packStatus = (current.meta || {}).measured_status || "";
+    const deferredMark = ROADMAP ? ROADMAP.deferralBadge(current, E) : "";
+    const deferredInfo = ROADMAP ? ROADMAP.deferredDetail(current) : { deferred: false };
     const head = panel(
       `${E(current.key)} · ${E(current.name)}`,
       `${select}${
@@ -3709,15 +3714,25 @@ window.installV2 = function (api, enterprise) {
       }${kv([
         [
           "Status",
-          B(
+          `${B(
             projectStatus(current.status || "draft"),
             current.status === "active"
               ? "green"
               : current.status === "closed" || current.status === "archived"
                 ? ""
                 : "amber",
-          ),
+          )}${deferredMark ? ` ${deferredMark}` : ""}`,
         ],
+        ...(deferredInfo.deferred
+          ? [
+              [
+                "Deferred",
+                `${E(deferredInfo.reason)}${
+                  deferredInfo.to != null ? ` · tranche ${E(deferredInfo.to)}` : ""
+                }`,
+              ],
+            ]
+          : []),
         [
           "Pack coverage",
           packStatus
@@ -3740,12 +3755,20 @@ window.installV2 = function (api, enterprise) {
       signed ? `<span class="console-live">live</span>` : "",
     );
     const detail = signed ? projectWorkspace(current) : projectReadOnly(current, rows);
+    // The roadmap waves render from each row's own `meta.roadmap.waves`; a project panel for
+    // this project's waves and the programme's wave table (owner, milestone, deliverable, WBS).
+    const roadmapWbs = list(((live || {}).msp || {}).wbs_nodes).concat(
+      list(cs.msp && cs.msp.wbs_nodes),
+    );
+    const roadmapPanels = ROADMAP
+      ? `${ROADMAP.roadmapPanel(current, rows, { esc: E, planHref, wbs: roadmapWbs })}${ROADMAP.overviewPanel(rows, { esc: E, planHref, wbs: roadmapWbs })}`
+      : "";
     return `<div class="page enterprise">${heading(
       "Projects",
       "The programme's projects — each with its board, plan, issues, outputs and publish state. Live when signed in; a public snapshot otherwise.",
       actions,
       "PORTFOLIO & PLAN",
-    )}${unknownProject}${head}${detail}</div>`;
+    )}${unknownProject}${head}${roadmapPanels}${detail}</div>`;
   }
 
   /* ------------------------------------------------------------- outputs */
@@ -4153,7 +4176,7 @@ window.installV2 = function (api, enterprise) {
           `<tr><td><button type="button" class="console-card-link" data-v2="project-select" data-id="${E(row.id)}"><strong>${E(row.key)}</strong> ${E(row.name)}</button></td><td>${B(
             row.status || "draft",
             row.status === "active" ? "green" : row.status === "closed" || row.status === "archived" ? "" : "amber",
-          )}</td><td><small>${E(((row.meta || {}).track) || "")}</small></td><td>${
+          )}${ROADMAP && ROADMAP.projectDeferred(row) ? ` ${ROADMAP.deferralBadge(row, E)}` : ""}</td><td><small>${E(((row.meta || {}).track) || "")}</small></td><td>${
             planHref((row.meta || {}).plan)
               ? `<a class="e-project-link" href="${E(planHref((row.meta || {}).plan))}">plan ↗</a>`
               : "—"
@@ -4194,11 +4217,27 @@ window.installV2 = function (api, enterprise) {
           : row.status === "proposed"
             ? "purple"
             : "";
+    const deferred =
+      Boolean(row.deferred) || (ROADMAP && ROADMAP.projectDeferred(project));
     return panel(
       "Programme truth",
       `${kv([
         ["Tranche", E(row.tranche ?? "—")],
         ["Measured", B(row.status || "unknown", tone)],
+        ...(deferred
+          ? [
+              [
+                "Deferred",
+                ROADMAP
+                  ? `${ROADMAP.deferralBadge(project, E)}${
+                      row.deferred_to_tranche != null
+                        ? ` <small>${E(`closure deferred to tranche ${row.deferred_to_tranche}`)}</small>`
+                        : ""
+                    }`
+                  : `<span class="badge amber" data-deferred="true">deferred</span>`,
+              ],
+            ]
+          : []),
         [
           "Blocked by",
           deps.length

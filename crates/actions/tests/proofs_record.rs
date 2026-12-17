@@ -642,3 +642,42 @@ async fn record_refuses_recomputed_tamper() {
     assert_eq!(error.status, 422, "{error:?}");
     assert_eq!(error.code, "proof_facts_not_derived");
 }
+
+/// #3002 S5 — the `extracted` refusal covers every producer-metadata spelling, not only a
+/// top-level `link_grade`: `grade`, `backend`, and the nested `link` fields are all refused
+/// with the same typed `422 proof_link_grade_not_produced`, before any invocation lookup.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_extracted_link_claim_spelling_is_refused() {
+    let (pg, seeded) = fixture().await;
+    for (field, value) in [
+        ("grade", json!("extracted")),
+        ("backend", json!("extracted")),
+        ("link", json!({"link_grade": "extracted"})),
+        ("link", json!({"grade": "extracted"})),
+        ("link", json!({"backend": "extracted"})),
+    ] {
+        let mut facts = proof::facts("extracted-claim-spelling");
+        facts[field] = value.clone();
+        let record = proof::record_input(
+            "never-called",
+            &json!({}),
+            Uuid::now_v7(),
+            &facts,
+            proof::THEOREM,
+            "kernel",
+        );
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            proof::request("proofs.record", seeded.user_id, record, None),
+        )
+        .await
+        .expect_err("every extracted link claim is refused");
+        assert_eq!(error.status, 422, "{field}={value}: {error:?}");
+        assert_eq!(
+            error.code, "proof_link_grade_not_produced",
+            "{field}={value}: {error:?}"
+        );
+    }
+}
