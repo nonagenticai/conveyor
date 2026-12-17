@@ -542,29 +542,31 @@ test("eval destructive controls open the typed-evidence dialog and carry the wai
 
   const caseRow = page.locator("table.wtbl tbody tr", { hasText: caseInput });
   await expect(caseRow).toBeVisible();
+  // A destructive confirm's refetch re-renders the screen and replaces its DOM, unmounting any
+  // dialog that is open when the refetch lands (CI 2026-12-17: evidence-confirm detached
+  // mid-click and the retire confirm timed out). Wait for the old tab bar to be detached, which
+  // only happens once that refetch has rendered, before arming the next dialog.
+  const tabBeforeCase = await page.locator("nav.tabs").elementHandle();
+  if (!tabBeforeCase) throw new Error("the eval tab bar is not rendered");
   await caseRow.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByTestId("evidence-dialog")).toBeVisible();
   await confirmWithWaiver(page, "e2e: delete the eval case");
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_cases.delete").length)
     .toBe(1);
-  // Wait for the delete's refetch to land before arming the next control: the screen
-  // re-renders on every data update and unmounts an open dialog, detaching evidence-confirm
-  // mid-click (measured in CI 2026-12-17: the retire confirm timed out on a detached button).
-  await expect(caseRow).toHaveCount(0);
+  await expect.poll(() => tabBeforeCase.evaluate((node) => !node.isConnected)).toBe(true);
 
   const metricRow = page.locator("tr", { hasText: metricKey });
   await expect(metricRow).toBeVisible();
-  // The case confirm's refresh re-renders the tab; retry the click until the dialog stays open.
-  await expect(async () => {
-    await metricRow.getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByTestId("evidence-dialog")).toBeVisible({ timeout: 1500 });
-  }).toPass({ timeout: 15_000 });
+  const tabBeforeMetric = await page.locator("nav.tabs").elementHandle();
+  if (!tabBeforeMetric) throw new Error("the eval tab bar is not rendered");
+  await metricRow.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByTestId("evidence-dialog")).toBeVisible();
   await confirmWithWaiver(page, "e2e: delete the eval metric");
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_metrics.delete").length)
     .toBe(1);
-  await expect(metricRow).toHaveCount(0);
+  await expect.poll(() => tabBeforeMetric.evaluate((node) => !node.isConnected)).toBe(true);
 
   await expect(async () => {
     if ((await page.getByRole("button", { name: "Confirm retire" }).count()) === 0) {
