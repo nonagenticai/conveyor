@@ -1034,6 +1034,7 @@ pub fn RisksScreen() -> impl IntoView {
                     </p>
                 }.into_any()
             } else {
+                let min_review_date = minimum_review_date.clone();
                 view! {
                     <section class="panel" data-testid="risk-create-panel">
                         <div class="panel-head">
@@ -1052,6 +1053,7 @@ pub fn RisksScreen() -> impl IntoView {
                             }
                             let submit = submit_create.clone();
                             let close = create_open;
+                            let min_review_date = min_review_date.clone();
                             view! {
                                 <div class="panel-body" data-testid="risk-create-form">
                                     <label class="field">
@@ -1092,9 +1094,10 @@ pub fn RisksScreen() -> impl IntoView {
                                         >
                                             {(1..=5).map(|value| {
                                                 let text = value.to_string();
+                                                let value_text = text.clone();
                                                 let selected = value == 3;
                                                 view! {
-                                                    <option value=text.clone() selected=selected>
+                                                    <option value=value_text selected=selected>
                                                         {text}
                                                     </option>
                                                 }
@@ -1127,7 +1130,7 @@ pub fn RisksScreen() -> impl IntoView {
                                             class="input"
                                             type="date"
                                             data-testid="risk-create-review-at"
-                                            min=minimum_review_date.clone()
+                                            min=min_review_date
                                             prop:value=move || create_review_at.get()
                                             on:input=move |event| create_review_at.set(event_target_value(&event))
                                         />

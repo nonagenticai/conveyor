@@ -512,6 +512,17 @@ const claimsFixture = {
       (await page.locator('a[href="docs/SPEC_V2.html"]').count()) === 1,
       "documents index links SPEC_V2 as HTML",
     );
+    // @verify=RISK.5 — the Claude session record is indexed under Evidence by build-docs.py.
+    const riskRecord = await page.evaluate(() => {
+      const docs = (window.CONVEYOR_DOCUMENTS || {}).documents;
+      return (Array.isArray(docs) ? docs : []).find(
+        (doc) => doc.source === "docs/evidence/sessions/2026-12-17-risk-management-redesign.md",
+      );
+    });
+    check(
+      !!riskRecord && riskRecord.section === "Evidence" && riskRecord.path.endsWith(".html"),
+      "the risk-management Claude session record is indexed as Evidence",
+    );
     await page.evaluate(() => {
       window.CONVEYOR_OUTPUTS = {
         schema: "design-outputs/v1",
