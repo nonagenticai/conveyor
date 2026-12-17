@@ -1,0 +1,10 @@
+{
+  "gate": "documents.publish",
+  "kind": "gate",
+  "target": "document/01a27fd3-ea47-702b-a669-4e90a0d4cece",
+  "proposed_input": {
+    "id": "01a27fd3-ea47-702b-a669-4e90a0d4cece",
+    "publish": true
+  },
+  "description": "Publish the T18 SAFe epic output (category epic, project T18 01a20c80-b734-748a-b299-879ea19be681) composed from the live record; required by SAFe \u00a78.2 for an active project (rework package std-safe-epic-t18:T18)."
+}

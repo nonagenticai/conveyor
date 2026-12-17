@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "T18 is active",
-      "detail": "project T18 is closed; the manifest pins the pre-closure state 'active' \u2014 the closure is recorded as the deviation",
+      "detail": "project T18 is active",
       "id": "T18-project",
       "kind": "snapshot",
       "result": "pass",
@@ -21,7 +21,7 @@
     {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23d06-cafb-746b-be63-93a037f8aeaf approved by board decision 01a23d06-d3ab-78b8-ae98-3752eec94914 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a27f93-6aed-7d44-975a-0c39194a0909 approved by board decision 01a27f93-a9c4-7d3c-b1f8-a63be96bf575 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "T18-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -30,7 +30,7 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a23fc7-8728-738e-8f56-c4993ebcdd26 (consistent) of the live contract cites the published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+      "detail": "review 01a27f94-10ba-7d42-bf81-074009ae5d16 (consistent) of the live contract cites the published delegation 01a2757e-5905-778d-bf46-25155d50a106",
       "id": "T18-review",
       "kind": "snapshot",
       "result": "pass",
@@ -111,7 +111,7 @@
     {
       "check": null,
       "command": "python3 scripts/build-v2-coverage.py --check",
-      "description": "the V2 coverage record reports every destination's route and present spec as exists; no screen renders a fixture",
+      "description": "the V2 coverage record is current with the source (routes and named specs)",
       "detail": "exit 0",
       "exit": 0,
       "id": "T18-coverage",
@@ -120,6 +120,19 @@
       "severity": "P0",
       "stderr": "",
       "stdout": "build-v2-coverage: both outputs are current\n"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/ci/tests/t18_capability.py",
+      "description": "the declared gate's executable evidence: every destination spec carries empty/error/happy/refusal, the coverage record's exists rests on a real route and spec, no production screen renders a fixture, and each declared chain carries a real app-driven assertion (no route stub)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T18-capability",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t18_capability: OK \u2014 the declared gate's stored-capability clauses are discharged\n"
     },
     {
       "check": "artefact_standard",
@@ -142,7 +155,7 @@
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T18-project, T18-baseline, T18-contract, T18-review, T18-waivers, T18-pi-cadence, T18-pi-plan, T18-pi-objectives, T18-wsjf, T18-demo-credits, T18-lessons, T18-product, T18-coverage, T18-artefact-standard, T18-rework",
+      "detail": "gate discharged by executable checks: T18-project, T18-baseline, T18-contract, T18-review, T18-waivers, T18-pi-cadence, T18-pi-plan, T18-pi-objectives, T18-wsjf, T18-demo-credits, T18-lessons, T18-product, T18-coverage, T18-capability, T18-artefact-standard, T18-rework",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -151,16 +164,16 @@
   ],
   "failures": [],
   "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture",
-  "generated_at": "2026-12-14T20:38:14.080469+00:00",
+  "generated_at": "2026-12-16T17:18:26.491708+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T18.toml",
   "name": "The real V2 UI",
   "project": "T18",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T17:09:45.863929+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
   },
   "verdict": "green",
   "warnings": []

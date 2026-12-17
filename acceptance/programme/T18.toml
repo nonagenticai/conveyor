@@ -2,7 +2,7 @@
 key = "T18"
 name = "The real V2 UI"
 gate = "a signed-in tenant drives portfolio → programme → project → work package, organisation → release → binding, procedures intake → publish, tools call → ledger, improve → kata → adoption, operations incident → postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture"
-gate_checks = ["T18-project", "T18-baseline", "T18-contract", "T18-review", "T18-waivers", "T18-pi-cadence", "T18-pi-plan", "T18-pi-objectives", "T18-wsjf", "T18-demo-credits", "T18-lessons", "T18-product", "T18-coverage", "T18-artefact-standard", "T18-rework"]
+gate_checks = ["T18-project", "T18-baseline", "T18-contract", "T18-review", "T18-waivers", "T18-pi-cadence", "T18-pi-plan", "T18-pi-objectives", "T18-wsjf", "T18-demo-credits", "T18-lessons", "T18-product", "T18-coverage", "T18-capability", "T18-artefact-standard", "T18-rework"]
 [[check]]
 id = "T18-project"
 check = "project"
@@ -81,8 +81,15 @@ description = "no open P0 product finding remains for the project"
 id = "T18-coverage"
 kind = "command"
 severity = "P0"
-description = "the V2 coverage record reports every destination's route and present spec as exists; no screen renders a fixture"
+description = "the V2 coverage record is current with the source (routes and named specs)"
 command = '''python3 scripts/build-v2-coverage.py --check'''
+
+[[check]]
+id = "T18-capability"
+kind = "command"
+severity = "P0"
+description = "the declared gate's executable evidence: every destination spec carries empty/error/happy/refusal, the coverage record's exists rests on a real route and spec, no production screen renders a fixture, and each declared chain carries a real app-driven assertion (no route stub)"
+command = '''python3 scripts/ci/tests/t18_capability.py'''
 
 [[check]]
 id = "T18-artefact-standard"

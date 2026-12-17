@@ -26,10 +26,16 @@
 #    `queue-infra` — both quarantines are per head, and pushing a fix clears them without a human.
 #  * `workflow_dispatch` (run_id, dry_run): replays a past failed run for verification without
 #    posting anything; this is the DoD command on #1275.
+#  * `workflow_run` (ci/web/walk requested/in_progress/completed, merge_group): the `sweep` job
+#    runs `scripts/ci/queue_sweep.py --apply` on the trusted arc-small pool to cancel older
+#    cumulative `merge_group` generations only when GitHub compare proves the older head is an
+#    ancestor of the newest head. It never cancels the newest head, the triggering run id, an
+#    unproven/unreadable generation, or any `push` run (#2917).
 #
 # INVARIANT: this workflow never merges and never approves a review. Its writes are: a comment,
 # the `queue-red` / `queue-infra` labels, one `gh run rerun --failed` per run, one enqueue of the
-# same head after a green infra re-run, and — for a closed-table mechanical red — one heal commit.
+# same head after a green infra re-run, one heal commit for a closed-table mechanical red, and
+# cancels of superseded merge-group generations proven covered by a newer head.
 
 name: queue-alarm
 
@@ -39,8 +45,8 @@ on:
   # are a run id and an integer PR number passed as argv, never interpolated into a shell, and no
   # untrusted PR code is fetched or executed.
   workflow_run:
-    workflows: ["ci"]
-    types: [completed]
+    workflows: ["ci", "web", "walk"]
+    types: [requested, in_progress, completed]
   pull_request:
     types: [synchronize]
   workflow_dispatch:
@@ -66,10 +72,12 @@ jobs:
   alarm:
     if: >-
       (github.event_name == 'workflow_run'
+        && github.event.workflow_run.name == 'ci'
         && github.event.workflow_run.event == 'merge_group'
         && (github.event.workflow_run.conclusion == 'failure'
           || github.event.workflow_run.conclusion == 'success'))
       || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.name == 'ci'
         && github.event.workflow_run.event == 'pull_request'
         && github.event.workflow_run.conclusion == 'failure')
       || github.event_name == 'workflow_dispatch'
@@ -194,3 +202,37 @@ jobs:
               echo "::warning::queue_heal did not push a fix; see its message above"
             fi
           fi
+
+  # Cancel older cumulative merge_group generations once GitHub compare proves the newest head
+  # covers them (#2917). This job runs only default-branch code (workflow_run) on the trusted
+  # self-hosted pool, with actions: write scoped to this job alone; it never touches a push run.
+  sweep:
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.event == 'merge_group'
+      && (github.event.workflow_run.name == 'ci'
+        || github.event.workflow_run.name == 'web'
+        || github.event.workflow_run.name == 'walk')
+    runs-on: arc-small
+    timeout-minutes: 10
+    concurrency:
+      group: queue-sweep-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: cancel superseded merge-group generations
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/queue_sweep.py --repo "$GITHUB_REPOSITORY" \
+            --run-id "$TRIGGER_RUN_ID" --apply

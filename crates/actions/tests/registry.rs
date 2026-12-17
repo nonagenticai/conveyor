@@ -202,6 +202,7 @@ use serde_json::{Value, json};
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`, and
 /// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
+#[allow(clippy::large_const_arrays)]
 const EXPECTED: [&str; 1036] = [
     "actions.available",
     "actions.describe",

@@ -72,7 +72,7 @@ async function seedMeeting(request: APIRequestContext, title: string): Promise<M
   return { id: meeting.id, title, cardId: detail.meeting.card_id };
 }
 
-test("@verify=UI.12 the Meetings destination lists the forum and the room renders its record", async ({
+test("@verify=UI.12 [four-state][happy] the Meetings destination lists the forum and the room renders its record", async ({
   page,
   request,
 }) => {
@@ -100,7 +100,7 @@ test("the destination lists the forum policies", async ({ page, request }) => {
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
-test("the owner seat is offered and an unseated principal sees the refusal", async ({
+test("[four-state][refusal] the owner seat is offered and an unseated principal sees the refusal", async ({
   page,
   request,
 }) => {
@@ -118,13 +118,30 @@ test("the owner seat is offered and an unseated principal sees the refusal", asy
   await expect(page.getByText("No meeting in this tenant yet.")).toBeVisible();
 });
 
-test("the empty destination is honest", async ({ page }) => {
+test("[four-state][empty] the empty destination is honest", async ({ page }) => {
   await as(page, "bob");
   await page.goto("/meetings");
   await expect(page.getByRole("heading", { name: "Meetings" })).toBeVisible();
   await expect(page.getByText("No meeting in this tenant yet.")).toBeVisible();
   await expect(page.getByText("No forum policy in this tenant yet.")).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed meetings read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await page.route(/\/api\/actions\/meetings\.list\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/meetings");
+  const panel = page.locator("div.panel.problem[role=alert]");
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
 test("the room does not overflow a phone or a tablet", async ({ page, request }) => {
