@@ -2,6 +2,20 @@
   "version": 1,
   "scenarios": [
     {
+      "verify": "CODING-SURFACE",
+      "theorem": "coding_surface",
+      "statement": "(∀ (a : CodingAction),\n  CodingAction.method a = Result.ok (documentedCodingMethod a)\n  ∧ CodingAction.path a = Result.ok (documentedCodingPath a)\n  ∧ (∀ (w : Bool), CodingAction.is_write a = Result.ok w → w = documentedCodingWrite a))",
+      "link": {
+        "backend": "extracted",
+        "name": "conveyor_proof_core.CodingAction.path",
+        "type": "CodingAction → Result Str"
+      },
+      "grade": "extracted",
+      "evidence_command": "bash proof/scripts/check.sh",
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
+    },
+    {
       "verify": "PROOF-ORDER",
       "theorem": "proof_order",
       "statement": "∀ (s : Step) (sl : Slice Step), Step.requires s = Result.ok sl → ∀ p : Step, p ∈ sl.val → stepIndex p < stepIndex s",
@@ -12,8 +26,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     },
     {
       "verify": "WAVE1-APPROVAL",
@@ -26,8 +40,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     },
     {
       "verify": "WAVE1-RUN-STATUS",
@@ -40,8 +54,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     },
     {
       "verify": "WAVE1-VERSION",
@@ -54,8 +68,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     },
     {
       "verify": "WAVE2-EFFECT",
@@ -68,8 +82,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     },
     {
       "verify": "WAVE2-SCOPE",
@@ -82,8 +96,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     },
     {
       "verify": "WAVE2-WIP",
@@ -96,8 +110,8 @@
       },
       "grade": "extracted",
       "evidence_command": "bash proof/scripts/check.sh",
-      "lean_sha256": "f063181e737e7893d3b36401fc355f20fcdeac752449d7da7a687a4f70daf6d0",
-      "extracted_sha256": "f9edfccc678b00c91545c21502e1b8492ef593faa3bd00a949b3025bb9cb61a4"
+      "lean_sha256": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+      "extracted_sha256": "aa2972024de47f70004e8350f892b7280f67b0f8b5676af9a14133fd955740ee"
     }
   ],
   "gaps": [
