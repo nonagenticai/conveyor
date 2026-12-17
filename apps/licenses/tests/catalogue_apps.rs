@@ -545,7 +545,8 @@ async fn list_app_licenses_is_cross_tenant_for_admin_and_scoped_for_a_reader() {
                 "rate_limit_rpm": 60,
                 "rate_limit_burst": 10,
                 "quota_monthly": 1000,
-                "token_budget_monthly": 50_000_000
+                "token_budget_monthly": 50_000_000,
+                "entitlements": []
             }
         })
     );
