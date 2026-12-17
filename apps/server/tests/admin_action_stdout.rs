@@ -184,3 +184,24 @@ fn serve_and_worker_keep_stdout_logs() {
         );
     }
 }
+
+/// #3009: the record worker opens its pool with the bounded cap (`REFRESH.3` is tagged in
+/// `crates/store/tests/pool.rs`, which proves the shared helper keeps the acquire timeout and
+/// leaves the shared defaults untouched).
+#[tokio::test]
+async fn record_worker_pool_is_bounded() {
+    let db = common::TestDb::fresh().await;
+    let pool = conveyor_server::record_worker::connect_pool(&db.runtime_url)
+        .await
+        .expect("connect the record worker pool");
+    assert_eq!(
+        pool.options().get_max_connections(),
+        conveyor_server::record_worker::POOL_CONNECTIONS,
+        "the record worker uses the bounded pool cap"
+    );
+    assert!(
+        conveyor_server::record_worker::POOL_CONNECTIONS < store::MAX_CONNECTIONS,
+        "the bounded cap stays below the shared default"
+    );
+    pool.close().await;
+}
