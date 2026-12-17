@@ -486,7 +486,7 @@ while IFS='|' read -r file phrase; do
   if grep -qiF -- "$phrase" "$file"; then docs_stale="$docs_stale [$file:$phrase]"; fi
 done <<'EOF'
 docs/plans/03-DELIVERY.md|Two repo-level
-docs/plans/03-DELIVERY.md|HEADGREEN
+docs/plans/03-DELIVERY.md|grouping strategy **ALLGREEN**
 docs/plans/03-DELIVERY.md|issue-registry.yml
 docs/plans/03-DELIVERY.md|and it is a required context
 docs/plans/03-DELIVERY.md|branch pushes run no CI
