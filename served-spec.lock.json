@@ -1,5 +1,4 @@
 {
-  "version": 1,
   "operations": {
     "GET /api/actions": "d279ffad916c90b83241c57932b85f635c26cd538b7b6918c8f55d687ccf7913",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
@@ -336,11 +335,23 @@
     "POST /api/actions/custom_fields.update/invocations": "d9401954e953d0d7afb2abb24381576421ecd323f7b9ced42b52c39b3b6c2c3b",
     "POST /api/actions/data.catalog_get/invocations": "95dbf32d327e9b92cd263d690149a59d8bb3a6c46b4493cf6d1801222197d93c",
     "POST /api/actions/data.catalog_list/invocations": "6a6550e7ac75a44129bf41320929ff305f8ad8fa455ba6aa15d0c7573901e3f7",
+    "POST /api/actions/data.classification_list/invocations": "08de08866be313ede95a546d364cf9ca5a0f84cd91afadcb6be9e135fd559f69",
+    "POST /api/actions/data.classification_set/invocations": "5b54e060a593c2e509ffe558eb0bb5b5267c20f28677be36586866d51cc81f4c",
     "POST /api/actions/data.crosswalk_get/invocations": "2cfd17a0bef02ad71b0b5613b9471bbd74a54c3c5aa2ff2af9e07f5fc8075de7",
     "POST /api/actions/data.glossary_get/invocations": "6a4059cf78845e71e5a0f1569d785b0c0eac51fd2a0ea6015091672570fabc42",
     "POST /api/actions/data.glossary_list/invocations": "6998cda6eb461c7e065abde6b38017076addd80aada1b4c0a46c9fd64e6038d5",
+    "POST /api/actions/data.incident_close/invocations": "7170faaafc72c495db64af9bc3a8f9ca92cce2c420b36512670c32391923d543",
+    "POST /api/actions/data.incident_list/invocations": "e9ed5da79e02fb3d4fc759ee84c1bcf3382ba6d9eb9c1a077ed8c9f2ce28905d",
+    "POST /api/actions/data.incident_open/invocations": "7057f062026d9acb121c2957a2e44248f90be100bd483603de0a80b2293e980d",
     "POST /api/actions/data.lineage_query/invocations": "a2b754013fb2a8ee61206a3ec2a35715363ace9b71e6d3ebfa7b4273e9a0b8a0",
     "POST /api/actions/data.master_list/invocations": "bad40075b844bea6dff16520d201c2b6f7069cb48a59a972056bd628d9243c44",
+    "POST /api/actions/data.ownership_list/invocations": "f64324dfe46531334b8000cf5ab4cea1cb0ba4fbc6c6ebf8ae2bbe98d4cca659",
+    "POST /api/actions/data.ownership_set/invocations": "0b6f08e37deca07f8ad780a902c342d81fde20fbd2458f8e253767b857d0061d",
+    "POST /api/actions/data.quality_rule_list/invocations": "cf8bad13166595da8a8513a934d2f73f2b717f564ee77b8e83ebb848b8e2a5e7",
+    "POST /api/actions/data.quality_rule_measure/invocations": "d304eccd597a04c207c9b7ebbe9a4f98309340038599aab609eb6f721c34f429",
+    "POST /api/actions/data.quality_rule_set/invocations": "05e1424f13e6eb059a3745f33559bec1316b3d87af902c0a16617c030e876762",
+    "POST /api/actions/data.retention_list/invocations": "342181cc36ea7fe8e6d5c91969f8ed12c317493a99f2956d1cf38a83555d1e29",
+    "POST /api/actions/data.retention_set/invocations": "daff01467c98da9440b3a668abf3d1258d677dbeb09d81e28fe3951fb33edfea",
     "POST /api/actions/decision_options.create/invocations": "37436fe0d2ea2069b5533d766797cc0b53eacf2d1a2201fdd28d87d13400204f",
     "POST /api/actions/decision_options.get/invocations": "6ef30bcce04bf4f620e57ebc113a0a40152d0744ab1759e2038ee21c0c421e5d",
     "POST /api/actions/decision_options.publish/invocations": "5a7fe399e60f9d6b2a99133d6287a6b09d1f4554a7a7148f5840d9b39d7f2ca0",
@@ -560,7 +571,12 @@
     "POST /api/actions/laya_configs.create/invocations": "588d37de1cc745fd2218b2575c45bd05d5c7990a16d37086e35dff84e0703479",
     "POST /api/actions/laya_configs.list/invocations": "166217a68586a1f498d3d96d286a795fc365cfc64dfcbe37231e8e1f010aebba",
     "POST /api/actions/lead.capture/invocations": "0da3ed3993fd18a2a43cde0cd3706c2c39b82ae577344425ee317110ffa6a3b5",
+    "POST /api/actions/lead.handover/invocations": "4fcc429c5eae4cb87d6c16d98d03514ab23f3f67fa9e653a4c3ff2ec8dfc2f1b",
+    "POST /api/actions/lead.handover_get/invocations": "f7ce209112c9bf21ce02535dc9370e68dcb475f7a58a2f711ea40e40cf2d7a19",
+    "POST /api/actions/lead.handover_list/invocations": "be7645a79969916288b8d741697114678d7cb00adbc4d4b467b00ea74c303bb5",
     "POST /api/actions/lead.intake/invocations": "e2568d1c478c487abf3ce9c54dc4c32c2df0d23d07d70214816d0b99bf8ffe20",
+    "POST /api/actions/lead.qualification_get/invocations": "4f484c07b84379de64581b0c6f073bb8fc7342cfda0aea28800b8f514ce60a7e",
+    "POST /api/actions/lead.qualify/invocations": "6e33b7fb0f48d6c8e59b1cdd1a524fcefc56c3c6d1bfc1d2f0932ec288195a5f",
     "POST /api/actions/lean4.check/invocations": "79c2f96dd4699644a3f69a180d1d0e488ae009e4c2c38919a3a5abce6ad6e03b",
     "POST /api/actions/lean4.elaborate/invocations": "a4410294a85662da447225927736faf025e77d1e4333d6015296a294616fbc1b",
     "POST /api/actions/lean4.prove/invocations": "9bd79c26cc6e6545f5548369422fedda29dcb0dccc972b78e794c8eecc1becc1",
@@ -1151,5 +1167,6 @@
     "POST /api/platform/tenants/{id}/invite-admin": "d722f2e296dfbb95531e19eed4472628ad488b089411566e1f7ba1f216804fc2",
     "POST /api/platform/tenants/{id}/retry": "39317864781274be4d60330235e40dd1a6cc53576654b43b256e7d505a5979e0",
     "PUT /api/jobs/{id}/progress": "3936b109f5de4963c7caf4f783ceb0a8953a483637e096b44b84c22089747776"
-  }
+  },
+  "version": 1
 }

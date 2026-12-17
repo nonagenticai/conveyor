@@ -545,6 +545,7 @@ class Claims(unittest.TestCase):
         self.assertIn("test identity", category["reason"])
 
     # @verify=CLAIM.10
+    # @verify=CLAIMS-SNAP.2 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
     # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author

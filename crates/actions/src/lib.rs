@@ -67,7 +67,11 @@ pub mod data_master;
 pub mod data;
 // conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
 // `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_governance;
 pub mod data_metadata;
+// conveyor#2782 (C2 H1-D2): data quality rules, read-time measures and data incidents —
+// `data.quality_rule_*` and `data.incident_*`.
+pub mod data_quality;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
@@ -110,6 +114,7 @@ pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory — the
 // `lessons.*` family, independent evidence, a person's review and promotion to a source draft.
 pub mod lead;
+pub mod lead_handover;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development project — the charter, the
 // immutable step evidence, the review/merge/deploy gates, the earned auto-merge policy and the

@@ -723,6 +723,20 @@
       "expires": "2027-03-15"
     },
     {
+      "surface": "data.classification_list",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.classification_set",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "data.glossary_get",
       "disposition": "plan",
       "reason": "conveyor#2781 metadata catalogue read; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
@@ -737,10 +751,80 @@
       "expires": "2027-03-15"
     },
     {
+      "surface": "data.incident_close",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.incident_list",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.incident_open",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
       "surface": "data.lineage_query",
       "disposition": "exempt",
       "reason": "app-only: the Data governance destination (#2796) reads and renders the lineage query; the walk hosts no data governance destination",
       "signer": "conveyor#2783 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.ownership_list",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.ownership_set",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.quality_rule_list",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.quality_rule_measure",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.quality_rule_set",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.retention_list",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "data.retention_set",
+      "disposition": "plan",
+      "reason": "conveyor#2782 data governance action; the #2796 Data governance destination renders it and the walk adopts the action when the destination lands",
+      "signer": "conveyor#2782 delivery author",
       "expires": "2027-03-15"
     },
     {
@@ -1311,11 +1395,46 @@
       "expires": "2027-03-14"
     },
     {
+      "surface": "lead.handover",
+      "disposition": "plan",
+      "reason": "manual sales handover is recorded on the card comment/meta and read through the action API (M4 Wave D D4, ruling 26); no new walk room is opened for it",
+      "signer": "conveyor#2916 delivery author",
+      "expires": "2027-03-16"
+    },
+    {
+      "surface": "lead.handover_get",
+      "disposition": "plan",
+      "reason": "the handover read is the manual sales surface for M4 Wave D D4 (ruling 26); no new walk room is opened for it",
+      "signer": "conveyor#2916 delivery author",
+      "expires": "2027-03-16"
+    },
+    {
+      "surface": "lead.handover_list",
+      "disposition": "plan",
+      "reason": "the handover list is the manual sales surface for M4 Wave D D4 (ruling 26); no new walk room is opened for it",
+      "signer": "conveyor#2916 delivery author",
+      "expires": "2027-03-16"
+    },
+    {
       "surface": "lead.intake",
       "disposition": "exempt",
       "reason": "server-side: the AS-31/AS-33 marketing and sales acceptance surfaces (conveyor#2719) are invoked over the API/MCP; the walk hosts no campaign or sales authoring destination",
       "signer": "conveyor#2719 delivery author",
       "expires": "2027-03-15"
+    },
+    {
+      "surface": "lead.qualification_get",
+      "disposition": "plan",
+      "reason": "the qualification read is the manual sales surface for M4 Wave D D4 (ruling 26); no new walk room is opened for it",
+      "signer": "conveyor#2916 delivery author",
+      "expires": "2027-03-16"
+    },
+    {
+      "surface": "lead.qualify",
+      "disposition": "plan",
+      "reason": "lead qualification is recorded by the process action (M4 Wave D D4, ruling 26); the walk destination is not part of this unit",
+      "signer": "conveyor#2916 delivery author",
+      "expires": "2027-03-16"
     },
     {
       "surface": "me.get",

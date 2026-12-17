@@ -873,6 +873,16 @@ mod tests {
                 // conveyor#2679: task ownership, workflow status and blocker text
                 // (0209_task_owner_status_blocker.sql; gapless after the batch-E 0201..0208 set).
                 (209, "task owner status blocker".to_owned()),
+                // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
+                // rows with their closed vocabularies (0210_data_governance.sql; renumbered from
+                // 0202 at the 2026-12-17 batch merge).
+                (210, "data governance".to_owned()),
+                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
+                // and data incidents (0211_data_quality.sql). No metric table is added (D37).
+                (211, "data quality".to_owned()),
+                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
+                // handover record (0212_lead_qualification_handover.sql).
+                (212, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
