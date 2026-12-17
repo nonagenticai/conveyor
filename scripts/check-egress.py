@@ -107,6 +107,9 @@ ALLOW: dict[str, str] = {
     "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
     # Not the executor: a bounded read of the public record-live ref (10 s timeout, two GETs).
     "crates/api/src/record.rs": "declared transport: API GitHub read cache (published record)",
+    # #2987: the signup intake Telegram notification — one bounded fire-and-forget POST to
+    # api.telegram.org/bot<token>/sendMessage with a short timeout; token is redacted.
+    "crates/api/src/routes/signup.rs": "declared transport: signup Telegram notification",
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
