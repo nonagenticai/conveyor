@@ -27,14 +27,19 @@ conclusion = "success"
 name = "image"
 conclusions = ["success", "skipped"]
 
-# On merge_group the workflow skips service-image at job level by design (#2674/#2844); on a
-# main push the job always runs. Only a skip from a declared designed-skip event (or a skip after
-# an earlier successful run of this context on the same commit) is accepted; a skipped push run
-# or a missing context is red.
+# On merge_group the workflow skips service-image at job level by design (#2674/#2844). On a
+# main push it is also skipped by design (#2938) whenever `publish-service-images` builds the
+# same template: the job's `if:` skips on push when the service matrix produced by
+# `scripts/ci/service-images-affected.py` from the changed paths is non-empty (a generated-only
+# push selects no rows and keeps the job). `push_matrix_predicate` accepts a push skip only when
+# that same classifier selects at least one row; an empty matrix, unreadable changed paths or
+# any other event keeps the skip red because the job should have run. A skip after an earlier
+# successful run on the same commit is still accepted; a failure or a missing context stays red.
 [[contexts]]
 name = "service-image"
 conclusion = "success"
 skip_events = ["merge_group"]
+push_matrix_predicate = "service-image"
 
 [[contexts]]
 name = "no-private-refs"

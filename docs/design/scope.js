@@ -107,15 +107,20 @@ window.ScopePack = (function () {
       },
       {
         name: "Software delivery",
-        projects: ["T6", "T13", "T14", "T15", "T16", "T17"],
+        projects: [
+          "T6", "T13", "T14", "T15", "T16", "T17", "T18",
+          "A1", "CODING-DRILL", "DESIGN-PUBLISH", "GEMBA-WALK", "PLATFORM", "SPEC-V2",
+          "S00", "S01", "S02", "S03", "S04", "S05", "S06", "S06a", "S06b", "S06c", "S06d",
+          "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15", "S16",
+        ],
       },
       {
         name: "Marketing and sales",
-        projects: ["M0", "M1", "M2", "M3", "M4", "M6", "M7"],
+        projects: ["M0", "M1", "M2", "M3", "M4", "M6", "M7", "M8"],
       },
       {
         name: "Content, web and media",
-        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET"],
+        projects: ["M5A", "M5B", "M5C", "M5T", "M5V", "W1", "BLOG-PROGRAMME", "ASSET", "CONTENT", "WEBSITE-PROSPECTS"],
       },
       {
         name: "Measurement and improvement",
@@ -145,7 +150,7 @@ window.ScopePack = (function () {
       },
     ],
     non_goals: [
-      "Video and render production stay deferred (D84); the content scope is text/documents, stills, audio and website content.",
+      "D84's deferral of video and render production is superseded for the M5V video-editing studio (D10, D11); M5V is a registered project and the production vehicle for video deliverables.",
       "The agent platform is not absorbed — a separate product and MCP consumer (D81, D59).",
       "Customer care remains the agent platform's product (D48).",
       "Tenant provisioning stays with the estate's provisioning automation.",
@@ -210,9 +215,19 @@ window.ScopePack = (function () {
   }
 
   function statusBadge(key) {
+    const record = coverage();
     const status = statusOf(key);
+    const row = record && record.projects.find((item) => item.key === key);
     if (!status) return `<span class="muted">see the gate</span>`;
-    return `<span class="badge ${TONE[status] || ""}">${esc(status)}</span>`;
+    const deferred =
+      row && row.deferred
+        ? ` <span class="badge amber" data-deferred="true">${esc(
+            row.deferred_to_tranche != null
+              ? `deferred · tranche ${row.deferred_to_tranche}`
+              : "deferred",
+          )}</span>`
+        : "";
+    return `<span class="badge ${TONE[status] || ""}">${esc(status)}</span>${deferred}`;
   }
 
   function nameOf(key) {

@@ -132,7 +132,7 @@ SLICE_EVIDENCE = {
     "M3": {
         "status": "planned",
         "evidence": ["docs/plans/merqi/M0/briefs/M3-sales-capability.md"],
-        "gap": "registered; the first unit is being opened with this lane",
+        "gap": "deferred (ruling 26: sales is deferred); closure deferred to tranche 15; first unit #2453 is closed",
     },
     "M4": {
         "status": "planned",
@@ -150,12 +150,88 @@ SLICE_EVIDENCE = {
         "gap": "tranche 16; not started",
     },
     "M8": {
-        "status": "planned",
+        "status": "partial",
+        "tables": [
+            "strategy_set",
+            "strategy_claim",
+            "strategy_brand_fact",
+            "strategy_brand_identity",
+        ],
+        "actions": [
+            "strategy.set_create",
+            "strategy.set_get",
+            "strategy.claim_add",
+            "strategy.claim_use",
+            "strategy.brand_identity_set",
+        ],
         "evidence": [
             "docs/plans/merqi/M8/strategy-capability.md",
-            "docs/plans/merqi/V2-ROADMAP.md",
+            "migrations/0200_strategy_capability.sql",
+            "crates/actions/src/strategy.rs",
         ],
-        "gap": "the strategy capability is not built yet; M8's first delivery is the strategy and brand set (positioning, ICP, personas, evidence-backed claims, messaging and brand identity)",
+        "gap": "strategy capability shipped on #2779/PR #2849; the acceptance receipt is not green yet",
+    },
+    # M5T and M5V delivered their declared tool/studio actions (#1725/#1749 closed); the
+    # acceptance receipts are red until the deployed snapshot carries the project rows, so the
+    # proof rule downgrades the measured row to `unproven` rather than leaving it `planned`.
+    "M5T": {
+        "status": "partial",
+        "tables": ["tenant_service_endpoint", "tool_credential_health"],
+        "actions": [
+            "produce.script",
+            "produce.speech",
+            "media.generate_video",
+            "media.generate_image",
+            "analyse.inspect",
+            "analyse.vision",
+            "analyse.ocr",
+            "produce.qc",
+            "produce.deliver",
+            "webscraper.scrape_bulk",
+            "media_discovery.search",
+            "service_endpoint.get",
+            "service_endpoint.set",
+            "service_endpoint.list",
+            "service_endpoint.delete",
+        ],
+        "evidence": [
+            "docs/plans/merqi/M5T/tool-estate-spec.md",
+            "migrations/0157_tenant_service_endpoint.sql",
+            "migrations/0177_tool_credential_health.sql",
+        ],
+        "gap": "the tool estate is delivered (#1725 closed); #2441 remains open and the acceptance receipt is red until the snapshot carries M5T",
+    },
+    "M5V": {
+        "status": "partial",
+        "actions": [
+            "studio.project_create",
+            "studio.project_get",
+            "studio.timeline_create",
+            "studio.timeline_get",
+            "studio.timeline_apply",
+            "studio.timeline_revert",
+            "studio.timeline_revisions",
+            "studio.timeline_restore",
+            "studio.media_import",
+            "studio.media_list",
+            "studio.media_generate",
+            "studio.preview_render",
+            "studio.render_start",
+            "studio.render_status",
+            "studio.render_finalize",
+            "studio.caption_transcribe",
+            "studio.caption_update",
+            "studio.propose",
+            "studio.proposal_decide",
+            "studio.presence_report",
+            "studio.presence_list",
+        ],
+        "modules": ["crates/actions/src/studio"],
+        "evidence": [
+            "docs/plans/merqi/M5V/video-editor-design.md",
+            "crates/actions/src/studio",
+        ],
+        "gap": "the video editing studio is delivered (#1749/#2418 closed); the acceptance receipt is red until the snapshot carries M5V",
     },
     "CONTENT": {
         "status": "planned",
@@ -1291,14 +1367,42 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             }
         elif key in SLICE_EVIDENCE:
             # A cross-cutting project whose deliverable is a named artefact and whose plan
-            # declares no tables/actions/modules (P0 today).
+            # declares no tables/actions/modules (P0 today). A shipped capability may declare
+            # its own tables/actions/modules; presence is measured against the tree so a
+            # delivered capability is never left reading `planned` on a document's assertion.
             override = SLICE_EVIDENCE[key]
-            measured = {
-                "status": override["status"],
-                "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
-                "evidence": list(override["evidence"]),
-                "gap": override["gap"],
-            }
+            declared_tables = list(override.get("tables", []))
+            declared_actions = list(override.get("actions", []))
+            declared_modules = list(override.get("modules", []))
+            if declared_tables or declared_actions or declared_modules:
+                result = measure_declared(
+                    root,
+                    tables,
+                    actions,
+                    declared_tables,
+                    declared_actions,
+                    declared_modules,
+                    empty_status=override["status"],
+                )
+                measured = {
+                    "status": result["status"],
+                    "measured": result["measured"],
+                    "evidence": list(
+                        dict.fromkeys(list(override["evidence"]) + result["evidence"])
+                    ),
+                    "gap": (
+                        ", ".join(result["missing"][:6])
+                        if result["missing"]
+                        else override.get("gap")
+                    ),
+                }
+            else:
+                measured = {
+                    "status": override["status"],
+                    "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
+                    "evidence": list(override["evidence"]),
+                    "gap": override["gap"],
+                }
         else:
             measured = {
                 "status": "planned",
@@ -1306,6 +1410,15 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
                 "evidence": [meta.get("plan", "")] if meta.get("plan") else [],
                 "gap": "unknown project shape; add an evidence row",
             }
+        deferred = bool(
+            meta.get("deferred")
+            or meta.get("closure_deferred_to_tranche")
+            or meta.get("deferred_to_tranche")
+            or "deferred" in str(meta.get("plan_status", "")).lower()
+            or "deferred" in str(meta.get("measured_status", "")).lower()
+            or "deferred" in str(meta.get("status", "")).lower()
+        )
+        deferred_to = meta.get("closure_deferred_to_tranche") or meta.get("deferred_to_tranche")
         row = {
             "key": key,
             "name": project.get("name", key),
@@ -1316,8 +1429,13 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             "evidence": [item for item in measured["evidence"] if item],
             "gap": measured["gap"],
             "tranche": levels.get(key, 0),
+            "deferred": deferred,
             "units": units(project, registry),
         }
+        if deferred_to:
+            row["deferred_to_tranche"] = deferred_to
+        if meta.get("roadmap"):
+            row["roadmap"] = meta["roadmap"]
         rows.append(row)
 
     by_key = {row["key"]: row for row in rows}

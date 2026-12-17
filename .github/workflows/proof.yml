@@ -19,9 +19,9 @@ on:
   workflow_dispatch:
   push:
     branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/proof_policy.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
+    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/proof_policy.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
 permissions:
   contents: read
@@ -110,6 +110,11 @@ jobs:
       - name: the conformance audit tests
         run: python3 scripts/proof/tests/test_conformance.py
 
+      # #3002 P3 S5 (REM.3): the proof gate policy controls — canonical vocabulary, honest
+      # extracted refusal, policy-gap surface and the seeded T6 proof policy.
+      - name: the proof gate policy controls
+        run: python3 scripts/proof/tests/test_proof_policy.py
+
       - name: the computed scenario classification is current
         run: python3 scripts/proof/bridge-report.py --check
 
@@ -165,6 +170,10 @@ jobs:
 
       - name: the proof rules harness — links, generated rules, non-Rust consumer, svc-08.2
         run: bash scripts/ci/tests/proof_rules.sh
+
+      # #3002 P3 REM.3: the offline harness for the proof gate policy (schema, surface, seed).
+      - name: the proof policy gate harness
+        run: bash scripts/ci/tests/proof_policy.sh
 
       # #2580: the trace model is pure core Lean; check.sh has populated proof/.elan on the host
       # bind mount, so the trace schema and pilot controls run the kernel here.
