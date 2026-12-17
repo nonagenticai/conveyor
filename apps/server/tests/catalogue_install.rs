@@ -51,7 +51,8 @@ async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
     let (db_processes, db_agents, db_sops, db_maps): (i64, i64, i64, i64) = sqlx::query_as(
         "SELECT
            (SELECT count(*) FROM process WHERE tenant_id = $1),
-           (SELECT count(*) FROM capability_agent WHERE tenant_id = $1),
+           (SELECT count(*) FROM capability_agent
+             WHERE tenant_id = $1 AND role = 'process_agent'),
            (SELECT count(*) FROM procedure WHERE tenant_id = $1),
            (SELECT count(*) FROM process_map WHERE tenant_id = $1)",
     )
