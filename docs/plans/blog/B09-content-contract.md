@@ -94,9 +94,18 @@ than the prose spec and records the difference):
 | `published`, `updated` | `YYYY-MM-DD`, `updated >= published` |
 | `research` | from 2026-12-07: relative `research/*.toml` dossier, ledger green |
 | `og-slug` | exactly `blog-<slug>`; card present at `assets/og/<og-slug>.png` |
-| `share-text` | ≤200 chars, ≤2 hashtags, standalone; no "this article" |
+| `share-text` | ≤200 chars, ≤2 hashtags, standalone; no "this article" (B09 refinement, see below) |
 | `scripts` | comma-separated bare basenames ending `.js`, no `/` |
 | site keys | `robots`, `theme`, `fonts`, `stylesheets`, `nav`, `footer`, `brand-title`, `brand-sub`, `mode`; any other key is an error |
+
+**Sanctioned refinement — `share.self_reference`.** The homepage authority
+`scripts/blog_check.py:540-548` at homepage `22b1cc1a` (blob `fe454bde268f`) has no
+self-reference rule for `share-text`: it checks only length, hashtag count and shortness. The
+prose spec's "must not say 'this article'" (§13 #8) is kept as a B09 refinement in
+`check_article` only (`share.self_reference`, error severity) — `blog.check` /
+`check_pinned` stays equal to the homepage and emits no `share.self_reference` finding. The
+homepage parity comparator (`crates/blog/tests/parity.rs`) therefore excludes this finding;
+an article clean under `blog.check` is not refused for sharing "this article" by the port.
 
 **Furniture is derived, never authored.** Byline (published date, reading time, "Updated" only
 when `updated != published`), related block (shared topics > same series > recency; renders
@@ -144,8 +153,10 @@ The prose spec and the checker already disagree in places, and the spec is the a
 (its preamble: "If the spec and the checker disagree, the checker is wrong and gets fixed"). Three
 gaps matter here: the spec says `title` ≤60 while the checker enforces 10–60; `robots` is required
 by the checker but absent from the §6 key list; `share-text` "must not say 'this article'" is a
-checklist item (§13 #8) with no mechanical rule in the checker. B09 adopts the stricter enforced
-behaviour now and records the spec fix, rather than silently picking a side.
+checklist item (§13 #8) with no mechanical rule in the checker. For the title band and `robots`,
+B09 adopts the stricter enforced behaviour now and records the spec fix; for `share-text` the rule
+stays a B09 refinement in `check_article` only (see Sanctioned refinement — `share.self_reference`),
+and `blog.check` stays equal to the homepage.
 
 Two claims in the current state are not proven by inspection. `blog_check.py` comments that "the
 build itself hard-fails on a declared og-slug with no card"; `scripts/build.py`'s OG handling was
@@ -294,8 +305,10 @@ Verify B09.7: python3 -I scripts/ci/check-blog-plans.py --plan B09
   and a build timestamp could leak into JSON-LD. Mitigation: a fixture run through `make build` and
   two builds at different `SOURCE_DATE_EPOCH` values must prove both before the port is accepted.
 - **Spec and checker already disagree.** Effect: the title band (≤60 vs 10–60), `robots`, and the
-  unmechanised "this article" share-text rule. Mitigation: adopt the stricter enforced behaviour now
-  and record the spec amendment rather than silently picking a side.
+  unmechanised "this article" share-text rule. Mitigation: adopt the checker's stricter title band
+  and `robots` requirement now and record the spec amendment; keep the share-text "this article"
+  rule as the documented B09 refinement in `check_article` only (see Sanctioned refinement), not in
+  `blog.check`, rather than making the parity checker stricter than the homepage.
 - **A build-clock timestamp breaking determinism.** Effect: non-byte-identical builds and drifting
   metadata. Mitigation: manifest dates are the only dates, and the contract refuses authored
   furniture.

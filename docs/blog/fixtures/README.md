@@ -7,8 +7,16 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
 ## Layout
 
 - `contract/` — one article per rule, plus the conforming `fields-clean.html`. Each violation
-  fixture is a full, otherwise-clean article so the check yields exactly the rule under test.
-  The `og-*.png` files are real IHDR-only PNGs used by the `og.dimensions` and clean-card cases.
+  fixture is a full, otherwise-clean article so the check yields the intended rule(s) under
+  test. The issue #2811 divergence fixtures also live here: `conveyor-as-a-game-of-life.html`
+  and `research-exempt-other.html` (D1), `research-required.html`, `research-clean.html`,
+  `research-artefacts.html`, `research-rq-stance.html` (D2), `heading-label.html` (D3),
+  `claim-lede-body.html`, `claim-no-lede.html`, `claim-flat-whitespace.html` (D4),
+  `citation-locators.html`, `citation-prefix-only.html` (D5), `sections-repeated.html`,
+  `questions-shape.html` (D6), `fixture-sample.html` (D7), `share-self-reference.html` (D8).
+  The 19 older fixtures predate the unconditional `research:` rule, so both checkers also emit
+  `research.required` on them. The `og-*.png` files are real IHDR-only PNGs used by the
+  `og.dimensions` and clean-card cases.
 - `corpus/` — the two articles the migration test runs against `taxonomy-renamed.json`.
 - `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
   dossier and the artefacts-only case. `cite-*.toml` pairs with a `.html` article (a
@@ -24,6 +32,9 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   `pinned_homepage_fixtures_match_the_content_ref` test recomputes them, so any drift fails. The
   canonical names (`taxonomy.json`, `role-map.md`, …) exist only here as fixtures, never on the
   production path `docs/blog/<file>` (asserted by `production_holds_no_vocabulary_copy`).
+  `homepage/research/` holds the supporting dossier TOMLs that the issue #2811 divergence
+  fixtures resolve their `research:` field against in the differential tests; they are not
+  covered by `PINNED.sha256`.
 - `taxonomy-renamed.json` — derived from `taxonomy-pinned.json` by renaming `throughput` to
   `flow-throughput`; the migration check must name every article still using the old id with
   `vocab.unknown_topic`.
@@ -34,6 +45,11 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   `blog_check.py` declared==cited rule, copied from the same pin with the registry parameterised.
   The B04.7 test compares its `ok` to `conveyor_blog::validate`'s on every `dossier/` fixture;
   a divergent rule is a Rust defect.
+- `differential/blog_check_article_oracle.py` — `scripts/blog_check.py:check_article` and its
+  helpers plus the vendored `research.check_dossier`, copied verbatim from homepage commit
+  `22b1cc1a` (blog_check blob `fe454bde268f`, research.py blob `7cad71f332`) with only the
+  file-wiring arguments changed (`--home`, `--og-dir`, `--research-root`). The parity and CP.12
+  tests compare `conveyor_blog::check` to it over the whole corpus.
 
 ## Rule ids exercised
 
