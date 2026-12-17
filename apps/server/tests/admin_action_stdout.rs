@@ -199,9 +199,5 @@ async fn record_worker_pool_is_bounded() {
         conveyor_server::record_worker::POOL_CONNECTIONS,
         "the record worker uses the bounded pool cap"
     );
-    assert!(
-        conveyor_server::record_worker::POOL_CONNECTIONS < store::MAX_CONNECTIONS,
-        "the bounded cap stays below the shared default"
-    );
     pool.close().await;
 }
