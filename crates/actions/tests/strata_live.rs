@@ -1,11 +1,11 @@
 //! Live proof against the real `strata_rag` (S15 step 6–10), `#[ignore]` by default.
 //!
 //! ```sh
-//! CONVEYOR_STRATA_RAG_URL=<url> ~/.claude/scripts/cargo-guard.py test \
+//! CONVEYOR_EXTERNAL_STRATA_RAG_URL=<url> ~/.claude/scripts/cargo-guard.py test \
 //!   -p conveyor-actions --test strata_live -- --ignored --nocapture
 //! ```
 //!
-//! The URL is read from `CONVEYOR_STRATA_RAG_URL`, defaulting to the compose name
+//! The URL is read from `CONVEYOR_EXTERNAL_STRATA_RAG_URL`, defaulting to the compose name
 //! (`http://strata-rag:8092`) for a run inside that compose network. The token is the compose
 //! profile's local test credential, not an estate secret. No strata instance is deployed on
 //! media-1/media-2 as of 2026-11-21 (v1-s15-1), so this test is the proof the deployment unlocks.
@@ -38,12 +38,12 @@ fn tenant_uuid() -> Uuid {
 }
 
 #[tokio::test]
-#[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
+#[ignore = "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL)"]
 async fn a_document_is_ingested_queried_and_pruned_for_one_source() {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
-    let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
+    let url = std::env::var("CONVEYOR_EXTERNAL_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
     unsafe {
-        std::env::set_var("CONVEYOR_STRATA_RAG_URL", url);
+        std::env::set_var("CONVEYOR_EXTERNAL_STRATA_RAG_URL", url);
     }
     let client = Strata::from_env().expect("strata configured");
     let tenant = TenantId::from_uuid(tenant_uuid()).expect("non-nil tenant");
@@ -251,12 +251,12 @@ async fn publish_pack_version(
 /// pinned `key@1` leaves and their hits are asserted byte-identical, and the target prints the
 /// receipt the DoD records.
 #[tokio::test]
-#[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
+#[ignore = "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL)"]
 async fn pinned_version_does_not_change_pinned_hits() {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
-    let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
+    let url = std::env::var("CONVEYOR_EXTERNAL_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
     unsafe {
-        std::env::set_var("CONVEYOR_STRATA_RAG_URL", &url);
+        std::env::set_var("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &url);
     }
     let client = Strata::from_env().expect("strata configured");
     let tenant = TenantId::from_uuid(tenant_uuid()).expect("non-nil tenant");
@@ -320,12 +320,12 @@ async fn pinned_version_does_not_change_pinned_hits() {
 /// pruning one card's source leaves the other's shared body intact (S15 Trap 1). The DB half —
 /// two `work_package_memory` card rows — is `apps/server/tests/memory_consolidate.rs`.
 #[tokio::test]
-#[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
+#[ignore = "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL)"]
 async fn two_cards_yield_two_documents() {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
-    let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
+    let url = std::env::var("CONVEYOR_EXTERNAL_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
     unsafe {
-        std::env::set_var("CONVEYOR_STRATA_RAG_URL", &url);
+        std::env::set_var("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &url);
     }
     let client = Strata::from_env().expect("strata configured");
     let tenant = TenantId::from_uuid(tenant_uuid()).expect("non-nil tenant");

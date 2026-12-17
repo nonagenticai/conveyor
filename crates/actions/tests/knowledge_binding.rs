@@ -82,7 +82,7 @@ async fn a_pack_bound_capability_returns_a_hit_carrying_pack_and_layer() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
 
     // One seeded capability, bound to the pack.
     let (status, body) = running
@@ -203,7 +203,7 @@ async fn an_unbound_capability_query_is_refused() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
 
     let (status, body) = running
         .invoke(
