@@ -19,7 +19,7 @@ agent:
   model: local-llm
   max_iterations: 12
   timeout_secs: 300
-  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]
+  allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment, tools.call]
 
 sops:
   - key: structure_analysis.ready

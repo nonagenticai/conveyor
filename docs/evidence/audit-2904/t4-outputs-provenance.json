@@ -1,0 +1,746 @@
+{
+ "check_outputs": {
+  "command": "node docs/design/scripts/check-outputs.cjs",
+  "exit": 0,
+  "index_entries": 2167,
+  "pages": 2167
+ },
+ "counts": {
+  "placeholders": 0,
+  "test_identity_owners": 0,
+  "total": 36,
+  "with_commit": 36,
+  "with_gate": 36
+ },
+ "measured_at": "2026-12-16T16:07:15.472097+00:00",
+ "outputs": [
+  {
+   "author": "georgiedekker",
+   "category": "closure-review",
+   "id": "01a26613-7476-748d-b3f7-b7632d690efd",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 345,
+   "path": "docs/output-01a26613-7476-748d-b3f7-b7632d690efd.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a26613-8e93-794c-86f9-11a9313740fb",
+    "hash": "0ed7a887b46f4210a704a032fe846c646eaf6effb7bc3d37a6c8ce18c4b2c7f7",
+    "kind": "closure-review",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Closure review \u2014 T4 (retrospective, 2026-11-22)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "statement-of-architecture-work",
+   "id": "01a2661b-10ba-7753-92fc-1ae711797823",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 435,
+   "path": "docs/output-01a2661b-10ba-7753-92fc-1ae711797823.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2661b-2a31-7874-ae65-4725038c912c",
+    "hash": "b30392534394c12514c0f952500969becbb227c21c0ab4d8606e253e6a4e840b",
+    "kind": "statement-of-architecture-work",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Statement of Architecture Work \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "compliance-review",
+   "id": "01a2661b-3ccc-7566-962a-5d3fe05c76bc",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 4763,
+   "path": "docs/output-01a2661b-3ccc-7566-962a-5d3fe05c76bc.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2661b-58f1-778e-86d8-c36d110040d4",
+    "hash": "5fe810e37a6a901c509ea85621d0c105bff04cb04f34aac9c54f859db241cd04",
+    "kind": "compliance-review",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Compliance Review \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "evidence",
+   "id": "01a26645-716e-735a-bcca-a83240b5be34",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 638,
+   "path": "docs/output-01a26645-716e-735a-bcca-a83240b5be34.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a26645-8ac8-753a-8863-56e1ed89f318",
+    "hash": "901c5dbb7c611103476abcfd72ffc17c6b31418febcf7065c0ddda190772bd5d",
+    "kind": "evidence",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Evidence"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "closure-review",
+   "id": "01a26645-9ca3-727f-81af-a96da29f9fef",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 769,
+   "path": "docs/output-01a26645-9ca3-727f-81af-a96da29f9fef.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a26645-b670-7e4a-9786-c863c8a9fb32",
+    "hash": "94c46f53d90e6e9365910163089bd01fd22beed8d26ae705e4512c6b9db9e427",
+    "kind": "closure-review",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Closure review"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "inception-analysis",
+   "id": "01a2757c-da7a-75b6-91c1-abfea77f245e",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 422,
+   "path": "docs/output-01a2757c-da7a-75b6-91c1-abfea77f245e.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757d-0169-7058-acad-7f3ab811aba5",
+    "hash": "306a47b0f94e36b8e03f17c6fef4f5d46ed29ad1fe5a6275b3c7f7204db80b34",
+    "kind": "inception-analysis",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Inception Analysis \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-design",
+   "id": "01a2757c-f62d-7333-b8f4-5e7f58f330da",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 369,
+   "path": "docs/output-01a2757c-f62d-7333-b8f4-5e7f58f330da.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757d-17db-7fdd-84e8-1b5734b7ab65",
+    "hash": "740970b295abfb8aa2c6bb36a53eb0e675ce5053626cde7d8f36668baa4722f4",
+    "kind": "architecture-design",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Architecture Design \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "evidence",
+   "id": "01a2757d-5323-70ec-9d4b-dc65db985c8e",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 638,
+   "path": "docs/output-01a2757d-5323-70ec-9d4b-dc65db985c8e.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757d-77e9-7b9f-8e29-50c00617cb86",
+    "hash": "901c5dbb7c611103476abcfd72ffc17c6b31418febcf7065c0ddda190772bd5d",
+    "kind": "evidence",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Evidence"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "closure-review",
+   "id": "01a2757d-60ae-744b-b306-aea3143ad550",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 769,
+   "path": "docs/output-01a2757d-60ae-744b-b306-aea3143ad550.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757d-8257-780c-940e-6527219c542c",
+    "hash": "94c46f53d90e6e9365910163089bd01fd22beed8d26ae705e4512c6b9db9e427",
+    "kind": "closure-review",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Closure review"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "project-brief",
+   "id": "01a2757e-6d4f-735c-8e92-62dfde61a200",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 648,
+   "path": "docs/output-01a2757e-6d4f-735c-8e92-62dfde61a200.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757e-92be-785d-94d5-755ceade76bf",
+    "hash": "a099d100e2f06a090ef918771ffe5f9c081c96281cbf8097f7a7685071c85793",
+    "kind": "project-brief",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Project Brief \u2014 T4 (retrospective, 2026-11-22)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "closure-review",
+   "id": "01a2757f-018d-7508-a9d5-ebec8d01a335",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 345,
+   "path": "docs/output-01a2757f-018d-7508-a9d5-ebec8d01a335.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757f-1e30-760a-b52b-7560efd80b29",
+    "hash": "0ed7a887b46f4210a704a032fe846c646eaf6effb7bc3d37a6c8ce18c4b2c7f7",
+    "kind": "closure-review",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Closure review \u2014 T4 (retrospective, 2026-11-22)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "change-control",
+   "id": "01a2757f-a0ef-76ad-803c-9dfdd76bb1d5",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 179,
+   "path": "docs/output-01a2757f-a0ef-76ad-803c-9dfdd76bb1d5.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2757f-c05d-732b-8cb0-6871758745bb",
+    "hash": "1e4dd6ca858a9fa5d5e2152ddd266aea4eba8c6c7129e2d9d6bb798a7027100a",
+    "kind": "change-control",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Change control (retrospective, 2026-11-24)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a27585-a0e2-7763-aa2e-d57f20336bfa",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 247,
+   "path": "docs/output-01a27585-a0e2-7763-aa2e-d57f20336bfa.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a27585-c932-7ce5-818f-16f9a654e87e",
+    "hash": "b9aaf70dd87301300a636321a472fda54d3934ea20ffc04bedcca929f6f6d470",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Requirements Catalog \u2014 T4 Kanban coach (Phase A)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a27585-a3bd-74cf-8fc3-b1a5ecb65810",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 237,
+   "path": "docs/output-01a27585-a3bd-74cf-8fc3-b1a5ecb65810.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a27585-caae-78bb-91ee-838feb259cb5",
+    "hash": "f9b7a20cc667c6dcd80fc5ea4cd12ec0277e81ecef03dd22a9da9d2f03fe7add",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Business Capability Map \u2014 T4 Kanban coach (Phase B)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a27585-a40a-77c0-b557-0b1d8e0299b9",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 267,
+   "path": "docs/output-01a27585-a40a-77c0-b557-0b1d8e0299b9.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a27585-cf0b-7e07-8956-080fa50987b1",
+    "hash": "177eb21f893509dfe1a8c9879ccc997b1cada57881bc351827652041b368718e",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Data Entity/Data Component Catalog \u2014 T4 Kanban coach (Phase C)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a27585-a492-7654-bac5-abf253d97bba",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 253,
+   "path": "docs/output-01a27585-a492-7654-bac5-abf253d97bba.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a27585-d249-7c08-af4d-b310a91b5f05",
+    "hash": "d30aff63a62e60cc16da790e5aab4e56ccbdd3a7787b77f5aaea126fb0f8333f",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Driver/Goal/Objective Catalog \u2014 T4 Kanban coach (Phase A)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a2758b-4c1e-7084-901f-ebd97177aa2d",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 260,
+   "path": "docs/output-01a2758b-4c1e-7084-901f-ebd97177aa2d.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-7514-7f46-ad6e-3760909ad800",
+    "hash": "0f3335b723221d4d0c6b6768ebdbba0ba51a8a257c563d7daf2d9c6c2ca60ee3",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Solution Concept Diagram \u2014 T4 Kanban coach (Phase A)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "definition-of-ready",
+   "id": "01a2758b-4d9f-7128-9993-7d74a7d5fc62",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 372,
+   "path": "docs/output-01a2758b-4d9f-7128-9993-7d74a7d5fc62.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-759e-7359-a561-5227727e7bd3",
+    "hash": "148dd55a0b4ce3f0beff98d26f4a94cc01e836480b5c6ae52ba87ed726c12eb3",
+    "kind": "definition-of-ready",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Definition of ready \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact",
+   "id": "01a2758b-4da0-76bc-b671-ceb879069fb2",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 473,
+   "path": "docs/output-01a2758b-4da0-76bc-b671-ceb879069fb2.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-7810-79c8-8d23-f7d7e366ba4b",
+    "hash": "659bf68da777bda946407dc83cf2a8b19f3bca4edd707ef07c4f99338b9f7a74",
+    "kind": "architecture-artifact",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Architecture Artefact Index \u2014 T4 (retrospective, 2026-11-26)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "user-stories",
+   "id": "01a2758b-4deb-70df-9dee-e9249d35af78",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 722,
+   "path": "docs/output-01a2758b-4deb-70df-9dee-e9249d35af78.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-77b9-7280-8bfa-d1dc23d45367",
+    "hash": "31768463827795b778247291dc879f661aa3f2911089c41d61ef84b3b86d9f83",
+    "kind": "user-stories",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "User stories \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "acceptance-criteria",
+   "id": "01a2758b-4dec-735f-a60a-86aee9d344e4",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 615,
+   "path": "docs/output-01a2758b-4dec-735f-a60a-86aee9d344e4.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-7826-7fff-af95-f957022baa07",
+    "hash": "eb133d4a5b20e3c142dbb863279e8839d693b440cacae056da5dda2ed18d0a71",
+    "kind": "acceptance-criteria",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Acceptance criteria \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a2758b-4dec-75ff-9f00-5725a546a4b5",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 272,
+   "path": "docs/output-01a2758b-4dec-75ff-9f00-5725a546a4b5.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-77a2-7e1a-913b-abbfbaa9d8d7",
+    "hash": "64969ef3de8d0d07e8a2f3e307ad6fe00c23366c63de185fdcd58deb35f7b884",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Technology Standards Catalog \u2014 T4 Kanban coach (Phase D)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "definition-of-done",
+   "id": "01a2758b-4e6d-7139-ad52-77561b882490",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 348,
+   "path": "docs/output-01a2758b-4e6d-7139-ad52-77561b882490.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-767a-78ea-a683-48ab8cfde59b",
+    "hash": "c8f964c35994916720091c083a9e8e5ad88aa2a7ceb1fbb4359752b4202d04c5",
+    "kind": "definition-of-done",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Definition of done \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a2758b-4e8e-77e4-a210-f7d0923aa038",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 275,
+   "path": "docs/output-01a2758b-4e8e-77e4-a210-f7d0923aa038.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-7827-7735-bf32-f33ab1e40fa4",
+    "hash": "228c6166cb8fac1222d8d4e06bdd594fa94bd26892fd983f682252aab7c5fb1b",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Stakeholder Map \u2014 T4 Kanban coach (Phase A)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-analysis",
+   "id": "01a2758b-9753-73fc-bf69-b1432a5ce352",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 376,
+   "path": "docs/output-01a2758b-9753-73fc-bf69-b1432a5ce352.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-c069-796e-98b9-efe18b5ebd0a",
+    "hash": "c982367334c2045d8ed7ed615d2339eaf0d76a2ea9dce9c058af5f1c745923ea",
+    "kind": "architecture-analysis",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Architecture Analysis \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "statement-of-architecture-work",
+   "id": "01a2758b-9823-74c0-8f21-ea8890b63b65",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 435,
+   "path": "docs/output-01a2758b-9823-74c0-8f21-ea8890b63b65.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-c142-7a5a-977e-ccd00fba951a",
+    "hash": "b30392534394c12514c0f952500969becbb227c21c0ab4d8606e253e6a4e840b",
+    "kind": "statement-of-architecture-work",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Statement of Architecture Work \u2014 T4 Kanban coach (retrospective, 2026-11-28)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "compliance-review",
+   "id": "01a2758b-983c-77a2-b323-420a98758539",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 4763,
+   "path": "docs/output-01a2758b-983c-77a2-b323-420a98758539.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2758b-c0f0-7e34-bb58-4f87fe71a62c",
+    "hash": "5fe810e37a6a901c509ea85621d0c105bff04cb04f34aac9c54f859db241cd04",
+    "kind": "compliance-review",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Compliance Review \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "project-dossier",
+   "id": "01a2759c-38f1-73e3-9594-071c32c1f384",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 807,
+   "path": "docs/output-01a2759c-38f1-73e3-9594-071c32c1f384.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a2759c-5a3e-79de-82d6-de466a0d2333",
+    "hash": "15ce2861feac4008d8a45ec2b8105d016b2408ef6b6dc687614451a886f39c8b",
+    "kind": "project-dossier",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Project dossier \u2014 T4 (Kanban coach) (retrospective, issue #1485)"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "delivery-contract",
+   "id": "01a275ad-274a-7266-ba50-85749590bb60",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 4881,
+   "path": "docs/output-01a275ad-274a-7266-ba50-85749590bb60.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275ad-4884-7857-a76f-6557bce86979",
+    "hash": "1e6bd17691070319bf97c4c67bac9cfe383a755d389fef7fe17da5787a898ff7",
+    "kind": "delivery-contract",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Delivery Contract \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "project-registers",
+   "id": "01a275ad-2f8d-74be-8bab-31f5a895efdf",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 3005,
+   "path": "docs/output-01a275ad-2f8d-74be-8bab-31f5a895efdf.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275ad-4d84-738d-8953-55ef89b70fb6",
+    "hash": "966e71b0dc34add1f6db2983bd1f0b0bad3a5be867fdc7c7e65819a92374004c",
+    "kind": "project-registers",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Project Registers \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "project-baseline",
+   "id": "01a275ad-3077-7650-98b6-6a14ff804e7d",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 2595,
+   "path": "docs/output-01a275ad-3077-7650-98b6-6a14ff804e7d.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275ad-560b-73e6-8765-8066bb86bd33",
+    "hash": "189da07a5254111cec927ae95a016ce4584bce113e00bfac74243699a2b9b525",
+    "kind": "project-baseline",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Project Baseline \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "project-wbs",
+   "id": "01a275ad-4b19-71c9-a83c-34d6a015c122",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 411,
+   "path": "docs/output-01a275ad-4b19-71c9-a83c-34d6a015c122.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275ad-69f3-7ff5-bdf0-7efcdd4fed04",
+    "hash": "a3af2260dedbe3d30c77f7665f5eda680dce889df1dbb79130c5ea4ab57e0b83",
+    "kind": "project-wbs",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Project Wbs \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "waiver",
+   "id": "01a275b1-fe0f-754f-af3b-abe941ff680c",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 371,
+   "path": "docs/output-01a275b1-fe0f-754f-af3b-abe941ff680c.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275b2-1a6a-72c2-81c9-c232d5a2b794",
+    "hash": "422e1318cc6f6bf2a292fb157a55d7b0bd9daa2b894e9c9deb0375265b31bcd2",
+    "kind": "waiver",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Waiver Position \u2014 T4"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "statement-of-intent",
+   "id": "01a275b4-6077-70a7-b320-44f247e61592",
+   "page_exists": true,
+   "page_is_rendered_svg": false,
+   "page_words": 487,
+   "path": "docs/output-01a275b4-6077-70a7-b320-44f247e61592.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275b4-7c77-78fd-872b-fba78c99aa52",
+    "hash": "e003283a10a7ec56ecc6736ff054aa3683e5cd48b77353926b1e42f45ef0af2b",
+    "kind": "statement-of-intent",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "Statement Of Intent \u2014 Kanban coach"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a275bc-224c-702f-a5f3-ea5e0f820c78",
+   "page_exists": true,
+   "page_is_rendered_svg": true,
+   "page_words": 65,
+   "path": "docs/output-01a275bc-224c-702f-a5f3-ea5e0f820c78.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275bc-5a8c-758d-9117-24dc7a19d276",
+    "hash": "b5e2c42a689de50ee5216c9801704ace80e56b965924dc8e902d03fec62335a4",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Kanban coach solution concept \u2014 rendered svg"
+  },
+  {
+   "author": "georgiedekker",
+   "category": "architecture-artifact-instance",
+   "id": "01a275bc-2918-7205-956f-88309f6f6312",
+   "page_exists": true,
+   "page_is_rendered_svg": true,
+   "page_words": 65,
+   "path": "docs/output-01a275bc-2918-7205-956f-88309f6f6312.html",
+   "placeholder_hits": [],
+   "provenance": {
+    "commit": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "gate": "01a275bc-5aac-739c-90ac-9fcc9b06ecfc",
+    "hash": "208dcb19790019cd7bb9c4501b9c3a8e43bce472405a5bf6c43697f725d76b43",
+    "kind": "architecture-artifact-instance",
+    "owner": "georgiedekker",
+    "status": "active",
+    "version": 1
+   },
+   "title": "T4 \u2014 Kanban coach capability map \u2014 rendered svg"
+  }
+ ],
+ "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+ "project_key": "T4",
+ "schema": "t4-outputs-provenance/v1",
+ "snapshot": {
+  "generated_at": "2026-12-16T14:38:59.448137+00:00",
+  "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+  "path": "docs/design/data"
+ }
+}

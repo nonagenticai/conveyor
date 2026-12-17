@@ -48,7 +48,7 @@ function notice(page: Page) {
   return page.getByTestId("operations-notice");
 }
 
-test("a destructive write needs the approvals", async ({ page, request }) => {
+test("[four-state][refusal] a destructive write needs the approvals", async ({ page, request }) => {
   await setPolicy(request, "ops.flag_flip", "required", "forbidden");
   // SPEC_V2 §5.4: a destructive gate refuses to open with no typed evidence. This fixture's
   // subject is the gate, not a document, so the console's bridge records the explicit waiver
@@ -193,7 +193,7 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
 // #1388 (U9) P3.1/P3.3 — the incident desk: the tenant queue lists across boards, the
 // published runbook set reads, the filters run inside the action, and a tenant whose role has
 // no `ops:read`/`processes:read` names the missing read instead of inventing a queue.
-test("the incident queue and the runbook set render", async ({ page, request }) => {
+test("[four-state][happy] the incident queue and the runbook set render", async ({ page, request }) => {
   // The dev seed carries only the light card types; import the shipped catalogue once so the
   // `incident` type exists (idempotent, and only when it is actually missing). Card types are
   // their own table, read by `card_types.list` — not a `catalogues.*` kind.
@@ -241,7 +241,34 @@ test("the incident queue and the runbook set render", async ({ page, request }) 
 
 // The queue's own failure is a panel, not a blank screen, and it never takes its siblings with
 // it: the server's problem is rendered beside the healthy reads.
-test("a failed queue read shows its own panel", async ({ page }) => {
+test("[four-state][empty] an empty incident queue and runbook set name their empty states", async ({
+  page,
+}) => {
+  for (const action of ["incidents.list", "runbooks.list"]) {
+    await page.route(`**/api/actions/${action}/invocations`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ output: { items: [], next_cursor: null } }),
+      }),
+    );
+  }
+  await page.goto("/operations");
+  const queue = page.getByTestId("operations-incident-queue");
+  await expect(
+    queue.getByText("No incident matches this filter: the tenant's boards carry none."),
+  ).toBeVisible();
+  const runbooks = page.getByTestId("operations-runbooks");
+  await expect(
+    runbooks.getByText(
+      "No published runbook: mark a published procedure a runbook with runbooks.mark.",
+    ),
+  ).toBeVisible();
+  await expect(queue.locator(".problem")).toHaveCount(0);
+  await expect(runbooks.locator(".problem")).toHaveCount(0);
+});
+
+test("[four-state][error] a failed queue read shows its own panel", async ({ page }) => {
   await page.route("**/api/actions/incidents.list/invocations", (route) =>
     route.fulfill({
       status: 500,

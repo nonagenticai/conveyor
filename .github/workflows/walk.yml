@@ -43,8 +43,13 @@ jobs:
     runs-on: ubuntu-latest
     # The same measured bound as web.yml: a fetch-depth: 0 clone of this repository is ~200 MB.
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     outputs:
       walk: ${{ steps.changed.outputs.walk }}
+      merge_proven: ${{ steps.mergeproven.outputs.merge_proven }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -99,10 +104,31 @@ jobs:
           if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
+      # #2852: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
+      # any lookup error or non-true answer writes false, so the census and suite still run.
+      - id: mergeproven
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if out=$(python3 scripts/ci/merge_proven.py --repo "$REPO" --sha "$SHA" 2>&1); then
+            result="$(printf '%s\n' "$out" | head -1)"
+            if [ "$result" = "true" ]; then
+              echo "merge_proven=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "::warning title=merge_proven lookup failed::$out"
+            echo "merge_proven=false" >> "$GITHUB_OUTPUT"
+          fi
 
   census:
     # The same public-repository gate as ci-public.yml: skipped, never red, while private.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     needs: classify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -180,7 +206,7 @@ jobs:
             "$commit:refs/heads/walk-live"
 
   walk:
-    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') }}
     # NOT `needs: census`: a failed dependency vetoes a job whose own `if` is true, so a census
     # failure used to skip the suite and the gate reported "the walk suite did not pass
     # (skipped)" for a suite that never ran (measured 2026-12-10, merge-group runs 48487520494
@@ -210,6 +236,8 @@ jobs:
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
       CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
+      # Pulled through mirror.gcr.io (#2449/#2451): Docker Hub's anonymous pull limit is shared
+      # across the runner pool's IP and refuses bursts with 429/unauthorized.
       PG_IMAGE: mirror.gcr.io/library/postgres:19
       REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
@@ -396,4 +424,5 @@ jobs:
           CLASSIFY_WALK: ${{ needs.classify.outputs.walk }}
           CENSUS_RESULT: ${{ needs.census.result }}
           WALK_RESULT: ${{ needs.walk.result }}
+          PROVEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true' }}
         run: bash scripts/ci/walk-gate-decision.sh

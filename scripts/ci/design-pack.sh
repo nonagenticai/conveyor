@@ -403,6 +403,9 @@ DATA=(
   # models) and the committed live receipts the operator path recorded, plus their negative arms.
   "bash scripts/ci/tests/agent_wiring_check.sh"
   "SELFTEST=1 bash scripts/ci/tests/agent_wiring.sh"
+  # conveyor#2826: the coding-surface Lean obligation and its generated proof artefacts stay in
+  # lockstep (the full lake build + axiom check run in proof.yml).
+  "bash scripts/ci/tests/coding_surface_proof.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
   # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
@@ -422,6 +425,12 @@ DATA=(
   "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
+  # #2857/#2918: the data-only precheck snapshot still carries commit: null until the published
+  # ref is republished; --allow-unrecorded-commit keeps the gate check while the built pack
+  # (normalized from the manifest by build-design-pack.sh) is held to the strict default above.
+  "node docs/design/scripts/check-outputs.cjs --allow-unrecorded-commit"
+  "python3 -I scripts/normalize-outputs-provenance.py --self-test"
+  "bash scripts/ci/tests/output_provenance.sh"
   # #2492: the M5T tool-estate spec catalogue mirrors the 325-row register, the BYO surface
   # names the seven live services and video_gen NOT-RUN, the M5V design carries the final
   # overlay/still/caption contract, and the fixture harness proves both negative arms.
@@ -470,7 +479,8 @@ PRECHECK=(
   "python3 -I scripts/claims/action-residuals.py --check"
   "python3 scripts/check-data-architecture.py --check"
   "node docs/design/scripts/check-delivery.cjs"
-  "node docs/design/scripts/check-outputs.cjs"
+  "node docs/design/scripts/check-outputs.cjs --allow-unrecorded-commit"
+  "bash scripts/ci/tests/output_provenance.sh"
   "node docs/design/scripts/check-vocabulary.cjs"
 )
 
