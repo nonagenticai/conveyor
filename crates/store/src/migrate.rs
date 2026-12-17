@@ -843,6 +843,11 @@ mod tests {
                 // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
                 // 0187_capability_merge .. 0200_strategy_capability at this merge).
                 (201, "card wbs node unique".to_owned()),
+                // conveyor#2434: the tenant music library's lifecycle — category, description,
+                // sniffed container, duration/bytes, attestor and soft retire
+                // (0202_music_library_lifecycle.sql; renumbered above main's
+                // 0187_capability_merge .. 0201_card_wbs_node_unique at this merge).
+                (202, "music library lifecycle".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

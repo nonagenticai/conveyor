@@ -58,7 +58,12 @@ pub const ALLOWED_CONTENT_TYPES: [&str; 19] = [
     // conveyor#2188: the storyboard FCPXML export. XML has no signature, so
     // `actions::bytes_match_type` checks it for UTF-8 and an opening tag, like the text types.
     "application/xml",
+    // conveyor#2434: the tenant music library's sniffed containers. `music.upload` stores the
+    // bytes only under the container it sniffed; the two new types complete the w2v set
+    // (mp3, wav, ogg, flac) for the document allowlist.
+    "audio/flac",
     "audio/mpeg",
+    "audio/ogg",
     "audio/wav",
     "image/jpeg",
     "image/png",

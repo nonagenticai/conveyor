@@ -31,12 +31,34 @@ pub struct MusicTrackRow {
     pub created_by: Uuid,
     /// The registration instant.
     pub created_at: DateTime<Utc>,
+    /// The tenant-prefixed catalogue id (`tenant_<slug>`), or a generated one for a legacy row.
+    pub sound_id: Option<String>,
+    /// The library category: `music | ambient | accent | transition`.
+    pub category: String,
+    /// The tenant's free description (at most 500 characters).
+    pub description: String,
+    /// The sniffed container's content type (`audio/mpeg`, `audio/wav`, `audio/ogg`, `audio/flac`).
+    pub content_type: String,
+    /// The sniffed container key (`mp3`, `wav`, `ogg`, `flac`).
+    pub format: String,
+    /// The measured duration in seconds (0 when a legacy row never measured one).
+    pub duration_s: f64,
+    /// The stored byte length.
+    pub byte_len: i64,
+    /// The caller who made the recorded rights claim.
+    pub rights_attested_by: Option<Uuid>,
+    /// The latest change instant.
+    pub updated_at: DateTime<Utc>,
+    /// The instant the track was retired (soft delete); `None` while it is live.
+    pub retired_at: Option<DateTime<Utc>>,
 }
 
 /// A track to register. The document is resolved in the caller's tenant by the action; this
 /// struct only carries what the storage layer writes.
 #[derive(Clone, Debug)]
 pub struct NewMusicTrack<'a> {
+    /// The row id chosen by the action (uuidv7).
+    pub id: Uuid,
     /// The audio document, already validated in-tenant and by content type.
     pub document_id: Uuid,
     /// The display title; non-blank (the action validates first).
@@ -45,6 +67,22 @@ pub struct NewMusicTrack<'a> {
     pub attestation: &'a str,
     /// The registering user.
     pub created_by: Uuid,
+    /// The tenant-prefixed catalogue id.
+    pub sound_id: &'a str,
+    /// The library category.
+    pub category: &'a str,
+    /// The tenant's description.
+    pub description: &'a str,
+    /// The content type of the stored document.
+    pub content_type: &'a str,
+    /// The sniffed container key.
+    pub format: &'a str,
+    /// The measured duration in seconds.
+    pub duration_s: f64,
+    /// The stored byte length.
+    pub byte_len: i64,
+    /// The caller who made the recorded rights claim.
+    pub rights_attested_by: Uuid,
 }
 
 /// One run's attached bed, as stored.
@@ -68,8 +106,9 @@ pub struct MusicAttachmentRow {
     pub updated_at: DateTime<Utc>,
 }
 
-const TRACK_COLUMNS: &str =
-    "id, tenant_id, document_id, title, attestation, created_by, created_at";
+const TRACK_COLUMNS: &str = "id, tenant_id, document_id, title, attestation, created_by, created_at, \
+     sound_id, category, description, content_type, format, duration_s, byte_len, \
+     rights_attested_by, updated_at, retired_at";
 const ATTACHMENT_COLUMNS: &str =
     "id, tenant_id, run_id, track_id, attestation, attached_by, created_at, updated_at";
 
@@ -80,28 +119,39 @@ pub async fn music_track_create_tx(
     input: &NewMusicTrack<'_>,
 ) -> Result<MusicTrackRow, sqlx::Error> {
     let sql = format!(
-        "INSERT INTO music_track (tenant_id, document_id, title, attestation, created_by)
-         VALUES ($1, $2, $3, $4, $5)
+        "INSERT INTO music_track (id, tenant_id, document_id, title, attestation, created_by,
+                                  sound_id, category, description, content_type, format, duration_s,
+                                  byte_len, rights_attested_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          RETURNING {TRACK_COLUMNS}"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(input.id)
         .bind(tenant.as_uuid())
         .bind(input.document_id)
         .bind(input.title)
         .bind(input.attestation)
         .bind(input.created_by)
+        .bind(input.sound_id)
+        .bind(input.category)
+        .bind(input.description)
+        .bind(input.content_type)
+        .bind(input.format)
+        .bind(input.duration_s)
+        .bind(input.byte_len)
+        .bind(input.rights_attested_by)
         .fetch_one(&mut *conn)
         .await
 }
 
-/// Every track of the tenant, newest first.
+/// Every live track of the tenant, newest first. A retired track is never offered again.
 pub async fn music_track_list_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<Vec<MusicTrackRow>, sqlx::Error> {
     let sql = format!(
         "SELECT {TRACK_COLUMNS} FROM music_track
-          WHERE tenant_id = $1
+          WHERE tenant_id = $1 AND retired_at IS NULL
           ORDER BY created_at DESC, id DESC"
     );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -110,13 +160,88 @@ pub async fn music_track_list_tx(
         .await
 }
 
-/// One track, or `None` when it is not this tenant's.
+/// One live track, or `None` when it is not this tenant's or has been retired.
 pub async fn music_track_get_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
 ) -> Result<Option<MusicTrackRow>, sqlx::Error> {
-    let sql = format!("SELECT {TRACK_COLUMNS} FROM music_track WHERE tenant_id = $1 AND id = $2");
+    let sql = format!(
+        "SELECT {TRACK_COLUMNS} FROM music_track
+          WHERE tenant_id = $1 AND id = $2 AND retired_at IS NULL"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Whether any row of the tenant (live or retired) already carries this catalogue id.
+///
+/// A retired id is never reused while a run may still resolve it (w2v: the retired row stays in
+/// the manifest until no run is active). The tenant is the scope.
+pub async fn music_track_sound_id_taken_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    sound_id: &str,
+) -> Result<bool, sqlx::Error> {
+    let taken: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM music_track WHERE tenant_id = $1 AND sound_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(sound_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(taken)
+}
+
+/// Update a live track's description, category and rights claim under a fresh attestation.
+pub async fn music_track_update_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    category: &str,
+    description: &str,
+    attestation: &str,
+    rights_attested_by: Uuid,
+) -> Result<Option<MusicTrackRow>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE music_track
+            SET category = $3,
+                description = $4,
+                attestation = $5,
+                rights_attested_by = $6,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND retired_at IS NULL
+         RETURNING {TRACK_COLUMNS}"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(category)
+        .bind(description)
+        .bind(attestation)
+        .bind(rights_attested_by)
+        .fetch_optional(&mut *conn)
+        .await
+}
+
+/// Retire a live track (soft delete): the library stops offering it at once, while an existing
+/// attachment's join still resolves the row and its snapshotted claim.
+pub async fn music_track_retire_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<MusicTrackRow>, sqlx::Error> {
+    let sql = format!(
+        "UPDATE music_track
+            SET retired_at = now(), updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND retired_at IS NULL
+         RETURNING {TRACK_COLUMNS}"
+    );
     sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
@@ -174,7 +299,12 @@ pub async fn music_attachment_for_run_tx(
                       t.id AS t_id, t.tenant_id AS t_tenant_id, \
                       t.document_id AS t_document_id, t.title AS t_title, \
                       t.attestation AS t_attestation, t.created_by AS t_created_by, \
-                      t.created_at AS t_created_at
+                      t.created_at AS t_created_at, t.sound_id AS t_sound_id, \
+                      t.category AS t_category, t.description AS t_description, \
+                      t.content_type AS t_content_type, t.format AS t_format, \
+                      t.duration_s AS t_duration_s, t.byte_len AS t_byte_len, \
+                      t.rights_attested_by AS t_rights_attested_by, \
+                      t.updated_at AS t_updated_at, t.retired_at AS t_retired_at
                  FROM music_attachment a
                  JOIN music_track t ON t.tenant_id = a.tenant_id AND t.id = a.track_id
                 WHERE a.tenant_id = $1 AND a.run_id = $2";
@@ -203,6 +333,16 @@ pub async fn music_attachment_for_run_tx(
                 attestation: row.t_attestation,
                 created_by: row.t_created_by,
                 created_at: row.t_created_at,
+                sound_id: row.t_sound_id,
+                category: row.t_category,
+                description: row.t_description,
+                content_type: row.t_content_type,
+                format: row.t_format,
+                duration_s: row.t_duration_s,
+                byte_len: row.t_byte_len,
+                rights_attested_by: row.t_rights_attested_by,
+                updated_at: row.t_updated_at,
+                retired_at: row.t_retired_at,
             },
         )
     }))
@@ -225,4 +365,14 @@ struct AttachmentWithTrackRow {
     t_attestation: String,
     t_created_by: Uuid,
     t_created_at: DateTime<Utc>,
+    t_sound_id: Option<String>,
+    t_category: String,
+    t_description: String,
+    t_content_type: String,
+    t_format: String,
+    t_duration_s: f64,
+    t_byte_len: i64,
+    t_rights_attested_by: Option<Uuid>,
+    t_updated_at: DateTime<Utc>,
+    t_retired_at: Option<DateTime<Utc>>,
 }
