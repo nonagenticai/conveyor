@@ -542,31 +542,48 @@ test("eval destructive controls open the typed-evidence dialog and carry the wai
 
   const caseRow = page.locator("table.wtbl tbody tr", { hasText: caseInput });
   await expect(caseRow).toBeVisible();
-  // A destructive confirm's refetch re-renders the screen and replaces its DOM, unmounting any
-  // dialog that is open when the refetch lands (CI 2026-12-17: evidence-confirm detached
-  // mid-click and the retire confirm timed out). Wait for the old tab bar to be detached, which
-  // only happens once that refetch has rendered, before arming the next dialog.
-  const tabBeforeCase = await page.locator("nav.tabs").elementHandle();
-  if (!tabBeforeCase) throw new Error("the eval tab bar is not rendered");
+  // A destructive confirm only requests its gate (self-approval is forbidden), then the screen
+  // refetches its whole record. Leptos re-runs `CasesTab` in place: the `nav.tabs` node stays
+  // connected, but the tab's local `pending_*` signals are re-created, unmounting any dialog
+  // opened before the refetch lands (CI 2026-12-17: evidence-confirm detached mid-click, then a
+  // wait for the tab node to detach timed out). Wait for the refetch's last read — this new eval
+  // has no runs, so `eval_climbs.list` is the final call in `load_eval` — to finish, and let the
+  // reactive render settle, before arming the next control.
+  const refetchDone = () =>
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().endsWith("/api/actions/eval_climbs.list/invocations"),
+    );
+  const renderSettled = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+
+  const caseRefresh = refetchDone();
   await caseRow.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByTestId("evidence-dialog")).toBeVisible();
   await confirmWithWaiver(page, "e2e: delete the eval case");
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_cases.delete").length)
     .toBe(1);
-  await expect.poll(() => tabBeforeCase.evaluate((node) => !node.isConnected)).toBe(true);
+  await (await caseRefresh).finished();
+  await renderSettled();
 
   const metricRow = page.locator("tr", { hasText: metricKey });
   await expect(metricRow).toBeVisible();
-  const tabBeforeMetric = await page.locator("nav.tabs").elementHandle();
-  if (!tabBeforeMetric) throw new Error("the eval tab bar is not rendered");
+  const metricRefresh = refetchDone();
   await metricRow.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByTestId("evidence-dialog")).toBeVisible();
   await confirmWithWaiver(page, "e2e: delete the eval metric");
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_metrics.delete").length)
     .toBe(1);
-  await expect.poll(() => tabBeforeMetric.evaluate((node) => !node.isConnected)).toBe(true);
+  await (await metricRefresh).finished();
+  await renderSettled();
 
   await expect(async () => {
     if ((await page.getByRole("button", { name: "Confirm retire" }).count()) === 0) {
