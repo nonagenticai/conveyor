@@ -22,6 +22,15 @@
       "action": "analyse.brand"
     },
     {
+      "key": "analyse_brand_extract",
+      "action": "analyse.brand_extract",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
       "key": "analyse_compare",
       "action": "analyse.compare"
     },
@@ -59,6 +68,15 @@
     {
       "key": "analyse_fixes_rank",
       "action": "analyse.fixes_rank"
+    },
+    {
+      "key": "analyse_icp",
+      "action": "analyse.icp",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
     },
     {
       "key": "analyse_report",

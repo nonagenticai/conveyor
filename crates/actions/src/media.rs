@@ -274,12 +274,14 @@ pub const WRITE_KINDS: [&str; 13] = [
 /// spending the tenant's money: `media.generate_deck` renders a PPTX and stores it as a document.
 ///
 /// [`DIRECT_KINDS`] are the direct kinds that call an external model host and therefore spend;
-/// these write alone. Both are listed by the probe because it reads the registry, not [`KINDS`].
-pub const STORED_KINDS: [&str; 4] = [
+/// these write alone. `media.verify_recording` (#2935) validates a recording and stores its
+/// findings. Both are listed by the probe because it reads the registry, not [`KINDS`].
+pub const STORED_KINDS: [&str; 5] = [
     crate::deck::GENERATE_DECK,
     crate::media_image::PREPARE_IMAGE,
     crate::produce::static_insert::CAPTURE_ACTION,
     crate::produce::static_insert::RENDER_ACTION,
+    crate::media_verify_recording::ACTION,
 ];
 
 /// `produce.demo_film` — the detached composed demo-film action (#2711 U2/P2). It spends the
