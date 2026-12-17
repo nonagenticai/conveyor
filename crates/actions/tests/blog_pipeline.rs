@@ -2581,8 +2581,8 @@ async fn review_sees_the_authored_draft() {
     assert_eq!(later, 0, "no later stage ran after the review failure");
 }
 
-/// `@verify=P4.5` — the full process reaches the validated publish plan and stops at publish
-/// (transport faked, no outward PR, no merge).
+/// `@verify=P4.5` `@verify=VCP.13` — the full process reaches the validated publish plan and
+/// stops at publish (transport faked, no outward PR, no merge), carrying the research captures.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn full_run_reaches_the_validated_publish_plan() {
     let _guard = PIPELINE_SERIAL.lock().await;
