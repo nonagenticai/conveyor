@@ -1104,7 +1104,11 @@ fn CardTile(
     let edit_open = move || editing.get().as_deref() == Some(edit_open_id.as_str());
     let plain_title = move || ctx.has_action("cards.update") || ctx.has_action("cards.archive");
 
+    // The archive dialog is a sibling of the card, never a descendant: confirming unmounts it
+    // during the click, so its own stop-propagation listener is gone before the event reaches
+    // the card's `on:click=open`, which would otherwise navigate to the card page.
     view! {
+        <>
         <article
             class="card"
             style="position:relative"
@@ -1242,44 +1246,43 @@ fn CardTile(
                     </div>
                 }.into_any()
             }}
-            {move || pending_archive.get().then(|| {
-                let ctx_now = ctx;
-                let id = archive_dialog_id.clone();
-                let strip_card = strip_card.clone();
-                view! {
-                    <div on:click=stop_click>
-                    <EvidenceDialog
-                        title="Archive card".to_owned()
-                        action="cards.archive".to_owned()
-                        on_confirm=Callback::new(move |evidence: GateEvidence| {
-                            let ctx = ctx_now;
-                            pending_archive.set(false);
-                            let id = id.clone();
-                            let strip_card = strip_card.clone();
-                            run_destructive(
-                                ctx,
-                                "cards.archive",
-                                json!({ "id": id }),
-                                evidence,
-                                InvokeOptions {
-                                    if_match: Some(version),
-                                    ..InvokeOptions::default()
-                                },
-                                move |outcome| {
-                                    if outcome.is_done() {
-                                        archived.update(|items| items.push(strip_card.clone()));
-                                    }
-                                    resource.refetch();
-                                },
-                                || {},
-                            );
-                        })
-                        on_cancel=Callback::new(move |_: ()| pending_archive.set(false))
-                    />
-                    </div>
-                }
-            })}
         </article>
+        {move || pending_archive.get().then(|| {
+            let ctx_now = ctx;
+            let id = archive_dialog_id.clone();
+            let strip_card = strip_card.clone();
+            view! {
+                <EvidenceDialog
+                    title="Archive card".to_owned()
+                    action="cards.archive".to_owned()
+                    on_confirm=Callback::new(move |evidence: GateEvidence| {
+                        let ctx = ctx_now;
+                        pending_archive.set(false);
+                        let id = id.clone();
+                        let strip_card = strip_card.clone();
+                        run_destructive(
+                            ctx,
+                            "cards.archive",
+                            json!({ "id": id }),
+                            evidence,
+                            InvokeOptions {
+                                if_match: Some(version),
+                                ..InvokeOptions::default()
+                            },
+                            move |outcome| {
+                                if outcome.is_done() {
+                                    archived.update(|items| items.push(strip_card.clone()));
+                                }
+                                resource.refetch();
+                            },
+                            || {},
+                        );
+                    })
+                    on_cancel=Callback::new(move |_: ()| pending_archive.set(false))
+                />
+            }
+        })}
+        </>
     }
 }
 
