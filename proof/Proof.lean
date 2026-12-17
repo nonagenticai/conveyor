@@ -303,3 +303,19 @@ set_option maxRecDepth 20000 in
 theorem verify_route_holds :
     Conveyor.Rules.VerifyRoute.vectors.all
       (fun v => Conveyor.Rules.VerifyRoute.decide v.1 == v.2) = true := by decide
+/-! ## CODING-SURFACE (#2780): the coding action surface
+
+The statement is generated into `generated/Spec.lean` (`CodingSurface`) from
+`proof/vocabulary.toml` and `#check`-pinned to the Aeneas translation in
+`extracted/ProofCore.lean`. This theorem discharges it; nothing here restates the Rust. -/
+
+/-- CODING-SURFACE: every coding action's method and path match its documented `/api` route
+    table (GET for the capability document, POST for the rest) and its write class equals the
+    documented set. -/
+theorem coding_surface : CodingSurface := by
+  intro a
+  refine ⟨?_, ?_, ?_⟩
+  · cases a <;> simp [CodingAction.method, documentedCodingMethod]
+  · cases a <;> simp [CodingAction.path, documentedCodingPath]
+  · intro w h
+    cases a <;> simpa [CodingAction.is_write, documentedCodingWrite] using h

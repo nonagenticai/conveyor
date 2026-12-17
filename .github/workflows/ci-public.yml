@@ -877,6 +877,31 @@ jobs:
           # The base is where this branch diverged from main, not main's moving tip: a branch cut
           # before main resolved rows must not be charged with main's later progress.
           BASE="$(git merge-base HEAD refs/remotes/base/main)"
+          # The published design-pack-live ref can lag the live snapshot bundle installed above
+          # while the main publisher catches up. When the base commit carries no committed
+          # scorecard (#1273), rebuild the base scorecard from base source with the same installed
+          # snapshot, so a snapshot-only data change is not charged as this PR's artefact growth;
+          # a source/template change that raises the gap still differs from the base source.
+          if ! git cat-file -e "${BASE}:docs/design/data/standards.js" 2>/dev/null; then
+            base_tmp="$(mktemp -d "${RUNNER_TEMP:-/tmp}/ratchet-base.XXXXXX")"
+            base_wt="$base_tmp/wt"
+            git worktree add --detach "$base_wt" "$BASE" >/dev/null
+            cp -R docs/design/data/. "$base_wt/docs/design/data/"
+            mkdir -p "$base_wt/docs/design/docs"
+            cp -R docs/design/docs/. "$base_wt/docs/design/docs/"
+            git -C "$base_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json
+            (
+              cd "$base_wt" || exit 1
+              PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null
+              git add -f docs/design/data/standards.js
+              git -c user.name="evidence ratchet base" \
+                  -c user.email="ratchet-base@nonagenticai.invalid" \
+                  commit -q --no-verify -m "evidence ratchet base: scorecard from base source and current snapshot"
+            )
+            BASE="$(git -C "$base_wt" rev-parse HEAD)"
+            git worktree remove --force "$base_wt"
+            rm -rf "$base_tmp"
+          fi
           python3 scripts/check-evidence-ratchet.py --base "$BASE"
       # ===== delivery governance =====
       # The registers read the snapshot data materialised above (#1215), not a tree main no
@@ -2086,7 +2111,10 @@ jobs:
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          # Pull the BuildKit driver image through mirror.gcr.io (#2449): Docker Hub's anonymous
+          # pull limit is shared across the runner pool's egress IP and returns 429.
+          driver-opts: |
+            image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       # The registry cache export is a PUSH to ghcr, and BuildKit uses the Docker credential
       # store. Before 2026-12-02 the build ran before any login, so every main run died

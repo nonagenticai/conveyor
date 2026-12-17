@@ -38,4 +38,10 @@ items = [
   "conveyor_proof_core::Scope::granted_to",
   # WIP admission (WAVE2-WIP); `wip_slots` pulls `WipLimit` and `WipSlots`.
   "conveyor_proof_core::wip_slots",
+  # The coding action surface (#2780): the enum and its route/method/write decisions.
+  "conveyor_proof_core::CodingAction::ALL",
+  "conveyor_proof_core::CodingAction::action_name",
+  "conveyor_proof_core::CodingAction::method",
+  "conveyor_proof_core::CodingAction::path",
+  "conveyor_proof_core::CodingAction::is_write",
 ]
