@@ -5,7 +5,9 @@
 
 mod common;
 
-use conveyor_blog::{ArticleInput, check_article, check_corpus};
+use conveyor_blog::{
+    ArticleInput, Vocabulary, VocabularyInput, check_article, check_corpus, load_vocabulary,
+};
 
 #[test]
 fn unknown_label_refused_and_digests_recorded() {
@@ -17,6 +19,9 @@ fn unknown_label_refused_and_digests_recorded() {
             slug: "vocab-unknown",
             source: source.as_str(),
             og_card_png: Some(card.as_slice()),
+            dossier_toml: None,
+            dossier_present: true,
+            sources_toml: None,
         },
         &vocabulary,
     );
@@ -67,11 +72,17 @@ fn a_vocabulary_change_is_a_corpus_migration() {
                 slug: "article-a",
                 source: article_a.as_str(),
                 og_card_png: None,
+                dossier_toml: None,
+                dossier_present: true,
+                sources_toml: None,
             },
             ArticleInput {
                 slug: "article-b",
                 source: article_b.as_str(),
                 og_card_png: None,
+                dossier_toml: None,
+                dossier_present: true,
+                sources_toml: None,
             },
         ],
         &renamed,
@@ -146,4 +157,62 @@ fn production_holds_no_vocabulary_copy() {
         blog.join("fixtures/homepage/PINNED.sha256").is_file(),
         "the pinned fixtures carry their recorded digests"
     );
+}
+
+/// The vocabulary retains the `sources.toml` registry metadata (`kind`, `form`) per source id,
+/// and a vocabulary stored before that field existed still deserializes.
+#[test]
+fn vocabulary_retains_source_kind_and_form_metadata() {
+    let home = common::fixtures().join("homepage");
+    let read = |name: &str| std::fs::read_to_string(home.join(name)).expect("read fixture");
+    let sources = r#"
+[paper-1]
+id = "paper-1"
+kind = "primary"
+form = "paper"
+
+[secondary-1]
+id = "secondary-1"
+kind = "secondary"
+"#;
+    let vocabulary = load_vocabulary(&VocabularyInput {
+        content_ref: "test-pin".to_owned(),
+        taxonomy_json: read("taxonomy-pinned.json"),
+        role_map_md: read("role-map.md"),
+        research_questions_md: read("research-questions.md"),
+        sources_toml: sources.to_owned(),
+        build_py: read("build.py"),
+    })
+    .expect("a vocabulary carrying source metadata loads");
+
+    let paper = vocabulary
+        .sources_metadata
+        .get("paper-1")
+        .expect("the paper source metadata");
+    assert_eq!(paper.kind, Some(serde_json::json!("primary")));
+    assert_eq!(paper.form, Some(serde_json::json!("paper")));
+    let secondary = vocabulary
+        .sources_metadata
+        .get("secondary-1")
+        .expect("the secondary source metadata");
+    assert_eq!(secondary.kind, Some(serde_json::json!("secondary")));
+    assert_eq!(secondary.form, None);
+    assert_eq!(
+        vocabulary.sources,
+        ["paper-1".to_owned(), "secondary-1".to_owned()]
+            .into_iter()
+            .collect()
+    );
+
+    // A vocabulary serialized before `sources_metadata` existed deserializes: the field defaults
+    // to empty while the source ids stay resolvable.
+    let mut stored = serde_json::to_value(common::vocabulary()).expect("serialise the vocabulary");
+    stored
+        .as_object_mut()
+        .expect("a vocabulary object")
+        .remove("sources_metadata");
+    let legacy: Vocabulary =
+        serde_json::from_value(stored).expect("a stored vocabulary without metadata deserializes");
+    assert!(legacy.sources_metadata.is_empty());
+    assert!(legacy.sources.contains("msp-5"));
 }

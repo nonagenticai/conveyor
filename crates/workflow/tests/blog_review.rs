@@ -257,6 +257,21 @@ fn the_review_graph_wires_the_gate_actions() {
             .unwrap_or_default()
     };
     assert_eq!(action_of("check"), "blog.check");
+    // Every blog.check node threads the run's dossier bytes into its `article` input, so the
+    // ledger, artefact coverage and rq stance run at the first check and every re-check.
+    for id in ["check", "check1", "check2", "check3"] {
+        let node = definition.node(id).expect("the check node exists");
+        let article = node
+            .input_template
+            .as_ref()
+            .and_then(|template| template.get("article"))
+            .unwrap_or_else(|| panic!("{id} carries an article input"));
+        assert_eq!(
+            article.get("dossier_toml"),
+            Some(&serde_json::json!("{{run.inputs.dossier_toml}}")),
+            "{id} receives the run's dossier bytes: {article}"
+        );
+    }
     assert_eq!(action_of("claim_map"), "blog.claim_map");
     assert_eq!(action_of("review_plan"), "blog.review_plan");
     assert_eq!(action_of("converge"), "blog.review_converge");

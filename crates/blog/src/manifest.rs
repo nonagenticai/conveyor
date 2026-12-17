@@ -63,9 +63,10 @@ pub const BLOG_KEYS: [&str; 14] = [
 /// A build-time generated page carries this key and no blog fields; it is not an article.
 pub const GENERATED_KEY: &str = "generated";
 
-/// Known keys that are not unconditionally required: every article must carry exactly one of
-/// `research:` or `research-exempt:` (enforced by the checker as `research.required` and
-/// `research.exempt`, never by the manifest key-set finding).
+/// Known keys that are not unconditionally required by the key-set check: every article must
+/// carry `research:` unless the slug is in the reviewed [`EXEMPT_DOSSIERS`] constant and carries
+/// `research-exempt:` (enforced by the checker as `research.required` and `research.exempt`,
+/// never by the manifest key-set finding). The homepage accepts both keys on an exempt slug.
 pub const CONDITIONAL_KEYS: [&str; 2] = ["research", "research-exempt"];
 
 /// The reviewed dossier-exemption list, mirrored verbatim from the homepage authority
