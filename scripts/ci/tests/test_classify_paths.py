@@ -4,6 +4,8 @@
 # @verify=CLASSPATHS.1 quoted, spaced, deleted and renamed paths classify correctly
 # @verify=CLASSPATHS.2 unreadable, empty or malformed input fails safe to true
 # @verify=CLASSPATHS.3 deterministic verdicts, kind isolation and mutation controls
+# @verify=ci-flow.service-image-gate.1 input paths select the gate and unrelated paths do not
+# @verify=ci-flow.service-image-gate.2 an empty or unreadable diff fails closed and the mutation control fails an inverted predicate
 
 The fixtures are the real git output shapes: C-style quoted paths from `git diff --name-only`
 (`"docs/design/caf\303\251.md"`), name-status rows with TABS (`M\tpath`, `D\tpath`,
@@ -145,7 +147,7 @@ class FailSafeTests(unittest.TestCase):
     """@verify=CLASSPATHS.2 — unreadable/empty/malformed input never skips the heavy jobs."""
 
     def test_empty_and_whitespace_only_input_fail_safe_true(self):
-        for kind in ("design", "lean"):
+        for kind in ("design", "lean", "service-image"):
             for payload in ("", "\n\n", "   \n\t\n"):
                 code, out = run_cli([kind], payload)
                 self.assertEqual((code, out), (0, "true"), (kind, payload))
@@ -153,7 +155,7 @@ class FailSafeTests(unittest.TestCase):
     def test_missing_and_directory_diff_paths_fail_safe_true(self):
         with tempfile.TemporaryDirectory() as tmp:
             missing = Path(tmp) / "does-not-exist.txt"
-            for kind in ("design", "lean"):
+            for kind in ("design", "lean", "service-image"):
                 code, out = run_cli([kind, "--diff", str(missing)])
                 self.assertEqual((code, out), (0, "true"), (kind, "missing"))
                 code, out = run_cli([kind, "--diff", tmp])
@@ -163,7 +165,7 @@ class FailSafeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad-utf8.txt"
             bad.write_bytes(b"\xff\xfe\n")
-            for kind in ("design", "lean"):
+            for kind in ("design", "lean", "service-image"):
                 code, out = run_cli([kind, "--diff", str(bad)])
                 self.assertEqual((code, out), (0, "true"), (kind, "file"))
                 code, out = run_cli([kind], b"\xff\xfe\n")
@@ -177,7 +179,7 @@ class FailSafeTests(unittest.TestCase):
             "+++ b/src/x.rs\n"
             "@@ -1 +1 @@\n"
         )
-        for kind in ("design", "lean"):
+        for kind in ("design", "lean", "service-image"):
             code, out = run_cli([kind], raw_diff)
             self.assertEqual((code, out), (0, "true"), kind)
 
@@ -204,7 +206,7 @@ class FailSafeTests(unittest.TestCase):
                 self.assertEqual((code, out), (0, "true"))
 
     def test_valid_unrelated_input_still_returns_false(self):
-        for kind in ("design", "lean"):
+        for kind in ("design", "lean", "service-image"):
             code, out = run_cli([kind], "src/main.rs\ndocs/plans/readme.md\n")
             self.assertEqual((code, out), (0, "false"), kind)
 
@@ -224,7 +226,7 @@ class DeterminismTests(unittest.TestCase):
 
     def test_order_and_duplicate_independence(self):
         paths = ["docs/design/one.md", "src/main.rs", "seed/programme.json"]
-        for kind, want in (("design", "true"), ("lean", "false")):
+        for kind, want in (("design", "true"), ("lean", "false"), ("service-image", "false")):
             outputs = {
                 run_cli([kind], "\n".join(order) + "\n")[1]
                 for order in (
@@ -282,6 +284,95 @@ class DeterminismTests(unittest.TestCase):
                 rc = cp.self_test()
         finally:
             cp.parse_changed_paths = original
+        self.assertEqual(rc, 1)
+
+
+class ServiceImageGateTests(unittest.TestCase):
+    """Dockerfile.service inputs select the gate; unrelated workspace paths and docs do not."""
+
+    SELECTED = (
+        "docker/Dockerfile.service",
+        ".dockerignore",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo/config.toml",
+        "crates/platform/Cargo.toml",
+        "crates/platform/src/lib.rs",
+        ".github/workflows/ci-public.yml",
+        "scripts/ci/classify_paths.py",
+    )
+    UNSELECTED = (
+        "apps/server/src/lib.rs",
+        "crates/domain/src/lib.rs",
+        "docs/plans/03-DELIVERY.md",
+    )
+
+    def test_input_paths_select_gate_and_unrelated_paths_do_not(self):
+        for path in self.SELECTED:
+            with self.subTest(path=path):
+                self.assertTrue(cp.needed("service-image", [path]))
+                code, out = run_cli(["service-image"], path + "\n")
+                self.assertEqual((code, out), (0, "true"), path)
+        for path in self.UNSELECTED:
+            with self.subTest(path=path):
+                self.assertFalse(cp.needed("service-image", [path]))
+                code, out = run_cli(["service-image"], path + "\n")
+                self.assertEqual((code, out), (0, "false"), path)
+        mixed = "apps/server/src/lib.rs\nCargo.lock\n"
+        code, out = run_cli(["service-image"], mixed)
+        self.assertEqual((code, out), (0, "true"))
+
+    def test_kind_isolation_for_service_image(self):
+        self.assertFalse(cp.needed("design", ["docker/Dockerfile.service"]))
+        self.assertFalse(cp.needed("lean", ["Cargo.lock"]))
+        self.assertTrue(cp.needed("service-image", ["Cargo.lock"]))
+        self.assertTrue(cp.needed("design", ["docs/design/data/issues.json"]))
+        self.assertFalse(cp.needed("service-image", ["docs/design/data/issues.json"]))
+
+
+class ServiceImageFailSafeTests(unittest.TestCase):
+    """Empty/unreadable input fails closed; the self-test mutation control refuses an inverted predicate."""
+
+    def test_empty_and_unreadable_diff_fail_safe_true(self):
+        code, out = run_cli(["service-image"], "")
+        self.assertEqual((code, out), (0, "true"))
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp) / "empty.txt"
+            empty.write_text("", encoding="utf-8")
+            code, out = run_cli(["service-image", "--diff", str(empty)])
+            self.assertEqual((code, out), (0, "true"))
+            missing = Path(tmp) / "missing.txt"
+            code, out = run_cli(["service-image", "--diff", str(missing)])
+            self.assertEqual((code, out), (0, "true"))
+            code, out = run_cli(["service-image", "--diff", tmp])
+            self.assertEqual((code, out), (0, "true"))
+
+    def test_self_test_cases_and_inverted_predicate_mutation_control(self):
+        code, out = run_cli(["--self-test"])
+        self.assertEqual(code, 0, out)
+        self.assertIn("self-test ok", out)
+        svc_cases = [case for case in cp._cases() if case[0] == "service-image"]
+        self.assertTrue(any(case[2] for case in svc_cases))
+        self.assertTrue(any(not case[2] for case in svc_cases))
+        original = cp.needed
+        cp.needed = (
+            lambda kind, paths: not original(kind, paths) if kind == "service-image" else original(kind, paths)
+        )
+        try:
+            flipped = [case for case in svc_cases if cp.needed(case[0], case[1]) != case[2]]
+        finally:
+            cp.needed = original
+        self.assertEqual(len(flipped), len(svc_cases))
+        # Self-test refuses a run whose service-image predicate is inverted.
+        cp.needed = (
+            lambda kind, paths: not original(kind, paths) if kind == "service-image" else original(kind, paths)
+        )
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                rc = cp.self_test()
+        finally:
+            cp.needed = original
         self.assertEqual(rc, 1)
 
 

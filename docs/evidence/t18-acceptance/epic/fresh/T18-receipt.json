@@ -1,0 +1,183 @@
+{
+  "checks": [
+    {
+      "check": "project",
+      "description": "T18 is active",
+      "detail": "project T18 is active",
+      "id": "T18-project",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "project_baseline",
+      "description": "the scope baseline is approved; the close gate reads the approved row",
+      "detail": "baseline 01a22405-2922-7b24-8caf-9a825acc6f07 approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen",
+      "id": "T18-baseline",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "contract",
+      "description": "a live board-approved delivery contract exists",
+      "detail": "contract 01a27f93-6aed-7d44-975a-0c39194a0909 approved by board decision 01a27f93-a9c4-7d3c-b1f8-a63be96bf575 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "id": "T18-contract",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "review",
+      "description": "the Phase-G review cites a published standing delegation",
+      "detail": "review 01a27f94-10ba-7d42-bf81-074009ae5d16 (consistent) of the live contract cites the published delegation 01a2757e-5905-778d-bf46-25155d50a106",
+      "id": "T18-review",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "waivers",
+      "description": "no active waiver is expired or owned by its reviewer",
+      "detail": "0 active waiver(s), all dated and distinct from the reviewer",
+      "id": "T18-waivers",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_cadence",
+      "description": "the project's PI has a cadence row and a backlog-refinement row",
+      "detail": "PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095 and refinement 01a202a2-2705-7392-a2d1-03ca2b3a174e for tranche-4",
+      "id": "T18-pi-cadence",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_plan",
+      "description": "the project tranche's PI plan is published",
+      "detail": "the tranche-4 PI plan is published",
+      "id": "T18-pi-plan",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "pi_objectives",
+      "description": "the project tranche's PI objectives are published",
+      "detail": "the tranche-4 PI objectives are published",
+      "id": "T18-pi-objectives",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "wsjf",
+      "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
+      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "id": "T18-wsjf",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "demo_credits",
+      "description": "every accepted deliverable has a demo credit carrying its evidence",
+      "detail": "1 accepted deliverable(s), each with a demo credit",
+      "id": "T18-demo-credits",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": "lessons",
+      "description": "the tranche retro produced at least one lesson",
+      "detail": "lesson 01a22211-c87c-797e-868c-0830442f078b carries a statement and evidence from the tranche-4 retro",
+      "id": "T18-lessons",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
+      "check": "product_findings",
+      "description": "no open P0 product finding remains for the project",
+      "detail": "no open P0 package for this project",
+      "id": "T18-product",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/build-v2-coverage.py --check",
+      "description": "the V2 coverage record is current with the source (routes and named specs)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T18-coverage",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "build-v2-coverage: both outputs are current\n"
+    },
+    {
+      "check": null,
+      "command": "python3 scripts/ci/tests/t18_capability.py",
+      "description": "the declared gate's executable evidence: every destination spec carries empty/error/happy/refusal, the coverage record's exists rests on a real route and spec, no production screen renders a fixture, and each declared chain carries a real app-driven assertion (no route stub)",
+      "detail": "exit 1: \nFAIL  four-state: studio.spec.ts (Content studio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  flow: procedures.spec.ts has no happy publish path from the app (only the unreviewed-source refusal)\nFAIL  flow: improve.spec.ts route-stubs kata.adopt; no real signed-in tenant drives kata -> adoption from the app\nFAIL  flow: adm.spec.ts exercises only the phase-advance refusal; no successful phase advance from the app is asserted",
+      "exit": 1,
+      "id": "T18-capability",
+      "kind": "command",
+      "result": "fail",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t18_capability: 12 gap(s); the declared gate is not discharged\nFAIL  four-state: portfolio.spec.ts (Portfolio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: meetings.spec.ts (Meetings) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: programme.spec.ts (Programme) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: adm.spec.ts (Architecture) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: documents.spec.ts (Documents) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: plan.spec.ts (Plan) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: operations.spec.ts (Operations) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: tools.spec.ts (Tools) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  four-state: studio.spec.ts (Content studio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  flow: procedures.spec.ts has no happy publish path from the app (only the unreviewed-source refusal)\nFAIL  flow: improve.spec.ts route-stubs kata.adopt; no real signed-in tenant drives kata -> adoption from the app\nFAIL  flow: adm.spec.ts exercises only the phase-advance refusal; no successful phase advance from the app is asserted\n"
+    },
+    {
+      "check": "artefact_standard",
+      "description": "every mandatory standard artefact this project owns is evidenced",
+      "detail": "no open standard artefact package for this project",
+      "id": "T18-artefact-standard",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P1"
+    },
+    {
+      "check": "rework_resolution",
+      "description": "no unresolved P0/P1 rework package remains for the project",
+      "detail": "no unresolved P0/P1 package for this project",
+      "id": "T18-rework",
+      "kind": "snapshot",
+      "result": "pass",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'T18-capability' did not pass",
+      "id": "gate",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    }
+  ],
+  "failures": [
+    "T18-capability (P0): exit 1: \nFAIL  four-state: studio.spec.ts (Content studio) lacks the [empty], [error], [happy], [refusal] case(s) (the test-title convention web_four_state.sh enforces)\nFAIL  flow: procedures.spec.ts has no happy publish path from the app (only the unreviewed-source refusal)\nFAIL  flow: improve.spec.ts route-stubs kata.adopt; no real signed-in tenant drives kata -> adoption from the app\nFAIL  flow: adm.spec.ts exercises only the phase-advance refusal; no successful phase advance from the app is asserted",
+    "gate (P0): the gate check 'T18-capability' did not pass"
+  ],
+  "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports exists only from a real route and a present spec; no production screen renders a fixture",
+  "generated_at": "2026-12-16T17:13:51.361749+00:00",
+  "kind": "all",
+  "manifest": "acceptance/programme/T18.toml",
+  "name": "The real V2 UI",
+  "project": "T18",
+  "schema": "project-acceptance/v1",
+  "snapshot": {
+    "generated_at": "2026-12-16T17:09:45.863929+00:00",
+    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "path": "retained-snapshot/5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64"
+  },
+  "verdict": "red",
+  "warnings": []
+}

@@ -75,8 +75,9 @@ pub struct AttachmentEntry {
 ///
 /// Every field except `status` and `version` is optional because the rows written before the
 /// write path carried no provenance; the page says `unrecorded` rather than inventing a value.
-/// `commit` is the commit the pack was rendered from (`CONVEYOR_GIT_SHA`), not the author's
-/// commit, which the engine never sees.
+/// `commit` is the commit the pack was rendered from (the snapshot's resolved `--git-sha`, or
+/// `CONVEYOR_GIT_SHA` when a publish sets it), not the author's commit, which the engine never
+/// sees.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Provenance {
     /// The output-standard kind the row was published under (`document.category`).
@@ -459,13 +460,23 @@ pub fn output_page(
         .replace("$body$", &body_html)
 }
 
+/// A commit value to record on rendered outputs, when it names a real commit.
+///
+/// `unknown` is the unstamped default a snapshot writes when no checkout or build stamp exists;
+/// recording it would claim a commit the pack cannot name.
+#[must_use]
+pub fn recorded_commit_of(sha: Option<&str>) -> Option<&str> {
+    sha.map(str::trim)
+        .filter(|sha| !sha.is_empty() && *sha != "unknown")
+}
+
 /// The commit the pack is rendered from. A publish sets `CONVEYOR_GIT_SHA`; a local run has none,
 /// and the page says `unrecorded` rather than naming a commit it cannot know.
 #[must_use]
 pub fn rendered_commit() -> Option<String> {
     std::env::var("CONVEYOR_GIT_SHA")
         .ok()
-        .filter(|sha| !sha.trim().is_empty())
+        .and_then(|sha| recorded_commit_of(Some(&sha)).map(str::to_owned))
 }
 
 /// The provenance block every output page carries, before the body.
