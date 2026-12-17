@@ -2015,11 +2015,19 @@ async fn transitions_emit_segment_overlaps_in_the_plan() {
                     },
                     {
                         "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "transition": "dissolve",
+                        "captions": "Fourth chapter",
+                        "marks": [{"key": "fourth", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
                         "source": clip_id,
                         "seconds": 2.0,
                         "transition": "cut",
-                        "captions": "Fourth chapter",
-                        "marks": [{"key": "fourth", "at_seconds": 0.5}],
+                        "captions": "Fifth chapter",
+                        "marks": [{"key": "fifth", "at_seconds": 0.5}],
                     },
                 ],
                 "output": {"width": 1280, "height": 720, "fps": 30},
@@ -2032,21 +2040,22 @@ async fn transitions_emit_segment_overlaps_in_the_plan() {
 
     assert_eq!(outcome.status, 200, "{}", outcome.body);
     let output = &outcome.body["output"];
-    // Four 2.0 s chapters with two 0.5 s overlaps: 8.0 - 1.0 = 7.0 s.
+    // Five 2.0 s chapters with three 0.5 s overlaps: 10.0 - 1.5 = 8.5 s.
     assert_close(
         output["duration_s"].as_f64().expect("duration_s"),
-        7.0,
+        8.5,
         "total duration",
     );
 
     let plan = plan_document(&pg, &seeded).await;
     let segments = plan["segments"].as_array().expect("segments");
-    assert_eq!(segments.len(), 4, "{plan}");
+    assert_eq!(segments.len(), 5, "{plan}");
     let expected_bounds = [
         (0_u64, 180_000_u64),
         (135_000, 315_000),
         (270_000, 450_000),
-        (450_000, 630_000),
+        (405_000, 585_000),
+        (585_000, 765_000),
     ];
     for (index, (start, end)) in expected_bounds.iter().enumerate() {
         assert_eq!(segments[index]["start_ticks"], json!(start), "{plan}");
@@ -2063,13 +2072,18 @@ async fn transitions_emit_segment_overlaps_in_the_plan() {
         json!({"kind": "wipeleft", "duration_ticks": 45_000}),
         "{plan}"
     );
+    assert_eq!(
+        segments[3]["transition_in"],
+        json!({"kind": "dissolve", "duration_ticks": 45_000}),
+        "{plan}"
+    );
     assert!(
-        segments[3].get("transition_in").is_none(),
+        segments[4].get("transition_in").is_none(),
         "a cut is not emitted as a transition_in: {plan}"
     );
 
     let chapters = output["chapters"].as_array().expect("chapters");
-    let expected_starts = [0.0_f64, 1.5, 3.0, 5.0];
+    let expected_starts = [0.0_f64, 1.5, 3.0, 4.5, 6.5];
     for (index, expected_start) in expected_starts.iter().enumerate() {
         assert_close(
             chapters[index]["start_s"].as_f64().unwrap(),
@@ -2091,6 +2105,7 @@ async fn transitions_emit_segment_overlaps_in_the_plan() {
         (1, "second", 2.0),
         (2, "third", 4.0),
         (3, "fourth", 5.5),
+        (4, "fifth", 7.0),
     ];
     assert_eq!(marks.len(), expected_marks.len(), "{marks:?}");
     for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
@@ -2111,8 +2126,9 @@ async fn transitions_emit_segment_overlaps_in_the_plan() {
     let expected_cues = [
         (0_u64, 135_000_u64, "First chapter"),
         (135_000, 270_000, "Second chapter"),
-        (270_000, 450_000, "Third chapter"),
-        (450_000, 630_000, "Fourth chapter"),
+        (270_000, 405_000, "Third chapter"),
+        (405_000, 585_000, "Fourth chapter"),
+        (585_000, 765_000, "Fifth chapter"),
     ];
     assert_eq!(cues.len(), expected_cues.len(), "{cues:?}");
     for (index, (start, end, text)) in expected_cues.iter().enumerate() {
@@ -2185,6 +2201,34 @@ async fn unsupported_transitions_are_field_scoped_refusals() {
                 ],
                 "deck": {
                     "title": "Short chapters",
+                    "slides": [
+                        {"layout": "title", "title": "A"},
+                        {"layout": "title", "title": "B"},
+                    ],
+                },
+            }),
+            "chapters.1.transition",
+            "1.0 s",
+        ),
+        (
+            json!({
+                "chapters": [
+                    {
+                        "kind": "slide",
+                        "source": "0",
+                        "seconds": 0.4,
+                        "narration": {"text": "hi"},
+                    },
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "narration": {"text": "hi"},
+                    },
+                ],
+                "deck": {
+                    "title": "Short narrated chapters",
                     "slides": [
                         {"layout": "title", "title": "A"},
                         {"layout": "title", "title": "B"},

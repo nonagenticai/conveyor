@@ -876,6 +876,7 @@ impl Plan {
         }
         let deck = input.deck;
         let mut chapters = Vec::with_capacity(input.chapters.len());
+        let mut previous_base_ticks: Option<u64> = None;
         for (index, chapter) in input.chapters.into_iter().enumerate() {
             let at = format!("chapters.{index}");
             let ChapterIn {
@@ -1295,6 +1296,31 @@ impl Plan {
                 }
                 None => None,
             };
+            // Refuse an adjacent chapter too short for the fixed overlap before any synthesis: the
+            // declared base duration (declared seconds minus any mark-trim span) is the floor a
+            // narration stretch can only raise, so this check runs in planning and the same guard
+            // runs again on the stretched durations before timeline placement.
+            let removed_declared = mark_trim
+                .as_ref()
+                .map(|span| span.to_seconds - span.from_seconds)
+                .unwrap_or(0.0);
+            let base_seconds = (declared_seconds - removed_declared).max(0.0);
+            let base_ticks = seconds_to_ticks(base_seconds).max(1);
+            if transition.is_some() && index > 0 {
+                let shorter = previous_base_ticks.unwrap_or(0).min(base_ticks);
+                if u128::from(TRANSITION_OVERLAP_TICKS) * 2 > u128::from(shorter) {
+                    return Err(invalid(
+                        &format!("{at}.transition"),
+                        "invalid_value",
+                        format!(
+                            "a transition needs both adjacent chapters to run at least {:.1} s; the shorter adjacent chapter runs {:.3} s",
+                            MIN_TRANSITION_CHAPTER_SECONDS,
+                            shorter as f64 / TICKS_PER_SECOND
+                        ),
+                    ));
+                }
+            }
+            previous_base_ticks = Some(base_ticks);
             chapters.push(PlannedChapter {
                 kind,
                 source,
