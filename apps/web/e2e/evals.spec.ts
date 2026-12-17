@@ -551,16 +551,23 @@ test("eval destructive controls open the typed-evidence dialog and carry the wai
 
   const metricRow = page.locator("tr", { hasText: metricKey });
   await expect(metricRow).toBeVisible();
-  await metricRow.getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByTestId("evidence-dialog")).toBeVisible();
+  // The case confirm's refresh re-renders the tab; retry the click until the dialog stays open.
+  await expect(async () => {
+    await metricRow.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByTestId("evidence-dialog")).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
   await confirmWithWaiver(page, "e2e: delete the eval metric");
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_metrics.delete").length)
     .toBe(1);
 
-  await page.getByRole("button", { name: "Retire", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm retire" }).click();
-  await expect(page.getByTestId("evidence-dialog")).toBeVisible();
+  await expect(async () => {
+    if ((await page.getByRole("button", { name: "Confirm retire" }).count()) === 0) {
+      await page.getByRole("button", { name: "Retire", exact: true }).click();
+    }
+    await page.getByRole("button", { name: "Confirm retire" }).click();
+    await expect(page.getByTestId("evidence-dialog")).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
   await confirmWithWaiver(page, "e2e: retire the eval");
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "evals.retire").length)

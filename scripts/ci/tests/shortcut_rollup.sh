@@ -250,9 +250,12 @@ run_case() {
   esac
   if [ "$fails" -eq 0 ]; then
     printf 'PASS %s\n' "$CASE"
+    # The scenario-attestation contract reads `ok: <verify-id>` lines from a shell harness.
+    printf 'ok: %s\n' "$CASE"
     return 0
   fi
   printf 'FAIL %s (%s failed check%s)\n' "$CASE" "$fails" "$([ "$fails" -eq 1 ] || echo s)"
+  printf 'FAIL: %s\n' "$CASE"
   return 1
 }
 

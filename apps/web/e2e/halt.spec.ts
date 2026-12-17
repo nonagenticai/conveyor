@@ -21,7 +21,6 @@ test("the halt control opens the typed-evidence dialog and carries the waiver", 
   await page.goto("/halt");
   await expect(page.getByRole("heading", { name: "Halt", exact: true })).toBeVisible();
   const toggle = page.getByTestId("halt-toggle");
-  test.skip((await toggle.count()) === 0, "authority.halt_set is not granted to this role");
   await expect(toggle).toBeVisible();
   await page.getByLabel("Halt reason").fill("e2e halt gate");
   await toggle.click();

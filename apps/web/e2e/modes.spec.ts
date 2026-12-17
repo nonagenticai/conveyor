@@ -26,7 +26,6 @@ test("setting an autonomy ceiling opens the typed-evidence dialog and carries th
   await expect(page.getByRole("heading", { name: "Modes", exact: true })).toBeVisible();
   await expect(page.getByTestId("modes-capabilities-table")).toBeVisible();
   const enabled = page.locator('button[data-testid^="set-"]:not([disabled])').first();
-  test.skip((await enabled.count()) === 0, "every capability is prohibited on this tenant");
   await enabled.click();
   const dialog = page.getByTestId("evidence-dialog");
   await expect(dialog).toBeVisible();

@@ -1247,6 +1247,7 @@ fn CardTile(
                 let id = archive_dialog_id.clone();
                 let strip_card = strip_card.clone();
                 view! {
+                    <div on:click=stop_click>
                     <EvidenceDialog
                         title="Archive card".to_owned()
                         action="cards.archive".to_owned()
@@ -1275,6 +1276,7 @@ fn CardTile(
                         })
                         on_cancel=Callback::new(move |_: ()| pending_archive.set(false))
                     />
+                    </div>
                 }
             })}
         </article>
