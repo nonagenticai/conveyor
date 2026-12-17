@@ -75,11 +75,11 @@ async fn start_provider(name: &str, status: u16) -> Stub {
             .and_then(Value::as_str)
             .unwrap_or("unknown");
         Json(json!({
-            "id": format!("chatcmpl-{}", state.name),
+            "id": format!("chatcmpl-{name}", name = state.name),
             "model": model,
             "choices": [{
                 "index": 0,
-                "message": {"role": "assistant", "content": format!("answer from {}", state.name)},
+                "message": {"role": "assistant", "content": format!("answer from {name}", name = state.name)},
                 "finish_reason": "stop"
             }],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}
@@ -106,12 +106,12 @@ type LicenceHits = Arc<AtomicUsize>;
 async fn start_licences(payload: Value, status: u16) -> (SocketAddr, LicenceHits) {
     let hits = Arc::new(AtomicUsize::new(0));
     #[derive(Clone)]
-    struct State {
+    struct LicenceStub {
         payload: Value,
         status: u16,
         hits: LicenceHits,
     }
-    async fn handler(State(state): State<State>) -> Response {
+    async fn handler(State(state): State<LicenceStub>) -> Response {
         state.hits.fetch_add(1, Ordering::SeqCst);
         (
             StatusCode::from_u16(state.status).expect("status"),
@@ -121,7 +121,7 @@ async fn start_licences(payload: Value, status: u16) -> (SocketAddr, LicenceHits
     }
     let app = Router::new()
         .route("/license/introspect", post(handler))
-        .with_state(State {
+        .with_state(LicenceStub {
             payload,
             status,
             hits: Arc::clone(&hits),
@@ -660,12 +660,12 @@ default_chain: [pgx-local, deepseek]
         deepseek = deepseek.address
     ))
     .expect("legacy catalog");
-    let router = router(legacy);
+    let legacy_router = router(legacy);
     let entitled = DispatchAccess {
         large_entitled: true,
     };
     for model in ["deepseek-v4-flash", "tier-flash"] {
-        let outcome = router
+        let outcome = legacy_router
             .complete_with_access(&request(model), None, None, entitled)
             .await;
         let refusal = outcome.response.expect_err("legacy alias refused");
