@@ -172,6 +172,8 @@ const CHROME_DEFAULT: &str = "/usr/bin/chromium";
 /// The stock Google Chrome binary names on Linux.
 const CHROME_GOOGLE: &str = "/usr/bin/google-chrome";
 const CHROME_GOOGLE_STABLE: &str = "/usr/bin/google-chrome-stable";
+/// A direct Chrome installation under `/opt/google`.
+const CHROME_OPT_GOOGLE: &str = "/opt/google/chrome/google-chrome";
 /// The developer fallback: a stock Chrome installation under the system Applications directory.
 const CHROME_DEVELOPER: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -3753,6 +3755,7 @@ pub(crate) fn chrome_binary() -> Option<PathBuf> {
             PathBuf::from(CHROME_DEFAULT),
             PathBuf::from(CHROME_GOOGLE),
             PathBuf::from(CHROME_GOOGLE_STABLE),
+            PathBuf::from(CHROME_OPT_GOOGLE),
             PathBuf::from(CHROME_DEVELOPER),
         ])
         .find(|candidate| candidate.is_file())
