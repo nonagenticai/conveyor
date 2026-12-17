@@ -425,6 +425,18 @@
       "class": "write",
       "target": "crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row"
     },
+    "content.evidence_ingest": {
+      "class": "write",
+      "target": "crates/actions/tests/content_evidence.rs::ledger_ingest_pinned_and_absent"
+    },
+    "content.evidence_revise": {
+      "class": "write",
+      "target": "crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes"
+    },
+    "content.leaderboard_snapshot": {
+      "class": "write",
+      "target": "crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false"
+    },
     "conversations.import_turns": {
       "class": "write",
       "target": "crates/actions/tests/conversations.rs::import_orders_turns_by_seq"

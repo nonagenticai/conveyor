@@ -1096,7 +1096,10 @@ class WriteProofs(unittest.TestCase):
             # produce.demo_film, produce.film_storyboard, produce.film_timeline,
             # produce.package, produce.scene_plan, produce.vo_pack): 522 writes,
             # 44 destructive, 25 spend.
-            {"write": 522, "destructive": 44, "spend": 25},
+            # Re-measured 2026-12-17 after the CONTENT WP1 actions (#2941):
+            # content.evidence_ingest, content.evidence_revise and
+            # content.leaderboard_snapshot are three more write claims.
+            {"write": 525, "destructive": 44, "spend": 25},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1195,11 +1198,13 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
         # claims against named owners) and the #2711 demo-film actions: 488 bindings and 97
         # residuals reproduce from the tree.
+        # Re-measured 2026-12-17 after the CONTENT WP1 actions (#2941): 491 bindings and 97
+        # residuals reproduce from the tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("488 bindings and 97 residuals reproduce", generated.stdout)
+        self.assertIn("491 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

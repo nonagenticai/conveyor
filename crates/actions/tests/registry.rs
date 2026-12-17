@@ -202,6 +202,7 @@ use serde_json::{Value, json};
 /// audiobook actions, #2409's internal `media.inspect_app` action, #2588's nine external
 /// `coding_workspaces.*` actions, conveyor#2568's `conversations.import_turns|upsert`, and
 /// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
+// 1,036 &str entries exceed clippy's large_const_arrays threshold; this is a test fixture table.
 #[allow(clippy::large_const_arrays)]
 const EXPECTED: [&str; 1036] = [
     "actions.available",
@@ -1436,6 +1437,8 @@ fn the_analysis_family_is_the_twelve_declared_verbs() {
             "analyse.brand",
             "analyse.compare",
             "analyse.content",
+            "analyse.design_tokens",
+            "analyse.environment",
             "analyse.extract_frames",
             "analyse.fixes_rank",
             "analyse.inspect",
@@ -1444,7 +1447,7 @@ fn the_analysis_family_is_the_twelve_declared_verbs() {
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions and the three stored-analysis verbs (#2436)"
+        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436), and the demo-film design-tokens and environment probes (#2711)"
     );
 }
 

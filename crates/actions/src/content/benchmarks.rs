@@ -855,13 +855,13 @@ fn validate_allowlist(entries: &[String]) -> Result<Vec<String>, ActionError> {
             ));
         }
         let host = if trimmed.contains("://") {
-            reqwest::Url::parse(trimmed)
+            url::Url::parse(trimmed)
                 .ok()
                 .and_then(|url| url.host_str().map(str::to_owned))
         } else if trimmed.contains('/') || trimmed.contains('?') || trimmed.contains('#') {
             None
         } else {
-            reqwest::Url::parse(&format!("https://{trimmed}"))
+            url::Url::parse(&format!("https://{trimmed}"))
                 .ok()
                 .and_then(|url| url.host_str().map(str::to_owned))
         };
@@ -973,7 +973,7 @@ fn validate_source_url(
     } else {
         "source_target_refused"
     };
-    let parsed = reqwest::Url::parse(raw).map_err(|error| {
+    let parsed = url::Url::parse(raw).map_err(|error| {
         invalid(
             field,
             invalid_code,

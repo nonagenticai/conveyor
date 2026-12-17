@@ -423,6 +423,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "content.benchmark_record": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest yet: the action is new on this branch (#2941); its tests in crates/actions/tests/content_benchmarks.rs prove the behaviour, and the live receipt is recorded once a deployed build serves it",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "data.catalog_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no catalogue table \"verify-claims\" in this tenant)",
