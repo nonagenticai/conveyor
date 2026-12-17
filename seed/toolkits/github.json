@@ -1,0 +1,270 @@
+{
+  "key": "github",
+  "service": "coding",
+  "title": "GitHub gateway",
+  "owner": "platform",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "draft",
+  "health_path": "/health",
+  "tools": [
+    {
+      "key": "issues_create",
+      "action": "github.issues_create",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_get",
+      "action": "github.issues_get"
+    },
+    {
+      "key": "issues_list",
+      "action": "github.issues_list"
+    },
+    {
+      "key": "issues_update",
+      "action": "github.issues_update",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_comment",
+      "action": "github.issues_comment",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_close",
+      "action": "github.issues_close",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_labels_add",
+      "action": "github.issues_labels_add",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_labels_remove",
+      "action": "github.issues_labels_remove",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_assignees_add",
+      "action": "github.issues_assignees_add",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_assignees_remove",
+      "action": "github.issues_assignees_remove",
+      "idempotency": "required",
+      "verification": "issues_get",
+      "verify": {
+        "read_back": "issues_get"
+      }
+    },
+    {
+      "key": "issues_milestones_list",
+      "action": "github.issues_milestones_list"
+    },
+    {
+      "key": "issues_milestones_create",
+      "action": "github.issues_milestones_create",
+      "idempotency": "required",
+      "verification": "issues_milestones_list",
+      "verify": {
+        "read_back": "issues_milestones_list"
+      }
+    },
+    {
+      "key": "branches_list",
+      "action": "github.branches_list"
+    },
+    {
+      "key": "branches_get",
+      "action": "github.branches_get"
+    },
+    {
+      "key": "branches_create",
+      "action": "github.branches_create",
+      "idempotency": "required",
+      "verification": "branches_get",
+      "verify": {
+        "read_back": "branches_get"
+      }
+    },
+    {
+      "key": "branches_delete",
+      "action": "github.branches_delete",
+      "idempotency": "required",
+      "verification": "branches_list",
+      "verify": {
+        "read_back": "branches_list"
+      }
+    },
+    {
+      "key": "commits_get",
+      "action": "github.commits_get"
+    },
+    {
+      "key": "commits_compare",
+      "action": "github.commits_compare"
+    },
+    {
+      "key": "commits_create_file_changes",
+      "action": "github.commits_create_file_changes",
+      "idempotency": "required",
+      "verification": "commits_get",
+      "verify": {
+        "read_back": "commits_get"
+      }
+    },
+    {
+      "key": "pulls_create",
+      "action": "github.pulls_create",
+      "idempotency": "required",
+      "verification": "pulls_get",
+      "verify": {
+        "read_back": "pulls_get"
+      }
+    },
+    {
+      "key": "pulls_get",
+      "action": "github.pulls_get"
+    },
+    {
+      "key": "pulls_list",
+      "action": "github.pulls_list"
+    },
+    {
+      "key": "pulls_list_files",
+      "action": "github.pulls_list_files"
+    },
+    {
+      "key": "pulls_update",
+      "action": "github.pulls_update",
+      "idempotency": "required",
+      "verification": "pulls_get",
+      "verify": {
+        "read_back": "pulls_get"
+      }
+    },
+    {
+      "key": "pulls_review",
+      "action": "github.pulls_review",
+      "idempotency": "required",
+      "verification": "pulls_get",
+      "verify": {
+        "read_back": "pulls_get"
+      }
+    },
+    {
+      "key": "pulls_comment",
+      "action": "github.pulls_comment",
+      "idempotency": "required",
+      "verification": "pulls_get",
+      "verify": {
+        "read_back": "pulls_get"
+      }
+    },
+    {
+      "key": "pulls_checks",
+      "action": "github.pulls_checks"
+    },
+    {
+      "key": "pulls_merge",
+      "action": "github.pulls_merge",
+      "idempotency": "required",
+      "verification": "pulls_get",
+      "verify": {
+        "read_back": "pulls_get"
+      }
+    },
+    {
+      "key": "actions_runs_list",
+      "action": "github.actions_runs_list"
+    },
+    {
+      "key": "actions_runs_get",
+      "action": "github.actions_runs_get"
+    },
+    {
+      "key": "actions_runs_logs",
+      "action": "github.actions_runs_logs"
+    },
+    {
+      "key": "actions_runs_rerun",
+      "action": "github.actions_runs_rerun",
+      "idempotency": "required",
+      "verification": "actions_runs_get",
+      "verify": {
+        "read_back": "actions_runs_get"
+      }
+    },
+    {
+      "key": "actions_runs_cancel",
+      "action": "github.actions_runs_cancel",
+      "idempotency": "required",
+      "verification": "actions_runs_get",
+      "verify": {
+        "read_back": "actions_runs_get"
+      }
+    },
+    {
+      "key": "workflows_list",
+      "action": "github.workflows_list"
+    },
+    {
+      "key": "workflows_dispatch",
+      "action": "github.workflows_dispatch",
+      "idempotency": "required",
+      "verification": "actions_runs_list",
+      "verify": {
+        "read_back": "actions_runs_list"
+      }
+    },
+    {
+      "key": "workflows_enable",
+      "action": "github.workflows_enable",
+      "idempotency": "required",
+      "verification": "workflows_list",
+      "verify": {
+        "read_back": "workflows_list"
+      }
+    },
+    {
+      "key": "workflows_disable",
+      "action": "github.workflows_disable",
+      "idempotency": "required",
+      "verification": "workflows_list",
+      "verify": {
+        "read_back": "workflows_list"
+      }
+    }
+  ]
+}

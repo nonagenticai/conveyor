@@ -1,0 +1,27 @@
+== check: architecture.contracts_get ==
+{
+  "approval_id": "01a23cfa-cd51-7f1a-827f-0d7ce2ab44ee",
+  "approved_at": "2026-12-03T17:36:43.514147Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, and the record carries the approver's own decision rather than an inference from its silence.",
+    "commitments": "The delivery commits to the five requirements the Requirements Catalog states, each with its owning check in `acceptance/programme/S06c.toml`, and to the boundary the Statement of Architecture Work draws: no new table, no new service, no push channel and no progress percentage. The retrospective nature of the contract is declared rather than concealed.",
+    "compliance": "Compliance is demonstrated by running the manifest at the pinned snapshot and reading the receipt, including the parity suite that proves the task surface and the HTTP action agree. A check that cannot run is recorded as deferred; a check whose filter selects zero tests is treated as red, because a zero-match libtest exits 0.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "`acceptance/programme/S06c.toml` is the manifest of record. Its gate checks name the baseline, the charter, the closure outputs, the contract, the review, the closure gate, the waivers, the PI artefacts, the WBS deliverable, the demo credits, the lessons row, the product check, the artefact standard and the rework package count.",
+    "retrospective": "This contract is written after delivery. It records the terms the project was built to, reconstructed from the slice plan, the shipped tests and the snapshot, and it does not claim those terms were agreed before the build began."
+  },
+  "enacting_actions": [],
+  "id": "01a23cfa-b9d0-753c-9d99-8ae8559b2a0d",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+  "supersedes_id": null,
+  "title": "Delivery Contract \u2014 S06c MCP Tasks (Phase F, retrospective)",
+  "version": 3
+}

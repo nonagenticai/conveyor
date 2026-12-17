@@ -1,0 +1,690 @@
+{
+  "check_outputs": {
+    "command": "node docs/design/scripts/check-outputs.cjs",
+    "exit": 0,
+    "index_entries": 2167,
+    "pages": 2167
+  },
+  "counts": {
+    "total": 33,
+    "with_gate": 33,
+    "with_commit": 33,
+    "placeholders": 0,
+    "test_identity_owners": 0,
+    "thin": 0,
+    "retrospective": 12
+  },
+  "measured_at": "2026-12-16T20:04:29.039126+00:00",
+  "outputs": [
+    {
+      "id": "01a2660e-3d09-703c-bebe-bb1910bd1973",
+      "category": "closure-review",
+      "title": "Closure review — S03 (retrospective, 2026-11-21)",
+      "path": "docs/output-01a2660e-3d09-703c-bebe-bb1910bd1973.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 799,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2660e-57c3-728e-ae38-a599491441b6",
+        "hash": "4d5f42eaea524674eca058707b68f7824fe576717da73439080242700b4b98b9",
+        "kind": "closure-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2662e-aa99-720e-89bc-08f48fa1c6ee",
+      "category": "compliance-review",
+      "title": "Compliance Review — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a2662e-aa99-720e-89bc-08f48fa1c6ee.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 273,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2662e-c504-7f13-95e5-38f9ec21162f",
+        "hash": "1df079e6382da553800784acefb72087535bee1ee6ec08e29d7b9bd039b80d3e",
+        "kind": "compliance-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2662e-d719-72af-a8b2-055a97bf5e2a",
+      "category": "statement-of-architecture-work",
+      "title": "Statement of Architecture Work — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a2662e-d719-72af-a8b2-055a97bf5e2a.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 176,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2662e-f083-7388-a863-f25c5fd2192b",
+        "hash": "2c26ff6ad00eb797f71b7f90fe37029d6c5f55f08422188d9a6ca50d13d4e366",
+        "kind": "statement-of-architecture-work",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a26641-122f-77e8-9108-11c686db928b",
+      "category": "evidence",
+      "title": "Evidence — S03 Domain and schema — aggregates, state machines, baseline domain migration",
+      "path": "docs/output-01a26641-122f-77e8-9108-11c686db928b.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 719,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a26641-2bd2-7cc0-beef-ffe505bdc4e0",
+        "hash": "c68082afc71ba63e59b863c296ef11de7b4072e8a9ccd6cae0157c1eebaa00f1",
+        "kind": "evidence",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2757c-24f2-7782-a4c3-993770bb9291",
+      "category": "evidence",
+      "title": "Evidence — S03 Domain and schema — aggregates, state machines, baseline domain migration",
+      "path": "docs/output-01a2757c-24f2-7782-a4c3-993770bb9291.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 719,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2757c-43b8-7d35-a4ad-c0ccbf3acfcc",
+        "hash": "c68082afc71ba63e59b863c296ef11de7b4072e8a9ccd6cae0157c1eebaa00f1",
+        "kind": "evidence",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2757e-4dbb-722d-ac42-37de2abe0f09",
+      "category": "closure-review",
+      "title": "Closure review — S03 (retrospective, 2026-11-21)",
+      "path": "docs/output-01a2757e-4dbb-722d-ac42-37de2abe0f09.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 799,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2757e-6ef2-75e3-9609-24931061971d",
+        "hash": "4d5f42eaea524674eca058707b68f7824fe576717da73439080242700b4b98b9",
+        "kind": "closure-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2757e-4f88-7706-a145-7344728a81b5",
+      "category": "project-brief",
+      "title": "Project Brief — S03 (retrospective, 2026-11-21)",
+      "path": "docs/output-01a2757e-4f88-7706-a145-7344728a81b5.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 539,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2757e-7042-76bf-bba9-315f741e8c18",
+        "hash": "4944bc5dc050da0fc83574944b9ff5557ef3ff0d53a940a627a3f267c8533deb",
+        "kind": "project-brief",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-e0ba-7188-a274-1295eb5d635b",
+      "category": "user-stories",
+      "title": "User stories — Domain and schema (S03)",
+      "path": "docs/output-01a27589-e0ba-7188-a274-1295eb5d635b.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 1088,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27589-fe23-711c-8038-8b0ce5149633",
+        "hash": "cbacc0c17132f48e3821d7f3485417423f248186afdd76434b7eb1188499ba26",
+        "kind": "user-stories",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-e8e7-7613-a1de-45c91f912256",
+      "category": "definition-of-done",
+      "title": "Definition of done — Domain and schema (S03)",
+      "path": "docs/output-01a27589-e8e7-7613-a1de-45c91f912256.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 648,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758a-07f0-7599-a25f-c21e12851083",
+        "hash": "a20d6a82c1555da69c5091cdec1ccbd12ac8ee06486997bb65d38b290dd8be48",
+        "kind": "definition-of-done",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-e8e9-77f6-83f9-37935ba7a8fe",
+      "category": "acceptance-criteria",
+      "title": "Acceptance criteria — Domain and schema (S03)",
+      "path": "docs/output-01a27589-e8e9-77f6-83f9-37935ba7a8fe.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 577,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758a-0a10-7e13-96d9-904babc4cee7",
+        "hash": "df6f6f3afd5b9abbefc8f9721d38563a5e19e173f6af717afdb0d4f62a20e8db",
+        "kind": "acceptance-criteria",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-e8f8-75a3-8e30-a85825ac2177",
+      "category": "definition-of-ready",
+      "title": "Definition of ready — Domain and schema (S03)",
+      "path": "docs/output-01a27589-e8f8-75a3-8e30-a85825ac2177.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 533,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758a-0775-7b4d-83cc-84d251882069",
+        "hash": "7d1f5c3f11a667d7ea4e6ba23cfcdc375afb30e5d827bbafa8b5d9f7e525ae49",
+        "kind": "definition-of-ready",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758c-7f9c-70d2-8fa9-95906c9fab95",
+      "category": "architecture-artifact",
+      "title": "Architecture artefact index — S03",
+      "path": "docs/output-01a2758c-7f9c-70d2-8fa9-95906c9fab95.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 246,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758c-ae5c-7e96-89de-9f003bc4bfbd",
+        "hash": "2d406465e8eb25825537d933fb3216ec74f6652de7e9f3fd6ae3d2baed875279",
+        "kind": "architecture-artifact",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27599-fac8-7226-9537-afc4d946392d",
+      "category": "inception-analysis",
+      "title": "Inception Analysis — S03",
+      "path": "docs/output-01a27599-fac8-7226-9537-afc4d946392d.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 583,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-1ac1-7146-a124-3b627aa662ab",
+        "hash": "0d4403b58ed23d9d360632f48906a4a4eca0833ba49f73c1896649c08baf041b",
+        "kind": "inception-analysis",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-27ac-7635-8fa7-54dab49933e4",
+      "category": "architecture-analysis",
+      "title": "Architecture Analysis — S03",
+      "path": "docs/output-01a2759a-27ac-7635-8fa7-54dab49933e4.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 552,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-445b-77b1-8a59-2ca3e3ac0116",
+        "hash": "902a0ab19ab5e7002ca024a2e49a3d9ae2107deef88fd9d1f44a30872f40082b",
+        "kind": "architecture-analysis",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-591b-766d-862e-56fca2609c4c",
+      "category": "architecture-design",
+      "title": "Architecture Design — S03",
+      "path": "docs/output-01a2759a-591b-766d-862e-56fca2609c4c.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 791,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-7448-7c0a-8dd5-437d1413da2f",
+        "hash": "cea734fe2cb8a1cf78ed3698e43bb3a2527a23376dfc31700f30f74ed2c447e8",
+        "kind": "architecture-design",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-e4f9-734e-8fa1-28ed8ac318d8",
+      "category": "delivery-contract",
+      "title": "Delivery Contract — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a2759a-e4f9-734e-8fa1-28ed8ac318d8.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 123,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-0192-7ffc-90fe-9046cb7baeba",
+        "hash": "34088eacf2cb63fbd8dbcdfaded4da3de714462c0e08021243019d86b7ccb0a7",
+        "kind": "delivery-contract",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-ea2c-7013-aa59-cb771029f223",
+      "category": "project-baseline",
+      "title": "Project Baseline — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a2759a-ea2c-7013-aa59-cb771029f223.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 185,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-04cc-7def-87a5-94d1f4364eb9",
+        "hash": "e204db7a12d0dbc3c8fbe26a52570ae0a9b970d6dd4ea97f879d0b71110e1aaa",
+        "kind": "project-baseline",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-eaa8-753f-84a8-f4f45dcda8d2",
+      "category": "statement-of-architecture-work",
+      "title": "Statement of Architecture Work — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a2759a-eaa8-753f-84a8-f4f45dcda8d2.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 176,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-055e-7f7f-a6c2-ae89b65ab872",
+        "hash": "2c26ff6ad00eb797f71b7f90fe37029d6c5f55f08422188d9a6ca50d13d4e366",
+        "kind": "statement-of-architecture-work",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759b-8902-74a8-b9f9-5899024dc217",
+      "category": "project-dossier",
+      "title": "Project dossier — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1485)",
+      "path": "docs/output-01a2759b-8902-74a8-b9f9-5899024dc217.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 926,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-a851-7de1-bd3c-6b7329e9b8ec",
+        "hash": "4a2ad20cf7e1c9abb1df986a2668799e89c70516c127caf9d870d20b35065bef",
+        "kind": "project-dossier",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ad-8687-757d-baa5-5588ad0bcfc3",
+      "category": "project-registers",
+      "title": "Project registers — S03",
+      "path": "docs/output-01a275ad-8687-757d-baa5-5588ad0bcfc3.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 330,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275ad-a75c-780d-8a0c-062e81e58657",
+        "hash": "6053e81a5cffde2d9cd26be1b2ee4ca04c01ea348c2d22d5a6512a0ae9cb7a57",
+        "kind": "project-registers",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b0-fd78-71cd-b29c-b6cb749c3a58",
+      "category": "waiver",
+      "title": "Waiver Position — S03",
+      "path": "docs/output-01a275b0-fd78-71cd-b29c-b6cb749c3a58.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 379,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b1-1ef5-7c09-8791-7f71d59ac77a",
+        "hash": "efd07a6e4bc12e44118a5053ba288d2e7a4a4f33dfa78cd06d943e861ae4e107",
+        "kind": "waiver",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b2-475e-72df-a496-c2a2166ac861",
+      "category": "compliance-review",
+      "title": "Compliance Review — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a275b2-475e-72df-a496-c2a2166ac861.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 507,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b2-6385-7110-87f2-205605ff151f",
+        "hash": "9afc1d447fa4f84d9de7f6347cc121c5708e32997b39ad7190d3bfb4bef8b9e6",
+        "kind": "compliance-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b2-5529-761e-adc2-fbbc27d991d7",
+      "category": "change-control",
+      "title": "Change Control — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a275b2-5529-761e-adc2-fbbc27d991d7.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 243,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b2-d0b6-76a4-803f-e8e4fee27a02",
+        "hash": "668463d11aed6ddd24a8b6fa67bc22896973f9f1e832cb85e13ce1e8e7b43d7e",
+        "kind": "change-control",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b2-5bea-72d8-9ac5-da617a1927be",
+      "category": "project-wbs",
+      "title": "Project WBS — S03 (Domain and schema — aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+      "path": "docs/output-01a275b2-5bea-72d8-9ac5-da617a1927be.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 247,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b2-75f1-755c-8551-039960c95e42",
+        "hash": "de977f2104c5816ea53064a8b101c53dda872fc50dd5fbabbaaa866215dc744d",
+        "kind": "project-wbs",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b3-f477-770b-a232-b021452fbfdf",
+      "category": "statement-of-intent",
+      "title": "Statement Of Intent — Domain and schema — aggregates, state machines, baseline domain migration",
+      "path": "docs/output-01a275b3-f477-770b-a232-b021452fbfdf.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 651,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b4-0ffd-758d-bd5d-0bbd65cb161b",
+        "hash": "76bf90cd79eca67ef9705297a09d0689a68cacb3f387a686b51d988678951010",
+        "kind": "statement-of-intent",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ba-f40b-70a8-8a45-0ba9ca418e51",
+      "category": "architecture-artifact-instance",
+      "title": "S03 — Domain and schema solution concept — rendered svg",
+      "path": "docs/output-01a275ba-f40b-70a8-8a45-0ba9ca418e51.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 75,
+      "page_is_rendered_svg": true,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275bb-1481-7b85-ab68-b15638d8870a",
+        "hash": "1387b6bcc00eba0f7b138f553e7ad19921036c5fde78e0666795282dbe2c1c98",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ba-f4d5-7039-9bcb-57d7a46a577d",
+      "category": "architecture-artifact-instance",
+      "title": "S03 — Domain and schema capability map — rendered svg",
+      "path": "docs/output-01a275ba-f4d5-7039-9bcb-57d7a46a577d.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 75,
+      "page_is_rendered_svg": true,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275bb-0e9b-7c26-b856-ae55a97f3d0b",
+        "hash": "4cec511119fd0cc175ae74e65883292cd2445959593b5ec26400d00534a6dadd",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27aff-24bf-77ae-b2bd-484af44d6990",
+      "category": "architecture-artifact-instance",
+      "title": "Driver/Goal/Objective Catalog — S03 Domain and schema (Phase A) - artifact document (2026-11-22)",
+      "path": "docs/output-01a27aff-24bf-77ae-b2bd-484af44d6990.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 749,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27aff-3eec-7206-a6a2-615926187cc9",
+        "hash": "2e32d2cb722b661c234e198eb4bfdeeb0c59d7e9912a0cf47c7ca4c0bea4f97c",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27aff-51a3-75f5-9bf0-ed43f4035a6f",
+      "category": "architecture-artifact-instance",
+      "title": "Requirements Catalog — S03 Domain and schema (Phase A) - artifact document (2026-11-22)",
+      "path": "docs/output-01a27aff-51a3-75f5-9bf0-ed43f4035a6f.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 733,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27aff-6c52-72e5-86d0-da24139cc196",
+        "hash": "472cc71e3b67b82d279f6c02192186081e256b32a41469b51844dcf7ef77b1aa",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27aff-7e41-76a2-8eac-73a89c109e2d",
+      "category": "architecture-artifact-instance",
+      "title": "Stakeholder Map — S03 Domain and schema (Phase A) - artifact document (2026-11-22)",
+      "path": "docs/output-01a27aff-7e41-76a2-8eac-73a89c109e2d.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 440,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27aff-9955-7c2f-beb7-7db1ffb13caf",
+        "hash": "ee947c0d1de940aa736c177111d5cc9817d915ba945a93a6e4f9b08bef15f8a8",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27aff-b157-7666-84dd-a6438a2afdfd",
+      "category": "architecture-artifact-instance",
+      "title": "Data Entity/Data Component Catalog — S03 Domain and schema (Phase C) - artifact document (2026-11-22)",
+      "path": "docs/output-01a27aff-b157-7666-84dd-a6438a2afdfd.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 671,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27aff-cba3-76ba-9552-b2916d6b9dee",
+        "hash": "c33185c14174b7e1896df16e79ffe50be317bcd6ce02589b22bf4818f61f83b4",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27aff-de62-7333-82c8-0f86236d37ca",
+      "category": "architecture-artifact-instance",
+      "title": "Technology Standards Catalog — S03 Domain and schema (Phase D) - artifact document (2026-11-22)",
+      "path": "docs/output-01a27aff-de62-7333-82c8-0f86236d37ca.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 661,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27aff-fd2d-77e5-849f-6142b3af83ac",
+        "hash": "b98dfbd2f5eb6f8a0601411f55a3a4fda7f365cd8331bd4f022d564a8c4c8762",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2805c-cd38-74f1-8c9f-2dff6052bfd7",
+      "category": "epic",
+      "title": "Epic — S03 Domain and schema — aggregates, state machines, baseline domain migration",
+      "path": "docs/output-01a2805c-cd38-74f1-8c9f-2dff6052bfd7.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 484,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2805c-ea6a-7c51-a74d-f2607d0f3d52",
+        "hash": "8d669cf17cad2aacf443ff1c660173937311d58adb1fba45c1c26d5d77de8ebb",
+        "kind": "epic",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    }
+  ],
+  "project": "S03",
+  "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+  "remaining_gaps": [
+    "12 of 33 S03 outputs were authored retrospectively and carry '(retrospective' titles; re-authoring them is outside this acceptance-repair unit and would edit shared published data"
+  ],
+  "snapshot": {
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "path": "docs/design/data"
+  }
+}

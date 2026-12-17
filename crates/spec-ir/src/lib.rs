@@ -20,12 +20,20 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 pub mod contracts;
+pub mod rules;
 mod vocabulary;
 
 pub use contracts::{
-    CONTRACTS_SCHEMA, Clause, Contract, ContractGap, ContractSource, Contracts, ContractsError,
-    build_contracts, check_contracts_outputs, emit_scenarios_lean, render_contracts,
-    write_contracts_outputs,
+    Bindings, CONTRACTS_SCHEMA, Clause, Contract, ContractGap, ContractSource, Contracts,
+    ContractsError, EMBEDDED_BINDINGS, WorkPackageCompilation, WorkPackageContract,
+    WorkPackageInput, build_contracts, check_contracts_outputs, compile_work_package_scenarios,
+    emit_scenarios_lean, render_contracts, write_contracts_outputs,
+};
+pub use rules::{
+    DECISION_TABLE_SCHEMA, DecisionTable, FactValue, InputKind, RULES_RUNTIME_SCHEMA,
+    RULES_VECTORS_SCHEMA, Rule, RulesError, build_rules, check_rules_outputs, combinations,
+    evaluate, lean_module_name, load_table, parse_table, render_lean, render_python,
+    render_runtime_json, render_vectors_json, write_rules_outputs,
 };
 pub use vocabulary::{StepEntry, Vocabulary, load as load_vocabulary};
 

@@ -8,9 +8,9 @@
 //! * **row 3 L0** — the `transfer` section, when present, must not be empty (the L2 editor judges
 //!   whether it names what does *not* transfer; L0 only guards presence and non-emptiness).
 //! * **row 15** — the dossier ledger: when the manifest names its `research:` dossier and the
-//!   caller supplies it, the B04 citation validator runs and its findings are surfaced. Row 15's
-//!   citation coverage is B06's own: the HTML `<span class="cite">` spans are extracted here, and
-//!   the dossier's source-claim ids are the set a citation must resolve to.
+//!   caller supplies it, the pure port of homepage `scripts/research.py:check_dossier`
+//!   ([`crate::ledger`]) runs and its findings are surfaced, together with §13 row 5 artefact
+//!   coverage and rq-stance parity.
 //! * **row 12 L0** — the first 40 visible words are extracted into [`CheckEvidence`] for the editor.
 //!
 //! It emits **no** tone or argument verdict (B06.5); tone and argument are the L2 editor's, never
@@ -28,11 +28,7 @@ use crate::contract::{check_pinned, pairs, rules};
 use crate::finding::{Finding, Severity};
 use crate::manifest::parse_manifest;
 use crate::model::{Dossier, Meta};
-use crate::validate::{ArticleCitations, ValidateInput, validate};
 use crate::vocabulary::Vocabulary;
-
-/// The B06 rule id for a dossier-ledger violation with no more specific B06 id.
-const RESEARCH_DOSSIER: &str = "research.dossier";
 
 /// The input the review gate hands `blog.check`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -45,13 +41,24 @@ pub struct CheckInput {
     /// The OG cards present in `assets/og/`, as bare card ids (`blog-<slug>`, no `.png`).
     #[serde(default)]
     pub og_cards: Vec<String>,
-    /// The dossier the manifest's `research:` names, when it is present (the ledger's bytes).
+    /// The dossier the manifest's `research:` names, when its bytes are supplied (the ledger's
+    /// canonical TOML). The ledger (citation validation, §13 row 5 artefact coverage and
+    /// rq-stance consistency) runs only when the manifest names a valid `research:` path,
+    /// `dossier_present` is `true`, and this is `Some`. When `dossier_present` is `false` the
+    /// bytes are ignored — homepage `scripts/blog_check.py:493-530` never runs the ledger for a
+    /// missing dossier — and only `research.missing` is emitted. When `dossier_present` is `true`
+    /// and this is `None`, the checker emits `research.dossier` (an error) instead of silently
+    /// skipping the ledger.
     #[serde(default)]
     pub dossier_toml: Option<String>,
-    /// Whether the dossier the manifest names exists on disk.
+    /// Whether the dossier the manifest names exists on disk. See [`Self::dossier_toml`] for the
+    /// closed three-way semantics: absent → `research.missing` and no ledger (even if bytes are
+    /// supplied); present without bytes → `research.dossier`; present with bytes → the ledger.
     #[serde(default)]
     pub dossier_present: bool,
-    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution.
+    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
+    /// `None`, the ledger falls back to the pinned vocabulary's source registry
+    /// (`Vocabulary::sources` and its parsed `kind`/`form` metadata, `Vocabulary::sources_metadata`).
     #[serde(default)]
     pub sources_toml: Option<String>,
 }
@@ -123,16 +130,40 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
         });
     }
 
-    // B06 row 15: the dossier ledger (B04's citation validator), when the dossier is supplied.
-    if let Some(toml) = input.dossier_toml.as_deref() {
-        push_dossier_ledger(
-            &mut findings,
-            &input.slug,
-            &input.source,
-            toml,
-            input.sources_toml.as_deref(),
-            &pinned.body,
-        );
+    // B06 row 15: the dossier ledger (the pure homepage `check_dossier` port in
+    // [`crate::ledger`]), under the closed three-way semantics homepage
+    // `scripts/blog_check.py:493-530` establishes:
+    //   * manifest names a valid `research:` path and `dossier_present == false` → `research.missing`
+    //     alone (already emitted by `check_pinned`); the ledger never runs, even if bytes were
+    //     supplied;
+    //   * valid path, `dossier_present == true`, `dossier_toml == None` → `research.dossier` error:
+    //     a present dossier whose bytes were not supplied cannot be validated silently;
+    //   * valid path, `dossier_present == true`, bytes `Some` → run the ledger.
+    // An invalid or absent `research:` path never reaches the ledger, and neither does an article
+    // the homepage checker returns early for (a generated page or a `fixture-` slug in `blog/`),
+    // even if the caller supplied dossier bytes. [`dossier_ledger_path`] is that one gate, shared
+    // with the live actions so they canonicalise only the bytes the pure checker will consult.
+    if let Some(research) = dossier_ledger_path(&input.slug, &input.source, input.dossier_present) {
+        match input.dossier_toml.as_deref() {
+            Some(toml) => push_dossier_ledger(
+                &mut findings,
+                &input.slug,
+                &input.source,
+                &research,
+                toml,
+                input.sources_toml.as_deref(),
+                vocabulary,
+            ),
+            None => findings.push(Finding {
+                rule: rules::RESEARCH_DOSSIER.to_string(),
+                level: Severity::Error,
+                slug: input.slug.clone(),
+                message: format!(
+                    "research: dossier '{research}' is marked present but its bytes were not \
+                     supplied — cannot validate the ledger"
+                ),
+            }),
+        }
     }
 
     let ok = !findings
@@ -166,100 +197,114 @@ fn transfer_section_text(body: &str) -> Option<String> {
     )
 }
 
-/// Run the B04 citation validator over the named dossier and surface its errors as findings.
-///
-/// The dossier's structural rules come from [`crate::validate`] (B04 owns them). Row 15's
-/// citation coverage is computed here, from the dossier's source ids and the article's
-/// `<span class="cite">…</span>` spans: a citation the dossier does not claim is
-/// `sources.cited_not_declared`; a source the dossier claims but the article never cites is
-/// `sources.declared_not_cited`.
+/// The article's manifest `research:` path when the pure checker will actually read
+/// `dossier_toml`: the article is not an early return (a `generated:` build-time page or a
+/// `fixture-` slug in `blog/`), the manifest names a valid `research:` path, and
+/// `dossier_present` is true. Returns `None` otherwise — in those branches the pure checker
+/// ignores any supplied dossier bytes (it emits `research.required` / `research.path` /
+/// `research.missing`, or returns early), so a live action must pass them through untouched
+/// instead of canonicalising them through the merged evidence rows.
+pub fn dossier_ledger_path(slug: &str, source: &str, dossier_present: bool) -> Option<String> {
+    if !dossier_present || slug.starts_with("fixture-") {
+        return None;
+    }
+    let parsed = parse_manifest(source)?;
+    if parsed.fields.contains_key(crate::manifest::GENERATED_KEY) {
+        return None;
+    }
+    parsed.fields.get("research").and_then(|value| {
+        let value = value.trim();
+        (!value.is_empty() && crate::contract::valid_research_path(value))
+            .then(|| value.to_string())
+    })
+}
+
+/// Run the homepage dossier ledger over the named dossier and surface its findings.
+#[allow(clippy::too_many_arguments)]
 fn push_dossier_ledger(
     findings: &mut Vec<Finding>,
     slug: &str,
     source: &str,
+    research_path: &str,
     dossier_toml: &str,
     sources_toml: Option<&str>,
-    body: &str,
+    vocabulary: &Vocabulary,
 ) {
-    let dossier = match Dossier::parse_toml(dossier_toml) {
-        Ok(dossier) => dossier,
+    for finding in dossier_ledger_findings(
+        slug,
+        source,
+        research_path,
+        dossier_toml,
+        sources_toml,
+        vocabulary,
+    ) {
+        if !findings
+            .iter()
+            .any(|existing| existing.rule == finding.rule && existing.message == finding.message)
+        {
+            findings.push(finding);
+        }
+    }
+}
+
+/// The findings the homepage dossier ledger (`scripts/research.py:check_dossier`), §13 row 5
+/// artefact coverage and rq-stance consistency emit for an article with a named, present dossier.
+///
+/// This is the ONE implementation shared by `blog.check` ([`check`]) and `blog.contract_check`
+/// ([`crate::contract::check_article`]): the ledger port ([`crate::ledger`]) and its messages are
+/// not forked between them. The dossier is parsed as raw TOML (not the strict [`Dossier`] model)
+/// because the homepage ledger accepts fields the typed model does not carry (`claim.url`,
+/// `artefact.capture`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dossier_ledger_findings(
+    slug: &str,
+    source: &str,
+    research_path: &str,
+    dossier_toml: &str,
+    sources_toml: Option<&str>,
+    vocabulary: &Vocabulary,
+) -> Vec<Finding> {
+    let value: toml::Value = match toml::from_str(dossier_toml) {
+        Ok(value) => value,
         Err(_) => {
-            findings.push(Finding {
-                rule: RESEARCH_DOSSIER.to_string(),
+            return vec![Finding {
+                rule: rules::RESEARCH_DOSSIER.to_string(),
                 level: Severity::Error,
                 slug: slug.to_string(),
                 message: "research: the dossier is not valid TOML".to_string(),
-            });
-            return;
+            }];
         }
     };
-
-    let registry = sources_toml.and_then(|text| SourceRegistry::from_toml(text).ok());
-    let registry_ids: Option<Vec<String>> = registry
+    let parsed = parse_manifest(source);
+    let declared: BTreeSet<String> = parsed
         .as_ref()
-        .map(|registry| registry.ids.iter().cloned().collect());
+        .and_then(|parsed| parsed.fields.get("sources"))
+        .map(String::as_str)
+        .unwrap_or("")
+        .split(',')
+        .map(str::trim)
+        .filter(|sid| !sid.is_empty() && *sid != "none")
+        .map(str::to_string)
+        .collect();
+    let manifest_rqs = parsed
+        .as_ref()
+        .and_then(|parsed| parsed.fields.get("rqs"))
+        .cloned()
+        .unwrap_or_default();
 
-    // Row 15's citation set is B06's contract: the pinned `<span class="cite">(source, marker …)`
-    // citations when a registry is supplied, else every citation span the article carries.
-    let cited: Vec<String> = match &registry {
-        Some(registry) if !registry.ids.is_empty() => {
-            pinned_citations(body, registry).into_iter().collect()
-        }
-        _ => extract_citations(body)
-            .into_iter()
-            .map(|citation| citation.source_id)
-            .collect(),
-    };
-    let article = ArticleCitations {
-        citations: cited,
-        // The manifest's declared-vs-cited parity is already `check_pinned`'s row 4; row 15 is
-        // the dossier's claimed-vs-cited relation.
-        declared_sources: Vec::new(),
-    };
-    let report = validate(&ValidateInput {
-        dossier: &dossier,
-        sources_registry: registry_ids.as_deref(),
-        article: Some(article),
+    let mut findings = crate::ledger::check_dossier(&crate::ledger::LedgerInput {
+        slug,
+        research_path,
+        article_source: source,
+        dossier_toml,
+        declared_sources: &declared,
+        sources_toml,
+        vocabulary_sources: &vocabulary.sources,
+        vocabulary_metadata: &vocabulary.sources_metadata,
     });
-    for issue in &report.errors {
-        findings.push(Finding {
-            rule: dossier_rule(&issue.code).to_string(),
-            level: Severity::Error,
-            slug: slug.to_string(),
-            message: issue.message.clone(),
-        });
-    }
-    // `validate` fills `claimed_not_cited` in coverage but emits no error for it (it is a
-    // coverage observation, not a structural violation). Row 15 treats it as a failure.
-    for id in &report.coverage.claimed_not_cited {
-        findings.push(Finding {
-            rule: rules::SOURCES_DECLARED_NOT_CITED.to_string(),
-            level: Severity::Error,
-            slug: slug.to_string(),
-            message: format!("the dossier claims '{id}' but the article never cites it"),
-        });
-    }
-    // The pinned loose-citation rule, when a registry lets us evaluate it. `check_pinned` emits
-    // the same finding against the site vocabulary; do not duplicate it.
-    if let Some(registry) = &registry
-        && let Some(loose) = loose_citation(body, registry)
-    {
-        let message =
-            format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>");
-        if !findings.iter().any(|finding| {
-            finding.rule == rules::SOURCES_CITATION_OUTSIDE_SPAN && finding.message == message
-        }) {
-            findings.push(Finding {
-                rule: rules::SOURCES_CITATION_OUTSIDE_SPAN.to_string(),
-                level: Severity::Error,
-                slug: slug.to_string(),
-                message,
-            });
-        }
-    }
     // §13 row 5: the article's typed PR/issue references and nonagenticai repo links must be
     // named by an `[[artefact]]` ref in its dossier.
-    for problem in check_artefacts_cover_body(&dossier, source) {
+    for problem in crate::ledger::artefact_cover_problems(&value, source) {
         findings.push(Finding {
             rule: rules::RESEARCH_ARTEFACTS.to_string(),
             level: Severity::Error,
@@ -268,13 +313,7 @@ fn push_dossier_ledger(
         });
     }
     // The manifest's `rqs:` ids and the dossier's `meta.rqs` ids must be the same set.
-    let parsed = parse_manifest(source);
-    let manifest_rqs = parsed
-        .as_ref()
-        .and_then(|parsed| parsed.fields.get("rqs"))
-        .map(String::as_str)
-        .unwrap_or("");
-    if let Some(mismatch) = rq_stance_mismatch(manifest_rqs, &dossier.meta) {
+    if let Some(mismatch) = crate::ledger::rq_stance_mismatch_value(&manifest_rqs, &value) {
         findings.push(Finding {
             rule: rules::RESEARCH_RQ_STANCE.to_string(),
             level: Severity::Error,
@@ -282,6 +321,7 @@ fn push_dossier_ledger(
             message: mismatch,
         });
     }
+    findings
 }
 
 /// The homepage checker's `check_artefacts_cover_body` (§13 row 5): every typed PR/issue
@@ -298,6 +338,11 @@ pub fn check_artefacts_cover_body(dossier: &Dossier, text: &str) -> Vec<String> 
         .map(|artefact| artefact.reference.as_str())
         .collect::<Vec<_>>()
         .join(" ");
+    artefact_problems_for_refs(&refs, text)
+}
+
+/// The homepage `check_artefacts_cover_body` body against an already-joined artefact ref string.
+pub(crate) fn artefact_problems_for_refs(refs: &str, text: &str) -> Vec<String> {
     let mut problems = Vec::new();
     let body = entity_regex().replace_all(text, "");
     for number in pr_ref_regex()
@@ -305,7 +350,7 @@ pub fn check_artefacts_cover_body(dossier: &Dossier, text: &str) -> Vec<String> 
         .filter_map(|caps| caps.get(1).map(|matched| matched.as_str().to_string()))
         .collect::<BTreeSet<_>>()
     {
-        if !refs_cover_number(&refs, &number) {
+        if !refs_cover_number(refs, &number) {
             problems.push(format!(
                 "cites PR #{number} but no dossier artefact names it (§13 row 5)"
             ));
@@ -367,7 +412,7 @@ pub fn rq_stance_mismatch(manifest_rqs: &str, meta: &Meta) -> Option<String> {
 }
 
 /// Python's `repr` of a list of strings: `['a', 'b']`.
-fn python_str_list(values: &[String]) -> String {
+pub(crate) fn python_str_list(values: &[String]) -> String {
     let inner = values
         .iter()
         .map(|value| format!("'{value}'"))
@@ -394,16 +439,6 @@ fn gh_repo_regex() -> &'static Regex {
     RE.get_or_init(|| {
         Regex::new(r"github\.com/nonagenticai/([A-Za-z0-9_.-]+)").expect("the homepage GH_REPO_RE")
     })
-}
-
-/// Map a [`crate::validate`] error code onto the B06 rule id the workflow branches on.
-fn dossier_rule(code: &str) -> &'static str {
-    match code {
-        "source_unresolved" => rules::SOURCES_UNKNOWN,
-        "citation_not_in_claims" => rules::SOURCES_CITED_NOT_DECLARED,
-        "declared_not_cited" => rules::SOURCES_DECLARED_NOT_CITED,
-        _ => RESEARCH_DOSSIER,
-    }
 }
 
 // ── the article's HTML citations (B06's contract, not B04's) ────────────────────────────────

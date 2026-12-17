@@ -256,6 +256,20 @@ fn the_coding_actions_document_the_body_a_caller_sends() {
         );
     }
 
+    // #2822: the schema names a nested example so the projected tool description shows the
+    // required object shape instead of letting a model flatten it.
+    let example = &schema["examples"][0];
+    assert_eq!(
+        example["kind"], "check",
+        "the example names a kind: {schema}"
+    );
+    assert_eq!(example["input"]["source"]["kind"], "git");
+    assert_eq!(example["input"]["source"]["ref"], "main");
+    assert_eq!(
+        example["input"]["source"]["url"], "https://github.com/owner/repo",
+        "the example keeps input.source nested: {example}"
+    );
+
     let input = deref(&schema, &schema["properties"]["input"]);
     assert_eq!(
         input["type"], "object",

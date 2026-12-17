@@ -213,7 +213,7 @@ async fn the_compile_carries_the_pack_content_the_memory_rows_and_the_card() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &strata_stub().await);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata_stub().await);
     create_recipe(&running).await;
 
     // Two hot rows on the card; the recipe selects them as `prompt.memory`.

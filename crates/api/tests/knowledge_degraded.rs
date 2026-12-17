@@ -81,7 +81,7 @@ async fn unreachable_pack_after_start_reports_degraded() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
 
     // One seeded capability, bound to `required` knowledge.
     let (status, body) = running

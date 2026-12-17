@@ -18,7 +18,7 @@
 //! - a maturity assessment covers all nine dimensions, a skills assessment all seven
 //!   categories, each exactly once.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::architecture as vocab;
 use serde_json::{Value, json};
@@ -164,6 +164,9 @@ pub enum ArchitectureRule {
     /// An iteration ordinal below 1.
     #[error("an architecture iteration ordinal starts at 1")]
     IterationOrdinalInvalid,
+    /// A contract request lacks required metadata (purpose, scope or review_date): refused 422.
+    #[error("the contract request is missing {0}; purpose, scope and review_date are required")]
+    ContractMetadataMissing(&'static str),
     /// A focus outside `core | light | informal` (0138).
     #[error("unknown architecture iteration focus {focus:?}")]
     FocusUnknown {
@@ -355,6 +358,12 @@ pub struct ContractRecord {
     pub title: String,
     /// The contract body.
     pub body: Value,
+    /// Why the contract exists; required on a new request.
+    pub purpose: Option<String>,
+    /// What the contract covers; required on a new request.
+    pub scope: Option<String>,
+    /// When the contract is reviewed; required on a new request.
+    pub review_date: Option<NaiveDate>,
     /// The `architecture.*` actions the contract declares it enacts.
     pub enacting_actions: Vec<String>,
     /// Why a superseded contract has no successor, when it is terminal.
@@ -491,9 +500,9 @@ const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, 
     status, adopted_at, board_decision_id, version";
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
     decision_limits, members, meeting_type_key, status, version";
-const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, enacting_actions, \
-    terminal_reason, status, approval_id, approved_by, approved_at, requested_by, supersedes_id, \
-    superseded_by_id, version";
+const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, purpose, scope, \
+    review_date, enacting_actions, terminal_reason, status, approval_id, approved_by, \
+    approved_at, requested_by, supersedes_id, superseded_by_id, version";
 const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evidence, outcome, \
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
@@ -2642,6 +2651,12 @@ pub struct NewContract {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// Why the contract exists (AS-06.3 metadata; required).
+    pub purpose: String,
+    /// What the contract covers (AS-06.3 metadata; required).
+    pub scope: String,
+    /// When the contract is reviewed (AS-06.3 metadata; required).
+    pub review_date: NaiveDate,
     /// The actor that requested it; the approver must be a different actor.
     pub requested_by: Uuid,
     /// The contract it replaces, if any.
@@ -2666,6 +2681,20 @@ pub async fn request_contract_tx(
             new.phase_code
         )))
     })?;
+    // AS-06.3: purpose, scope and review_date are required metadata; an incomplete request is
+    // refused 422 (the caller maps ContractMetadataMissing) before any row is written.
+    let purpose = new.purpose.trim();
+    if purpose.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ContractMetadataMissing("purpose"),
+        ));
+    }
+    let scope = new.scope.trim();
+    if scope.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ContractMetadataMissing("scope"),
+        ));
+    }
     if let Some(old) = new.supersedes_id {
         // A supersede is a revision OF THE SAME PROJECT's instrument. Refused before the
         // retirement runs, so a cross-project citation writes neither the retirement nor the
@@ -2713,9 +2742,9 @@ pub async fn request_contract_tx(
         .unwrap_or_default();
     let sql = format!(
         "INSERT INTO architecture_contract
-            (tenant_id, project_id, kind, phase_code, title, body, supersedes_id, requested_by,
-             enacting_actions)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            (tenant_id, project_id, kind, phase_code, title, body, purpose, scope, review_date,
+             supersedes_id, requested_by, enacting_actions)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING {CONTRACT_COLUMNS}"
     );
     let record: ContractRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -2725,6 +2754,9 @@ pub async fn request_contract_tx(
         .bind(&new.phase_code)
         .bind(new.title.trim())
         .bind(&new.body)
+        .bind(purpose)
+        .bind(scope)
+        .bind(new.review_date)
         .bind(new.supersedes_id)
         .bind(new.requested_by)
         .bind(&enacting_actions)

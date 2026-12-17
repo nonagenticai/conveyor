@@ -672,7 +672,7 @@ pub fn precheck(
         Authority::Channel(authority) => {
             !action.machine_forbidden() && crate::channel::allows(authority, &action.name)
         }
-        Authority::Role => {
+        Authority::Role | Authority::Surface(_) => {
             request.actor_kind == "user" && action.permits_with(request.role, &request.policy)
         }
         Authority::Internal => action.permits_with(request.role, &request.policy),

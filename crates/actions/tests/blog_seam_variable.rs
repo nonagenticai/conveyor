@@ -512,6 +512,24 @@ text = "A bounded queue sets the pace of the whole line."
 sections = "ch. 4"
 "#;
 
+/// The dossier `blog.review` checks against for the seeded review chain: it matches the rendered
+/// review contract (slug, `msp-5`, the manifest's RQ) and is merged through `blog.dossier_merge`
+/// so the real `blog.check` ledger rows exist, as they do in the production article run.
+const SEEDED_REVIEW_DOSSIER: &str = r#"
+[meta]
+slug = "seeded-review"
+title = "Variable review"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the whole line."
+chapters = "ch. 4"
+pages = "pp. 1-2"
+"#;
+
 fn unresolved_sentence(index: usize) -> Value {
     json!({
         "text": format!("Sentence {} states a fact about the bounded queue.", index + 1),
@@ -556,7 +574,12 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
 
     let inputs = json!({
         "vocabulary": "",
-        "article": "The bounded queue sets the pace of the whole line.",
+        "article": {
+            "slug": "variable-review",
+            "source": "The bounded queue sets the pace of the whole line.",
+            "og_cards": ["blog-variable-review"],
+            "dossier_present": true
+        },
         "slug": "variable-review",
         "body": "The bounded queue sets the pace of the whole line.",
         "dossier_toml": REVIEW_DOSSIER,
@@ -1013,6 +1036,19 @@ async fn drive_seeded_review(
         .as_str()
         .expect("the initial render carries html")
         .to_owned();
+    // The review checks the merged dossier rows, as in production: merge the fixture dossier
+    // first and hand the canonical TOML to the run.
+    let merged = invoke_action(
+        pg,
+        seeded,
+        "blog.dossier_merge",
+        json!({ "documents": [{ "toml": SEEDED_REVIEW_DOSSIER }] }),
+    )
+    .await;
+    let dossier_toml = merged["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier TOML")
+        .to_owned();
     let inputs = json!({
         "vocabulary": review_vocabulary(),
         "article": {
@@ -1023,7 +1059,7 @@ async fn drive_seeded_review(
         },
         "slug": "seeded-review",
         "body": "The bounded queue sets the pace of the whole line.",
-        "dossier_toml": REVIEW_DOSSIER,
+        "dossier_toml": dossier_toml,
         "beat_slices": beat_slices,
         "writer_run": writer_run,
         "sections": initial_sections,
@@ -1376,7 +1412,7 @@ async fn seeded_review_editor_fail_derives_the_evidence_beat_and_its_slice() {
         "fix1 never receives the whole dossier or another beat's slice: {prompt}"
     );
     assert!(
-        prompt.contains("Failing beat: evidence") && !prompt.contains(REVIEW_DOSSIER),
+        prompt.contains("Failing beat: evidence") && !prompt.contains(SEEDED_REVIEW_DOSSIER),
         "the full dossier is absent from the fixer prompt"
     );
 
@@ -1697,6 +1733,12 @@ async fn seeded_review_first_recheck_passed_renders_terminal_output() {
     );
     assert_eq!(check1["article"]["og_cards"], json!(["blog-seeded-review"]));
     assert_eq!(check1["article"]["dossier_present"], json!(true));
+    assert!(
+        check1["article"]["dossier_toml"]
+            .as_str()
+            .is_some_and(|toml| toml.contains("slug = \"seeded-review\"")),
+        "check1 carries the merged dossier bytes: {check1}"
+    );
     let check1_row = run
         .rows
         .iter()

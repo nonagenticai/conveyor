@@ -65,6 +65,8 @@ pub struct NewMemory<'a> {
     pub body: &'a str,
     /// The row this one supersedes, if any.
     pub supersedes_id: Option<Uuid>,
+    /// Why this row supersedes the named row, when recorded.
+    pub supersedes_reason: Option<&'a str>,
     /// Free structured detail.
     pub meta: Value,
 }
@@ -201,8 +203,8 @@ pub async fn insert_memory_tx(
     let sql = format!(
         "INSERT INTO work_package_memory
              (tenant_id, project_id, card_id, run_id, capability_id, kind, source, body,
-              supersedes_id, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+              supersedes_id, supersedes_reason, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING {COLUMNS}"
     );
     let row: MemoryRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -215,6 +217,7 @@ pub async fn insert_memory_tx(
         .bind(new.source.as_str())
         .bind(new.body.trim())
         .bind(new.supersedes_id)
+        .bind(new.supersedes_reason)
         .bind(&new.meta)
         .fetch_one(&mut *conn)
         .await?;
@@ -230,10 +233,16 @@ pub async fn hot_for_card_tx(
 ) -> Result<Vec<MemoryRecord>, MemoryStoreError> {
     let sql = format!(
         "SELECT {COLUMNS}
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2
-            AND kind <> 'digest'
-          ORDER BY created_at DESC, id DESC
+           FROM work_package_memory m
+          WHERE m.tenant_id = $1 AND m.card_id = $2
+            AND m.kind <> 'digest'
+            AND NOT EXISTS (
+                SELECT 1 FROM memory_record_exclusion e
+                 WHERE e.tenant_id = m.tenant_id
+                   AND e.record_kind = 'work_package_memory'
+                   AND e.record_id = m.id
+            )
+          ORDER BY m.created_at DESC, m.id DESC
           LIMIT $3"
     );
     let rows: Vec<MemoryRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -258,6 +267,46 @@ pub async fn select_for_prompt_tx(
     card_id: Uuid,
     selector: &MemorySelector,
 ) -> Result<Vec<MemoryLine>, MemoryStoreError> {
+    Ok(
+        select_for_prompt_with_manifest_tx(conn, tenant, card_id, selector)
+            .await?
+            .lines,
+    )
+}
+
+/// One memory selection plus the manifest entries it decided (included, excluded, truncated).
+#[derive(Clone, Debug)]
+pub struct PromptMemorySelection {
+    /// The selected lines, oldest first (hot rows then one digest).
+    pub lines: Vec<MemoryLine>,
+    /// Every candidate considered, with its decision, reason and budget.
+    pub entries: Vec<Value>,
+    /// The selector policy recorded in the run context manifest.
+    pub eligible_memory: Value,
+}
+
+#[derive(Clone, Debug, sqlx::FromRow)]
+struct MemoryCandidateRow {
+    id: Uuid,
+    kind: String,
+    source: String,
+    body: String,
+    created_at: DateTime<Utc>,
+    consolidated_at: Option<DateTime<Utc>>,
+    exclusion_reason: Option<String>,
+}
+
+/// Select the prompt's memory with the manifest's per-entry decisions.
+///
+/// The selection rule is unchanged — newest un-consolidated hot rows first, up to the selector's
+/// limit, rendered oldest first, then at most one digest when room remains — and an excluded row
+/// (an additive `memory.record_exclude`) is never offered to the prompt.
+pub async fn select_for_prompt_with_manifest_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    selector: &MemorySelector,
+) -> Result<PromptMemorySelection, MemoryStoreError> {
     let kinds: Option<Vec<String>> = if selector.kinds.is_empty() {
         None
     } else {
@@ -270,70 +319,204 @@ pub async fn select_for_prompt_tx(
         )
     };
     let limit = i64::from(selector.limit);
-    let hot: Vec<(Uuid, String, String, String, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT id, kind, source, body, created_at
-           FROM (
-                 SELECT id, kind, source, body, created_at
-                   FROM work_package_memory
-                  WHERE tenant_id = $1 AND card_id = $2
-                    AND kind <> 'digest' AND consolidated_at IS NULL
-                    AND ($3::text[] IS NULL OR kind = ANY($3))
-                  ORDER BY created_at DESC, id DESC
-                  LIMIT $4
-                ) recent
-          ORDER BY created_at, id",
+    let rows: Vec<MemoryCandidateRow> = sqlx::query_as(
+        "SELECT m.id, m.kind, m.source, m.body, m.created_at, m.consolidated_at,
+                ex.reason AS exclusion_reason
+           FROM work_package_memory m
+           LEFT JOIN LATERAL (
+                 SELECT e.reason
+                   FROM memory_record_exclusion e
+                  WHERE e.tenant_id = m.tenant_id
+                    AND e.record_kind = 'work_package_memory'
+                    AND e.record_id = m.id
+                  ORDER BY e.excluded_at DESC, e.id DESC
+                  LIMIT 1
+           ) ex ON true
+          WHERE m.tenant_id = $1 AND m.card_id = $2 AND m.kind <> 'digest'
+          ORDER BY m.created_at DESC, m.id DESC",
     )
     .bind(tenant.as_uuid())
     .bind(card_id)
-    .bind(kinds)
-    .bind(limit)
     .fetch_all(&mut *conn)
     .await?;
 
-    let mut lines: Vec<MemoryLine> = hot
-        .into_iter()
-        .map(|(id, kind, source, body, created_at)| {
-            let kind = MemoryKind::parse(&kind)
-                .ok_or_else(|| MemoryStoreError::UnknownKind(kind.clone()))?;
-            let source = MemorySource::parse(&source)
-                .ok_or_else(|| MemoryStoreError::UnknownSource(source.clone()))?;
-            Ok(MemoryLine {
-                id,
-                kind,
-                source,
-                body,
-                created_at,
-            })
-        })
-        .collect::<Result<_, MemoryStoreError>>()?;
+    let mut selected: Vec<MemoryLine> = Vec::new();
+    let mut entries: Vec<Value> = Vec::new();
+    for row in rows {
+        let kind = MemoryKind::parse(&row.kind)
+            .ok_or_else(|| MemoryStoreError::UnknownKind(row.kind.clone()))?;
+        let source = MemorySource::parse(&row.source)
+            .ok_or_else(|| MemoryStoreError::UnknownSource(row.source.clone()))?;
+        let budget = json!({
+            "unit": "rows",
+            "limit": selector.limit,
+            "used": selected.len() as i64,
+        });
+        if let Some(reason) = row.exclusion_reason {
+            entries.push(json!({
+                "kind": "memory",
+                "id": row.id,
+                "memory_kind": kind.as_str(),
+                "decision": "excluded",
+                "code": "excluded_from_recall",
+                "reason": reason,
+                "budget": budget,
+            }));
+            continue;
+        }
+        if row.consolidated_at.is_some() {
+            entries.push(json!({
+                "kind": "memory",
+                "id": row.id,
+                "memory_kind": kind.as_str(),
+                "decision": "excluded",
+                "code": "consolidated",
+                "reason": "consolidated",
+                "budget": budget,
+            }));
+            continue;
+        }
+        let kind_ok = match &kinds {
+            None => true,
+            Some(kinds) => kinds.iter().any(|candidate| candidate == kind.as_str()),
+        };
+        if !kind_ok {
+            entries.push(json!({
+                "kind": "memory",
+                "id": row.id,
+                "memory_kind": kind.as_str(),
+                "decision": "excluded",
+                "code": "kind_filter",
+                "reason": "kind_filter",
+                "budget": budget,
+            }));
+            continue;
+        }
+        if selected.len() as i64 >= limit {
+            entries.push(json!({
+                "kind": "memory",
+                "id": row.id,
+                "memory_kind": kind.as_str(),
+                "decision": "truncated",
+                "code": "memory_limit",
+                "reason": "memory_limit",
+                "budget": budget,
+            }));
+            continue;
+        }
+        selected.push(MemoryLine {
+            id: row.id,
+            kind,
+            source,
+            body: row.body,
+            created_at: row.created_at,
+        });
+        entries.push(json!({
+            "kind": "memory",
+            "id": row.id,
+            "memory_kind": kind.as_str(),
+            "decision": "included",
+            "code": "selected",
+            "reason": "selected",
+            "budget": budget,
+        }));
+    }
+    selected.sort_by_key(|line| (line.created_at, line.id));
 
-    if selector.include_digest && (lines.len() as u32) < selector.limit {
-        let digest: Option<(Uuid, String, String, String, DateTime<Utc>)> = sqlx::query_as(
-            "SELECT id, kind, source, body, created_at
-               FROM work_package_memory
-              WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
-              ORDER BY created_at DESC, id DESC
-              LIMIT 1",
-        )
-        .bind(tenant.as_uuid())
-        .bind(card_id)
-        .fetch_optional(&mut *conn)
-        .await?;
-        if let Some((id, kind, source, body, created_at)) = digest {
-            let kind = MemoryKind::parse(&kind)
-                .ok_or_else(|| MemoryStoreError::UnknownKind(kind.clone()))?;
-            let source = MemorySource::parse(&source)
-                .ok_or_else(|| MemoryStoreError::UnknownSource(source.clone()))?;
-            lines.push(MemoryLine {
-                id,
+    let digest: Option<MemoryCandidateRow> = sqlx::query_as(
+        "SELECT m.id, m.kind, m.source, m.body, m.created_at, m.consolidated_at,
+                ex.reason AS exclusion_reason
+           FROM work_package_memory m
+           LEFT JOIN LATERAL (
+                 SELECT e.reason
+                   FROM memory_record_exclusion e
+                  WHERE e.tenant_id = m.tenant_id
+                    AND e.record_kind = 'work_package_memory'
+                    AND e.record_id = m.id
+                  ORDER BY e.excluded_at DESC, e.id DESC
+                  LIMIT 1
+           ) ex ON true
+          WHERE m.tenant_id = $1 AND m.card_id = $2 AND m.kind = 'digest'
+          ORDER BY m.created_at DESC, m.id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if let Some(digest) = digest {
+        let kind = MemoryKind::parse(&digest.kind)
+            .ok_or_else(|| MemoryStoreError::UnknownKind(digest.kind.clone()))?;
+        let source = MemorySource::parse(&digest.source)
+            .ok_or_else(|| MemoryStoreError::UnknownSource(digest.source.clone()))?;
+        let budget = json!({
+            "unit": "rows",
+            "limit": selector.limit,
+            "used": selected.len() as i64,
+        });
+        if let Some(reason) = digest.exclusion_reason {
+            entries.push(json!({
+                "kind": "memory",
+                "id": digest.id,
+                "memory_kind": kind.as_str(),
+                "decision": "excluded",
+                "code": "excluded_from_recall",
+                "reason": reason,
+                "budget": budget,
+            }));
+        } else if !selector.include_digest {
+            entries.push(json!({
+                "kind": "memory",
+                "id": digest.id,
+                "memory_kind": kind.as_str(),
+                "decision": "excluded",
+                "code": "digest_disabled",
+                "reason": "digest_disabled",
+                "budget": budget,
+            }));
+        } else if selected.len() as u32 >= selector.limit {
+            entries.push(json!({
+                "kind": "memory",
+                "id": digest.id,
+                "memory_kind": kind.as_str(),
+                "decision": "truncated",
+                "code": "memory_limit",
+                "reason": "memory_limit",
+                "budget": budget,
+            }));
+        } else {
+            selected.push(MemoryLine {
+                id: digest.id,
                 kind,
                 source,
-                body,
-                created_at,
+                body: digest.body,
+                created_at: digest.created_at,
             });
+            entries.push(json!({
+                "kind": "memory",
+                "id": digest.id,
+                "memory_kind": kind.as_str(),
+                "decision": "included",
+                "code": "digest",
+                "reason": "digest",
+                "budget": budget,
+            }));
         }
     }
-    Ok(lines)
+
+    let eligible_memory = json!({
+        "card_id": card_id,
+        "kinds": selector.kinds.iter().map(|kind| kind.as_str()).collect::<Vec<_>>(),
+        "limit": selector.limit,
+        "include_digest": selector.include_digest,
+        "include_steps": selector.include_steps,
+        "step_limit": selector.step_limit,
+    });
+    Ok(PromptMemorySelection {
+        lines: selected,
+        entries,
+        eligible_memory,
+    })
 }
 
 /// The rows a consolidation has not yet covered, oldest first. Digest rows are excluded: they
@@ -344,11 +527,17 @@ pub async fn unconsolidated_for_card_tx(
     card_id: Uuid,
 ) -> Result<Vec<MemoryLine>, MemoryStoreError> {
     let rows: Vec<(Uuid, String, String, String, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT id, kind, source, body, created_at
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2
-            AND consolidated_at IS NULL AND kind <> 'digest'
-          ORDER BY created_at, id",
+        "SELECT m.id, m.kind, m.source, m.body, m.created_at
+           FROM work_package_memory m
+          WHERE m.tenant_id = $1 AND m.card_id = $2
+            AND m.consolidated_at IS NULL AND m.kind <> 'digest'
+            AND NOT EXISTS (
+                SELECT 1 FROM memory_record_exclusion e
+                 WHERE e.tenant_id = m.tenant_id
+                   AND e.record_kind = 'work_package_memory'
+                   AND e.record_id = m.id
+            )
+          ORDER BY m.created_at, m.id",
     )
     .bind(tenant.as_uuid())
     .bind(card_id)
@@ -391,9 +580,15 @@ pub async fn context_for_card_tx(
 ) -> Result<MemoryContext, MemoryStoreError> {
     let project_id = project_for_card_tx(conn, tenant, card_id).await?;
     let rows: Vec<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
-        "SELECT run_id, capability_id
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2 AND consolidated_at IS NULL",
+        "SELECT m.run_id, m.capability_id
+           FROM work_package_memory m
+          WHERE m.tenant_id = $1 AND m.card_id = $2 AND m.consolidated_at IS NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM memory_record_exclusion e
+                 WHERE e.tenant_id = m.tenant_id
+                   AND e.record_kind = 'work_package_memory'
+                   AND e.record_id = m.id
+            )",
     )
     .bind(tenant.as_uuid())
     .bind(card_id)

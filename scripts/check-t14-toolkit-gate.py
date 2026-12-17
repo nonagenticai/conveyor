@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""The T14 estate-toolkits gate as an executable instrument.
+
+`acceptance/programme/T14.toml` declares the gate:
+
+    each published toolkit has a probe and one live call; `scientific_processor` is scaled up
+    for its probe and one live call, then scaled back; a zero-use report exists; a backend
+    outage unbinds new runs and in-flight runs finish
+
+This script binds every clause of that gate to the named tests in the repository that prove it
+and to the checked-in live receipts under `docs/evidence/t14/live/`. It can also prove that a
+recorded test run belongs to the current HEAD and the current test files.
+
+Modes:
+  --self-test  assert every manifest gate clause maps to named existing tests, every named test
+               exists in its named file, the live receipts the gate relies on are present and
+               non-empty, and the manifest binds this check (no cargo)
+  --check      validate the sha-bound recorded run under
+               docs/evidence/rework/T14-toolkit-gate.json against HEAD and the current test files
+
+Dependency-free (standard library only).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MANIFEST = ROOT / "acceptance" / "programme" / "T14.toml"
+EVIDENCE = ROOT / "docs" / "evidence" / "rework" / "T14-toolkit-gate.json"
+LIVE = ROOT / "docs" / "evidence" / "t14" / "live"
+TOOLKITS = ROOT / "seed" / "toolkits"
+CHECK_ID = "T14-toolkit-gate"
+
+#: the manifest gate, clause by clause, and the (test file, test name) that prove each one.
+CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
+    "each published toolkit has a probe and one live call": (
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "every_published_toolkit_carries_a_live_probe_and_one_live_call",
+        ),
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "every_internal_published_toolkit_carries_a_serve_route_receipt",
+        ),
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "the_lean4_toolkit_carries_its_2026_12_07_receipts",
+        ),
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "the_discovery_toolkit_is_published_with_its_dated_receipts",
+        ),
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "the_unlimited_svg_toolkit_carries_its_2026_12_13_receipts",
+        ),
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "the_recorded_ops_receipt_is_the_serve_routes_own_answer",
+        ),
+        (
+            "crates/actions/tests/estate_toolkits.rs",
+            "the_scientific_toolkit_publishes_published_and_calls",
+        ),
+        (
+            "crates/actions/tests/estate_toolkits.rs",
+            "a_probe_green_toolkit_is_callable",
+        ),
+    ),
+    (
+        "`scientific_processor` is scaled up for its probe and one live call, then scaled back"
+    ): (
+        (
+            "crates/actions/tests/t14_live_receipts.rs",
+            "the_scale_zero_use_and_outage_receipts_exist",
+        ),
+    ),
+    "a zero-use report exists": (
+        (
+            "crates/actions/tests/estate_toolkits.rs",
+            "the_zero_use_report_flags_only_uncalled_tools",
+        ),
+    ),
+    "a backend outage unbinds new runs and in-flight runs finish": (
+        (
+            "crates/actions/tests/estate_toolkits.rs",
+            "a_failed_probe_unbinds_and_the_call_is_409",
+        ),
+        (
+            "crates/actions/tests/estate_toolkits.rs",
+            "an_in_flight_run_finishes_after_the_unbind",
+        ),
+    ),
+}
+
+#: the file-qualified test filters a recorded run must carry, in order.
+TESTS: tuple[str, ...] = tuple(
+    f"{path}::{name}"
+    for clause in CLAUSES.values()
+    for path, name in clause
+)
+
+#: every test file the gate names, in first-seen order.
+TEST_FILES: tuple[str, ...] = tuple(dict.fromkeys(path for path, _ in sum(CLAUSES.values(), ())))
+
+#: the scientific scale/outage drill receipts the manifest test asserts are non-empty.
+REQUIRED_RECEIPTS: tuple[str, ...] = (
+    "23-scale-zero.log",
+    "24-scale-up.log",
+    "29-scale-restore.log",
+    "34-scale-restore-2.log",
+    "32-probe-outage-2.json",
+    "33-call-outage-2.json",
+)
+
+
+def read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def read_json(path: Path) -> object:
+    return json.loads(read_text(path))
+
+
+def manifest() -> dict:
+    try:
+        return tomllib.loads(read_text(MANIFEST))
+    except FileNotFoundError:
+        raise SystemExit(f"t14-toolkit-gate: {MANIFEST.relative_to(ROOT)} is missing")
+    except tomllib.TOMLDecodeError as error:
+        raise SystemExit(f"t14-toolkit-gate: {MANIFEST.relative_to(ROOT)} is not TOML: {error}")
+
+
+def manifest_clauses() -> list[str]:
+    gate = str(manifest().get("project", {}).get("gate") or "").strip()
+    return [part.strip() for part in gate.split(";") if part.strip()]
+
+
+def defined_tests(source: str) -> set[str]:
+    """Every function directly preceded by a `#[test]` / `#[tokio::test…]` attribute."""
+    return set(
+        re.findall(
+            r"#\[(?:tokio::test|test)(?:\([^)]*\))?\]\s*(?:#\[[^\]]*\]\s*)*"
+            r"(?:pub\s+)?(?:async\s+)?fn\s+(\w+)\s*\(",
+            source,
+        )
+    )
+
+
+def digest(blob: bytes) -> str:
+    return hashlib.sha256(blob).hexdigest()
+
+
+def current_head() -> str:
+    completed = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise SystemExit(f"t14-toolkit-gate: git rev-parse HEAD failed: {completed.stderr.strip()}")
+    return completed.stdout.strip()
+
+
+def mapping_problems() -> list[str]:
+    """The gate's shape: every manifest clause mapped, every named test defined in its file."""
+    problems: list[str] = []
+    declared = manifest_clauses()
+    if not declared:
+        problems.append("the manifest declares no gate")
+    for clause in declared:
+        if clause not in CLAUSES:
+            problems.append(f"manifest gate clause {clause!r} maps to no test")
+    for clause in CLAUSES:
+        if clause not in declared:
+            problems.append(f"clause {clause!r} is not a clause of the manifest gate")
+    seen: dict[str, str] = {}
+    sources: dict[str, set[str]] = {}
+    for clause, entries in CLAUSES.items():
+        if not entries:
+            problems.append(f"clause {clause!r} maps to no test")
+        for path, name in entries:
+            if path not in sources:
+                file_path = ROOT / path
+                if not file_path.is_file():
+                    problems.append(f"{path} is missing")
+                    sources[path] = set()
+                else:
+                    sources[path] = defined_tests(read_text(file_path))
+            if name not in sources[path]:
+                problems.append(f"{name} is not defined in {path}")
+            if name in seen:
+                problems.append(f"{name} is mapped to both {seen[name]!r} and {clause!r}")
+            seen[name] = clause
+    return problems
+
+
+def binding_problems() -> list[str]:
+    """The manifest must bind this check into its gate_checks."""
+    problems: list[str] = []
+    data = manifest()
+    project = data.get("project", {})
+    gate_checks = project.get("gate_checks")
+    if not isinstance(gate_checks, list) or CHECK_ID not in gate_checks:
+        problems.append(f"{CHECK_ID} is not in the manifest gate_checks")
+    rows = [check for check in data.get("check", []) if str(check.get("id")) == CHECK_ID]
+    if len(rows) != 1:
+        problems.append(f"the manifest carries {len(rows)} check row(s) with id {CHECK_ID}")
+    elif str(rows[0].get("kind")) != "command":
+        problems.append(f"{CHECK_ID} is not a command check")
+    elif "check-t14-toolkit-gate.py" not in str(rows[0].get("command")) or "--self-test" not in str(
+        rows[0].get("command")
+    ):
+        problems.append(f"{CHECK_ID} does not run check-t14-toolkit-gate.py --self-test")
+    return problems
+
+
+def dated_dirs() -> list[Path]:
+    """Every dated gate run carrying a probe or a recorded call, newest first."""
+    if not LIVE.is_dir():
+        return []
+    dirs = []
+    for path in LIVE.iterdir():
+        if not path.is_dir():
+            continue
+        has_probe = (path / "01-probe.json").is_file()
+        has_call = any(
+            entry.name.startswith("14-call-")
+            and entry.name.endswith(".json")
+            and entry.is_file()
+            for entry in path.iterdir()
+        )
+        if has_probe or has_call:
+            dirs.append(path)
+    return sorted(dirs, reverse=True)
+
+
+def published_toolkits() -> list[dict]:
+    rows = []
+    for path in sorted(TOOLKITS.glob("*.json")):
+        data = read_json(path)
+        if isinstance(data, dict) and data.get("status") == "published":
+            rows.append(data)
+    return rows
+
+
+def receipt_problems() -> list[str]:
+    """The live receipts the declared gate relies on: probe, call, scale, zero-use, outage."""
+    problems: list[str] = []
+    days = dated_dirs()
+    if not days:
+        try:
+            label = LIVE.relative_to(ROOT)
+        except ValueError:
+            label = LIVE
+        return [f"no dated gate run under {label}"]
+
+    # Clause 1: each published toolkit has a live probe and one live call. An internal toolkit
+    # has no HTTP destination; its "live" is the serve route's tools.call answer.
+    toolkits = published_toolkits()
+    if not toolkits:
+        problems.append("seed/toolkits declares no published toolkit")
+    for toolkit in toolkits:
+        key = str(toolkit.get("key"))
+        if toolkit.get("destination") == "internal":
+            proved = False
+            for day in days:
+                receipt_path = day / f"14-call-{key}.json"
+                input_path = day / f"14-call-{key}-input.json"
+                if not receipt_path.is_file() or receipt_path.stat().st_size == 0:
+                    continue
+                if not input_path.is_file():
+                    continue
+                try:
+                    receipt = read_json(receipt_path)
+                    request = read_json(input_path)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(receipt, dict) or not isinstance(request, dict):
+                    continue
+                actions = {
+                    str(tool.get("action"))
+                    for tool in toolkit.get("tools") or []
+                    if isinstance(tool, dict)
+                }
+                envelope = (
+                    receipt.get("route") == "serve"
+                    and receipt.get("action") == "tools.call"
+                    and isinstance(receipt.get("request_id"), str)
+                    and bool(receipt.get("request_id"))
+                    and isinstance(receipt.get("duration_ms"), int)
+                    and isinstance(receipt.get("output"), dict)
+                    and bool(receipt.get("output"))
+                )
+                asked = (
+                    str(request.get("input", {}).get("tool")) in actions
+                    and isinstance(request.get("input", {}).get("run_id"), str)
+                    and bool(request.get("input", {}).get("run_id"))
+                )
+                if envelope and asked:
+                    proved = True
+                    break
+            if not proved:
+                problems.append(
+                    f"published internal toolkit {key!r} has no serve-route receipt "
+                    f"(14-call-{key}.json and -input.json)"
+                )
+            continue
+
+        live = False
+        for day in days:
+            probe_path = day / "01-probe.json"
+            if not probe_path.is_file():
+                continue
+            try:
+                probe = read_json(probe_path)
+            except json.JSONDecodeError:
+                continue
+            rows = probe.get("toolkits") if isinstance(probe, dict) else None
+            if isinstance(rows, list) and any(
+                isinstance(row, dict)
+                and row.get("key") == key
+                and row.get("probe") == "live"
+                for row in rows
+            ):
+                live = True
+                break
+        if not live:
+            problems.append(f"published toolkit {key!r} has no live probe in a dated gate run")
+
+        called = False
+        for day in days:
+            call_path = day / f"14-call-{key}.json"
+            if not call_path.is_file() or call_path.stat().st_size == 0:
+                continue
+            try:
+                call = read_json(call_path)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(call, dict) and call:
+                called = True
+                break
+        if not called:
+            problems.append(f"published toolkit {key!r} has no non-empty live-call receipt")
+
+    # Clause 2: scientific_processor scaled up for its probe and call, then scaled back.
+    for name in REQUIRED_RECEIPTS:
+        path = LIVE / name
+        if not path.is_file():
+            problems.append(f"missing receipt docs/evidence/t14/live/{name}")
+        elif path.stat().st_size == 0:
+            problems.append(f"receipt docs/evidence/t14/live/{name} is empty")
+    scientific_call = LIVE / "2026-11-26" / "14-call-scientific.json"
+    try:
+        call = read_json(scientific_call)
+    except (FileNotFoundError, json.JSONDecodeError):
+        call = None
+    if not isinstance(call, dict) or call.get("pooled_effect") is None:
+        problems.append("the scientific live-call receipt carries no pooled effect answer")
+
+    # Clause 3: a zero-use report exists and lists rows.
+    usage_path = LIVE / "2026-11-26" / "02b-zero-use-after.json"
+    try:
+        usage = read_json(usage_path)
+    except (FileNotFoundError, json.JSONDecodeError):
+        usage = None
+    rows = usage.get("rows") if isinstance(usage, dict) else None
+    if not isinstance(rows, list) or not rows:
+        problems.append("the zero-use report carries no rows")
+
+    # Clause 4: a backend outage unbinds new runs (in-flight finish is the Rust test).
+    outage_probe = LIVE / "32-probe-outage-2.json"
+    try:
+        probe = read_json(outage_probe)
+    except (FileNotFoundError, json.JSONDecodeError):
+        probe = None
+    unreachable = False
+    if isinstance(probe, dict):
+        for row in probe.get("toolkits") or []:
+            if (
+                isinstance(row, dict)
+                and row.get("probe") == "unreachable"
+                and isinstance(row.get("bindings_disabled"), int)
+                and row.get("bindings_disabled") >= 1
+            ):
+                unreachable = True
+                break
+    if not unreachable:
+        problems.append("the outage probe receipt records no unreachable toolkit whose bindings were disabled")
+    if not (LIVE / "33-call-outage-2.json").is_file() or (
+        LIVE / "33-call-outage-2.json"
+    ).stat().st_size == 0:
+        problems.append("the outage call receipt is missing or empty")
+    return problems
+
+
+def self_test() -> int:
+    problems = mapping_problems() + binding_problems() + receipt_problems()
+    if problems:
+        for problem in problems:
+            print(f"t14-toolkit-gate: {problem}", file=sys.stderr)
+        return 1
+    print(
+        f"t14-toolkit-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and bound"
+    )
+    return 0
+
+
+def check() -> int:
+    """The evidence must belong to HEAD, the current test files and the named tests."""
+    if not EVIDENCE.is_file():
+        print(
+            f"t14-toolkit-gate: no evidence at {EVIDENCE.relative_to(ROOT)}; record a run at a "
+            "declared sha",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        evidence = json.loads(read_text(EVIDENCE))
+    except json.JSONDecodeError as error:
+        print(f"t14-toolkit-gate: the evidence is not JSON: {error}", file=sys.stderr)
+        return 1
+    problems: list[str] = []
+    if evidence.get("commit") != current_head():
+        problems.append(
+            f"the evidence is bound to {evidence.get('commit')!r}, not HEAD {current_head()}"
+        )
+    if evidence.get("filters") != list(TESTS):
+        problems.append("the evidence's filters are not the gate's named tests")
+    if evidence.get("exit") != 0:
+        problems.append(f"the recorded run exited {evidence.get('exit')!r}, not 0")
+    if evidence.get("tests_passed") != list(TESTS):
+        problems.append("the recorded run did not pass every named test")
+    recorded_files = evidence.get("test_files")
+    if not isinstance(recorded_files, dict):
+        problems.append("the evidence carries no test file digests")
+    else:
+        expected = {
+            path: f"sha256:{digest((ROOT / path).read_bytes())}" for path in TEST_FILES
+        }
+        if recorded_files != expected:
+            problems.append("a test file has changed since the recorded run")
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", str(evidence.get("output_digest") or "")):
+        problems.append("the evidence carries no sha256 output digest")
+    problems.extend(mapping_problems())
+    problems.extend(receipt_problems())
+    if problems:
+        for problem in problems:
+            print(f"t14-toolkit-gate: {problem}", file=sys.stderr)
+        return 1
+    print(
+        f"t14-toolkit-gate: evidence at {evidence['commit']} covers all {len(TESTS)} named tests"
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--self-test", action="store_true", help="check the mapping without cargo")
+    mode.add_argument("--check", action="store_true", help="validate the recorded evidence")
+    args = parser.parse_args(argv)
+    if args.self_test:
+        return self_test()
+    return check()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

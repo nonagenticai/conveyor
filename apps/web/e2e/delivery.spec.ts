@@ -1,6 +1,84 @@
-import { expect, test } from "./fixture";
+import { execFileSync } from "node:child_process";
+
+import { expect, test, type APIRequestContext } from "./fixture";
 
 import { createBoardCard, decideAsReviewer, getJson, invoke, isDevAuth } from "./helpers";
+
+/** The e2e database CI publishes; override for a differently-ported dev stack. */
+const PG_URL =
+  process.env.E2E_PG_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/conveyor_e2e";
+
+/**
+ * The work-package close chain (#2679) requires a card_done policy with a laya config and a
+ * sealed laya token. CI points CONVEYOR_EXTERNAL_LAYA_URL at e2e/laya-stub.mjs, which accepts
+ * every score; the actions below are the tenant setup a real tenant performs.
+ */
+async function configureCardDoneLaya(request: APIRequestContext): Promise<void> {
+  await invoke(request, "decision_policies.create", {
+    kind: "card_done",
+    threshold: 0.8,
+    fail_policy: "closed",
+    action: "block",
+  });
+  await invoke(request, "laya_configs.create", {
+    model_ref: "jev-latest",
+    timeout_ms: 2500,
+  });
+  await invoke(request, "secrets.create", {
+    name: "laya.token",
+    value: "e2e-laya-token",
+    scope: "tenant",
+  });
+}
+
+/**
+ * The reviewer agent's approve decision is normally recorded by the agent runtime; the dev
+ * stack has no agent credential, so this superuser seam seeds the catalogue reviewer and its
+ * pending-gate recommendation. The human decision and the card move still run through the real
+ * actions and the store's full chain checks.
+ */
+function recordReviewerAgentApproval(gateId: string): void {
+  if (!/^[0-9a-f-]{36}$/.test(gateId)) {
+    throw new Error(`recordReviewerAgentApproval: bad approval id ${gateId}`);
+  }
+  const sql = `
+    WITH t AS (SELECT id FROM tenant WHERE slug = 'dev-a'),
+    cap AS (
+      INSERT INTO capability (tenant_id, code, label, status)
+      VALUES ((SELECT id FROM t), 'e2e_card_done', 'E2E card_done reviewer', 'active')
+      ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label
+      RETURNING id
+    ),
+    agent AS (
+      INSERT INTO capability_agent
+        (tenant_id, capability_id, key, status, model_ref, prompt_ref, params,
+         allowed_actions, max_iterations, timeout_secs, role)
+      SELECT (SELECT id FROM t), cap.id, 'reviewer', 'active', 'tier-medium', 'agent@1',
+             '{}'::jsonb, ARRAY['approvals.decide']::text[], 12, 300, 'tool_agent'
+      FROM cap
+      ON CONFLICT (tenant_id, key) DO UPDATE
+        SET capability_id = EXCLUDED.capability_id, status = 'active'
+      RETURNING id
+    ),
+    reviewer AS (
+      INSERT INTO app_user (oidc_subject, display_name, kind, status)
+      VALUES ('agent:' || (SELECT id FROM t)::text || ':reviewer', 'reviewer', 'agent', 'active')
+      ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+      DO UPDATE SET kind = 'agent', status = 'active'
+      RETURNING id
+    )
+    INSERT INTO approval_decision
+      (tenant_id, approval_id, approver_id, decision, note, decided_by_kind, via)
+    SELECT (SELECT id FROM t), '${gateId}', reviewer.id, 'approve',
+           'e2e independent reviewer agent recommendation', 'agent',
+           '{"channel":"mcp"}'::jsonb
+    FROM reviewer
+    ON CONFLICT (approval_id, approver_id) DO NOTHING`;
+  execFileSync("psql", [PG_URL, "-q", "-v", "ON_ERROR_STOP=1", "-tAc", sql], {
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+}
 
 // #936 — the work-package spec (SPEC_V2 §5.8, D69) on the app's screens.
 //
@@ -166,6 +244,7 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   await expect(plan).toContainText("the-first-delivery");
   await expect(plan).toContainText("the-second-delivery");
   await expect(plan).toContainText("work-package spec v2");
+  await configureCardDoneLaya(request);
   const gate = await invoke<{ id: string }>(request, "approvals.request", {
     card_id: fixture.card.id,
     gate: "card_done",
@@ -173,6 +252,7 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
     require_evidence: true,
     scenario_evidence: [{ scenario: "the-first-delivery", run_id: run.id }],
   });
+  recordReviewerAgentApproval(gate.id);
   await decideAsReviewer(request, "approvals.decide", gate.id);
 
   const board = await getJson<BoardView>(request, `/api/boards/${fixture.boardId}`);

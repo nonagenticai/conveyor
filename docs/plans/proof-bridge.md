@@ -128,4 +128,7 @@ The 12 unimplemented rows, the one contradicted row (`svc-31.2`), and the eleven
 
 S0 (#2649) contract compiler + Lean contract kernel + verifier controls · S1 Rust vertical
 slice (first proven `svc-*`) · S2 effects + observed runs · S3 classification over the 57
-corpus · S4 generated-rules and a non-Rust demonstration · S5 rollout and gate policies.
+corpus · S4 generated-rules and a non-Rust demonstration (#2912: `proof/links/*.toml`
+descriptors drive extraction, `spec-ir rules` compiles decision tables to Lean and Python,
+`verify_route` is emitted from the table and certified, and `svc-08.2` is proved over the
+extracted `approval::decide_separation` kernel) · S5 rollout and gate policies.

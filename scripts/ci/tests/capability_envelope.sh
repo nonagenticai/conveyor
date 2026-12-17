@@ -29,7 +29,7 @@ run ENV-SPEC-1 "the spec states the envelope and D80–D86" bash -c '
 '
 # @verify=ENV-SPEC-2
 run ENV-SPEC-2 "the delivery plan carries the W1 and C1 rows" bash -c '
-  grep -q "^| \*\*W1\*\*" docs/SPEC_V2.md && grep -q "^| \*\*C1\*\*" docs/SPEC_V2.md
+  grep -q "^| \*\*W1\*\*" docs/SPEC_V2.md && grep -q "^| \*\*C1\*\*" docs/SPEC_V2.md && grep -q "^| \*\*C2\*\*" docs/SPEC_V2.md
 '
 
 # ── Record ──────────────────────────────────────────────────────────────────────────────
@@ -50,10 +50,12 @@ run ENV-PLAN-1 "every new project has a plan and an inception record" bash -c '
   for f in \
     docs/plans/web-presence.md \
     docs/plans/maturity/C1-measurement-and-improvement.md \
+    docs/plans/maturity/C2-data-governance-and-management.md \
     docs/plans/inception/M3/00-project-brief.md \
     docs/plans/inception/M4/02-architecture-design.md \
     docs/plans/inception/W1/00-project-brief.md \
     docs/plans/inception/C1/02-architecture-design.md \
+    docs/plans/inception/C2/02-architecture-design.md \
     docs/plans/inception/BLOG-PROGRAMME/00-project-brief.md \
     docs/plans/inception/ASSET/02-architecture-design.md; do test -f "$f" || exit 1; done
 '
@@ -115,13 +117,13 @@ run ENV-FLEET-2 "the dossier cites the reference input" bash -c '
 # ── Dossier ─────────────────────────────────────────────────────────────────────────────
 # @verify=ENV-DOSSIER-1
 run ENV-DOSSIER-1 "every in-scope project has one dossier section" bash -c '
-  for k in M1 M2 M3 M4 M5A M5B M5C M5T M5V M6 M7 W1 C1 A1 BLOG-PROGRAMME ASSET; do
+  for k in M1 M2 M3 M4 M5A M5B M5C M5T M5V M6 M7 W1 C1 C2 A1 BLOG-PROGRAMME ASSET; do
     grep -q "^## .*$k" docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md || exit 1
   done
 '
 # @verify=ENV-DOSSIER-2
 run ENV-DOSSIER-2 "the dossier dependency lines match the seed" bash -c '
-  test "$(grep -c "Dependencies (seed" docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md)" -ge 16
+  test "$(grep -c "Dependencies (seed" docs/plans/CAPABILITY-PROGRAMME-DOSSIER.md)" -ge 17
 '
 
 # ── Benefits ────────────────────────────────────────────────────────────────────────────

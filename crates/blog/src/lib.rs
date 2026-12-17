@@ -37,6 +37,7 @@ pub mod contract;
 pub mod export;
 pub mod figure;
 pub mod finding;
+pub mod ledger;
 pub mod manifest;
 pub mod merge;
 pub mod model;
@@ -52,7 +53,7 @@ pub mod index_check;
 pub mod render;
 pub mod review;
 
-pub use check::{CheckEvidence, CheckInput, CheckReport, check};
+pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
     Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
     SentenceMapping, claim_map, claim_map_dossier,
@@ -74,7 +75,9 @@ pub use manifest::{
     BLOG_KEYS, CONDITIONAL_KEYS, EXEMPT_DOSSIERS, ManifestParseReport, ParsedManifest, SITE_KEYS,
     is_exempt_dossier, manifest_parse, parse_manifest,
 };
-pub use vocabulary::{LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary};
+pub use vocabulary::{
+    LoadError, SourceMetadata, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary,
+};
 
 pub use model::{
     ARTEFACT_KINDS, Artefact, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source, SourceClaim,

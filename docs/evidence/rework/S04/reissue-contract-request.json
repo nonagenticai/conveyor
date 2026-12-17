@@ -1,0 +1,72 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance": "Acceptance is executable: `cargo test -p conveyor-actions` over the parity, invocation, idempotency, ingest-diff, timeout and runtime-resolution targets; the served lock check exits 0; a duplicate registration exits 1 before bind; and a schema-invalid request returns RFC 9457 with populated `errors[]`. The manifest `acceptance/programme/S04.toml` executes the same properties against the record.",
+    "approval": "The scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is the approved baseline this contract rests on; its approver is `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved. The contract itself is requested and approved through the board gate the factory drives, and the closure gate and the `projects.close` approval recorded on 2026-11-26 are the gate the close reads.",
+    "capacity": "The unit is the slice's accepted WBS deliverables \u2014 the ActionSpec derive crate and the registry and spec vocabularies \u2014 with the sixteen internal actions and the invocation, manifest, MCP, OpenAPI and boot work packages. The WBS carries WSJF 8, 8, 13, 5, and no work package outside the slice's scope is carried by this contract.",
+    "commitments": "Deliver SPEC \u00a78 S4 as one governed slice: one `ActionSpec` per invocable operation projected into the manifest, the OpenAPI document, the MCP tool list and the router; a fail-closed registry consistency assertion at boot; an invocation path composing tenancy, idempotency, deadline and transaction; the external OpenAPI ingest whose breaking changes are held for approval; and the served lock that catches drift. The slice adds no surface and no second registry.",
+    "compliance": "The Phase-G review the factory records from this pack carries the level compliant against this contract: it cites the standing delegation, the approved scope baseline, the closure gate decided by a distinct approver, the closed issue #3 and the evidence the gate actually produced \u2014 the parity test, the lock check, the ingest diff and the runtime resolution proof merged at `6d215982d`. A failing gate is recorded as non-conformant, never softened.",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "The evidence route is the committed proof: `crates/actions/tests/parity_http_mcp.rs` for the HTTP/MCP identity, `served-spec.lock.json` for the contract, `crates/actions/tests/action_resolution.rs` for the imported-action round trip, and `docs/design/data/actions.json` for the served registry. The registry this slice declares is live at 593 actions, 569 internal and 24 external, with the four `fixtures.*` external actions the gate names.",
+    "manifest": "acceptance/programme/S04.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cf7-fc4b-7846-a361-2438759994b8"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27ffe-d487-75b9-af5a-285e781ad0b0",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+  "title": "Delivery contract \u2014 S04 action registry (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance": "Acceptance is executable: `cargo test -p conveyor-actions` over the parity, invocation, idempotency, ingest-diff, timeout and runtime-resolution targets; the served lock check exits 0; a duplicate registration exits 1 before bind; and a schema-invalid request returns RFC 9457 with populated `errors[]`. The manifest `acceptance/programme/S04.toml` executes the same properties against the record.",
+    "approval": "The scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is the approved baseline this contract rests on; its approver is `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved. The contract itself is requested and approved through the board gate the factory drives, and the closure gate and the `projects.close` approval recorded on 2026-11-26 are the gate the close reads.",
+    "capacity": "The unit is the slice's accepted WBS deliverables \u2014 the ActionSpec derive crate and the registry and spec vocabularies \u2014 with the sixteen internal actions and the invocation, manifest, MCP, OpenAPI and boot work packages. The WBS carries WSJF 8, 8, 13, 5, and no work package outside the slice's scope is carried by this contract.",
+    "commitments": "Deliver SPEC \u00a78 S4 as one governed slice: one `ActionSpec` per invocable operation projected into the manifest, the OpenAPI document, the MCP tool list and the router; a fail-closed registry consistency assertion at boot; an invocation path composing tenancy, idempotency, deadline and transaction; the external OpenAPI ingest whose breaking changes are held for approval; and the served lock that catches drift. The slice adds no surface and no second registry.",
+    "compliance": "The Phase-G review the factory records from this pack carries the level compliant against this contract: it cites the standing delegation, the approved scope baseline, the closure gate decided by a distinct approver, the closed issue #3 and the evidence the gate actually produced \u2014 the parity test, the lock check, the ingest diff and the runtime resolution proof merged at `6d215982d`. A failing gate is recorded as non-conformant, never softened.",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "The evidence route is the committed proof: `crates/actions/tests/parity_http_mcp.rs` for the HTTP/MCP identity, `served-spec.lock.json` for the contract, `crates/actions/tests/action_resolution.rs` for the imported-action round trip, and `docs/design/data/actions.json` for the served registry. The registry this slice declares is live at 593 actions, 569 internal and 24 external, with the four `fixtures.*` external actions the gate names.",
+    "manifest": "acceptance/programme/S04.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23cf7-fc4b-7846-a361-2438759994b8"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27ffe-d487-75b9-af5a-285e781ad0b0",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+  "title": "Delivery contract \u2014 S04 action registry (reissued under the published standing delegation, 2026-12-16)",
+  "version": 1
+}

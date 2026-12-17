@@ -2,7 +2,7 @@
 key = "T20"
 name = "Org charts, the chain of command and RACI"
 gate = "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card"
-gate_checks = ["T20-project", "T20-script-delivery", "T20-script-model-source", "T20-script-artefact-pack", "T20-script-design-doc", "T20-chart-projections", "T20-escalation", "T20-one-accountable", "T20-sole-holder", "T20-benefit-accountable-seat"]
+gate_checks = ["T20-project", "T20-script-delivery", "T20-script-model-source", "T20-script-artefact-pack", "T20-script-design-doc", "T20-chart-projections", "T20-escalation", "T20-one-accountable", "T20-sole-holder", "T20-benefit-accountable-seat", "T20-chain-gate"]
 
 # T20 is `active`: its closure is the tranche rollup's decision (#1256), so this manifest
 # declares no closure check and the project row is read from the design-pack snapshot.
@@ -90,3 +90,14 @@ kind = "command"
 severity = "P0"
 description = "a benefit resolves to its accountable seat through the RACI A or the change chain's approve class, and a vacant seat, an empty chain and disagreeing roots refuse or are named: crates/actions/tests/benefits_accountability.rs::the_raci_accountable_wins, ::the_programmes_accountable_serves_a_project_with_none, ::the_chain_escalates_to_the_lowest_ancestor_holding_approve, ::the_change_chain_seat_itself_answers_when_it_holds_approve, ::a_one_human_tenant_resolves_and_never_refuses, ::an_empty_chain_names_the_class_and_its_root, ::a_resolved_vacant_accountable_seat_is_refused, ::a_resolved_vacant_chain_seat_is_refused, ::several_chain_roots_that_disagree_are_ambiguous, ::several_roots_that_agree_resolve_once; apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance. Measured in ci runs 48882598377 (ec45089f26, per-test PASS lines) and 48889346712 (d567247f98, merged tree, 7523/7523)"
 command = '''T20_CI_EVIDENCE='48882598377@ec45089f26a8976f44f360115423396183dba640 48889346712@d567247f98adae7d9b282a0ebefd52afb3f56445' bash scripts/ci/tests/t20_behavioural.sh benefit-accountable-seat'''
+
+# The declared gate bound clause by clause to the named tests that prove it. The script
+# splits the gate on its ';' boundaries, refuses an unmapped clause or an invented test,
+# holds each refusal code against its mapped test source, and requires this row in
+# gate_checks — so the gate can no longer be discharged by prose alone.
+[[check]]
+id = "T20-chain-gate"
+kind = "command"
+severity = "P0"
+description = "the declared gate is bound clause by clause to named executable tests: the charts are one position graph, accept escalates to the lowest holder and refuses no_authority_in_chain, a second A is accountable_exists, one seat as both R and A is dual_control_same_holder while a one-human tenant may use two seats, a benefit resolves through RACI A or the approve chain, the implementer cannot be the accountable, a lapsed delegation stops resolving, and a note to a vacant seat is position_vacant and moves no card."
+command = '''python3 -I scripts/check-t20-chain-gate.py --self-test'''

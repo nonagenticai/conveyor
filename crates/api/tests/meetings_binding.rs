@@ -66,6 +66,9 @@ async fn contract(f: &meetings::Fixture, title: &str) -> Uuid {
             "kind": "delivery_contract",
             "phase_code": "f",
             "title": title,
+            "purpose": "govern the delivery",
+            "scope": "the meeting subject",
+            "review_date": "2027-01-15",
         }),
         None,
     )

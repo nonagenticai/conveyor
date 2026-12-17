@@ -24,6 +24,7 @@ use crate::screens::benchmarks::{BenchmarkRunDetail, Benchmarks};
 use crate::screens::boards::{BoardIndex, BoardScreen};
 use crate::screens::cockpit::Cockpit;
 use crate::screens::copilot::CopilotScreen;
+use crate::screens::data_governance::DataGovernanceScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
 use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
@@ -241,6 +242,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/design/requirements/:id") view=RequirementDetail/>
                             <Route path=path!("/design/models") view=ModelsScreen/>
                             <Route path=path!("/architecture") view=SystemArchitectureScreen/>
+                            <Route path=path!("/data") view=DataGovernanceScreen/>
                             <Route path=path!("/design/models/:model_id") view=ModelDetail/>
                             <Route path=path!("/build/processes") view=ProcessesScreen/>
                             <Route path=path!("/build/processes/:process_id") view=ProcessDetail/>
@@ -579,6 +581,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/knowledge/memory", "Memory"),
         ("/knowledge", "Knowledge design"),
         ("/architecture", "System architecture"),
+        ("/data", "Data governance"),
         ("/build/processes", "Build"),
         ("/build/process-map", "Process map"),
         ("/evals/benchmarks", "Benchmarks"),

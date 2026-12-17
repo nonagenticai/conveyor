@@ -140,7 +140,8 @@ async fn load(
     if row.created_at + TASK_TTL <= Utc::now() {
         return Err(not_found(task_id));
     }
-    let approvals = store::approval::list_approvals_tx(
+    let mut by_id: BTreeMap<Uuid, store::approval::ApprovalRecord> = BTreeMap::new();
+    let project_approvals = store::approval::list_approvals_tx(
         &mut tx,
         tenant,
         Some("pending"),
@@ -153,6 +154,29 @@ async fn load(
     )
     .await
     .map_err(|_| internal("read approvals"))?;
+    for record in project_approvals {
+        by_id.insert(record.approval.id, record);
+    }
+    if let Some(card_id) = row.run.card_id {
+        let card_approvals = store::approval::list_approvals_tx(
+            &mut tx,
+            tenant,
+            Some("pending"),
+            None,
+            Some(card_id),
+            None,
+            None,
+            None,
+            MAX_INPUT_REQUESTS,
+        )
+        .await
+        .map_err(|_| internal("read card approvals"))?;
+        for record in card_approvals {
+            by_id.insert(record.approval.id, record);
+        }
+    }
+    let mut approvals: Vec<store::approval::ApprovalRecord> = by_id.into_values().collect();
+    approvals.truncate(usize::try_from(MAX_INPUT_REQUESTS).unwrap_or(50));
     Ok((row, approvals))
 }
 
@@ -504,7 +528,7 @@ pub async fn update(
             actor_kind: session.principal.kind.as_actor_kind().to_owned(),
             role: session.role,
             policy: session.policy.clone(),
-            authority: Authority::of(session),
+            authority: Authority::of_mcp(session),
             request_id: None,
             trace_id: None,
             depth: 0,
@@ -555,7 +579,7 @@ pub async fn cancel(pool: &PgPool, session: &Session, task_id: &str) -> Result<(
         actor_kind: session.principal.kind.as_actor_kind().to_owned(),
         role: session.role,
         policy: session.policy.clone(),
-        authority: Authority::of(session),
+        authority: Authority::of_mcp(session),
         request_id: None,
         trace_id: None,
         depth: 0,

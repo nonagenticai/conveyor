@@ -15,6 +15,7 @@ use conveyor_domain::memory::{MemoryKind, MemorySource};
 use conveyor_store::memory::MemoryRecord;
 
 pub mod recall;
+pub mod records;
 pub mod remember;
 
 /// One memory row as an action returns it. Never carries a digest body: that is read from strata.

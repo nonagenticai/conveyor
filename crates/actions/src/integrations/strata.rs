@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 /// The environment variable naming the upstream base URL.
-pub const RAG_URL_ENV: &str = "CONVEYOR_STRATA_RAG_URL";
+pub const RAG_URL_ENV: &str = "CONVEYOR_EXTERNAL_STRATA_RAG_URL";
 /// The optional per-call timeout override.
 pub const RAG_TIMEOUT_ENV: &str = "CONVEYOR_STRATA_RAG_TIMEOUT_MS";
 /// The tenant secret that holds the upstream bearer token.
@@ -44,7 +44,7 @@ pub const MAX_TIMEOUT_MS: u64 = 60_000;
 /// Why a strata call did not produce an answer.
 #[derive(Debug, thiserror::Error)]
 pub enum StrataError {
-    /// `CONVEYOR_STRATA_RAG_URL` is absent or malformed: the service is not configured.
+    /// `CONVEYOR_EXTERNAL_STRATA_RAG_URL` is absent or malformed: the service is not configured.
     #[error("the strata service is not configured")]
     Unavailable,
     /// The upstream answered 401/403 — the tenant's token is wrong or revoked.

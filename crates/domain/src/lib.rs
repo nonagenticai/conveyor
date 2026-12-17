@@ -111,7 +111,7 @@ pub mod validate;
 
 pub use approval::{
     Approval, ApprovalError, ApprovalStatus, ApprovalStatusError, DeciderKind, Decision,
-    DecisionKind,
+    DecisionKind, Separation, decide_separation,
 };
 pub use board::{
     ArchiveError, Board, Card, CardType, List, ListKind, Move, MoveError, Programme, Project,

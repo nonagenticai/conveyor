@@ -2,8 +2,10 @@
 //! (#2738 F1, P2).
 //!
 //! The caller supplies the storyboard document, the slide-key set, the named takes with their
-//! marks documents, the still image documents and the ordered chapters. Clip ranges (`start`/`end`
-//! in seconds, `mark:<key>` or `end`) are resolved against the take's marks by
+//! marks documents, the still image documents, the ordered chapters and optionally a stored
+//! `produce.vo_pack` timing manifest (`voice_over_document`) whose scenes resolve each chapter's
+//! `narration_key` to its stored narration WAV document id. Clip ranges (`start`/`end` in
+//! seconds, `mark:<key>` or `end`) are resolved against the take's marks by
 //! [`conveyor_produce::film_timeline`]; every refusal is field-scoped and names the chapter key
 //! and mark. Nothing is stored until the whole timeline compiles.
 
@@ -80,6 +82,25 @@ pub struct StillIn {
     pub document: Uuid,
 }
 
+/// One chapter-local mark carried onto the resolved timeline.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineMarkIn {
+    /// The mark's key.
+    pub key: String,
+    /// Seconds from the start of the chapter.
+    pub at_seconds: f64,
+}
+
+impl From<TimelineMarkIn> for pure::Mark {
+    fn from(mark: TimelineMarkIn) -> Self {
+        pure::Mark {
+            key: mark.key,
+            at_seconds: mark.at_seconds,
+        }
+    }
+}
+
 /// One authored chapter.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -110,6 +131,12 @@ pub struct TimelineChapterIn {
     /// from their resolved range). Must be positive and finite when present.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seconds: Option<f64>,
+    /// Chapter-local marks carried onto the resolved timeline row.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<TimelineMarkIn>,
+    /// The chapter's caption text, carried onto the resolved timeline row when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub captions: Option<String>,
 }
 
 /// What the caller asks for.
@@ -129,6 +156,10 @@ pub struct FilmTimelineIn {
     pub stills: Vec<StillIn>,
     /// The ordered chapters.
     pub chapters: Vec<TimelineChapterIn>,
+    /// A stored `produce.vo_pack` timing manifest (`conveyor.vo_timing/1`) whose scenes resolve
+    /// each chapter's `narration_key` to its stored WAV document id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_over_document: Option<Uuid>,
 }
 
 /// What the action returns.
@@ -270,6 +301,29 @@ async fn produce_film_timeline(
         });
     }
 
+    // Optionally read the voice-over timing manifest: its scenes resolve each chapter's
+    // narration_key to the stored WAV document id.
+    let voice_over = match input.voice_over_document {
+        None => None,
+        Some(document_id) => {
+            let loaded = fetch_bytes(&mut *tx, ctx.tenant, document_id, ACTION).await?;
+            let parsed: pure::VoiceOverDocument =
+                serde_json::from_slice(&loaded.bytes).map_err(|error| {
+                    tracing::warn!(
+                        %error,
+                        action = ACTION,
+                        "the voice-over document is not a timing manifest"
+                    );
+                    invalid(
+                        "voice_over_document",
+                        "not_a_voice_over",
+                        "the voice_over_document is not a JSON voice-over timing manifest",
+                    )
+                })?;
+            Some(parsed)
+        }
+    };
+
     let chapters: Vec<pure::ChapterInput> = input
         .chapters
         .iter()
@@ -283,10 +337,24 @@ async fn produce_film_timeline(
             image: chapter.image.clone(),
             narration_key: chapter.narration_key.clone(),
             seconds: chapter.seconds,
+            marks: chapter
+                .marks
+                .iter()
+                .cloned()
+                .map(pure::Mark::from)
+                .collect(),
+            captions: chapter.captions.clone(),
         })
         .collect();
 
-    let resolved = pure::compile(&input.slides, &takes, &stills, &chapters).map_err(|error| {
+    let resolved = pure::compile(
+        &input.slides,
+        &takes,
+        &stills,
+        &chapters,
+        voice_over.as_ref(),
+    )
+    .map_err(|error| {
         ActionError::invalid_input(vec![FieldError {
             field: error.field(),
             code: error.code().to_owned(),

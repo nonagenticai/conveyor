@@ -24,7 +24,7 @@ is re-opened by this document.
 
 **Adoption record (2026-11-26).** This document is the adopted V2 operating model. It was reviewed in three
 sessions (the v1 review record lives in the archived v1 PRs: a deep adversarial audit returned NO with four
-findings, all fixed, and a fresh validator returned PASS); the decisions run to D86 as §15.1 records, and §15.2's
+findings, all fixed, and a fresh validator returned PASS); the decisions run to D87 as §15.1 records, and §15.2's
 open questions were resolved or renumbered by those decisions, so the current text is authoritative. The model is
 live: `apps/web` carries the §10.5 destinations as real routes with Playwright specs, the programme's
 TOGAF/SAFe/PMP/MSP artefacts are rows with gates and evidence, and the programme record is published at
@@ -75,7 +75,7 @@ Every domain is a registered project in `seed/programme.json`; its live status i
 | **Software delivery** | development projects, the coding estate, tool authoring and BYO | T6, T13–T17 |
 | **Marketing and sales** | pull-based campaigns, leads as typed cards, sales procedures, the growth/CRM disposition and the retirement of the old applications | M1–M4, M6–M7 (definition: M0) |
 | **Content, web and media** | text, documents, stills and audio content; the w2v content toolset and its editing studio; website content authoring and publishing; analysis and redesign | M5A–M5C, M5T, M5V, W1, the blog and asset-authoring registers |
-| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop | T11, S17–S21, C1 |
+| **Measurement and improvement** | evals, benchmarks, metering, the CMMI-5 loop; data governance, lineage, master data and metadata | T11, S17–S21, C1, C2 |
 
 ### 0.3 Interaction surfaces
 
@@ -123,7 +123,7 @@ C1 makes the loop standing rather than occasional.
 ### 0.7 What this section does not claim
 
 It claims the *envelope*, not the delivery. M1 and M2 are delivered, the M5A–M5C units are in flight,
-and W1/C1 are registered with their first units; the status of each is the coverage record and the
+and W1/C1/C2 are registered with their first units; the status of each is the coverage record and the
 queue (`gh issue list --label unit --state open`), measured, not narrated.
 
 ---
@@ -2237,6 +2237,7 @@ slice integrates and when the repo merges. V2 slices build on V1's S-slices and 
 | **T20** | **Org charts, the chain of command and RACI** — `position` with the line and change chains over the six scopes, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread`, `message`; the `chain_of_command` view; the authority resolver at the gate; the chart, RACI and seat destinations in `apps/web` and the walk | a programme and a project each render their chart from the one graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is refused `409 accountable_exists`; one seat as both `R` and `A` is refused `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card |
 | **W1** | **Web presence** — product-application website content: the page spec, authoring from a brief, review and publication into the shared website harness, tenant and domain mapping, and the inventory of existing product sites; the conveyor does not own the harness or hosting (§0.4, D82) | a tenant brief becomes a reviewed page spec and a publish that the shared harness serves; a content change is versioned and gated; a site inventory names every product application and its domain; republishing does not require a harness change |
 | **C1** | **Measurement and improvement (the CMMI-5 loop)** — process-performance baselines, causal analysis on measured deviations, configuration-change evaluation over roles/jobs/processes/procedures, the adoption decision and its evidence (§0.5, D85–D86) | a configuration change names its instrument, held-out case and noise band; a measured deviation opens a causal analysis whose conclusion is a versioned change; adoption is a decision with before/after evidence; a change without an instrument is refused |
+| **C2** | **Data governance and management (the data maturity roadmap)** — metadata management (column dictionary, glossary, annotations, declared lifecycle), data governance (ownership, classification, retention classes, quality rules and read-time measures, incidents), data lineage (an end-to-end read model and provenance query over the recorded ledgers and pinned references) and master data (register, source-of-truth matrix, cross-system identity crosswalk), over the record DB, the external service stores, `strata`, MinIO, the served record and the execution references (§0.2, §10.1, D87) | every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios |
 
 Dependencies: T0 → T1 → T2 → T3; T4 after T3; T5 after T2 and V1's S16–S20; T6 after T5 **and T13**; T7 after T2/T4
 **and T13**; T9/T10 after T1/T3; T8 after T5; T11 continuous; T12 after all; T13 after T2; T14 after T13; T15 after
@@ -2252,7 +2253,9 @@ testable immediately, and T12's acceptance re-runs with the chart in place so th
 that is accountable for each benefit it claims. **W1** starts after T17 and the M1/M2 definition increment; its live
 acceptance waits on the shared website harness, which is outside this repository. **C1** starts after T11 and the
 S17–S21 instruments; it is a standing project (its exit is a measured loop, not a feature) and its findings feed T12's
-organisation loop and every project's kata.
+organisation loop and every project's kata. **C2** starts after T9 and T11; it is a standing project whose plan is
+`docs/plans/maturity/C2-data-governance-and-management.md`, its measured baseline is
+`docs/plans/architecture/data-architecture-review.md` and its four units are #2781–#2784.
 
 **The first three months of work are T0–T3 plus T13.** They install the organisation spine and the tool spine;
 everything else is a job that uses them. T16 follows the tool spine and is the first authoring feature built on it;
@@ -2317,9 +2320,9 @@ which confidence, which policy, which person, which evidence.
 
 ## 15. Decisions and open questions
 
-### 15.1 V2 decisions (D28–D86; D1–D27 of V1 stand, except D14 and D22 as amended below)
+### 15.1 V2 decisions (D28–D87; D1–D27 of V1 stand, except D14 and D22 as amended below)
 
-**D28–D86 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
+**D28–D87 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
 reviewable; each can be accepted, amended or rejected as a unit, and the entries carrying an owner ruling are marked
 with its date. D33, D41, D43 and D45 carry the first review's owner rulings of 2026-11-11; D46–D48 record the procedure/SOP model, the SOP feature and
 the scope that review produced; **D49–D55 carry the second review's owner rulings of 2026-11-11** (portfolio and
@@ -2394,6 +2397,7 @@ decision forum.
 | **D84** | **Content scope stands at D7** | The multimedia scope is text/documents, stills, audio and website content; **video and render production stay deferred**. "All multimedia content necessary" is read as D7's set for the pull-based marketing and sales work; a video capability needs a new owner decision (owner, 2026-12-13) |
 | **D85** | **Configuration is an evaluation subject** | Roles, jobs, processes and procedures join prompts, runs, retrieval and memory as **eval subjects**: a configuration change is measured with a frozen instrument, a held-out case and a noise band before adoption (P5), and the eval subject table in the knowledge workbench is extended by one row per subject family (owner, 2026-12-13) |
 | **D86** | **CMMI-5 by design** | Telemetry → configuration improvement is a **standing programme capability**, not an occasional campaign: process-performance baselines, causal analysis on the measured deviation, a versioned configuration change, and an adoption decision recorded against the measurement. The instruments exist (evals, benchmarks, hillclimb, inference ledger, metering); C1 makes the loop a standing project measured from day 1 (owner, 2026-12-13) |
+| **D87** | **Data governance and management is a standing project** | C2 — Data governance and management is registered as a standing project in the maturity track at tranche 15: the data maturity roadmap orders four data units — metadata management (#2781), data governance (#2782), data lineage (#2783) and master data management (#2784) — and the application-surface unit (#2796) over the full data scope of the measured review (`docs/plans/architecture/data-architecture-review.md`), with no second store and no shadow history (D37). Its plan is `docs/plans/maturity/C2-data-governance-and-management.md`. The owner approved the project row on 2026-12-15, answering the roadmap §8 open question (owner, 2026-12-15) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
@@ -2535,7 +2539,7 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/P5 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
 | D19's statement that `nonagenticai_mcp_server` remains the agent platform's gateway for every other backend | **Retained for the agent platform; amended for the conveyor** by D44: the conveyor implements its own broker and never routes through it |
 | D14 (adjacent services — `artifacts` not absorbed) | **Amended by D57**: `artifact_service`/`storage-api` stay outside, but the conveyor does not call them for its own bytes — it uses MinIO directly under tenant prefixes |
-| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D86 and does not re-open the V1 build |
+| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D87 and does not re-open the V1 build |
 
 ## Appendix C — What we carry from the old design, and what we delete
 

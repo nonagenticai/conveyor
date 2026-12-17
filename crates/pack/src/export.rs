@@ -497,6 +497,7 @@ mod tests {
             owner_user_id: None,
             repo_url: None,
             meta: serde_json::json!({"tranche": tranche, "track": "v2"}),
+            parent_project_id: None,
             version: conveyor_domain::Version::new(1).expect("version"),
         }
     }

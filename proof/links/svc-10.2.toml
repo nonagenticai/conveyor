@@ -1,0 +1,12 @@
+# Schema: conveyor-extraction-link/v1
+#
+# Board move decision leaf (S1, #2665): `cards.move` / AS-10 `svc-10.2`.
+schema = "conveyor-extraction-link/v1"
+kind = "rust-aeneas"
+verify = "svc-10.2"
+theorem = "svc_10_2_holds"
+source = "crates/proof-core/src/board.rs"
+theory = "Conveyor.Domain.Board"
+items = [
+  "conveyor_proof_core::board::decide_move",
+]

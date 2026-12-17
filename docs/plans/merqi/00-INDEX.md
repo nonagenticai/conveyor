@@ -1,10 +1,11 @@
 # merqi — programme pack index
 
 Status: active (M0 registration, issue #1513; envelope registration, issue #2450; studio roadmap
-and M8 registration, issue #2779) · Measured against `main@cb09be41de`, 2026-12-15: 71 projects in
+and M8 registration, issue #2779) · Measured against `main@cb09be41de`, 2026-12-15: 72 projects in
 the seed, D1–D10 on main with D11 in flight on #1749, and SPEC_V2 D80–D86 stating the wider
-envelope. M0, M1 and M2 are recorded delivered; the M5A–M5C units are in flight; M3 and M4 are
-gated by the owner's implementation decision after M2.
+envelope. M0 is active with its definition set published; M1 is closed/delivered; M2 is **paused**
+in tranche 14 by ADR 0037 (2026-12-15), not closed; the M5A–M5C units are in flight; M3 and M4
+are gated by the owner's implementation decision after M2.
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,
@@ -82,8 +83,10 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 One programme of record remains `conveyor-buildout`. The increment is a new project class with
 track `merqi`:
 
-- **Registered and delivered:** `M0` — this registration and definition pack, issue #1513,
-  tranche 14; `M1` — the as-is audit, issue #2079; `M2` — the full capability design, issue #2104.
+- **Registered:** `M0` — this registration and definition pack, issue #1513, tranche 14 (seed
+  status `active`; definition set published); `M1` — the as-is audit, issue #2079, tranche 14,
+  closed/delivered; `M2` — the full capability design, issue #2104, tranche 14, design published
+  and **paused** by ADR 0037 (2026-12-15) pending M0's gate, not closed.
 - **Registered and in flight:** `M5T` — content tool estate, issue #1725, tranche 15 (D10);
   `M5V` — video editing studio, issue #1749, tranche 15 (D11); `M5A`, `M5B` and `M5C` — content
   creation, analysis and website review/redesign, their units open in tranche 15.
@@ -97,12 +100,12 @@ track `merqi`:
   content authoring and publication into the shared harness (D82); `C1` — measurement and
   improvement (`docs/plans/maturity/C1-measurement-and-improvement.md`) carries the CMMI-5 loop
   (D85–D86).
-- **Dossier candidates (not yet seed rows):** `M1`–`M4`, `M5A`–`M5C`, `M6`–`M7` — registered
-  individually when their first unit is opened. The design-pack gate refuses a non-built project
-  with no open unit
-  (`docs/design/scripts/check-coverage.cjs`), so the seed must not carry a project the queue cannot
-  yet see. This is the owner's staging: registration and documentation first, then the analysis and
-  architecture units, then work packages and delivery issues.
+- **All 71 seed rows are registered:** every merqi project in the 2026-12-16 snapshot baseline
+  (M0–M7, M5A–M5C, M5T, M5V, M8) is a `seed/programme.json` row since #2450 (2026-12-13); no
+  project in this increment remains a dossier candidate awaiting a seed row. Each has an open unit
+  where it is non-built, satisfying the design-pack gate's "no non-built project without an open
+  unit" rule (`docs/design/scripts/check-coverage.cjs`). Later seed additions (CODING-DRILL,
+  WEBSITE-PROSPECTS, CONTENT) are registered rows too.
 - **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M5T`,
   `M5V`, `M6`, `M8` — deliver), 16 (`M7` — w2v retirement).
 

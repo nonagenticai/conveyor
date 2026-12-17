@@ -2,13 +2,12 @@
 key = "T3"
 name = "PM job"
 gate = "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request"
-gate_checks = ["T3-project", "T3-baseline", "T3-charter", "T3-closure-outputs", "T3-contract", "T3-review", "T3-closure-gate", "T3-waivers", "T3-pi-cadence", "T3-pi-plan", "T3-pi-objectives", "T3-wsjf", "T3-demo-credits", "T3-lessons", "T3-product", "T3-artefact-standard", "T3-rework"]
+gate_checks = ["T3-project", "T3-baseline", "T3-charter", "T3-closure-outputs", "T3-contract", "T3-review", "T3-closure-gate", "T3-waivers", "T3-pi-cadence", "T3-pi-plan", "T3-pi-objectives", "T3-wsjf", "T3-demo-credits", "T3-lessons", "T3-product", "T3-artefact-standard", "T3-rework", "T3-pm-gate"]
 [[check]]
 id = "T3-project"
 check = "project"
-status = "closed"
 severity = "P0"
-description = "T3 is closed"
+description = "T3's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "T3-baseline"
@@ -116,3 +115,10 @@ id = "T3-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "T3-pm-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests and the snapshot record discharge the declared gate clause by clause: PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request"
+command = "python3 -I scripts/check-t3-pm-gate.py"

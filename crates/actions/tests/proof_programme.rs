@@ -36,6 +36,7 @@ fn the_pinned_spec_digest_matches_the_spec() {
 
 /// The expected set is the §12 slice table, minus the slices that are not built (`T18`, proposed;
 /// `T20`, approved with U1–U6 not started; `W1` and `C1`, added to §12 by #2465 and carrying no
+/// proof certificate; `C2`, the standing maturity project added to §12 by #2787 and carrying no
 /// proof certificate). Derived from the spec text rather than trusted, so
 /// adding a built slice to §12 without a certificate fails here.
 #[test]
@@ -61,7 +62,7 @@ fn the_expected_set_is_the_slice_table() {
         }
     }
 
-    slices.retain(|slice| !matches!(slice.as_str(), "T18" | "T20" | "W1" | "C1"));
+    slices.retain(|slice| !matches!(slice.as_str(), "T18" | "T20" | "W1" | "C1" | "C2"));
     slices.sort();
     let mut expected = programme::expected();
     expected.sort();

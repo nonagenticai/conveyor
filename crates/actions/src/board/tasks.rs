@@ -25,6 +25,51 @@ use crate::board::{etag_of, invalid, require_precondition_with, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
+const TASK_STATUSES: [&str; 4] = ["todo", "in_progress", "blocked", "done"];
+
+fn parse_task_status(raw: &str) -> Result<String, ActionError> {
+    let status = raw.trim();
+    if TASK_STATUSES.contains(&status) {
+        Ok(status.to_owned())
+    } else {
+        Err(invalid(
+            "status",
+            "invalid_value",
+            "must be one of todo, in_progress, blocked, done",
+        ))
+    }
+}
+
+fn normalize_blocker(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_owned())
+    }
+}
+
+fn task_owner_error(error: store::task::TaskOwnerError, action: &str) -> ActionError {
+    match error {
+        store::task::TaskOwnerError::Database(error) => store_error(error, action),
+        store::task::TaskOwnerError::NotFound => invalid(
+            "owner_position_id",
+            "invalid_value",
+            "the seat does not exist in this tenant",
+        ),
+        store::task::TaskOwnerError::Inactive => invalid(
+            "owner_position_id",
+            "invalid_value",
+            "the seat must be active",
+        ),
+        store::task::TaskOwnerError::ScopeMismatch => invalid(
+            "owner_position_id",
+            "invalid_value",
+            "the seat must be a project or work_package seat for this card",
+        ),
+    }
+}
+
 /// Create a checklist on a card.
 #[crate::action(
     name = "task_lists.create",
@@ -229,6 +274,23 @@ async fn tasks_create(
     }
     let list = read_task_list(tx, ctx.tenant, input.task_list_id).await?;
     let card = read_card(tx, ctx.tenant, list.card_id).await?;
+    let status = match input.status.as_deref() {
+        Some(raw) => parse_task_status(raw)?,
+        None => "todo".to_owned(),
+    };
+    let blocker = input.blocker.as_deref().and_then(normalize_blocker);
+    if status == "blocked" && blocker.is_none() {
+        return Err(invalid(
+            "blocker",
+            "required",
+            "a blocked task requires a non-blank blocker",
+        ));
+    }
+    if let Some(owner_position_id) = input.owner_position_id {
+        store::task::ensure_task_owner_tx(&mut *tx, ctx.tenant, card.id, owner_position_id)
+            .await
+            .map_err(|error| task_owner_error(error, "tasks.create"))?;
+    }
     store::position::lock_board_tx(&mut *tx, ctx.tenant, card.board_id)
         .await
         .map_err(|error| store_error(error, "tasks.create"))?;
@@ -251,6 +313,9 @@ async fn tasks_create(
             task_list_id: list.id,
             name: name.to_owned(),
             position,
+            owner_position_id: input.owner_position_id,
+            status,
+            blocker,
         },
     )
     .await
@@ -306,9 +371,59 @@ async fn tasks_update(
         return Err(invalid("name", "required", "must not be empty"));
     }
 
+    let status = match input.status.as_deref() {
+        Some(raw) => Some(parse_task_status(raw)?),
+        None => None,
+    };
+    if let (Some(status), Some(done)) = (&status, input.done)
+        && (status.as_str() == "done") != done
+    {
+        return Err(invalid(
+            "done",
+            "invalid_value",
+            "done must agree with status",
+        ));
+    }
+    let blocker_patch = input
+        .blocker
+        .map(|blocker| blocker.as_deref().and_then(normalize_blocker));
+    let effective_status = match &status {
+        Some(status) => status.clone(),
+        None => match input.done {
+            Some(true) => "done".to_owned(),
+            Some(false) if current.status == "done" => "todo".to_owned(),
+            _ => current.status.clone(),
+        },
+    };
+    // A done task carries no blocker: clear a stale one unless the caller explicitly set it.
+    let blocker_patch = if effective_status == "done" && blocker_patch.is_none() {
+        Some(None)
+    } else {
+        blocker_patch
+    };
+    let effective_blocker = match &blocker_patch {
+        Some(blocker) => blocker.clone(),
+        None => current.blocker.clone(),
+    };
+    if effective_status == "blocked" && effective_blocker.is_none() {
+        return Err(invalid(
+            "blocker",
+            "required",
+            "a blocked task requires a non-blank blocker",
+        ));
+    }
+    if let Some(Some(owner_position_id)) = input.owner_position_id {
+        store::task::ensure_task_owner_tx(&mut *tx, ctx.tenant, card.id, owner_position_id)
+            .await
+            .map_err(|error| task_owner_error(error, "tasks.update"))?;
+    }
+
     let patch = TaskUpdate {
         name: input.name.map(|name| name.trim().to_owned()),
         done: input.done,
+        owner_position_id: input.owner_position_id,
+        status,
+        blocker: blocker_patch,
     };
     match store::task::update_task_tx(&mut *tx, ctx.tenant, current.id, &patch, expected)
         .await
