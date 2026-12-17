@@ -298,12 +298,12 @@ PY
     E="docs/evidence/study-snapshot-2026-12-16"
     need "$E/figures.json" "the 2026-12-16 study figures exist"
     need "$E/README.md" "the 2026-12-16 study README exists"
-    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,167 documents, 303 assets, 15/1/1 tranches, 17 reviews and 73 projects" || bad "the study figures disagree with the measured bundle"
+    python3 -I - "$E/figures.json" <<'PY' && ok "the figures record 2,203 documents, 303 assets, 15/1/1 tranches, 17 reviews and 73 projects" || bad "the study figures disagree with the measured bundle"
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 f = d["figures"]
 ok = (
-    f["artefacts"]["documents"] == 2167
+    f["artefacts"]["documents"] == 2203
     and f["artefacts"]["governed_assets"] == 303
     and f["tranches"]["total"] == 17
     and f["tranches"]["states"] == {"closed": 15, "authorised": 1, "planned": 1}
@@ -317,7 +317,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
     S="docs/design/Program_Architecture_and_Benefits_Realization.md"
-    has "$S" "2,167" "the study §5 states 2,167 documents"
+    has "$S" "2,203" "the study §5 states 2,203 documents"
     has "$S" "303" "the study §5 states 303 governed assets"
     has "$S" "15 closed / 1 authorised / 1 planned" "the study §5 states the tranche states"
     has "$S" "17 reviews (14 continue, 1 pause, 1 stop, 1 close)" "the study §5 states the review decisions"

@@ -172,10 +172,10 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-16
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **e399b0e9** (`docs/design/data/snapshot.js`) of the
-live programme at **2026-12-16** (the snapshot generated stamp is 2026-12-16T14:38:59Z and its git
-sha is `5a1b6912f2`; the bundle manifest carries generated_at 2026-12-16T14:38:59.448137+00:00 /
-git_sha `5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, migration **200** `strategy capability`, tenant
+from the installed design-pack-data bundle **b72fa98e9c** (`docs/design/data/snapshot.js`) of the
+live programme at **2026-12-16** (the snapshot generated stamp is 2026-12-16T22:26:36Z and its git
+sha is `72c77c5a27`; the bundle manifest carries generated_at 2026-12-16T22:26:36.728977+00:00 /
+git_sha `72c77c5a27489948b2b6206ed51f05f20bb28f02`, migration **200** `strategy capability`, tenant
 `nonagentic`). The command, the transport and the sha256 of the four source projections are
 committed in `docs/evidence/study-snapshot-2026-12-16/figures.json`; no count below is typed from
 memory. This is the re-measure on 2026-12-16, answering the daily freshness check (#1708) and the
@@ -196,21 +196,24 @@ projects 57→58, active 5→6, projects without a live contract 4→5, streams'
 other cited figure unchanged), **#2841 re-measured on the 2026-12-15 bundle 923d557ac7**
 (documents 2,131→2,164, governed assets 289→303, tranches 14 closed / 3 planned → 15 closed /
 1 authorised / 1 planned, tranche reviews 16→17 with continue 13→14), and **#2841 re-measured
-on the 2026-12-16 bundle e399b0e9**: documents 2,164→**2,167** (all **2,167** published),
-projects 58→**73**, active 6→**17**, closed 49→**51**, draft 1→**2**, paused 1→**2**,
-contracts 269→**272** (151 live, 121 superseded), compliance reviews 124→**127**, benefit
-profiles 9→**13** (draft 2→**6**, baselined 1→**5**), measurements 27→**31**, transitions
-9→**13**, links 12→**18**, streams' unassigned 3→**18**; governed assets 303 and the tranche
-states/reviews unchanged.
+on the 2026-12-16 bundle e399b0e9**: documents 2,164→**2,167**, projects 58→**73**, active
+6→**17**, closed 49→**51**, draft 1→**2**, paused 1→**2**, contracts 269→**272** (151 live, 121
+superseded), compliance reviews 124→**127**, benefit profiles 9→**13** (draft 2→**6**, baselined
+1→**5**), measurements 27→**31**, transitions 9→**13**, links 12→**18**, streams' unassigned
+3→**18**; governed assets 303 and the tranche states/reviews unchanged. **The same day's later
+bundle b72fa98e9c** re-measured again: documents 2,167→**2,203** (all **2,203** published),
+projects 73 (active 17→**57**, closed 51→**11**), contracts 272→**319** (151 live, 167
+superseded, 1 draft; 168 delivery contracts), compliance reviews 127→**173**; governed assets,
+benefit, tranche, stream and register figures unchanged.
 
-- **The programme carries 73 projects**: 51 closed, 17 active, 2 paused (`M2`, under the owner's
+- **The programme carries 73 projects**: 11 closed, 57 active, 2 paused (`M2`, under the owner's
   2026-12-10 merqi pause, and `M6`), 2 draft (`BLOG-PROGRAMME` and `M7`) and 1 archived
   (`S06a`). 54 are declared at ADM phase G, 6 at Preliminary and 10 at phase A; 3 carry neither
   yet. The programme stage is the CHECK-constrained `project.programme_stage` — delivery 39,
   capability 24, definition 8, and 2 unset; the 0142 repair removed the last legacy
   `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. **2,167 of 2,167 documents are published**, and the record
+  `closure-review` closure outputs. **2,203 of 2,203 documents are published**, and the record
   carries **303 governed assets**.
 - **The 17 live tranches (numbers 0–16) are 15 closed / 1 authorised / 1 planned.** Tranche 15
   was authorised at 2026-12-15T10:53:46Z by tranche 14's `continue` review; tranche 16 remains
@@ -225,11 +228,9 @@ states/reviews unchanged.
   `transitioned`, 5 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **272 architecture contracts: 151 live and 121 superseded.** 53 of the 73 projects carry a live
-  contract; the 20 without one are `A1`, `ASSET`, `BLOG-PROGRAMME`, `C1`, `CODING-DRILL`, `M0`, `M1`,
-  `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
-  127 compliance reviews cover 51 of the 151 live contracts, so **100 live contracts carry no
-  compliance review** — the Phase-G gap the #526 rework lane tracks.
+- **319 architecture contracts: 151 live and 167 superseded** (and 1 draft).
+  53 of the 73 projects carry a live contract; the 20 without one are `A1`, `ASSET`, `BLOG-PROGRAMME`, `C1`, `CODING-DRILL`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`, `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`.
+  173 compliance reviews cover 51 of the 151 live contracts, so **100 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 134 issues
   (93 open, 21 accepted, 19 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
   and 69 changes.
@@ -399,7 +400,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-16/` — the measured figures behind §5 on the 2026-12-16
-  bundle e399b0e9 (2,167 documents, 303 governed assets, 15 closed / 1 authorised / 1 planned
+  bundle b72fa98e9c (2,203 documents, 303 governed assets, 15 closed / 1 authorised / 1 planned
   tranches, 17 reviews — 14 continue, 1 pause, 1 stop, 1 close; 71 seed / 73 live projects),
   the command, the transport and the sha256 of the source projections (the prior measures are
   `docs/evidence/study-snapshot-2026-12-11-p2320/`,

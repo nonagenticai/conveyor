@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-16 (design-pack-data bundle e399b0e9)
+# Study snapshot — 2026-12-16 (design-pack-data bundle b72fa98e9c)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,26 +13,27 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-16** installed design-pack-data bundle
-**e399b0e9** (`generated_at` **2026-12-16T14:38:59.448137+00:00**, `git_sha`
-**5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64**; bundle manifest `generated_at`
-2026-12-16T14:38:59.448137+00:00 / `git_sha` 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64, migration
+**b72fa98e9c** (`generated_at` **2026-12-16T22:26:36.728977+00:00**, `git_sha`
+**72c77c5a27489948b2b6206ed51f05f20bb28f02**; bundle manifest `generated_at`
+2026-12-16T22:26:36.728977+00:00 / `git_sha` 72c77c5a27489948b2b6206ed51f05f20bb28f02, migration
 **200** `strategy capability`, tenant `nonagentic`). No database URL, host name or secret is
 recorded here, and there were no supplementary live reads (`supplementary_live_reads: null`).
 
 The record now carries:
 
-- **2,167 documents** (all published: 2,167 of 2,167), up 3 from the 2,164 of the 2026-12-15
-  measure; **303 governed assets** (unchanged).
+- **2,203 documents** (all published: 2,203 of 2,203), up 36 from the 2,167 of the earlier
+  2026-12-16 e399b0e908 measure (+33 from the 2,164 of 2026-12-15); **303 governed assets**
+  (unchanged).
 - **17 live tranches (numbers 0–16): 15 closed / 1 authorised / 1 planned** — tranche 15 was
   authorised 2026-12-15T10:53:46Z; tranche 16 is planned. **17 reviews (14 continue, 1 pause,
   1 stop, 1 close)**. Tranches 15 and 16 carry the reconciliation `review_missing` flag.
-- **73 projects** (51 closed, 17 active, 2 paused (`M2`, `M6`), 2 draft (`BLOG-PROGRAMME`, `M7`),
+- **73 projects** (11 closed, 57 active, 2 paused (`M2`, `M6`), 2 draft (`BLOG-PROGRAMME`, `M7`),
   1 archived (`S06a`)), against **71 projects in the committed seed** — the 71 seed rows plus
   `CODING-DRILL` and `WEBSITE-PROSPECTS`; 53 have a live architecture contract and 20 do not
   (`A1`, `ASSET`, `BLOG-PROGRAMME`, `C1`, `CODING-DRILL`, `M0`, `M1`, `M3`, `M4`, `M5A`, `M5B`,
   `M5C`, `M5T`, `M5V`, `M6`, `M7`, `M8`, `S06a`, `W1`, `WEBSITE-PROSPECTS`).
-- **272 architecture contracts: 151 live and 121 superseded**, with 127 compliance reviews (100
-  live contracts without a compliance review).
+- **319 architecture contracts: 151 live, 167 superseded and 1 draft** (168 delivery contracts),
+  with 173 compliance reviews (100 live contracts without a compliance review).
 - **13 benefit profiles** (4 active, 3 realized, 6 draft), 18 benefit-map links, 31 measurements,
   13 transitions; realisation 4 `transitioned`, 5 `baselined`, 4 `realised`.
 - **165 architecture iterations with 1,760 focus cells**, **4 benefit dependencies**, **9 plan
