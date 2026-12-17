@@ -155,6 +155,22 @@ enum Command {
     },
 }
 
+impl Command {
+    /// The command's log destination kind (#3009).
+    fn kind(&self) -> telemetry::CommandKind {
+        match self {
+            Command::Serve => telemetry::CommandKind::Serve,
+            Command::Migrate { .. } => telemetry::CommandKind::Migrate,
+            Command::Worker => telemetry::CommandKind::Worker,
+            Command::RecordWorker { .. } => telemetry::CommandKind::RecordWorker,
+            Command::Snapshot { .. } => telemetry::CommandKind::Snapshot,
+            Command::Admin { .. } => telemetry::CommandKind::Admin,
+            Command::Programme { .. } => telemetry::CommandKind::Programme,
+            Command::Auth { .. } => telemetry::CommandKind::Auth,
+        }
+    }
+}
+
 /// `conveyor programme …` — the public programme tree.
 #[derive(Debug, Subcommand)]
 enum ProgrammeCommand {
@@ -626,7 +642,10 @@ fn main() -> ExitCode {
     if cli.print_openapi {
         return print_openapi_document(&cli);
     }
-    telemetry::init_tracing();
+    // #3009: one-shot CLI commands log to stderr so stdout stays one JSON document; the
+    // long-running server and workers keep their JSON logs on stdout.
+    let command = cli.command.unwrap_or(Command::Serve);
+    telemetry::init_tracing_for(telemetry::log_stream_for(command.kind()));
     // #2377: the worker's job dispatch future chains `process.step` -> `execute_step` -> `invoke`
     // -> `precheck` and the action handlers; in a debug build that chain's stack frames exceed
     // tokio's 2 MiB default worker stack (the `web` CI job's worker died with "has overflowed its
@@ -645,7 +664,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match runtime.block_on(run(cli.command.unwrap_or(Command::Serve))) {
+    match runtime.block_on(run(command)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(RunError::Exit(code, message)) => {
             eprintln!("error: {message}");
@@ -832,7 +851,7 @@ async fn worker() -> Result<(), RunError> {
 /// start with the missing file named rather than dead-lettering every tenant's refresh.
 async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     let config = Config::from_env()?;
-    let pool = store::connect(&config.database_url).await?;
+    let pool = record_worker::connect_pool(&config.database_url).await?;
     let root = root
         .or_else(|| std::env::var_os("CONVEYOR_RECORD_ROOT").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("."));
