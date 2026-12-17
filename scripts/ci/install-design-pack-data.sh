@@ -9,8 +9,9 @@
 # `docs/design/scripts/check-data.cjs` enforces and `docs/design/scripts/repin-manifest.py`
 # re-pins).
 #
-# The design pack's live ref has ONE writer (#1675): the publish workflow. A dispatch names a
-# bundle ref here (PACK_DATA_REF); the publisher fetches the previous live ref, runs this
+# The design pack's live ref has ONE writer (#1675): the publish workflow. A dispatch with
+# `data_ref` names a bundle ref here (PACK_DATA_REF); push and schedule runs default PACK_DATA_REF
+# to refs/heads/design-pack-data (#2964). The publisher fetches the previous live ref, runs this
 # installer between the fetch and the source-derived build (`scripts/ci/design-pack.sh`), and
 # pushes the result under its lease. A hand push of the live ref stays forbidden (2026-12-06).
 #

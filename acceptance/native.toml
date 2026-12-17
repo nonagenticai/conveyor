@@ -27,9 +27,14 @@ conclusion = "success"
 name = "image"
 conclusions = ["success", "skipped"]
 
+# On merge_group the workflow skips service-image at job level by design (#2674/#2844); on a
+# main push the job always runs. Only a skip from a declared designed-skip event (or a skip after
+# an earlier successful run of this context on the same commit) is accepted; a skipped push run
+# or a missing context is red.
 [[contexts]]
 name = "service-image"
 conclusion = "success"
+skip_events = ["merge_group"]
 
 [[contexts]]
 name = "no-private-refs"
@@ -42,9 +47,16 @@ conclusion = "success"
 # Added 2026-12-01 (#1155): the `main` ruleset gained these two after the manifest was last
 # reconciled, and the scheduled harness had been red since 2026-11-28 naming them. Both jobs run
 # on every event (`if: !github.event.repository.private`), so a main sha carries `success`.
+#
+# `design-pack` is path-gated (#2470/#2805) and a merge-proven main push skips it (#2684): a
+# `skipped` run is accepted only when `scripts/ci/classify_paths.py` says no design input changed
+# on this commit (and on a push a merge_group run exists on the same sha), or when an earlier run
+# of this context on the same commit succeeded. A skip on a commit that changed its inputs with
+# no earlier proof is red.
 [[contexts]]
 name = "design-pack"
 conclusion = "success"
+path_predicate = "design"
 
 [[contexts]]
 name = "web-gate"

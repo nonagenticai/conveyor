@@ -481,8 +481,8 @@ echo "publish-data: now run (cd $homepage && make verify), review the diff, and 
 # Dispatch the publisher rather than pushing a working tree (#1675). This default path ships its
 # snapshot through the homepage PR; the ref's database-derived half refreshes only through the
 # sanctioned install: run this script with --data-only, push the bundle to
-# refs/heads/design-pack-data, and dispatch the publisher with data_ref naming it. Never
-# hand-push the live ref to install it.
+# refs/heads/design-pack-data, then dispatch the publisher (with optional data_ref) — or let the
+# next main push/schedule install that ref by default (#2964). Never hand-push the live ref.
 echo "publish-data: the rolling ref is written only by the publisher; dispatch it after the source is on main:"
 echo "  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main"
-echo "publish-data: this run's data/ ships via the homepage PR; to refresh the ref's database-derived half, rerun with --data-only and dispatch with data_ref (see above)"
+echo "publish-data: this run's data/ ships via the homepage PR; to refresh the ref's database-derived half, rerun with --data-only and push design-pack-data (push/schedule installs it; dispatch may name data_ref)"

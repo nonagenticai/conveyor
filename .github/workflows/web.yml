@@ -27,11 +27,9 @@ on:
 
 concurrency:
   group: web-${{ github.ref }}
-  # Never cancel a run for main: its image job is what deploys. An in-flight merge_group run MAY
-  # be cancelled: a same-ref predecessor that is merely queued blocks its successor forever
-  # (measured 2026-12-11, pr-2136; the same rule ci-public records), and a newer run on an
-  # identical ref is its replacement.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # #2964: never cancel a run for main (its image job is what deploys) or for merge_group (a
+  # cancelled merge-group run is not a verdict). Only a pull_request may be superseded.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
 
 permissions:
   contents: read

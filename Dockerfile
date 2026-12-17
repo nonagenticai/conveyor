@@ -109,15 +109,68 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     && rm -f /tmp/binaryen.tar.gz \
     && wasm-bindgen --version \
     && wasm-opt --version
-COPY . .
+# ⛔ A CACHE MOUNT DOES NOT SURVIVE BETWEEN GITHUB-HOSTED RUNS; a LAYER does (#915, #2964).
+# The registry-backed cache export carries layers, so the web stage's third-party compile
+# must be a layer taken BEFORE the first real `COPY . .`: the workspace manifests plus
+# placeholder sources satisfy both wasm builds, and a source-only change then reuses this
+# layer instead of re-paying the release compile. The placeholder manifest set mirrors the
+# build stage (including the non-member `crates/walk-world/traversal` path dependency).
+# `cargo leptos build` invokes
+#   cargo build --package=conveyor-web --lib --target-dir=/src/target/front
+#       --target=wasm32-unknown-unknown --features=csr --release --locked
+# with the Project::to_envs(wasm=true) variables below; the same values (and no watch-mode
+# variable, which cargo-leptos only sets when watching) are required here so cargo reuses the
+# dependency artifacts and `leptos`/`leptos_config` do not compile against a different
+# `option_env!` value.
+# Keep `/src/target` and `/src/target/front` OUT of cache mounts: a mount is excluded from the
+# layer, so the compiled dependencies would be discarded at the end of the step. The registry
+# cache id stays distinct from the build stage's `cargo-registry-build` because BuildKit builds
+# independent stages in parallel.
+COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
+COPY --parents crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml ./
+RUN set -eu; \
+    for manifest in crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml; do \
+        dir="$(dirname "$manifest")"; \
+        mkdir -p "$dir/src"; \
+        printf '// dependency-layer placeholder\n' > "$dir/src/lib.rs"; \
+        printf 'fn main() {}\n' > "$dir/src/main.rs"; \
+    done
 RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
-    --mount=type=cache,target=/src/target,id=cargo-target-web \
+    LEPTOS_OUTPUT_NAME=conveyor-web \
+    LEPTOS_SITE_ROOT=target/site \
+    LEPTOS_SITE_PKG_DIR=pkg \
+    LEPTOS_SITE_ADDR=127.0.0.1:3000 \
+    LEPTOS_RELOAD_PORT=3001 \
+    LEPTOS_LIB_DIR=apps/web \
+    LEPTOS_BIN_DIR=apps/web \
+    LEPTOS_JS_MINIFY=true \
+    LEPTOS_HASH_FILES=false \
+    cargo build --release --locked -p conveyor-web --lib \
+        --target wasm32-unknown-unknown --features=csr --target-dir=/src/target/front \
+    && cargo build --release --locked -p walk-world --features wasm \
+        --target wasm32-unknown-unknown
+COPY . .
+# ⛔ The dependency layer compiled PLACEHOLDERS. The real sources arrive with their checkout
+# mtimes, which cargo reads as OLDER than the placeholder artifacts, so it calls the members
+# fresh and the site would ship the empty placeholder wasm (the #941 trap). Touch every source
+# after the copy so the rebuild cannot be skipped, and assert the bundle is real before it
+# reaches the site copy.
+RUN find crates apps \( -name '*.rs' -o -name 'Cargo.toml' \) -print0 | xargs -0 -r touch \
+    && touch Cargo.toml Cargo.lock
+RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     cargo leptos build --release --frontend-only --cargo-locked \
     # The Gemba Walk's wasm engine (ADR 0022/0023): built here, never committed. The CLI was
     # installed in the layer above, pinned to the crate's wasm-bindgen version; a mismatch is
     # a loader failure at runtime.
     && cargo build --release --locked -p walk-world --features wasm \
          --target wasm32-unknown-unknown \
+    # The placeholder cdylib optimizes to a few hundred bytes; a real Leptos bundle is orders
+    # of magnitude larger. Presence plus size catches a placeholder artifact that survived the
+    # layer and would otherwise ship as the UI.
+    && test -s target/site/pkg/conveyor-web.js \
+    && test -s target/site/pkg/conveyor-web.wasm \
+    && test "$(stat -c %s target/site/pkg/conveyor-web.wasm)" -gt 4096 \
+    && test -s target/wasm32-unknown-unknown/release/walk_world.wasm \
     && /opt/wasm-bindgen/bin/wasm-bindgen --target web --no-typescript \
          --out-dir apps/walk/pkg --out-name walk_world \
          target/wasm32-unknown-unknown/release/walk_world.wasm \

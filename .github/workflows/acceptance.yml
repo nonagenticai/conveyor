@@ -54,6 +54,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # The parent commit lets the harness compute the commit's changed paths locally for
+          # the path-gated skip proof (design-pack), instead of relying on the truncated GitHub
+          # commits API file list. service-image is instead declared skip_events=["merge_group"].
+          # Unreadable paths fail closed (skip refused).
+          fetch-depth: 2
 
       # The setup below runs only when the executable checks will run: the schedule passes
       # --skip-commands, so its cost is unchanged.

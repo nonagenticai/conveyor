@@ -39,13 +39,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Never cancel a run for main: its image job is what deploys. An in-flight merge_group run MAY be
-# cancelled: a same-ref predecessor that is merely queued blocks its successor forever (measured
-# 2026-12-11, pr-2136: a queued predecessor held its successor pending with zero jobs minted;
-# cancelling the predecessor released it), and a newer run on an identical ref is its replacement.
+# #2964: only a pull_request may be superseded by concurrency. An in-flight merge_group run is
+# never cancelled (measured cancelled merge-group run 49980004085), and a push to main is never
+# cancelled and never waits pending behind an older push: every push/merge_group/dispatch run gets
+# its own group via github.run_id; a pull_request keeps one shared group per ref with
+# cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
+# `image-deploy-main` lock so main deploys still serialise without holding the whole run.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -66,13 +68,13 @@ jobs:
   # `classify` before anything is skipped.
   classify:
     if: ${{ !github.event.repository.private }}
-    # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
-    # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
-    # so a queued fork would put untrusted code on the estate runners (the public-repo rule at the
-    # head of this file). The merge-gate cost of staying on GitHub-hosted is the price of that rule.
-    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}
-    # #2805: cargo metadata runs here to compute the affected shard plan; ubuntu-latest may need
-    # to materialise the pinned toolchain, so keep headroom over the old 5-minute budget.
+    # #2964: classify always runs on GitHub-hosted ubuntu-latest for every event (push, same-repo
+    # pull_request, merge_group, workflow_dispatch). It needs cargo for `cargo metadata`
+    # (`affected.py --fail-closed`), and ubuntu-latest carries the pinned toolchain; it never
+    # competes on the estate arc-medium pool (the fork-safety rule at the head of this file also
+    # keeps merge_group off self-hosted runners). The 10-minute cap gives the toolchain room over
+    # the old 5-minute budget.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -232,15 +234,47 @@ jobs:
           # #2805: fail-closed affected selection -> the shard plan. Any failure leaves the full
           # four-shard defaults above; the push event skips the shards and its proof reads the
           # merge_group marker instead.
+          # #2964: an affected-selection or shard-plan failure is surfaced (warning annotation +
+          # step summary) instead of being discarded; the full four-shard defaults above stand.
           if [ "$EVENT_NAME" != "push" ]; then
-            selection="$(python3 scripts/ci/affected.py --fail-closed --range "$diff_range" 2>/dev/null || true)"
-            if [ -n "$selection" ]; then
-              plan_out="$(mktemp)"
-              if python3 scripts/ci/shard_packages.py --plan --github-output \
-                  --packages "$selection" > "$plan_out" 2>/dev/null; then
-                cat "$plan_out" >> "$GITHUB_OUTPUT"
+            sel_err_file="$(mktemp)"
+            sel_status=0
+            selection="$(python3 scripts/ci/affected.py --fail-closed --range "$diff_range" 2>"$sel_err_file")" || sel_status=$?
+            sel_err="$(tr '\n' ' ' < "$sel_err_file" | cut -c1-300)"
+            rm -f "$sel_err_file"
+            if [ "$sel_status" -ne 0 ] || [ -z "$selection" ]; then
+              if [ "$sel_status" -ne 0 ]; then
+                reason="affected.py exited ${sel_status}"
+                if [ -n "$sel_err" ]; then
+                  reason="${reason}: ${sel_err}"
+                fi
+              else
+                reason="affected.py emitted no selection"
               fi
-              rm -f "$plan_out"
+              echo "::warning title=classify affected selection fallback::$(printf '%s' "$reason" | tr '\n' ' ')"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                printf '### classify affected selection fallback\n\n%s\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            else
+              plan_out="$(mktemp)"
+              plan_err_file="$(mktemp)"
+              plan_status=0
+              python3 scripts/ci/shard_packages.py --plan --github-output \
+                --packages "$selection" > "$plan_out" 2>"$plan_err_file" || plan_status=$?
+              if [ "$plan_status" -eq 0 ]; then
+                cat "$plan_out" >> "$GITHUB_OUTPUT"
+              else
+                plan_err="$(tr '\n' ' ' < "$plan_err_file" | cut -c1-300)"
+                reason="shard_packages.py --plan exited ${plan_status}"
+                if [ -n "$plan_err" ]; then
+                  reason="${reason}: ${plan_err}"
+                fi
+                echo "::warning title=classify affected selection fallback::$(printf '%s' "$reason" | tr '\n' ' ')"
+                if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                  printf '### classify affected selection fallback\n\n%s\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+                fi
+              fi
+              rm -f "$plan_out" "$plan_err_file"
             fi
           fi
           if [ "$EVENT_NAME" != "pull_request" ]; then
@@ -2253,6 +2287,10 @@ jobs:
   image:
     needs: classify
     if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
+    # #2964: image builds run concurrently per push run (the workflow-level group is per-run for
+    # push/merge_group/dispatch), so no push's image job waits behind or cancels an older push's
+    # image job. `latest` ordering is enforced at push time: only the current refs/heads/main tip
+    # pushes `latest`.
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -2439,19 +2477,48 @@ jobs:
 
       # A dispatch on main is a maintainer action, so it may publish too — that is how the first
       # image after the flip can be produced without an empty commit.
+      # #2964: immutable tags (`sha-*`, `main-*`) always push; `latest` pushes only when this
+      # SHA is the current `refs/heads/main` tip, so a newer push's deploy cannot be overwritten
+      # by an older run finishing later.
       - name: push to ghcr.io (main only)
         if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          ref="ghcr.io/${{ github.repository }}"
+          ref="ghcr.io/${REPO}"
           echo "${{ github.token }}" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
           sha="sha-${GITHUB_SHA::7}"
           run="$(printf 'main-%06d' "${{ github.run_number }}")"
-          for tag in "$sha" "$run" latest; do
+          for tag in "$sha" "$run"; do
             docker tag "$IMG" "$ref:$tag"
             docker push "$ref:$tag"
           done
-          echo "pushed $ref:$sha $ref:$run $ref:latest"
+          # #2964: a transient API failure after the immutable tags pushed must not red the run;
+          # retry the main-tip read three times, and fail closed (no latest) if all attempts fail.
+          tip=""
+          attempt=0
+          while [ "$attempt" -lt 3 ]; do
+            attempt=$((attempt + 1))
+            if tip="$(gh api "repos/${REPO}/git/ref/heads/main" --jq .object.sha)"; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep 3
+            fi
+          done
+          if [ -z "$tip" ]; then
+            echo "::error::could not read refs/heads/main tip after 3 attempts; refusing to push latest"
+            exit 1
+          fi
+          if [ "$tip" = "$GITHUB_SHA" ]; then
+            docker tag "$IMG" "$ref:latest"
+            docker push "$ref:latest"
+            echo "pushed $ref:$sha $ref:$run $ref:latest (main tip)"
+          else
+            echo "pushed $ref:$sha $ref:$run (latest withheld: main tip is $tip, this run is $GITHUB_SHA)"
+          fi
 
   # Proves the generic service template (`docker/Dockerfile.service`), which the root `image`
   # job never exercises: that job builds the deployable, this one builds one package's binary

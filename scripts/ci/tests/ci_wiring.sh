@@ -19,6 +19,12 @@
 # @verify=ci-flow.policy-report.1 checks downloads the policy report only when policy ran
 # @verify=ci-flow.early-format.1 checks-early carries fmt and the cheap offline fixtures on ubuntu-latest, and checks-fast no longer does
 # @verify=ci-flow.early-format.6 wiring mutation controls refuse a weakened early gate
+# @verify=ci-followup.queue-alarm.1 the queue_sweep script, tests and queue-alarm sweep job are absent and a reappearance is refused
+# @verify=ci-followup.queue-alarm.4 merge_group runs are guarded from workflow concurrency cancellation, with mutation control
+# @verify=ci-followup.classify.1 classify resolves to ubuntu-latest and never arc-medium, with mutation control
+# @verify=ci-followup.image-cost.1 the Dockerfile web stage caches dependencies before COPY . ., with mutation control
+# @verify=ci-followup.image-cost.2 push-main waits are removed with an ordered latest and image deploy lock, with mutation controls
+# @verify=ci-followup.image-cost.3 hosted classify for push and PR emits the same outputs with no estate-pool wait
 #
 # Before #2032 both controls ran only inside a local gate a session can skip: no workflow
 # referenced `check-skills.py` or `test-guards.py`. This fixture asserts the workflow carries both
@@ -59,10 +65,17 @@ grep -qx '      group: publish-${{ github.ref }}-${{ github.sha }}-${{ matrix.im
   || { echo "FAIL: the publish group does not name github.sha and a unique row field"; fail=1; }
 grep -qx '      cancel-in-progress: false' <<<"$publish_block" \
   || { echo "FAIL: the publish group does not disable cancelling"; fail=1; }
-# Either the per-sha group exists, or a later edit reintroduced the replaceable shape somewhere else.
+# #2964: exactly ONE job carries job-level concurrency: `publish-service-images` (the per-row
+# publish). `image` must NOT carry one (a shared main lock cancels pending pushes or serialises
+# image builds behind an older push); any other job-level block is a regression.
 [ "$(grep -cE '^    concurrency:$' .github/workflows/ci-public.yml)" -eq 1 ] \
-  || { echo "FAIL: more than one job declares a concurrency block"; fail=1; }
-
+  || { echo "FAIL: more than one job declares a concurrency block (only publish-service-images may)"; fail=1; }
+conc_jobs="$(awk '
+  /^  [A-Za-z0-9_-]+:$/ { job=$1; sub(/:$/, "", job) }
+  /^    concurrency:$/ { printf "%s%s", sep, job; sep="," }
+' .github/workflows/ci-public.yml)"
+[ "$conc_jobs" = "publish-service-images" ] \
+  || { echo "FAIL: job-level concurrency is carried by [$conc_jobs], want only publish-service-images"; fail=1; }
 [ "$fail" -eq 0 ] || exit 1
 
 if command -v actionlint >/dev/null 2>&1; then
@@ -775,6 +788,748 @@ if [ -n "$lock_mut" ] && [[ "$lock_mut" == *"crates/actions/*"* ]]; then
   echo "ok: ci-flow.lock-gate.2 removing the OpenAPI path trigger is refused"
 else
   echo "FAIL: mutation control: removing the lock-gate path trigger was not refused"; fail=1
+fi
+# ---- #2964 P2/P3/P4: queue sweep gone, merge_group concurrency guard, hosted classify, Dockerfile cache, push-main waits ----
+if python3 - "$workflow" "$tmpd" <<'PY2964'
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+workflow_path = Path(sys.argv[1])
+tmp_root = Path(sys.argv[2])
+failures = []
+
+
+def report(tag: str, gaps: list[str], ok_msg: str) -> None:
+    if gaps:
+        print(f"FAIL: {tag}: " + "; ".join(gaps))
+        failures.append(tag)
+    else:
+        print(f"ok: {tag} {ok_msg}")
+
+
+# ── small GitHub-expression evaluator (the subset the concurrency expressions use) ──────────
+TOKEN_RE = re.compile(
+    r"\s*(?:(&&|\|\||==|!=|[()!])|'([^']*)'|([A-Za-z_][A-Za-z0-9_.\-]*)|([0-9]+))"
+)
+
+
+def tokens(expr: str):
+    pos = 0
+    out = []
+    while pos < len(expr):
+        m = TOKEN_RE.match(expr, pos)
+        if not m:
+            raise ValueError(f"unknown token at {pos}: {expr[pos:pos + 20]!r}")
+        op, string, ident, num = m.groups()
+        if op is not None:
+            out.append(("op", op))
+        elif string is not None:
+            out.append(("str", string))
+        elif ident is not None:
+            out.append(("id", ident))
+        else:
+            out.append(("num", int(num)))
+        pos = m.end()
+    return out
+
+
+def truthy(value) -> bool:
+    if value is None or value is False:
+        return False
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value != 0
+    if isinstance(value, str):
+        return value != ""
+    return bool(value)
+
+
+def eval_expr(expr: str, ctx: dict):
+    stream = tokens(expr)
+    i = 0
+
+    def peek():
+        return stream[i] if i < len(stream) else None
+
+    def take():
+        nonlocal i
+        tok = stream[i]
+        i += 1
+        return tok
+
+    def primary():
+        tok = peek()
+        if tok is None:
+            raise ValueError("expression ended early")
+        kind, val = tok
+        if kind == "op" and val == "(":
+            take()
+            res = parse_or()
+            if take() != ("op", ")"):
+                raise ValueError("unbalanced parentheses")
+            return res
+        if kind == "op" and val == "!":
+            take()
+            return not truthy(primary())
+        if kind == "str":
+            take()
+            return val
+        if kind == "num":
+            take()
+            return val
+        if kind == "id":
+            take()
+            if val == "true":
+                return True
+            if val == "false":
+                return False
+            if val not in ctx:
+                raise ValueError(f"unknown identifier {val!r}")
+            return ctx[val]
+        raise ValueError(f"unexpected token {tok!r}")
+
+    def parse_cmp():
+        left = primary()
+        while peek() in (("op", "=="), ("op", "!=")):
+            op = take()[1]
+            right = primary()
+            left = (left == right) if op == "==" else (left != right)
+        return left
+
+    def parse_and():
+        left = parse_cmp()
+        while peek() == ("op", "&&"):
+            take()
+            right = parse_cmp()
+            left = right if truthy(left) else left
+        return left
+
+    def parse_or():
+        left = parse_and()
+        while peek() == ("op", "||"):
+            take()
+            right = parse_and()
+            left = left if truthy(left) else right
+        return left
+
+    result = parse_or()
+    if i != len(stream):
+        raise ValueError(f"trailing tokens: {stream[i:]}")
+    return result
+
+
+def interpolate(template: str, ctx: dict) -> str:
+    def repl(m):
+        return str(eval_expr(m.group(1), ctx))
+    return re.sub(r"\$\{\{\s*(.*?)\s*\}\}", repl, template)
+
+
+def scalar(block_lines: list[str], key: str) -> str | None:
+    pat = re.compile(rf"^\s*{re.escape(key)}:\s*(.*?)\s*$")
+    for line in block_lines:
+        m = pat.match(line)
+        if m:
+            return m.group(1)
+    return None
+
+
+def top_block(text: str, key: str) -> list[str]:
+    lines = text.splitlines()
+    start = next((i for i, l in enumerate(lines) if l.rstrip() == f"{key}:"), None)
+    if start is None:
+        return []
+    end = next(
+        (i for i in range(start + 1, len(lines)) if lines[i] and not lines[i][0].isspace()),
+        len(lines),
+    )
+    return lines[start:end]
+
+
+def job_block(text: str, job: str) -> list[str]:
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.rstrip() == f"  {job}:"]
+    if len(starts) != 1:
+        raise ValueError(f"expected one job {job!r}, found {len(starts)}")
+    start = starts[0]
+    end = next(
+        (
+            i
+            for i in range(start + 1, len(lines))
+            if re.match(r"^  [A-Za-z0-9_-]+:\s*$", lines[i])
+        ),
+        len(lines),
+    )
+    return lines[start:end]
+
+
+def eval_toggle(value: str | None, event: str, ref: str, run_id: int) -> bool | None:
+    if value is None:
+        return None
+    if value.startswith("${{") and value.endswith("}}"):
+        inner = value[3:-2].strip()
+        ctx = {
+            "github.event_name": event,
+            "github.ref": ref,
+            "github.run_id": run_id,
+            "github.run_number": 7,
+            "github.sha": "a" * 40,
+            "github.event.pull_request.head.repo.full_name": "nonagenticai/conveyor",
+        }
+        return truthy(eval_expr(inner, ctx))
+    return {"true": True, "false": False}.get(value)
+
+
+# ── ci-followup.queue-alarm.1: sweep files/job absent; reappearance refused ─────────────────
+SWEEP_PATHS = (
+    "scripts/ci/queue_sweep.py",
+    "scripts/ci/tests/test_queue_sweep.py",
+    "scripts/ci/tests/queue_sweep.sh",
+)
+alarm_path = Path(".github/workflows/queue-alarm.yml")
+
+
+def sweep_gaps(exists, alarm_text: str, workflow_texts: list[tuple[str, str]]) -> list[str]:
+    gaps = [f"{p} is present" for p in SWEEP_PATHS if exists(p)]
+    active = "\n".join(
+        l for l in alarm_text.splitlines() if not l.lstrip().startswith("#")
+    )
+    if re.search(r"^  sweep:", active, re.M):
+        gaps.append("queue-alarm.yml still has a sweep job")
+    if "queue_sweep" in active or "queue-sweep" in active:
+        gaps.append("queue-alarm.yml still references queue_sweep")
+    for name, text in workflow_texts:
+        act = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+        if "queue_sweep" in act or "queue-sweep" in act:
+            gaps.append(f"{name} still references queue_sweep")
+    return gaps
+
+
+wf_text = workflow_path.read_text(encoding="utf-8")
+alarm_text = alarm_path.read_text(encoding="utf-8")
+all_workflows = [
+    (p.name, p.read_text(encoding="utf-8"))
+    for p in sorted(Path(".github/workflows").glob("*.yml"))
+]
+q1 = sweep_gaps(lambda p: Path(p).exists(), alarm_text, all_workflows)
+report(
+    "ci-followup.queue-alarm.1",
+    q1,
+    "queue_sweep.py, its tests and the queue-alarm sweep job are absent; reappearance is refused",
+)
+for mutant_name, mutant_gaps in (
+    ("queue_sweep.py reappears", sweep_gaps(lambda p: Path(p).exists() or p == SWEEP_PATHS[0], alarm_text, all_workflows)),
+    ("test_queue_sweep.py reappears", sweep_gaps(lambda p: Path(p).exists() or p == SWEEP_PATHS[1], alarm_text, all_workflows)),
+    ("queue_sweep.sh reappears", sweep_gaps(lambda p: Path(p).exists() or p == SWEEP_PATHS[2], alarm_text, all_workflows)),
+    ("sweep job reappears", sweep_gaps(lambda p: Path(p).exists(), alarm_text + "\n  sweep:\n    runs-on: arc-small\n", all_workflows)),
+    ("workflow references queue_sweep", sweep_gaps(lambda p: Path(p).exists(), alarm_text, all_workflows + [("mutant.yml", "run: python3 scripts/ci/queue_sweep.py --apply\n")])),
+):
+    if not mutant_gaps:
+        print(f"FAIL: ci-followup.queue-alarm.1 mutation control did not refuse {mutant_name}")
+        failures.append("ci-followup.queue-alarm.1")
+
+# ── concurrency helpers ─────────────────────────────────────────────────────────────────────
+def workflow_concurrency_gaps(text: str, wfname: str) -> list[str]:
+    gaps = []
+    block = top_block(text, "concurrency")
+    if not block:
+        return [f"{wfname}: no workflow-level concurrency block"]
+    group_tmpl = scalar(block, "group")
+    cancel_tmpl = scalar(block, "cancel-in-progress")
+    if not group_tmpl or not cancel_tmpl:
+        return [f"{wfname}: workflow concurrency lacks group or cancel-in-progress"]
+
+    def group(event, ref, run_id):
+        ctx = {
+            "github.event_name": event,
+            "github.ref": ref,
+            "github.run_id": run_id,
+            "github.event.pull_request.head.repo.full_name": "nonagenticai/conveyor",
+        }
+        return interpolate(group_tmpl, ctx)
+
+    pr_ref = "refs/heads/feature"
+    pr_g1, pr_g2 = group("pull_request", pr_ref, 1), group("pull_request", pr_ref, 2)
+    pr_cancel = eval_toggle(cancel_tmpl, "pull_request", pr_ref, 1)
+    if pr_g1 != pr_g2 or pr_cancel is not True:
+        gaps.append(
+            f"{wfname}: pull_request supersession lost (groups {pr_g1!r}/{pr_g2!r}, cancel={pr_cancel})"
+        )
+    mg_ref = "gh-readonly-queue/main/pr-1-aaaa"
+    mg_g1, mg_g2 = group("merge_group", mg_ref, 11), group("merge_group", mg_ref, 12)
+    mg_cancel = eval_toggle(cancel_tmpl, "merge_group", mg_ref, 11)
+    if mg_cancel is not False:
+        gaps.append(
+            f"{wfname}: non-PR cancellation — merge_group runs would be cancelled by concurrency (cancel={mg_cancel})"
+        )
+    if wfname == "ci-public.yml" and mg_g1 == mg_g2:
+        gaps.append(
+            f"{wfname}: merge_group runs share one concurrency group ({mg_g1!r}) and would replace each other"
+        )
+    push_g1, push_g2 = group("push", "refs/heads/main", 21), group("push", "refs/heads/main", 22)
+    push_cancel = eval_toggle(cancel_tmpl, "push", "refs/heads/main", 21)
+    if push_cancel is not False:
+        gaps.append(
+            f"{wfname}: non-PR cancellation — push-main runs would be cancelled by concurrency (cancel={push_cancel})"
+        )
+    if wfname == "ci-public.yml" and push_g1 == push_g2:
+        gaps.append(
+            f"{wfname}: workflow concurrency group serialises push-main runs behind an older run ({push_g1!r})"
+        )
+    return gaps
+
+
+# ── ci-followup.queue-alarm.4: merge_group guarded from concurrency cancellation ────────────
+q4 = workflow_concurrency_gaps(wf_text, "ci-public.yml")
+for name in ("web.yml", "walk.yml"):
+    q4 += workflow_concurrency_gaps(Path(".github/workflows", name).read_text(encoding="utf-8"), name)
+report(
+    "ci-followup.queue-alarm.4",
+    q4,
+    "merge_group runs are not cancelled by workflow concurrency while pull_request supersession and push-main no-cancel remain",
+)
+# Mutation controls: restoring the ref-based cancel (would cancel merge_group) and dropping the
+# web/walk merge_group guard must be refused by name.
+old_ci = wf_text.replace(
+    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}",
+    1,
+)
+if old_ci == wf_text:
+    print("FAIL: ci-followup.queue-alarm.4 mutation anchor missing (ci-public cancel-in-progress)")
+    failures.append("ci-followup.queue-alarm.4")
+else:
+    mgaps = workflow_concurrency_gaps(old_ci, "ci-public.yml")
+    if not mgaps or "merge_group" not in " ".join(mgaps):
+        print("FAIL: ci-followup.queue-alarm.4 mutation control did not refuse restored ref-based cancel naming merge_group")
+        failures.append("ci-followup.queue-alarm.4")
+for name in ("web.yml", "walk.yml"):
+    text = Path(".github/workflows", name).read_text(encoding="utf-8")
+    mutant = text.replace(" && github.event_name != 'merge_group'", "", 1)
+    if mutant == text:
+        print(f"FAIL: ci-followup.queue-alarm.4 mutation anchor missing ({name})")
+        failures.append("ci-followup.queue-alarm.4")
+        continue
+    mgaps = workflow_concurrency_gaps(mutant, name)
+    if not mgaps or "merge_group" not in " ".join(mgaps):
+        print(f"FAIL: ci-followup.queue-alarm.4 mutation control did not refuse {name} without merge_group guard")
+        failures.append("ci-followup.queue-alarm.4")
+
+# ── ci-followup.classify.1: classify resolves to ubuntu-latest, never arc-medium ────────────
+def classify_runner_gaps(text: str) -> list[str]:
+    gaps = []
+    try:
+        block = job_block(text, "classify")
+    except ValueError as exc:
+        return [str(exc)]
+    active = "\n".join(l for l in block if not l.lstrip().startswith("#"))
+    m = re.search(r"^\s*runs-on:\s*(.+?)\s*$", active, re.M)
+    runs = m.group(1) if m else None
+    if runs != "ubuntu-latest":
+        gaps.append(
+            f"classify runs-on is {runs!r}, want plain ubuntu-latest (never arc-medium / estate pool)"
+        )
+    if "arc-medium" in active:
+        gaps.append("classify still names arc-medium in active lines")
+    tm = re.search(r"^\s*timeout-minutes:\s*(\d+)\s*$", active, re.M)
+    if not tm or int(tm.group(1)) < 10:
+        gaps.append("classify timeout-minutes below the 10-minute headroom")
+    return gaps
+
+
+c1 = classify_runner_gaps(wf_text)
+report(
+    "ci-followup.classify.1",
+    c1,
+    "classify resolves to ubuntu-latest for every event and never arc-medium",
+)
+mut_runs_on = wf_text.replace(
+    "    runs-on: ubuntu-latest\n    timeout-minutes: 10",
+    "    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}\n    timeout-minutes: 10",
+    1,
+)
+if mut_runs_on == wf_text:
+    print("FAIL: ci-followup.classify.1 mutation anchor missing (classify runs-on)")
+    failures.append("ci-followup.classify.1")
+else:
+    mgaps = classify_runner_gaps(mut_runs_on)
+    if not mgaps or "arc-medium" not in " ".join(mgaps):
+        print("FAIL: ci-followup.classify.1 mutation control reverting to arc-medium was not refused by name")
+        failures.append("ci-followup.classify.1")
+
+# ── ci-followup.image-cost.3: hosted classify for push/PR emits the same outputs ────────────
+def classify_output_keys(text: str) -> set[str]:
+    block = job_block(text, "classify")
+    keys = set()
+    in_outputs = False
+    for line in block:
+        if re.match(r"^    outputs:\s*$", line):
+            in_outputs = True
+            continue
+        if in_outputs:
+            if re.match(r"^    [A-Za-z0-9_-]+:", line):
+                break
+            m = re.match(r"^      ([A-Za-z0-9_]+):", line)
+            if m:
+                keys.add(m.group(1))
+    return keys
+
+
+EXPECTED_CLASSIFY_OUTPUTS = {
+    "merge_proven", "docs_only", "generated_only", "image_needed",
+    "service_image_needed", "design_needed", "lean_needed", "game_touch",
+    "service_matrix", "shard_plan", "shard_of", "shard_matrix",
+    "shard_plan_matrix", "shard_packages",
+}
+
+
+def extract_step_script(text: str, step_id: str) -> str:
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.strip() == f"- id: {step_id}"]
+    if len(starts) != 1:
+        raise ValueError(f"expected one step - id: {step_id}, found {len(starts)}")
+    j = starts[0]
+    while j < len(lines) and lines[j].strip() != "run: |":
+        j += 1
+    if j >= len(lines):
+        raise ValueError(f"step {step_id} has no run: | block")
+    indent = len(lines[j]) - len(lines[j].lstrip())
+    out = []
+    k = j + 1
+    while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+        out.append(lines[k][indent + 2:] if lines[k].strip() else "")
+        k += 1
+    return "\n".join(out) + "\n"
+
+
+def run_classify_fixture(wftext: str, event: str, name: str) -> tuple[int, dict[str, str], str]:
+    work = tmp_root / f"classify-outputs-{name}"
+    if work.exists():
+        shutil.rmtree(work)
+    scripts_dir = work / "scripts" / "ci"
+    scripts_dir.mkdir(parents=True)
+    for script in ("classify_paths.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
+        shutil.copy2(Path("scripts/ci") / script, scripts_dir / script)
+    (work / "classify.sh").write_text(extract_step_script(wftext, "classify"), encoding="utf-8")
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": os.environ.get("HOME", ""),
+        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+    }
+    subprocess.run(["git", "init", "-q"], cwd=work, env=env, check=True)
+    (work / "readme.txt").write_text("main\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "main"], cwd=work, env=env, check=True)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    (work / "crates" / "domain" / "src").mkdir(parents=True)
+    (work / "crates" / "domain" / "src" / "lib.rs").write_text("pub fn x() {}\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "change"], cwd=work, env=env, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    outfile = work / "github-output.txt"
+    outfile.write_text("", encoding="utf-8")
+    run_env = {
+        **env,
+        "EVENT_NAME": event,
+        "PR_BASE": base, "PR_HEAD": head,
+        "PUSH_BEFORE": base, "PUSH_HEAD": head,
+        "MQ_BASE": base, "MQ_HEAD": head, "MQ_BASE_REF": "refs/heads/main",
+        "GITHUB_OUTPUT": str(outfile),
+    }
+    cp = subprocess.run(["bash", "classify.sh"], cwd=work, env=run_env,
+                        capture_output=True, text=True, check=False)
+    values = {}
+    for line in outfile.read_text(encoding="utf-8").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            values[k] = v
+    return cp.returncode, values, cp.stdout + cp.stderr
+
+
+c3_gaps = []
+c3_gaps += classify_runner_gaps(wf_text)
+active_classify = "\n".join(
+    l for l in job_block(wf_text, "classify") if not l.lstrip().startswith("#")
+)
+if "arc-medium" in active_classify:
+    c3_gaps.append("classify job still names arc-medium (estate-pool wait remains)")
+keys = classify_output_keys(wf_text)
+if keys != EXPECTED_CLASSIFY_OUTPUTS:
+    c3_gaps.append(f"classify outputs changed: missing={sorted(EXPECTED_CLASSIFY_OUTPUTS - keys)} extra={sorted(keys - EXPECTED_CLASSIFY_OUTPUTS)}")
+for event in ("push", "pull_request"):
+    rc, values, out = run_classify_fixture(wf_text, event, event)
+    if rc != 0:
+        c3_gaps.append(f"classify fixture for {event} exited {rc}: {out[:200]}")
+    elif set(values) != EXPECTED_CLASSIFY_OUTPUTS - {"merge_proven"}:
+        c3_gaps.append(
+            f"classify fixture for {event} emitted wrong keys: missing={sorted((EXPECTED_CLASSIFY_OUTPUTS - {'merge_proven'}) - set(values))}"
+        )
+    for required in ("docs_only", "generated_only", "shard_plan", "shard_packages"):
+        if required not in values:
+            c3_gaps.append(f"classify fixture for {event} lost output {required}")
+report(
+    "ci-followup.image-cost.3",
+    c3_gaps,
+    "classify runs GitHub-hosted for push and PR with the same outputs and no estate-pool wait",
+)
+mut_c3 = wf_text.replace(
+    "    runs-on: ubuntu-latest\n    timeout-minutes: 10",
+    "    runs-on: ${{ (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'arc-medium' || 'ubuntu-latest' }}\n    timeout-minutes: 10",
+    1,
+)
+if mut_c3 == wf_text:
+    print("FAIL: ci-followup.image-cost.3 mutation anchor missing")
+    failures.append("ci-followup.image-cost.3")
+else:
+    mgaps = classify_runner_gaps(mut_c3)
+    if not mgaps or "arc-medium" not in " ".join(mgaps):
+        print("FAIL: ci-followup.image-cost.3 mutation control reverting to arc-medium was not refused by name")
+        failures.append("ci-followup.image-cost.3")
+
+# ── ci-followup.image-cost.1: Dockerfile web stage dependency cache before COPY . . ────────
+def dockerfile_web_gaps(dockerfile: str) -> list[str]:
+    lines = dockerfile.splitlines()
+    starts = [i for i, l in enumerate(lines) if re.match(r"^FROM\s+.*\s+AS\s+web\s*$", l)]
+    if len(starts) != 1:
+        return ["Dockerfile has no single web stage"]
+    start = starts[0]
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"^FROM\s", lines[i])), len(lines))
+    stage = lines[start:end]
+    gaps = []
+    copies = [i for i, l in enumerate(stage) if l.strip() == "COPY . ."]
+    if len(copies) != 1:
+        gaps.append(f"web stage has {len(copies)} 'COPY . .' lines, want 1")
+        return gaps
+    copy_at = copies[0]
+    before, after = stage[:copy_at], stage[copy_at + 1:]
+    before_text = "\n".join(before)
+    after_text = "\n".join(after)
+    if "COPY Cargo.toml Cargo.lock rust-toolchain.toml ./" not in before_text:
+        gaps.append("web placeholder dependency layer missing the root manifest COPY before COPY . .")
+    if "COPY --parents crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml ./" not in before_text:
+        gaps.append("web placeholder dependency layer missing the member manifest COPY before COPY . .")
+    if "dependency-layer placeholder" not in before_text:
+        gaps.append("web placeholder dependency layer missing placeholder source generation before COPY . .")
+    # The placeholder compile (conveyor-web/walk-world) must be a cached layer using the web id
+    # BEFORE the real sources arrive.
+    placeholder_run = None
+    for i, line in enumerate(before):
+        if line.startswith("RUN ") and "--mount=type=cache" in line and "id=cargo-registry-web" in line:
+            block_end = next(
+                (j for j in range(i + 1, len(before)) if before[j].startswith(("RUN ", "COPY ", "FROM "))),
+                len(before),
+            )
+            chunk = "\n".join(before[i:block_end])
+            if "cargo build --release --locked -p conveyor-web" in chunk and "cargo install" not in chunk:
+                placeholder_run = i
+    if placeholder_run is None:
+        gaps.append("web placeholder dependency layer missing the cargo-registry-web dependency build before COPY . .")
+    for i, line in enumerate(stage):
+        if "--mount=type=cache" in line and "target=/src/target" in line:
+            gaps.append(
+                f"web stage target cache mount regressed at stage line {i + 1}: target=/src/target in a cache mount discards compiled deps from the layer"
+            )
+    if "xargs -0 -r touch" not in after_text or "*.rs" not in after_text:
+        gaps.append("web stage lost the real-source touch after COPY . .")
+    elif not re.search(r"RUN find crates apps .*touch", after_text, re.S):
+        gaps.append("web stage real-source touch is not a RUN after COPY . .")
+    # Distinct cache id from the build stage.
+    build_start = next(
+        (i for i, l in enumerate(lines) if re.match(r"^FROM\s+.*\s+AS\s+build\s*$", l)), None
+    )
+    if build_start is None:
+        gaps.append("Dockerfile has no build stage to compare the cache id")
+    else:
+        build_end = next(
+            (i for i in range(build_start + 1, len(lines)) if re.match(r"^FROM\s", lines[i])),
+            len(lines),
+        )
+        build_text = "\n".join(lines[build_start:build_end])
+        if "id=cargo-registry-build" not in build_text:
+            gaps.append("build stage lost its distinct cargo-registry-build cache id")
+        if "id=cargo-registry-build" in "\n".join(stage):
+            gaps.append("web stage reuses the build stage cache id cargo-registry-build")
+    return gaps
+
+
+dockerfile_text = Path("Dockerfile").read_text(encoding="utf-8")
+d1 = dockerfile_web_gaps(dockerfile_text)
+report(
+    "ci-followup.image-cost.1",
+    d1,
+    "Dockerfile web stage compiles placeholder dependencies before COPY . ., with cargo-registry-web and no /src/target cache mount",
+)
+# Mutation control: remove the placeholder dependency layer -> refused naming the layer.
+mut_d1 = dockerfile_text.replace(
+    "cargo build --release --locked -p conveyor-web --lib \\",
+    ": --lib \\",
+    1,
+)
+if mut_d1 == dockerfile_text:
+    print("FAIL: ci-followup.image-cost.1 mutation anchor missing (web placeholder build)")
+    failures.append("ci-followup.image-cost.1")
+else:
+    mgaps = dockerfile_web_gaps(mut_d1)
+    if not mgaps or "placeholder dependency layer" not in " ".join(mgaps):
+        print("FAIL: ci-followup.image-cost.1 mutation control removing the placeholder layer was not refused by name")
+        failures.append("ci-followup.image-cost.1")
+# Mutation control: restore a /src/target cache mount in the web stage -> refused naming it.
+lines = dockerfile_text.splitlines()
+web_line = next(i for i, l in enumerate(lines) if re.match(r"^FROM\s+.*\s+AS\s+web\s*$", l))
+copy_line = next(i for i in range(web_line, len(lines)) if lines[i].strip() == "COPY . .")
+mut_lines = lines[:copy_line] + [
+    "RUN --mount=type=cache,target=/src/target,id=cargo-target-web true"
+] + lines[copy_line:]
+mgaps = dockerfile_web_gaps("\n".join(mut_lines) + "\n")
+if not mgaps or "target cache mount" not in " ".join(mgaps):
+    print("FAIL: ci-followup.image-cost.1 mutation control restoring the /src/target cache mount was not refused by name")
+    failures.append("ci-followup.image-cost.1")
+
+# ── ci-followup.image-cost.2: push-main no serialisation/cancellation, ordered latest ────────
+def image_job_gaps(text: str) -> list[str]:
+    gaps = []
+    try:
+        block = job_block(text, "image")
+    except ValueError as exc:
+        return [str(exc)]
+    conc_at = [i for i, l in enumerate(block) if l.rstrip() == "    concurrency:"]
+    if conc_at:
+        gaps.append(
+            "image job-level concurrency serialises/cancels a main deploy: image must not carry a "
+            "job-level concurrency block (a shared main group cancels pending pushes and waits behind older builds)"
+        )
+    perm_at = next((i for i, l in enumerate(block) if l.rstrip() == "    permissions:"), None)
+    if perm_at is None:
+        gaps.append("image job permissions block missing")
+    else:
+        perms = block[perm_at + 1:perm_at + 1 + 4]
+        if not any(l.rstrip() == "      contents: read" for l in perms):
+            gaps.append("image job permissions missing contents: read")
+    return gaps
+
+
+def image_push_gaps(text: str) -> list[str]:
+    gaps = []
+    try:
+        block = job_block(text, "image")
+    except ValueError as exc:
+        return [str(exc)]
+    starts = [i for i, l in enumerate(block) if l.strip() == "- name: push to ghcr.io (main only)"]
+    if len(starts) != 1:
+        return ["image push step missing"]
+    start = starts[0]
+    end = next(
+        (j for j in range(start + 1, len(block)) if re.match(r"^      - ", block[j])),
+        len(block),
+    )
+    step = "\n".join(block[start:end])
+    for needle, message in (
+        ("GH_TOKEN: ${{ github.token }}", "image push step lost the GH_TOKEN env for gh api"),
+        ("REPO: ${{ github.repository }}", "image push step lost the REPO env for gh api"),
+        ("gh api \"repos/${REPO}/git/ref/heads/main\" --jq .object.sha",
+         "image push does not read the current refs/heads/main tip"),
+        ("attempt=0", "image push lost the 3-attempt main-tip retry"),
+        ('while [ "$attempt" -lt 3 ]; do', "image push main-tip retry is not 3 attempts"),
+        ("sleep 3", "image push main-tip retry has no backoff"),
+        ('if [ -z "$tip" ]; then', "image push does not fail closed when the main-tip read fails"),
+        ('[ "$tip" = "$GITHUB_SHA" ]', "image push does not gate latest on the main tip SHA"),
+        ('for tag in "$sha" "$run"; do', "image push no longer pushes immutable sha/run tags unconditionally"),
+        ("docker push \"$ref:latest\"", "image push lost the conditional latest push"),
+        ('docker login ghcr.io -u "$GH_ACTOR" --password-stdin', "image push lost the ghcr login"),
+        ('sha="sha-${GITHUB_SHA::7}"', "image push changed the sha tag shape"),
+        ('run="$(printf \'main-%06d\' "${{ github.run_number }}")"', "image push changed the main-* tag shape"),
+    ):
+        if needle not in step:
+            gaps.append(message)
+    if re.search(r"for tag in[^;]*\blatest\b", step):
+        gaps.append("image push has an unconditional latest in the tag loop")
+    if_marker = 'if [ "$tip" = "$GITHUB_SHA" ]; then'
+    retry_at = step.find('while [ "$attempt" -lt 3 ]; do')
+    tip_at = step.find('gh api "repos/${REPO}/git/ref/heads/main"')
+    fail_at = step.find('if [ -z "$tip" ]; then')
+    if retry_at >= 0 and tip_at >= 0 and not (retry_at < tip_at):
+        gaps.append("image push main-tip read is outside the retry loop")
+    if fail_at >= 0 and if_marker in step and not (fail_at < step.find(if_marker)):
+        gaps.append("image push fail-closed check does not precede the latest guard")
+    if if_marker in step:
+        before_if, _, after_if = step.partition(if_marker)
+        if re.search(r'"\$ref:latest"', before_if) or "docker push \"$ref:latest\"" in before_if:
+            gaps.append("image push pushes latest before the main-tip guard")
+        if after_if.find("docker push \"$ref:latest\"") < 0 and after_if.find('"$ref:latest"') < 0:
+            gaps.append("image push does not push latest inside the main-tip guard")
+    return gaps
+
+
+c2 = []
+c2 += workflow_concurrency_gaps(wf_text, "ci-public.yml")
+c2 += image_job_gaps(wf_text)
+c2 += image_push_gaps(wf_text)
+report(
+    "ci-followup.image-cost.2",
+    c2,
+    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and latest is tip-ordered with a retry",
+)
+# Mutation controls, each must be refused by name.
+mutants_c2 = []
+old_group = wf_text.replace(
+    "  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}",
+    "  group: ci-${{ github.ref }}",
+    1,
+)
+if old_group == wf_text:
+    print("FAIL: ci-followup.image-cost.2 mutation anchor missing (workflow group)")
+    failures.append("ci-followup.image-cost.2")
+else:
+    mutants_c2.append(("workflow old group", workflow_concurrency_gaps(old_group, "ci-public.yml"), ("push-main", "merge_group")))
+img_anchor = "    if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}\n"
+if img_anchor not in wf_text:
+    print("FAIL: ci-followup.image-cost.2 mutation anchor missing (image if line)")
+    failures.append("ci-followup.image-cost.2")
+else:
+    for label, cancel in (("image shared group cancel-in-progress false", "false"),
+                          ("image shared group cancel-in-progress true", "true")):
+        mutant = wf_text.replace(
+            img_anchor,
+            img_anchor
+            + "    concurrency:\n      group: image-deploy-main\n"
+            + f"      cancel-in-progress: {cancel}\n",
+            1,
+        )
+        mutants_c2.append((label, image_job_gaps(mutant), ("serialises/cancels a main deploy",)))
+mut_nonpr = wf_text.replace(
+    "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+    "  cancel-in-progress: ${{ github.event_name != 'merge_group' }}",
+    1,
+)
+if mut_nonpr == wf_text:
+    print("FAIL: ci-followup.image-cost.2 mutation anchor missing (workflow non-PR cancel)")
+    failures.append("ci-followup.image-cost.2")
+else:
+    mutants_c2.append(("workflow non-PR cancellation", workflow_concurrency_gaps(mut_nonpr, "ci-public.yml"), ("non-PR cancellation",)))
+mut_latest = wf_text.replace('for tag in "$sha" "$run"; do', 'for tag in "$sha" "$run" latest; do', 1)
+if mut_latest == wf_text:
+    print("FAIL: ci-followup.image-cost.2 mutation anchor missing (unconditional latest)")
+    failures.append("ci-followup.image-cost.2")
+else:
+    mutants_c2.append(("unconditional latest", image_push_gaps(mut_latest), ("unconditional latest",)))
+for name, mgaps, keywords in mutants_c2:
+    joined = " ".join(mgaps)
+    if not mgaps or not any(k in joined for k in keywords):
+        print(f"FAIL: ci-followup.image-cost.2 mutation control did not refuse {name} by name (got {joined!r})")
+        failures.append("ci-followup.image-cost.2")
+
+if failures:
+    sys.exit(1)
+PY2964
+then
+  :
+else
+  fail=1
 fi
 
 [ "$fail" -eq 0 ] || exit 1

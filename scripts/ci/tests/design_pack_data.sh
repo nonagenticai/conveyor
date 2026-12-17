@@ -17,6 +17,11 @@
 #                      manifest, writes the bundle, and prints the staging-ref push and dispatch.
 # @verify=SNAPDATA.5 — the no-input case controls PACK_DATA_REF itself: the suite passes with the
 #                      publisher's ambient PACK_DATA_REF set (the dispatch step's environment).
+# @verify=SNAPDATA.6 — a push or schedule publish installs refs/heads/design-pack-data by
+#                      default; a dispatch keeps its explicit data_ref input (empty carries the
+#                      previous live ref's data half). The expression is evaluated for push,
+#                      schedule, empty dispatch and explicit dispatch, with a mutation control
+#                      for the old carry-forward expression.
 # @verify=DOCS.1 — publish-data.sh --data-only stages the generated docs/ pages beside data/ in
 #                  the same bundle commit, homepage-free; both halves come from one snapshot.
 # @verify=DOCS.2 — the installer installs docs/design/docs/** from the same ref as data/**, and a
@@ -328,15 +333,114 @@ printf '%s\n' \
 cmp -s "$tmp/wire.expected" "$wire_log" ||
   { cat "$wire_log" >&2; fail "SNAPDATA.3: PACK_DATA_REF is not installed between the fetch and the build"; }
 
-# The workflow side: the input is a dispatch's, and the lease/push site is the baseline's.
+# The workflow side: the input is a dispatch's, the push/schedule default names the current
+# bundle (#2964), and the lease/push site is the baseline's.
 wf=.github/workflows/design-pack-publish.yml
 grep -qF 'data_ref:' "$wf" || fail "SNAPDATA.3: the workflow carries no data_ref input"
-grep -qF "PACK_DATA_REF: \${{ github.event_name == 'workflow_dispatch' && inputs.data_ref || '' }}" "$wf" ||
-  fail "SNAPDATA.3: PACK_DATA_REF is not gated on workflow_dispatch"
 grep -qF -- '--force-with-lease="refs/heads/design-pack-live:${current}"' "$wf" ||
   fail "SNAPDATA.3: the lease push site changed"
 grep -qF 'git ls-remote origin refs/heads/design-pack-live' "$wf" ||
   fail "SNAPDATA.3: the lease read changed"
+# SNAPDATA.6 — the 2026-12-17 live failure: push run 49984360776 carried the previous live
+# ref's outputs.js from ee2a069 (1,624,592 bytes) against main's 2,203-row claims ledger and
+# failed test_every_published_output_has_a_ledger_row; data_ref dispatch 49987423233 installed
+# refs/heads/design-pack-data and passed. A push/schedule run must install the current
+# design-pack-data bundle; a dispatch keeps its explicit input (empty still carries the
+# previous half).
+python3 -I - "$wf" <<'PY' || fail "SNAPDATA.6: the publisher push/schedule PACK_DATA_REF does not select the current bundle"
+import re
+import sys
+from pathlib import Path
+
+workflow = Path(sys.argv[1]).read_text(encoding="utf-8")
+match = re.search(r"^\s*PACK_DATA_REF:\s*\$\{\{(.*)\}\}\s*$", workflow, re.M)
+assert match, "SNAPDATA.6: the workflow carries no PACK_DATA_REF expression"
+expr = match.group(1).strip()
+TOKEN = re.compile(r"\s*(&&|\|\||==|!=|\(|\)|'[^']*'|[A-Za-z_][A-Za-z0-9_.-]*)")
+
+
+def evaluate(expression: str, event: str, data_ref: str) -> object:
+    tokens: list[str] = []
+    pos = 0
+    while pos < len(expression):
+        token = TOKEN.match(expression, pos)
+        assert token, f"SNAPDATA.6: unsupported token near {expression[pos:]!r}"
+        tokens.append(token.group(1))
+        pos = token.end()
+
+    def truthy(value: object) -> bool:
+        return value not in (False, None, "", 0)
+
+    class Parser:
+        def __init__(self) -> None:
+            self.index = 0
+            self.ctx = {"github.event_name": event, "inputs.data_ref": data_ref}
+
+        def peek(self) -> str | None:
+            return tokens[self.index] if self.index < len(tokens) else None
+
+        def take(self) -> str:
+            token = self.peek()
+            assert token is not None, "SNAPDATA.6: unexpected end of expression"
+            self.index += 1
+            return token
+
+        def parse(self) -> object:
+            value = self.or_expr()
+            assert self.peek() is None, f"SNAPDATA.6: trailing token {self.peek()!r}"
+            return value
+
+        def or_expr(self) -> object:
+            left = self.and_expr()
+            while self.peek() == "||":
+                self.take()
+                right = self.and_expr()
+                left = left if truthy(left) else right
+            return left
+
+        def and_expr(self) -> object:
+            left = self.compare()
+            while self.peek() == "&&":
+                self.take()
+                right = self.compare()
+                left = right if truthy(left) else left
+            return left
+
+        def compare(self) -> object:
+            left = self.primary()
+            if self.peek() in ("==", "!="):
+                operator = self.take()
+                right = self.primary()
+                return (left == right) if operator == "==" else (left != right)
+            return left
+
+        def primary(self) -> object:
+            token = self.take()
+            if token == "(":
+                value = self.or_expr()
+                assert self.take() == ")", "SNAPDATA.6: missing closing parenthesis"
+                return value
+            if token.startswith("'") and token.endswith("'"):
+                return token[1:-1]
+            return self.ctx.get(token)
+
+    return Parser().parse()
+
+
+for event, data_ref, want in (
+    ("push", "", "refs/heads/design-pack-data"),
+    ("schedule", "", "refs/heads/design-pack-data"),
+    ("workflow_dispatch", "", ""),
+    ("workflow_dispatch", "refs/heads/design-pack-data", "refs/heads/design-pack-data"),
+    ("workflow_dispatch", "other/ref", "other/ref"),
+):
+    got = evaluate(expr, event, data_ref)
+    assert got == want, f"SNAPDATA.6: {event} data_ref={data_ref!r} gave {got!r}, want {want!r}"
+# Mutation control: the pre-fix dispatch-only expression left push/schedule empty.
+old = "github.event_name == 'workflow_dispatch' && inputs.data_ref || ''"
+assert evaluate(old, "push", "") == "", "SNAPDATA.6: the mutation control did not reproduce the stale carry"
+assert evaluate(old, "push", "") != evaluate(expr, "push", "")
+PY
 echo "design_pack_data: no input carries the previous half; the lease and push site are the baseline's (SNAPDATA.3)"
 
 # ── SNAPDATA.4 — the producer runs without a homepage and names the operator commands ──────────
