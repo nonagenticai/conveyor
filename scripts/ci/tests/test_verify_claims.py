@@ -1603,6 +1603,7 @@ class ProjectProbe(unittest.TestCase):
         )
 
     # @verify=PRJ.6
+    # @verify=REM.1 — a stale status pin fails unless an evidenced architecture waiver records it
     def test_a_stale_pin_requires_an_active_evidenced_architecture_waiver(self) -> None:
         module = load_verify_project()
 
