@@ -7,6 +7,11 @@
 # @verify=ACCTX.2 — an absent or unfinished context is red, never a pass.
 # @verify=ACCTX.3 — an intentional path-filter or event skip is accepted only on evidence; a skip
 #   that should have run and a genuinely missing context stay red.
+# @verify=ACCTX.4 — a service-image push skip is accepted when the changed paths select a
+#   non-empty publish-service-images matrix via scripts/ci/service-images-affected.py.
+# @verify=ACCTX.5 — a service-image push skip is red when the changed paths select an empty
+#   service matrix (the job should have run).
+# @verify=ACCTX.6 — the acceptance self-test and these harness assertions pass for both cases.
 #
 # The behaviour lives in `scripts/acceptance.py context_verdict`; the self-test drives it with
 # synthetic duplicate runs, because the live failure (2026-12-10 on main 75fd451e: the
@@ -14,7 +19,9 @@
 # `design-pack`) is an input the test cannot manufacture on GitHub. ACCTX.3 covers the 2026-12-16
 # scheduled failure (run 49857741208 on 4c00efab90a7): `service-image` and `design-pack` were
 # `skipped` because the workflow excludes merge_group and the commit changed no design input —
-# not because a required context was missing or failed.
+# not because a required context was missing or failed. ACCTX.4/ACCTX.5 cover the 2026-12-17
+# scheduled failure (run 50061915107 on 62564aa6791f): `service-image` was skipped on a main
+# push by design because the publish matrix was non-empty (#2938).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -71,7 +78,25 @@ if ! grep -qF "a missing context is still red when skip rules are declared" <<<"
   echo "FAIL: ACCTX.3 a missing context is still red" >&2
   status=1
 fi
+if grep -qF "a service-image push skip is accepted when the changed paths select a service matrix" <<<"$out" \
+   && grep -qF "the push skip matrix predicate follows the workflow service-images classifier" <<<"$out" \
+   && grep -qF "a service-image push skip is accepted after an earlier success on the same commit" <<<"$out"; then
+  echo "ok: ACCTX.4 a service-image push skip with a non-empty publish matrix is accepted"
+else
+  echo "FAIL: ACCTX.4 a service-image push skip with a non-empty publish matrix must be accepted" >&2
+  status=1
+fi
+if grep -qF "a service-image push skip is red when the changed paths select no service images" <<<"$out" \
+   && grep -qF "a service-image push skip is red when the changed paths cannot be read" <<<"$out" \
+   && grep -qF "a service-image skip on workflow_dispatch is red even with a service matrix" <<<"$out" \
+   && grep -qF "a service-image failure is red even with a service matrix" <<<"$out"; then
+  echo "ok: ACCTX.5 a service-image push skip with an empty publish matrix is red"
+else
+  echo "FAIL: ACCTX.5 a service-image push skip with an empty publish matrix must be red" >&2
+  status=1
+fi
 if [ "$status" -ne 0 ]; then
   exit 1
 fi
+echo "ok: ACCTX.6 the acceptance self-test and harness assertions pass"
 echo "acceptance_contexts: ok — the latest run per context decides; absent and pending are red; intentional skips must be proven"

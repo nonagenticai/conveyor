@@ -13,9 +13,10 @@ release reachable on partial evidence:
     event, its `path_predicate` classifier says no input changed on a path-gated event
     (`pull_request`/`merge_group`, or a `push` with a completed successful or justified
     `merge_group` run on the same sha — `None`, unknown events and `workflow_dispatch` are
-    refused), or an earlier run on the same commit succeeded; the repository's own
-    required-check authority (ruleset, else branch protection) must not name a context the
-    manifest omits;
+    refused), its `push_matrix_predicate` classifier says a main `push` selected a non-empty
+    service matrix via `scripts/ci/service-images-affected.py`, or an earlier run on the same
+    commit succeeded; the repository's own required-check authority (ruleset, else branch
+    protection) must not name a context the manifest omits;
   * **probes** — every declared surface must answer its declared status; 404/422/5xx are never
     "reachable", and a 401 counts only where the manifest declares it (e.g. `/mcp`);
   * **commands** — each executable check runs and must select at least one test. Zero-selected
@@ -45,6 +46,7 @@ from typing import Callable
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "acceptance" / "native.toml"
 CLASSIFY_PATHS = Path(__file__).resolve().parent / "ci" / "classify_paths.py"
+SERVICE_IMAGES_AFFECTED = Path(__file__).resolve().parent / "ci" / "service-images-affected.py"
 _CHECK_RUN_RUN_ID = re.compile(r"/actions/runs/(\d+)(?:/|$)")
 # The job's `github.token` cannot read classic branch protection (403 "Resource not accessible
 # by integration"; measured 2026-12-15 on run 49442792667 after the required contexts moved from
@@ -182,6 +184,26 @@ def changed_paths_needed(predicate: str, paths: list[str]) -> bool:
         return True
 
 
+def service_matrix_selected(paths: list[str]) -> bool | None:
+    """Ask `scripts/ci/service-images-affected.py` whether `paths` select any service image row.
+
+    The same classifier the workflow's `classify` job runs on a push to produce
+    `service_matrix`. None when the classifier cannot be loaded or raises (never justify a skip
+    on evidence the classifier could not evaluate).
+    """
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "acceptance_service_images_affected", SERVICE_IMAGES_AFFECTED
+        )
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return bool(module.select_bins(paths))
+    except (ImportError, OSError, ValueError, AttributeError):
+        return None
+
+
 def commit_changed_paths(repo: str, sha: str) -> list[str] | None:
     """The changed paths of `sha`, or None when they cannot be read completely.
 
@@ -290,7 +312,12 @@ def skip_justification(
         proof on a path-gated event (`pull_request`, `merge_group`, or a merge-proven `push`);
         `None`, unknown events and `workflow_dispatch` are refused. On a `push`, the proof must
         be a completed `merge_group` run on the same sha that itself succeeded or was justified
-        — a failed, cancelled, pending or absent merge-queue run never justifies the skip.
+        — a failed, cancelled, pending or absent merge-queue run never justifies the skip;
+      * the manifest's `push_matrix_predicate` (the same `scripts/ci/service-images-affected.py`
+        classifier the workflow's `classify` job runs on a `push`) says the commit's changed
+        paths select a non-empty service matrix, so `publish-service-images` builds the images
+        that `service-image` is skipped for by design (#2938). Only a `push` qualifies; an empty
+        matrix or unreadable changed paths keep the skip red because the job should have run.
     """
     seen = set() if _seen is None else _seen
     name = row["name"]
@@ -332,6 +359,15 @@ def skip_justification(
                 if proof is None:
                     return None
             return f"{name!r} is skipped: no {predicate} inputs changed on this commit"
+    matrix_predicate = row.get("push_matrix_predicate")
+    if matrix_predicate:
+        if matrix_predicate != "service-image" or event != "push" or changed_paths is None:
+            return None
+        if service_matrix_selected(changed_paths) is True:
+            return (
+                f"{name!r} is skipped on push by design: "
+                f"{matrix_predicate} matrix is non-empty"
+            )
     return None
 
 
@@ -381,7 +417,10 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
         fail(f"contexts: {error}")
         return False
     changed_paths: list[str] | None = None
-    if any(row.get("path_predicate") for row in manifest["contexts"]):
+    if any(
+        row.get("path_predicate") or row.get("push_matrix_predicate")
+        for row in manifest["contexts"]
+    ):
         changed_paths = commit_changed_paths(repo, sha)
     by_name: dict[str, list[dict]] = {}
     for check in checks:
@@ -390,7 +429,11 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
     declared = {row["name"] for row in manifest["contexts"]}
     for row in manifest["contexts"]:
         found = by_name.get(row["name"]) or []
-        if row.get("skip_events") or row.get("path_predicate"):
+        if (
+            row.get("skip_events")
+            or row.get("path_predicate")
+            or row.get("push_matrix_predicate")
+        ):
             for run in found:
                 if "event" not in run:
                     run["event"] = check_run_event(run, repo, event_cache)
@@ -780,7 +823,11 @@ def self_test() -> int:
         not context_verdict(design_row, pending_mg_push, changed_paths=["src/main.rs"])[0],
         "a pending merge-queue run never justifies a push skip",
     )
-    service_row = {"name": "service-image", "skip_events": ["merge_group"]}
+    service_row = {
+        "name": "service-image",
+        "skip_events": ["merge_group"],
+        "push_matrix_predicate": "service-image",
+    }
     service_skip = {
         "name": "service-image", "status": "completed", "conclusion": "skipped",
         "event": "merge_group", "id": 401, "started_at": "2026-12-16T16:50:33Z",
@@ -796,6 +843,48 @@ def self_test() -> int:
     expect(
         not context_verdict(service_row, [])[0],
         "a missing context is still red when skip rules are declared",
+    )
+    push_service_skip = {
+        "name": "service-image", "status": "completed", "conclusion": "skipped",
+        "event": "push", "id": 402, "started_at": "2026-12-17T06:20:00Z",
+    }
+    expect(
+        context_verdict(service_row, [push_service_skip],
+                        changed_paths=["apps/media/src/browser/produce.rs"])[0],
+        "a service-image push skip is accepted when the changed paths select a service matrix",
+    )
+    expect(
+        not context_verdict(service_row, [push_service_skip],
+                            changed_paths=["docs/plans/00-INDEX.md"])[0],
+        "a service-image push skip is red when the changed paths select no service images",
+    )
+    expect(
+        not context_verdict(service_row, [push_service_skip], changed_paths=None)[0],
+        "a service-image push skip is red when the changed paths cannot be read",
+    )
+    expect(
+        not context_verdict(service_row, [{**push_service_skip, "event": "workflow_dispatch"}],
+                            changed_paths=["apps/licenses/src/main.rs"])[0],
+        "a service-image skip on workflow_dispatch is red even with a service matrix",
+    )
+    expect(
+        not context_verdict(service_row, [{**push_service_skip, "conclusion": "failure"}],
+                            changed_paths=["apps/licenses/src/main.rs"])[0],
+        "a service-image failure is red even with a service matrix",
+    )
+    expect(
+        context_verdict(
+            service_row,
+            [{**push_service_skip, "conclusion": "success", "id": 400,
+              "started_at": "2026-12-17T05:00:00Z"}, push_service_skip],
+            changed_paths=["docs/plans/00-INDEX.md"],
+        )[0],
+        "a service-image push skip is accepted after an earlier success on the same commit",
+    )
+    expect(
+        service_matrix_selected(["apps/licenses/src/main.rs"])
+        and not service_matrix_selected(["docs/plans/00-INDEX.md"]),
+        "the push skip matrix predicate follows the workflow service-images classifier",
     )
     expect(
         changed_paths_needed("design", ["docs/design/docs/a.html"])
