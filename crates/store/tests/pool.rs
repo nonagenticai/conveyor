@@ -37,13 +37,11 @@ async fn bounded_pool_caps_connections() {
         pool.close().await;
     }
 
+    let shared_default = store::MAX_CONNECTIONS;
+    let shared_acquire = store::ACQUIRE_TIMEOUT;
+    assert_eq!(shared_default, 10, "the shared default is not raised");
     assert_eq!(
-        store::MAX_CONNECTIONS,
-        10,
-        "the shared default is not raised"
-    );
-    assert_eq!(
-        store::ACQUIRE_TIMEOUT,
+        shared_acquire,
         Duration::from_secs(5),
         "the shared acquire timeout is not raised"
     );
