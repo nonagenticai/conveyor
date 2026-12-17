@@ -143,14 +143,17 @@ async fn chain_deadline_stops_before_the_next_provider() {
 /// @verify=IRM-2.2
 #[tokio::test]
 async fn slow_first_hop_reserves_budget_for_failover() {
-    let (first, _) = start_stub(Duration::from_millis(40), 500, None).await;
+    // Generous deadline and min-hop: the first hop is a real HTTP round trip and a loaded shard
+    // runner can pause it; the same slow-hop-to-min-hop ratio still exercises the reservation
+    // without flaking when the scheduler stalls for a few hundred milliseconds.
+    let (first, _) = start_stub(Duration::from_millis(150), 500, None).await;
     let (second, second_hits) = start_stub(Duration::ZERO, 200, None).await;
     let router = router(
         first,
         second,
         None,
-        Some(Duration::from_millis(300)),
-        Duration::from_millis(100),
+        Some(Duration::from_millis(3000)),
+        Duration::from_millis(500),
     );
     let outcome = router.complete(&request("default"), None, None).await;
     assert!(

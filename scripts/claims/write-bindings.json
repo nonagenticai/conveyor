@@ -1,6 +1,14 @@
 {
   "schema": 1,
   "bindings": {
+    "analyse.design_tokens": {
+      "class": "write",
+      "target": "crates/actions/tests/design_tokens.rs::semantic_tokens_map_to_the_theme_profile"
+    },
+    "analyse.environment": {
+      "class": "write",
+      "target": "crates/actions/tests/analyse_environment.rs::environment_probe_reports_health_login_and_missing_user"
+    },
     "analyse.extract_frames": {
       "class": "write",
       "target": "crates/actions/tests/analyse_actions.rs::the_site_family_executes_and_binds_the_model"
@@ -901,6 +909,10 @@
       "class": "spend",
       "target": "crates/actions/tests/media_captions.rs::segments_become_shot_local_cues"
     },
+    "media.capture_static_insert": {
+      "class": "write",
+      "target": "crates/actions/tests/static_insert.rs::oversized_and_empty_capture_are_refused"
+    },
     "media.compile_video": {
       "class": "write",
       "target": "crates/actions/tests/music_library.rs::compile_carries_the_attached_bed"
@@ -933,6 +945,10 @@
       "class": "write",
       "target": "crates/actions/tests/walkthrough_chain.rs::media_mux_declares_its_inputs_and_output"
     },
+    "media.prepare_image": {
+      "class": "write",
+      "target": "crates/actions/tests/image_prepare.rs::crop_produces_the_requested_region"
+    },
     "media.produce_video": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
@@ -945,6 +961,10 @@
       "class": "write",
       "target": "crates/actions/tests/media_runner_payload.rs::render_html_declares_its_closed_output_set"
     },
+    "media.render_static_insert": {
+      "class": "write",
+      "target": "crates/actions/tests/static_insert.rs::render_static_insert_enqueues_render_html_png"
+    },
     "media.run_gherkin": {
       "class": "write",
       "target": "crates/actions/tests/media_runner_payload.rs::run_gherkin_card_mode_enqueues_the_specs_scenario"
@@ -956,6 +976,10 @@
     "media.transcribe": {
       "class": "spend",
       "target": "crates/actions/tests/speech_transcribe.rs::transcribe_stores_a_transcript"
+    },
+    "media.verify_selectors": {
+      "class": "write",
+      "target": "crates/actions/tests/media_selectors.rs::one_selector_form_is_enforced_before_the_browser_runs"
     },
     "media_discovery.collection_create": {
       "class": "write",
@@ -1281,6 +1305,22 @@
       "class": "write",
       "target": "crates/actions/tests/produce_phases.rs::the_asset_qc_and_delivery_phases_execute"
     },
+    "produce.demo_film": {
+      "class": "spend",
+      "target": "crates/actions/tests/demo_film.rs::slides_and_clips_compose_one_film"
+    },
+    "produce.film_storyboard": {
+      "class": "spend",
+      "target": "crates/actions/tests/film_storyboard.rs::duplicate_and_zero_second_scenes_refused_before_model_call"
+    },
+    "produce.film_timeline": {
+      "class": "write",
+      "target": "crates/actions/tests/film_timeline.rs::marks_resolve_into_stored_chapter_timeline"
+    },
+    "produce.package": {
+      "class": "write",
+      "target": "crates/actions/tests/produce_package.rs::clean_package_passes_the_scan_with_zero_findings"
+    },
     "produce.redesign": {
       "class": "spend",
       "target": "crates/actions/tests/analyse_actions.rs::the_site_family_executes_and_binds_the_model"
@@ -1288,6 +1328,10 @@
     "produce.run": {
       "class": "write",
       "target": "crates/actions/tests/produce_run.rs::a_blueprint_starts_a_run_whose_steps_follow_the_blueprint"
+    },
+    "produce.scene_plan": {
+      "class": "write",
+      "target": "crates/actions/tests/scene_plan.rs::readiness_matrix_and_counts_derive_from_scenes_and_selectors"
     },
     "produce.script": {
       "class": "spend",
@@ -1304,6 +1348,10 @@
     "produce.storyboard": {
       "class": "spend",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
+    },
+    "produce.vo_pack": {
+      "class": "spend",
+      "target": "crates/actions/tests/vo_pack.rs::one_wav_per_scene_key_is_synthesised"
     },
     "produce.walkthrough": {
       "class": "spend",
