@@ -79,10 +79,12 @@ pub(crate) struct SiteConfig {
 
 /// The UI's `/config.json` view of the effective server configuration, for one host.
 ///
-/// The game host answers its own public client; every other host keeps the operator client.
+/// The game and walk hosts answer their own public client (the walk client); every other host
+/// keeps the operator client.
 pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
     let auth = &state.config.auth;
-    let client_id = if state.config.is_game_host(host) {
+    let walk_surface = state.config.is_game_host(host) || state.config.is_walk_host(host);
+    let client_id = if walk_surface {
         state
             .config
             .game_client_id()
@@ -95,7 +97,7 @@ pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
         issuer: auth.oidc_issuer.clone().unwrap_or_default(),
         client_id,
         dev_auth: auth.dev_auth && conveyor_auth::is_development_env(&state.config.app_env),
-        game_url: if state.config.is_game_host(host) {
+        game_url: if walk_surface {
             None
         } else {
             state.config.game_public_url.clone()
@@ -107,6 +109,7 @@ pub(crate) fn site_config(state: &AppState, host: &str) -> SiteConfig {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct HostDispatch<'a> {
     pub game: bool,
+    pub walk: bool,
     pub game_public_url: Option<&'a str>,
 }
 
@@ -115,6 +118,7 @@ impl HostDispatch<'_> {
     fn operator() -> Self {
         Self {
             game: false,
+            walk: false,
             game_public_url: None,
         }
     }
@@ -129,19 +133,22 @@ fn request_host(headers: &HeaderMap) -> String {
         .unwrap_or_default()
 }
 
-/// The game host's hard boundary, applied **outside** the router.
+/// The game and walk hosts' hard boundary, applied **outside** the router.
 ///
 /// Axum routes pre-empt the fallback, so a check inside `not_found_or_web` could never stop
 /// `/mcp` (a real route) or the live design window. This middleware runs before both: on a
-/// configured game host, the operator-only surfaces are a 404.
+/// configured game host, the operator-only surfaces are a 404; on a walk host the MCP transport
+/// is a 404 (its `/design/*` paths are walk routes served from the walk SPA).
 pub(crate) async fn game_host_gate(
     State(state): State<AppState>,
     request: Request,
     next: Next,
 ) -> Response {
-    if state.config.is_game_host(&request_host(request.headers()))
-        && is_operator_surface(request.uri().path())
-    {
+    let host = request_host(request.headers());
+    let path = request.uri().path();
+    let refused = (state.config.is_game_host(&host) && is_operator_surface(path))
+        || (state.config.is_walk_host(&host) && is_mcp_surface(path));
+    if refused {
         let method = request.method().clone();
         let uri = request.uri().clone();
         return crate::not_found(method, uri).await.into_response();
@@ -149,10 +156,15 @@ pub(crate) async fn game_host_gate(
     next.run(request).await
 }
 
+/// The MCP transport, an operator/agent surface that no game or walk host serves.
+fn is_mcp_surface(path: &str) -> bool {
+    path == "/mcp" || path.starts_with("/mcp/")
+}
+
 /// The surfaces that exist only on the operator origin: the MCP transport and the live
 /// design window. Everything else is judged by `serve_host` (walk tree vs operator tree).
 fn is_operator_surface(path: &str) -> bool {
-    path == "/mcp" || path.starts_with("/mcp/") || path == "/design" || path.starts_with("/design/")
+    is_mcp_surface(path) || path == "/design" || path.starts_with("/design/")
 }
 
 /// The router fallback: the live design window, then the static UI, then the API's 404.
@@ -164,16 +176,22 @@ pub(crate) async fn not_found_or_web(
 ) -> Response {
     let host = request_host(&headers);
     let game = state.config.is_game_host(&host);
+    let walk = state.config.is_walk_host(&host);
     // The live window answers first on the operator origin: these paths must come from
     // Postgres, never from a stale file baked into the image. It has no business on the game
-    // host (the middleware refuses it there too; this is the belt-and-braces).
-    if !game && let Some(response) = crate::design::serve(&state, &method, &uri, &headers).await {
+    // host (the middleware refuses it there too; this is the belt-and-braces) or on the walk
+    // host (whose own `/design/*` routes are served from the walk SPA).
+    if !game
+        && !walk
+        && let Some(response) = crate::design::serve(&state, &method, &uri, &headers).await
+    {
         return response;
     }
     let root = web_root();
     let design_root = design_pack_root();
     let dispatch = HostDispatch {
         game,
+        walk,
         game_public_url: state.config.game_public_url.as_deref(),
     };
     if let Some(response) = serve_host(
@@ -250,9 +268,9 @@ async fn serve_host(
         return Some(config_response(config));
     }
 
-    // A legacy /walk path on the game host goes to the same host's root remainder. This needs
-    // no web root, so it answers in an API-only build too.
-    if dispatch.game && (path == "/walk" || path.starts_with("/walk/")) {
+    // A legacy /walk path on the game or walk host goes to the same host's root remainder.
+    // This needs no web root, so it answers in an API-only build too.
+    if (dispatch.game || dispatch.walk) && (path == "/walk" || path.starts_with("/walk/")) {
         let rest = &path["/walk".len()..];
         let rest = if rest.is_empty() { "/" } else { rest };
         return redirect_to(rest, uri.query());
@@ -262,6 +280,7 @@ async fn serve_host(
     // is checked before any static lookup so `/walk` (no slash) does not 308 to `/walk/`
     // first. The target is configuration, never the request Host.
     if !dispatch.game
+        && !dispatch.walk
         && let Some(base) = dispatch.game_public_url
         && (path == "/walk" || path.starts_with("/walk/"))
     {
@@ -271,6 +290,28 @@ async fn serve_host(
     }
 
     let root = root?;
+
+    // The walk host is the cluster-reachable walk SPA: the baked walk tree (`apps/walk`, under
+    // `/srv/site/walk`) is served at the root, with `/config.json` and the API. It never serves
+    // the Bevy game tree, the operator index, a directory index or the design pack; a missing
+    // asset is a 404, never the SPA entry.
+    if dispatch.walk {
+        let relative = sanitize(path)?;
+        if relative.extension().is_some() {
+            let file = root.join("walk").join(&relative);
+            if let Ok(bytes) = tokio::fs::read(&file).await {
+                return Some(file_response(
+                    file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
+                    bytes,
+                    method,
+                    &config.issuer,
+                ));
+            }
+            return None;
+        }
+        let bytes = tokio::fs::read(root.join("walk/index.html")).await.ok()?;
+        return Some(file_response("html", bytes, method, &config.issuer));
+    }
 
     // The game host is a separate application: the game tree (the Bevy game, `web/` baked as
     // `/srv/site/game`) is at the root, with `/config.json` and the API. It never serves the
@@ -965,6 +1006,7 @@ mod tests {
     fn game_dispatch() -> HostDispatch<'static> {
         HostDispatch {
             game: true,
+            walk: false,
             game_public_url: None,
         }
     }
@@ -1118,9 +1160,137 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_walk_host_serves_the_walk_tree_at_the_root() {
+        let root =
+            std::env::temp_dir().join(format!("conveyor-web-unit-walkhost-{}", std::process::id()));
+        tokio::fs::create_dir_all(root.join("src"))
+            .await
+            .expect("the operator src");
+        tokio::fs::create_dir_all(root.join("walk/src"))
+            .await
+            .expect("the walk src");
+        tokio::fs::create_dir_all(root.join("walk/data"))
+            .await
+            .expect("the walk data");
+        tokio::fs::write(
+            root.join("index.html"),
+            "<!doctype html><title>operator</title>",
+        )
+        .await
+        .expect("operator index");
+        tokio::fs::write(root.join("src/main.js"), "console.log('operator')")
+            .await
+            .expect("operator asset");
+        tokio::fs::write(
+            root.join("walk/index.html"),
+            "<!doctype html><title>walk</title>",
+        )
+        .await
+        .expect("walk index");
+        tokio::fs::write(root.join("walk/style.css"), "body{}")
+            .await
+            .expect("walk style");
+        tokio::fs::write(root.join("walk/src/main.js"), "console.log('walk')")
+            .await
+            .expect("walk asset");
+        tokio::fs::write(root.join("walk/data/world.json"), "{\"rooms\":[]}")
+            .await
+            .expect("walk data");
+
+        let dispatch = HostDispatch {
+            game: false,
+            walk: true,
+            game_public_url: Some("https://game.nonagentic.ai"),
+        };
+        // Deep links, including the walk's own /design/* routes, serve the walk SPA entry —
+        // never the operator index and never a 308 to the public game host.
+        for path in ["/", "/portfolio", "/design/adm", "/boards"] {
+            let response = serve_host(
+                &game_config(),
+                dispatch,
+                Some(&root),
+                None,
+                &Method::GET,
+                &Uri::from_static(path),
+            )
+            .await
+            .unwrap_or_else(|| panic!("{path} is a walk path"));
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            let body = body_text(response).await;
+            assert!(body.contains("<title>walk</title>"), "{path}: {body}");
+        }
+
+        for (path, content_type, body) in [
+            ("/style.css", "text/css; charset=utf-8", "body{}"),
+            (
+                "/src/main.js",
+                "text/javascript; charset=utf-8",
+                "console.log('walk')",
+            ),
+            (
+                "/data/world.json",
+                "application/json; charset=utf-8",
+                "{\"rooms\":[]}",
+            ),
+        ] {
+            let response = serve_host(
+                &game_config(),
+                dispatch,
+                Some(&root),
+                None,
+                &Method::GET,
+                &Uri::from_static(path),
+            )
+            .await
+            .unwrap_or_else(|| panic!("{path} is a walk asset"));
+            assert_eq!(response.status(), StatusCode::OK, "{path}");
+            assert_eq!(
+                response.headers().get(header::CONTENT_TYPE).unwrap(),
+                content_type,
+                "{path}"
+            );
+            assert_eq!(body_text(response).await, body, "{path}");
+        }
+
+        assert!(
+            serve_host(
+                &game_config(),
+                dispatch,
+                Some(&root),
+                None,
+                &Method::GET,
+                &Uri::from_static("/src/missing.js"),
+            )
+            .await
+            .is_none(),
+            "a missing walk asset is a 404, never the SPA entry"
+        );
+
+        // The legacy prefix on the walk host maps to the same host's root.
+        let legacy = serve_host(
+            &game_config(),
+            dispatch,
+            None,
+            None,
+            &Method::GET,
+            &Uri::from_static("/walk/portfolio?x=1"),
+        )
+        .await
+        .expect("the legacy redirect");
+        assert_eq!(legacy.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            legacy.headers().get(header::LOCATION).unwrap(),
+            "/portfolio?x=1"
+        );
+
+        let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    #[tokio::test]
     async fn the_operator_host_redirects_walk_to_the_configured_game_origin() {
         let dispatch = HostDispatch {
             game: false,
+            walk: false,
             game_public_url: Some("https://game.nonagentic.ai"),
         };
         for (path, want) in [
