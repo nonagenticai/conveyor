@@ -97,6 +97,14 @@ export default [
     spec: "e2e/procedures-governance/architecture.spec.ts",
     load: () => import("../../destinations/architecture.js"),
   },
+  // conveyor#2796 — the C2 Data governance destination.
+  {
+    walk: "/data",
+    app: "/data",
+    room: "governance",
+    spec: "e2e/procedures-governance/data-governance.spec.ts",
+    load: () => import("../../destinations/data-governance.js"),
+  },
   {
     walk: "/design/requirements",
     app: "/design/requirements",

@@ -24,11 +24,14 @@ byte-for-byte with the comment "Same contract as scripts/assemble.py". That dupl
 drift risk B09 removes.
 
 `scripts/blog_check.py` is the enforcing checker. Its `SITE_KEYS`/`BLOG_KEYS`/`REQUIRED`/`KNOWN`
-sets (lines 44–62) define the manifest: unknown keys are errors, `research:` is conditional from
-`RESEARCH_SINCE = 2026-12-07`, and `robots` is in `REQUIRED` although BLOG-SPEC §6 does not list
-it. It checks `title` 10–60 chars and refuses `": "` (a colon-suffix); `desc` must be a full
-`<meta name="description" content="…">` tag whose content is 110–160 chars; `claim` is ≤200 chars,
-exactly one sentence, and must appear verbatim in the visible body; `series`, `audience`, `topics`
+sets (lines 44–62) define the manifest: unknown keys are errors, `research:` is required for every
+article with no publication-date gate; the only exemption is the reviewed `research-exempt`
+constant `EXEMPT_DOSSIERS` (an author cannot create one); and `robots` is in `REQUIRED` although
+BLOG-SPEC §6 does not list it. It checks `title` 10–60 chars and refuses
+`": "` (a colon-suffix); `desc` must be a full `<meta name="description" content="…">` tag whose
+content is 110–160 chars; `claim` is ≤200 chars, exactly one sentence, and must appear verbatim in
+the hero lede (`<p class="lede…">`) under `_flat` normalisation (whitespace collapsed, no space
+before punctuation); `series`, `audience`, `topics`
 (2–5), `evidence`, role relevance and RQ stance are membership checks against
 `docs/blog/taxonomy.json`; role ids are the backticked-kebab first cells of the tables in
 `docs/blog/role-map.md` (`load_roles`); RQs come from `docs/blog/research-questions.md`; source ids
@@ -83,7 +86,7 @@ than the prose spec and records the difference):
 |---|---|
 | `title` | 10–60 chars, carries the claim keyword, no `": "` colon-suffix |
 | `desc` | full `<meta name="description" content="…">` tag, content 110–160 chars, states the claim |
-| `claim` | ≤200 chars, exactly one sentence, verbatim in the visible body |
+| `claim` | ≤200 chars, exactly one sentence, verbatim in the hero lede (`<p class="lede…">`) under `_flat` normalisation |
 | `series` | one of `origins, development, progress, lessons, research`; selects the word band |
 | `audience` | 1–2 of `leader, consultant, technical`; first is primary |
 | `roles` | `id:primary\|secondary\|context`, ids only from `role-map.md`, max 3 primary |
@@ -92,11 +95,26 @@ than the prose spec and records the difference):
 | `evidence` | `hypothesis \| demonstrated \| measured` |
 | `sources` | ids from `sources.toml`; declared set == cited `<span class="cite">` set |
 | `published`, `updated` | `YYYY-MM-DD`, `updated >= published` |
-| `research` | from 2026-12-07: relative `research/*.toml` dossier, ledger green |
+| `research` | relative `research/*.toml` dossier, ledger green — unconditional (no date gate); the reviewed `research-exempt` constant is the only exemption |
 | `og-slug` | exactly `blog-<slug>`; card present at `assets/og/<og-slug>.png` |
 | `share-text` | ≤200 chars, ≤2 hashtags, standalone; no "this article" (B09 refinement, see below) |
 | `scripts` | comma-separated bare basenames ending `.js`, no `/` |
 | site keys | `robots`, `theme`, `fonts`, `stylesheets`, `nav`, `footer`, `brand-title`, `brand-sub`, `mode`; any other key is an error |
+
+**Checker-parity delivered rules.** Issue #2811 ported `scripts/blog_check.py:check_article` at
+homepage `22b1cc1a` into `conveyor_blog::check`; the differential corpus in
+`docs/blog/fixtures/` compares it message-for-message with the vendored oracle. Delivered
+divergences: D1 `research.exempt` (only the reviewed constant is exempt); D2 unconditional
+`research.required`, `research.path`, `research.missing`, the exact pure port of
+`scripts/research.py:check_dossier` under `research.dossier` (with the no-capture-index boundary
+documented in `crates/blog/src/ledger.rs`), `research.artefacts` (§13 row
+5) and `research.rq_stance`; D3 `a11y.heading_label`; D4 `claim.lede` and `claim.verbatim` over the
+hero lede under `_flat`; D5 the homepage citation locator regex (`sources.cited_not_declared` /
+`sources.declared_not_cited` parity); D6 `section.repeated_id` and `questions.shape`; D7
+`fixture.in_published_dir`; D8 no `share.self_reference` in `blog.check`. The ledger maps its
+messages to rule ids as: unknown dossier source -> `sources.unknown`, citation/declaration without
+a dossier claim -> `sources.cited_not_declared`, other structural ledger rules ->
+`research.dossier`.
 
 **Sanctioned refinement — `share.self_reference`.** The homepage authority
 `scripts/blog_check.py:540-548` at homepage `22b1cc1a` (blob `fe454bde268f`) has no
@@ -208,8 +226,8 @@ Feature: The blog content contract, its taxonomy and its generated furniture
     Given a manifest with a 61-character title, a 109-character description, a two-sentence claim, or a 201-character share text
     When blog.contract_check runs
     Then each violation is one finding with its rule id, and a conforming fixture is clean
-    And the claim must appear verbatim in the visible body
-  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/fields-*.html` reports `title.range`, `desc.range`, `claim.sentences`, `claim.verbatim` and `share.length` on the named fixtures and no errors on `fields-clean.html`.
+    And the claim must appear verbatim in the hero lede under `_flat` normalisation
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/fields-*.html` reports `title.range`, `desc.range`, `claim.sentences`, `claim.verbatim` and `share.length` on the named fixtures; on `fields-clean.html` it reports no finding beyond the unconditional `research.required` the fixture does not declare.
 
   @verify=B09.3
   Scenario: Labels come only from the pinned taxonomy and role map

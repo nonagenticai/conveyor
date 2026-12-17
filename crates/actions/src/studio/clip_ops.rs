@@ -658,6 +658,7 @@ async fn studio_clip_regenerate(
             let generated = super::providers::generate_image(
                 &mut *tx,
                 &ctx,
+                action,
                 GenerateImageIn {
                     prompt,
                     size: params.size,

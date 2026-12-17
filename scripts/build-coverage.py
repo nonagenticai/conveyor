@@ -157,6 +157,16 @@ SLICE_EVIDENCE = {
         ],
         "gap": "the strategy capability is not built yet; M8's first delivery is the strategy and brand set (positioning, ICP, personas, evidence-backed claims, messaging and brand identity)",
     },
+    "CONTENT": {
+        "status": "planned",
+        "evidence": [
+            "docs/plans/content-production.md",
+            "docs/plans/inception/CONTENT/00-project-brief.md",
+            "docs/plans/inception/CONTENT/01-inception-analysis.md",
+            "docs/plans/inception/CONTENT/02-architecture-design.md",
+        ],
+        "gap": "registered; the channel-neutral content core is not built yet; WP1 (#2941) is the open first unit",
+    },
     "M5A": {
         "status": "partial",
         "evidence": ["docs/plans/merqi/M0/briefs/M5A-content-creation.md"],
@@ -184,6 +194,11 @@ SLICE_EVIDENCE = {
         "status": "planned",
         "evidence": ["docs/plans/maturity/C1-measurement-and-improvement.md"],
         "gap": "registered; the first unit is being opened with this lane",
+    },
+    "C2": {
+        "status": "planned",
+        "evidence": ["docs/plans/maturity/C2-data-governance-and-management.md"],
+        "gap": "registered; the four data units (#2781-#2784) and the application-surface unit (#2796) are open",
     },
     "BLOG-PROGRAMME": {
         "status": "partial",

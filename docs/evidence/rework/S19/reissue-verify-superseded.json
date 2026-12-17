@@ -1,0 +1,26 @@
+{
+  "approval_id": "01a23d03-cf86-7c31-8f5f-4bd4045c30bf",
+  "approved_at": "2026-12-03T17:46:36.289438Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+    "commitments": "S19 delivers the eval builder as product rows: the ten tables of §2.19 under forced row-level security; the `approval.eval_id` column and `uq_appr_eval_pending`; thirty-three actions across three scopes; seven events; four jobs; three built-in versioned prompts; and screens 15–20 declared for S12. It commits to one invocation path through S04's engine, one model call through S10, sign-offs as S06 approval rows, the answer key structurally unreachable, and cost derived from the inference ledger with no eval cost column.",
+    "compliance": "Compliance is demonstrated by the manifest `acceptance/programme/S19.toml` and the plan's §7 twelve-step gate: the ledger check for migration 0026, the index's own refusal test, the sign-off gate, the isolation and held-out suites, the slot suite, the negative cost-column count, the controls suite, the constraints and registry suites, the served-lock check and the full suite. The plan's commands are recorded in their historical `rbuild` form; the compile verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "`acceptance/programme/S19.toml` is the manifest of record: fifteen checks over the project row, the approved baseline, the charter asset, the delivery contract, the Phase-G review, the waivers, the PI cadence, the PI plan, the PI objectives, the lessons row, the four typed WSJF inputs, the demo credits, the product findings, the artefact standard and the rework resolution. It declares no closure checks because this project stays active.",
+    "retrospective": "This contract is authored retrospectively for the tranche-8 rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build."
+  },
+  "enacting_actions": [],
+  "id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a28011-24d4-76cd-a4cc-8065b0339435",
+  "supersedes_id": null,
+  "title": "Delivery Contract — S19 Eval Builder (retrospective, 2026-11-28)",
+  "version": 3
+}

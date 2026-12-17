@@ -53,7 +53,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 V2 = ROOT / "docs" / "design" / "v2.js"
 ACTIONS = ROOT / "docs" / "design" / "data" / "actions.json"
 SCREENS_JSON = ROOT / "docs" / "evidence" / "claim-screens" / "screens.json"
-REMEDIATION = "#2498"
+REMEDIATION = "#2597"
 
 # A read verb returns the record and writes nothing. Anything else is treated as a write — the
 # conservative direction: a control we cannot prove read-only is never clicked against the live
@@ -232,6 +232,15 @@ def inventory_problems(inventory: dict[str, dict], v2_text: str) -> list[str]:
     for literal in sorted(set(DATA_V2_LITERAL.findall(v2_text))):
         if literal not in inventory:
             problems.append(f"data-v2 control {literal!r} is not a dispatch case")
+    # A snapshot declaration without a revision is an attribute-only claim, never a proof
+    # (#2498 open question 1, #2597): the marker must carry a non-empty data-snapshot-revision.
+    for tag in re.findall(r'<[^>]*\bdata-source="snapshot"[^>]*>', v2_text):
+        revision = re.search(r'data-snapshot-revision="([^"]*)"', tag)
+        if not revision or not revision.group(1).strip():
+            problems.append(
+                "snapshot marker data-source=\"snapshot\" carries no non-empty "
+                "data-snapshot-revision"
+            )
     return problems
 
 
@@ -454,6 +463,25 @@ def self_test() -> int:
         detail["control"] == "run-open"
         and detail["actions"] == ["runs.get"]
         and detail["api_statuses"] == [200],
+    )
+    # #2597: a snapshot marker without a revision is refused; one naming a revision is accepted.
+    missing_revision = inventory_problems({}, '<div data-source="snapshot"></div>')
+    check(
+        "a snapshot marker with no data-snapshot-revision is refused",
+        any("data-snapshot-revision" in problem for problem in missing_revision),
+    )
+    with_revision = inventory_problems(
+        {}, '<div data-source="snapshot" data-snapshot-revision="abc"></div>'
+    )
+    check(
+        "a snapshot marker naming its revision passes the static rule",
+        not any("data-snapshot-revision" in problem for problem in with_revision),
+    )
+    real_inventory = build_inventory(ROOT)
+    page_read = real_inventory.get("page-read") or {}
+    check(
+        "page-read is a manifest-derived read-safe control",
+        page_read.get("safety") == "read" and bool(page_read.get("actions")),
     )
     if failures:
         print(f"claim_screens_inventory: self-test FAILED ({len(failures)})", file=sys.stderr)

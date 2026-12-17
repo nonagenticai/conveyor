@@ -1,0 +1,62 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a2800e-19eb-7c4b-8755-0407618353b7",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T14.toml",
+    "closure_review": "01a21ca3-bfd4-739f-828d-4972d2b801ea",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T14.toml",
+    "open_item": "scientific_processor \u2014 (b), not evidenced",
+    "receipts": "docs/evidence/t14/live/2026-11-26/",
+    "repoint": {
+      "manifest": "acceptance/programme/T14.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a2800e-19eb-7c4b-8755-0407618353b7 superseding 01a23ac5-8ddd-742e-aed9-d821772fc776 so the review cites the published replacement",
+      "source_contract_id": "01a23ac5-8ddd-742e-aed9-d821772fc776",
+      "source_review_id": "01a23ac5-9f01-7e8b-9f00-6f16c92200e0",
+      "source_reviewed_at": "2026-12-03T07:19:19.221388Z",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "sha": "3002465df4322cb3300080ba9ee5a81341c755ae",
+    "tests": "crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs"
+  },
+  "findings": "This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate's probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract's delivery model and three of the four gate clauses, and the deviation is named rather than cured. On 2026-12-16 the delivery contract was re-issued (01a2800e-19eb-7c4b-8755-0407618353b7 superseding 01a23ac5-8ddd-742e-aed9-d821772fc776) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a2800e-8d0c-7232-8cae-404bb3a5db91",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+  "reviewed_at": "2026-12-16T18:12:46.627499Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a2800e-19eb-7c4b-8755-0407618353b7",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T14.toml",
+    "closure_review": "01a21ca3-bfd4-739f-828d-4972d2b801ea",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/T14.toml",
+    "open_item": "scientific_processor \u2014 (b), not evidenced",
+    "receipts": "docs/evidence/t14/live/2026-11-26/",
+    "repoint": {
+      "manifest": "acceptance/programme/T14.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a2800e-19eb-7c4b-8755-0407618353b7 superseding 01a23ac5-8ddd-742e-aed9-d821772fc776 so the review cites the published replacement",
+      "source_contract_id": "01a23ac5-8ddd-742e-aed9-d821772fc776",
+      "source_review_id": "01a23ac5-9f01-7e8b-9f00-6f16c92200e0",
+      "source_reviewed_at": "2026-12-03T07:19:19.221388Z",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "sha": "3002465df4322cb3300080ba9ee5a81341c755ae",
+    "tests": "crates/actions/tests/t14_live_receipts.rs, estate_toolkits.rs, tool_platform.rs"
+  },
+  "findings": "This retrospective Phase-G review records the level consistent for the delivery contract this rework requests, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The live record was measured at the 2026-11-27 closure: four published toolkits (coding, speech, transcription, image_gen), five published tools, 28 tool_call rows, and the gate's probe, zero-use and outage clauses passing on the checked-in receipts under docs/evidence/t14/live/2026-11-26/. The scientific_processor clause is not evidenced \u2014 the live catalogue has no processor row and #560 delivered the scientific toolkit as a draft \u2014 and the closure carries it as open item 1 with its owner and next step, recorded and not waived. The level is consistent rather than compliant for that reason: the record supports the contract's delivery model and three of the four gate clauses, and the deviation is named rather than cured. On 2026-12-16 the delivery contract was re-issued (01a2800e-19eb-7c4b-8755-0407618353b7 superseding 01a23ac5-8ddd-742e-aed9-d821772fc776) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the verdict and findings are unchanged.",
+  "id": "01a2800e-8d0c-7232-8cae-404bb3a5db91",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+  "reviewed_at": "2026-12-16T18:12:46.627499Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

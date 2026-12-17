@@ -144,21 +144,33 @@ async fn a_cancelled_call_releases_its_claim() {
         })
     };
 
-    let invocation = conveyor_actions::invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        request(seeded.user_id, key),
-    );
-    let abandoned = tokio::time::timeout(Duration::from_millis(400), invocation).await;
-    assert!(
-        abandoned.is_err(),
-        "the caller gave up before the host answered"
-    );
+    // Run the call on a task so the caller abandons it AFTER the claim is observed. A fixed
+    // 400 ms timeout raced the shard scheduler under load — the future could be dropped before
+    // it inserted the claim (measured on shard 3, 2026-12-17) — while the observation guard is
+    // exactly what makes this test prove the release rather than a row that never existed.
+    let runtime = pg.runtime.clone();
+    let call_key = key.to_owned();
+    let invocation = tokio::spawn(async move {
+        conveyor_actions::invoke(
+            &runtime,
+            registry(),
+            seeded.tenant,
+            request(seeded.user_id, &call_key),
+        )
+        .await
+    });
     watcher.await.expect("the observer task");
     assert!(
         observed.load(std::sync::atomic::Ordering::SeqCst),
         "the claim was never observed, so this test proves nothing about releasing it"
+    );
+    invocation.abort();
+    let abandoned = invocation
+        .await
+        .expect_err("the hanging call was cancelled");
+    assert!(
+        abandoned.is_cancelled(),
+        "the caller gave up before the host answered"
     );
 
     // The guard's release runs on a spawned task, so the assertion polls rather than sleeps once.

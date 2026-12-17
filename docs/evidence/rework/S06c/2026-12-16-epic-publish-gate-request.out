@@ -1,0 +1,364 @@
+== write: approvals.request ==
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-16T19:38:52.404745Z",
+  "decisions": [],
+  "description": "Publish the S06c epic output 01a2805d-3ad1-73f7-b5fa-5e2045eee896 composed from the live record for audit issue #2870.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a2805d-5fa0-7a41-9175-62d5ca7e59ed",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+  "proposed_input": {
+    "id": "01a2805d-3ad1-73f7-b5fa-5e2045eee896",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a2805d-3ad1-73f7-b5fa-5e2045eee896",
+  "version": 1
+}
+== read-back: approvals.list ==
+{
+  "items": [
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-16T19:38:52.404745Z",
+      "decisions": [],
+      "description": "Publish the S06c epic output 01a2805d-3ad1-73f7-b5fa-5e2045eee896 composed from the live record for audit issue #2870.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a2805d-5fa0-7a41-9175-62d5ca7e59ed",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "proposed_input": {
+        "id": "01a2805d-3ad1-73f7-b5fa-5e2045eee896",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "document/01a2805d-3ad1-73f7-b5fa-5e2045eee896",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:30:56.005205Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:30:59.935094Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the S06c SAFe epic output carries the standard required headings (Epic, Features, Enablers, WSJF) and content derived from the live S06c record (audit issue #2870).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the S06c SAFe epic output 01a28055-fd22-7346-9391-da1adce2af3d composed from the live record for audit issue #2870 (std-safe-epic-s06c:S06c).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28056-1aad-7849-8dc5-3738276c7747",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "proposed_input": {
+        "id": "01a28055-fd22-7346-9391-da1adce2af3d",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a28055-fd22-7346-9391-da1adce2af3d",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-12T06:46:29.564480Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-12T06:47:30.032398Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner directed: close the standards-coverage MISSING-DOCS classes, 2026-12-12. Publication of a mechanically composed document from the live record; no content verdict recorded.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the statement-of-intent document for S06c composed from the live record (standards-coverage #2356).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a26900-cbbf-7b06-87b2-6159af781936",
+      "kind": "document.publish",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a26900-ca80-7090-8dfe-f5a24f4f5800",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:46:57.331861Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:46:59.260398Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the destructive close",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Close S06c after the retrospective rework",
+      "evidence": [
+        {
+          "id": "01a2290f-8834-758c-b76d-4a125c747909",
+          "kind": "governed_asset"
+        }
+      ],
+      "expires_at": null,
+      "gate": "projects.close",
+      "id": "01a2290f-9753-7a3c-9d97-1b8e09a9a69f",
+      "kind": "action",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "proposed_input": {
+        "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+        "reason": "the retrospective rework of tranche 7 (#526)"
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "project/01a1d039-0d2b-7542-9574-e961ffd1b597/close",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:46:53.462692Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:46:55.450363Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "decide the closure gate",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Close S06c",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a2290f-8840-7084-af0d-d1333e239fbd",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:45:32.355489Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:45:36.772415Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the change that records the retrospective rework",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a2290e-4b55-75e6-a091-c3cce6177158",
+      "evidence": [
+        {
+          "id": "01a2290d-458a-76bf-9838-2ff7af213a0f",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2290e-4b5e-7a9c-a7b7-90c06fa11ab9",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:44:31.387863Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:44:33.586339Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the cost baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2290d-5d40-7b85-9321-c237f66f0aa3",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:44:27.284859Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:44:29.357522Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the schedule baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2290d-4d39-7144-b381-0971cc3e4169",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:44:25.312162Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:45:28.923436Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the project baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2290d-4592-7dc3-a4fa-b5bbe07f78a7",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T20:41:18.615951Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T20:41:20.851346Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the charter",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the charter for S06c",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a2290a-6c64-7758-9765-a7133d89886f",
+      "kind": "pm",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

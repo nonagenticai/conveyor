@@ -3259,7 +3259,7 @@ def probe_screens(
     )
 
 
-SCREEN_REMEDIATION = "#2498"
+SCREEN_REMEDIATION = "#2597"
 
 
 def record_screens(
@@ -4584,6 +4584,16 @@ def main() -> None:
         default=ROOT / "docs" / "evidence" / "claim-screens",
         help="where the screen probe writes screens.json and screenshots",
     )
+    parser.add_argument(
+        "--remediate-screens",
+        action="store_true",
+        help="stamp the remediation issue on every non-PROVEN screen row (#2597: the feed's link)",
+    )
+    parser.add_argument(
+        "--screen-issue",
+        default="2597",
+        help="with --remediate-screens: the owning unit every non-PROVEN screen row names",
+    )
     parser.add_argument("--base-url", default=LIVE)
     parser.add_argument("--token-file", type=pathlib.Path)
     parser.add_argument(
@@ -4842,6 +4852,29 @@ def main() -> None:
             f"claims: project probe read {written} receipts ({added} added); "
             f"{unproven} unproven"
         )
+        return
+
+    if args.remediate_screens:
+        # #2597: every non-PROVEN screen row names its open owning unit in the studio claims feed;
+        # PROVEN rows carry no remediation. Idempotent and reason-preserving (unlike a record-only
+        # replay, it never touches evidence or the measured reason).
+        issue = args.screen_issue if str(args.screen_issue).startswith("#") else f"#{args.screen_issue}"
+        stamped = 0
+        for row in ledger["rows"]:
+            if row.get("kind") != "screen" or row.get("verdict") == "PROVEN":
+                continue
+            if row.get("remediation_issue") != issue:
+                row["remediation_issue"] = issue
+                stamped += 1
+        write_ledger(ledger)
+        remaining = sum(
+            1
+            for row in ledger["rows"]
+            if row.get("kind") == "screen"
+            and row.get("verdict") != "PROVEN"
+            and row.get("remediation_issue") != issue
+        )
+        print(f"claims: remediated {stamped} non-PROVEN screen row(s) -> {issue}; {remaining} left")
         return
 
     if args.screens:

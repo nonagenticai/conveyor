@@ -644,9 +644,16 @@ if (fs.existsSync(issuesPath)) {
   // scenarios, the six INVEST rows and the DoD rows. The shape is exact so the public view never
   // has to guess at a key or a type; the body/author ban above is unchanged.
   const READINESS_KEYS = ["schema", "story", "scenarios", "invest", "dod"];
+  // conveyor#2512 adds the per-scenario proof route (`routes`); rows refreshed before it omit the
+  // key, so the detail shape accepts exactly the five-key or the six-key set and validates both.
+  const READINESS_ROUTE_KEYS = ["schema", "story", "scenarios", "invest", "dod", "routes"];
+  const ROUTE_KEYS = ["id", "route"];
+  const ROUTE_REFUSED_KEYS = ["id", "route", "reason"];
   const SCENARIO_KEYS = ["key", "name", "part", "given", "when", "then"];
   const INVEST_KEYS = ["criterion", "evidence", "met"];
   const DOD_KEYS = ["scenario", "evidence", "evidenced"];
+  // conveyor#2512 carries the row's `Verify` command on the row too; older rows omit it.
+  const DOD_VERIFY_KEYS = ["scenario", "evidence", "evidenced", "verify"];
   const INVEST_CRITERIA = [
     "Independent",
     "Negotiable",
@@ -710,9 +717,9 @@ if (fs.existsSync(issuesPath)) {
     return problems;
   };
   const detailProblems = (readiness) => {
-    if (!exactKeys(readiness, READINESS_KEYS)) {
+    if (!exactKeys(readiness, READINESS_KEYS) && !exactKeys(readiness, READINESS_ROUTE_KEYS)) {
       return [
-        `readiness key set is ${isObject(readiness) ? Object.keys(readiness).sort().join(",") || "(none)" : typeof readiness}, expected ${READINESS_KEYS.join(",")}`,
+        `readiness key set is ${isObject(readiness) ? Object.keys(readiness).sort().join(",") || "(none)" : typeof readiness}, expected ${READINESS_KEYS.join(",")} (routes optional)`,
       ];
     }
     const problems = [];
@@ -757,7 +764,7 @@ if (fs.existsSync(issuesPath)) {
     } else {
       readiness.dod.forEach((row, index) => {
         const at = `readiness.dod[${index}]`;
-        if (!exactKeys(row, DOD_KEYS)) {
+        if (!exactKeys(row, DOD_KEYS) && !exactKeys(row, DOD_VERIFY_KEYS)) {
           problems.push(`${at} key set is not ${DOD_KEYS.join(",")}`);
           return;
         }
@@ -765,7 +772,29 @@ if (fs.existsSync(issuesPath)) {
           if (typeof row[key] !== "string") problems.push(`${at}.${key} is not a string`);
         }
         if (typeof row.evidenced !== "boolean") problems.push(`${at}.evidenced is not a boolean`);
+        if ("verify" in row && typeof row.verify !== "string") {
+          problems.push(`${at}.verify is not a string`);
+        }
       });
+    }
+    if ("routes" in readiness) {
+      if (!Array.isArray(readiness.routes)) {
+        problems.push("readiness.routes is not an array");
+      } else {
+        readiness.routes.forEach((row, index) => {
+          const at = `readiness.routes[${index}]`;
+          if (!exactKeys(row, ROUTE_KEYS) && !exactKeys(row, ROUTE_REFUSED_KEYS)) {
+            problems.push(`${at} key set is not ${ROUTE_KEYS.join(",")}`);
+            return;
+          }
+          for (const key of ["id", "route"]) {
+            if (typeof row[key] !== "string") problems.push(`${at}.${key} is not a string`);
+          }
+          if ("reason" in row && typeof row.reason !== "string") {
+            problems.push(`${at}.reason is not a string`);
+          }
+        });
+      }
     }
     // The same redaction the title carries: a home path, an email, a credential or an IP shape
     // must not ride in the artefacts either.

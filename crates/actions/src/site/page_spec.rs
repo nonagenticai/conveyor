@@ -32,8 +32,31 @@ use crate::views::EmptyIn;
 pub const SETTINGS_KEY: &str = "site_inventory";
 /// The document metadata key carrying a page spec.
 pub const PAGE_SPEC_KEY: &str = "page_spec";
-/// The page-spec schema marker.
+/// The page-spec schema marker (legacy `/1`, kept readable and updatable).
 pub const PAGE_SPEC_SCHEMA: &str = "site.page_spec/1";
+/// The channel-neutral content-spec schema marker (CONTENT WP1, conveyor#2941).
+pub const PAGE_SPEC_SCHEMA_V2: &str = "site.page_spec/2";
+/// Alias for [`PAGE_SPEC_SCHEMA_V2`].
+pub const CONTENT_SPEC_SCHEMA: &str = PAGE_SPEC_SCHEMA_V2;
+/// The channels a `site.page_spec/2` content spec may target.
+pub const CONTENT_CHANNELS: [&str; 4] = ["website", "newsletter", "video_input", "multimedia"];
+/// The i18n policies a `site.page_spec/2` content spec may declare.
+pub const CONTENT_I18N_POLICIES: [&str; 2] = ["en_only", "catalogs"];
+/// The closed block kinds a `site.page_spec/2` content spec may use.
+pub const CONTENT_BLOCK_KINDS: [&str; 9] = [
+    "hero", "prose", "cards", "table", "figure", "callout", "faq", "links", "chips",
+];
+/// The link kinds a `site.page_spec/2` content spec accepts.
+const CONTENT_LINK_KINDS: [&str; 8] = [
+    "internal",
+    "external",
+    "repo",
+    "repos",
+    "repository",
+    "repositories",
+    "public_repo",
+    "public_link",
+];
 /// The content-bundle schema marker sent to the harness.
 pub const BUNDLE_SCHEMA: &str = "site.page_bundle/1";
 /// The approval gate a page spec's review is recorded under.
@@ -145,6 +168,1099 @@ pub struct PageSpec {
     pub review_status: String,
 }
 
+// ── the channel-neutral content spec (`site.page_spec/2`) ───────────────────────────────
+
+/// The brief a `site.page_spec/2` content spec is authored from.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentBriefRef {
+    /// The brief document, when the tenant recorded it as a `content.content_brief/1`
+    /// document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// The brief summary.
+    #[serde(default)]
+    pub summary: String,
+}
+
+/// The evidence ledger a `site.page_spec/2` content spec cites.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceRef {
+    /// The active evidence-ledger document.
+    #[serde(
+        default,
+        alias = "document_id",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ledger_document_id: Option<Uuid>,
+}
+
+/// The target binding of a `site.page_spec/2` content spec or a content brief.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentTarget {
+    /// The target repository, as a string or UUID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<String>,
+    /// The channel adapter key.
+    #[serde(default)]
+    pub adapter: String,
+    /// The base branch or ref.
+    #[serde(default)]
+    pub base: String,
+    /// The page path in the target repository, for website targets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_path: Option<String>,
+    /// The issue identity, for newsletter and issue-shaped targets.
+    #[serde(
+        default,
+        alias = "issue_identity",
+        alias = "issue_number",
+        alias = "issue",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub issue_id: Option<String>,
+    /// The site route, when the channel has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<String>,
+    /// The asset root in the target repository.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset_root: Option<String>,
+    /// The bounded index entry the adapter may patch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index_entry: Option<String>,
+}
+
+/// One asset a `site.page_spec/2` content spec cites.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentAsset {
+    /// The asset id blocks cite.
+    #[serde(default)]
+    pub id: String,
+    /// The active conveyor document holding the asset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
+    /// An external asset URL, when the asset is not stored here.
+    #[serde(default, alias = "href", skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// The media type, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+    /// Alternative text, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt: Option<String>,
+}
+
+/// One typed link a `site.page_spec/2` content spec carries.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentLink {
+    /// Optional link id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// `internal`, `external` or a repository link kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The link label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The link text, when named that way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// An alternate link title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The link URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// The link href, when the item uses that name.
+    #[serde(default, alias = "path", skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    /// The link target, when the item uses that name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// The repository binding for a repository link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<String>,
+}
+
+/// One item inside a `cards`, `faq`, `links` or other repeating typed block.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlockItem {
+    /// Optional item id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Item title.
+    #[serde(default, alias = "headline", skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Item heading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
+    /// Item body copy.
+    #[serde(default, alias = "copy", skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// Item text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Item label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Item description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Item summary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// Item icon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Item value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    /// FAQ question.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+    /// FAQ answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// Asset id the item cites.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset_id: Option<String>,
+    /// Asset id alias.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset: Option<String>,
+    /// Asset ids the item cites.
+    #[serde(default, alias = "asset_ids", skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<String>,
+    /// Item URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Item href.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    /// Item link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+}
+
+/// One row of a `table` block.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum BlockRow {
+    /// A row of string cells.
+    Cells(Vec<String>),
+    /// A labelled row.
+    Labelled(BTreeMap<String, String>),
+}
+
+/// One closed typed block of a `site.page_spec/2` content spec.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentBlock {
+    /// The stable block id.
+    #[serde(default)]
+    pub id: String,
+    /// The closed block kind.
+    #[serde(default)]
+    pub kind: String,
+    /// A title (for example a hero or card title).
+    #[serde(default, alias = "headline", skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// A heading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heading: Option<String>,
+    /// A subtitle or supporting line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle: Option<String>,
+    /// An eyebrow label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eyebrow: Option<String>,
+    /// A short label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// An icon name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Body copy.
+    #[serde(default, alias = "copy", skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
+    /// A description, when named that way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Plain text copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Callout tone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tone: Option<String>,
+    /// Optional heading level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<u8>,
+    /// Optional block variant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<String>,
+    /// Asset id the block cites.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset_id: Option<String>,
+    /// Asset id alias.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset: Option<String>,
+    /// Asset ids the block cites.
+    #[serde(default, alias = "asset_ids", skip_serializing_if = "Vec::is_empty")]
+    pub assets: Vec<String>,
+    /// Block URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Block href.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    /// Block source URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub src: Option<String>,
+    /// Block link URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    /// Figure width, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// Figure height, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// Figure alt text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt: Option<String>,
+    /// Figure caption.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    /// Repeating items (`cards`, `faq`, `links`, …).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<BlockItem>,
+    /// Table rows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<BlockRow>,
+    /// Table columns.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub columns: Vec<String>,
+    /// Table headers, when named that way.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub headers: Vec<String>,
+    /// Typed links carried by a `links` block.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<ContentLink>,
+    /// Chips carried by a `chips` block.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chips: Vec<String>,
+}
+
+/// The stored `site.page_spec/2` content spec inside `document.meta.page_spec`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContentSpec {
+    /// The schema marker (`site.page_spec/2`).
+    pub schema: String,
+    /// The owning tenant slug, written server-side from the caller's tenant.
+    pub tenant: String,
+    /// The mapped domain.
+    pub domain: String,
+    /// The channel-neutral content channel.
+    pub channel: String,
+    /// The locale.
+    pub locale: String,
+    /// The i18n policy.
+    pub i18n: String,
+    /// The brief the draft cites.
+    pub brief: ContentBriefRef,
+    /// The evidence-ledger reference, when cited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<EvidenceRef>,
+    /// The active figure-plan document, when cited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub figure_plan_document_id: Option<Uuid>,
+    /// The target binding.
+    pub target: ContentTarget,
+    /// The ordered closed typed blocks.
+    pub blocks: Vec<ContentBlock>,
+    /// The supplied assets.
+    #[serde(default)]
+    pub assets: Vec<ContentAsset>,
+    /// The typed links.
+    #[serde(default)]
+    pub links: Vec<ContentLink>,
+    /// The review lifecycle state at draft time; the authoritative review is the approval row.
+    pub review_status: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ContentSpecInput {
+    #[serde(default)]
+    schema: Option<String>,
+    #[serde(default)]
+    tenant: Option<String>,
+    #[serde(default)]
+    review_status: Option<String>,
+    #[serde(default)]
+    domain: String,
+    #[serde(default)]
+    channel: String,
+    #[serde(default)]
+    locale: String,
+    #[serde(default)]
+    i18n: String,
+    #[serde(default)]
+    brief: Option<ContentBriefRef>,
+    #[serde(default)]
+    evidence: Option<EvidenceRef>,
+    #[serde(default)]
+    figure_plan_document_id: Option<Uuid>,
+    #[serde(default)]
+    target: Option<ContentTarget>,
+    #[serde(default)]
+    blocks: Vec<ContentBlock>,
+    #[serde(default)]
+    assets: Vec<ContentAsset>,
+    #[serde(default)]
+    links: Vec<ContentLink>,
+}
+
+/// A validated page spec, either legacy `/1` or channel-neutral `/2`.
+pub(crate) enum PreparedPageSpec {
+    V1(Box<PageSpec>),
+    V2(Box<ContentSpec>),
+}
+
+impl PreparedPageSpec {
+    fn event_fields(&self) -> (&str, &str, usize, usize, &str) {
+        match self {
+            PreparedPageSpec::V1(spec) => (
+                spec.domain.as_str(),
+                spec.locale.as_str(),
+                spec.sections.len(),
+                spec.assets.len(),
+                spec.review_status.as_str(),
+            ),
+            PreparedPageSpec::V2(spec) => (
+                spec.domain.as_str(),
+                spec.locale.as_str(),
+                spec.blocks.len(),
+                spec.assets.len(),
+                spec.review_status.as_str(),
+            ),
+        }
+    }
+}
+
+pub(crate) fn required_field(field: &str, detail: impl Into<String>) -> FieldError {
+    FieldError {
+        field: field.to_owned(),
+        code: "required".to_owned(),
+        detail: detail.into(),
+    }
+}
+
+pub(crate) fn content_channel_error(field: &str, raw: &str) -> Option<FieldError> {
+    let value = raw.trim();
+    if value.is_empty() {
+        return Some(required_field(field, "a channel is required"));
+    }
+    if !CONTENT_CHANNELS.contains(&value) {
+        return Some(FieldError {
+            field: field.to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: format!("channel must be one of {}", CONTENT_CHANNELS.join(", ")),
+        });
+    }
+    None
+}
+
+pub(crate) fn i18n_error(field: &str, raw: &str) -> Option<FieldError> {
+    let value = raw.trim();
+    if value.is_empty() {
+        return Some(required_field(field, "an i18n policy is required"));
+    }
+    if !CONTENT_I18N_POLICIES.contains(&value) {
+        return Some(FieldError {
+            field: field.to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: format!("i18n must be one of {}", CONTENT_I18N_POLICIES.join(", ")),
+        });
+    }
+    None
+}
+
+/// Whether a URL is safe for a content link or asset: http(s) or a site-relative path
+/// starting with `/`. Schemes such as `javascript:`, `data:` and `vbscript:` are refused.
+pub(crate) fn is_safe_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    if trimmed.is_empty() || trimmed.chars().any(|c| c.is_control() || c == '\\') {
+        return false;
+    }
+    if let Some(rest) = trimmed.strip_prefix('/') {
+        return !rest.starts_with('/');
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"));
+    rest.is_some_and(|rest| {
+        let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+        !host.is_empty()
+    })
+}
+
+fn normalize_optional_text(value: &mut Option<String>) {
+    let Some(text) = value.take() else {
+        return;
+    };
+    let trimmed = text.trim().to_owned();
+    if !trimmed.is_empty() {
+        *value = Some(trimmed);
+    }
+}
+
+pub(crate) fn validate_content_target(
+    target: &mut ContentTarget,
+    field: &str,
+    errors: &mut Vec<FieldError>,
+) {
+    target.adapter = target.adapter.trim().to_owned();
+    target.base = target.base.trim().to_owned();
+    if target.adapter.is_empty() {
+        errors.push(required_field(
+            &format!("{field}.adapter"),
+            "a target needs an adapter",
+        ));
+    }
+    if target.base.is_empty() {
+        errors.push(required_field(
+            &format!("{field}.base"),
+            "a target needs a base",
+        ));
+    }
+    normalize_optional_text(&mut target.repository_id);
+    normalize_optional_text(&mut target.page_path);
+    normalize_optional_text(&mut target.issue_id);
+    normalize_optional_text(&mut target.route);
+    normalize_optional_text(&mut target.asset_root);
+    normalize_optional_text(&mut target.index_entry);
+}
+
+fn normalise_key(key: &str) -> String {
+    key.chars()
+        .filter(|c| *c != '_' && *c != '-')
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn is_forbidden_html_key(key: &str) -> bool {
+    matches!(
+        normalise_key(key).as_str(),
+        "html"
+            | "rawhtml"
+            | "innerhtml"
+            | "outerhtml"
+            | "dangerouslysetinnerhtml"
+            | "script"
+            | "scripts"
+            | "scriptsrc"
+            | "srcdoc"
+            | "iframe"
+            | "object"
+            | "embed"
+            | "onclick"
+            | "onload"
+            | "onerror"
+            | "onmouseover"
+            | "onfocus"
+            | "onsubmit"
+            | "onchange"
+            | "oninput"
+            | "onkeydown"
+            | "onkeyup"
+    )
+}
+
+fn contains_raw_html(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("<script") || lower.contains("</script") || lower.contains("<iframe") {
+        return true;
+    }
+    let bytes = text.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'<' {
+            let mut next = index + 1;
+            if next < bytes.len() && (bytes[next] == b'/' || bytes[next] == b'!') {
+                next += 1;
+            }
+            if next < bytes.len() && bytes[next].is_ascii_alphabetic() {
+                let limit = (index + 400).min(bytes.len());
+                let mut cursor = next;
+                while cursor < limit {
+                    if bytes[cursor] == b'>' {
+                        return true;
+                    }
+                    if bytes[cursor] == b'\n' {
+                        break;
+                    }
+                    cursor += 1;
+                }
+            }
+        }
+        index += 1;
+    }
+    false
+}
+
+fn scan_raw_html(value: &Value, path: &str, errors: &mut Vec<FieldError>) {
+    match value {
+        Value::Object(map) => {
+            for (key, child) in map {
+                let child_path = format!("{path}.{key}");
+                if is_forbidden_html_key(key) {
+                    errors.push(FieldError {
+                        field: child_path,
+                        code: "raw_html".to_owned(),
+                        detail: format!(
+                            "field {key:?} is not allowed: content specs carry no raw HTML or script fields"
+                        ),
+                    });
+                    continue;
+                }
+                scan_raw_html(child, &child_path, errors);
+            }
+        }
+        Value::Array(items) => {
+            for (index, child) in items.iter().enumerate() {
+                scan_raw_html(child, &format!("{path}[{index}]"), errors);
+            }
+        }
+        Value::String(text) if contains_raw_html(text) => {
+            errors.push(FieldError {
+                field: path.to_owned(),
+                code: "raw_html".to_owned(),
+                detail: "raw HTML or script text is not allowed; use the closed typed block fields"
+                    .to_owned(),
+            });
+        }
+        _ => {}
+    }
+}
+
+const SPEC_V2_KEYS: &[&str] = &[
+    "schema",
+    "tenant",
+    "review_status",
+    "domain",
+    "channel",
+    "locale",
+    "i18n",
+    "brief",
+    "evidence",
+    "figure_plan_document_id",
+    "target",
+    "blocks",
+    "assets",
+    "links",
+];
+const BRIEF_REF_KEYS: &[&str] = &["document_id", "summary"];
+const EVIDENCE_KEYS: &[&str] = &["ledger_document_id", "document_id"];
+const TARGET_KEYS: &[&str] = &[
+    "repository_id",
+    "adapter",
+    "base",
+    "page_path",
+    "issue_id",
+    "issue_identity",
+    "issue_number",
+    "issue",
+    "route",
+    "asset_root",
+    "index_entry",
+];
+const ASSET_KEYS: &[&str] = &["id", "document_id", "url", "href", "media_type", "alt"];
+const LINK_KEYS: &[&str] = &[
+    "id",
+    "kind",
+    "label",
+    "text",
+    "title",
+    "url",
+    "href",
+    "path",
+    "target",
+    "repository_id",
+];
+const BLOCK_KEYS: &[&str] = &[
+    "id",
+    "kind",
+    "title",
+    "headline",
+    "heading",
+    "subtitle",
+    "eyebrow",
+    "label",
+    "icon",
+    "body",
+    "copy",
+    "description",
+    "text",
+    "tone",
+    "level",
+    "variant",
+    "asset_id",
+    "asset",
+    "assets",
+    "asset_ids",
+    "url",
+    "href",
+    "src",
+    "link",
+    "width",
+    "height",
+    "alt",
+    "caption",
+    "items",
+    "rows",
+    "columns",
+    "headers",
+    "links",
+    "chips",
+];
+const ITEM_KEYS: &[&str] = &[
+    "id",
+    "title",
+    "headline",
+    "heading",
+    "body",
+    "copy",
+    "text",
+    "label",
+    "description",
+    "summary",
+    "icon",
+    "value",
+    "question",
+    "answer",
+    "asset_id",
+    "asset",
+    "assets",
+    "asset_ids",
+    "url",
+    "href",
+    "link",
+];
+
+fn check_known_keys(value: &Value, path: &str, allowed: &[&str], errors: &mut Vec<FieldError>) {
+    let Some(object) = value.as_object() else {
+        return;
+    };
+    for key in object.keys() {
+        if is_forbidden_html_key(key) {
+            continue;
+        }
+        if !allowed.contains(&key.as_str()) {
+            errors.push(FieldError {
+                field: format!("{path}.{key}"),
+                code: "unknown_field".to_owned(),
+                detail: format!("field {key:?} is not a known field"),
+            });
+        }
+    }
+}
+
+fn check_v2_known_paths(raw: &Value, errors: &mut Vec<FieldError>) {
+    check_known_keys(raw, "meta.page_spec", SPEC_V2_KEYS, errors);
+    let Some(object) = raw.as_object() else {
+        return;
+    };
+    if let Some(brief) = object.get("brief") {
+        check_known_keys(brief, "meta.page_spec.brief", BRIEF_REF_KEYS, errors);
+    }
+    if let Some(evidence) = object.get("evidence") {
+        check_known_keys(evidence, "meta.page_spec.evidence", EVIDENCE_KEYS, errors);
+    }
+    if let Some(target) = object.get("target") {
+        check_known_keys(target, "meta.page_spec.target", TARGET_KEYS, errors);
+    }
+    if let Some(Value::Array(assets)) = object.get("assets") {
+        for (index, asset) in assets.iter().enumerate() {
+            check_known_keys(
+                asset,
+                &format!("meta.page_spec.assets[{index}]"),
+                ASSET_KEYS,
+                errors,
+            );
+        }
+    }
+    if let Some(Value::Array(links)) = object.get("links") {
+        for (index, link) in links.iter().enumerate() {
+            check_known_keys(
+                link,
+                &format!("meta.page_spec.links[{index}]"),
+                LINK_KEYS,
+                errors,
+            );
+        }
+    }
+    if let Some(Value::Array(blocks)) = object.get("blocks") {
+        for (index, block) in blocks.iter().enumerate() {
+            let path = format!("meta.page_spec.blocks[{index}]");
+            check_known_keys(block, &path, BLOCK_KEYS, errors);
+            if let Some(block_object) = block.as_object()
+                && let Some(Value::Array(items)) = block_object.get("items")
+            {
+                for (item_index, item) in items.iter().enumerate() {
+                    check_known_keys(
+                        item,
+                        &format!("{path}.items[{item_index}]"),
+                        ITEM_KEYS,
+                        errors,
+                    );
+                }
+            }
+            if let Some(block_object) = block.as_object()
+                && let Some(Value::Array(block_links)) = block_object.get("links")
+            {
+                for (link_index, link) in block_links.iter().enumerate() {
+                    check_known_keys(
+                        link,
+                        &format!("{path}.links[{link_index}]"),
+                        LINK_KEYS,
+                        errors,
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn validate_optional_url(value: &mut Option<String>, field: &str, errors: &mut Vec<FieldError>) {
+    normalize_optional_text(value);
+    if let Some(url) = value.as_deref()
+        && !is_safe_url(url)
+    {
+        errors.push(FieldError {
+            field: field.to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "a url must be http(s) or a site-relative path starting with `/`".to_owned(),
+        });
+    }
+}
+
+fn validate_asset_ref(
+    value: &mut Option<String>,
+    field: &str,
+    asset_ids: &BTreeSet<String>,
+    errors: &mut Vec<FieldError>,
+) {
+    normalize_optional_text(value);
+    if let Some(reference) = value.as_deref()
+        && !asset_ids.contains(reference)
+    {
+        errors.push(FieldError {
+            field: field.to_owned(),
+            code: "unknown_asset".to_owned(),
+            detail: format!("asset {reference:?} is not declared in meta.page_spec.assets"),
+        });
+    }
+}
+
+fn validate_asset_refs(
+    values: &mut [String],
+    field: &str,
+    asset_ids: &BTreeSet<String>,
+    errors: &mut Vec<FieldError>,
+) {
+    for (index, value) in values.iter_mut().enumerate() {
+        let trimmed = value.trim().to_owned();
+        *value = trimmed.clone();
+        if trimmed.is_empty() {
+            errors.push(required_field(
+                &format!("{field}[{index}]"),
+                "an asset reference needs an id",
+            ));
+        } else if !asset_ids.contains(&trimmed) {
+            errors.push(FieldError {
+                field: format!("{field}[{index}]"),
+                code: "unknown_asset".to_owned(),
+                detail: format!("asset {trimmed:?} is not declared in meta.page_spec.assets"),
+            });
+        }
+    }
+}
+
+fn validate_links(links: &mut [ContentLink], prefix: &str, errors: &mut Vec<FieldError>) {
+    for (index, link) in links.iter_mut().enumerate() {
+        let field = format!("{prefix}[{index}]");
+        normalize_optional_text(&mut link.id);
+        normalize_optional_text(&mut link.kind);
+        normalize_optional_text(&mut link.label);
+        normalize_optional_text(&mut link.text);
+        normalize_optional_text(&mut link.title);
+        normalize_optional_text(&mut link.url);
+        normalize_optional_text(&mut link.href);
+        normalize_optional_text(&mut link.target);
+        normalize_optional_text(&mut link.repository_id);
+        if link.url.is_none() && link.href.is_none() && link.target.is_none() {
+            errors.push(required_field(
+                &format!("{field}.url"),
+                "a link needs a url, href or target",
+            ));
+        }
+        if let Some(url) = link.url.as_deref()
+            && !is_safe_url(url)
+        {
+            errors.push(FieldError {
+                field: format!("{field}.url"),
+                code: "invalid_value".to_owned(),
+                detail: "a link url must be http(s) or a site-relative path starting with `/`"
+                    .to_owned(),
+            });
+        }
+        if let Some(href) = link.href.as_deref()
+            && !is_safe_url(href)
+        {
+            errors.push(FieldError {
+                field: format!("{field}.href"),
+                code: "invalid_value".to_owned(),
+                detail: "a link href must be http(s) or a site-relative path starting with `/`"
+                    .to_owned(),
+            });
+        }
+        if let Some(target) = link.target.as_deref()
+            && !is_safe_url(target)
+        {
+            errors.push(FieldError {
+                field: format!("{field}.target"),
+                code: "invalid_value".to_owned(),
+                detail: "a link target must be http(s) or a site-relative path starting with `/`"
+                    .to_owned(),
+            });
+        }
+        if let Some(kind) = link.kind.as_deref()
+            && !CONTENT_LINK_KINDS.contains(&kind)
+        {
+            errors.push(FieldError {
+                field: format!("{field}.kind"),
+                code: "invalid_value".to_owned(),
+                detail: format!("link kind must be one of {}", CONTENT_LINK_KINDS.join(", ")),
+            });
+        }
+    }
+}
+
+fn trim_block_fields(block: &mut ContentBlock) {
+    normalize_optional_text(&mut block.title);
+    normalize_optional_text(&mut block.heading);
+    normalize_optional_text(&mut block.subtitle);
+    normalize_optional_text(&mut block.eyebrow);
+    normalize_optional_text(&mut block.label);
+    normalize_optional_text(&mut block.icon);
+    normalize_optional_text(&mut block.body);
+    normalize_optional_text(&mut block.description);
+    normalize_optional_text(&mut block.text);
+    normalize_optional_text(&mut block.tone);
+    normalize_optional_text(&mut block.variant);
+    normalize_optional_text(&mut block.asset_id);
+    normalize_optional_text(&mut block.asset);
+    normalize_optional_text(&mut block.url);
+    normalize_optional_text(&mut block.href);
+    normalize_optional_text(&mut block.src);
+    normalize_optional_text(&mut block.link);
+    normalize_optional_text(&mut block.alt);
+    normalize_optional_text(&mut block.caption);
+    for column in &mut block.columns {
+        *column = column.trim().to_owned();
+    }
+    for header in &mut block.headers {
+        *header = header.trim().to_owned();
+    }
+    for chip in &mut block.chips {
+        *chip = chip.trim().to_owned();
+    }
+    for row in &mut block.rows {
+        match row {
+            BlockRow::Cells(cells) => {
+                for cell in cells {
+                    *cell = cell.trim().to_owned();
+                }
+            }
+            BlockRow::Labelled(values) => {
+                for value in values.values_mut() {
+                    *value = value.trim().to_owned();
+                }
+            }
+        }
+    }
+}
+
+fn validate_content_assets(
+    assets: &mut [ContentAsset],
+    errors: &mut Vec<FieldError>,
+) -> (BTreeSet<String>, Vec<(String, Uuid)>) {
+    let mut asset_ids = BTreeSet::new();
+    let mut documents = Vec::new();
+    for (index, asset) in assets.iter_mut().enumerate() {
+        let field = format!("meta.page_spec.assets[{index}]");
+        asset.id = asset.id.trim().to_owned();
+        normalize_optional_text(&mut asset.url);
+        normalize_optional_text(&mut asset.media_type);
+        normalize_optional_text(&mut asset.alt);
+        if asset.id.is_empty() {
+            errors.push(required_field(
+                &format!("{field}.id"),
+                "an asset needs an id",
+            ));
+        } else if !asset_ids.insert(asset.id.clone()) {
+            errors.push(FieldError {
+                field: format!("{field}.id"),
+                code: "duplicate".to_owned(),
+                detail: format!("asset id {:?} appears twice", asset.id),
+            });
+        }
+        if asset.document_id.is_none() && asset.url.is_none() {
+            errors.push(required_field(
+                &field,
+                "an asset names a document_id or a url",
+            ));
+        }
+        if let Some(url) = asset.url.as_deref()
+            && !is_safe_url(url)
+        {
+            errors.push(FieldError {
+                field: format!("{field}.url"),
+                code: "invalid_value".to_owned(),
+                detail: "an asset url must be http(s) or a site-relative path starting with `/`"
+                    .to_owned(),
+            });
+        }
+        if let Some(document_id) = asset.document_id {
+            documents.push((format!("{field}.document_id"), document_id));
+        }
+    }
+    (asset_ids, documents)
+}
+
+fn validate_content_blocks(
+    blocks: &mut [ContentBlock],
+    asset_ids: &BTreeSet<String>,
+    errors: &mut Vec<FieldError>,
+) {
+    let mut block_ids = BTreeSet::new();
+    for (index, block) in blocks.iter_mut().enumerate() {
+        let field = format!("meta.page_spec.blocks[{index}]");
+        block.id = block.id.trim().to_owned();
+        block.kind = block.kind.trim().to_owned();
+        if block.id.is_empty() {
+            errors.push(required_field(
+                &format!("{field}.id"),
+                "a block needs an id",
+            ));
+        } else if !block_ids.insert(block.id.clone()) {
+            errors.push(FieldError {
+                field: format!("{field}.id"),
+                code: "duplicate".to_owned(),
+                detail: format!("block id {:?} appears twice", block.id),
+            });
+        }
+        if block.kind.is_empty() {
+            errors.push(required_field(
+                &format!("{field}.kind"),
+                "a block needs a kind",
+            ));
+        } else if !CONTENT_BLOCK_KINDS.contains(&block.kind.as_str()) {
+            errors.push(FieldError {
+                field: format!("{field}.kind"),
+                code: "invalid_value".to_owned(),
+                detail: format!(
+                    "unknown block kind {:?}; expected one of {}",
+                    block.kind,
+                    CONTENT_BLOCK_KINDS.join(", ")
+                ),
+            });
+        }
+        trim_block_fields(block);
+        validate_optional_url(&mut block.url, &format!("{field}.url"), errors);
+        validate_optional_url(&mut block.href, &format!("{field}.href"), errors);
+        validate_optional_url(&mut block.src, &format!("{field}.src"), errors);
+        validate_optional_url(&mut block.link, &format!("{field}.link"), errors);
+        validate_asset_ref(
+            &mut block.asset_id,
+            &format!("{field}.asset_id"),
+            asset_ids,
+            errors,
+        );
+        validate_asset_ref(
+            &mut block.asset,
+            &format!("{field}.asset"),
+            asset_ids,
+            errors,
+        );
+        validate_asset_refs(
+            &mut block.assets,
+            &format!("{field}.assets"),
+            asset_ids,
+            errors,
+        );
+        for (item_index, item) in block.items.iter_mut().enumerate() {
+            let item_field = format!("{field}.items[{item_index}]");
+            normalize_optional_text(&mut item.id);
+            normalize_optional_text(&mut item.title);
+            normalize_optional_text(&mut item.heading);
+            normalize_optional_text(&mut item.body);
+            normalize_optional_text(&mut item.text);
+            normalize_optional_text(&mut item.label);
+            normalize_optional_text(&mut item.description);
+            normalize_optional_text(&mut item.summary);
+            normalize_optional_text(&mut item.icon);
+            normalize_optional_text(&mut item.value);
+            normalize_optional_text(&mut item.question);
+            normalize_optional_text(&mut item.answer);
+            normalize_optional_text(&mut item.asset_id);
+            normalize_optional_text(&mut item.asset);
+            validate_optional_url(&mut item.url, &format!("{item_field}.url"), errors);
+            validate_optional_url(&mut item.href, &format!("{item_field}.href"), errors);
+            validate_optional_url(&mut item.link, &format!("{item_field}.link"), errors);
+            validate_asset_ref(
+                &mut item.asset_id,
+                &format!("{item_field}.asset_id"),
+                asset_ids,
+                errors,
+            );
+            validate_asset_ref(
+                &mut item.asset,
+                &format!("{item_field}.asset"),
+                asset_ids,
+                errors,
+            );
+            validate_asset_refs(
+                &mut item.assets,
+                &format!("{item_field}.assets"),
+                asset_ids,
+                errors,
+            );
+        }
+        validate_links(&mut block.links, &format!("{field}.links"), errors);
+    }
+}
+
+pub(crate) async fn tenant_slug_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<String, ActionError> {
+    store::tenants::slug_by_id_tx(&mut *conn, tenant.as_uuid())
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "site: read the tenant slug");
+            ActionError::internal()
+        })?
+        .ok_or_else(ActionError::internal)
+}
+
 fn normalise_domain(raw: &str) -> String {
     raw.trim().trim_end_matches('.').to_ascii_lowercase()
 }
@@ -175,6 +1291,178 @@ async fn ensure_active_document(
     }
 }
 
+async fn prepare_content_spec_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    raw: Value,
+) -> Result<ContentSpec, ActionError> {
+    if !raw.is_object() {
+        return Err(invalid(
+            "meta.page_spec",
+            "invalid_type",
+            "a content spec must be a JSON object",
+        ));
+    }
+    let mut scan_errors = Vec::new();
+    scan_raw_html(&raw, "meta.page_spec", &mut scan_errors);
+    check_v2_known_paths(&raw, &mut scan_errors);
+    if !scan_errors.is_empty() {
+        return Err(ActionError::invalid_input(scan_errors));
+    }
+    let input: ContentSpecInput = serde_json::from_value(raw).map_err(|error| {
+        invalid(
+            "meta.page_spec",
+            "invalid_page_spec",
+            format!("the content spec does not match the required shape: {error}"),
+        )
+    })?;
+    let ContentSpecInput {
+        schema,
+        tenant: _echoed_tenant,
+        review_status: _echoed_review_status,
+        domain,
+        channel,
+        locale,
+        i18n,
+        brief,
+        evidence,
+        figure_plan_document_id,
+        target,
+        blocks,
+        assets,
+        links,
+    } = input;
+    let mut errors: Vec<FieldError> = Vec::new();
+    if let Some(schema) = schema.as_deref()
+        && !schema.trim().is_empty()
+        && schema.trim() != PAGE_SPEC_SCHEMA_V2
+    {
+        errors.push(FieldError {
+            field: "meta.page_spec.schema".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: format!(
+                "a channel-neutral content spec carries schema {PAGE_SPEC_SCHEMA_V2:?}"
+            ),
+        });
+    }
+    let domain = normalise_domain(&domain);
+    if domain.is_empty() {
+        errors.push(required_field(
+            "meta.page_spec.domain",
+            "a content spec needs a domain",
+        ));
+    }
+    if let Some(error) = content_channel_error("meta.page_spec.channel", &channel) {
+        errors.push(error);
+    }
+    let channel = channel.trim().to_owned();
+    let locale = locale.trim().to_owned();
+    if locale.is_empty() {
+        errors.push(required_field(
+            "meta.page_spec.locale",
+            "a content spec needs a locale",
+        ));
+    }
+    if let Some(error) = i18n_error("meta.page_spec.i18n", &i18n) {
+        errors.push(error);
+    }
+    let i18n = i18n.trim().to_owned();
+
+    let mut document_refs: Vec<(String, Uuid)> = Vec::new();
+
+    let brief = match brief {
+        Some(mut brief) => {
+            brief.summary = brief.summary.trim().to_owned();
+            if brief.summary.is_empty() && brief.document_id.is_none() {
+                errors.push(required_field(
+                    "meta.page_spec.brief",
+                    "the brief needs a summary or a brief document id",
+                ));
+            }
+            if let Some(document_id) = brief.document_id {
+                document_refs.push(("meta.page_spec.brief.document_id".to_owned(), document_id));
+            }
+            Some(brief)
+        }
+        None => {
+            errors.push(required_field(
+                "meta.page_spec.brief",
+                "a content spec needs a brief",
+            ));
+            None
+        }
+    };
+
+    if let Some(evidence) = evidence.as_ref()
+        && let Some(document_id) = evidence.ledger_document_id
+    {
+        document_refs.push((
+            "meta.page_spec.evidence.ledger_document_id".to_owned(),
+            document_id,
+        ));
+    }
+    if let Some(document_id) = figure_plan_document_id {
+        document_refs.push((
+            "meta.page_spec.figure_plan_document_id".to_owned(),
+            document_id,
+        ));
+    }
+
+    let target = match target {
+        Some(mut target) => {
+            validate_content_target(&mut target, "meta.page_spec.target", &mut errors);
+            Some(target)
+        }
+        None => {
+            errors.push(required_field(
+                "meta.page_spec.target",
+                "a content spec needs a target",
+            ));
+            None
+        }
+    };
+
+    let mut assets = assets;
+    let (asset_ids, asset_documents) = validate_content_assets(&mut assets, &mut errors);
+    document_refs.extend(asset_documents);
+
+    let mut blocks = blocks;
+    if blocks.is_empty() {
+        errors.push(required_field(
+            "meta.page_spec.blocks",
+            "a content spec needs at least one block",
+        ));
+    } else {
+        validate_content_blocks(&mut blocks, &asset_ids, &mut errors);
+    }
+    let mut links = links;
+    validate_links(&mut links, "meta.page_spec.links", &mut errors);
+
+    if !errors.is_empty() {
+        return Err(ActionError::invalid_input(errors));
+    }
+    for (field, document_id) in document_refs {
+        ensure_active_document(conn, tenant, document_id, &field).await?;
+    }
+    let tenant_slug = tenant_slug_tx(conn, tenant).await?;
+    Ok(ContentSpec {
+        schema: PAGE_SPEC_SCHEMA_V2.to_owned(),
+        tenant: tenant_slug,
+        domain,
+        channel,
+        locale,
+        i18n,
+        brief: brief.unwrap_or_default(),
+        evidence,
+        figure_plan_document_id,
+        target: target.unwrap_or_default(),
+        blocks,
+        assets,
+        links,
+        review_status: "draft".to_owned(),
+    })
+}
+
 /// Validate and canonicalise `meta.page_spec` for a page-spec document.
 ///
 /// Called by `documents.compose` and `documents.update` when a document carries a page spec. The
@@ -185,14 +1473,43 @@ pub(crate) async fn prepare_page_spec_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     meta: &mut Value,
-) -> Result<Option<PageSpec>, ActionError> {
+) -> Result<Option<PreparedPageSpec>, ActionError> {
     let Some(raw) = meta.get(PAGE_SPEC_KEY).cloned() else {
         return Ok(None);
     };
+    let marker = raw.get("schema").and_then(Value::as_str);
+    let is_v2 = match marker {
+        Some(value) if value == PAGE_SPEC_SCHEMA_V2 => true,
+        Some(value) if value == PAGE_SPEC_SCHEMA => false,
+        Some(value) => {
+            return Err(invalid(
+                "meta.page_spec.schema",
+                "invalid_value",
+                format!("unknown page spec schema {value:?}"),
+            ));
+        }
+        None => raw.get("channel").is_some() || raw.get("blocks").is_some(),
+    };
+    if is_v2 {
+        let spec = prepare_content_spec_tx(conn, tenant, raw).await?;
+        meta[PAGE_SPEC_KEY] = serde_json::to_value(&spec).map_err(|_| ActionError::internal())?;
+        return Ok(Some(PreparedPageSpec::V2(Box::new(spec))));
+    }
     // A caller may send the draft half, or a stored server-shaped spec echoed back by a
     // get-modify-write or kept in the merged meta of an unrelated `documents.update`. Accept
     // both strict shapes; server-owned fields are always re-derived below.
-    let mut draft: PageSpecDraft = match serde_json::from_value::<PageSpecDraft>(raw.clone()) {
+    let mut draft_raw = raw.clone();
+    let strip_server_fields = marker.is_some()
+        || draft_raw.get("tenant").is_some()
+        || draft_raw.get("review_status").is_some();
+    if let Some(object) = draft_raw.as_object_mut()
+        && strip_server_fields
+    {
+        object.remove("schema");
+        object.remove("tenant");
+        object.remove("review_status");
+    }
+    let mut draft: PageSpecDraft = match serde_json::from_value::<PageSpecDraft>(draft_raw) {
         Ok(draft) => draft,
         Err(draft_error) => match serde_json::from_value::<PageSpec>(raw) {
             Ok(stored) if stored.schema == PAGE_SPEC_SCHEMA => PageSpecDraft {
@@ -382,7 +1699,7 @@ pub(crate) async fn prepare_page_spec_tx(
         review_status: "draft".to_owned(),
     };
     meta[PAGE_SPEC_KEY] = serde_json::to_value(&spec).map_err(|_| ActionError::internal())?;
-    Ok(Some(spec))
+    Ok(Some(PreparedPageSpec::V1(Box::new(spec))))
 }
 
 /// Append one `web_page_spec.*` event for a page-spec document.
@@ -392,8 +1709,9 @@ pub(crate) async fn emit_page_spec_event(
     event_type: &'static str,
     document_id: Uuid,
     version: u64,
-    spec: &PageSpec,
+    spec: &PreparedPageSpec,
 ) -> Result<(), ActionError> {
+    let (domain, locale, section_count, asset_count, review_status) = spec.event_fields();
     let event = store::NewEvent {
         topic: format!("web_page_spec:{document_id}"),
         event_type: event_type.to_owned(),
@@ -402,11 +1720,11 @@ pub(crate) async fn emit_page_spec_event(
         payload: json!({
             "document_id": document_id.to_string(),
             "version": version,
-            "domain": spec.domain.clone(),
-            "locale": spec.locale.clone(),
-            "section_count": spec.sections.len(),
-            "asset_count": spec.assets.len(),
-            "review_status": spec.review_status.clone(),
+            "domain": domain,
+            "locale": locale,
+            "section_count": section_count,
+            "asset_count": asset_count,
+            "review_status": review_status,
         }),
         correlation_id: None,
         causation_id: None,

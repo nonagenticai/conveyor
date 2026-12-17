@@ -55,6 +55,8 @@ pub struct ProjectOut {
     pub repo_url: Option<String>,
     /// Kind-specific fields (`problem_statement`, `desired_outcome`, …).
     pub meta: Value,
+    /// The parent project when this project is a child project.
+    pub parent_project_id: Option<String>,
     /// The row version (the `ETag` of a representation).
     pub version: i64,
 }
@@ -119,6 +121,9 @@ pub struct ProjectCreateIn {
     /// `programme.test_projects` (v1-e2e-1). A real project never sets this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub test_row: Option<bool>,
+    /// A parent project in this tenant; the new project is created as its child.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_project_id: Option<Uuid>,
 }
 
 /// `projects.programme_meta` — the programme-owned keys, written under `portfolio:write`.
@@ -238,6 +243,120 @@ pub struct ProjectUpdateIn {
 pub struct ProjectExecuteIn {
     /// The project to execute.
     pub project_id: Uuid,
+}
+
+/// `projects.clone` — copy an existing project's configuration under a new name as a draft.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProjectCloneIn {
+    /// The source project.
+    pub id: Uuid,
+    /// The new project's display name.
+    pub name: String,
+    /// An explicit key; absent means derived from `name`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+}
+
+/// `projects.from_intent` — create a draft project derived from free-text intent.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProjectFromIntentIn {
+    /// The free-text intent.
+    pub intent: String,
+    /// An explicit key; absent means derived from the derived name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// A programme id, resolved under the caller's tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_id: Option<Uuid>,
+    /// A portfolio id for a solo project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// The programme tranche the project belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tranche_id: Option<Uuid>,
+    /// A parent project in this tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_project_id: Option<Uuid>,
+}
+
+/// `projects.set_parent` — set or clear a project's parent, refusing cycles.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProjectSetParentIn {
+    /// The project whose parent changes.
+    pub project_id: Uuid,
+    /// The new parent; absent/null detaches the project from its parent.
+    #[serde(default)]
+    pub parent_project_id: Option<Uuid>,
+}
+
+/// `projects.reorder_children` — set the exact persisted order of a parent's children.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProjectReorderChildrenIn {
+    /// The parent project.
+    pub parent_project_id: Uuid,
+    /// Every child id of the parent, in the new order.
+    pub child_ids: Vec<Uuid>,
+}
+
+/// `projects.deliverable_create` — one deliverable attached to a project.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DeliverableCreateIn {
+    /// The owning project.
+    pub project_id: Uuid,
+    /// The display name; unique per project.
+    pub name: String,
+    /// The deliverable kind (e.g. `audio_only`).
+    pub kind: String,
+    /// Free text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Kind-specific fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `projects.deliverable_update` — a version-guarded edit of a deliverable.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DeliverableUpdateIn {
+    /// The deliverable id.
+    pub id: Uuid,
+    /// The new name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Metadata merged into the row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// A project deliverable as the deliverable actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct DeliverableOut {
+    /// The deliverable id.
+    pub id: String,
+    /// The owning project.
+    pub project_id: String,
+    /// The display name.
+    pub name: String,
+    /// The deliverable kind.
+    pub kind: String,
+    /// `planned | started | completed | cancelled`.
+    pub status: String,
+    /// Free text.
+    pub description: String,
+    /// Kind-specific fields.
+    pub meta: Value,
+    /// The row version.
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When the row last changed.
+    pub updated_at: DateTime<Utc>,
 }
 
 /// One lane.
@@ -483,10 +602,18 @@ pub struct TaskOut {
     pub task_list_id: String,
     /// Display name.
     pub name: String,
-    /// Whether the item is finished.
+    /// Whether the item is finished (legacy mirror of `status = "done"`).
     pub done: bool,
     /// Order within the checklist (display only).
     pub position: f64,
+    /// The active seat that owns the item, when one is named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_position_id: Option<String>,
+    /// `todo | in_progress | blocked | done`.
+    pub status: String,
+    /// Why the item is blocked, when it is blocked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocker: Option<String>,
     /// The row version.
     pub version: i64,
     /// When the row was created.
@@ -695,6 +822,24 @@ pub struct TaskCreateIn {
     /// Insert immediately after this item of the checklist; absent appends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after_id: Option<Uuid>,
+    /// The active seat that owns the item; absent leaves it unowned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_position_id: Option<Uuid>,
+    /// `todo | in_progress | blocked | done` (default `todo`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Why the item is blocked; required and non-blank when `status = "blocked"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blocker: Option<String>,
+}
+
+/// Distinguish an absent member from an explicit `null` on a nullable patch field.
+fn deserialize_present<'de, T, D>(deserializer: D) -> Result<Option<Option<T>>, D::Error>
+where
+    T: Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Option::<T>::deserialize(deserializer).map(Some)
 }
 
 /// `tasks.update`.
@@ -705,9 +850,19 @@ pub struct TaskUpdateIn {
     /// Display name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Whether the item is finished.
+    /// Whether the item is finished; `true` sets `status = "done"`, `false` moves a done item
+    /// back to `todo`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done: Option<bool>,
+    /// The active seat that owns the item; `null` clears it, absent leaves it unchanged.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub owner_position_id: Option<Option<Uuid>>,
+    /// `todo | in_progress | blocked | done`; absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Why the item is blocked; `null` clears it, absent leaves it unchanged.
+    #[serde(default, deserialize_with = "deserialize_present")]
+    pub blocker: Option<Option<String>>,
 }
 
 /// `tasks.move`.
@@ -1128,6 +1283,7 @@ pub fn project_out(project: &Project) -> ProjectOut {
         owner_user_id: project.owner_user_id.map(|id| id.to_string()),
         repo_url: project.repo_url.clone(),
         meta: project.meta.clone(),
+        parent_project_id: project.parent_project_id.map(|id| id.to_string()),
         version: i64::try_from(project.version.get()).unwrap_or(i64::MAX),
     }
 }
@@ -1266,6 +1422,9 @@ pub fn task_out(record: &conveyor_store::task::TaskRecord) -> TaskOut {
         name: record.name.clone(),
         done: record.done,
         position: position_f64(record.position),
+        owner_position_id: record.owner_position_id.map(|id| id.to_string()),
+        status: record.status.clone(),
+        blocker: record.blocker.clone(),
         version: record.version.max(1),
         created_at: record.created_at,
         updated_at: record.updated_at,

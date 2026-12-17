@@ -1988,10 +1988,25 @@ window.installV2 = function (api, enterprise) {
     cadences: [],
     dependencies: [],
     inFlight: [],
+    documentsTotal: null,
+    health: null,
+    realisation: [],
+    measurements: [],
+    reconciliation: [],
+    seedProjects: null,
+    proofs: null,
+    conformance: null,
   });
   const msp = () => (cs.msp = cs.msp || MSP0());
   const mspProjectOf = (rows) =>
     list(rows).find((p) => p.key === "P0") || list(rows)[0] || null;
+  // #2841: the seed project total is published in the coverage summary ("total": 71) while the
+  // snapshot carries the live project rows; an absent coverage global is an honest null.
+  const mspSeedTotal = () => {
+    const cov = window.CONVEYOR_COVERAGE || null;
+    const total = cov && cov.summary && cov.summary.projects ? cov.summary.projects.total : null;
+    return typeof total === "number" && Number.isFinite(total) ? total : null;
+  };
   // The published programme snapshot, readable whether or not the console is signed in. Signed
   // in, `mspSource` reads the store; when that read is refused the page falls back here and says
   // so, instead of drawing an empty tenant over a snapshot it actually has.
@@ -2003,6 +2018,7 @@ window.installV2 = function (api, enterprise) {
       live: !!live,
       programme: list(((live || {}).programme || {}).programme)[0] || null,
       projectId: (mspProjectOf(projects) || {}).id || null,
+      projects,
       documents: list(((live || {}).artefacts || {}).documents),
       benefits: list(M.benefit_profiles),
       links: list(M.benefit_links),
@@ -2016,10 +2032,38 @@ window.installV2 = function (api, enterprise) {
       cadences: list(M.cadences),
       dependencies: list(M.project_dependencies),
       inFlight: [],
+      health: ((live || {}).programme_health) || null,
+      realisation: list(M.benefit_realisation),
+      measurements: list(M.benefit_measurements),
+      reconciliation: list(M.tranche_reconciliation),
+      seedProjects: mspSeedTotal(),
+      proofs: ((live || {}).proofs) || null,
+      conformance: (((live || {}).architecture || {}).compliance_reviews) || null,
+      extraction: ((live || {}).extraction) || null,
+      outputs: list((window.CONVEYOR_OUTPUTS || {}).outputs),
+      standards: window.CONVEYOR_STANDARDS || null,
+      claims: window.CONVEYOR_CLAIMS || null,
     };
   };
   const mspSource = () => {
-    if (consoleOn()) return Object.assign({ readOnly: false, live: true }, msp());
+    if (consoleOn()) {
+      const state = msp();
+      const snapM = ((live || {}).msp || {});
+      return Object.assign({ readOnly: false, live: true }, state, {
+        projects: consoleProjects(),
+        outputs: list((window.CONVEYOR_OUTPUTS || {}).outputs),
+        standards: window.CONVEYOR_STANDARDS || null,
+        claims: window.CONVEYOR_CLAIMS || null,
+        seedProjects: state.seedProjects == null ? mspSeedTotal() : state.seedProjects,
+        health: state.health || ((live || {}).programme_health) || null,
+        realisation: list(state.realisation).length ? list(state.realisation) : list(snapM.benefit_realisation),
+        measurements: list(state.measurements).length ? list(state.measurements) : list(snapM.benefit_measurements),
+        reconciliation: list(state.reconciliation).length ? list(state.reconciliation) : list(snapM.tranche_reconciliation),
+        proofs: state.proofs || ((live || {}).proofs) || null,
+        conformance: state.conformance || (((live || {}).architecture || {}).compliance_reviews) || null,
+        extraction: state.extraction || ((live || {}).extraction) || null,
+      });
+    }
     return mspSnapshotSource();
   };
   const mspError = () => {
@@ -2187,7 +2231,19 @@ window.installV2 = function (api, enterprise) {
       m.registers = list(registers.items);
       m.dependencies = list(dependencies.items);
       m.documents = list(documents.items).filter((doc) => doc.status !== "deleted");
+      m.documentsTotal = Number(documents.total) || null;
       m.inFlight = list(inFlight.items);
+      // #2841: the published snapshot's derived health, realisation, measurements and
+      // reconciliation rows are not store actions; they are read from the snapshot beside the
+      // store rows when the pack carries one, and stay empty (not invented) otherwise.
+      const snapM = ((live || {}).msp || {});
+      m.health = ((live || {}).programme_health) || null;
+      m.realisation = list(snapM.benefit_realisation);
+      m.measurements = list(snapM.benefit_measurements);
+      m.reconciliation = list(snapM.tranche_reconciliation);
+      m.seedProjects = mspSeedTotal();
+      m.proofs = ((live || {}).proofs) || null;
+      m.conformance = (((live || {}).architecture || {}).compliance_reviews) || null;
       m.loaded = true;
     } catch (error) {
       m.error = error;
@@ -2309,10 +2365,58 @@ window.installV2 = function (api, enterprise) {
     const row = snapshotProjects().concat(consoleOn() ? consoleProjects() : []).find((p) => p.id === id);
     return row ? row.key : short(id || "", 8);
   };
-  const mspDocLink = (doc) => {
-    const raw = doc.public_url || doc.public_path || "";
-    const url = raw ? safeUrl(raw) : null;
-    return url ? `<a class="e-project-link" href="${E(url)}" target="_blank" rel="noopener">public ↗</a>` : `<span class="muted">—</span>`;
+  // #2841: structured MSP values (objects and lists) render as readable labels/values, never the
+  // literal string `[object Object]` an unchecked `E(value)` interpolation produces.
+  const mspValueText = (value) => {
+    if (value == null || value === "") return "—";
+    if (Array.isArray(value)) {
+      const parts = value
+        .filter((item) => item != null && item !== "")
+        .map((item) => mspValueText(item));
+      return parts.length ? parts.join(" · ") : "—";
+    }
+    if (typeof value === "object") {
+      const parts = Object.entries(value)
+        .filter(([, item]) => item != null && item !== "")
+        .map(([key, item]) => `${key}: ${mspValueText(item)}`);
+      return parts.length ? parts.join(" · ") : "—";
+    }
+    if (typeof value === "boolean") return value ? "yes" : "no";
+    return String(value);
+  };
+  const mspDate = (value) => (value ? String(value).slice(0, 10) : "—");
+  const mspOutputHref = (doc) => {
+    if (!doc) return "";
+    if (typeof doc.path === "string" && /^docs\/output-[^/]+\.html$/.test(doc.path)) {
+      return doc.path;
+    }
+    const id = doc.id || doc.output_id || "";
+    return id ? `docs/output-${encodeURIComponent(id)}.html` : "";
+  };
+  const mspTrancheTone = (state) => {
+    const value = String(state || "").toLowerCase();
+    if (value === "closed" || value === "authorised" || value === "authorized" || value === "reviewed") {
+      return "green";
+    }
+    if (value === "paused" || value === "on hold") return "amber";
+    return "";
+  };
+  const mspTrancheBadge = (state, attrs = "") => {
+    const label = state || "planned";
+    return `<span data-progress="tranche-state"${attrs}>${B(label, mspTrancheTone(label))}</span>`;
+  };
+  const mspBenefitProfileDoc = (source, profile) => {
+    const reference = String((profile || {}).reference || "").trim();
+    if (!reference) return null;
+    const escaped = reference.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`(^|[^A-Za-z0-9])${escaped}([^A-Za-z0-9]|$)`);
+    const rows = list(source.outputs).length ? list(source.outputs) : list(source.documents);
+    return (
+      rows.find((doc) => {
+        const category = String(doc.category || (doc.meta || {}).category || "").toLowerCase();
+        return category === "benefit-profile" && pattern.test(String(doc.title || ""));
+      }) || null
+    );
   };
   function mspConfirmDelete(kind, id, version) {
     openDialog(
@@ -2330,6 +2434,81 @@ window.installV2 = function (api, enterprise) {
   }
   function mspDefinition(source) {
     const p = source.programme || {};
+    const projects = list(source.projects).length
+      ? list(source.projects)
+      : consoleOn()
+        ? consoleProjects()
+        : snapshotProjects();
+    const p0 = projects.find((project) => project && project.key === "P0") || mspProjectOf(projects) || null;
+    const expected = list(((p0 || {}).meta || {}).expected_outputs);
+    const closure = list(((p0 || {}).meta || {}).closure_outputs);
+    // The programme definition set is the P0 document set: its declared 36 expected output
+    // categories plus the programme-definition categories the live P0 rows actually carry
+    // (mandate, programme brief, refined vision, ADR register, strategies/plans, decisions and
+    // closure). PI plans/objectives, demos, narrative tranche summaries and waivers are not
+    // definition artefacts; the dossier's definition map uses the same filter.
+    const definitionCategories = new Set([
+      ...expected,
+      ...closure,
+      "vision",
+      "mandate",
+      "programme-brief",
+      "refined-vision",
+      "adr-register",
+      "programme-strategies",
+      "programme-baselines",
+      "programme-risk-register",
+      "benefits-registry",
+      "decision",
+      "project-dossier",
+      "requirements-catalog",
+      "safe-portfolio",
+      "safe-cadence",
+      "communications-plan",
+      "information-plan",
+      "quality-plan",
+      "resource-plan",
+      "statement-of-intent",
+      "candidate-solutions",
+      "gap-analysis",
+      "benefits-diagram",
+      "project-context-diagram",
+      "architecture-artifact-instance",
+    ]);
+    const allDocs = list(source.documents);
+    const p0Docs = p0 ? allDocs.filter((doc) => doc.project_id === p0.id) : allDocs;
+    const definitionDocs = p0Docs.filter((doc) =>
+      definitionCategories.has(String(doc.category || "")),
+    );
+    const byCategory = new Map();
+    definitionDocs.forEach((doc) => {
+      const category = String(doc.category || "uncategorised");
+      if (!byCategory.has(category)) byCategory.set(category, []);
+      byCategory.get(category).push(doc);
+    });
+    const orderedCategories = [
+      ...expected.filter((category) => byCategory.has(category)),
+      ...[...byCategory.keys()].filter((category) => !expected.includes(category)).sort(),
+    ];
+    const definitionRows = orderedCategories.flatMap((category) => {
+      const docs = [...byCategory.get(category)].sort((a, b) =>
+        String(a.title || "").localeCompare(String(b.title || "")),
+      );
+      const head = `<tr class="console-group" data-progress="definition-group" data-category="${E(category)}"><td colspan="4"><strong>${E(category)}</strong> <small>${E(`${docs.length} document${docs.length === 1 ? "" : "s"}`)}</small></td></tr>`;
+      const rows = docs.map((doc) => {
+        const href = mspOutputHref(doc);
+        const title = doc.title || doc.category || short(doc.id || "", 8);
+        const published = doc.published_at || doc.publishable_at || "";
+        const stateLabel = doc.published_at ? "published" : doc.publishable ? "publishable" : "draft";
+        const titleCell = href
+          ? `<a class="e-project-link" data-progress="definition-doc" href="${E(href)}"><strong>${E(title)}</strong></a>`
+          : `<strong>${E(title)}</strong>`;
+        return `<tr data-progress="definition-row" data-category="${E(category)}"><td>${titleCell}<small class="mono">${E(short(doc.id || "", 12))}</small></td><td>${E(category)}</td><td><small>${E(mspDate(published))}</small></td><td>${B(stateLabel, doc.published_at || doc.publishable ? "green" : "")}</td></tr>`;
+      });
+      return [head, ...rows];
+    });
+    const p0Total = Math.max(p0Docs.length || allDocs.length, Number(source.documentsTotal) || 0, 0);
+    const countNote = `showing ${definitionDocs.length} definition documents of ${p0Total} P0 documents`;
     return `${mspError()}${panel(
       "Programme",
       `${kv([
@@ -2345,13 +2524,13 @@ window.installV2 = function (api, enterprise) {
       }`,
     )}${panel(
       "Definition set",
-      `${table(
-        ["Artefact", "Category", "Publishable", "Version", "Public"],
-        list(source.documents).length
-          ? list(source.documents).map((doc) => `<tr><td><strong>${E(doc.title || doc.category || short(doc.id, 8))}</strong><small class="mono">${E(short(doc.id, 12))}</small></td><td>${E(doc.category || "—")}</td><td>${doc.publishable === undefined ? `<span class="muted">—</span>` : B(doc.publishable ? "publishable" : "not publishable", doc.publishable ? "green" : "amber")}</td><td>${E(doc.version == null ? "—" : "v" + doc.version)}</td><td>${mspDocLink(doc)}</td></tr>`)
-          : [`<tr><td colspan="5">No definition-set document is published for this project.</td></tr>`],
-      )}${note("A definition artefact is a document row: its producer, reviewer and approver live in its own history. The public page shows only a document that is publishable.")}`,
-      B(`${list(source.documents).length} documents`),
+      `${definitionDocs.length ? `<p class="muted" data-progress="definition-count">${E(countNote)}</p>` : ""}${table(
+        ["Document", "Category", "Published", "State"],
+        definitionDocs.length
+          ? definitionRows
+          : [`<tr><td colspan="4">No definition-set document is published for this project.</td></tr>`],
+      )}${note(`A definition artefact is a document row: its producer, reviewer and approver live in its own history. Every listed document links its rendered <span class="mono">docs/output-&lt;id&gt;.html</span> page; the set is P0's, not the whole document library (${E(allDocs.length.toLocaleString("en-US"))} documents loaded).`)}`,
+      B(countNote),
     )}`;
   }
   /* The programme's projects as one dossier table, read from the rows this destination already
@@ -2387,7 +2566,7 @@ window.installV2 = function (api, enterprise) {
       }
       // The tranche rows carry no project id; the number on the project's own row is the join.
       const row = trancheByNumber.get(Number(number));
-      return `T${E(number)}${row ? ` · ${B(row.state || "planned", row.state === "closed" ? "green" : "amber")}` : ""}`;
+      return `T${E(number)}${row ? ` · ${mspTrancheBadge(row.state || "planned")}` : ""}`;
     };
     const baselineCell = (project) => {
       if (!baselinesLoaded) return `<span class="muted">not in this read</span>`;
@@ -2436,58 +2615,110 @@ window.installV2 = function (api, enterprise) {
     const rows = list(source.benefits);
     const chosen = rows.find((b) => b.id === v.mspBenefit) || rows[0] || {};
     const links = list(source.links);
+    const benefitTone = (status) =>
+      status === "tracking" || status === "Tracking" || status === "realized" ? "green" : "amber";
+    const profileLink = (profile) => {
+      const doc = mspBenefitProfileDoc(source, profile);
+      const href = doc ? mspOutputHref(doc) : "";
+      return href
+        ? `<a class="e-project-link" data-progress="benefit-profile-doc" data-ref="${E(profile.reference || "")}" href="${E(href)}">profile page ↗</a>`
+        : `<span class="muted">—</span>`;
+    };
+    const chosenHref = chosen.id ? (() => {
+      const doc = mspBenefitProfileDoc(source, chosen);
+      return doc ? mspOutputHref(doc) : "";
+    })() : "";
+    const profilePairs = [
+      ["Benefit", E(mspValueText(chosen.description))],
+      ["Category", E(mspValueText(chosen.category))],
+      ["Objectives", E(mspValueText(chosen.objectives))],
+      ["Observable outcome", E(mspValueText(chosen.observable_outcome))],
+      ["KPIs", E(mspValueText(chosen.kpis))],
+      ["Baseline", E(mspValueText(chosen.baseline))],
+      ["Target", E(mspValueText(chosen.target))],
+      ["Measurement method", E(mspValueText(chosen.measurement_method))],
+      ["Financial value", E(mspValueText(chosen.financial_value))],
+      ["Cost", E(mspValueText(chosen.cost))],
+      ["Capabilities", E(mspValueText(chosen.capabilities))],
+      ["Preconditions", E(mspValueText(chosen.preconditions))],
+      ["Risks", E(mspValueText(chosen.risks))],
+      ["Operational area", E(mspValueText(chosen.operational_area))],
+      ["Status", B(chosen.status || "—", benefitTone(chosen.status))],
+    ];
+    if (chosenHref) {
+      profilePairs.push([
+        "Profile page",
+        `<a class="e-project-link" data-progress="benefit-profile-doc" data-ref="${E(chosen.reference || "")}" href="${E(chosenHref)}">${E(chosenHref)}</a>`,
+      ]);
+    }
     return `${mspError()}<div class="v2-split"><div>${panel(
       "Benefit profiles",
       `${table(
-        ["Reference", "Benefit", "Category", "Status"],
+        ["Reference", "Benefit", "Category", "Status", "Profile page"],
         rows.length
-          ? rows.map((b) => `<tr class="${b.id === chosen.id ? "selected" : ""}" style="cursor:pointer"><td><button type="button" class="btn small" data-v2="msp-benefit" data-id="${E(b.id)}">${E(b.reference || short(b.id, 8))}</button></td><td><strong>${E(b.description || "—")}</strong><small>${E(b.observable_outcome || "")}</small></td><td>${E(b.category || "—")}</td><td>${B(b.status || "—", b.status === "tracking" || b.status === "Tracking" ? "green" : "amber")}</td></tr>`)
-          : [`<tr><td colspan="4">No benefit profile is recorded.</td></tr>`],
+          ? rows.map((b) => `<tr class="${b.id === chosen.id ? "selected" : ""}" style="cursor:pointer"><td><button type="button" class="btn small" data-v2="msp-benefit" data-id="${E(b.id)}">${E(b.reference || short(b.id, 8))}</button></td><td><strong>${E(mspValueText(b.description))}</strong><small>${E(b.observable_outcome || "")}</small></td><td>${E(mspValueText(b.category))}</td><td>${B(b.status || "—", benefitTone(b.status))}</td><td>${profileLink(b)}</td></tr>`)
+          : [`<tr><td colspan="5">No benefit profile is recorded.</td></tr>`],
       )}${source.readOnly ? "" : `<div class="toolbar">${button("New benefit", "msp-benefit-new", "", "small", "plus")}</div>`}`,
       B(`${rows.length} profiles`),
     )}</div><div>${panel(
       "Profile · " + E(chosen.reference || "none"),
       chosen.id
-        ? `${kv([
-            ["Benefit", E(chosen.description || "—")],
-            ["Category", E(chosen.category || "—")],
-            ["Objectives", E(chosen.objectives || "—")],
-            ["Observable outcome", E(chosen.observable_outcome || "—")],
-            ["KPIs", E(chosen.kpis || "—")],
-            ["Baseline", E(chosen.baseline == null ? "—" : chosen.baseline)],
-            ["Target", E(chosen.target == null ? "—" : chosen.target)],
-            ["Measurement method", E(chosen.measurement_method || "—")],
-            ["Financial value", E(chosen.financial_value || "—")],
-            ["Cost", E(chosen.cost || "—")],
-            ["Capabilities", E(chosen.capabilities || "—")],
-            ["Preconditions", E(chosen.preconditions || "—")],
-            ["Risks", E(chosen.risks || "—")],
-            ["Operational area", E(chosen.operational_area || "—")],
-            ["Status", B(chosen.status || "—", chosen.status === "tracking" || chosen.status === "Tracking" ? "green" : "amber")],
-          ])}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-benefit-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="benefit" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}${button("Add map edge", "msp-link-new", `data-id="${E(chosen.id)}"`, "small", "plus")}</div>`}`
+        ? `${kv(profilePairs)}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-benefit-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="benefit" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}${button("Add map edge", "msp-link-new", `data-id="${E(chosen.id)}"`, "small", "plus")}</div>`}`
         : note("Select a benefit profile, or create the first one."),
     )}</div></div>${panel(
       "Benefits map",
       `${table(
         ["Output", "Capability", "Operational outcome", "Benefit", "Strategic objective", ""],
         links.length
-          ? links.map((l) => `<tr><td><strong>${E(l.output_ref || "—")}</strong></td><td>${E(l.capability_ref || "—")}</td><td>${E(l.operational_outcome || "—")}</td><td class="mono">${E(mspName(source, l.benefit_id))}</td><td>${E(l.strategic_objective || "—")}</td><td>${source.readOnly ? "" : button("Unlink", "msp-delete", `data-kind="link" data-id="${E(l.id)}" data-version="${E(l.version)}"`, "small", "close")}</td></tr>`)
+          ? links.map((l) => `<tr><td><strong>${E(mspValueText(l.output_ref))}</strong></td><td>${E(mspValueText(l.capability_ref))}</td><td>${E(mspValueText(l.operational_outcome))}</td><td class="mono">${E(mspName(source, l.benefit_id))}</td><td>${E(mspValueText(l.strategic_objective))}</td><td>${source.readOnly ? "" : button("Unlink", "msp-delete", `data-kind="link" data-id="${E(l.id)}" data-version="${E(l.version)}"`, "small", "close")}</td></tr>`)
           : [`<tr><td colspan="6">No benefit-map edge is recorded.</td></tr>`],
       )}${note("Read left to right: an output enables a capability, which changes an operational outcome, which realizes a benefit under a strategic objective.")}`,
       B(`${links.length} edges`),
     )}`;
   }
   function mspTranches(source) {
-    const rows = list(source.tranches);
+    const rows = [...list(source.tranches)].sort(
+      (a, b) => Number(a.number == null ? 0 : a.number) - Number(b.number == null ? 0 : b.number),
+    );
     const chosen = rows.find((t) => t.id === v.mspTranche) || rows[0] || {};
+    const recByNumber = new Map();
+    list(source.reconciliation).forEach((rec) => {
+      const number = Number(rec.number);
+      if (Number.isFinite(number)) recByNumber.set(number, rec);
+    });
+    const recOf = (tranche) => recByNumber.get(Number(tranche && tranche.number)) || null;
+    const projectCountsText = (rec) => {
+      if (!rec || !rec.projects) return "not in this read";
+      const p = rec.projects;
+      return `${p.total == null ? "?" : p.total} total · active ${p.active == null ? 0 : p.active} · paused ${p.paused == null ? 0 : p.paused} · closed ${p.closed == null ? 0 : p.closed} · archived ${p.archived == null ? 0 : p.archived} · draft ${p.draft == null ? 0 : p.draft}`;
+    };
+    const flagsCell = (rec) => {
+      // The reconciliation flags are rendered verbatim from tranche_reconciliation, e.g.
+      // tranches 15 and 16 carry review_missing and show it as a warning badge, never a false green.
+      const flags = list(rec && rec.flags);
+      if (flags.length) {
+        return flags
+          .map(
+            (flag) =>
+              `<span data-progress="tranche-flag" data-flag="${E(flag)}">${B(flag, "amber")}</span>`,
+          )
+          .join(" ");
+      }
+      return rec ? `<span class="muted">none</span>` : `<span class="muted">not in this read</span>`;
+    };
+    const trancheNumberById = new Map(rows.map((t) => [t.id, t.number]));
+    const chosenRec = chosen.id ? recOf(chosen) : null;
     const reviews = list(source.reviews).filter((r) => !chosen.id || r.tranche_id === chosen.id);
     return `${mspError()}<div class="v2-split"><div>${panel(
       "Tranches",
       `${table(
-        ["#", "State", "Review at", "Baseline"],
+        ["#", "State", "Authorised", "Review at", "Projects", "Flags", "Baseline"],
         rows.length
-          ? rows.map((t) => `<tr class="${t.id === chosen.id ? "selected" : ""}" style="cursor:pointer"><td><button type="button" class="btn small" data-v2="msp-tranche" data-id="${E(t.id)}">${E(t.number)}</button></td><td>${B(t.state || "planned", t.state === "reviewed" ? "green" : "amber")}</td><td>${E(t.review_at || "—")}</td><td>${E(t.baseline_ref || "—")}</td></tr>`)
-          : [`<tr><td colspan="4">No tranche is recorded.</td></tr>`],
+          ? rows.map((t) => {
+              const rec = recOf(t);
+              return `<tr class="${t.id === chosen.id ? "selected" : ""}" style="cursor:pointer" data-progress="tranche-row" data-tranche="${E(t.number)}"><td><button type="button" class="btn small" data-v2="msp-tranche" data-id="${E(t.id)}">${E(t.number)}</button></td><td>${mspTrancheBadge(t.state || "planned", ` data-tranche="${E(t.number)}" data-state="${E(t.state || "planned")}"`)}</td><td><small>${E(t.authorised_at || "—")}</small></td><td><small>${E(t.review_at || "—")}</small></td><td><small>${E(projectCountsText(rec))}</small></td><td>${flagsCell(rec)}</td><td><small>${E(t.baseline_ref || "—")}</small></td></tr>`;
+            })
+          : [`<tr><td colspan="7">No tranche is recorded.</td></tr>`],
       )}${source.readOnly ? "" : `<div class="toolbar">${button("New tranche", "msp-tranche-new", "", "small", "plus")}</div>`}`,
       B(`${rows.length} tranches`),
     )}</div><div>${panel(
@@ -2495,19 +2726,22 @@ window.installV2 = function (api, enterprise) {
       chosen.id
         ? `${kv([
             ["Tranche", E(String(chosen.number))],
-            ["State", B(chosen.state || "planned", chosen.state === "reviewed" ? "green" : "amber")],
+            ["State", mspTrancheBadge(chosen.state || "planned", ` data-tranche="${E(chosen.number)}" data-state="${E(chosen.state || "planned")}"`)],
+            ["Authorised at", E(chosen.authorised_at || "—")],
+            ["Review at", E(chosen.review_at || "—")],
+            ["Project counts", E(projectCountsText(chosenRec))],
+            ["Reconciliation flags", flagsCell(chosenRec)],
             ["Entry criteria", E(chosen.entry_criteria || "—")],
             ["Exit criteria", E(chosen.exit_criteria || "—")],
             ["Baseline ref", E(chosen.baseline_ref || "—")],
-            ["Review at", E(chosen.review_at || "—")],
-          ])}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-tranche-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Record review", "msp-review", `data-id="${E(chosen.id)}"`, "small", "shield")}${button("Delete", "msp-delete", `data-kind="tranche" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}</div>`}`
+          ])}${chosenRec && chosenRec.review ? `<p class="muted" data-progress="tranche-reconciliation-review">Reconciled review: ${E(chosenRec.review.decision || "—")} at ${E(chosenRec.review.decided_at || "—")}</p>` : `<p class="muted" data-progress="tranche-reconciliation-review">Reconciled review: not in this read</p>`}${source.readOnly ? "" : `<div class="toolbar">${button("Edit", "msp-tranche-edit", `data-id="${E(chosen.id)}"`, "small", "edit")}${button("Record review", "msp-review", `data-id="${E(chosen.id)}"`, "small", "shield")}${button("Delete", "msp-delete", `data-kind="tranche" data-id="${E(chosen.id)}" data-version="${E(chosen.version)}"`, "small", "close")}</div>`}`
         : note("Select a tranche, or create the first one."),
     )}</div></div>${panel(
       "Recorded reviews",
       table(
         ["Tranche", "Decision", "Evidence", "At"],
         reviews.length
-          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
+          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? (trancheNumberById.get(r.tranche_id) == null ? short(r.tranche_id, 8) : trancheNumberById.get(r.tranche_id)) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
           : [`<tr><td colspan="4">No review is recorded. A review with no evidence is refused by the action.</td></tr>`],
       ),
     )}`;
@@ -2515,18 +2749,103 @@ window.installV2 = function (api, enterprise) {
   function mspRealization(source) {
     const rows = list(source.transitions);
     const benefits = list(source.benefits);
+    const measurements = list(source.measurements);
+    const realisation = list(source.realisation);
+    const benefitRef = (id) => {
+      const row = benefits.find((b) => b.id === id);
+      return row ? row.reference || short(id || "", 8) : short(id || "", 8);
+    };
+    const refOf = (row) => row.reference || benefitRef(row.benefit_id);
+    const profileOf = (row) =>
+      benefits.find((b) => b.reference === row.reference || b.id === row.benefit_id) || {};
+    const unitOf = (row) => {
+      const profile = profileOf(row);
+      if (profile.baseline && typeof profile.baseline === "object" && profile.baseline.unit) {
+        return profile.baseline.unit;
+      }
+      if (row.target && typeof row.target === "object" && row.target.unit) return row.target.unit;
+      const measurement = measurements.find((m) => m.benefit_id === row.benefit_id && m.unit);
+      return measurement ? measurement.unit : "";
+    };
+    const fmtNumber = (value) => {
+      if (value == null || value === "") return "—";
+      const number = Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      const digits = Math.abs(number) < 1 && number !== 0 ? 4 : 2;
+      const factor = 10 ** digits;
+      return String(Math.round(number * factor) / factor);
+    };
+    const fmtWithUnit = (value, unit) =>
+      value == null || value === "" ? "—" : `${fmtNumber(value)}${unit ? " " + unit : ""}`;
+    const baselineCell = (row) => {
+      const baseline = row.baseline;
+      const value = baseline && typeof baseline === "object" ? baseline.value : baseline;
+      if (value == null) return `<span class="muted">not measured</span>`;
+      const at =
+        baseline && typeof baseline === "object" && baseline.measured_at
+          ? ` <small>${E(mspDate(baseline.measured_at))}</small>`
+          : "";
+      return `${E(fmtWithUnit(value, unitOf(row)))}${at}`;
+    };
+    const latestCell = (row) =>
+      row.latest_post == null
+        ? `<span class="muted">not measured</span>`
+        : E(fmtWithUnit(row.latest_post, unitOf(row)));
+    const deltaCell = (row) => {
+      if (row.delta == null) return `<span class="muted">—</span>`;
+      const number = Number(row.delta);
+      const text = Number.isFinite(number)
+        ? `${number > 0 ? "+" : ""}${fmtNumber(number)}${unitOf(row) ? " " + unitOf(row) : ""}`
+        : String(row.delta);
+      return E(text);
+    };
+    const targetCell = (row) => {
+      if (row.target == null) return "—";
+      if (typeof row.target === "object" && !Array.isArray(row.target)) {
+        const parts = [];
+        if (row.target.value != null) parts.push(String(row.target.value));
+        if (row.target.unit) parts.push(String(row.target.unit));
+        if (parts.length) return E(parts.join(" "));
+      }
+      return E(mspValueText(row.target));
+    };
+    const realisationTone = (state) => {
+      const value = String(state || "").toLowerCase();
+      if (value === "realised" || value === "realized") return "green";
+      // transitioned means the transition is under way, not a realised outcome; keep it neutral.
+      if (value === "transitioned" || value === "baselined") return "";
+      return "amber";
+    };
     return `${mspError()}${panel(
+      "Realisation",
+      `${table(
+        ["Benefit", "State", "Baseline", "Latest post", "Delta", "Target", "Measurement method"],
+        realisation.length
+          ? realisation.map((r) => `<tr data-progress="realisation-row" data-ref="${E(refOf(r))}"><td class="mono">${E(refOf(r))}</td><td>${B(r.state || "not measured", realisationTone(r.state))}</td><td><small>${baselineCell(r)}</small></td><td><small>${latestCell(r)}</small></td><td><small>${deltaCell(r)}</small></td><td><small>${targetCell(r)}</small></td><td><small>${E(mspValueText(r.measurement_method))}</small></td></tr>`)
+          : [`<tr><td colspan="7">No benefit realisation row is published for this ${source.readOnly ? "snapshot" : "tenant"}.</td></tr>`],
+      )}${note(`Measured from the published benefit realisation rows: state, baseline, latest post, delta with unit, target and method. A benefit with no measured baseline reads <strong>not measured</strong>.${source.readOnly ? "" : " The realisation rows are published snapshot rows; the store does not compose them."}`)}`,
+      B(`${realisation.length} realisations · ${measurements.length} measurements`),
+    )}${panel(
+      "Measurements",
+      table(
+        ["Benefit", "Kind", "Value", "Unit", "Measured", "Method"],
+        measurements.length
+          ? measurements.map((m) => `<tr data-progress="measurement-row"><td class="mono">${E((m.evidence && m.evidence.reference) || benefitRef(m.benefit_id))}</td><td>${E(m.kind || "—")}</td><td>${E(fmtNumber(m.actual_value))}</td><td>${E(m.unit || "—")}</td><td><small>${E(mspDate(m.measured_at))}</small></td><td><small>${E(mspValueText(m.method))}</small></td></tr>`)
+          : [`<tr><td colspan="6">No benefit measurement is published for this ${source.readOnly ? "snapshot" : "tenant"}.</td></tr>`],
+      ),
+      B(`${measurements.length} measurements`),
+    )}${panel(
       "Transition and measurement",
       `${table(
         ["Benefit", "Baseline measured", "Readiness", "Enacted", "Post measured", "Legacy retired", ""],
         rows.length
-          ? rows.map((r) => `<tr><td class="mono">${E(mspName(source, r.benefit_id))}</td><td><small>${E(r.baseline_measured_at || "not measured")}</small></td><td><small>${E(typeof r.readiness === "object" ? JSON.stringify(r.readiness) : r.readiness || "—")}</small></td><td><small>${E(r.enacted_at || "—")}</small></td><td><small>${E(r.post_measured_at || "—")}</small></td><td><small>${E(r.retired_at || "—")}</small></td><td>${source.readOnly ? "" : button("Update", "msp-transition", `data-id="${E(r.benefit_id)}"`, "small", "edit")}</td></tr>`)
+          ? rows.map((r) => `<tr><td class="mono">${E(mspName(source, r.benefit_id))}</td><td><small>${E(r.baseline_measured_at || "not measured")}</small></td><td><small>${E(mspValueText(r.readiness))}</small></td><td><small>${E(r.enacted_at || "—")}</small></td><td><small>${E(r.post_measured_at || "—")}</small></td><td><small>${E(r.retired_at || "—")}</small></td><td>${source.readOnly ? "" : button("Update", "msp-transition", `data-id="${E(r.benefit_id)}"`, "small", "edit")}</td></tr>`)
           : [`<tr><td colspan="7">No transition is recorded.</td></tr>`],
       )}${note("The baseline is measured before the transition; a benefit with no measured baseline cannot claim an improvement.")}`,
       source.readOnly ? "" : button("Record transition", "msp-transition-new", "", "small", "run"),
     )}${panel(
       "Profiles",
-      table(["Reference", "Observable outcome", "Status"], benefits.length ? benefits.map((b) => `<tr><td class="mono">${E(b.reference || short(b.id, 8))}</td><td>${E(b.observable_outcome || "—")}</td><td>${B(b.status || "—", b.status === "tracking" || b.status === "Tracking" ? "green" : "amber")}</td></tr>`) : [`<tr><td colspan="3">No benefit profile is recorded.</td></tr>`]),
+      table(["Reference", "Observable outcome", "Status"], benefits.length ? benefits.map((b) => `<tr><td class="mono">${E(b.reference || short(b.id, 8))}</td><td>${E(mspValueText(b.observable_outcome))}</td><td>${B(b.status || "—", b.status === "tracking" || b.status === "Tracking" ? "green" : "amber")}</td></tr>`) : [`<tr><td colspan="3">No benefit profile is recorded.</td></tr>`]),
     )}`;
   }
   function mspStakeholders(source) {
@@ -2561,7 +2880,200 @@ window.installV2 = function (api, enterprise) {
         : note("Select a stakeholder, or create the first one."),
     )}</div></div>`;
   }
-  const MSP_TABS = ["Definition", "Dossier", "Benefits map & profiles", "Tranches & reviews", "Benefits realization", "Stakeholders"];
+  // #2841: the Progress destination links every rendered programme and architecture document.
+  // Paths are relative to docs/design/studio.html, the same shape build-docs writes under
+  // docs/design/docs/ (plans/X.md -> docs/plans/X.html).
+  const MSP_PROGRESS_DOCS = [
+    ["Programme progress (dossier)", "docs/plans/PROGRAMME-PROGRESS.html", "dated live-record dossier: projects, definition set, tranches, benefits, standards, provenance"],
+    ["Programme definition (P0)", "docs/plans/P0-programme-definition.html", "mandate, 36-category definition set and project briefs"],
+    ["Capability programme dossier", "docs/plans/CAPABILITY-PROGRAMME-DOSSIER.html", "the capability envelope and project context"],
+    ["Benefits strategy", "docs/plans/benefits/BENEFITS-STRATEGY.html", "measurement methods and realization process"],
+    ["Benefits realization plan", "docs/plans/benefits/REALIZATION-PLAN.html", "transition, embedding and post-closure measurement"],
+    ["Benefits index", "docs/plans/benefits/README.html", "B1–B12 and B-LOOP, live vs proposed, the B8 collision"],
+    ["Programme architecture and benefits realization", "docs/design/Program_Architecture_and_Benefits_Realization.html", "the study: architecture, contracts and benefits realization"],
+    ["Architecture current state", "docs/plans/architecture/current-state.html", "as-is architecture"],
+    ["Architecture future state", "docs/plans/architecture/future-state.html", "target state"],
+    ["Capability model", "docs/plans/architecture/capability-model.html", "capability taxonomy"],
+    ["Plateau plan", "docs/plans/architecture/plateau-plan.html", "plateaus and transitions"],
+    ["Service catalogue", "docs/plans/architecture/service-catalogue.html", "services and capabilities"],
+    ["Resource gap analysis", "docs/plans/architecture/resource-gap-analysis.html", "resource gaps"],
+    ["Programme architecture", "docs/plans/architecture/programme-architecture.html", "programme architecture"],
+    ["State by tranche", "docs/plans/architecture/state-by-tranche.html", "architecture state per tranche"],
+    ["Plan index", "docs/plans/00-INDEX.html", "slice plans, statuses and registers"],
+    ["Merqi index", "docs/plans/merqi/00-INDEX.html", "the merqi increment"],
+    ["Merqi M0 projects dossier", "docs/plans/merqi/M0/projects-dossier.html", "M0 project dossier"],
+    ["Delivery contract", "docs/plans/03-DELIVERY.html", "issue content contract, DoR and DoD"],
+  ];
+  function mspProgress(source, options = {}) {
+    const study = !!(options && options.study);
+    const projects = study ? [] : list(source.projects);
+    const liveCount = projects.length;
+    const seedCount =
+      source.seedProjects == null || Number.isNaN(Number(source.seedProjects))
+        ? null
+        : Number(source.seedProjects);
+    const tranches = [...list(source.tranches)].sort(
+      (a, b) => Number(a.number == null ? 0 : a.number) - Number(b.number == null ? 0 : b.number),
+    );
+    const stateCounts = {};
+    tranches.forEach((t) => {
+      const value = String(t.state || "planned");
+      stateCounts[value] = (stateCounts[value] || 0) + 1;
+    });
+    const stateText = Object.entries(stateCounts)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([state, n]) => `${n} ${state}`)
+      .join(" · ");
+    const health = source.health || ((live || {}).programme_health) || null;
+    const reconciliation = list(source.reconciliation).length
+      ? list(source.reconciliation)
+      : list((health || {}).tranches);
+    const flagMap = new Map();
+    reconciliation.forEach((rec) => {
+      list(rec && rec.flags).forEach((flag) => {
+        if (!flagMap.has(flag)) flagMap.set(flag, []);
+        flagMap.get(flag).push(`T${rec.number}`);
+      });
+    });
+    const flagHtml = flagMap.size
+      ? [...flagMap.entries()]
+          .map(
+            ([flag, numbers]) =>
+              `<span data-progress="progress-flag" data-flag="${E(flag)}">${B(flag, "amber")}</span> <small>${E(numbers.join(", "))}</small>`,
+          )
+          .join(" · ")
+      : reconciliation.length
+        ? "none"
+        : "reconciliation not in this read";
+    const outputs = study
+      ? []
+      : list(
+          list(source.outputs).length
+            ? source.outputs
+            : (window.CONVEYOR_OUTPUTS || {}).outputs,
+        );
+    const outputCats = {};
+    outputs.forEach((row) => {
+      const category = outputCategoryOf(row) || "uncategorised";
+      outputCats[category] = (outputCats[category] || 0) + 1;
+    });
+    const topCategories = Object.entries(outputCats)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 10);
+    const standards = study ? null : source.standards || window.CONVEYOR_STANDARDS || null;
+    const artefacts = list((standards || {}).artefacts);
+    const evidenced = artefacts.filter((a) => a && a.status === "evidenced").length;
+    const partial = artefacts.filter((a) => a && a.status === "partial").length;
+    const absent = artefacts.filter((a) => a && a.status === "absent").length;
+    const claims = study ? null : source.claims || window.CONVEYOR_CLAIMS || null;
+    const claimRows = list((claims || {}).rows);
+    let claimsText;
+    if (claimRows.length) {
+      const verdicts = {};
+      claimRows.forEach((row) => {
+        const verdict = row.verdict || "unrecorded";
+        verdicts[verdict] = (verdicts[verdict] || 0) + 1;
+      });
+      claimsText = `${claimRows.length.toLocaleString("en-US")} rows · ${Object.entries(verdicts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([verdict, n]) => `${verdict} ${n.toLocaleString("en-US")}`)
+        .join(" · ")}`;
+    } else if (
+      claims &&
+      typeof claims === "object" &&
+      !Array.isArray(claims) &&
+      Object.keys(claims).length &&
+      Object.keys(claims).every((key) => typeof claims[key] === "number")
+    ) {
+      claimsText = Object.entries(claims)
+        .map(([key, n]) => `${key} ${Number(n).toLocaleString("en-US")}`)
+        .join(" · ");
+    } else {
+      claimsText = study ? "not in the design study" : "claims ledger not in this pack";
+    }
+    const benefits = study ? F.benefits : list(source.benefits);
+    const measurements = study ? [] : list(source.measurements);
+    const transitions = study ? [] : list(source.transitions);
+    const dependencies = study ? [] : list(source.dependencies);
+    const healthBenefits = (health && health.benefits) || null;
+    const projectText = study
+      ? "not published in the design study fixtures"
+      : `${liveCount} live${seedCount == null ? " · seed count not in this pack" : ` · ${seedCount} seed`}`;
+    const trancheText = study
+      ? `${F.tranches.length} fixture tranches (design study)`
+      : `${tranches.length} tranches${stateText ? ` · ${stateText}` : ""}`;
+    const outputText = study
+      ? "outputs index not in the design study"
+      : outputs.length
+        ? `${outputs.length.toLocaleString("en-US")} published outputs`
+        : "outputs index not in this pack";
+    const standardsText = standards
+      ? `${evidenced.toLocaleString("en-US")} evidenced · ${partial.toLocaleString("en-US")} partial · ${absent.toLocaleString("en-US")} absent (${artefacts.length.toLocaleString("en-US")} artefacts)`
+      : study
+        ? "standards record not in the design study"
+        : "standards record not in this pack";
+    const benefitsText = study
+      ? `${F.benefits.length} fixture profiles · ${F.realization.length} fixture realization rows`
+      : `${benefits.length} profiles · ${measurements.length} measurements · ${transitions.length} transitions${healthBenefits && healthBenefits.realised != null ? ` · ${healthBenefits.realised} realised` : ""}`;
+    const dependenciesText = study
+      ? "dependency edges not in the design study"
+      : dependencies.length
+        ? `${dependencies.length} project dependency edges`
+        : "dependency rows not in this read";
+    let provenanceText;
+    const prov = health && health.provenance;
+    if (study) {
+      provenanceText = "provenance not in the design study";
+    } else if (prov) {
+      const documents = Number(prov.documents == null ? outputs.length : prov.documents);
+      const withSource = Number(prov.with_source_commit == null ? 0 : prov.with_source_commit);
+      const unrecorded = Number(prov.unrecorded == null ? documents - withSource : prov.unrecorded);
+      provenanceText = `${withSource.toLocaleString("en-US")} of ${documents.toLocaleString("en-US")} outputs carry a source commit (${unrecorded.toLocaleString("en-US")} unrecorded)`;
+    } else if (outputs.length) {
+      const withCommit = outputs.filter((row) => row && row.provenance && row.provenance.commit).length;
+      provenanceText = `${withCommit.toLocaleString("en-US")} of ${outputs.length.toLocaleString("en-US")} outputs carry a source commit (${(outputs.length - withCommit).toLocaleString("en-US")} unrecorded)`;
+    } else {
+      provenanceText = "provenance not in this pack";
+    }
+    const outputTable = outputs.length
+      ? `<h4>Outputs by top category</h4>${table(
+          ["Category", "Outputs"],
+          topCategories.map(
+            ([category, n]) =>
+              `<tr><td class="mono">${E(category)}</td><td>${E(n.toLocaleString("en-US"))}</td></tr>`,
+          ),
+        )}`
+      : "";
+    const docTable = table(
+      ["Document", "Rendered page", "What it covers"],
+      MSP_PROGRESS_DOCS.map(
+        ([label, href, description]) =>
+          `<tr data-progress="doc-link"><td><strong>${E(label)}</strong></td><td><a class="e-project-link" href="${E(href)}">${E(href.split("/").pop())}</a><small class="mono">${E(href)}</small></td><td><small>${E(description)}</small></td></tr>`,
+      ),
+    );
+    return `${mspError()}${study ? note("Design study · these are the study fixtures, not published rows. Sign in at the app origin to read the store, or publish a snapshot for the live record.", "amber") : ""}${panel(
+      "Programme status",
+      `${kv([
+        ["Projects live / seed", E(projectText)],
+        ["Tranches", E(trancheText)],
+        ["Reconciliation flags", flagHtml],
+        ["Outputs", E(outputText)],
+        ["Standards", E(standardsText)],
+        ["Claims", E(claimsText)],
+        ["Benefits", E(benefitsText)],
+        ["Dependencies", E(dependenciesText)],
+        ["Provenance", E(provenanceText)],
+      ])}${outputTable}${note(
+        `Read from ${study ? "the design-study fixtures" : "the published snapshot's <span class=\"mono\">programme_health</span>, <span class=\"mono\">msp</span> and <span class=\"mono\">outputs.js</span>"}; a record absent from the pack is named absent, never drawn as zero.`,
+      )}`,
+      B(study ? "design study" : `${liveCount} live project${liveCount === 1 ? "" : "s"}`, study ? "amber" : liveCount ? "green" : ""),
+    )}${panel(
+      "Documentation links",
+      `${docTable}${note("Every link is a build-docs rendered page under <span class=\"mono\">docs/design/docs/</span>, relative to <span class=\"mono\">studio.html</span>.")}`,
+      B(`${MSP_PROGRESS_DOCS.length} documents`),
+    )}`;
+  }
+  const MSP_TABS = ["Definition", "Dossier", "Benefits map & profiles", "Tranches & reviews", "Benefits realization", "Progress", "Stakeholders"];
   function mspBodyFor(tab, source) {
     return tab === "Definition"
       ? mspDefinition(source)
@@ -2573,7 +3085,9 @@ window.installV2 = function (api, enterprise) {
             ? mspTranches(source)
             : tab === "Benefits realization"
               ? mspRealization(source)
-              : mspStakeholders(source);
+              : tab === "Progress"
+                ? mspProgress(source)
+                : mspStakeholders(source);
   }
   function mspDefinitionBody(tab) {
     // Signed in, a refused read keeps the published snapshot (when the pack carries one) and
@@ -2623,12 +3137,101 @@ window.installV2 = function (api, enterprise) {
           consoleOn() ? "API · no snapshot" : liveSrc
         }</span></div>`
       : ribbon(scope, false);
+  // The revision of the snapshot the page is actually rendering: the same fallback chain the
+  // signed-in probe reads from window.CONVEYOR_SNAPSHOT (git_sha, revision, payload digest, then
+  // generated_at), so a declaration can be matched against what was served (#2597).
+  const snapshotRevision = () => {
+    const served =
+      live ||
+      (window.CONVEYOR_SNAPSHOT && typeof window.CONVEYOR_SNAPSHOT === "object"
+        ? window.CONVEYOR_SNAPSHOT
+        : null);
+    if (!served) return "";
+    return String(
+      served.git_sha || served.revision || served.payload_sha256 || served.generated_at || "",
+    );
+  };
   // A destination that renders a published snapshot, not the live record, says so where a reader
   // and the screen probe can both see it. `data-source="snapshot"` is the machine-readable mark;
-  // the words are what a person reads. The claim-screens probe records this as the screen's
-  // declared source in place of an exercised control.
+  // `data-snapshot-revision` names the served revision so the probe can match it (#2498 open
+  // question 1, #2597). Attribute presence alone is never a proof. The claim-screens probe records
+  // this as the screen's declared source in place of an exercised control.
   const snapshotStatement = (scope) =>
-    `<div class="v2-ribbon" role="note" data-source="snapshot"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
+    `<div class="v2-ribbon" role="note" data-source="snapshot" data-snapshot-revision="${E(snapshotRevision())}"><strong>PUBLISHED SNAPSHOT</strong><span>${scope}</span><span class="v2-src">published at build · not a live API read</span></div>`;
+
+  // #2597: one read-safe control per destination. Each control invokes a manifest read verb for
+  // that destination's own data; the signed-in screen probe clicks it and a 2xx response proves
+  // the destination reads the live record. The literal action names live in this one function so
+  // claim_screens_inventory.py derives every control's manifest mapping and safety class from the
+  // manifest; every verb below is in the manifest and a read verb.
+  function pageReadAction(key) {
+    switch (key) {
+      case "adm":
+        return "architecture.contracts_list";
+      case "agents":
+        return "capability_agents.list";
+      case "architecture":
+        return "architecture.contracts_list";
+      case "authoring":
+        return "tools.list";
+      case "constraints":
+        return "architecture.contracts_list";
+      case "contribute":
+        return "actions.list";
+      case "control":
+        return "workers.leases";
+      case "delivery":
+        return "development_projects.list";
+      case "documents":
+        return "documents.list";
+      case "execution":
+        return "runs.list";
+      case "improve":
+        return "lessons.list";
+      case "improvement":
+        return "lessons.list";
+      case "jobs":
+        return "jobs.list";
+      case "jobtypes":
+        return "job_catalogue.list";
+      case "knowledge":
+        return "catalogues.list";
+      case "meetings":
+        return "meetings.list";
+      case "metering":
+        return "inference_calls.list";
+      case "operations":
+        return "incidents.list";
+      case "organisation":
+        return "organisation_layers.list";
+      case "outputs":
+        return "documents.list";
+      case "overview":
+        return "programmes.list";
+      case "plan":
+        return "programmes.list";
+      case "portfolio":
+        return "development_projects.list";
+      case "procedures":
+        return "procedures.list";
+      case "programme":
+        return "programmes.list";
+      case "projects":
+        return "development_projects.list";
+      case "scope":
+        return "capabilities.list";
+      case "standards":
+        return "catalogues.list";
+      case "toolkits":
+        return "toolkits.list";
+      case "tools":
+        return "tools.list";
+      case "validation":
+        return "actions.list";
+      default:
+        return "actions.list";
+    }
+  }
   const runTone = (status) =>
     status === "succeeded"
       ? "green"
@@ -3638,6 +4241,14 @@ window.installV2 = function (api, enterprise) {
         tone: docs.length ? "green" : "bad",
       };
     };
+    const docTitleLink = (doc) => {
+      const href = mspOutputHref(doc);
+      const title = doc.title || short(doc.id || "", 8);
+      return href
+        ? `<a class="e-project-link" data-progress="output-doc" href="${E(href)}">${E(title)}</a>`
+        : E(title);
+    };
+    const docCell = (docs) => (docs.length ? docs.map(docTitleLink).join(" · ") : "—");
     let published = 0;
     let nextMarked = false;
     const row = (category, markNext) => {
@@ -3645,7 +4256,7 @@ window.installV2 = function (api, enterprise) {
       if (current.docs.length) published += 1;
       const next = markNext && !current.docs.length && !nextMarked;
       if (next) nextMarked = true;
-      return `<tr><td><strong>${E(category)}</strong>${next ? ` ${B("next", "amber")}` : ""}</td><td>${B(current.label, current.tone)}</td><td>${current.docs.length ? E(current.docs.map((doc) => doc.title).join(" · ")) : "—"}</td><td>—</td></tr>`;
+      return `<tr><td><strong>${E(category)}</strong>${next ? ` ${B("next", "amber")}` : ""}</td><td>${B(current.label, current.tone)}</td><td>${docCell(current.docs)}</td><td>—</td></tr>`;
     };
     const rows = categories.map((category) => row(category, true));
     if (project.key === "P0") {
@@ -3666,7 +4277,7 @@ window.installV2 = function (api, enterprise) {
     const closureRows = closure.map((category) => {
       const current = stateOf(category);
       if (current.docs.length) closurePublished += 1;
-      return `<tr><td><strong>${E(category)}</strong></td><td>${B(current.label, current.tone)}</td><td>${current.docs.length ? E(current.docs.map((doc) => doc.title).join(" · ")) : "—"}</td><td>—</td></tr>`;
+      return `<tr><td><strong>${E(category)}</strong></td><td>${B(current.label, current.tone)}</td><td>${docCell(current.docs)}</td><td>—</td></tr>`;
     });
     const closureBlock = closure.length
       ? `<h4>At closure</h4>${table(["Output", "State", "Document", "Action"], closureRows)}`
@@ -6651,6 +7262,7 @@ window.installV2 = function (api, enterprise) {
       partial: rows.filter((row) => row && row.status === "partial").length,
       absent: rows.filter((row) => row && row.status === "absent").length,
     });
+
     const stdDue = (artefact) => (artefact.due_state ? artefact.due_state === "due" : true);
     const stdRequired = (artefact) => artefact.mandatory !== false;
     const standardDue = artefacts.filter((row) => row && stdDue(row));
@@ -7879,17 +8491,20 @@ window.installV2 = function (api, enterprise) {
       )} not due</a>${programmeLinks}</div>
     </div>`;
 
+
     return `<div class="page enterprise">${heading(
       "Portfolio",
       "The conveyor programme's duration, completion, portfolio-level issues and action items, read from the published snapshot.",
       `${route("Plan & WBS", "plan", "", "board")}${route("Projects", "projects", "", "projects")}`,
       "PORTFOLIO & PLAN",
     )}${consoleRibbon(
+
       `The published programme snapshot${
         programme.name ? ` · ${E(programme.name)}` : ""
       }: duration, completion, portfolio issues and action items.`,
       projectRows.length > 0,
     )}${unknownProgramme}${provenanceBlock}${durationPanel}${completionPanel}${issuesPanel}${actionsPanel}</div>`;
+
   }
 
   /* ------------------------------------------------------------ Delivery (#2043) */
@@ -10315,7 +10930,9 @@ window.installV2 = function (api, enterprise) {
               ? realization
               : tab === "Dossier"
                 ? mspDossier(mspSource())
-                : stakeholdersPanel;
+                : tab === "Progress"
+                  ? mspProgress(mspSnapshotSource(), { study: true })
+                  : stakeholdersPanel;
 
     return `<div class="page enterprise">${heading(
       "Programme definition",
@@ -14650,6 +15267,18 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         render();
         consoleLoad();
         break;
+      case "page-read": {
+        // #2597: exercise the destination's own manifest read action; a 2xx is the screen proof.
+        if (C && consoleOn()) {
+          const action = pageReadAction(d.page);
+          if (action) {
+            Promise.resolve(C.action(action, {}))
+              .then(() => render())
+              .catch(() => render());
+          }
+        }
+        break;
+      }
       case "console-intake":
         consoleIntake(d.project, d.issue);
         break;

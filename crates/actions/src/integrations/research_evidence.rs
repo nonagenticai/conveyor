@@ -1101,7 +1101,7 @@ async fn research_book_query(
 ) -> Result<BookQueryOut, ActionError> {
     let Some(strata) = Strata::from_env() else {
         return Ok(BookQueryOut::Unavailable {
-            reason: "strata-rag is not configured (CONVEYOR_STRATA_RAG_URL)".to_owned(),
+            reason: "strata-rag is not configured (CONVEYOR_EXTERNAL_STRATA_RAG_URL)".to_owned(),
         });
     };
     let token = match store::secret::open_named_tx(&mut *tx, ctx.tenant, RAG_TOKEN_SECRET).await {

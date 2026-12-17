@@ -90,6 +90,10 @@ pub struct RequestedSettings {
     pub sample_rate: Option<u32>,
     #[serde(default)]
     pub name: Option<String>,
+    #[serde(default)]
+    pub master_lufs: Option<f64>,
+    #[serde(default)]
+    pub true_peak_db: Option<f64>,
 }
 
 /// `media.render_timeline` params.
@@ -286,6 +290,22 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
                 )));
             }
         }
+        for (field, requested_value, planned) in [
+            ("master_lufs", requested.master_lufs, settings.master_lufs),
+            (
+                "true_peak_db",
+                requested.true_peak_db,
+                settings.true_peak_db,
+            ),
+        ] {
+            if let Some(value) = requested_value
+                && (value - planned).abs() > 1e-9
+            {
+                return Err(invalid(format!(
+                    "settings.{field} is {value}, but the plan's audio contract is {planned}; the plan governs the render"
+                )));
+            }
+        }
     }
 
     std::fs::create_dir_all(&config.out_dir)
@@ -378,7 +398,16 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
                 .map_err(|error| failed(format!("cannot move the preview into place: {error}")))?;
             None
         }
-        Quality::Final => Some(audio::master(&joined, &output, config).await?),
+        Quality::Final => Some(
+            audio::master_with_contract(
+                &joined,
+                &output,
+                config,
+                settings.master_lufs,
+                settings.true_peak_db,
+            )
+            .await?,
+        ),
     };
 
     let encoder = segment::Encoder::for_quality(&settings, request.quality);

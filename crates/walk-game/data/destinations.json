@@ -463,6 +463,12 @@
       "view": "GovernanceScreen",
       "room": "governance",
       "owner": "T9"
+    },
+    {
+      "path": "/data",
+      "view": "DataGovernanceScreen",
+      "room": "governance",
+      "owner": "T15"
     }
   ]
 }

@@ -2063,6 +2063,8 @@ fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> Handler
         role: Role::KataExecutor,
         policy: Default::default(),
         channel: None,
+        surface: None,
+        pool: None,
         request_id: None,
         depth: 0,
         version: None,

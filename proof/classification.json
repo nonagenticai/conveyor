@@ -1,12 +1,12 @@
 {
   "counts": {
     "contradicted": 1,
-    "extraction-wall": 46,
-    "proved": 1,
+    "extraction-wall": 53,
+    "proved": 2,
     "spec-mismatch": 1,
     "traced": 0,
     "unformalised": 0,
-    "unimplemented": 8
+    "unimplemented": 0
   },
   "scenarios": [
     {
@@ -85,12 +85,11 @@
     {
       "action": "architecture.contracts_request",
       "evidence": {
-        "absent_actions": [],
-        "command": "python3 scripts/proof/absence.py svc-06.3",
-        "detail": "Unimplemented: ContractRequestIn has no purpose, scope or review_date fields and request_contract_tx validates only kind/phase/supersedes, then inserts; there is no 422 metadata refusal. The named test architecture_contracts.rs never invokes architecture.contracts_request."
+        "blocker": "Postgres contract write + async sqlx validation and 422 refusal",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-06",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-06.3"
     },
     {
@@ -116,11 +115,18 @@
     {
       "action": "approvals.decide",
       "evidence": {
-        "blocker": "Postgres policy/approval reads + async transaction",
-        "next_leaf": "separation predicate requested_by == Some(approver_id) && !sole_holder_waiver in record_decision_tx (crates/store/src/approval.rs:1184-1220); refusal 409 conflict"
+        "axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "certificate": "proof/certificates/svc-08.2.json",
+        "grade": "refined",
+        "method": "aeneas",
+        "theorem": "svc_08_2_holds"
       },
       "service": "AS-08",
-      "status": "extraction-wall",
+      "status": "proved",
       "verify": "svc-08.2"
     },
     {
@@ -396,14 +402,11 @@
     {
       "action": "campaign.create",
       "evidence": {
-        "absent_actions": [
-          "campaign.create"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-31.1",
-        "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action exists to write the campaign row from a brief (lead.capture from #2377 U3 writes one typed lead card and lead_capture row only). crates/actions/tests/campaign_lead.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-31.1"
     },
     {
@@ -420,77 +423,61 @@
     {
       "action": "campaign.create",
       "evidence": {
-        "absent_actions": [
-          "campaign.create"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-31.3",
-        "detail": "Unimplemented: AS-31 target family campaign.* is absent; no campaign.* action or tenant campaign-contract lookup/error exists. crates/actions/tests/campaign_lead.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-31.3"
     },
     {
       "action": "messages.send",
       "evidence": {
-        "absent_actions": [],
-        "command": "python3 scripts/proof/absence.py svc-31.4",
-        "detail": "Unimplemented: the contract's outbound surface is messages.send; its handler has no consent gate for the lead_unconsented_contact precondition and refuses nothing on an unconsented contact; crates/actions/tests/campaign_lead.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-31",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-31.4"
     },
     {
       "action": "sales.advance",
       "evidence": {
-        "absent_actions": [
-          "sales.advance"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.1",
-        "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action exists to move a qualified lead card or record the procedure step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.1"
     },
     {
       "action": "sales.advance",
       "evidence": {
-        "absent_actions": [
-          "sales.advance"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.2",
-        "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales qualification refusal exists on an advance to the order step. Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.2"
     },
     {
       "action": "sales.approve",
       "evidence": {
-        "absent_actions": [
-          "sales.approve"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.3",
-        "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales approval action carries the self-approval refusal (the gate refusal exists for approvals.decide, not for a sales.* action). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.3"
     },
     {
       "action": "sales.advance",
       "evidence": {
-        "absent_actions": [
-          "sales.advance"
-        ],
-        "command": "python3 scripts/proof/absence.py svc-33.4",
-        "detail": "Unimplemented: AS-33 target family sales.* is absent; no sales advance action carries a missing-procedure error (the run lookup reports process.not_published, not a sales.* refusal). Partial typed-card capability exists: the crm_lead.READY process is published by conveyor_store::process_seed::apply_type and exercised by m3_sales_procedure_run (asserts 201), m3_sales_gate_refusal (not ignored; asserts 412 precondition-failed on an ungated cards.move), m3_sales_procedure_runs_to_gate and m3_sales_ungated_transition_refused in crates/actions/tests/m3.rs; crates/actions/src/process/runs.rs resolves a published process (process.not_published otherwise). crates/actions/tests/sales_lead_order.rs does not exist."
+        "blocker": "Postgres transaction + outbox insert (async sqlx)",
+        "next_leaf": "none specified: implementation and test refs are in the audit verdict evidence"
       },
       "service": "AS-33",
-      "status": "unimplemented",
+      "status": "extraction-wall",
       "verify": "svc-33.4"
     },
     {
@@ -615,5 +602,5 @@
     }
   ],
   "schema": "conveyor.classification/v1",
-  "tree_sha256": "81ed59e47b42f368b01d342e68dacad1bfa8714b4b6145658c17425b1d4c5bdd"
+  "tree_sha256": "dcac203031527ed727239265016ee0e2f9ea1671f9d6aba3b4be295ca0b1b19a"
 }

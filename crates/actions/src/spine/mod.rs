@@ -416,6 +416,7 @@ fn plan_approval_error(error: store::ApprovalStoreError, action: &str) -> Action
             ),
         ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),
+        other => crate::control::approval_error(other, action),
     }
 }
 
@@ -5940,7 +5941,15 @@ async fn cadences_approve_plan(
                 "delegation_ref": reference.to_string()
             }),
         ),
-        None => (DeciderKind::Human, serde_json::json!({ "channel": "web" })),
+        None => {
+            let mut via = serde_json::json!({
+                "channel": ctx.surface.as_ref().map(|c| c.kind()).unwrap_or("web")
+            });
+            if let Some(sender) = ctx.surface.as_ref().and_then(|c| c.sender_ref()) {
+                via["sender_ref"] = serde_json::Value::String(sender.to_owned());
+            }
+            (DeciderKind::Human, via)
+        }
     };
     let decision = Decision {
         approver_id: ctx.actor_id,

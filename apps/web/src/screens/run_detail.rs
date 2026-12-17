@@ -994,7 +994,7 @@ fn RunContextPanel(run: RunOut, steps: Vec<RunStep>) -> impl IntoView {
             client
                 .invoke(
                     "runs.context_get",
-                    json!({ "run_id": id }),
+                    json!({ "id": id }),
                     InvokeOptions::default(),
                 )
                 .await

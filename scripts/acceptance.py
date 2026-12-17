@@ -8,9 +8,14 @@ release reachable on partial evidence:
     conclude a declared `conclusion` (defaulting to `success`), or one of the row's
     `conclusions` where the same context legitimately differs by ref (`dco` is
     pull_request-only: `success` on a PR sha, `skipped` on a main push); an absent or
-    unfinished run is red, never a pass, and an earlier success never masks a later failure;
-    the repository's own required-check authority (ruleset, else branch protection) must not
-    name a context the manifest omits;
+    unfinished run is red, never a pass, and an earlier success never masks a later failure.
+    A `skipped` run is accepted only when the manifest's `skip_events` declares its workflow
+    event, its `path_predicate` classifier says no input changed on a path-gated event
+    (`pull_request`/`merge_group`, or a `push` with a completed successful or justified
+    `merge_group` run on the same sha — `None`, unknown events and `workflow_dispatch` are
+    refused), or an earlier run on the same commit succeeded; the repository's own
+    required-check authority (ruleset, else branch protection) must not name a context the
+    manifest omits;
   * **probes** — every declared surface must answer its declared status; 404/422/5xx are never
     "reachable", and a 401 counts only where the manifest declares it (e.g. `/mcp`);
   * **commands** — each executable check runs and must select at least one test. Zero-selected
@@ -25,6 +30,7 @@ Run: `python3 scripts/acceptance.py --sha "$GITHUB_SHA"` (or with no `--sha`, `g
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -38,6 +44,8 @@ from pathlib import Path
 from typing import Callable
 
 DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "acceptance" / "native.toml"
+CLASSIFY_PATHS = Path(__file__).resolve().parent / "ci" / "classify_paths.py"
+_CHECK_RUN_RUN_ID = re.compile(r"/actions/runs/(\d+)(?:/|$)")
 # The job's `github.token` cannot read classic branch protection (403 "Resource not accessible
 # by integration"; measured 2026-12-15 on run 49442792667 after the required contexts moved from
 # the ruleset to classic protection). The workflow mints the ci-bot App token scoped to
@@ -157,6 +165,79 @@ def required_contexts(repo: str, branch: str, *, token: str | None = None) -> se
     return names
 
 
+def changed_paths_needed(predicate: str, paths: list[str]) -> bool:
+    """Ask `scripts/ci/classify_paths.py` whether changed paths require a path-gated context.
+
+    Fail-safe: an unreadable classifier or an unknown predicate reports True (the job would have
+    been needed), so a skip is never justified by a predicate that could not answer.
+    """
+    try:
+        spec = importlib.util.spec_from_file_location("acceptance_classify_paths", CLASSIFY_PATHS)
+        if spec is None or spec.loader is None:
+            return True
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return bool(module.needed(predicate, paths))
+    except (ImportError, OSError, ValueError, AttributeError):
+        return True
+
+
+def commit_changed_paths(repo: str, sha: str) -> list[str] | None:
+    """The changed paths of `sha`, or None when they cannot be read completely.
+
+    Prefers the local object database (the workflow checks out the commit and its parent); falls
+    back to GitHub's commit endpoint. An API error, an absent/empty response or a full 300-file
+    page (the endpoint's truncation limit) is unreadable evidence — the caller refuses to justify
+    a skip on path grounds rather than treating a truncated list as complete.
+    """
+    try:
+        parent = run(["git", "rev-parse", "--verify", "--quiet", f"{sha}^"])
+        if parent.returncode == 0 and parent.stdout.strip():
+            base = parent.stdout.strip()
+            diff = run(["git", "diff", "--name-only", base, sha])
+            if diff.returncode == 0:
+                return [line for line in diff.stdout.splitlines() if line] or []
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        data = gh_json(f"repos/{repo}/commits/{sha}")
+    except (RuntimeError, json.JSONDecodeError):
+        return None
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, list) or not files or len(files) >= 300:
+        return None
+    paths: list[str] = []
+    for item in files:
+        if not isinstance(item, dict) or not isinstance(item.get("filename"), str):
+            return None
+        paths.append(item["filename"])
+        previous = item.get("previous_filename")
+        if isinstance(previous, str) and previous:
+            paths.append(previous)
+    return paths
+
+
+def check_run_event(run: dict, repo: str, cache: dict[str, str | None]) -> str | None:
+    """The workflow event (push, merge_group, pull_request, ...) that produced a check run.
+
+    A check-run payload carries the check-suite id, not the event; its `details_url` names the
+    Actions run. Unreadable or absent evidence returns None (a declared event skip is never
+    granted without proof).
+    """
+    url = str(run.get("details_url") or run.get("html_url") or "")
+    match = _CHECK_RUN_RUN_ID.search(url)
+    if not match:
+        return run.get("event") if isinstance(run.get("event"), str) else None
+    run_id = match.group(1)
+    if run_id not in cache:
+        try:
+            data = gh_json(f"repos/{repo}/actions/runs/{run_id}")
+            cache[run_id] = str(data.get("event") or "") or None if isinstance(data, dict) else None
+        except (RuntimeError, json.JSONDecodeError):
+            cache[run_id] = None
+    return cache[run_id]
+
+
 def context_conclusions(row: dict) -> set[str]:
     """The conclusions this context may legitimately carry on the commit under test.
 
@@ -189,12 +270,85 @@ def latest_check_run(runs: list[dict]) -> dict | None:
     )
 
 
-def context_verdict(row: dict, found: list[dict]) -> tuple[bool, str]:
-    """Judge one context from its runs alone: the latest run decides, and pending is never a pass.
+def skip_justification(
+    row: dict,
+    latest: dict,
+    found: list[dict],
+    changed_paths: list[str] | None = None,
+    _seen: set[int] | None = None,
+) -> str | None:
+    """Why a `skipped` latest run is intentional, or None when the skip is not justified.
+
+    A skip is only accepted on positive evidence, never because it is merely `skipped`:
+
+      * an earlier completed run of the same context on this exact commit succeeded (e.g. the
+        merge-queue run proved it and a later merge-proven push skipped it);
+      * the run's own workflow event is one the manifest declares in `skip_events` (e.g.
+        `service-image` is excluded from `merge_group` by design);
+      * the manifest's `path_predicate` (the same scripts/ci/classify_paths.py predicate the
+        workflow's `classify` job calls) says no input changed on this commit. That is only a
+        proof on a path-gated event (`pull_request`, `merge_group`, or a merge-proven `push`);
+        `None`, unknown events and `workflow_dispatch` are refused. On a `push`, the proof must
+        be a completed `merge_group` run on the same sha that itself succeeded or was justified
+        — a failed, cancelled, pending or absent merge-queue run never justifies the skip.
+    """
+    seen = set() if _seen is None else _seen
+    name = row["name"]
+    for earlier in found:
+        if earlier is latest:
+            continue
+        if earlier.get("status") == "completed" and earlier.get("conclusion") == "success":
+            return f"{name!r} is skipped; an earlier run on this commit succeeded"
+    event = latest.get("event")
+    declared_events = row.get("skip_events") or []
+    if isinstance(event, str) and event in declared_events:
+        return f"{name!r} is skipped on {event} by design"
+    predicate = row.get("path_predicate")
+    if predicate:
+        if changed_paths is None or event not in ("pull_request", "merge_group", "push"):
+            return None
+        if not changed_paths_needed(str(predicate), changed_paths):
+            if event == "push":
+                proof = None
+                for earlier in found:
+                    if earlier is latest or earlier.get("event") != "merge_group":
+                        continue
+                    if earlier.get("status") != "completed":
+                        continue
+                    conclusion = earlier.get("conclusion")
+                    if conclusion == "success":
+                        proof = earlier
+                        break
+                    if conclusion == "skipped":
+                        key = id(earlier)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        if skip_justification(
+                            row, earlier, found, changed_paths, seen
+                        ) is not None:
+                            proof = earlier
+                            break
+                if proof is None:
+                    return None
+            return f"{name!r} is skipped: no {predicate} inputs changed on this commit"
+    return None
+
+
+def context_verdict(
+    row: dict,
+    found: list[dict],
+    *,
+    changed_paths: list[str] | None = None,
+) -> tuple[bool, str]:
+    """Judge one context from its runs: the latest run decides, pending is never a pass.
 
     "Any success wins" was the false green measured 2026-12-10 on `75fd451e`: the merge-queue
     run's `checks`, `image` and `design-pack` successes masked the later push run's failures on
     the same sha. An absent context is red; a run that has not completed is pending and red.
+    A `skipped` latest run passes only when `skip_justification` proves the skip intentional
+    (or the manifest's declared `conclusions` explicitly includes `skipped`); a skip that should
+    have run, a failure and a missing context are all red.
     """
     name = row["name"]
     expected = context_conclusions(row)
@@ -206,6 +360,10 @@ def context_verdict(row: dict, found: list[dict]) -> tuple[bool, str]:
     if latest.get("status") != "completed" or conclusion is None:
         return False, f"{name!r} is {latest.get('status') or 'pending'}, not completed"
     if conclusion not in expected:
+        if conclusion == "skipped":
+            justification = skip_justification(row, latest, found, changed_paths)
+            if justification is not None:
+                return True, justification
         return False, (
             f"{name!r} concluded {conclusion!r}, expected {expected_display!r} "
             f"(latest of {len(found)} run(s))"
@@ -222,12 +380,21 @@ def check_contexts(manifest: dict, repo: str, sha: str) -> bool:
     except (RuntimeError, json.JSONDecodeError) as error:
         fail(f"contexts: {error}")
         return False
+    changed_paths: list[str] | None = None
+    if any(row.get("path_predicate") for row in manifest["contexts"]):
+        changed_paths = commit_changed_paths(repo, sha)
     by_name: dict[str, list[dict]] = {}
     for check in checks:
         by_name.setdefault(check.get("name") or "", []).append(check)
+    event_cache: dict[str, str | None] = {}
     declared = {row["name"] for row in manifest["contexts"]}
     for row in manifest["contexts"]:
-        ok_run, verdict = context_verdict(row, by_name.get(row["name"]) or [])
+        found = by_name.get(row["name"]) or []
+        if row.get("skip_events") or row.get("path_predicate"):
+            for run in found:
+                if "event" not in run:
+                    run["event"] = check_run_event(run, repo, event_cache)
+        ok_run, verdict = context_verdict(row, found, changed_paths=changed_paths)
         if ok_run:
             ok(f"contexts: {verdict}")
         else:
@@ -541,6 +708,99 @@ def self_test() -> int:
                          {"name": "dco", "status": "completed", "conclusion": "skipped",
                           "started_at": "2026-12-10T20:39:00Z"}])[0],
         "a declared conclusion set is judged on the latest run only",
+    )
+    design_row = {"name": "design-pack", "path_predicate": "design"}
+    merge_group_skip = {
+        "name": "design-pack", "status": "completed", "conclusion": "skipped",
+        "event": "merge_group", "id": 301, "started_at": "2026-12-16T16:50:33Z",
+    }
+    expect(
+        context_verdict(design_row, [merge_group_skip], changed_paths=["src/main.rs"])[0],
+        "an intentional path-filter skip is accepted when no design input changed",
+    )
+    expect(
+        not context_verdict(design_row, [merge_group_skip],
+                            changed_paths=["docs/design/docs/a.html"])[0],
+        "a skipped path-gated context is red when its inputs changed and it should have run",
+    )
+    expect(
+        context_verdict(design_row, [merge_group_skip],
+                        changed_paths=None)[0] is False,
+        "a skipped path-gated context is red when the changed paths cannot be read",
+    )
+    proven_push = [
+        merge_group_skip,
+        {"name": "design-pack", "status": "completed", "conclusion": "skipped",
+         "event": "push", "id": 302, "started_at": "2026-12-16T17:23:21Z"},
+    ]
+    expect(
+        context_verdict(design_row, proven_push, changed_paths=["src/main.rs"])[0],
+        "a merge-proven push skip is accepted when the merge-queue run exists on the same commit",
+    )
+    earlier_success = [
+        {**merge_group_skip, "conclusion": "success", "id": 300},
+        proven_push[1],
+    ]
+    expect(
+        context_verdict(design_row, earlier_success, changed_paths=["docs/design/docs/a.html"])[0],
+        "a later skip is accepted when an earlier run on the same commit succeeded",
+    )
+    direct_push_skip = [
+        {"name": "design-pack", "status": "completed", "conclusion": "skipped",
+         "event": "push", "id": 302, "started_at": "2026-12-16T17:23:21Z"},
+    ]
+    expect(
+        not context_verdict(design_row, direct_push_skip, changed_paths=["src/main.rs"])[0],
+        "a main push skip with no merge-queue proof is red even when no design input changed",
+    )
+    unreadable_event_skip = [{**merge_group_skip, "event": None}]
+    expect(
+        not context_verdict(design_row, unreadable_event_skip,
+                            changed_paths=["src/main.rs"])[0],
+        "a path-gated skip is red when the workflow event is unreadable",
+    )
+    expect(
+        not context_verdict(design_row, [{**merge_group_skip, "event": "workflow_dispatch"}],
+                            changed_paths=["src/main.rs"])[0],
+        "a path-gated skip is red on workflow_dispatch",
+    )
+    failed_mg_push = [
+        {**merge_group_skip, "conclusion": "failure", "id": 303},
+        proven_push[1],
+    ]
+    expect(
+        not context_verdict(design_row, failed_mg_push, changed_paths=["src/main.rs"])[0],
+        "a failed merge-queue run never justifies a push skip",
+    )
+    pending_mg_push = [
+        {**merge_group_skip, "status": "in_progress", "conclusion": None, "id": 304},
+        proven_push[1],
+    ]
+    expect(
+        not context_verdict(design_row, pending_mg_push, changed_paths=["src/main.rs"])[0],
+        "a pending merge-queue run never justifies a push skip",
+    )
+    service_row = {"name": "service-image", "skip_events": ["merge_group"]}
+    service_skip = {
+        "name": "service-image", "status": "completed", "conclusion": "skipped",
+        "event": "merge_group", "id": 401, "started_at": "2026-12-16T16:50:33Z",
+    }
+    expect(
+        context_verdict(service_row, [service_skip])[0],
+        "an event-level designed skip is accepted on its declared event",
+    )
+    expect(
+        not context_verdict(service_row, [{**service_skip, "event": "push"}])[0],
+        "an event-level designed skip is red on an event where the context should have run",
+    )
+    expect(
+        not context_verdict(service_row, [])[0],
+        "a missing context is still red when skip rules are declared",
+    )
+    expect(
+        changed_paths_needed("design", ["docs/design/docs/a.html"])
+        and not changed_paths_needed("design", ["src/main.rs"]),
+        "the skip path predicate follows the workflow classify predicate",
     )
 
     def paged(pages: dict) -> object:

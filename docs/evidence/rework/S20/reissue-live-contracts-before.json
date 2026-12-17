@@ -1,0 +1,106 @@
+{
+  "items": [
+    {
+      "approval_id": "01a23d04-b7b0-7955-8589-a9420374bab2",
+      "approved_at": "2026-12-03T17:47:35.223138Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The plan's §7 gate names the acceptance: the schema suite proves one table RLS-forced and no spend column; the gate suite proves a climb cannot redraw S19's split and that no round runs before the plan is signed; the regrade suite proves a grader fix lands in a new run; the compare suite proves refusal across versions, graders or splits; the domain rules suite proves the keep/revert rules; the stall suite proves a fourth content round is refused; the cost suite proves no round without registered gates; the final suite proves the report names the winner; and the served lock check holds. The record carries the project as measured built; the gate's commands are `rbuild` invocations, and `rbuild` was retired by the owner on 2026-11-20, so this statement claims no run of them.",
+        "assignment": "The architecture work assigns S20 the hillclimb loop the eval and benchmark surface must carry: one `eval_climb` state per climb, six `eval_climbs.*` actions plus `eval_runs.regrade`, two events, the stall-triage round, the cost-search goal and the final report. This statement governs the retrospective record of a project the record marks closed and measured built, read at the 2026-11-28 snapshot under the standing delegation.",
+        "contract": "The contract is the delivery contract this pack carries: one `eval_climb` row per climb with spend read as a sum over `eval_case_result.usage` rather than a maintained column; the split owned by S19's version and not redrawable by the climb; `eval_climbs.start` and `stop` behind `evals:approve` while `round` needs only `evals:write`; and the winning change applied only by a person's ordinary `procedures.update`.",
+        "responsibilities": "The programme architect authors this retrospective statement; the delivery team is accountable for the tree and its suites; the Architecture Board reviews the artefact set; the SRO accepts the project's closure at the tranche-9 review. The eval owner is consulted because the goal, the stopping condition and the plan sign-off are theirs, and the analyzer principal is the consumer the round action must serve without ever letting it set its own budget.",
+        "retrospective": "This statement is authored on 2026-11-28 for the tranche-9 rework. No contemporaneous statement of architecture work exists; the delivery was recorded in the slice plan, its migration and its suites. The statement records what the plan, the record and the tree show today, and it states plainly that the plan's §7 gate text still names `rbuild --gate`, a command the owner retired on 2026-11-20 in favour of the repository's GitHub-hosted preflight workflow for the compile and lint verdict.",
+        "scope": "In scope are `migrations/0029_s20_eval_climb_report.sql`, `crates/domain/src/eval/climb.rs` (the loop state machine, the keep/revert rule, the bucket vocabulary and the stopping predicate), `crates/store/src/eval/climb.rs`, `crates/actions/src/eval/climbs.rs`, the registry `EXPECTED` array and one `parity_http_mcp` sample per action. Out of scope are any UI, a second runtime, a second McNemar, mid-climb edits to an eval, its cases or its metrics, and any automatic application of a winning change to production code."
+      },
+      "enacting_actions": [],
+      "id": "01a23d04-aeaa-7e61-ab5f-3e1630237aca",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — S20 Eval Hillclimb (retrospective, 2026-11-28)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a23d04-6c7d-7d57-b8e4-bf646c167b4d",
+      "approved_at": "2026-12-03T17:47:15.881814Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "2026-11-28",
+        "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Phase-G review is compliant for the record set at the 2026-11-28 snapshot, and the closure decision is taken by an approver other than the requester.",
+        "commitments": "S20 delivers the hillclimb loop over one eval: one eval_climb state per climb, the six eval_climbs actions and eval_runs.regrade, the two events, the stall-triage round, the cost-search goal and the final report. Each round proposes one change, runs the full case set and is kept or reverted on S19's held-out number; spend is summed from the usage rows rather than counted; and the winning change is applied only by a person's ordinary procedures.update.",
+        "compliance": "Compliance is judged at the pinned 2026-11-28 snapshot against the record, which marks the project closed and measured built, and against the slice plan, whose §7 names the suites the tree carries: eval_climb_schema, eval_climb_gate, eval_regrade, eval_compare, eval_climb_rules, eval_stall, eval_cost_walk, eval_final and the served lock check. The plan's §7 commands are rbuild invocations; rbuild was retired by the owner on 2026-11-20, so this contract records the replacement preflight route and claims no run of a retired command.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S20.toml — the close gate's manifest for this project, pinned by the parent session; this pack does not edit it, and its receipt is read against it at the 2026-11-28 snapshot.",
+        "retrospective": "This delivery contract is authored retrospectively for the tranche-9 rework. The build carried no contemporaneous contract, so the commitments are read from the slice plan, the record and the tree at the 2026-11-28 snapshot and are not presented as an earlier agreement."
+      },
+      "enacting_actions": [],
+      "id": "01a23d04-62da-79ed-ab8a-92413f2bb1cd",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — S20 Eval Hillclimb (retrospective, 2026-11-28)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a22b2e-b3d9-72aa-ba36-9b7ec03f26ca",
+      "approved_at": "2026-11-30T06:40:14.049583Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_at": "2026-11-28",
+        "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the Phase-G review is compliant for the record set at the 2026-11-28 snapshot, and the closure decision is taken by an approver other than the requester.",
+        "commitments": "S20 delivers the hillclimb loop over one eval: one eval_climb state per climb, the six eval_climbs actions and eval_runs.regrade, the two events, the stall-triage round, the cost-search goal and the final report. Each round proposes one change, runs the full case set and is kept or reverted on S19's held-out number; spend is summed from the usage rows rather than counted; and the winning change is applied only by a person's ordinary procedures.update.",
+        "compliance": "Compliance is judged at the pinned 2026-11-28 snapshot against the record, which marks the project closed and measured built, and against the slice plan, whose §7 names the suites the tree carries: eval_climb_schema, eval_climb_gate, eval_regrade, eval_compare, eval_climb_rules, eval_stall, eval_cost_walk, eval_final and the served lock check. The plan's §7 commands are rbuild invocations; rbuild was retired by the owner on 2026-11-20, so this contract records the replacement preflight route and claims no run of a retired command.",
+        "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "manifest": "acceptance/programme/S20.toml — the close gate's manifest for this project, pinned by the parent session; this pack does not edit it, and its receipt is read against it at the 2026-11-28 snapshot.",
+        "retrospective": "This delivery contract is authored retrospectively for the tranche-9 rework. The build carried no contemporaneous contract, so the commitments are read from the slice plan, the record and the tree at the 2026-11-28 snapshot and are not presented as an earlier agreement."
+      },
+      "enacting_actions": [],
+      "id": "01a22b2e-a47f-71c3-b45b-f838dcd92240",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — S20 Eval Hillclimb (retrospective, 2026-11-28)",
+      "version": 3
+    },
+    {
+      "approval_id": "01a22b2a-bf6a-719b-b4f0-af84abbe4cf1",
+      "approved_at": "2026-11-30T06:35:55.272420Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": "The plan's §7 gate names the acceptance: the schema suite proves one table RLS-forced and no spend column; the gate suite proves a climb cannot redraw S19's split and that no round runs before the plan is signed; the regrade suite proves a grader fix lands in a new run; the compare suite proves refusal across versions, graders or splits; the domain rules suite proves the keep/revert rules; the stall suite proves a fourth content round is refused; the cost suite proves no round without registered gates; the final suite proves the report names the winner; and the served lock check holds. The record carries the project as measured built; the gate's commands are `rbuild` invocations, and `rbuild` was retired by the owner on 2026-11-20, so this statement claims no run of them.",
+        "assignment": "The architecture work assigns S20 the hillclimb loop the eval and benchmark surface must carry: one `eval_climb` state per climb, six `eval_climbs.*` actions plus `eval_runs.regrade`, two events, the stall-triage round, the cost-search goal and the final report. This statement governs the retrospective record of a project the record marks closed and measured built, read at the 2026-11-28 snapshot under the standing delegation.",
+        "contract": "The contract is the delivery contract this pack carries: one `eval_climb` row per climb with spend read as a sum over `eval_case_result.usage` rather than a maintained column; the split owned by S19's version and not redrawable by the climb; `eval_climbs.start` and `stop` behind `evals:approve` while `round` needs only `evals:write`; and the winning change applied only by a person's ordinary `procedures.update`.",
+        "responsibilities": "The programme architect authors this retrospective statement; the delivery team is accountable for the tree and its suites; the Architecture Board reviews the artefact set; the SRO accepts the project's closure at the tranche-9 review. The eval owner is consulted because the goal, the stopping condition and the plan sign-off are theirs, and the analyzer principal is the consumer the round action must serve without ever letting it set its own budget.",
+        "retrospective": "This statement is authored on 2026-11-28 for the tranche-9 rework. No contemporaneous statement of architecture work exists; the delivery was recorded in the slice plan, its migration and its suites. The statement records what the plan, the record and the tree show today, and it states plainly that the plan's §7 gate text still names `rbuild --gate`, a command the owner retired on 2026-11-20 in favour of the repository's GitHub-hosted preflight workflow for the compile and lint verdict.",
+        "scope": "In scope are `migrations/0029_s20_eval_climb_report.sql`, `crates/domain/src/eval/climb.rs` (the loop state machine, the keep/revert rule, the bucket vocabulary and the stopping predicate), `crates/store/src/eval/climb.rs`, `crates/actions/src/eval/climbs.rs`, the registry `EXPECTED` array and one `parity_http_mcp` sample per action. Out of scope are any UI, a second runtime, a second McNemar, mid-climb edits to an eval, its cases or its metrics, and any automatic application of a winning change to production code."
+      },
+      "enacting_actions": [],
+      "id": "01a22b2a-b179-7702-ac1c-170cb30f052f",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requester_unknown": false,
+      "status": "superseded",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — S20 Eval Hillclimb (retrospective, 2026-11-28)",
+      "version": 3
+    }
+  ]
+}

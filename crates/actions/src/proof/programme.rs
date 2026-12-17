@@ -61,16 +61,16 @@ use super::render;
 /// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
 /// `card_done` derivation, classified `asserted`). Re-pinned at #2718, whose §11.3 step 3
 /// aligns the schema-refusal sentence with AS-25 svc-25.2 (no `tool_call` row); the merged
-/// model is unchanged, so this remains a spec re-pin, not a model edit. Re-pinned at #2826 for
-/// the consolidated coding surface: the §10.4 and §11.10 tool tables name the coding fleet's
-/// full action set (`coding_jobs.*`, `coding_workspaces.*`, `coding_github.call`); the model is
-/// unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #2826 mirror
-/// slice 2: §6.4 and §11.3 name the Java/CSharp profiles, `coverage`/`list_tests`/`race`
-/// options, `parity_schema`/`parity_behaviour`, the `graph`/`diagram`/`architecture`/
-/// `traceability`/`impact` batch kinds, the five workspace intelligence routes and
-/// `coding_capabilities.get`; the model is unchanged, so this is a spec re-pin, not a model
-/// edit.
-pub const SPEC_V2_SHA256: &str = "147fd1d54c222f64981478c9ed63870f4af5e0271e0edb6813452cb31d71318f";
+/// model is unchanged, so this remains a spec re-pin, not a model edit. Re-pinned over the
+/// #2787 C2 registration and at #2826 for the consolidated coding surface: the §10.4 and
+/// §11.10 tool tables name the coding fleet's full action set (`coding_jobs.*`,
+/// `coding_workspaces.*`, `coding_github.call`); the model is unchanged, so this is a spec
+/// re-pin, not a model edit. Re-pinned again for #2826 mirror slice 2: §6.4 and §11.3 name
+/// the Java/CSharp profiles, `coverage`/`list_tests`/`race` options,
+/// `parity_schema`/`parity_behaviour`, the `graph`/`diagram`/`architecture`/`traceability`/
+/// `impact` batch kinds, the five workspace intelligence routes and `coding_capabilities.get`;
+/// the model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "5aed56b2d4a96f602051e7a66e2b4555c4168956e2b6e972f8c88521f3c68fdd";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

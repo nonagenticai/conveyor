@@ -1,0 +1,12 @@
+# Schema: conveyor-extraction-link/v1
+#
+# Approvals decide separation kernel (S4, #2912): `approvals.decide` / AS-08 `svc-08.2`.
+schema = "conveyor-extraction-link/v1"
+kind = "rust-aeneas"
+verify = "svc-08.2"
+theorem = "svc_08_2_holds"
+source = "crates/proof-core/src/approval.rs"
+theory = "Conveyor.Domain.Approval"
+items = [
+  "conveyor_proof_core::approval::decide_separation",
+]

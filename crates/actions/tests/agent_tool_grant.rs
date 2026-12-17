@@ -474,3 +474,259 @@ async fn the_shipped_sre_grant_projects_its_reads_and_not_its_writes() {
         "the run the call lands on carries the agent id"
     );
 }
+
+/// @verify=DI-1.3
+///
+/// The seeded media/production toolkit and its agent grant cover every in-process production
+/// action across `media.*`, `decks.*`, `produce.*`, `analyse.*` and `studio.*`, and the manifest
+/// validates against the live action registry. The toolkit stays `draft` until deployment records
+/// its dated live serve-route receipt (the T14 gate); the grant is explicitly `pending_live`, so
+/// no receipt or published state is invented here.
+#[test]
+fn media_production_toolkit_and_grants_cover_production_actions() {
+    use conveyor_actions::registry::registry;
+    use conveyor_actions::spec::{Effect, HandlerRef};
+    use conveyor_actions::toolkits::manifest::{self, manifests};
+    use conveyor_actions::toolkits::publish;
+
+    const PRODUCTION_PREFIXES: [&str; 5] = ["media.", "decks.", "produce.", "analyse.", "studio."];
+    let actions = registry();
+
+    let manifests = manifests().expect("the embedded toolkit manifests validate");
+    let toolkit = manifests
+        .iter()
+        .find(|manifest| manifest.key == "media_production")
+        .expect("the seeded media_production toolkit is embedded");
+    assert_eq!(
+        toolkit.destination.as_deref(),
+        Some("internal"),
+        "the production toolkit dispatches compiled in-process handlers"
+    );
+    assert_eq!(
+        toolkit.status, "draft",
+        "draft until deployment records the live serve-route receipt; no receipt is fabricated"
+    );
+    manifest::validate(toolkit)
+        .expect("the seeded media production toolkit validates against the action registry");
+    publish::check_contract(toolkit)
+        .expect("every write tool declares idempotency required and a read-back sibling");
+
+    let mut tool_keys: BTreeSet<String> = BTreeSet::new();
+    let mut covered_actions: BTreeSet<String> = BTreeSet::new();
+    for tool in &toolkit.tools {
+        assert!(
+            tool_keys.insert(tool.key.clone()),
+            "duplicate tool key {}",
+            tool.key
+        );
+        let spec = actions
+            .get(tool.action.as_str())
+            .unwrap_or_else(|| panic!("{} is not a registered action: {tool:?}", tool.action));
+        assert!(
+            matches!(
+                spec.handler,
+                HandlerRef::Internal(_) | HandlerRef::Detached(_)
+            ),
+            "{} must be an in-process handler for the internal toolkit: {:?}",
+            tool.action,
+            spec.handler
+        );
+        covered_actions.insert(tool.action.clone());
+        if matches!(spec.effect, Effect::Write | Effect::Destructive) {
+            assert_eq!(
+                tool.idempotency.as_deref(),
+                Some("required"),
+                "{} is a write and declares idempotency required",
+                tool.key
+            );
+            assert!(
+                tool.verification.is_some() || tool.verify.is_some(),
+                "{} is a write and declares a verification path",
+                tool.key
+            );
+        }
+    }
+
+    // Every write's declared read-back is a read action in this same toolkit.
+    for tool in &toolkit.tools {
+        let read_backs: Vec<&str> = tool
+            .verification
+            .as_deref()
+            .into_iter()
+            .chain(
+                tool.verify
+                    .as_ref()
+                    .and_then(|verify| verify.read_back.as_deref()),
+            )
+            .collect();
+        for read_back in read_backs {
+            let sibling = toolkit
+                .tools
+                .iter()
+                .find(|candidate| candidate.key == read_back)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{} verifies through unknown sibling {read_back:?}",
+                        tool.key
+                    )
+                });
+            let sibling_spec = actions
+                .get(sibling.action.as_str())
+                .unwrap_or_else(|| panic!("{} is not a registered action", sibling.action));
+            assert_eq!(
+                sibling_spec.effect,
+                Effect::Read,
+                "{} verifies through {read_back}, which is not a read",
+                tool.key
+            );
+        }
+    }
+
+    // The coverage set: every registered in-process action in the five production namespaces.
+    let expected: BTreeSet<String> = actions
+        .iter()
+        .filter(|spec| {
+            PRODUCTION_PREFIXES
+                .iter()
+                .any(|prefix| spec.name.as_ref().starts_with(*prefix))
+        })
+        .filter(|spec| {
+            matches!(
+                spec.handler,
+                HandlerRef::Internal(_) | HandlerRef::Detached(_)
+            )
+        })
+        .map(|spec| spec.name.to_string())
+        .collect();
+    assert!(
+        !expected.is_empty(),
+        "the production action set must not be empty"
+    );
+    for action in &expected {
+        assert!(
+            covered_actions.contains(action),
+            "the media_production toolkit does not cover in-process production action {action}"
+        );
+    }
+    for prefix in PRODUCTION_PREFIXES {
+        assert!(
+            expected.iter().any(|action| action.starts_with(prefix)),
+            "no registered in-process production action starts with {prefix}"
+        );
+        assert!(
+            covered_actions
+                .iter()
+                .any(|action| action.starts_with(prefix)),
+            "the toolkit covers no action starting with {prefix}"
+        );
+    }
+
+    // The seeded grants: every granted tool exists in the toolkit and its action is within the
+    // ceiling; together they name every in-process production action across all five namespaces.
+    let declaration = seed_json("agent-grants.json");
+    let grants: Vec<&Value> = declaration["grants"]
+        .as_array()
+        .expect("grants array")
+        .iter()
+        .filter(|grant| grant["toolkit_key"] == "media_production")
+        .collect();
+    assert!(
+        !grants.is_empty(),
+        "seed/agent-grants.json declares no media_production grant"
+    );
+    let mut granted_tools: BTreeSet<String> = BTreeSet::new();
+    let mut granted_actions: BTreeSet<String> = BTreeSet::new();
+    for grant in grants {
+        assert_eq!(
+            grant["pending_live"].as_bool(),
+            Some(true),
+            "a draft toolkit's grant must be explicitly pending_live: {grant}"
+        );
+        let ceiling_text = grant["effect_ceiling"]
+            .as_str()
+            .expect("the grant names an effect ceiling");
+        let ceiling = Effect::parse(ceiling_text)
+            .unwrap_or_else(|| panic!("{ceiling_text:?} is not a known effect ceiling"));
+        for expected_tool in grant["expected_tools"]
+            .as_array()
+            .expect("expected_tools array")
+        {
+            let key = expected_tool
+                .as_str()
+                .unwrap_or_else(|| panic!("tool key: {expected_tool}"));
+            let tool = toolkit
+                .tools
+                .iter()
+                .find(|tool| tool.key == key)
+                .unwrap_or_else(|| {
+                    panic!("grant expects {key}, which is absent from the media_production toolkit")
+                });
+            let spec = actions
+                .get(tool.action.as_str())
+                .unwrap_or_else(|| panic!("{} is not a registered action", tool.action));
+            assert!(
+                spec.effect.rank() <= ceiling.rank(),
+                "{} is {} above the grant ceiling {ceiling_text}",
+                tool.action,
+                spec.effect.as_str()
+            );
+            granted_tools.insert(key.to_owned());
+            granted_actions.insert(tool.action.clone());
+        }
+    }
+    assert_eq!(
+        granted_tools, tool_keys,
+        "the grant expects exactly the toolkit's tools"
+    );
+    for prefix in PRODUCTION_PREFIXES {
+        assert!(
+            granted_actions
+                .iter()
+                .any(|action| action.starts_with(prefix)),
+            "the grant names no production action starting with {prefix}"
+        );
+    }
+    for action in &expected {
+        assert!(
+            granted_actions.contains(action),
+            "the grant does not name production action {action}"
+        );
+    }
+
+    // The role agent declares tools.call and names the production actions across every family;
+    // its role text is present for the wiring drill.
+    let roles = seed_json("role-agents.json");
+    let agent = roles["agents"]
+        .as_array()
+        .expect("agents array")
+        .iter()
+        .find(|agent| agent["key"] == "media_producer")
+        .expect("seed/role-agents.json declares the media_producer agent");
+    let allowed: BTreeSet<String> = agent["allowed_actions"]
+        .as_array()
+        .expect("allowed_actions array")
+        .iter()
+        .map(|action| {
+            action
+                .as_str()
+                .unwrap_or_else(|| panic!("allowed action: {action}"))
+                .to_owned()
+        })
+        .collect();
+    assert!(
+        allowed.contains("tools.call"),
+        "media_producer must declare tools.call to reach the toolkit: {allowed:?}"
+    );
+    for prefix in PRODUCTION_PREFIXES {
+        assert!(
+            allowed.iter().any(|action| action.starts_with(prefix)),
+            "media_producer names no action starting with {prefix}: {allowed:?}"
+        );
+    }
+    assert!(
+        roles["role_text"]["media_producer"]
+            .as_str()
+            .is_some_and(|text| !text.trim().is_empty()),
+        "media_producer carries its role text"
+    );
+}

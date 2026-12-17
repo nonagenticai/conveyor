@@ -20,7 +20,7 @@
 # @verify=BRIDGE-CLASS-3 — each unimplemented scenario is absent from the action registry
 # @verify=BRIDGE-CLASS-4 — the audit and the pipeline cannot drift
 # @verify=PBC-1 — every mis-bound extraction-wall row binds the implementing action
-# @verify=PBC-2 — the AS-33 evidence names the partial sales capability that exists
+# @verify=PBC-2 — AS-33 is extraction-wall over the implemented sales actions and named tests
 # @verify=PBC-3 — classification labels are derived from executed evidence
 # @verify=PBC-4 — absence probes are derived from the contract and name the real surface
 # @verify=PBC-5 — AS-40 binds the page-spec publication surface (site.publish_page)
@@ -179,8 +179,11 @@ verifier = Path("proof/scripts/verify-slice.sh")
 if not verifier.is_file() or not verifier.stat().st_mode & 0o111:
     problems.append("proof/scripts/verify-slice.sh is missing or not executable")
 workflow = Path(".github/workflows/proof.yml").read_text(encoding="utf-8")
-if "bash proof/scripts/verify-slice.sh svc_10_2_holds" not in workflow:
-    problems.append("proof.yml does not run verify-slice.sh svc_10_2_holds")
+for theorem in ("svc_10_2_holds", "svc_08_2_holds", "verify_route_holds"):
+    if theorem not in workflow:
+        problems.append(f"proof.yml does not run verify-slice.sh {theorem}")
+if "bash proof/scripts/verify-slice.sh" not in workflow:
+    problems.append("proof.yml does not invoke verify-slice.sh")
 for p in problems:
     print(f"FAIL: {p}", file=sys.stderr)
 sys.exit(1 if problems else 0)
@@ -418,7 +421,7 @@ checks = [
 for verify, ok, what in checks:
     if not ok:
         problems.append(f"{verify}: {what} unmet")
-for verify in ("svc-14.4", "svc-16.1", "svc-43.2", "svc-43.3", "svc-43.4", "svc-43.1", "svc-01.4", "svc-08.1", "svc-08.2"):
+for verify in ("svc-14.4", "svc-16.1", "svc-43.2", "svc-43.3", "svc-43.4", "svc-43.1", "svc-01.4", "svc-08.1"):
     if verify not in evidence.get("extraction_wall", {}):
         problems.append(f"{verify}: no extraction-wall evidence after rebinding")
 for action in ("meetings.close_item", "positions.chart", "approvals.decide", "projects.execute", "messages.send", "site.publish_page"):
@@ -439,27 +442,36 @@ import json, re, sys
 root = Path(".")
 problems = []
 evidence = json.loads((root / "proof/classification/evidence.json").read_text(encoding="utf-8"))
+classification = {s["verify"]: s for s in json.loads((root / "proof/classification.json").read_text(encoding="utf-8"))["scenarios"]}
 verdicts = {r["verify"]: r for r in json.loads((root / "proof/audit/verdicts.json").read_text(encoding="utf-8"))["verdicts"]}
 conformance = {r["verify"]: r for r in json.loads((root / "proof/audit/conformance.json").read_text(encoding="utf-8"))["scenarios"]}
 m3 = (root / "crates/actions/tests/m3.rs").read_text(encoding="utf-8")
 runs = (root / "crates/actions/src/process/runs.rs").read_text(encoding="utf-8")
+sales_tests = (root / "crates/actions/tests/sales_lead_order.rs").read_text(encoding="utf-8")
 
+# #2911 audited main, where the AS-33 sales.* family was absent. This branch (#2719) implements
+# sales.advance and sales.approve, so the merged truth is extraction-wall over the named tests.
 stale = ("accepts 404 as success", "#[ignore] placeholder", "ignores 404")
-required = ("m3_sales_procedure_run", "asserts 201", "m3_sales_gate_refusal", "not ignored",
-            "m3_sales_procedure_runs_to_gate", "m3_sales_ungated_transition_refused",
-            "crm_lead.READY", "sales_lead_order.rs does not exist")
+required_tests = ("a_qualified_lead_advances_to_an_order", "an_unqualified_lead_cannot_reach_the_order_step",
+                  "a_job_cannot_approve_its_own_sale", "a_missing_sales_procedure_fails_closed")
 for verify in ("svc-33.1", "svc-33.2", "svc-33.3", "svc-33.4"):
-    detail = evidence.get("unimplemented", {}).get(verify, {}).get("detail", "")
+    entry = evidence.get("extraction_wall", {}).get(verify)
+    if not isinstance(entry, dict) or not entry.get("blocker") or not entry.get("next_leaf"):
+        problems.append(f"{verify}: no extraction-wall evidence with blocker and next_leaf")
+    if verify in evidence.get("unimplemented", {}):
+        problems.append(f"{verify}: still declared unimplemented")
+    if classification[verify]["status"] != "extraction-wall":
+        problems.append(f"{verify}: classification is {classification[verify]['status']!r}, not extraction-wall")
+    if verdicts[verify]["classification"] != "extraction-wall" or conformance[verify]["kind"] != "extraction-wall":
+        problems.append(f"{verify}: audit classification is not extraction-wall")
+    if verdicts[verify]["summary"] != conformance[verify]["reason"]:
+        problems.append(f"{verify}: verdict summary differs from conformance reason")
     for phrase in stale:
-        if phrase in detail:
-            problems.append(f"{verify}: evidence still carries stale claim {phrase!r}")
-    for phrase in required:
-        if phrase not in detail:
-            problems.append(f"{verify}: evidence lacks measured fact {phrase!r}")
-    if verdicts[verify]["summary"] != detail:
-        problems.append(f"{verify}: verdict summary differs from evidence detail")
-    if conformance[verify]["reason"] != detail:
-        problems.append(f"{verify}: conformance reason differs from evidence detail")
+        if phrase in json.dumps(verdicts[verify]):
+            problems.append(f"{verify}: verdict still carries stale claim {phrase!r}")
+for fn in required_tests:
+    if not re.search(rf"async fn {fn}\(", sales_tests):
+        problems.append(f"sales_lead_order.rs lacks fn {fn}")
 
 for fn in ("m3_sales_procedure_run", "m3_sales_gate_refusal", "m3_sales_procedure_runs_to_gate", "m3_sales_ungated_transition_refused"):
     match = re.search(rf"async fn {fn}\(", m3)
@@ -521,12 +533,15 @@ if by_id["svc-06.3"]["action"] != "architecture.contracts_request":
 def run(*args):
     return subprocess.run(["python3", "-I", "scripts/proof/absence.py", *args], cwd=root, capture_output=True, text=True)
 
+# #2911 ran on main, where AS-06.3's metadata validation and AS-31.4's outbound consent gate
+# were absent; this branch (#2719) implements both, so the contract-derived probes report
+# PRESENT/STALE (rc 1) and the classification must be re-audited.
 r = run("svc-06.3")
-if r.returncode != 0 or not r.stdout.startswith("ABSENT svc-06.3") or not all(f in r.stdout for f in ("purpose", "scope", "review_date")):
-    problems.append(f"svc-06.3 probe is not contract-derived ABSENT: rc={r.returncode} {r.stdout.strip()}")
+if r.returncode != 1 or not r.stdout.startswith("PRESENT/STALE svc-06.3") or not all(f in r.stdout for f in ("purpose", "scope", "review_date")):
+    problems.append(f"svc-06.3 probe is not contract-derived PRESENT/STALE: rc={r.returncode} {r.stdout.strip()}")
 r = run("svc-31.4")
-if r.returncode != 0 or not r.stdout.startswith("ABSENT svc-31.4") or "messages.send" not in r.stdout or "consent" not in r.stdout:
-    problems.append(f"svc-31.4 probe is not contract-derived ABSENT: rc={r.returncode} {r.stdout.strip()}")
+if r.returncode != 1 or not r.stdout.startswith("PRESENT/STALE svc-31.4") or "messages.send" not in r.stdout or "consent" not in r.stdout:
+    problems.append(f"svc-31.4 probe is not contract-derived PRESENT/STALE: rc={r.returncode} {r.stdout.strip()}")
 r = run("svc-40.1")
 if r.returncode != 1 or not r.stdout.startswith("PRESENT/STALE svc-40.1") or "site.publish_page" not in r.stdout or "publish.start" in r.stdout or "PublishStartIn" in r.stdout:
     problems.append(f"svc-40.1 probe is not contract-derived PRESENT/STALE: rc={r.returncode} {r.stdout.strip()}")

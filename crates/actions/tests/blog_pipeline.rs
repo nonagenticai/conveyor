@@ -909,9 +909,13 @@ fn research_reference(user: &str) -> String {
         .first()
         .cloned()
         .unwrap_or_else(|| "goldratt-goal".to_owned());
+    // The locator forms the homepage ledger accepts for a captured secondary: the cited
+    // goldratt-goal claim carries chapter + pages (`ch. 4, pp. 1-2`), the cited msp-5 claim a
+    // section heading (`§ Local efficiencies`), and the remaining claims use chapter-only
+    // (`ch. N`) locators recorded in `sections` — every one a typed secondary with its url.
     let claims: Vec<(&str, &str)> = if source_id.contains("goldratt") {
         vec![
-            (PIPELINE_CLAIM, "ch. 4"),
+            (PIPELINE_CLAIM, "ch. 4, pp. 1-2"),
             ("A bounded queue bounds the work in flight.", "ch. 5"),
             (
                 "Local speed does not raise the throughput of the line.",
@@ -922,7 +926,7 @@ fn research_reference(user: &str) -> String {
         vec![
             (
                 "The doctrine of local efficiencies hides the constraint.",
-                "ch. 2",
+                "§ Local efficiencies",
             ),
             ("A named boundary keeps the analogy honest.", "ch. 3"),
             ("One observation would falsify the claim.", "ch. 4"),
@@ -1087,7 +1091,7 @@ fn article_draft() -> String {
             {"id": "classical", "text": padded_beat("The classical account treats throughput as the sum of local speeds.", 22)},
             {"id": "transfer", "text": padded_beat("The analogy does not transfer past local speed.", 22)},
             {"id": "mechanism", "text": padded_beat("A bounded queue bounds the work in flight.", 22)},
-            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, ch. 2}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
+            {"id": "evidence", "text": format!("It cites {{{{cite:goldratt-goal, ch. 4, pp. 1-2}}}} and {{{{cite:msp-5, § Local efficiencies}}}}. {}", padded_beat("The measurement holds for the bounded queue.", 22))},
             {"id": "frontier", "text": padded_beat("A shallower queue that still saturates would prove this wrong.", 22)},
             {"id": "action", "text": padded_beat("Measure the queue, not the station.", 22)},
         ],
@@ -1950,6 +1954,45 @@ async fn rendered_contract_passes_the_real_checkers() {
         "the rendered manifest carries the full desc meta tag"
     );
 
+    // The rendered manifest names its dossier; merge it so both checkers' row-backed dossier
+    // read can serve the canonical bytes that `dossier_present: true` now requires.
+    let dossier_src = r#"
+[meta]
+slug = "bounded-queue-pace"
+title = "A bounded queue sets the pace"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "A bounded queue sets the pace of the whole line."
+chapters = "ch. 4"
+pages = "pp. 1-2"
+"#;
+    let merged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            fixture.seeded.user_id,
+            json!({ "documents": [{ "toml": dossier_src }] }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let dossier_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the canonical merged dossier TOML")
+        .to_owned();
+
     let check_input = |source: &str| {
         json!({
             "vocabulary": vocabulary.clone(),
@@ -1957,7 +2000,8 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "slug": slug,
                 "source": source,
                 "og_cards": [format!("blog-{slug}")],
-                "dossier_present": true
+                "dossier_present": true,
+                "dossier_toml": dossier_toml.clone()
             }
         })
     };
@@ -2001,7 +2045,9 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "articles": [{
                     "slug": slug,
                     "source": html.clone(),
-                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png)
+                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png),
+                    "dossier_toml": dossier_toml.clone(),
+                    "dossier_present": true
                 }]
             }),
         ),
@@ -2044,7 +2090,9 @@ async fn rendered_contract_passes_the_real_checkers() {
                 "articles": [{
                     "slug": slug,
                     "source": warning_html,
-                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png)
+                    "og_card_png_base64": base64::engine::general_purpose::STANDARD.encode(&png),
+                    "dossier_toml": dossier_toml.clone(),
+                    "dossier_present": true
                 }]
             }),
         ),
@@ -2523,6 +2571,11 @@ async fn review_sees_the_authored_draft() {
         inputs["article"]["dossier_present"],
         json!(true),
         "the review check input says the named dossier exists: {inputs}"
+    );
+    assert_eq!(
+        inputs["article"]["dossier_toml"],
+        json!(dossier_toml),
+        "the review check input carries the dossier bytes the ledger checks: {inputs}"
     );
     assert_eq!(inputs["body"], json!(rendered_body));
     assert_eq!(inputs["dossier_toml"], json!(dossier_toml));
@@ -3282,4 +3335,216 @@ async fn the_whole_chain_replays_identically() {
             report.deltas
         );
     }
+}
+
+/// `blog.contract_check` carries the dossier through the same ledger as `blog.check`: an
+/// unrecorded PR reference and a disagreeing rq stance surface under the shared rule ids, a
+/// manifest without `research:` is `research.required` even when bytes were supplied, and
+/// `require_clean` refuses a dirty dossier article with `contract_failed`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn contract_check_enforces_the_dossier_and_require_clean_refuses() {
+    let _guard = PIPELINE_SERIAL.lock().await;
+    let fixture = pipeline_fixture("contract-dossier").await;
+    let vocabulary = invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.vocabulary_fetch",
+            fixture.seeded.user_id,
+            json!({
+                "repo": "nonagenticai/nonagentic_homepage",
+                "reference": PIPELINE_SOURCE_REF,
+            }),
+        ),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+    .expect("vocabulary fetch")
+    .body["output"]
+        .clone();
+
+    let dossier_src = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-1:supports"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim about the throughput result."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+
+[[artefact]]
+claim = "A claim about the throughput result."
+kind = "pull_request"
+ref = "nonagenticai/other#999"
+date = "2026-12-01"
+"#;
+    let merged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.dossier_merge",
+            fixture.seeded.user_id,
+            json!({ "documents": [{ "toml": dossier_src }] }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.dossier_merge refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(merged.status, 201, "{}", merged.body);
+    let dossier_toml = merged.body["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the canonical merged dossier TOML")
+        .to_owned();
+
+    let clean = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/blog/fixtures/contract/fields-clean.html"
+    ));
+    let og_card = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/blog/fixtures/contract/og-1200x630.png"
+    ));
+    let og_card = base64::engine::general_purpose::STANDARD.encode(og_card);
+    let with_research = clean.replacen(
+        "sources: msp-5\n",
+        "sources: msp-5\nresearch: research/fields-clean.toml\n",
+        1,
+    );
+    let cited = with_research.replace("</main>", "<!-- PR #123 -->\n</main>");
+
+    let outcome = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary.clone(),
+                "articles": [
+                    {
+                        "slug": "fields-clean",
+                        "source": cited.clone(),
+                        "og_card_png_base64": og_card.clone(),
+                        "dossier_toml": dossier_toml.clone(),
+                        "dossier_present": true,
+                    },
+                    {
+                        "slug": "fields-clean",
+                        "source": clean,
+                        "og_card_png_base64": og_card.clone(),
+                        "dossier_toml": dossier_toml.clone(),
+                        "dossier_present": true,
+                    },
+                ],
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "blog.contract_check refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let findings = outcome.body["output"]["articles"][0]["findings"]
+        .as_array()
+        .expect("the first article's findings");
+    let artefacts = findings
+        .iter()
+        .find(|finding| finding["rule"] == "research.artefacts")
+        .unwrap_or_else(|| panic!("research.artefacts expected: {findings:?}"));
+    assert_eq!(
+        artefacts["message"],
+        json!("cites PR #123 but no dossier artefact names it (§13 row 5)")
+    );
+    let stance = findings
+        .iter()
+        .find(|finding| finding["rule"] == "research.rq_stance")
+        .unwrap_or_else(|| panic!("research.rq_stance expected: {findings:?}"));
+    assert_eq!(
+        stance["message"],
+        json!("rqs: ['RQ-2'] but the dossier records ['RQ-1']")
+    );
+
+    let missing_research = outcome.body["output"]["articles"][1]["findings"]
+        .as_array()
+        .expect("the second article's findings");
+    assert!(
+        missing_research
+            .iter()
+            .any(|finding| finding["rule"] == "research.required"),
+        "a manifest with no research: dossier is research.required: {missing_research:?}"
+    );
+    assert!(
+        missing_research
+            .iter()
+            .all(|finding| finding["rule"] != "research.rq_stance"
+                && finding["rule"] != "research.artefacts"),
+        "supplied dossier bytes do not run the ledger without a valid research: path: {missing_research:?}"
+    );
+
+    // The raw (unmerged) bytes have no evidence rows; the action refuses before checking, the
+    // same canonicalisation gate `blog.check` applies.
+    let unmerged = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary.clone(),
+                "articles": [{
+                    "slug": "fields-clean",
+                    "source": cited.clone(),
+                    "og_card_png_base64": og_card.clone(),
+                    "dossier_toml": dossier_src,
+                    "dossier_present": true,
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect_err("an unmerged dossier is refused");
+    assert_eq!(unmerged.status, 422, "{unmerged:?}");
+    assert_eq!(unmerged.code, "dossier_not_merged", "{unmerged:?}");
+
+    let refused = invoke(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        blog_support::request(
+            "blog.contract_check",
+            fixture.seeded.user_id,
+            json!({
+                "vocabulary": vocabulary,
+                "require_clean": true,
+                "articles": [{
+                    "slug": "fields-clean",
+                    "source": cited,
+                    "og_card_png_base64": og_card,
+                    "dossier_toml": dossier_toml,
+                    "dossier_present": true,
+                }],
+            }),
+        ),
+    )
+    .await
+    .expect_err("a dirty dossier article refuses require_clean");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "contract_failed", "{refused:?}");
 }

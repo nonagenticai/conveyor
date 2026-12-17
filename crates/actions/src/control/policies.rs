@@ -52,6 +52,9 @@ pub(crate) const GATE_POLICY_NAMES: &[&str] = &[
     "design",
     "closure",
     "change",
+    // The work package's close gate (SPEC_V2 §5.8): its policy names the human quorum. The
+    // laya gate and reviewer-agent recommendations are enforced by the close chain itself.
+    "card_done",
     // The compliance exception gate opened by `compliance.exceptions_request`: a gate name,
     // not a registry action, whose policy sets the quorum and deciding kind.
     "compliance_exception",
@@ -265,6 +268,17 @@ async fn approval_policies_set(
                 "invalid_value",
                 "a project gate names a deciding kind; `auto` is a development-gate auto-merge \
                  policy",
+            ));
+        }
+        if input.action == crate::board::CARD_DONE_GATE && self_approval == SelfApproval::Allowed {
+            // The work-package close chain always needs an independent human approver after an
+            // independent reviewer agent; the tenant may set its human quorum, never a
+            // self-approval waiver.
+            return Err(invalid(
+                "self_approval",
+                "invalid_value",
+                "a card_done gate requires an independent human approval; self-approval \
+                 cannot be allowed",
             ));
         }
     }

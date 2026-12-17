@@ -85,6 +85,8 @@ pub mod board;
 pub mod autonomy;
 pub mod bus;
 pub mod capability;
+// conveyor#2719 (AS-31): marketing campaign and lead-intake rows.
+pub mod campaign;
 pub mod capability_domain;
 pub mod card;
 pub mod catalogue;
@@ -95,6 +97,8 @@ pub mod halt;
 // card/approval-anchored threads and the seat-addressed notes over S06's `message`.
 pub mod collaboration;
 pub mod comment;
+// conveyor#2671: the run's compiled context manifest (Explain context).
+pub mod context_manifest;
 pub mod copilot;
 // T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
 pub mod credential_health;
@@ -102,6 +106,10 @@ pub mod credential_health;
 // findings/CAPA, exceptions and the policy-review metadata read model.
 pub mod compliance;
 pub mod custom_field;
+pub mod data_governance;
+// conveyor#2782 (C2 H1-D2): data quality rules, versioned thresholds, read-time measures and
+// data incidents — no stored metric table (D37).
+pub mod data_quality;
 pub mod delivery;
 pub mod document;
 pub mod eval;
@@ -141,7 +149,10 @@ pub mod jobs;
 pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): the lesson lifecycle — independent
 // evidence, a person's review and promotion to a governed-asset source draft.
+pub mod lead_handover;
 pub mod lesson;
+// conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity crosswalk.
+pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
@@ -151,12 +162,16 @@ pub mod label;
 pub mod ladder;
 // #295 / ADR 0008: the per-card append-only claim/fact ledger — INSERT and SELECT only.
 pub mod ledger;
+// H1-D3 (conveyor#2783): the end-to-end lineage read model and provenance query.
 pub mod licence;
+pub mod lineage;
 pub mod list;
 pub mod listen;
 // S15: work-package memory — the hot rows and the derived digest.
 pub mod meetings;
 pub mod memory;
+// conveyor#2671: the memory-records read model and its add-only exclusion/supersession.
+pub mod memory_records;
 // T11 (SPEC_V2 §7.5, §11.9; issue #84): the metrics read models, the versioned threshold
 // configuration and the reconciliation record — no metric is stored (D37).
 pub mod metrics;
@@ -181,6 +196,8 @@ pub mod safe_levels;
 /// The SAFe work-item taxonomy (#1595 P3): business capabilities, epics, features and the
 /// story→feature link.
 pub mod safe_work_items;
+// conveyor#2671: sources, extracted passages and the seven-state transformation chain.
+pub mod source;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.
 pub mod position;
 pub mod process;
@@ -194,6 +211,7 @@ pub mod procedure;
 // SPEC D30 / CONTRACT §21: the process map — the declarative DAG bound to a project type.
 pub mod process_map;
 pub mod project;
+pub mod project_deliverable;
 pub mod project_request;
 // #2377 U2: the shared idempotent tenant-provisioning routine (tenant, portfolio, nine domains,
 // starter capabilities, licence entitlement, site slug).
@@ -221,8 +239,10 @@ pub mod record;
 // `organisation` snapshot section.
 pub mod organisation;
 pub mod run;
+// conveyor#2719 (AS-33): sales lead-to-order transitions.
 pub mod run_step_gate;
 pub mod runner;
+pub mod sales;
 pub mod schedule;
 pub mod scope;
 pub mod search;
@@ -231,7 +251,7 @@ pub mod seed;
 pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
-// conveyor#2441 P3: the early-access signup queue (0202_signup_approvals.sql).
+// conveyor#2441 P3: the early-access signup queue (0214_signup_approvals.sql).
 pub mod signup;
 pub mod snapshot;
 // #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap

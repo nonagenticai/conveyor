@@ -1697,6 +1697,21 @@ Effect: no changes applied automatically</div>${btn("Inspect agent context", "op
         ? html.replace(/(<div class="page[^>]*>)/, (_, open) => open + boundary)
         : boundary + html;
     }
+    // #2597: every signed-in destination carries one read-safe control. The probe clicks it; the
+    // V2 dispatch case "page-read" invokes the destination's own manifest read action and a 2xx
+    // response proves the screen reads the live record.
+    if (
+      state.page &&
+      window.ConveyorConsole &&
+      typeof window.ConveyorConsole.signedIn === "function" &&
+      window.ConveyorConsole.signedIn() &&
+      !html.includes('data-v2="page-read"')
+    ) {
+      const readControl = `<div class="toolbar" data-page-read><button type="button" class="btn small" data-v2="page-read" data-page="${esc(state.page)}">Read check</button></div>`;
+      html = /<div class="page[^>]*>/.test(html)
+        ? html.replace(/(<div class="page[^>]*>)/, (_, open) => open + readControl)
+        : readControl + html;
+    }
     $("#main").innerHTML = html;
   }
   // The operator console signs in and out after boot. Re-render through the normal path, and

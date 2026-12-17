@@ -140,6 +140,17 @@ struct RunFactRow {
     capability_agent_id: Option<Uuid>,
 }
 
+/// The manifest selection a compile records beside its facts.
+#[derive(Clone, Debug, Default)]
+pub struct PromptSelection {
+    /// The eligible capability knowledge pins.
+    pub eligible_sources: Vec<Value>,
+    /// The eligible memory selector policies.
+    pub eligible_memory: Vec<Value>,
+    /// The per-entry memory manifest decisions.
+    pub memory_entries: Vec<Value>,
+}
+
 /// The facts a run-scoped compile draws from. An absent run yields empty facts (a required
 /// section then refuses by name); a run whose step row is not visible yet renders the process
 /// without a "current step".
@@ -151,7 +162,31 @@ pub async fn facts_for_run_tx(
     memory_selector: &MemorySelector,
     release: Option<&ReleaseAnatomy>,
 ) -> Result<PromptFacts, PromptStoreError> {
+    Ok(
+        facts_for_run_with_selection_tx(
+            conn,
+            tenant,
+            run_id,
+            run_step_id,
+            memory_selector,
+            release,
+        )
+        .await?
+        .0,
+    )
+}
+
+/// The facts plus the selection manifest the context manifest records at call time.
+pub async fn facts_for_run_with_selection_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    run_step_id: Option<Uuid>,
+    memory_selector: &MemorySelector,
+    release: Option<&ReleaseAnatomy>,
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError> {
     let mut facts = PromptFacts::default();
+    let mut selection = PromptSelection::default();
     let run: Option<RunFactRow> = sqlx::query_as(
         "SELECT project_id, card_id, process_id, workflow_id, capability_id, capability_agent_id
            FROM run WHERE tenant_id = $1 AND id = $2",
@@ -161,7 +196,7 @@ pub async fn facts_for_run_tx(
     .fetch_optional(&mut *conn)
     .await?;
     let Some(run) = run else {
-        return Ok(facts);
+        return Ok((facts, selection));
     };
     let RunFactRow {
         project_id,
@@ -233,8 +268,8 @@ pub async fn facts_for_run_tx(
                 i32::try_from(anatomy.effective_timeout_ms(capability.timeout_secs) / 1000)
                     .unwrap_or(capability.timeout_secs);
         }
-        let packs: Vec<(String, i32)> = sqlx::query_as(
-            "SELECT pack_key, pack_version FROM capability_knowledge
+        let packs: Vec<(String, i32, bool)> = sqlx::query_as(
+            "SELECT pack_key, pack_version, required FROM capability_knowledge
               WHERE tenant_id = $1 AND capability_id = $2
               ORDER BY pack_key, pack_version",
         )
@@ -242,20 +277,36 @@ pub async fn facts_for_run_tx(
         .bind(capability_id)
         .fetch_all(&mut *conn)
         .await?;
+        let mut pins = Vec::with_capacity(packs.len());
+        for (key, version, required) in packs {
+            let pin = format!("{key}@{version}");
+            selection.eligible_sources.push(serde_json::json!({
+                "kind": "pack",
+                "pin": pin,
+                "pack_key": key,
+                "pack_version": version,
+                "required": required,
+            }));
+            pins.push(pin);
+        }
         facts.knowledge = KnowledgeFacts {
-            packs: packs
-                .into_iter()
-                .map(|(key, version)| format!("{key}@{version}"))
-                .collect(),
+            packs: pins,
             hits: Vec::new(),
         };
     }
     if let Some(card_id) = card_id {
-        facts.memory =
-            crate::memory::select_for_prompt_tx(&mut *conn, tenant, card_id, memory_selector)
-                .await?;
+        let memory = crate::memory::select_for_prompt_with_manifest_tx(
+            &mut *conn,
+            tenant,
+            card_id,
+            memory_selector,
+        )
+        .await?;
+        facts.memory = memory.lines;
+        selection.memory_entries = memory.entries;
+        selection.eligible_memory.push(memory.eligible_memory);
     }
-    Ok(facts)
+    Ok((facts, selection))
 }
 
 /// The Request source for a run with no published procedure: the release's own definition.

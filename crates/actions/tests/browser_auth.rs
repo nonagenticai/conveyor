@@ -21,6 +21,12 @@
 
 mod support;
 
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
 use chrono::{Duration as ChronoDuration, Utc};
 use conveyor_actions::media::{LOGIN_SECRET_PREFIX, OTP_SECRET_PREFIX, SESSION_SECRET_PREFIX};
 use conveyor_store::begin_scoped;
@@ -999,4 +1005,336 @@ async fn sealed_totp_login_skips_the_approval_gate() {
         .await
         .expect("count the tenant's approvals");
     assert_eq!(approvals, 0, "a sealed TOTP login opens no approval gate");
+}
+
+/// The loopback TOTP login fixture: `/login` poses a password + TOTP challenge, `/verify`
+/// checks the RFC 6238 code, and `/app` serves the authenticated page only with the `sid=ok`
+/// cookie.
+const LIVE_LOGIN_PAGE: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>Login</title></head>
+<body>
+<input id="user"><input id="pass" type="password">
+<button id="signin" type="button">Sign in</button>
+<div id="otp-box" style="display:none">
+  <input id="otp" autocomplete="one-time-code">
+  <button id="otp-submit" type="button">Verify</button>
+</div>
+<p id="login-error"></p>
+<script>
+document.getElementById('signin').addEventListener('click', () => {
+  const user = document.getElementById('user').value;
+  const pass = document.getElementById('pass').value;
+  if (user === 'alice' && pass === 'fixture-password-live') {
+    document.getElementById('otp-box').style.display = 'block';
+  } else {
+    document.getElementById('login-error').textContent = 'bad credentials';
+  }
+});
+document.getElementById('otp-submit').addEventListener('click', async () => {
+  const code = document.getElementById('otp').value;
+  const response = await fetch('/verify?code=' + encodeURIComponent(code));
+  if (response.ok) {
+    document.cookie = 'sid=ok; path=/';
+    window.location.href = '/app';
+  } else {
+    document.getElementById('login-error').textContent = 'bad code';
+  }
+});
+</script></body></html>
+"#;
+
+const LIVE_TOTP_PASSWORD: &str = "fixture-password-live";
+
+const LIVE_PROTECTED_PAGE: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>Protected app</title></head>
+<body><h1 id="protected-title">authenticated</h1></body></html>
+"#;
+
+#[derive(Default)]
+struct AuthHits {
+    verified: AtomicUsize,
+    landed: AtomicUsize,
+}
+
+fn live_code(target: &str) -> String {
+    let Some((_, query)) = target.split_once('?') else {
+        return String::new();
+    };
+    for pair in query.split('&') {
+        if let Some((key, value)) = pair.split_once('=')
+            && key == "code"
+        {
+            return value.to_string();
+        }
+    }
+    String::new()
+}
+
+fn spawn_live_totp_server() -> (u16, Arc<AuthHits>) {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
+    let port = listener.local_addr().expect("the loopback port").port();
+    let hits = Arc::new(AuthHits::default());
+    let server_hits = hits.clone();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { break };
+            let hits = server_hits.clone();
+            std::thread::spawn(move || {
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+                let mut request = [0u8; 8192];
+                let read = stream.read(&mut request).unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..read]);
+                let target = request
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("/");
+                let path = target.split('?').next().unwrap_or(target);
+                let lowercase = request.to_ascii_lowercase();
+                let (status, content_type, body) = match path {
+                    "/login" => (
+                        "200 OK",
+                        "text/html; charset=utf-8",
+                        LIVE_LOGIN_PAGE.to_string(),
+                    ),
+                    "/verify" => {
+                        let code = live_code(target);
+                        let now = SystemTime::now()
+                            .duration_since(UNIX_EPOCH)
+                            .map(|elapsed| elapsed.as_secs())
+                            .unwrap_or(0);
+                        let valid = [now.saturating_sub(30), now, now + 30].iter().any(|secs| {
+                            conveyor_media::browser::record::totp_code_at(TOTP_SECRET, *secs)
+                                .ok()
+                                .as_deref()
+                                == Some(code.as_str())
+                        });
+                        if valid {
+                            hits.verified.fetch_add(1, Ordering::SeqCst);
+                            ("200 OK", "text/plain; charset=utf-8", "ok".to_string())
+                        } else {
+                            (
+                                "401 Unauthorized",
+                                "text/plain; charset=utf-8",
+                                "bad".to_string(),
+                            )
+                        }
+                    }
+                    "/app" => {
+                        if lowercase.contains("cookie:") && lowercase.contains("sid=ok") {
+                            hits.landed.fetch_add(1, Ordering::SeqCst);
+                            (
+                                "200 OK",
+                                "text/html; charset=utf-8",
+                                LIVE_PROTECTED_PAGE.to_string(),
+                            )
+                        } else {
+                            (
+                                "403 Forbidden",
+                                "text/plain; charset=utf-8",
+                                "not authenticated".to_string(),
+                            )
+                        }
+                    }
+                    other => (
+                        "404 Not Found",
+                        "text/plain; charset=utf-8",
+                        format!("missing {other}"),
+                    ),
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\ncontent-type: {content_type}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            });
+        }
+    });
+    (port, hits)
+}
+
+/// Whether a browser the media executor can launch is installed on this host. CI's checks-shard
+/// job deliberately reclaims the runner image's Chrome to free disk, so the live browser case is
+/// skipped there exactly like the other `apps/media` browser tests; a developer box with Chromium
+/// or Chrome runs it for real.
+fn chrome_available() -> bool {
+    if let Some(configured) = std::env::var_os("CHROME_BIN")
+        && std::path::Path::new(&configured).is_file()
+    {
+        return true;
+    }
+    [
+        "/usr/bin/chromium",
+        "/usr/bin/google-chrome",
+        "/usr/bin/google-chrome-stable",
+        "/opt/google/chrome/google-chrome",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    ]
+    .iter()
+    .any(|path| std::path::Path::new(path).is_file())
+}
+
+/// `media.record_browser` completes a live TOTP login against a loopback fixture with the sealed
+/// login transfer: the generated RFC 6238 code is accepted, the browser lands on the
+/// authenticated page with the session cookie, and no approval gate is opened.
+// @verify=DI-5.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn live_totp_login_lands_without_approvals() {
+    if !chrome_available() {
+        eprintln!("no Chromium/Chrome binary on this host; skipping the live TOTP browser run");
+        return;
+    }
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (port, hits) = spawn_live_totp_server();
+    let running = support::Running::start(&pg).await;
+
+    let login_url = format!("http://127.0.0.1:{port}/login");
+    let app_url = format!("http://127.0.0.1:{port}/app");
+    let login = json!({
+        "url": login_url,
+        "username": "alice",
+        "password": LIVE_TOTP_PASSWORD,
+        "username_selector": "#user",
+        "password_selector": "#pass",
+        "submit_selector": "#signin",
+        "success_selector": "#protected-title",
+        "timeout_ms": 15000,
+        "otp": {
+            "otp_selector": "#otp",
+            "submit_selector": "#otp-submit",
+            "totp_secret": TOTP_SECRET,
+        },
+    });
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "allow_network": true,
+                "allow_private_network": true,
+                "part_id": "totplive",
+                "duration_ms": 5000,
+                "fps": 10,
+                "width": 320,
+                "height": 240,
+                "login": login,
+                "steps": [
+                    {"kind": "goto", "url": app_url},
+                    {"kind": "wait_for_text", "text": "authenticated", "timeout_ms": 15000},
+                    {"kind": "mark", "key": "landed"}
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        !body.to_string().contains(TOTP_SECRET) && !body.to_string().contains(LIVE_TOTP_PASSWORD),
+        "the action result never echoes the secret or password: {body}"
+    );
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.record_browser").await;
+    let params = &payload["params"];
+    assert_eq!(params["login"], json!("inputs/login.json"), "{payload}");
+    assert!(
+        params.get("otp").is_none() && params.get("otp_secret").is_none(),
+        "a TOTP login reserves no pending answer and opens no approval gate: {payload}"
+    );
+    let login_secret = params["login_secret"]
+        .as_str()
+        .expect("the job names the sealed login");
+    assert!(login_secret.starts_with(LOGIN_SECRET_PREFIX));
+
+    let approvals_before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the tenant's approvals");
+    assert_eq!(
+        approvals_before, 0,
+        "a TOTP login opens no approval gate at enqueue"
+    );
+
+    // Materialise the sealed login exactly as the pod's byte route does: open the row and
+    // delete it in the same transaction, write the bytes to `inputs/login.json`.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let bytes = take_named_tx(&mut tx, seeded.tenant, login_secret)
+        .await
+        .expect("the sealed TOTP login opens");
+    tx.commit().await.expect("commit the read");
+
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or_default();
+    let base = std::env::temp_dir().join(format!(
+        "conveyor-actions-totp-live-{}-{nanos}",
+        std::process::id()
+    ));
+    let work_dir = base.join("work");
+    let out_dir = base.join("out");
+    std::fs::create_dir_all(work_dir.join("inputs")).expect("create the work inputs");
+    std::fs::create_dir_all(&out_dir).expect("create the output directory");
+    std::fs::write(work_dir.join("inputs/login.json"), &bytes)
+        .expect("write the materialised login document");
+    let config = conveyor_media::common::Config {
+        service: "conveyor-actions-test".to_string(),
+        work_dir: work_dir.clone(),
+        out_dir,
+    };
+
+    let result = conveyor_media::browser::record::record(params, &config)
+        .await
+        .expect("the live TOTP login completes and lands on the authenticated page");
+    assert_eq!(
+        result["login"],
+        json!({"applied": true, "otp": true}),
+        "{result}"
+    );
+    assert_eq!(result["capture"], json!("live_time"), "{result}");
+    let steps: Vec<&str> = result["steps"]
+        .as_array()
+        .expect("the result lists the executed steps")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        steps.contains(&"goto") && steps.contains(&"wait_for_text"),
+        "the post-login landing steps ran: {result}"
+    );
+    assert!(
+        hits.verified.load(Ordering::SeqCst) >= 1,
+        "the generated TOTP code was accepted by the fixture"
+    );
+    assert!(
+        hits.landed.load(Ordering::SeqCst) >= 1,
+        "the authenticated page was served with the session cookie"
+    );
+    assert!(
+        !work_dir.join("inputs/login.json").exists(),
+        "the materialised login document is deleted as the executor reads it"
+    );
+    let rendered = result.to_string();
+    assert!(
+        !rendered.contains(TOTP_SECRET) && !rendered.contains(LIVE_TOTP_PASSWORD),
+        "the recording result never carries the secret or password: {rendered}"
+    );
+    let approvals_after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the tenant's approvals");
+    assert_eq!(
+        approvals_after, 0,
+        "a live TOTP login completes without opening an approval gate"
+    );
 }

@@ -1090,7 +1090,7 @@ class WriteProofs(unittest.TestCase):
             # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
             # 41 destructive, 15 spend.
             # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
-            # action claims against named owners) and the #2711 demo-film actions
+            # action claims against named owners), the #2711 demo-film actions
             # (analyse.design_tokens, analyse.environment, media.capture_static_insert,
             # media.prepare_image, media.render_static_insert, media.verify_selectors,
             # produce.demo_film, produce.film_storyboard, produce.film_timeline,
@@ -1193,8 +1193,9 @@ class WriteProofs(unittest.TestCase):
         # #2377's retired business_capabilities rows and #2779's strategy actions; 476
         # bindings and 34 residuals reproduce from the merged tree.
         # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
-        # claims against named owners) and the #2711 demo-film actions: 488 bindings and 97
-        # residuals reproduce from the tree.
+        # claims against named owners), the #2711 demo-film actions and #2935's bound
+        # media.verify_recording and content write actions plus the merged lanes: 529 bindings and 97 residuals reproduce from
+        # the tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )

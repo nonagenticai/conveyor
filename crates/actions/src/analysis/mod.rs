@@ -17,14 +17,18 @@ pub mod actions;
 pub mod app;
 pub mod assess;
 pub mod brand;
+pub mod brand_extract;
 pub mod content;
 pub mod critique;
 pub mod design_tokens;
 pub mod environment;
 pub mod frames;
+pub mod icp;
 pub mod inspect;
+pub mod ocr;
 pub mod report;
 pub mod video;
+pub mod vision;
 
 use crate::control::invalid;
 use crate::invoke::ActionError;

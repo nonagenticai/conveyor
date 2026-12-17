@@ -83,6 +83,7 @@ pub const BUILDING: &[Floor] = &[
             room("Architecture capability", "/design/adm"),
             room("Requirements", "/design/requirements"),
             room("Architecture", "/design/models"),
+            room("Data governance", "/data"),
             room("Copilot", "/copilot"),
             room("Knowledge design", "/knowledge"),
             room("Sources & retrieval", "/knowledge/sources"),
@@ -416,6 +417,15 @@ pub const NAV: &[Group] = &[
                 "System architecture",
                 "/architecture",
                 Gate::Action("models.list"),
+            ),
+            gated(
+                "Data governance",
+                "/data",
+                Gate::Any(&[
+                    "data.catalog_list",
+                    "data.lineage_query",
+                    "data.master_list",
+                ]),
             ),
             gated("Documents", "/documents", Gate::Action("documents.list")),
             gated("Review", "/review", Gate::Action("review.artifacts")),

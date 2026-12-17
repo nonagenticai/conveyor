@@ -1,0 +1,11 @@
+{
+  "gate": "documents.publish",
+  "kind": "document.publish",
+  "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+  "target": "document/01a2805f-30fe-7075-bf5e-b7719a2f966f",
+  "proposed_input": {
+    "id": "01a2805f-30fe-7075-bf5e-b7719a2f966f",
+    "publish": true
+  },
+  "description": "Publish the T10 epic output 01a2805f-30fe-7075-bf5e-b7719a2f966f composed from the live record for audit issue #2890."
+}

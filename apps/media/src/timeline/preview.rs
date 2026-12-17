@@ -540,6 +540,7 @@ mod tests {
             sample_rate: 48_000,
             name: None,
             caption_mode: crate::timeline::plan::CaptionMode::Cue,
+            ..Settings::default()
         }
     }
 

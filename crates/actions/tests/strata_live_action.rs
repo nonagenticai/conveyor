@@ -10,11 +10,11 @@
 //! `#[ignore]` by default: it needs a reachable `strata_rag`.
 //!
 //! ```sh
-//! CONVEYOR_STRATA_RAG_URL=http://127.0.0.1:8092 ~/.claude/scripts/cargo-guard.py test \
+//! CONVEYOR_EXTERNAL_STRATA_RAG_URL=http://127.0.0.1:8092 ~/.claude/scripts/cargo-guard.py test \
 //!   -p conveyor-actions --test strata_live_action -- --ignored --nocapture
 //! ```
 //!
-//! The URL is read from `CONVEYOR_STRATA_RAG_URL`, defaulting to the compose name
+//! The URL is read from `CONVEYOR_EXTERNAL_STRATA_RAG_URL`, defaulting to the compose name
 //! (`http://strata-rag:8092`). The token is the compose profile's multi-tenant service token
 //! (`*:conveyor-strata-dev`), so the same bearer acts as the platform owner and as the seeded
 //! tenant by naming each in `X-Tenant-Id`.
@@ -62,11 +62,11 @@ async fn owner_call(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "needs a reachable strata_rag (CONVEYOR_STRATA_RAG_URL)"]
+#[ignore = "needs a reachable strata_rag (CONVEYOR_EXTERNAL_STRATA_RAG_URL)"]
 async fn a_bound_pack_returns_a_platform_hit_from_the_real_strata() {
     // SAFETY: set before the first `Strata::from_env` call in this binary (the action's).
-    let url = std::env::var("CONVEYOR_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &url);
+    let url = std::env::var("CONVEYOR_EXTERNAL_STRATA_RAG_URL").unwrap_or_else(|_| URL.to_owned());
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &url);
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -271,7 +271,7 @@ async fn an_unreachable_strata_fails_closed_naming_endpoint_or_credential() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
 
     // Bind with no `required` field: the contract requires fail-closed by default.
     let (bind_status, bind_body) = running
@@ -312,7 +312,7 @@ async fn an_unreachable_strata_fails_closed_naming_endpoint_or_credential() {
     assert!(
         detail.contains(&base)
             || detail.contains("strata_rag.token")
-            || detail.contains("CONVEYOR_STRATA_RAG_URL"),
+            || detail.contains("CONVEYOR_EXTERNAL_STRATA_RAG_URL"),
         "the error names the endpoint or credential: {body}"
     );
 }

@@ -1,0 +1,7 @@
+{
+  "cost": "one acceptance repair unit (#2897); no scope or delivery change",
+  "decision_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+  "reason": "P1 capability acceptance is not proved and P2 output commit provenance is incomplete: the fresh-evidence receipt is red on T17-review (the live delivery contract's Phase-G review 01a23ac7-17a7-7f29-8361-bdebd0fc7379 cites the unpublished delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the governed repair through architecture.reviews_record refused 409, one review per contract, no review-update action), and all 35 published T17 outputs carry provenance.commit=null pending the shared output-provenance mechanism (#2918 / batch branch). The project is reopened because it is closed only when P1 and P2 pass. The T17-authoring-gate capability check passes.",
+  "scope": "T17 acceptance only: the T17-authoring-gate capability check and closure output content stand; the Phase-G review delegation reference and output commit provenance remain open"
+}

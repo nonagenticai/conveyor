@@ -33,9 +33,10 @@ set the other programme projects use.
   design-first discipline still applies to M5T itself: this spec, its typed artefact and the
   fresh-agent validation precede the build slices, and the owner's implementation decision opens
   P5–P9.
-- D6 and D8 still gate **M5A, M5B and M5C**: they remain dossier candidates, register only when
-  their first unit opens, and start no build unit before the M2 live contract and the owner's
-  implementation decision.
+- D6 and D8 still gate **M5A, M5B and M5C**: they start no build unit before the M2 live contract
+  and the owner's implementation decision. They are registered seed rows (2026-12-13, #2450) with
+  their units open; the earlier dossier-candidate staging was superseded. See
+  `docs/plans/merqi/00-INDEX.md`.
 - D7's "video/render out of v1" is amended **for M5T in part**: `video_gen` is registrable and
   `media.generate_video` is delivered as a named submit/poll transport, because a real tenant
   supplies its own external video endpoint. `produce.render` remains a gated capability and its

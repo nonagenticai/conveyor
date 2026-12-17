@@ -837,22 +837,68 @@ mod tests {
                 // conveyor#2377 (D12, U2): coaching conversations and sessions over the existing
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
+                // conveyor#2779 P3: the M8 strategy + brand capability — strategy sets, claims,
+                // brand facts and brand identity (0200_strategy_capability.sql).
                 (200, "strategy capability".to_owned()),
                 // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
                 // a partial unique index refuses a second card for the same deliverable
-                // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
-                // 0187_capability_merge .. 0200_strategy_capability at this merge).
+                // (0201_card_wbs_node_unique.sql; main's 0201 head).
                 (201, "card wbs node unique".to_owned()),
+                // conveyor#2433 M5A: storyboard authoring — board-scoped assets, panel images,
+                // named snapshots and the panel/scene event feed (0202_storyboard_authoring.sql;
+                // shifted after main's 0201_card_wbs_node_unique at the 2026-12-17 merge).
+                (202, "storyboard authoring".to_owned()),
+                // conveyor#2439: child-project ordering and project deliverables
+                // (0203_project_lifecycle.sql).
+                (203, "project lifecycle".to_owned()),
+                // conveyor#2417: the run trace's checkpoint version — `runs.checkpoints.edit`
+                // addresses a `run_step` row's recorded output with `If-Match`
+                // (0204_run_step_version.sql).
+                (204, "run step version".to_owned()),
+                // conveyor#2671: the knowledge workbench's recorded read models — the run
+                // context manifest, memory-record validity/exclusions and source passages/packs
+                // (0205_knowledge_read_models.sql).
+                (205, "knowledge read models".to_owned()),
+                // conveyor#2784 (C2 data governance and management, H2-D1/H2-D2): the master
+                // entity register, source-of-truth matrix and tenant-scoped identity crosswalk
+                // (0206_master_data.sql).
+                (206, "master data".to_owned()),
+                // conveyor#2719 (AS-06.3): the contract request's purpose, scope and review date
+                // (0207_architecture_contract_metadata.sql).
+                (207, "architecture contract metadata".to_owned()),
+                // conveyor#2719 (AS-31/AS-33): campaign, lead and sales-transition rows
+                // (0208_campaign_lead_sales.sql).
+                (208, "campaign lead sales".to_owned()),
+                // conveyor#2679: task ownership, workflow status and blocker text
+                // (0209_task_owner_status_blocker.sql; gapless after the 0201..0208 set).
+                (209, "task owner status blocker".to_owned()),
+                // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
+                // rows with their closed vocabularies (0210_data_governance.sql; renumbered from
+                // 0202 at the 2026-12-17 batch merge).
+                (210, "data governance".to_owned()),
+                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
+                // and data incidents (0211_data_quality.sql). No metric table is added (D37).
+                (211, "data quality".to_owned()),
+                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
+                // handover record (0212_lead_qualification_handover.sql).
+                (212, "lead qualification handover".to_owned()),
+                // conveyor#2434: the tenant music library's lifecycle — category, description,
+                // sniffed container, duration/bytes, attestor and soft retire
+                // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
+                // batch merge, after the 0210-0212 data-governance migrations).
+                (213, "music library lifecycle".to_owned()),
                 // conveyor#2441 (P3): the early-access signup queue — intake, Telegram and
                 // super-admin decisions, provisioning steps and the additive P5 removal/retention
-                // columns (0202_signup_approvals.sql).
-                (202, "signup approvals".to_owned()),
+                // columns (0214_signup_approvals.sql; renumbered from 0202 over main's
+                // 0202_storyboard_authoring .. 0213_music_library_lifecycle at the 2026-12-17
+                // merge).
+                (214, "signup approvals".to_owned()),
                 // #2983: the governance & compliance domain — obligations, controls, assessments,
                 // control tests, findings, CAPA actions, exceptions — plus waiver closure
                 // evidence/actor and policy review metadata on the existing policy tables
-                // (0203_governance_compliance.sql; 0203 avoids PR #2988's 0202 at the
-                // 2026-12-17 merge).
-                (203, "governance compliance".to_owned()),
+                // (0215_governance_compliance.sql; renumbered from 0203 over main's 0202..0213 at
+                // the 2026-12-17 merge).
+                (215, "governance compliance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

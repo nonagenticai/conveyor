@@ -40,7 +40,7 @@ use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 use conveyor_store::blog_evidence::{
     self, BlogEvidenceError, DossierIdentity, NewArtefact, NewClaim, NewOpenQuestion, NewReview,
 };
-use conveyor_store::document::{NewDocument, create_document_tx, get_document_tx};
+use conveyor_store::document::{DocumentRecord, NewDocument, create_document_tx, get_document_tx};
 
 use crate::spec::HandlerOutput;
 
@@ -158,6 +158,24 @@ pub struct ContractArticleIn {
     /// supplied inline. Exactly one of this and `og_card_png_base64` may be given.
     #[serde(default)]
     pub og_card_document_id: Option<Uuid>,
+    /// The dossier the article's manifest names, when its bytes are supplied. Canonicalised
+    /// through the merged dossier rows before the pure checker sees it only when the pure
+    /// checker will use the dossier (not an early return, valid `research:` path, and
+    /// `dossier_present` is `true`); otherwise the bytes pass through untouched. The ledger runs
+    /// only when the manifest names a valid `research:` path, `dossier_present` is `true` and
+    /// this is `Some`; absent with `dossier_present == false` emits `research.missing` alone,
+    /// and present without bytes emits `research.dossier` (never a silent pass).
+    #[serde(default)]
+    pub dossier_toml: Option<String>,
+    /// Whether the dossier the manifest names exists on disk. See [`Self::dossier_toml`] for the
+    /// closed three-way semantics: absent → `research.missing` and no ledger; present without
+    /// bytes → `research.dossier`; present with bytes → the ledger.
+    #[serde(default)]
+    pub dossier_present: bool,
+    /// The `docs/blog/sources.toml` registry, for the dossier ledger's source resolution. When
+    /// `None`, the ledger falls back to the pinned vocabulary's source registry.
+    #[serde(default)]
+    pub sources_toml: Option<String>,
 }
 
 /// `blog.contract_check`: the pinned vocabulary plus one or more articles.
@@ -249,14 +267,53 @@ async fn blog_contract_check(
         cards.push(card);
     }
 
+    // The dossier bytes the caller holds identify the merged dossier; the rows are the ledger.
+    // Re-render each row-derived dossier to its canonical TOML so `check_article` sees exactly
+    // the evidence the ledger asserts, never the raw input bytes as a second authority (the same
+    // canonicalisation `blog.check` performs). Only canonicalise when the pure checker will
+    // actually use the dossier: an early-return article (generated page, `fixture-` slug), an
+    // absent/invalid `research:` path or `dossier_present == false` ignores the bytes, so they
+    // pass through untouched and the pure checker emits its documented finding instead of a
+    // canonicalisation refusal.
+    let mut dossiers: Vec<Option<String>> = Vec::with_capacity(input.articles.len());
+    for article in &input.articles {
+        let dossier = match article.dossier_toml.as_deref() {
+            Some(toml)
+                if conveyor_blog::dossier_ledger_path(
+                    &article.slug,
+                    &article.source,
+                    article.dossier_present,
+                )
+                .is_some() =>
+            {
+                let reference = DossierRef {
+                    toml: Some(toml.to_owned()),
+                    document_id: None,
+                };
+                let dossier = read_merged_dossier(&mut *tx, &ctx, &reference).await?;
+                Some(
+                    dossier
+                        .to_toml()
+                        .map_err(|error| bad("dossier_render_failed", error.to_string()))?,
+                )
+            }
+            other => other.map(str::to_owned),
+        };
+        dossiers.push(dossier);
+    }
+
     let articles: Vec<conveyor_blog::ArticleInput<'_>> = input
         .articles
         .iter()
         .zip(cards.iter())
-        .map(|(article, card)| conveyor_blog::ArticleInput {
+        .zip(dossiers.iter())
+        .map(|((article, card), dossier)| conveyor_blog::ArticleInput {
             slug: article.slug.as_str(),
             source: article.source.as_str(),
             og_card_png: card.as_deref(),
+            dossier_toml: dossier.as_deref(),
+            dossier_present: article.dossier_present,
+            sources_toml: article.sources_toml.as_deref(),
         })
         .collect();
 
@@ -383,9 +440,10 @@ async fn read_dossier_text(
 /// holds and refusing `dossier_not_merged` when no rows exist.
 ///
 /// The rows are the authority for the dossier's evidence (claims, artefacts, open questions); the
-/// input bytes are used only to derive the shared content-addressed id and to carry the article
-/// `meta` (title, series, research questions), which the ledger does not store. There is no
-/// fallback to the document: the bytes identify, the rows assert.
+/// input bytes are used only to derive the shared content-addressed id and, hash-verified against
+/// the rows' recorded sha256, to carry the presentation fields the row schema does not store
+/// (article `meta`, source kind/capture, and per-claim kind/sections/url). There is no fallback
+/// to the document: the bytes identify, the rows assert.
 async fn read_merged_dossier(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -416,28 +474,56 @@ async fn read_merged_dossier(
             ),
         ));
     }
-    let parsed = Dossier::parse_toml(&text)
+    let document = Dossier::parse_toml(&text)
         .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
-    let mut dossier = dossier_from_rows(parsed.meta.clone(), &rows);
-    // The ledger rows carry claims/artefacts; the capture identity (`kind`, `url`,
-    // `document_id`) lives in the stored TOML and must survive the row-backed reconstruction so
-    // the hand-off can expose the captures the dossier rests on.
-    for source in &mut dossier.source {
-        if let Some(stored) = parsed.source.iter().find(|item| item.id == source.id) {
-            source.kind = stored.kind.clone();
-            source.url = stored.url.clone();
-            source.document_id = stored.document_id.clone();
-        }
-    }
-    Ok(dossier)
+    let meta = document.meta.clone();
+    Ok(dossier_from_rows(meta, &rows, &document))
 }
 
-/// Rebuild the pure [`Dossier`] the evidence rows record. The ledger stores every field the read-
-/// only engine consults for a primary claim; the article `meta` is supplied by the caller.
-fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows) -> Dossier {
-    let mut sources: Vec<Source> = Vec::new();
+/// Rebuild the pure [`Dossier`] the evidence rows record.
+///
+/// The rows are the authority for every evidence field they store (claim text, source, chapter,
+/// pages, quote, artefact, open question). The content-addressed document the rows were merged
+/// with is hash-verified against `dossier_sha256`, and it supplies the fields the row schema does
+/// not carry: article `meta`, source kind/capture, per-claim `kind`/`sections`/`url` (the
+/// captured page and locator a secondary research claim uses), and any source the merge accepted
+/// with zero claims (which writes no claim rows). Source order follows the hash-verified document
+/// so the ledger's per-source findings are stable and match the document's order; claim rows are
+/// then attached in the rows' ordinal order. A row naming a source the document does not carry
+/// (unreachable while the sha-verified document is the merge's input) is appended in first-row
+/// order.
+fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &Dossier) -> Dossier {
+    let mut sources: Vec<Source> = document
+        .source
+        .iter()
+        .map(|source| Source {
+            id: source.id.clone(),
+            kind: source.kind.clone(),
+            url: source.url.clone(),
+            document_id: source.document_id.clone(),
+            claim: Vec::new(),
+        })
+        .collect();
     let mut stable_by_row: std::collections::HashMap<Uuid, String> =
         std::collections::HashMap::new();
+    type ClaimPresentation = (Option<String>, Option<String>, Option<String>);
+    let claim_presentation: std::collections::HashMap<&str, ClaimPresentation> = document
+        .source
+        .iter()
+        .flat_map(|source| source.claim.iter())
+        .filter_map(|claim| {
+            claim.stable_id.as_deref().map(|id| {
+                (
+                    id,
+                    (
+                        claim.kind.clone(),
+                        claim.sections.clone(),
+                        claim.url.clone(),
+                    ),
+                )
+            })
+        })
+        .collect();
     for claim in &rows.claims {
         stable_by_row.insert(claim.id, claim.stable_id.clone());
         let source_id = claim.source_id.clone().unwrap_or_default();
@@ -446,14 +532,20 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows) -> Dossier {
             .as_deref()
             .and_then(|chapters| chapters.first().cloned())
             .unwrap_or_default();
+        let (kind, sections, url) = claim_presentation
+            .get(claim.stable_id.as_str())
+            .cloned()
+            .unwrap_or_default();
         let source_claim = SourceClaim {
             text: claim.claim_text.clone(),
             chapters,
             pages: claim.pages.clone(),
+            kind,
+            sections,
+            url,
             quote: claim.quote.clone(),
             page: claim.quote_page.and_then(|page| u32::try_from(page).ok()),
             stable_id: Some(claim.stable_id.clone()),
-            ..Default::default()
         };
         match sources.iter_mut().find(|source| source.id == source_id) {
             Some(source) => source.claim.push(source_claim),
@@ -717,6 +809,27 @@ pub struct DossierMergeOut {
     pub stats: StatsOut,
 }
 
+/// The URL a captured research document recorded: its ingestion `external_ref` first, then
+/// `meta.url` (the shape `research.web_capture` stores through `document_from_capture`). A
+/// stored document whose URL is blank or absent yields `None`.
+fn capture_document_url(captured: &DocumentRecord) -> Option<String> {
+    captured
+        .external_ref
+        .as_deref()
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
+        .map(str::to_owned)
+        .or_else(|| {
+            captured
+                .meta
+                .get("url")
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|url| !url.is_empty())
+                .map(str::to_owned)
+        })
+}
+
 /// Merge evidence documents into one canonical dossier and store it.
 #[crate::action(
     name = "blog.dossier_merge",
@@ -781,38 +894,24 @@ async fn blog_dossier_merge(
                         ),
                     ));
                 }
-                if let Some(document_id) = capture.document_id {
+                let document_id = if let Some(document_id) = capture.document_id {
                     let captured = get_document_tx(&mut *tx, ctx.tenant, document_id)
                         .await
                         .map_err(|error| {
                             tracing::error!(%error, "read the research capture document");
                             ActionError::internal()
-                        })?
-                        .ok_or_else(|| {
-                            bad(
-                                "source_uncaptured",
-                                format!(
-                                    "research source '{}' names document {document_id}, which does not \
-                                     exist in the tenant",
-                                    reference.source_id
-                                ),
-                            )
                         })?;
-                    let document_url = captured
-                        .external_ref
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|value| !value.is_empty())
-                        .map(str::to_owned)
-                        .or_else(|| {
-                            captured
-                                .meta
-                                .get("url")
-                                .and_then(Value::as_str)
-                                .map(str::trim)
-                                .filter(|value| !value.is_empty())
-                                .map(str::to_owned)
-                        });
+                    let Some(captured) = captured else {
+                        return Err(bad(
+                            "source_uncaptured",
+                            format!(
+                                "research source '{}' names document {document_id}, which does not \
+                                 exist in the tenant",
+                                reference.source_id
+                            ),
+                        ));
+                    };
+                    let document_url = capture_document_url(&captured);
                     if let (Some(supplied), Some(stored)) =
                         (url.as_deref(), document_url.as_deref())
                         && supplied != stored
@@ -825,11 +924,17 @@ async fn blog_dossier_merge(
                             ),
                         ));
                     }
+                    // A document-only capture stores its URL on the fetched document
+                    // (`external_ref` / `meta.url`); derive it so the merged secondary claim
+                    // carries the captured url the ledger requires.
                     if url.is_none() {
                         url = document_url;
                     }
-                }
-                (url, capture.document_id.map(|id| id.to_string()))
+                    Some(document_id.to_string())
+                } else {
+                    None
+                };
+                (url, document_id)
             }
         };
 
@@ -872,9 +977,19 @@ async fn blog_dossier_merge(
                     ),
                 ));
             }
+            // A locator's chapter/page spelling still fills the B04 chapter and page fields
+            // (`ch. 4, pp. 1-2` -> chapters + pages), while the full locator is recorded in
+            // `sections`. The claim stays the typed secondary the reference declares — never
+            // relabelled primary — and carries the captured url so the ledger's secondary rules
+            // see the same shape as a hand-written dossier.
+            let (chapters, pages) = conveyor_blog::ledger::split_locator(&claim.locator);
             claims.push(SourceClaim {
                 text: claim.text.clone(),
+                chapters: chapters.unwrap_or_default(),
+                pages,
+                kind: Some(reference.kind.clone()),
                 sections: Some(claim.locator.clone()),
+                url: url.clone(),
                 ..Default::default()
             });
         }
@@ -2110,8 +2225,15 @@ async fn blog_check(
     } = input;
     // The dossier bytes the caller holds identify the merged dossier; the rows are the ledger.
     // Re-render the row-derived dossier to its canonical TOML so the pure checker sees exactly the
-    // evidence the ledger asserts, never the raw input bytes as a second authority.
-    if let Some(toml) = article.dossier_toml.take() {
+    // evidence the ledger asserts, never the raw input bytes as a second authority. Only
+    // canonicalise when the pure checker will actually use the dossier: an early-return article
+    // (generated page, `fixture-` slug), an absent/invalid `research:` path or
+    // `dossier_present == false` ignores the bytes, so they pass through untouched and the pure
+    // checker emits its documented finding instead of a canonicalisation refusal.
+    if conveyor_blog::dossier_ledger_path(&article.slug, &article.source, article.dossier_present)
+        .is_some()
+        && let Some(toml) = article.dossier_toml.take()
+    {
         let reference = DossierRef {
             toml: Some(toml),
             document_id: None,

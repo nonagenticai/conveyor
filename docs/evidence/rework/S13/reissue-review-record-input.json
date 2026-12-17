@@ -1,0 +1,33 @@
+{
+  "contract_id": "01a28010-a2e0-7d39-8106-d5ec20d5ca7e",
+  "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+  "evidence": {
+    "catalogue_manifest": "seed/processes/manifest.yaml",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "dispositions": "parity/n8n-dispositions.tsv",
+    "finding": "v1-s13-1",
+    "manifest": "acceptance/programme/S13.toml",
+    "plan": "docs/plans/slices/S13-n8n-engine.md",
+    "re_record": {
+      "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cff-9b47-7943-96d3-81d5f0019b16; the reviewed subject is the contract that is live",
+      "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+      "source_contract_id": "01a22938-6c71-770e-93c7-2ac3aba71dcf",
+      "source_review_id": "01a22939-a6bd-7ead-bcad-ff1cad4e15ae",
+      "source_reviewed_at": "2026-11-29T21:32:53.802607+00:00"
+    },
+    "record": "docs/evidence/S13-ENGINE.md",
+    "repoint": {
+      "manifest": "acceptance/programme/S13.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a28010-a2e0-7d39-8106-d5ec20d5ca7e superseding 01a23cff-9b47-7943-96d3-81d5f0019b16 so the review cites the published replacement",
+      "source_contract_id": "01a23cff-9b47-7943-96d3-81d5f0019b16",
+      "source_review_id": "01a2420e-43c0-79a7-84c7-1011d81036cf",
+      "superseded_delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+    },
+    "sha": "7c3690dfa0176f5607915d8e738cf13506a85d4c"
+  },
+  "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The packages it answers are named here. `closed_without_closure_review:S13` is resolved by the closure and closure-review outputs this pack publishes. `std-pmp-change-control-s13:S13`, `std-pmp-project-baseline-s13:S13`, `std-pmp-project-registers-s13:S13` and `std-pmp-project-wbs-s13:S13` resolve from the pack's baseline, registers, change posture and WSJF deliverable. `std-togaf-architecture-artifact-s13:S13`, `std-togaf-compliance-review-s13:S13`, `std-togaf-delivery-contract-s13:S13` and `std-togaf-phase-g-s13-g:S13` resolve from the artefact index and set, this review, the delivery contract and the Phase-G record. `std-delivery-user-stories-s13:S13`, `std-delivery-acceptance-criteria-s13:S13`, `std-delivery-definition-of-ready-s13:S13` and `std-delivery-definition-of-done-s13:S13` resolve from the four authored delivery documents in this pack. `v1-s13-1:S13` is P1 CODE and is not resolved by a record pack: the plan marks the slice built while `seed/processes/workflows/` is 'not blocked, not shipped', so the call step's workflow limb has no catalogue path outside hand-created rows. Its route is to ship a minimal reusable workflow catalogue with a test, or to withdraw the built claim for that item; the ledger gains resolved_by with the commit, test and evidence only when one of those lands, and this pack does not claim the code shipped. On 2026-12-16 the delivery contract was re-issued (01a28010-a2e0-7d39-8106-d5ec20d5ca7e superseding 01a23cff-9b47-7943-96d3-81d5f0019b16) to carry the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict and findings are unchanged.",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e"
+}

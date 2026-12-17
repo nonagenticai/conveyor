@@ -548,6 +548,7 @@ fn empty_vocabulary() -> conveyor_blog::Vocabulary {
         roles: BTreeSet::new(),
         rqs: BTreeMap::new(),
         sources: BTreeSet::new(),
+        sources_metadata: BTreeMap::new(),
         i18n_basenames: BTreeSet::new(),
     }
 }
@@ -556,13 +557,102 @@ fn empty_vocabulary() -> conveyor_blog::Vocabulary {
 fn check_input(slug: &str, dossier_toml: String) -> conveyor_blog::CheckInput {
     conveyor_blog::CheckInput {
         slug: slug.to_owned(),
-        source: "The line sets its own pace.\n".to_owned(),
+        // The manifest names a valid `research:` path, the homepage condition for running the
+        // dossier ledger.
+        source: format!(
+            "<!--build\nresearch: research/{slug}.toml\n-->\nThe line sets its own pace.\n"
+        ),
         og_cards: Vec::new(),
         dossier_toml: Some(dossier_toml),
         dossier_present: true,
         sources_toml: None,
     }
 }
+
+/// A minimal article source with the given manifest lines (each newline-terminated).
+fn article_source(manifest: &str) -> String {
+    format!("<!--build\n{manifest}-->\n<p>The line sets its own pace.</p>\n")
+}
+
+/// Build a `blog.check` input for an explicit source, dossier bytes and presence flag.
+fn check_input_for(
+    slug: &str,
+    source: &str,
+    dossier_toml: Option<&str>,
+    dossier_present: bool,
+) -> conveyor_blog::CheckInput {
+    conveyor_blog::CheckInput {
+        slug: slug.to_owned(),
+        source: source.to_owned(),
+        og_cards: Vec::new(),
+        dossier_toml: dossier_toml.map(str::to_owned),
+        dossier_present,
+        sources_toml: None,
+    }
+}
+
+/// Invoke `blog.contract_check` for one article and return its `CorpusReport` body.
+async fn run_contract_check(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    vocabulary: &conveyor_blog::Vocabulary,
+    check: &conveyor_blog::CheckInput,
+) -> Value {
+    let body = invoke_body(
+        pg,
+        seeded,
+        "blog.contract_check",
+        json!({
+            "vocabulary": serde_json::to_value(vocabulary).unwrap(),
+            "articles": [{
+                "slug": &check.slug,
+                "source": &check.source,
+                "dossier_toml": &check.dossier_toml,
+                "dossier_present": check.dossier_present,
+                "sources_toml": &check.sources_toml,
+            }],
+        }),
+    )
+    .await;
+    body["output"].clone()
+}
+
+/// Valid TOML no tenant has merged: an action that wrongly canonicalises ignored dossier bytes
+/// refuses with `dossier_not_merged` instead of letting the pure checker emit its own finding.
+const UNMERGED_DOSSIER: &str = r#"
+[meta]
+slug = "gate-unmerged"
+title = "Gate unmerged"
+
+[[source]]
+id = "msp-9"
+
+[[source.claim]]
+text = "A claim that was never merged into the ledger."
+chapters = "ch. 1"
+pages = "p. 1"
+"#;
+
+/// A merged dossier whose first source carries zero claims: the merge writes a claim row only for
+/// the second source, so the claim-less source exists only in the hash-verified document.
+const CLAIMLESS_SOURCE_TOML: &str = r#"
+[meta]
+slug = "claimless-source"
+title = "Claimless source"
+
+[[source]]
+id = "msp-5"
+kind = "secondary"
+url = "https://example.test/claimless"
+
+[[source]]
+id = "msp-6"
+
+[[source.claim]]
+text = "A claim from the second source."
+chapters = "ch. 1"
+pages = "p. 1"
+"#;
 
 /// @verify=R09.5 — the same fixture merged once, then validated and sliced from the rows and from
 /// the document, returns identical findings. The rows are the authority; the document is the
@@ -661,6 +751,13 @@ async fn rows_and_document_agree() {
     let vocabulary = empty_vocabulary();
     let article = check_input("r095-differential", toml.clone());
     let expected_check = conveyor_blog::check(&article, &vocabulary);
+    assert!(
+        expected_check.findings.iter().any(|finding| {
+            finding.rule == "sources.unknown" && finding.message.contains("msp-5")
+        }),
+        "the ledger really ran over the merged dossier: {:?}",
+        expected_check.findings
+    );
     let checked = invoke_body(
         &pg,
         &seeded,
@@ -1286,5 +1383,390 @@ async fn dossier_merge_derives_url_from_capture_document() {
     assert_eq!(
         first["output"]["dossier"]["document_id"],
         second["output"]["dossier"]["document_id"]
+    );
+}
+
+/// The evidence rows do not store a claim's captured `url`; the rows reader restores it from the
+/// hash-verified canonical document alongside `kind` and `sections`, so a row-backed slice (and
+/// any ledger read) sees the same secondary claim the document carries.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rows_restore_claim_url_kind_and_sections() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-claim-url", "alice", "Alice").await;
+    let toml = r#"
+[meta]
+slug = "claim-url-rows"
+title = "Claim url rows"
+
+[[source]]
+id = "msp-5"
+kind = "secondary"
+url = "https://example.test/captured"
+
+[[source.claim]]
+text = "A claim read second-hand."
+kind = "secondary"
+sections = "§ 4"
+url = "https://example.test/captured"
+
+[[source.claim]]
+text = "A second claim to keep the slice partial."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+"#;
+    let merged = invoke_ok(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({ "documents": [{ "toml": toml }] }),
+    )
+    .await;
+    let document_id = merged["output"]["dossier"]["document_id"]
+        .as_str()
+        .expect("the merged dossier id")
+        .to_owned();
+    let merged_toml = merged["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier toml");
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(merged_toml).expect("the merged dossier parses");
+    let ids = conveyor_blog::slice::claim_ids(&dossier);
+    assert_eq!(ids.len(), 2, "the fixture carries two claims");
+
+    let sliced = invoke_ok(
+        &pg,
+        &seeded,
+        "blog.dossier_slice",
+        json!({
+            "dossier": { "document_id": document_id },
+            "claim_ids": [ids[0]],
+        }),
+    )
+    .await;
+    let slice_toml = sliced["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the sliced dossier toml");
+    let parsed =
+        conveyor_blog::model::Dossier::parse_toml(slice_toml).expect("the sliced dossier parses");
+    let (_, claim) = parsed.claims().next().expect("the sliced claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.sections.as_deref(), Some("§ 4"));
+    assert_eq!(
+        claim.url.as_deref(),
+        Some("https://example.test/captured"),
+        "the row-backed read restores the claim url from the canonical document"
+    );
+    assert!(
+        slice_toml.contains("url = \"https://example.test/captured\""),
+        "the restored url is rendered in the slice: {slice_toml}"
+    );
+}
+
+/// The live actions canonicalise supplied dossier bytes through the merged rows only when the
+/// pure checker will actually read them. Bytes supplied while the pure checker ignores them
+/// (absent dossier, no or invalid `research:` path, or a generated/fixture early return) pass
+/// through untouched and produce the pure checker's own finding, never a 422 canonicalisation
+/// refusal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_canonicalisation_is_gated_by_the_pure_checker() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-dossier-gate", "alice", "Alice").await;
+    let vocabulary = empty_vocabulary();
+
+    struct Case<'a> {
+        name: &'a str,
+        slug: &'a str,
+        manifest: &'a str,
+        present: bool,
+        expected: &'a str,
+    }
+    let cases = [
+        Case {
+            name: "bytes with dossier_present=false",
+            slug: "gate-missing",
+            manifest: "research: research/gate-missing.toml\n",
+            present: false,
+            expected: "research.missing",
+        },
+        Case {
+            name: "bytes with no research: path",
+            slug: "gate-required",
+            manifest: "sources: msp-5\n",
+            present: true,
+            expected: "research.required",
+        },
+        Case {
+            name: "bytes with an invalid research: path",
+            slug: "gate-path",
+            manifest: "research: docs/blog/research/gate-path.toml\n",
+            present: true,
+            expected: "research.path",
+        },
+    ];
+
+    for case in cases {
+        let source = article_source(case.manifest);
+        let check = check_input_for(case.slug, &source, Some(UNMERGED_DOSSIER), case.present);
+        let expected = conveyor_blog::check(&check, &vocabulary);
+        assert!(
+            expected.findings.iter().any(|f| f.rule == case.expected),
+            "{}: pure checker emits {}: {:?}",
+            case.name,
+            case.expected,
+            expected.findings
+        );
+
+        let checked = invoke_body(
+            &pg,
+            &seeded,
+            "blog.check",
+            json!({
+                "vocabulary": serde_json::to_value(&vocabulary).unwrap(),
+                "article": serde_json::to_value(&check).unwrap(),
+            }),
+        )
+        .await;
+        assert_eq!(
+            checked["output"]["findings"],
+            serde_json::to_value(&expected.findings).unwrap(),
+            "{}: blog.check passes the ignored bytes through to the pure checker",
+            case.name
+        );
+        assert!(
+            checked["output"]["findings"]
+                .as_array()
+                .expect("findings")
+                .iter()
+                .any(|finding| finding["rule"] == case.expected),
+            "{}: blog.check emits {}: {}",
+            case.name,
+            case.expected,
+            checked["output"]
+        );
+
+        let contract = run_contract_check(&pg, &seeded, &vocabulary, &check).await;
+        let expected_contract = conveyor_blog::check_corpus(
+            &[conveyor_blog::ArticleInput {
+                slug: case.slug,
+                source: &source,
+                og_card_png: None,
+                dossier_toml: Some(UNMERGED_DOSSIER),
+                dossier_present: case.present,
+                sources_toml: None,
+            }],
+            &vocabulary,
+        );
+        assert_eq!(
+            contract["articles"][0]["findings"],
+            serde_json::to_value(&expected_contract.articles[0].findings).unwrap(),
+            "{}: blog.contract_check passes the ignored bytes through to the pure checker",
+            case.name
+        );
+        assert!(
+            contract["articles"][0]["findings"]
+                .as_array()
+                .expect("findings")
+                .iter()
+                .any(|finding| finding["rule"] == case.expected),
+            "{}: blog.contract_check emits {}: {}",
+            case.name,
+            case.expected,
+            contract
+        );
+    }
+
+    // A generated page returns early before any dossier rule in both checkers.
+    let generated_source =
+        article_source("generated: true\nresearch: research/gate-generated.toml\n");
+    let generated = check_input_for(
+        "gate-generated",
+        &generated_source,
+        Some(UNMERGED_DOSSIER),
+        true,
+    );
+    let checked = invoke_body(
+        &pg,
+        &seeded,
+        "blog.check",
+        json!({
+            "vocabulary": serde_json::to_value(&vocabulary).unwrap(),
+            "article": serde_json::to_value(&generated).unwrap(),
+        }),
+    )
+    .await;
+    assert_eq!(
+        checked["output"]["findings"],
+        json!([]),
+        "a generated page ignores supplied dossier bytes: {}",
+        checked["output"]
+    );
+    assert_eq!(checked["output"]["ok"], json!(true));
+    assert_eq!(checked["output"]["evidence"]["generated"], json!(true));
+    let contract = run_contract_check(&pg, &seeded, &vocabulary, &generated).await;
+    assert_eq!(
+        contract["articles"][0]["findings"],
+        json!([]),
+        "blog.contract_check ignores supplied dossier bytes for a generated page: {contract}"
+    );
+    assert_eq!(
+        contract["articles"][0]["evidence"]["generated_page"],
+        json!(true)
+    );
+
+    // A `fixture-` slug in `blog/` returns early with only the fixture finding.
+    let fixture_source = article_source("research: research/fixture-gate.toml\n");
+    let fixture = check_input_for(
+        "fixture-gate",
+        &fixture_source,
+        Some(UNMERGED_DOSSIER),
+        true,
+    );
+    let checked = invoke_body(
+        &pg,
+        &seeded,
+        "blog.check",
+        json!({
+            "vocabulary": serde_json::to_value(&vocabulary).unwrap(),
+            "article": serde_json::to_value(&fixture).unwrap(),
+        }),
+    )
+    .await;
+    let rules: Vec<&str> = checked["output"]["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|finding| finding["rule"].as_str().expect("rule"))
+        .collect();
+    assert_eq!(
+        rules,
+        vec!["fixture.in_published_dir"],
+        "a fixture slug ignores supplied dossier bytes"
+    );
+    let contract = run_contract_check(&pg, &seeded, &vocabulary, &fixture).await;
+    let rules: Vec<&str> = contract["articles"][0]["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|finding| finding["rule"].as_str().expect("rule"))
+        .collect();
+    assert_eq!(
+        rules,
+        vec!["fixture.in_published_dir"],
+        "blog.contract_check ignores supplied dossier bytes for a fixture slug"
+    );
+}
+
+/// Finding 2: a merged source with zero claims has no claim rows, but the hash-verified document
+/// still carries it. Both live checkers keep it — in document source order, with its presentation
+/// fields — so the ledger emits the homepage `source '...' has no claim` finding (and the
+/// registry findings) exactly as the document-level pure checker does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn claimless_research_source_survives_row_restore_and_reaches_the_ledger() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-claimless", "alice", "Alice").await;
+
+    let merged = invoke_ok(
+        &pg,
+        &seeded,
+        "blog.dossier_merge",
+        json!({ "documents": [{ "toml": CLAIMLESS_SOURCE_TOML }] }),
+    )
+    .await;
+    let merged_toml = merged["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier toml")
+        .to_owned();
+    let parsed =
+        conveyor_blog::model::Dossier::parse_toml(&merged_toml).expect("the merged dossier parses");
+    let source_ids: Vec<&str> = parsed
+        .source
+        .iter()
+        .map(|source| source.id.as_str())
+        .collect();
+    assert_eq!(
+        source_ids,
+        vec!["msp-5", "msp-6"],
+        "the merged document keeps the claim-less source in document order"
+    );
+
+    let vocabulary = empty_vocabulary();
+    let source =
+        article_source("research: research/claimless-source.toml\nsources: msp-5, msp-6\n");
+    let check = check_input_for(
+        "claimless-source",
+        &source,
+        Some(merged_toml.as_str()),
+        true,
+    );
+    let expected_check = conveyor_blog::check(&check, &vocabulary);
+    let no_claim = "docs/blog/research/claimless-source.toml: source 'msp-5' has no claim";
+    assert!(
+        expected_check
+            .findings
+            .iter()
+            .any(|finding| finding.rule == "research.dossier" && finding.message == no_claim),
+        "the document-level pure checker emits the no-claim finding: {:?}",
+        expected_check.findings
+    );
+    assert!(
+        expected_check.findings.iter().any(|finding| {
+            finding.rule == "sources.unknown" && finding.message.contains("'msp-5'")
+        }),
+        "the document-level pure checker emits the registration finding: {:?}",
+        expected_check.findings
+    );
+
+    // Valid path + present + bytes still canonicalises through the rows and runs the ledger.
+    let checked = invoke_body(
+        &pg,
+        &seeded,
+        "blog.check",
+        json!({
+            "vocabulary": serde_json::to_value(&vocabulary).unwrap(),
+            "article": serde_json::to_value(&check).unwrap(),
+        }),
+    )
+    .await;
+    let check_findings = checked["output"]["findings"]
+        .as_array()
+        .expect("blog.check findings");
+    assert!(
+        check_findings.iter().any(|finding| {
+            finding["rule"] == "research.dossier" && finding["message"] == no_claim
+        }),
+        "blog.check emits the no-claim finding: {check_findings:?}"
+    );
+    assert_eq!(
+        checked["output"]["findings"],
+        serde_json::to_value(&expected_check.findings).unwrap(),
+        "blog.check's row-derived findings equal the document's"
+    );
+    assert_eq!(checked["output"]["ok"], json!(expected_check.ok));
+
+    let contract = run_contract_check(&pg, &seeded, &vocabulary, &check).await;
+    let expected_contract = conveyor_blog::check_corpus(
+        &[conveyor_blog::ArticleInput {
+            slug: "claimless-source",
+            source: &source,
+            og_card_png: None,
+            dossier_toml: Some(merged_toml.as_str()),
+            dossier_present: true,
+            sources_toml: None,
+        }],
+        &vocabulary,
+    );
+    let contract_findings = contract["articles"][0]["findings"]
+        .as_array()
+        .expect("contract findings");
+    assert!(
+        contract_findings.iter().any(|finding| {
+            finding["rule"] == "research.dossier" && finding["message"] == no_claim
+        }),
+        "blog.contract_check emits the no-claim finding: {contract_findings:?}"
+    );
+    assert_eq!(
+        contract["articles"][0]["findings"],
+        serde_json::to_value(&expected_contract.articles[0].findings).unwrap(),
+        "blog.contract_check's row-derived findings equal the document's"
     );
 }

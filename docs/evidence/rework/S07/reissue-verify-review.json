@@ -1,0 +1,37 @@
+== check: architecture.reviews_get ==
+{
+  "contract_id": "01a27fff-1e8b-73c4-8c51-706d09ca8e10",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/S07.toml",
+    "content_check": "scripts/rework-content-check.py --project S07 --closes true",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "evidence_page": "01a1e687-4d95-70a0-8cf9-a624a30dcb36",
+    "manifest": "acceptance/programme/S07.toml",
+    "plan": "docs/plans/slices/S07-requirements-search.md",
+    "re_record": {
+      "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cfb-f940-73c7-9db6-bd7ad47bcba1; the reviewed subject is the contract that is live",
+      "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+      "source_contract_id": "01a223ec-7d3f-74fe-8dbe-92b8606d44bc",
+      "source_review_id": "01a223ed-4823-714c-ae31-d4561bba2a83",
+      "source_reviewed_at": "2026-11-28T20:51:22.781594+00:00"
+    },
+    "repoint": {
+      "manifest": "acceptance/programme/S07.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27fff-1e8b-73c4-8c51-706d09ca8e10 superseding 01a23cfb-f940-73c7-9db6-bd7ad47bcba1 so the review cites the published replacement",
+      "source_contract_id": "01a23cfb-f940-73c7-9db6-bd7ad47bcba1",
+      "source_review_id": "01a2420e-28e5-758a-a524-d5f23ad0891f",
+      "superseded_delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+    },
+    "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "snapshot": "/tmp/conv526-w1-snap/data"
+  },
+  "findings": "This retrospective Phase-G review records the level consistent for S07 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The project row 01a1d039-0d2c-7322-b2f9-4dd041153894 is closed at version 7 with the row last updated 2026-11-21T01:06:16Z, inside tranche 4 (01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce), authorised 2026-11-24T17:04:34Z by the tranche-3 review 01a22231-474d-7ce9-bc57-8bb7c99c2dbb. At the snapshot the project has no charter, Statement of Architecture Work, delivery contract, Phase A\u2013D artefact set, Phase-G review, closure review, baseline row or linked issue; its only publication is the evidence page 01a1e687-4d95-70a0-8cf9-a624a30dcb36, published 2026-11-16T22:43:11Z. The project meta records measured_status built, plan_status planned, expected_outputs project-brief/evidence, closure_outputs empty and no issues. The plan \u00a77 functional gate has no recorded run and \u00a75.6's relevance targets have no recorded numbers. This content supplies the charter, the Statement of Architecture Work, the seven A\u2013D artefacts, the delivery contract, this review, the project brief, the evidence statement and the closure review; the level is consistent because the record set now matches the snapshot and nothing beyond the record is claimed. A level of compliant, conformant or fully_conformant would require a recorded gate and eval run, which the snapshot does not carry; non_conformant would require a waiver the programme forbids. The plan's traps remain constraints: no Rust-side filtering, SQL predicates with per-arm limits, the generated tsvector with a literal english config, trigram and full-text as distinct indexes, no quality scoring inside the mutation transaction, and the unversioned action path. The gate run and the relevance eval are carried as open verification items in this rework. On 2026-12-16 the delivery contract was re-issued (01a27fff-1e8b-73c4-8c51-706d09ca8e10 superseding 01a23cfb-f940-73c7-9db6-bd7ad47bcba1) to carry the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict and findings are unchanged.",
+  "id": "01a27fff-4d40-7756-82d2-f5f68e5dfedd",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
+  "reviewed_at": "2026-12-16T17:56:07.298868Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}

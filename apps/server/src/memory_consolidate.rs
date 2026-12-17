@@ -73,7 +73,9 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
     };
     let token = token.trim().to_owned();
     let client = Strata::from_env().ok_or_else(|| {
-        JobFailure::permanent("memory.consolidate: CONVEYOR_STRATA_RAG_URL is not configured")
+        JobFailure::permanent(
+            "memory.consolidate: CONVEYOR_EXTERNAL_STRATA_RAG_URL is not configured",
+        )
     })?;
 
     let store_id = memory_store(&client, &token, tenant).await?;

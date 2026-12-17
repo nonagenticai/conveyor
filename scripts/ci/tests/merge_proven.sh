@@ -19,6 +19,8 @@
 # @verify=ci-flow.sibling-proven.1
 # @verify=ci-flow.sibling-proven.3
 # @verify=ci-flow.sibling-proven.5
+# @verify=ci-followup.queue-alarm.3 — a cancelled merge_group run at the push SHA or a cancelled
+#                                      required context returns false and names the unproven item
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
@@ -68,6 +70,8 @@ green_path = write("green.json", green)
 web_green_path = write("web-green.json", web_green)
 walk_green_path = write("walk-green.json", walk_green)
 write("red.json", {**green, "conclusion": "failure"})
+write("cancelled-run.json", {**green, "conclusion": "cancelled"})
+write("cancelled-checks.json", replace_job(green, "checks", "cancelled"))
 write("other.json", {**green, "head_sha": other_sha})
 write("badfast.json", replace_job(green, "checks-fast", "failure"))
 write("badimage.json", replace_job(green, "image", "failure"))
@@ -194,6 +198,16 @@ for label, (ci, web, walk), want_rc in negative:
 print("ok: ci-flow.push-proof.2 a red, wrong-SHA or missing-checks-fast run returns false")
 print("ok: ci-flow.merge-proven-skip.2 a red, cancelled or missing image/service-image is not proven")
 print("ok: MERGEPROOF.3 missing, other-SHA, red or unreadable required input returns false")
+
+# ci-followup.queue-alarm.3 — cancellation of the merge_group run or of a required context is
+# never merge-proven; both return false and name the unproven run/context.
+rc, out, err = run(tmp / "cancelled-run.json", web_green_path, walk_green_path)
+assert rc == 0 and out == "false" and "cancelled" in err and "merge_group run conclusion" in err, \
+    ("cancelled merge_group run", rc, out, err)
+rc, out, err = run(tmp / "cancelled-checks.json", web_green_path, walk_green_path)
+assert rc == 0 and out == "false" and "checks" in err and "cancelled" in err, \
+    ("cancelled required context", rc, out, err)
+print("ok: ci-followup.queue-alarm.3 a cancelled merge_group run or cancelled required context returns false naming the reason")
 
 # ci-flow.merge-proven-skip.3 — the captured live merge_group run 49750978760 (head 5bf209fce9)
 # predates the #2805 plan marker, so under the fail-closed rule it is NOT proven (missing

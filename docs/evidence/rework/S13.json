@@ -3,7 +3,7 @@
     {
       "check": "project",
       "description": "S13 is closed",
-      "detail": "project S13 is closed",
+      "detail": "project S13 is active",
       "id": "S13-project",
       "kind": "snapshot",
       "result": "pass",
@@ -32,18 +32,9 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "1 closure outputs published",
-      "id": "S13-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
-      "detail": "contract 01a23cff-9b47-7943-96d3-81d5f0019b16 approved by board decision 01a23cff-ac6c-7732-afcd-c66e1edf9c77 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "detail": "contract 01a28010-a2e0-7d39-8106-d5ec20d5ca7e approved by board decision 01a28010-b53d-7822-a373-9c6eb49a133e about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
       "id": "S13-contract",
       "kind": "snapshot",
       "result": "pass",
@@ -52,17 +43,8 @@
     {
       "check": "review",
       "description": "the Phase-G review cites a published standing delegation",
-      "detail": "review 01a2420e-43c0-79a7-84c7-1011d81036cf (compliant) of the live contract cites the published delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "detail": "review 01a28010-de4f-7b72-b805-cf93cbca2e43 (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "S13-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a2293b-18f4-76eb-98e1-a4efe3bbeed7 decided by a distinct approver",
-      "id": "S13-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -159,8 +141,21 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-s13-process-gate.py --self-test",
+      "description": "the named tests exercise the declared gate clause by clause \u2014 the process limb with the gate parked and resumed and the coach child proving the run tree; the judge's accept, reject-rerun, two-reject BLOCK and outage wait; the bus's duplicate idempotency, FLUSHALL re-delivery and DLQ; the default catalogue's 280 matrix processes; the 348-row disposition ledger with no delta row; and the Redis-absent Postgres-only limb",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "S13-process-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "s13-process-gate: 6 clauses and 21 tests are mapped and bound; ledger 348 rows (280 matrix targets, 0 delta); catalogue manifest 288 entries over 72 type files; Postgres-only limb without REDIS_URL\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S13-project, S13-baseline, S13-charter, S13-closure-outputs, S13-contract, S13-review, S13-closure-gate, S13-waivers, S13-pi-cadence, S13-pi-plan, S13-pi-objectives, S13-lessons, S13-wsjf, S13-demo-credits, S13-product, S13-artefact-standard, S13-rework",
+      "detail": "gate discharged by executable checks: S13-project, S13-baseline, S13-charter, S13-contract, S13-review, S13-waivers, S13-pi-cadence, S13-pi-plan, S13-pi-objectives, S13-lessons, S13-wsjf, S13-demo-credits, S13-product, S13-artefact-standard, S13-rework, S13-process-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -169,16 +164,16 @@
   ],
   "failures": [],
   "gate": "Green when the process limb passes with the gate parked and resumed and the coach child proving the run tree; the judge proves accept, reject-rerun, the two-reject BLOCK and the outage wait; the bus proves duplicate idempotency, re-delivery after `FLUSHALL` and the DLQ; the default catalogue is exactly 280; the dispositions have no `delta:` row; and with Redis stopped the Postgres-only limb still passes.",
-  "generated_at": "2026-12-14T20:37:33.167729+00:00",
+  "generated_at": "2026-12-16T22:31:57.230981+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S13.toml",
   "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
   "project": "S13",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T22:26:36.728977+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []

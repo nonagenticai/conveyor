@@ -1704,6 +1704,9 @@ async fn contract(
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract",
+                "purpose": "govern the delivery",
+                "scope": "the phase's acceptance",
+                "review_date": "2027-01-15",
                 "body": {
                     "compliance": "the acceptance manifest at the published SHA",
                     "enacting_actions": ["architecture.contracts_approve"],

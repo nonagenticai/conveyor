@@ -106,6 +106,15 @@
       "kind": "manifest",
       "result": "pass",
       "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a closed project must not carry a red acceptance manifest",
+      "detail": "the project is closed while its manifest is red",
+      "id": "closed-on-red",
+      "kind": "snapshot",
+      "result": "fail",
+      "severity": "P0"
     }
   ],
   "failures": [],

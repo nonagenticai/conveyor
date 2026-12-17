@@ -1267,10 +1267,10 @@ pub async fn write_article_evidence(
             format!("dossier {dossier_id} has no evidence rows; run blog.dossier_merge first"),
         ));
     }
-    let meta = conveyor_blog::model::Dossier::parse_toml(dossier_toml)
-        .map_err(|error| ActionError::new(422, "dossier_invalid_toml", error.to_string()))?
-        .meta;
-    let dossier = super::dossier_from_rows(meta, &rows);
+    let document = conveyor_blog::model::Dossier::parse_toml(dossier_toml)
+        .map_err(|error| ActionError::new(422, "dossier_invalid_toml", error.to_string()))?;
+    let meta = document.meta.clone();
+    let dossier = super::dossier_from_rows(meta, &rows, &document);
     let by_stable: BTreeMap<&str, Uuid> = rows
         .claims
         .iter()

@@ -596,12 +596,15 @@ fi
 
 CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
-# script or documentation. Any other path — crates, apps, seed, migrations, fixtures, a root
-# manifest, the image inputs — can change a Rust test's behaviour and keeps today's refusal.
-# The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
-# this host; CI's checks-shard still runs it.
+# script, documentation or an acceptance manifest. Acceptance manifests are declarative Python/
+# verifier data (affected.py maps them to no package; no crate reads acceptance/), so counting
+# them as Rust surface made a docs+manifest diff compile and demand the test Postgres it does
+# not need. Any other path — crates, apps, seed, migrations, fixtures, a root manifest, the image
+# inputs — can change a Rust test's behaviour and keeps today's refusal. The local gate must not
+# demand the workspace suite the owner's 2026-11-20 direction keeps off this host; CI's
+# checks-shard still runs it.
 RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
-  grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/)|\.md$' || true)"
+  grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
