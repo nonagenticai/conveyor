@@ -15,14 +15,16 @@ Four independent slices worked the lane:
 
 | Slice | Surface | Files changed |
 |---|---|---|
-| claude-fleet risk-management skills | `claude-fleet` worktree `risk-management` (`skills/risk-management`) | `skills/risk-management/SKILL.md`, `skills/risk-management/references/method.md` |
+| claude-fleet risk-management suite | `claude-fleet` worktree `risk-management`, branch `lane/risk-management` | five skills (`risk-management` + `references/method.md`, `risk-registry` + `references/register-fields.md`, `risk-mitigation`, `risk-work-packages`, `risk-dashboard` + `references/dashboard-metrics.md`), two agents (`agents/risk-manager.md`, `agents/risk-mitigation-lead.md`), `tests/test-risk-skills.sh` |
 | conveyor backend `risks.dashboard` | `conveyor` worktree `issue-2965-backend` | `crates/actions/src/spine/mod.rs`, `crates/store/src/spine.rs`, `crates/actions/tests/risk_dashboard.rs`, `crates/actions/tests/parity_http_mcp.rs`, `crates/actions/tests/registry.rs`, `crates/api/src/lib.rs`, `docs/design/data/actions.json` |
 | conveyor web `/risks` | `conveyor` worktree `issue-2965-web` | `apps/web/src/screens/risks.rs`, `apps/web/src/screens/mod.rs`, `apps/web/src/app.rs`, `apps/web/src/status.rs`, `apps/web/e2e/risks.spec.ts`, `docs/evidence/walk-exemptions.json` |
 | conveyor design-pack studio (this slice) | `conveyor` worktree `issue-2965-studio` (`slice/risk-studio`) | `docs/design/v2.js`, `docs/design/studio.js`, `docs/design/STUDIO-SPEC.md`, `docs/design/README.md`, `scripts/build-coverage.py`, `docs/design/scripts/check-v2.cjs`, `docs/design/scripts/check-v2-portfolio.cjs`, `docs/design/scripts/check-v2-delivery.cjs`, `docs/design/scripts/check-v2-revisions.cjs`, `docs/design/scripts/check-console.cjs`, `docs/design/scripts/check-studio.cjs`, `docs/evidence/sessions/2026-12-17-risk-management-redesign.md` |
 
-At the time of writing, the conveyor backend slice committed `b6a823974d` and the web slice
-committed `4be50984b9` on their slice branches; the claude-fleet worktree carries its skills files
-in its working tree. Each slice owns its own verification and gate.
+The slices landed on their branches and merged into lane `issue/2965-risk-management`: backend
+`b6a823974d`, web `4be50984b9`, studio `228cab20f6`, plus the lane integration commit (walk
+census `/risks` disposition, `risks.dashboard` exemption, game rows) and the clippy fix
+`80f56bf76a`. The claude-fleet suite is committed and pushed on `lane/risk-management` (skills,
+agents, test, and the band alignment to the served `risks.dashboard` bands).
 
 ## Design
 
@@ -77,15 +79,20 @@ in its working tree. Each slice owns its own verification and gate.
 | `python3 docs/design/scripts/build-docs.py` | exit 0 — 2003 documents -> `docs/design/docs` (generated pack, not committed) |
 | `python3 docs/design/scripts/build-docs.py --check` | exit 0 — 2003 sources, 0 failure(s); this session record is indexed under Evidence in `documents.json`/`documents.js` |
 
-### Other slices — pending (not run in this slice)
+### Lane integration and claude-fleet
 
-| Command / gate | Slice | Result |
-|---|---|---|
-| `cargo test -p conveyor-actions --test risk_dashboard` (`@verify=RISK.1`, `RISK.2`) | backend | pending — preflight/CI (no local compiling cargo) |
-| `npx playwright test apps/web/e2e/risks.spec.ts` (`@verify=RISK.3`) | web | pending — web slice verification |
-| `node docs/design/scripts/check-v2-revisions.cjs` | studio | pending — list updated with `risk`; CI design-pack run |
-| `node docs/design/scripts/check-console.cjs` | studio | pending — list updated with `risk`; CI design-pack run |
-| design-pack publish workflow | lane | pending — after PR merge |
+| Command / gate | Result |
+|---|---|
+| preflight.run `50013476578` at `80f56bf76a` | success — clippy/fmt compiled the Rust slices after the collapsible `str::replace` fix |
+| `python3 scripts/check-registry-invariants.py --root . --check` | exit 0 — 1033 actions consistent |
+| `python3 scripts/build-web-coverage.py --check` | exit 0 — 76 routes, 0 missing spec/NAV |
+| `python3 scripts/build-walk-coverage.py --check --game` | exit 0 — 76 routes, 1033 actions, 0 gaps |
+| `bash tests/test-risk-skills.sh` (claude-fleet) | exit 0 — 48 assertions passed; `test-doc-contract.sh`, `test-no-specra.sh`, `test-skill-selftests.sh` pass |
+| full claude-fleet `tests/run-all.sh` | 94/95 test files green; one unrelated file failed in the full run and its failing case is named in the lane handoff |
+| `cargo test -p conveyor-actions --test risk_dashboard` (`RISK.1`, `RISK.2`) | pending — PR CI test shard (tests written; local compile is banned) |
+| `npx playwright test apps/web/e2e/risks.spec.ts` (`RISK.3`) | pending — PR CI web shard (node_modules absent locally) |
+| `node docs/design/scripts/check-v2-revisions.cjs`, `check-console.cjs` | pending — lists updated with `risk`; PR design-pack shard runs them |
+| design-pack publish workflow | pending — after PR merge |
 
 ## Follow-ups
 
@@ -97,7 +104,6 @@ in its working tree. Each slice owns its own verification and gate.
   RISK.4 browser fixture already asserts the snapshot rendering.
 - Run the remaining design-pack checks (`check-v2-revisions.cjs`, `check-console.cjs`) and the
   design-pack publish workflow on the PR head.
-- The claude-fleet `references/method.md` band labels (`Low 1–4 / Medium 5–9 / High 10–14 /
-  Extreme 15–25`) differ from the dashboard/backend/service scoring boundaries
-  (`critical >= 20 / high 12–19 / medium 6–11 / low <= 5`); reconcile the skill reference to the
-  served bands so one vocabulary is published.
+- The claude-fleet method reference was aligned to the served bands (`critical >= 20 /
+  high 12–19 / medium 6–11 / low <= 5`, unscored for unknown probability/impact) and mitigation
+  progress to linked WBS work-package `done/total`; both vocabularies now match.
