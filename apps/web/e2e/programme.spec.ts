@@ -28,7 +28,7 @@ test("a created programme renders from the live read", async ({ page, request })
 // #848 — the T18 §10 remainder: empty, error and one server refusal beside the happy path.
 // The empty state is `fr-test`'s kata/execution tenant, which holds no programme and stays
 // empty for the whole suite — dev-b is written to by processes.spec.ts:138.
-test("an empty tenant says so, never a fixture", async ({ page }) => {
+test("[four-state][empty] an empty tenant says so, never a fixture", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
   await page.goto("/programme");
@@ -37,7 +37,7 @@ test("an empty tenant says so, never a fixture", async ({ page }) => {
   await expect(page.locator("table.table")).toHaveCount(0);
 });
 
-test("a failed programme read is the error panel, with a retry", async ({ page }) => {
+test("[four-state][error] a failed programme read is the error panel, with a retry", async ({ page }) => {
   await page.route(/\/api\/actions\/programmes\.list\/invocations/, (route) =>
     route.fulfill({
       status: 500,
@@ -113,7 +113,7 @@ async function createBenefit(
   });
 }
 
-test("a programme's benefits name their accountable seats", async ({ page, request }) => {
+test("[four-state][happy] a programme's benefits name their accountable seats", async ({ page, request }) => {
   const tag = Date.now();
   const name = `Benefits programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
@@ -140,7 +140,7 @@ test("a programme's benefits name their accountable seats", async ({ page, reque
   await expect(page.getByTestId("programme-benefits")).toContainText(`Benefits seat ${tag}`);
 });
 
-test("a benefit with no seat in its chain shows the server's refusal", async ({ page, request }) => {
+test("[four-state][refusal] a benefit with no seat in its chain shows the server's refusal", async ({ page, request }) => {
   const tag = Date.now();
   const name = `No seat programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });

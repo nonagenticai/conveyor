@@ -1,0 +1,43 @@
+{
+  "approval": {
+    "card_id": null,
+    "created_at": "2026-12-16T17:07:55.509796+00:00",
+    "expires_at": null,
+    "gate": "architecture_board",
+    "id": "01a27fd3-2d4c-7ca3-bebb-7677d9d20312",
+    "kind": "architecture_board",
+    "meta": {
+      "body_id": "01a1f2c0-b22a-7e27-a6cc-1a8e48db327e",
+      "evidence": {
+        "contract": "01a27fd3-003b-7c66-a707-6c896cc1abf8",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+        "reason": "revision re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b; the verdict, findings and evidence are unchanged",
+        "supersedes": "01a23ac6-8abf-7f32-a30c-f43bbeed3f99"
+      },
+      "subject_id": "01a27fd3-003b-7c66-a707-6c896cc1abf8",
+      "subject_kind": "contract"
+    },
+    "project_id": null,
+    "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "required_decisions": 1,
+    "run_id": null,
+    "status": "approved",
+    "updated_at": "2026-12-16T17:07:55.509796+00:00",
+    "version": 1
+  },
+  "decisions": [
+    {
+      "approval_id": "01a27fd3-2d4c-7ca3-bebb-7677d9d20312",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-12-16T17:07:55.509796+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a27fd3-2d82-7f3d-b459-e5ece48b67b5",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+      }
+    }
+  ]
+}

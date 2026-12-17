@@ -108,11 +108,13 @@ tests = [
          line for line in shard.splitlines() if not line.lstrip().startswith("#")
      )),
     ("checks-shard uses the package split",
-     "scripts/ci/shard_packages.py --shard" in shard and "--of 4" in shard),
+     "scripts/ci/shard_packages.py --shard" in shard
+     and '--of "$SHARD_OF"' in shard and '--packages "$SHARD_PACKAGES"' in shard),
     ("checks-merge is a thin aggregate (no gate or compile)",
      "gate-affected.sh" not in merge_code and "nextest" not in merge_code and "cargo " not in merge_code),
     ("checks-merge requires the shards",
-     merge_needs is not None and "checks-shard" in merge_needs.group(1)),
+     merge_needs is not None and "checks-shard" in merge_needs.group(1)
+     and "shard-plan" in merge_needs.group(1)),
     ("the required checks aggregation depends on checks-merge",
      re.search(r"needs:\s*\[[^\]]*checks-merge", checks) is not None),
     ("a non-success merge gate fails the required context",

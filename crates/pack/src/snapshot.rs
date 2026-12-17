@@ -392,7 +392,7 @@ pub async fn run_with_pool(
             &outputs_inputs.attachments,
             &outputs_inputs.names,
             &generated_at,
-            crate::outputs::rendered_commit().as_deref(),
+            crate::outputs::recorded_commit_of(Some(git_sha.as_str())),
         )?;
         let (count, written) = crate::outputs::write_rendered_with_files(dir, &index, &pages)?;
         outputs = count;

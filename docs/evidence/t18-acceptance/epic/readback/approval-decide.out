@@ -1,0 +1,63 @@
+== write: approvals.decide ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T17:09:17.326818Z",
+  "decisions": [],
+  "description": "Publish the T18 SAFe epic output (category epic, project T18 01a20c80-b734-748a-b299-879ea19be681) composed from the live record; required by SAFe \u00a78.2 for an active project (rework package std-safe-epic-t18:T18).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a27fd4-6c83-7f14-92cb-4076e5bccce9",
+  "kind": "gate",
+  "project_id": null,
+  "proposed_input": {
+    "id": "01a27fd3-ea47-702b-a669-4e90a0d4cece",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a27fd3-ea47-702b-a669-4e90a0d4cece",
+  "version": 2
+}
+== read-back: approvals.list ==
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-16T17:09:17.326818Z",
+  "decisions": [
+    {
+      "approver": "conveyor-approver",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "decided_at": "2026-12-16T17:09:33.357620Z",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "note": "Approve publication of the T18 SAFe epic output 01a27fd3-ea47-702b-a669-4e90a0d4cece (category epic, project T18 01a20c80-b734-748a-b299-879ea19be681) under the published owner-decision delegation 01a2757e-5905-778d-bf46-25155d50a106; the epic is required for the active project by SAFe \u00a78.2 and clears std-safe-epic-t18:T18.",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2757e-5905-778d-bf46-25155d50a106"
+      }
+    }
+  ],
+  "description": "Publish the T18 SAFe epic output (category epic, project T18 01a20c80-b734-748a-b299-879ea19be681) composed from the live record; required by SAFe \u00a78.2 for an active project (rework package std-safe-epic-t18:T18).",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a27fd4-6c83-7f14-92cb-4076e5bccce9",
+  "kind": "gate",
+  "project_id": null,
+  "proposed_input": {
+    "id": "01a27fd3-ea47-702b-a669-4e90a0d4cece",
+    "publish": true
+  },
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "document/01a27fd3-ea47-702b-a669-4e90a0d4cece",
+  "version": 2
+}
