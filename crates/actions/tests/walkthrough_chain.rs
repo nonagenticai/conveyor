@@ -1334,3 +1334,151 @@ async fn media_mux_declares_its_inputs_and_output() {
             .expect("count the mux jobs");
     assert_eq!(jobs, 1, "a refused input enqueues nothing");
 }
+
+/// DF-U4.2 — a narration naming a stored `audio/wav` document instead of text skips
+/// `produce.speech` (no synthesis call) and muxes that supplied document as the narration input;
+/// the mux leg encodes AAC at 48 kHz stereo.
+/// @verify=DF-U4.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn supplied_audio_document_is_muxed() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let audio = create_document(&running, "supplied narration", "audio/wav", &wav()).await;
+    let audio_id = Uuid::parse_str(&audio).expect("the supplied audio document id");
+
+    // A speech stub that would answer 200 if the narration leg wrongly synthesised, plus the
+    // licence credential so a stray synthesis would succeed and show up as a hit.
+    let (speech, speech_hits) = stub_speech_host().await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+    seal_licence_token(&pg, &seeded).await;
+
+    // Narration validation: exactly one of text and audio_document.
+    for invalid in [
+        json!({"text": "spoken", "audio_document": audio_id.to_string()}),
+        json!({}),
+    ] {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(
+                &seeded,
+                json!({
+                    "html": "<html><body>invalid narration</body></html>",
+                    "narration": invalid,
+                }),
+            ),
+        )
+        .await
+        .expect_err("a narration must name exactly one of text and audio_document");
+        assert_eq!(error.status, 422, "{error:?}");
+    }
+
+    let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "html": "<html><body>supplied audio narration</body></html>",
+                "record": {"duration_ms": 2500},
+                "narration": {"audio_document": audio_id.to_string()},
+            }),
+        ),
+    )
+    .await
+    .expect("the supplied-audio composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        speech_hits.load(Ordering::SeqCst),
+        0,
+        "a supplied audio document skips produce.speech entirely"
+    );
+    let muxed_id = outcome.body["output"]["document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the muxed video document id");
+    assert_ne!(
+        muxed_id, audio_id,
+        "the muxed deliverable is its own document, not the supplied audio"
+    );
+
+    // The chain is record → compile → mux (no speech leg); the mux job consumes the supplied
+    // document as its narration input.
+    let jobs: Vec<(String, String, Value)> = sqlx::query_as(
+        "SELECT kind, status, payload
+           FROM job
+          WHERE tenant_id = $1 AND kind IN ($2, $3)
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(COMPILE_KIND)
+    .bind(MUX_KIND)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the composed media jobs");
+    let mux_jobs: Vec<&(String, String, Value)> = jobs
+        .iter()
+        .filter(|(kind, _, _)| kind.as_str() == MUX_KIND)
+        .collect();
+    assert_eq!(mux_jobs.len(), 1, "one mux leg: {jobs:?}");
+    let (_, mux_status, mux) = mux_jobs[0];
+    assert_eq!(mux_status.as_str(), "succeeded", "{mux}");
+    assert_eq!(mux["params"]["audio_url"], json!("inputs/narration.wav"));
+    assert_eq!(
+        mux["params"]["name"],
+        json!("walkthrough-narrated.mp4"),
+        "the composer names the narrated deliverable"
+    );
+    let inputs = mux["inputs"].as_array().expect("the mux job's inputs");
+    let audio_input = inputs
+        .iter()
+        .find(|input| input["name"] == json!("narration.wav"))
+        .unwrap_or_else(|| panic!("no narration.wav input in {mux}"));
+    assert_eq!(
+        audio_input["document_id"],
+        json!(audio_id.to_string()),
+        "the supplied WAV document is the mux audio input, not a synthesis output"
+    );
+
+    // No synthesis document or narration step was stored.
+    let narration_docs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document
+          WHERE tenant_id = $1 AND meta ->> 'action' = $2 AND meta ->> 'step' = 'narration'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(ACTION)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the composer's narration documents");
+    assert_eq!(narration_docs, 0, "no synthesis narration document exists");
+
+    // The mux leg encodes the narration as AAC at 48 kHz stereo (apps/media/src/ffmpeg/mux.rs).
+    let mux_source = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("crates")
+            .parent()
+            .expect("repo root")
+            .join("apps/media/src/ffmpeg/mux.rs"),
+    )
+    .expect("the media mux leg is in the tree");
+    assert!(
+        mux_source.contains("\"-c:a\",\n        \"aac\""),
+        "the mux leg encodes AAC"
+    );
+    assert!(
+        mux_source.contains("\"-ar\",\n        \"48000\""),
+        "the mux leg resamples the narration to 48 kHz"
+    );
+    assert!(
+        mux_source.contains("\"-ac\",\n        \"2\""),
+        "the mux leg writes stereo audio"
+    );
+}

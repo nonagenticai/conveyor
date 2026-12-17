@@ -137,8 +137,9 @@ fn a_static_slide_stage_uses_decks_render() {
         );
     }
 
-    // `decks.render`'s input is the deck, the format and the base: no animation member is
-    // required, and a deck that carries none deserializes.
+    // `decks.render`'s input is the deck, the format, the base, the optional theme and the
+    // inline/document destination: no animation member is required, and a deck that carries
+    // none deserializes.
     let render = conveyor_actions::registry()
         .get("decks.render")
         .expect("decks.render is registered");
@@ -151,7 +152,7 @@ fn a_static_slide_stage_uses_decks_render() {
         .collect();
     assert_eq!(
         properties,
-        BTreeSet::from(["base", "deck", "format"]),
+        BTreeSet::from(["as", "base", "deck", "format", "theme"]),
         "decks.render adds no animation member to its input"
     );
 

@@ -761,7 +761,22 @@ impl ActionError {
             "action-service-unconfigured",
             format!(
                 "tenant {tenant} has no sealed \"licence.token\"; the licence-gated service \
-                 refuses an unauthenticated call, so nothing was sent"
+                 refuses an unauthenticated call, so nothing was sent; seal a token minted for \
+                 the destination's licence app"
+            ),
+        )
+    }
+
+    /// `503` when a licence-gated action's tenant has not sealed its credential, naming the app
+    /// key the token must be minted for (the engine's external-call path knows its service).
+    pub fn licence_unconfigured_for(service: &str, tenant: TenantId) -> Self {
+        let needs = licence_app_suffix(service);
+        Self::new(
+            503,
+            "action-service-unconfigured",
+            format!(
+                "tenant {tenant} has no sealed \"licence.token\"{needs}; the licence-gated \
+                 service refuses an unauthenticated call, so nothing was sent"
             ),
         )
     }
@@ -788,13 +803,14 @@ impl ActionError {
     /// unusable and names the secret and the tenant. The upstream body is never echoed — it is
     /// logged by the call site, like every other external refusal.
     pub fn licence_refused(service: &str, tenant: TenantId, marker: &str) -> Self {
+        let needs = licence_app_suffix(service);
         Self::new(
             403,
             "action-licence-refused",
             format!(
                 "the licence gate for service {service:?} did not admit tenant {tenant}'s \
                  sealed \"licence.token\" ({marker}); the tenant's licence is not usable for \
-                 this call"
+                 this call{needs}"
             ),
         )
     }
@@ -1028,12 +1044,40 @@ pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, O
     Some((text, None))
 }
 
+/// The licence application key a gated destination expects on the tenant's token.
+///
+/// The speech host gates on licence app `speech` (its service key is `tts`); the transcription
+/// host on `transcription` (service key `asr`). The refusal names this key so an operator knows
+/// which token to provision instead of guessing from a bare 403.
+pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
+    if service == crate::integrations::audio::SPEECH_SERVICE || service == "speech" {
+        Some("speech")
+    } else if service == crate::integrations::audio::TRANSCRIBE_SERVICE
+        || service == "transcription"
+    {
+        Some("transcription")
+    } else {
+        None
+    }
+}
+
+/// `; it needs licence app \`speech\`` when the service is a known licence-gated host.
+fn licence_app_suffix(service: &str) -> String {
+    match licence_app_for_service(service) {
+        Some(app) => format!("; it needs licence app `{app}`"),
+        None => String::new(),
+    }
+}
+
 /// The marker naming why a licence-gated destination did not admit the tenant's credential.
 ///
 /// Only an action presenting `licence.token` may read these statuses as licence refusals: the
 /// same 401/402/503 from any other service is its own credential/outage answer and keeps the
 /// generic mapping. A 503 carrying no licence marker (a host that has not loaded its model, a
 /// restart) is the host's outage, not the tenant's licence.
+///
+/// The existing state markers keep their spelling; scope/app refusals are classified with the
+/// same markers so the error detail can additionally name the required app key.
 pub(crate) fn licence_refusal_marker(
     auth: Option<&str>,
     status: u16,
@@ -1049,6 +1093,10 @@ pub(crate) fn licence_refusal_marker(
         "license_none",
         "license_expired",
         "license_revoked",
+        "missing_scope",
+        "insufficient_scope",
+        "scope_mismatch",
+        "license_scope",
     ] {
         if text.contains(marker) {
             return Some(marker);
@@ -3183,7 +3231,7 @@ async fn invoke_external(
         // A licence-gated action names the secret the tenant must seal; every other
         // authenticated action keeps the generic base-URL refusal.
         let error = if auth == Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
-            ActionError::licence_unconfigured(ctx.tenant)
+            ActionError::licence_unconfigured_for(service, ctx.tenant)
         } else {
             ActionError::unconfigured(service)
         };
@@ -3243,7 +3291,25 @@ async fn invoke_external(
             client.post(url.as_str()).multipart(form)
         }
         None => {
-            let mut body = external_body(call, &input);
+            let mut body = if call.name == "produce.speech" {
+                match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
+                {
+                    Ok(speech) => {
+                        let provider =
+                            crate::integrations::audio::tenant_speech_provider(pool, ctx.tenant)
+                                .await;
+                        Some(
+                            crate::integrations::audio::speech_request_body_with_provider(
+                                &speech,
+                                provider.as_ref(),
+                            )?,
+                        )
+                    }
+                    Err(_) => external_body(call, &input),
+                }
+            } else {
+                external_body(call, &input)
+            };
             if streams_completion {
                 // A model call asks for SSE: the public path's CDN answers 524 to an origin that
                 // stays silent for ~100 s, and the largest generations take longer (#972). The
