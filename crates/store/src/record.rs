@@ -434,19 +434,33 @@ pub mod record_page {
     }
 }
 
-/// Claim the tenant's newest uncompleted refresh for five minutes, and settle every older
-/// pending refresh for the tenant as superseded (completed with no error), all in one
-/// transaction (#3009).
+/// Claim the tenant's newest uncompleted refresh for five minutes (#3009).
 ///
 /// One generator pass writes a snapshot at the newest version, which subsumes every older
-/// pending bump, so a large backlog coalesces into one snapshot instead of one per row. An
-/// older row another worker claimed inside its five-minute fence is left alone (not stolen and
-/// not settled), and a row newer than the claimed version is never touched.
+/// pending bump, so a large backlog coalesces into one snapshot instead of one per row; older
+/// pending rows are settled only once that snapshot is durable (see [`complete_pass_tx`]). A
+/// pending row at or below the newest durable snapshot (for example one left fenced by a
+/// crashed pass) is settled here so it is never claimed to write a stale snapshot. The claim
+/// takes a per-tenant transaction advisory lock so two workers cannot deadlock over the rows.
 pub async fn claim_refresh(
     pool: &PgPool,
     tenant: TenantId,
 ) -> Result<Option<RecordRefreshRow>, sqlx::Error> {
     let mut tx = begin_scoped(pool, tenant).await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0::bigint))")
+        .bind(tenant.as_uuid().to_string())
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "UPDATE record_refresh \
+         SET completed_at = now(), error = NULL, claimed_at = NULL \
+         WHERE tenant_id = $1 AND completed_at IS NULL \
+           AND version <= COALESCE((SELECT max(version) FROM record_snapshot WHERE tenant_id = $1), 0) \
+           AND (claimed_at IS NULL OR claimed_at < now() - interval '5 minutes')",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await?;
     let row = sqlx::query_as::<_, RecordRefreshRow>(
         "SELECT id, tenant_id, version FROM record_refresh \
          WHERE tenant_id = $1 AND completed_at IS NULL \
@@ -462,18 +476,6 @@ pub async fn claim_refresh(
             .bind(refresh.id)
             .execute(&mut *tx)
             .await?;
-        // Every older pending row is superseded by the newest claimed version. A row another
-        // worker holds within its five-minute fence is not touched; nor is anything newer.
-        sqlx::query(
-            "UPDATE record_refresh \
-             SET completed_at = now(), error = NULL, claimed_at = NULL \
-             WHERE tenant_id = $1 AND completed_at IS NULL AND version < $2 \
-               AND (claimed_at IS NULL OR claimed_at < now() - interval '5 minutes')",
-        )
-        .bind(tenant.as_uuid())
-        .bind(refresh.version)
-        .execute(&mut *tx)
-        .await?;
     }
     tx.commit().await?;
     Ok(row)
@@ -499,15 +501,15 @@ pub async fn complete_refresh_tx(
 // -- The worker -------------------------------------------------------------------------------
 //
 // One pass claims the tenant's newest completed-null refresh (the claim commits, so the row is
-// fenced for five minutes) and settles every older pending row for the tenant as superseded
-// (#3009): one snapshot at the newest version subsumes a whole backlog of bumps. The generator
-// runs, and success writes the snapshot, its pages and the completions in ONE transaction: a
-// crash between them would otherwise leave a snapshot at a version whose refresh is still
-// pending, and the next pass would collide with the snapshot's `(tenant_id, version)`
-// uniqueness. A generator error writes no snapshot, completes the superseded rows without an
-// error and completes the claimed row carrying the error — a deterministic failure must not
-// spin the outbox. A bump that lands while the snapshot is generating (a version higher than
-// the claimed one) stays pending for the next pass.
+// fenced for five minutes) (#3009): one snapshot at the newest version subsumes a whole backlog
+// of bumps. The generator runs, and success writes the snapshot, its pages and the completions
+// in ONE transaction: a crash between them would otherwise leave a snapshot at a version whose
+// refresh is still pending, and the next pass would collide with the snapshot's
+// `(tenant_id, version)` uniqueness. A generator error writes no snapshot, completes the claimed
+// row carrying the error and leaves the older pending rows pending for a later pass — a
+// deterministic failure must not spin the outbox and must never mark an unwritten version as
+// completed without an error. A bump that lands while the snapshot is generating (a version
+// higher than the claimed one) stays pending for the next pass.
 //
 // The loop waits a bounded interval between passes, after an empty or a working pass. It is
 // driven by `tokio::select!` against the Deployment's shutdown signal (as the bus relay is),
@@ -518,27 +520,31 @@ pub async fn complete_refresh_tx(
 /// How long the worker waits between passes (after an empty or a working pass).
 pub const IDLE: Duration = Duration::from_secs(2);
 
-/// Complete the claimed refresh and settle every older pending refresh for the tenant in the
-/// caller's transaction (#3009).
+/// Complete the claimed refresh in the caller's transaction; on success also settle every older
+/// pending refresh for the tenant as superseded (#3009).
 ///
-/// The snapshot is written at the claimed (newest) version, so every older pending row is
-/// superseded and settles with no error; only `claimed` carries the pass's `error`. Rows newer
-/// than the claimed version stay pending for the next pass.
+/// Only a durable snapshot at the claimed (newest) version subsumes the older rows: on `error`
+/// the older rows stay pending for a later pass and only `claimed` carries the error. A row
+/// another worker holds inside its five-minute fence is never settled here, and rows newer than
+/// the claimed version stay pending for the next pass.
 async fn complete_pass_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     claimed: &RecordRefreshRow,
     error: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "UPDATE record_refresh \
-         SET completed_at = now(), error = NULL, claimed_at = NULL \
-         WHERE tenant_id = $1 AND completed_at IS NULL AND version < $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(claimed.version)
-    .execute(&mut *tx)
-    .await?;
+    if error.is_none() {
+        sqlx::query(
+            "UPDATE record_refresh \
+             SET completed_at = now(), error = NULL, claimed_at = NULL \
+             WHERE tenant_id = $1 AND completed_at IS NULL AND version < $2 \
+               AND (claimed_at IS NULL OR claimed_at < now() - interval '5 minutes')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(claimed.version)
+        .execute(&mut *tx)
+        .await?;
+    }
     complete_refresh_tx(tx, claimed.id, error).await
 }
 

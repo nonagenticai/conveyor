@@ -254,6 +254,75 @@ async fn two_pending_refreshes_coalesce_into_one_snapshot() {
     );
 }
 
+/// #3009: a failed coalesced pass settles only the claimed row with the error and leaves the
+/// older pending rows pending, so no version is marked completed without a snapshot.
+#[tokio::test]
+async fn a_failed_coalesced_pass_leaves_older_rows_pending() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-error-backlog").await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 2);
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 3);
+    tx.commit().await.expect("commit");
+
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        Err("the generator failed".to_owned())
+    })
+    .await
+    .expect("run once")
+    .expect("a pending refresh");
+    assert_eq!(outcome.version, 3, "the newest refresh is claimed");
+    assert_eq!(outcome.error.as_deref(), Some("the generator failed"));
+
+    let snapshots: i64 = sqlx::query_scalar("SELECT count(*) FROM record_snapshot")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count");
+    assert_eq!(snapshots, 0, "a failed pass writes no snapshot");
+    let falsely_ok: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM record_refresh WHERE completed_at IS NOT NULL AND error IS NULL",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count");
+    assert_eq!(
+        falsely_ok, 0,
+        "no version is settled as superseded without a durable snapshot"
+    );
+    let pending: Vec<i64> = sqlx::query_scalar(
+        "SELECT version FROM record_refresh WHERE completed_at IS NULL ORDER BY version",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the pending rows");
+    assert_eq!(
+        pending,
+        vec![1, 2],
+        "older pending rows stay pending for a later pass"
+    );
+
+    // The next successful pass coalesces the remaining backlog into one snapshot.
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha".to_owned(),
+            generated_at: Utc::now(),
+            pages: Vec::new(),
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("the remaining backlog");
+    assert_eq!(outcome.version, 2);
+    let pending: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM record_refresh WHERE completed_at IS NULL")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count");
+    assert_eq!(pending, 0);
+}
+
 /// @verify=REFRESH.1 — a backlog of 2,060 pending bumps coalesces into one snapshot at the
 /// newest version (#3009).
 #[tokio::test]
