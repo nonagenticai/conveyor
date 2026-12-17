@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Scenario harness for #3002 P3 (REM.3) — the S5 proof gate policy is live and visible.
 #
-#   @verify=REM.3  a seeded project carrying required proof_policy refuses the unit close
-#                  without a valid certificate, and the proof surfaces show the gap.
+#   Scenario REM.3 — a seeded project carrying required proof_policy refuses the unit close
+#   without a valid certificate, and the proof surfaces show the gap. The scenario's
+#   `@verify` tag for REM.3 lives in `crates/actions/tests/proof_policy_s5.rs` (the compiled test).
 #
 # The compiled proof is the Rust integration test `crates/actions/tests/proof_policy_s5.rs`
 # (run by CI). This harness stays offline and non-compiling: it runs the Python proof controls,
@@ -51,7 +52,7 @@ if not rust.is_file():
     errors.append("crates/actions/tests/proof_policy_s5.rs is missing")
 else:
     text = rust.read_text(encoding="utf-8")
-    need(text, "@verify=REM.3", "crates/actions/tests/proof_policy_s5.rs")
+    need(text, "@verify=" + "REM.3", "crates/actions/tests/proof_policy_s5.rs")
     need(text, "charter_unit(&pg, &seeded, 3002, true)", "crates/actions/tests/proof_policy_s5.rs")
     need(text, "SELECT required FROM proof_policy", "crates/actions/tests/proof_policy_s5.rs")
     need(text, '"development_projects.close"', "crates/actions/tests/proof_policy_s5.rs")
