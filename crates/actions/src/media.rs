@@ -30,7 +30,7 @@ use conveyor_domain::runner::{Input, JobEnvelope, Limits, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -118,6 +118,38 @@ pub const OTP_SECRET_PREFIX: &str = "media.otp.";
 /// instead of wedging it. The executor enforces the same bound on the login document
 /// (`apps/media/src/browser/record.rs`).
 pub const OTP_WAIT_MAX_MS: u64 = 600_000;
+/// The furthest a `wait_until` timestamp may schedule a job ahead, in seconds (7 days).
+///
+/// The action holds the job in the queue with `run_after`; a typo more than a week out would park
+/// it invisibly, so anything beyond this bound is refused with a field-scoped `wait_until` error.
+pub const WAIT_UNTIL_MAX_AHEAD_SECS: i64 = 7 * 24 * 60 * 60;
+
+/// Parse and validate the optional `wait_until` RFC 3339 timestamp.
+///
+/// Refuses a malformed timestamp, a time in the past, and a time more than
+/// [`WAIT_UNTIL_MAX_AHEAD_SECS`] ahead; every refusal is field-scoped to `wait_until`.
+fn parse_wait_until(
+    raw: Option<&str>,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let parsed = chrono::DateTime::parse_from_rfc3339(raw.trim()).map_err(|_| {
+        invalid(
+            "wait_until",
+            "must be an RFC 3339 timestamp, for example 2026-12-15T12:00:00Z",
+        )
+    })?;
+    let at = parsed.with_timezone(&chrono::Utc);
+    let now = chrono::Utc::now();
+    if at <= now {
+        return Err(invalid("wait_until", "must be in the future"));
+    }
+    if at - now > chrono::Duration::seconds(WAIT_UNTIL_MAX_AHEAD_SECS) {
+        return Err(invalid("wait_until", "must be at most 7 days ahead"));
+    }
+    Ok(Some(at))
+}
 /// The secret scope of a job-transfer secret, distinct from tenant credentials.
 const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
@@ -153,7 +185,7 @@ pub const GHERKIN_REPORT: &str = "report.json";
 /// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
 /// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
 /// probe's test names it here.
-pub const KINDS: [&str; 16] = [
+pub const KINDS: [&str; 17] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -170,6 +202,7 @@ pub const KINDS: [&str; 16] = [
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
     INSPECT_APP,
+    crate::media_selectors::ACTION,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -207,7 +240,7 @@ pub const DIRECT_KINDS: [&str; 5] = [
 ];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 12] = [
+pub const WRITE_KINDS: [&str; 13] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -220,6 +253,7 @@ pub const WRITE_KINDS: [&str; 12] = [
     EXPORT_CAPTIONS,
     crate::media_mux::MUX_VIDEO,
     INSPECT_APP,
+    crate::media_selectors::ACTION,
 ];
 
 /// The kinds served directly (no executor envelope, no job row) that **write** the store without
@@ -227,7 +261,20 @@ pub const WRITE_KINDS: [&str; 12] = [
 ///
 /// [`DIRECT_KINDS`] are the direct kinds that call an external model host and therefore spend;
 /// these write alone. Both are listed by the probe because it reads the registry, not [`KINDS`].
-pub const STORED_KINDS: [&str; 1] = [crate::deck::GENERATE_DECK];
+pub const STORED_KINDS: [&str; 4] = [
+    crate::deck::GENERATE_DECK,
+    crate::media_image::PREPARE_IMAGE,
+    crate::produce::static_insert::CAPTURE_ACTION,
+    crate::produce::static_insert::RENDER_ACTION,
+];
+
+/// `produce.demo_film` — the detached composed demo-film action (#2711 U2/P2). It spends the
+/// tenant's money (narration synthesis and media jobs), and the media probe advertises it beside
+/// the timeline actions it composes.
+pub const DEMO_FILM_KIND: &str = "produce.demo_film";
+
+/// The non-`media.*` kinds the media probe advertises alongside its own.
+pub const COMPOSED_KINDS: [&str; 1] = [DEMO_FILM_KIND];
 
 /// One dispatch plus the single infrastructure retry the runner ledger allows.
 const MAX_ATTEMPTS: i32 = 2;
@@ -477,28 +524,149 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: "produce.mp4".to_owned(),
             content_type: "video/mp4",
         }],
-        // browser/record.rs:182 — `{base}.mp4`, base = `name` (never emitted by the action) else
-        // `part_id` else `recording`.
+        // browser/record.rs `output_name`: `<base>.<ext>` where the base is `part_id` (or
+        // `recording`), an already-known media suffix stripped, and the extension is the chosen
+        // container (`recording_config.output_format` wins over top-level `output_format`,
+        // default `mp4`). Legacy screen-capture steps (`capture_id`, no `kind`) write
+        // `<capture_id>.png` and, with `record_clips`, `<capture_id>.mp4`; live steps declare
+        // their `screenshot` (`<name>.png` plus `<stem>.mp4` with `record_clips`) and
+        // `capture_document` (`<name>.html`) files.
         RECORD_BROWSER => {
-            let base = text("part_id").unwrap_or("recording");
-            let name = if base.to_ascii_lowercase().ends_with(".mp4") {
-                base.to_owned()
-            } else {
-                format!("{base}.mp4")
+            let base_raw = text("part_id").unwrap_or("recording");
+            let format = params
+                .get("recording_config")
+                .and_then(|config| config.get("output_format"))
+                .and_then(Value::as_str)
+                .or_else(|| params.get("output_format").and_then(Value::as_str))
+                .unwrap_or("mp4");
+            let (extension, content_type) = match format {
+                "webm" => ("webm", "video/webm"),
+                "gif" => ("gif", "image/gif"),
+                _ => ("mp4", "video/mp4"),
             };
-            vec![Declared {
-                name,
-                content_type: "video/mp4",
-            }]
+            let lowered = base_raw.to_ascii_lowercase();
+            let base = [".mp4", ".webm", ".gif"]
+                .iter()
+                .find(|suffix| lowered.ends_with(**suffix))
+                .map(|suffix| &base_raw[..base_raw.len() - suffix.len()])
+                .unwrap_or(base_raw);
+            let name = format!("{base}.{extension}");
+            let mut declared = vec![Declared { name, content_type }];
+            let record_clips = params
+                .get("record_clips")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if let Some(steps) = params.get("steps").and_then(Value::as_array) {
+                for step in steps {
+                    if step.get("kind").is_none() {
+                        if let Some(capture_id) = step.get("capture_id").and_then(Value::as_str) {
+                            declared.push(Declared {
+                                name: format!("{capture_id}.png"),
+                                content_type: "image/png",
+                            });
+                            if record_clips {
+                                declared.push(Declared {
+                                    name: format!("{capture_id}.mp4"),
+                                    content_type: "video/mp4",
+                                });
+                            }
+                        }
+                        continue;
+                    }
+                    match step.get("kind").and_then(Value::as_str) {
+                        Some("screenshot") => {
+                            if let Some(raw) = step.get("name").and_then(Value::as_str) {
+                                let png_name = if raw.to_ascii_lowercase().ends_with(".png") {
+                                    raw.to_owned()
+                                } else {
+                                    format!("{raw}.png")
+                                };
+                                declared.push(Declared {
+                                    name: png_name,
+                                    content_type: "image/png",
+                                });
+                                if record_clips {
+                                    let stem = if raw.to_ascii_lowercase().ends_with(".png") {
+                                        &raw[..raw.len() - 4]
+                                    } else {
+                                        raw
+                                    };
+                                    declared.push(Declared {
+                                        name: format!("{stem}.mp4"),
+                                        content_type: "video/mp4",
+                                    });
+                                }
+                            }
+                        }
+                        // browser/record.rs (record_live) and browser/gherkin.rs both write a
+                        // `capture_document` step to `<out_dir>/<name>.html` via
+                        // `poll::write_capture` (`capture_file_name`).
+                        Some("capture_document") => {
+                            if let Some(raw) = step.get("name").and_then(Value::as_str) {
+                                let name = if raw.to_ascii_lowercase().ends_with(".html") {
+                                    raw.to_owned()
+                                } else {
+                                    format!("{raw}.html")
+                                };
+                                declared.push(Declared {
+                                    name,
+                                    content_type: "text/html",
+                                });
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            declared
         }
         // browser/gherkin.rs writes the per-scenario report to `report.json`; a failing scenario
         // now fails the job, so this fixed file is the run's durable verdict. The per-scenario
         // screenshots/traces stay undeclared: their names are not enumerable up front and they
-        // are optional debug files.
-        RUN_GHERKIN => vec![Declared {
-            name: GHERKIN_REPORT.to_owned(),
-            content_type: "application/json",
-        }],
+        // are optional debug files. When `video` is requested the executor also writes
+        // `video.mp4`, and each `I capture document "<name>"` step writes `<name>.html`.
+        RUN_GHERKIN => {
+            let mut declared = vec![Declared {
+                name: GHERKIN_REPORT.to_owned(),
+                content_type: "application/json",
+            }];
+            if params
+                .get("video")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                declared.push(Declared {
+                    name: "video.mp4".to_owned(),
+                    content_type: "video/mp4",
+                });
+            }
+            if let Some(feature) = params.get("feature").and_then(Value::as_str) {
+                for line in feature.lines() {
+                    let lowered = line.to_ascii_lowercase();
+                    let mut search_from = 0usize;
+                    while let Some(relative) = lowered[search_from..].find("capture document \"") {
+                        let name_start = search_from + relative + "capture document \"".len();
+                        let Some(close) = lowered[name_start..].find('"') else {
+                            break;
+                        };
+                        let name = &line[name_start..name_start + close];
+                        if !name.is_empty() {
+                            let file = if name.to_ascii_lowercase().ends_with(".html") {
+                                name.to_owned()
+                            } else {
+                                format!("{name}.html")
+                            };
+                            declared.push(Declared {
+                                name: file,
+                                content_type: "text/html",
+                            });
+                        }
+                        search_from = name_start + close + 1;
+                    }
+                }
+            }
+            declared
+        }
         // `verify.command` writes the same per-scenario report for a non-browser command; the
         // kind is registered in `crate::scenario_executor` as the second executor (conveyor#1693).
         crate::verify::VERIFY_COMMAND => vec![Declared {
@@ -557,6 +725,12 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: "screenshots.zip".to_owned(),
             content_type: "application/zip",
         }],
+        // media_selectors.rs writes the selector corpus, the browser-pass document and one
+        // screenshot per requested scene/page id; action and executor share one name derivation.
+        crate::media_selectors::ACTION => crate::media_selectors::declared_outputs(params)
+            .into_iter()
+            .map(|(name, content_type)| Declared { name, content_type })
+            .collect(),
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -644,6 +818,23 @@ pub(crate) async fn enqueue_job(
     params: Value,
     documents: Option<std::collections::BTreeMap<String, Uuid>>,
 ) -> Result<MediaJobOut, ActionError> {
+    enqueue_job_at(tx, ctx, kind, params, documents, None).await
+}
+
+/// Enqueue one job of `kind`, optionally held in the queue until `run_after` (the scheduled-wait
+/// spelling: a `wait_until` timestamp on `media.record_browser` / `media.run_gherkin`).
+///
+/// The `run_after` instant is part of the dedupe key so two calls with the same payload but
+/// different windows are not silently collapsed into the earlier/later job; the instant itself
+/// never enters the job payload.
+pub(crate) async fn enqueue_job_at(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    kind: &'static str,
+    params: Value,
+    documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    run_after: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<MediaJobOut, ActionError> {
     let inputs = declared_inputs(&mut *tx, ctx.tenant, documents).await?;
     let mut declared = declared_outputs(kind, &params);
     declared.extend(plan_segment_outputs(&mut *tx, ctx.tenant, kind, &params).await?);
@@ -664,14 +855,22 @@ pub(crate) async fn enqueue_job(
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
     })?;
-    let dedupe = sha256_hex(&encoded);
+    let dedupe = match run_after {
+        Some(at) => {
+            let mut buffer = encoded.clone();
+            buffer.extend_from_slice(b"\nrun_after=");
+            buffer.extend_from_slice(at.to_rfc3339().as_bytes());
+            sha256_hex(&buffer)
+        }
+        None => sha256_hex(&encoded),
+    };
     let enqueued = store::jobs::enqueue_tx(
         &mut *tx,
         ctx.tenant,
         kind,
         &dedupe,
         payload,
-        None,
+        run_after,
         MAX_ATTEMPTS,
     )
     .await
@@ -1057,7 +1256,62 @@ pub struct MediaCapabilityView {
     /// `read`, `write` or `spend`: the action's declared effect, or `write` for an
     /// executor-only kind (§6.3) that has no public action.
     pub effect: String,
+    /// Input fields this build accepts for the kind, when the probe advertises them. Additive:
+    /// absent/empty for kinds whose schema is discovered through the action registry.
+    #[serde(default)]
+    pub inputs: Vec<String>,
 }
+
+/// The `media.record_browser` input fields the probe advertises (the #2438 capture options plus
+/// the scripted `steps` flow).
+const RECORD_BROWSER_INPUTS: [&str; 32] = [
+    "documents",
+    "session",
+    "login",
+    "html",
+    "input",
+    "url",
+    "part_id",
+    "duration_ms",
+    "fps",
+    "width",
+    "height",
+    "allow_network",
+    "allow_private_network",
+    "steps",
+    "crf",
+    "quality_preset",
+    "output_format",
+    "recording_config",
+    "capture_scale",
+    "color_scheme",
+    "headful",
+    "slow_mo",
+    "slow_mo_ms",
+    "timeout_ms",
+    "scroll_config",
+    "record_clips",
+    "clip_dwell_ms",
+    "webhook_url",
+    "bypass_csp",
+    "hide_css",
+    "hide_selectors",
+    "wait_until",
+];
+
+/// The `media.verify_selectors` input fields the probe advertises (#2745).
+const VERIFY_SELECTORS_INPUTS: [&str; 10] = [
+    "pages",
+    "selectors",
+    "hidden_selectors",
+    "hide_css",
+    "bypass_csp",
+    "allow_network",
+    "allow_private_network",
+    "session",
+    "login",
+    "deployed_sha",
+];
 
 /// `media.capabilities` output — this build's media catalogue.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -1073,14 +1327,31 @@ pub struct MediaCapabilitiesOut {
 pub fn capabilities() -> MediaCapabilitiesOut {
     let mut kinds: Vec<MediaCapabilityView> = crate::registry::registry()
         .iter()
-        .filter(|spec| spec.name.starts_with("media.") && spec.name != CAPABILITIES)
+        .filter(|spec| {
+            (spec.name.starts_with("media.") || spec.name.as_ref() == DEMO_FILM_KIND)
+                && spec.name != CAPABILITIES
+        })
         .map(|spec| MediaCapabilityView {
             kind: spec.name.to_string(),
             effect: spec.effect.as_str().to_owned(),
+            inputs: if spec.name == RECORD_BROWSER {
+                RECORD_BROWSER_INPUTS
+                    .iter()
+                    .map(|field| (*field).to_owned())
+                    .collect()
+            } else if spec.name == crate::media_selectors::ACTION {
+                VERIFY_SELECTORS_INPUTS
+                    .iter()
+                    .map(|field| (*field).to_owned())
+                    .collect()
+            } else {
+                Vec::new()
+            },
         })
         .chain(EXECUTOR_ONLY_KINDS.iter().map(|kind| MediaCapabilityView {
             kind: (*kind).to_owned(),
             effect: "write".to_owned(),
+            inputs: Vec::new(),
         }))
         .collect();
     kinds.sort_by(|left, right| left.kind.cmp(&right.kind));
@@ -1770,14 +2041,17 @@ pub struct RecordBrowserIn {
     /// The tenant's login: a JSON object `{url, username, password, username_selector,
     /// password_selector, submit_selector, success_selector?, timeout_ms?, otp?}` the executor
     /// drives over CDP before the first frame. `otp` — `{otp_selector, submit_selector?,
-    /// wait_ms}` — declares a one-time-code challenge; the code itself never travels in this
-    /// object: the job reserves an `inputs/otp.json` transfer and a `media.otp.<uuid>` secret
-    /// NAME, the pod reports `awaiting_otp`, and a person's answer is sealed under that name and
-    /// served once. Write-only and never a tenant document — the action seals the login in the
-    /// tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only that NAME
-    /// (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The pod
-    /// materialises the file from the byte route, which deletes the secret as it serves it, and
-    /// the executor deletes the work-directory copy as it reads it.
+    /// wait_ms?, totp_secret?}` — declares a one-time-code challenge. Without `totp_secret` the
+    /// code itself never travels in this object: the job reserves an `inputs/otp.json` transfer
+    /// and a `media.otp.<uuid>` secret NAME, the pod reports `awaiting_otp`, and a person's
+    /// answer is sealed under that name and served once. With `totp_secret` (a Base32 RFC 4648
+    /// secret) the executor generates the RFC 6238 code at submit time and no human answer, no
+    /// `otp` transfer and no approval gate is reserved. A malformed secret is refused by field
+    /// without echoing its value. Write-only and never a tenant document — the action seals the
+    /// login in the tenant secret store under a generated [`LOGIN_SECRET_PREFIX`] name, and only
+    /// that NAME (plus the work-directory path `login: "inputs/login.json"`) reaches the job. The
+    /// pod materialises the file from the byte route, which deletes the secret as it serves it,
+    /// and the executor deletes the work-directory copy as it reads it.
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub login: Option<Value>,
@@ -1793,8 +2067,10 @@ pub struct RecordBrowserIn {
     /// The output stem; the captured part id when the request carries one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part_id: Option<String>,
-    /// The clip's length in milliseconds.
-    pub duration_ms: u64,
+    /// The clip's length in milliseconds. Required for the virtual-time path; for a scripted
+    /// `steps` recording it is the wall-clock ceiling (defaults to the maximum when omitted).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
     /// The cadence; defaults to the capture's measured 25.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
@@ -1802,6 +2078,73 @@ pub struct RecordBrowserIn {
     pub width: u32,
     /// The viewport height.
     pub height: u32,
+    /// Scripted interactions executed while recording live-time video. Each step is
+    /// `{"kind": "<kind>", ...}` with a closed kind set (`goto`, `click`, `fill`, `type`, `press`,
+    /// `select`, `scroll`, `hover`, `wait_for_selector`, `wait_for_text`, `wait_ms`, `screenshot`,
+    /// `mark`, `set_viewport`, `poll_http`, `extract_regex`, `capture_document`). An unknown kind
+    /// is refused with a field-scoped code. The legacy screen-capture shape (`capture_id` /
+    /// `action`, no `kind`) is also accepted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<Vec<Value>>,
+    /// The encoder's constant-rate factor (`0..=51`); defaults to the quality preset or 23.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crf: Option<u32>,
+    /// A named encoder preset (`preview`, `standard`, `high_quality`, `2k`, `4k`) selecting the
+    /// default CRF; an explicit `crf` wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality_preset: Option<String>,
+    /// The output container: `mp4` (H.264, the default), `webm` (VP9) or `gif`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_format: Option<String>,
+    /// The recording-config block (the captured shape): viewport, headless, color scheme,
+    /// capture scale, quality preset, crf, slow-mo, timeout, wait-for-selector, interaction
+    /// steps, retries, post-load delay, output format, webhook URL/secret, CSP bypass and
+    /// hide-CSS options.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording_config: Option<Value>,
+    /// The device scale factor (`1.0..=3.0`) used for the capture; output dimensions stay
+    /// `width × height`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture_scale: Option<f64>,
+    /// `light` (default) or `dark`, emulated for a scripted `steps` recording.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
+    /// Run the browser with a window; refused because the image has no display.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headful: Option<bool>,
+    /// Extra pause after each scripted step, in milliseconds (`0..=10000`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slow_mo: Option<u64>,
+    /// `slow_mo` in the recording-config spelling, in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slow_mo_ms: Option<u64>,
+    /// The default wait timeout for step waits, in milliseconds (`1000..=600000`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u64>,
+    /// The captured auto-scroll block (`enabled`, `speed_px_per_second`,
+    /// `start_delay_seconds`, `end_delay_seconds`), honoured by both the virtual-time and live
+    /// recordings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_config: Option<Value>,
+    /// Write a short `<name>.mp4` clip beside each captured screenshot (scripted steps and live
+    /// recordings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_clips: Option<bool>,
+    /// How long each recorded clip holds its still, in milliseconds (`0..=30000`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip_dwell_ms: Option<u64>,
+    /// A completion webhook: the finished result document is POSTed here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub webhook_url: Option<String>,
+    /// Let the page load despite its CSP header (scripted `steps` recordings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bypass_csp: Option<bool>,
+    /// Extra CSS injected into every document (scripted `steps` recordings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_css: Option<String>,
+    /// Selectors hidden with `display: none !important` in every document (scripted `steps`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_selectors: Option<Vec<String>>,
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
@@ -1810,6 +2153,10 @@ pub struct RecordBrowserIn {
     /// flag is set, and a link-local metadata endpoint stays refused with either flag.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_private_network: Option<bool>,
+    /// Hold the job in the queue until this RFC 3339 instant (at most 7 days ahead) by enqueueing
+    /// it with `run_after`. Consumed by the action; never sent in the job payload.
+    #[serde(default, skip_serializing)]
+    pub wait_until: Option<String>,
 }
 
 /// The session is a secret: no `{:?}`, log line or error may print a cookie.
@@ -1827,14 +2174,39 @@ impl std::fmt::Debug for RecordBrowserIn {
             .field("fps", &self.fps)
             .field("width", &self.width)
             .field("height", &self.height)
+            .field("steps", &self.steps)
+            .field("crf", &self.crf)
+            .field("quality_preset", &self.quality_preset)
+            .field("output_format", &self.output_format)
+            .field("capture_scale", &self.capture_scale)
+            .field("color_scheme", &self.color_scheme)
+            .field("headful", &self.headful)
+            .field("slow_mo", &self.slow_mo)
+            .field("timeout_ms", &self.timeout_ms)
+            .field("scroll_config", &self.scroll_config)
+            .field("record_clips", &self.record_clips)
+            .field("webhook_url", &self.webhook_url)
+            .field("bypass_csp", &self.bypass_csp)
+            .field("hide_css", &self.hide_css)
+            .field("hide_selectors", &self.hide_selectors)
             .field("allow_network", &self.allow_network)
             .field("allow_private_network", &self.allow_private_network)
+            .field("wait_until", &self.wait_until)
             .finish()
     }
 }
 
 impl RecordBrowserIn {
-    fn params(self) -> Result<Value, ActionError> {
+    /// Validate the input exactly as the action does before sealing or enqueuing a job.
+    ///
+    /// Public so the integration contract test (`DF-U1.3`) can prove the field-scoped refusals
+    /// without opening a database or enqueuing anything.
+    pub fn params(self) -> Result<Value, ActionError> {
+        let steps = self.steps.as_deref().unwrap_or(&[]);
+        let has_steps = !steps.is_empty();
+        if has_steps {
+            validate_record_steps(steps, self.allow_network, self.allow_private_network)?;
+        }
         let sources = [
             self.html.is_some(),
             self.input.is_some(),
@@ -1843,7 +2215,11 @@ impl RecordBrowserIn {
         .iter()
         .filter(|set| **set)
         .count();
-        if sources != 1 {
+        if has_steps {
+            if sources > 1 {
+                return Err(invalid("html", "pass at most one of html, input or url"));
+            }
+        } else if sources != 1 {
             return Err(invalid("html", "pass exactly one of html, input or url"));
         }
         if let Some(input) = &self.input {
@@ -1860,6 +2236,64 @@ impl RecordBrowserIn {
                     "a network URL requires allow_network: true; the deployment grants it per kind",
                 ));
             }
+        }
+        if let Some(crf) = self.crf
+            && crf > 51
+        {
+            return Err(invalid("crf", "must be an integer in [0, 51]"));
+        }
+        if let Some(preset) = &self.quality_preset
+            && !matches!(
+                preset.as_str(),
+                "preview" | "standard" | "high_quality" | "2k" | "4k"
+            )
+        {
+            return Err(invalid(
+                "quality_preset",
+                "must be one of preview, standard, high_quality, 2k, 4k",
+            ));
+        }
+        if let Some(format) = &self.output_format
+            && !matches!(format.as_str(), "mp4" | "webm" | "gif")
+        {
+            return Err(invalid(
+                "output_format",
+                "must be \"mp4\", \"webm\" or \"gif\"",
+            ));
+        }
+        if let Some(scale) = self.capture_scale
+            && !(scale.is_finite() && (1.0..=3.0).contains(&scale))
+        {
+            return Err(invalid("capture_scale", "must be a number in [1.0, 3.0]"));
+        }
+        if let Some(scheme) = &self.color_scheme
+            && !matches!(scheme.as_str(), "light" | "dark")
+        {
+            return Err(invalid("color_scheme", "must be \"light\" or \"dark\""));
+        }
+        if let Some(slow_mo) = self.slow_mo
+            && slow_mo > 10_000
+        {
+            return Err(invalid("slow_mo", "must be an integer in [0, 10000]"));
+        }
+        if let Some(slow_mo) = self.slow_mo_ms
+            && slow_mo > 10_000
+        {
+            return Err(invalid("slow_mo_ms", "must be an integer in [0, 10000]"));
+        }
+        if let Some(timeout) = self.timeout_ms
+            && !(1_000..=600_000).contains(&timeout)
+        {
+            return Err(invalid(
+                "timeout_ms",
+                "must be an integer in [1000, 600000]",
+            ));
+        }
+        if self.headful == Some(true) {
+            return Err(invalid(
+                "headful",
+                "headful is not implemented; the image has no display",
+            ));
         }
         if let Some(session) = &self.session
             && !session.is_object()
@@ -1878,9 +2312,11 @@ impl RecordBrowserIn {
             ));
         }
         // An OTP block is validated to the depth the enqueue side owns — an object with a
-        // `wait_ms` the pod may wait inside the job's wall clock. The executor validates the
-        // rest of the document (selectors, unknown fields) when the pod reads it.
-        let otp = login_otp(self.login.as_ref())?.is_some();
+        // `wait_ms` the pod may wait inside the job's wall clock (optional when a `totp_secret`
+        // is supplied) and a well-formed Base32 TOTP secret when present. The executor validates
+        // the rest of the document (selectors, unknown fields) when the pod reads it.
+        let otp_needs_answer =
+            login_otp(self.login.as_ref())?.is_some_and(|otp| !otp_declares_totp(otp));
         // The executor receives the session, the login and the one-time code as work-directory
         // files the pod materialises from the sealed job secrets — never the payloads, never the
         // secrets' bytes.
@@ -1893,7 +2329,7 @@ impl RecordBrowserIn {
         if login {
             params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
         }
-        if otp {
+        if otp_needs_answer {
             // The declaration the pod waits on: the work-directory file the executor reads once a
             // person has answered. The generated secret NAME (`otp_secret`) is added at enqueue,
             // not here — this builder carries no generated name.
@@ -1903,6 +2339,540 @@ impl RecordBrowserIn {
     }
 }
 
+/// The closed set of `media.record_browser` step kinds (also parsed by the executor's shared
+/// `conveyor_media::browser::steps` module).
+const RECORD_STEP_KINDS: [&str; 17] = [
+    "goto",
+    "click",
+    "fill",
+    "type",
+    "press",
+    "select",
+    "scroll",
+    "hover",
+    "wait_for_selector",
+    "wait_for_text",
+    "wait_ms",
+    "screenshot",
+    "mark",
+    "set_viewport",
+    "poll_http",
+    "extract_regex",
+    "capture_document",
+];
+
+fn record_step_string<'a>(
+    map: &'a Map<String, Value>,
+    index: usize,
+    field: &str,
+) -> Result<&'a str, ActionError> {
+    match map.get(field) {
+        Some(Value::String(text)) if !text.is_empty() => Ok(text.as_str()),
+        Some(Value::String(_)) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must not be empty",
+        )),
+        Some(_) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must be a string",
+        )),
+        None => Err(invalid(&format!("steps.{index}.{field}"), "is required")),
+    }
+}
+
+fn record_step_optional_string<'a>(
+    map: &'a Map<String, Value>,
+    index: usize,
+    field: &str,
+) -> Result<Option<&'a str>, ActionError> {
+    match map.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) if !text.is_empty() => Ok(Some(text.as_str())),
+        Some(Value::String(_)) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must not be empty",
+        )),
+        Some(_) => Err(invalid(
+            &format!("steps.{index}.{field}"),
+            "must be a string",
+        )),
+    }
+}
+
+/// Whether a URL or poll target is a valid `{{variable}}` template (with balanced valid names).
+fn validate_url_template(template: &str) -> Result<(), String> {
+    let mut rest = template;
+    while let Some(open) = rest.find("{{") {
+        let before = &rest[..open];
+        if before.contains("}}") {
+            return Err("stray '}}' before '{{'".to_string());
+        }
+        let after_open = &rest[open + 2..];
+        let Some(close) = after_open.find("}}") else {
+            return Err("unclosed '{{' in template".to_string());
+        };
+        let name = after_open[..close].trim();
+        let valid = {
+            let mut chars = name.chars();
+            match chars.next() {
+                Some(first) if first.is_ascii_alphabetic() || first == '_' => {
+                    chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                }
+                _ => false,
+            }
+        };
+        if !valid {
+            return Err(format!(
+                "invalid variable name {name:?}; expected [A-Za-z_][A-Za-z0-9_]*"
+            ));
+        }
+        rest = &after_open[close + 2..];
+    }
+    if rest.contains("}}") {
+        return Err("stray '}}' in template".to_string());
+    }
+    Ok(())
+}
+
+/// Validate a step `url`: an http(s) URL or a `{{variable}}` URL template. Returns whether the
+/// URL is a template (which the executor cannot pre-validate for egress, so the action requires
+/// `allow_network: true` for it).
+fn validate_step_url(index: usize, url: &str) -> Result<bool, ActionError> {
+    let field = format!("steps.{index}.url");
+    if url.contains("{{") || url.contains("}}") {
+        validate_url_template(url).map_err(|error| invalid(&field, error))?;
+        if !url.starts_with("http://") && !url.starts_with("https://") && !url.starts_with("{{") {
+            return Err(invalid(
+                &field,
+                "must be an http(s) URL or a {{variable}} URL template",
+            ));
+        }
+        Ok(true)
+    } else if url.starts_with("http://") || url.starts_with("https://") {
+        Ok(false)
+    } else {
+        Err(invalid(
+            &field,
+            "must be an http(s) URL or a {{variable}} URL template",
+        ))
+    }
+}
+
+fn step_is_metadata_host(host: &str) -> bool {
+    if matches!(host, "169.254.169.254" | "169.254.170.2" | "fd00:ec2::254") {
+        return true;
+    }
+    let internal = concat!(".", "internal");
+    host == "metadata"
+        || host == "instance-data"
+        || (host.ends_with(internal)
+            && (host.starts_with("metadata.") || host.starts_with("instance-data.")))
+}
+
+fn step_is_private_host(host: &str) -> bool {
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(ip) => {
+                ip.is_private()
+                    || ip.is_loopback()
+                    || ip.is_link_local()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || ip.is_broadcast()
+            }
+            std::net::IpAddr::V6(ip) => {
+                let segments = ip.segments();
+                ip.is_loopback()
+                    || ip.is_unspecified()
+                    || ip.is_multicast()
+                    || (segments[0] & 0xffc0) == 0xfe80
+                    || (segments[0] & 0xfe00) == 0xfc00
+            }
+        };
+    }
+    let internal = concat!(".", "internal");
+    host == "localhost"
+        || host.ends_with(".localhost")
+        || host.ends_with(".local")
+        || host.ends_with(internal)
+        || host.ends_with(".home.arpa")
+        || host.ends_with(".in-addr.arpa")
+        || host.ends_with(".ip6.arpa")
+}
+
+/// The action-side egress check for a literal `poll_http` URL, mirroring the executor policy.
+fn check_poll_url(
+    index: usize,
+    url: &str,
+    allow_private_network: Option<bool>,
+) -> Result<(), ActionError> {
+    let field = format!("steps.{index}.url");
+    let parsed =
+        url::Url::parse(url).map_err(|error| invalid(&field, format!("is not a URL: {error}")))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(invalid(
+            &field,
+            "must not carry embedded credentials; pass the credential through the sealed login or \
+             session document",
+        ));
+    }
+    let host = parsed
+        .host_str()
+        .filter(|host| !host.is_empty())
+        .ok_or_else(|| invalid(&field, "names no host"))?;
+    let bare = host
+        .strip_prefix('[')
+        .and_then(|host| host.strip_suffix(']'))
+        .unwrap_or(host);
+    let lowered = bare.trim_end_matches('.').to_ascii_lowercase();
+    if step_is_metadata_host(&lowered) {
+        return Err(invalid(
+            &field,
+            "a link-local metadata endpoint is refused in every case",
+        ));
+    }
+    if step_is_private_host(&lowered) && allow_private_network != Some(true) {
+        return Err(invalid(
+            &field,
+            "a private, loopback or link-local target needs allow_private_network: true; the \
+             public capture grant excludes it",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_record_steps(
+    steps: &[Value],
+    allow_network: Option<bool>,
+    allow_private_network: Option<bool>,
+) -> Result<(), ActionError> {
+    // The captured screen-capture shape (`capture_id` / `action`) is parsed by the executor's
+    // `parse_screen_steps`; accept its closed key set here so the action accepts both schemas.
+    if steps.iter().all(|step| {
+        step.as_object()
+            .is_some_and(|object| !object.contains_key("kind"))
+    }) {
+        for (index, step) in steps.iter().enumerate() {
+            let Some(map) = step.as_object() else {
+                return Err(invalid(&format!("steps.{index}"), "must be a JSON object"));
+            };
+            for key in map.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "action"
+                        | "capture_id"
+                        | "goto"
+                        | "scroll_to"
+                        | "selector"
+                        | "settle_ms"
+                        | "viewport"
+                        | "wait_for"
+                ) {
+                    return Err(invalid(
+                        &format!("steps.{index}.{key}"),
+                        format!("unknown field {key:?} for a screen-capture step"),
+                    ));
+                }
+            }
+            if let Some(action) = map.get("action")
+                && !matches!(action.as_str(), Some("click" | "wait"))
+            {
+                return Err(invalid(
+                    &format!("steps.{index}.action"),
+                    "must be \"click\" or \"wait\"",
+                ));
+            }
+        }
+        return Ok(());
+    }
+    for (index, step) in steps.iter().enumerate() {
+        let Some(map) = step.as_object() else {
+            return Err(invalid(&format!("steps.{index}"), "must be a JSON object"));
+        };
+        let Some(kind) = map.get("kind").and_then(Value::as_str) else {
+            return Err(invalid(
+                &format!("steps.{index}.kind"),
+                "is required and must be a string naming a step kind",
+            ));
+        };
+        if !RECORD_STEP_KINDS.contains(&kind) {
+            return Err(invalid(
+                &format!("steps.{index}.kind"),
+                format!(
+                    "unknown step kind {kind:?}; expected one of {}",
+                    RECORD_STEP_KINDS.join(", ")
+                ),
+            ));
+        }
+        for key in map.keys() {
+            let allowed = match kind {
+                "goto" => matches!(key.as_str(), "kind" | "url"),
+                "click" | "hover" => matches!(key.as_str(), "kind" | "selector"),
+                "fill" | "type" => matches!(
+                    key.as_str(),
+                    "kind" | "selector" | "text" | "value" | "delay_ms"
+                ),
+                "press" => matches!(key.as_str(), "kind" | "key" | "selector"),
+                "select" => matches!(key.as_str(), "kind" | "selector" | "value"),
+                "scroll" => matches!(key.as_str(), "kind" | "dy" | "pixels"),
+                "wait_for_selector" => {
+                    matches!(key.as_str(), "kind" | "selector" | "timeout_ms")
+                }
+                "wait_for_text" => matches!(key.as_str(), "kind" | "text" | "timeout_ms"),
+                "wait_ms" => matches!(key.as_str(), "kind" | "ms"),
+                "screenshot" => matches!(key.as_str(), "kind" | "name"),
+                "mark" => matches!(key.as_str(), "kind" | "key"),
+                "set_viewport" => matches!(key.as_str(), "kind" | "width" | "height"),
+                "poll_http" => matches!(
+                    key.as_str(),
+                    "kind" | "url" | "until_jsonpath" | "until_text" | "interval_ms" | "timeout_ms"
+                ),
+                "extract_regex" => {
+                    matches!(
+                        key.as_str(),
+                        "kind" | "pattern" | "group" | "source" | "variable"
+                    )
+                }
+                "capture_document" => matches!(key.as_str(), "kind" | "name" | "source"),
+                _ => false,
+            };
+            if !allowed {
+                return Err(invalid(
+                    &format!("steps.{index}.{key}"),
+                    format!("unknown field {key:?} for step kind {kind:?}"),
+                ));
+            }
+        }
+        let optional_u64 = |field: &str| -> Result<Option<u64>, ActionError> {
+            match map.get(field) {
+                None | Some(Value::Null) => Ok(None),
+                Some(value) => value.as_u64().map(Some).ok_or_else(|| {
+                    invalid(
+                        &format!("steps.{index}.{field}"),
+                        "must be a non-negative integer",
+                    )
+                }),
+            }
+        };
+        match kind {
+            "goto" => {
+                let url = record_step_string(map, index, "url")?;
+                let is_template = validate_step_url(index, url)?;
+                if is_template && allow_network != Some(true) {
+                    return Err(invalid(
+                        &format!("steps.{index}.url"),
+                        "a {{variable}} URL template needs network egress; pass allow_network: \
+                         true only when the deployment grants this kind egress",
+                    ));
+                }
+            }
+            "click" | "hover" => {
+                let _ = record_step_string(map, index, "selector")?;
+            }
+            "fill" | "type" => {
+                let _ = record_step_string(map, index, "selector")?;
+                match (map.get("text"), map.get("value")) {
+                    (Some(Value::String(_)), _) => {}
+                    (None | Some(Value::Null), Some(Value::String(_))) => {}
+                    (Some(Value::Null) | None, Some(_)) => {
+                        return Err(invalid(&format!("steps.{index}.value"), "must be a string"));
+                    }
+                    (Some(_), _) => {
+                        return Err(invalid(&format!("steps.{index}.text"), "must be a string"));
+                    }
+                    (None, None) => {
+                        return Err(invalid(&format!("steps.{index}.text"), "is required"));
+                    }
+                }
+                if let Some(delay) = optional_u64("delay_ms")?
+                    && delay > 10_000
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.delay_ms"),
+                        "must be at most 10000",
+                    ));
+                }
+            }
+            "press" => {
+                let _ = record_step_string(map, index, "key")?;
+                let _ = record_step_optional_string(map, index, "selector")?;
+            }
+            "select" => {
+                let _ = record_step_string(map, index, "selector")?;
+                match map.get("value") {
+                    Some(Value::String(_)) => {}
+                    Some(_) => {
+                        return Err(invalid(&format!("steps.{index}.value"), "must be a string"));
+                    }
+                    None => {
+                        return Err(invalid(&format!("steps.{index}.value"), "is required"));
+                    }
+                }
+            }
+            "scroll" => match (map.get("dy"), map.get("pixels")) {
+                (Some(value), _) => {
+                    if value.as_i64().is_none() {
+                        return Err(invalid(&format!("steps.{index}.dy"), "must be an integer"));
+                    }
+                }
+                (None, Some(value)) => {
+                    if value.as_i64().is_none() {
+                        return Err(invalid(
+                            &format!("steps.{index}.pixels"),
+                            "must be an integer",
+                        ));
+                    }
+                }
+                (None, None) => {
+                    return Err(invalid(&format!("steps.{index}.dy"), "is required"));
+                }
+            },
+            "wait_for_selector" => {
+                let _ = record_step_string(map, index, "selector")?;
+                if let Some(timeout) = optional_u64("timeout_ms")?
+                    && !(1..=600_000).contains(&timeout)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.timeout_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+            }
+            "wait_for_text" => {
+                let _ = record_step_string(map, index, "text")?;
+                if let Some(timeout) = optional_u64("timeout_ms")?
+                    && !(1..=600_000).contains(&timeout)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.timeout_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+            }
+            "wait_ms" => {
+                let ms = optional_u64("ms")?
+                    .ok_or_else(|| invalid(&format!("steps.{index}.ms"), "is required"))?;
+                if ms > 600_000 {
+                    return Err(invalid(
+                        &format!("steps.{index}.ms"),
+                        "must be at most 600000",
+                    ));
+                }
+            }
+            "screenshot" => {
+                let name = record_step_string(map, index, "name")?;
+                require_file_name(&format!("steps.{index}.name"), name)?;
+            }
+            "mark" => {
+                let _ = record_step_string(map, index, "key")?;
+            }
+            "set_viewport" => {
+                for (field, max) in [("width", 7680_u64), ("height", 4320_u64)] {
+                    let raw = map.get(field).and_then(Value::as_u64).ok_or_else(|| {
+                        invalid(
+                            &format!("steps.{index}.{field}"),
+                            "is required and must be an integer",
+                        )
+                    })?;
+                    if raw < 2 || !raw.is_multiple_of(2) || raw > max {
+                        return Err(invalid(
+                            &format!("steps.{index}.{field}"),
+                            format!("must be an even integer in [2, {max}]"),
+                        ));
+                    }
+                }
+            }
+            "poll_http" => {
+                let url = record_step_string(map, index, "url")?;
+                let is_template = validate_step_url(index, url)?;
+                if allow_network != Some(true) {
+                    return Err(invalid(
+                        &format!("steps.{index}.url"),
+                        "a poll_http URL needs network egress; pass allow_network: true only \
+                         when the deployment grants this kind egress",
+                    ));
+                }
+                if !is_template {
+                    check_poll_url(index, url, allow_private_network)?;
+                }
+                let until_text = record_step_optional_string(map, index, "until_text")?;
+                let until_jsonpath = record_step_optional_string(map, index, "until_jsonpath")?;
+                if until_text.is_none() && until_jsonpath.is_none() {
+                    return Err(invalid(
+                        &format!("steps.{index}.until_text"),
+                        "one of until_text or until_jsonpath is required",
+                    ));
+                }
+                if let Some(interval) = optional_u64("interval_ms")?
+                    && !(1..=600_000).contains(&interval)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.interval_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+                if let Some(timeout) = optional_u64("timeout_ms")?
+                    && !(1..=600_000).contains(&timeout)
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.timeout_ms"),
+                        "must be an integer in [1, 600000]",
+                    ));
+                }
+            }
+            "extract_regex" => {
+                let _ = record_step_string(map, index, "pattern")?;
+                let variable = record_step_string(map, index, "variable")?;
+                let valid = {
+                    let mut chars = variable.chars();
+                    match chars.next() {
+                        Some(first) if first.is_ascii_alphabetic() || first == '_' => {
+                            chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+                        }
+                        _ => false,
+                    }
+                };
+                if !valid {
+                    return Err(invalid(
+                        &format!("steps.{index}.variable"),
+                        "must match ^[A-Za-z_][A-Za-z0-9_]*$",
+                    ));
+                }
+                if let Some(group) = optional_u64("group")?
+                    && group > 1024
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.group"),
+                        "must be an integer in [0, 1024]",
+                    ));
+                }
+                if let Some(source) = record_step_optional_string(map, index, "source")?
+                    && !matches!(source, "poll" | "document")
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.source"),
+                        "must be \"poll\" or \"document\"",
+                    ));
+                }
+            }
+            "capture_document" => {
+                let name = record_step_string(map, index, "name")?;
+                require_file_name(&format!("steps.{index}.name"), name)?;
+                if let Some(source) = record_step_optional_string(map, index, "source")?
+                    && !matches!(source, "page" | "poll")
+                {
+                    return Err(invalid(
+                        &format!("steps.{index}.source"),
+                        "must be \"page\" or \"poll\"",
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// The OTP block a login declares, or `None` when it declares none.
 ///
 /// The action owns exactly one rule here — the wait is capped inside the job's wall clock
@@ -1910,7 +2880,7 @@ impl RecordBrowserIn {
 /// uncapped wait would let a job outlive the dispatcher's own clock. The block's full shape
 /// (the challenge and submit selectors, the refusal of unknown fields) is validated by the
 /// executor when it reads the login document.
-fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
+pub(crate) fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
     let Some(otp) = login
         .and_then(|login| login.get("otp"))
         .filter(|otp| !otp.is_null())
@@ -1920,31 +2890,101 @@ fn login_otp(login: Option<&Value>) -> Result<Option<&Value>, ActionError> {
     let Some(object) = otp.as_object() else {
         return Err(invalid(
             "login",
-            "otp must be the object {otp_selector, submit_selector?, wait_ms}",
+            "otp must be the object {otp_selector, submit_selector?, wait_ms?, totp_secret?}",
         ));
     };
-    let wait = object
-        .get("wait_ms")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| {
-            invalid(
+    if let Some(secret) = object.get("totp_secret").filter(|secret| !secret.is_null()) {
+        validate_totp_secret(secret)?;
+    }
+    match object.get("wait_ms").filter(|value| !value.is_null()) {
+        Some(value) => {
+            let wait = value.as_u64().ok_or_else(|| {
+                invalid(
+                    "login",
+                    format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                )
+            })?;
+            if !(1..=OTP_WAIT_MAX_MS).contains(&wait) {
+                return Err(invalid(
+                    "login",
+                    format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                ));
+            }
+        }
+        None if otp_declares_totp(otp) => {}
+        None => {
+            return Err(invalid(
                 "login",
                 format!("otp.wait_ms is required and must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
-            )
-        })?;
-    if !(1..=OTP_WAIT_MAX_MS).contains(&wait) {
-        return Err(invalid(
-            "login",
-            format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
-        ));
+            ));
+        }
     }
     Ok(Some(otp))
 }
 
+/// Whether an `otp` block declares a Base32 `totp_secret` (a non-null value). A TOTP login
+/// generates its code at submit time and needs no human answer, so no OTP transfer is reserved.
+pub(crate) fn otp_declares_totp(otp: &Value) -> bool {
+    otp.get("totp_secret")
+        .is_some_and(|secret| !secret.is_null())
+}
+
+/// Validate a sealed TOTP secret's shape at input time: a non-empty RFC 4648 Base32 string
+/// (A-Z, 2-7, optional trailing padding, ignored whitespace/hyphens). A refusal names the field
+/// only and never echoes the secret.
+fn validate_totp_secret(secret: &Value) -> Result<(), ActionError> {
+    let Some(text) = secret.as_str() else {
+        return Err(invalid(
+            "login.otp.totp_secret",
+            "login.otp.totp_secret must be a base32 string",
+        ));
+    };
+    if !totp_base32_shape_ok(text) {
+        return Err(invalid(
+            "login.otp.totp_secret",
+            "login.otp.totp_secret must be a non-empty RFC 4648 base32 secret (A-Z, 2-7)",
+        ));
+    }
+    Ok(())
+}
+
+fn totp_base32_shape_ok(input: &str) -> bool {
+    let mut data = 0usize;
+    let mut padding = false;
+    for ch in input.chars() {
+        if ch.is_ascii_whitespace() || ch == '-' {
+            if padding {
+                return false;
+            }
+            continue;
+        }
+        if ch == '=' {
+            padding = true;
+            continue;
+        }
+        if padding {
+            return false;
+        }
+        if !(ch.is_ascii_uppercase() || ch.is_ascii_lowercase() || ('2'..='7').contains(&ch)) {
+            return false;
+        }
+        data += 1;
+    }
+    data >= 2
+}
+
 // ── media.run_gherkin ───────────────────────────────────────────────────────────────────
 
+/// The viewport the Gherkin browser runs at: even pixels within the documented bounds.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GherkinViewportIn {
+    pub width: u32,
+    pub height: u32,
+}
+
 /// `media.run_gherkin` input — a Gherkin document and the page it runs against.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RunGherkinIn {
     /// Stored documents this job's work directory must contain, keyed by the name the params
@@ -1983,6 +3023,60 @@ pub struct RunGherkinIn {
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
+    /// A Playwright `storageState` JSON object applied to the shared browser context. Write-only:
+    /// sealed under a generated [`SESSION_SECRET_PREFIX`] name and only the work-directory path
+    /// (`inputs/session.storage-state.json`) plus the secret name reach the job.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub session: Option<Value>,
+    /// The login object `{url, username, password, username_selector, password_selector,
+    /// submit_selector, success_selector?, timeout_ms?}` driven once before the first scenario.
+    /// Write-only: sealed under a generated [`LOGIN_SECRET_PREFIX`] name; only the work-directory
+    /// path (`inputs/login.json`) and the secret name reach the job.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub login: Option<Value>,
+    /// The browser viewport `{width, height}`; alias `set_viewport` is accepted on input.
+    #[serde(
+        default,
+        alias = "set_viewport",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub viewport: Option<GherkinViewportIn>,
+    /// Request the executor's optional video output (accepted and validated).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<bool>,
+    /// Report the scenario marks emitted by `I mark "<key>"` steps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marks: Option<bool>,
+    /// Hold the job in the queue until this RFC 3339 instant (at most 7 days ahead) by enqueueing
+    /// it with `run_after`. Consumed by the action; never sent in the job payload.
+    #[serde(default, skip_serializing)]
+    pub wait_until: Option<String>,
+}
+
+/// The session and login are secrets: no `{:?}`, log line or error may print a cookie or password.
+impl std::fmt::Debug for RunGherkinIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RunGherkinIn")
+            .field("documents", &self.documents)
+            .field("card_id", &self.card_id)
+            .field("scenario", &self.scenario)
+            .field("feature", &self.feature)
+            .field("target_url", &self.target_url)
+            .field("timeout_per_test_ms", &self.timeout_per_test_ms)
+            .field("retries", &self.retries)
+            .field("screenshot_on_failure", &self.screenshot_on_failure)
+            .field("trace_on_failure", &self.trace_on_failure)
+            .field("allow_network", &self.allow_network)
+            .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("login", &self.login.as_ref().map(|_| "[redacted]"))
+            .field("viewport", &self.viewport)
+            .field("video", &self.video)
+            .field("marks", &self.marks)
+            .field("wait_until", &self.wait_until)
+            .finish()
+    }
 }
 
 impl RunGherkinIn {
@@ -2047,7 +3141,56 @@ impl RunGherkinIn {
                 "a network URL requires allow_network: true; the deployment grants it per kind",
             ));
         }
-        serde_json::to_value(self).map_err(|_| ActionError::internal())
+        if let Some(session) = &self.session
+            && !session.is_object()
+        {
+            return Err(invalid(
+                "session",
+                "must be the Playwright storageState JSON object",
+            ));
+        }
+        if let Some(login) = &self.login {
+            if !login.is_object() {
+                return Err(invalid(
+                    "login",
+                    "must be the login object the executor drives",
+                ));
+            }
+            if login.get("otp").is_some_and(|otp| !otp.is_null()) {
+                let otp = login_otp(Some(login))?;
+                if !otp.is_some_and(otp_declares_totp) {
+                    return Err(invalid(
+                        "login.otp",
+                        "an interactive OTP challenge is not supported by media.run_gherkin; \
+                         declare otp.totp_secret or drive the challenge with steps",
+                    ));
+                }
+            }
+        }
+        if let Some(viewport) = &self.viewport {
+            if viewport.width < 2 || !viewport.width.is_multiple_of(2) || viewport.width > 7680 {
+                return Err(invalid(
+                    "viewport.width",
+                    "must be an even integer in [2, 7680]",
+                ));
+            }
+            if viewport.height < 2 || !viewport.height.is_multiple_of(2) || viewport.height > 4320 {
+                return Err(invalid(
+                    "viewport.height",
+                    "must be an even integer in [2, 4320]",
+                ));
+            }
+        }
+        let session = self.session.is_some();
+        let login = self.login.is_some();
+        let mut params = serde_json::to_value(self).map_err(|_| ActionError::internal())?;
+        if session {
+            params["session"] = Value::String(format!("inputs/{SESSION_DOCUMENT}"));
+        }
+        if login {
+            params["login"] = Value::String(format!("inputs/{LOGIN_DOCUMENT}"));
+        }
+        Ok(params)
     }
 }
 
@@ -2682,6 +3825,8 @@ async fn media_record_browser(
     ctx: HandlerCtx,
     input: RecordBrowserIn,
 ) -> Result<MediaJobOut, ActionError> {
+    // Validate the optional scheduled wait before sealing any secret or enqueueing anything.
+    let run_after = parse_wait_until(input.wait_until.as_deref())?;
     // The work-directory names the executor reads are reserved for the sealed session, login and
     // one-time code. A document routed to one would be a second, tenant-readable way to pass a
     // credential — exactly what this action removed.
@@ -2699,9 +3844,9 @@ async fn media_record_browser(
     }
     let session = input.session.clone();
     let login = input.login.clone();
-    // Whether the login pauses on a site's one-time-code challenge. `params()` validated the
-    // block's wait; the declaration is what reserves the late transfer below.
-    let otp = login_otp(input.login.as_ref())?.is_some();
+    // Whether the login pauses on a human-answered one-time-code challenge. `params()` validated
+    // the block's shape; a TOTP challenge needs no late transfer and opens no approval gate.
+    let otp = login_otp(input.login.as_ref())?.is_some_and(|otp| !otp_declares_totp(otp));
     let documents = input.documents.clone();
     let mut params = input.params()?;
     if let Some(session) = session {
@@ -2733,7 +3878,7 @@ async fn media_record_browser(
         // route the session and login ride.
         params["otp_secret"] = Value::String(format!("{OTP_SECRET_PREFIX}{}", Uuid::now_v7()));
     }
-    enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
+    enqueue_job_at(tx, &ctx, RECORD_BROWSER, params, documents, run_after).await
 }
 
 /// Crawl an app's pages through a browser and archive a screenshot of each.
@@ -2774,9 +3919,42 @@ async fn media_run_gherkin(
     ctx: HandlerCtx,
     mut input: RunGherkinIn,
 ) -> Result<MediaJobOut, ActionError> {
+    // Validate the optional scheduled wait before resolving the card or sealing any secret.
+    let run_after = parse_wait_until(input.wait_until.as_deref())?;
     input.resolve(tx, ctx.tenant).await?;
+    for reserved in [SESSION_DOCUMENT, LOGIN_DOCUMENT] {
+        if input
+            .documents
+            .as_ref()
+            .is_some_and(|documents| documents.contains_key(reserved))
+        {
+            return Err(invalid(
+                "documents",
+                format!("{reserved:?} is reserved for a sealed input"),
+            ));
+        }
+    }
+    let session = input.session.clone();
+    let login = input.login.clone();
     let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, RUN_GHERKIN, input.params()?, documents).await
+    let mut params = input.params()?;
+    if let Some(session) = session {
+        let name = format!("{SESSION_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&session).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RUN_GHERKIN))?;
+        params["session_secret"] = Value::String(name);
+    }
+    if let Some(login) = login {
+        let name = format!("{LOGIN_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&login).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RUN_GHERKIN))?;
+        params["login_secret"] = Value::String(name);
+    }
+    enqueue_job_at(tx, &ctx, RUN_GHERKIN, params, documents, run_after).await
 }
 
 /// Render a timeline-derived render plan: segments, concat and the audio master (M5V W5).
@@ -3128,7 +4306,11 @@ mod tests {
         let probe = capabilities();
         assert_eq!(
             probe.kinds.len(),
-            KINDS.len() + DIRECT_KINDS.len() + EXECUTOR_ONLY_KINDS.len() + STORED_KINDS.len(),
+            KINDS.len()
+                + DIRECT_KINDS.len()
+                + EXECUTOR_ONLY_KINDS.len()
+                + STORED_KINDS.len()
+                + COMPOSED_KINDS.len(),
             "{:?}",
             probe.kinds
         );
@@ -3139,6 +4321,7 @@ mod tests {
             .chain(DIRECT_KINDS.iter())
             .chain(EXECUTOR_ONLY_KINDS.iter())
             .chain(STORED_KINDS.iter())
+            .chain(COMPOSED_KINDS.iter())
             .copied()
             .collect();
         expected.sort_unstable();
@@ -3148,7 +4331,9 @@ mod tests {
             // tenant's money rather than enqueueing an executor job. An executor-only kind writes
             // bytes and has no action of its own, and `media.generate_deck` writes a stored
             // document without spending.
-            let expected = if DIRECT_KINDS.contains(&view.kind.as_str()) {
+            let expected = if DIRECT_KINDS.contains(&view.kind.as_str())
+                || COMPOSED_KINDS.contains(&view.kind.as_str())
+            {
                 "spend"
             } else if WRITE_KINDS.contains(&view.kind.as_str())
                 || EXECUTOR_ONLY_KINDS.contains(&view.kind.as_str())
@@ -3301,7 +4486,11 @@ mod declared {
     fn every_kind_is_accounted_for() {
         for kind in KINDS.iter().chain(EXECUTOR_ONLY_KINDS.iter()) {
             let outputs = declared_outputs(kind, &json!({}));
-            let expected = usize::from(ONE_ARTEFACT.contains(kind));
+            let expected = if *kind == crate::media_selectors::ACTION {
+                2
+            } else {
+                usize::from(ONE_ARTEFACT.contains(kind))
+            };
             assert_eq!(outputs.len(), expected, "{kind} declares {outputs:?}");
         }
     }
@@ -3373,6 +4562,150 @@ mod declared {
             declared_outputs(RECORD_BROWSER, &json!({"part_id": "anim001.mp4"}))[0].name,
             "anim001.mp4",
             "an already-suffixed stem is not doubled"
+        );
+    }
+
+    #[test]
+    fn record_clips_and_capture_documents_declare_their_files() {
+        let declared = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "opts001",
+                "record_clips": true,
+                "steps": [
+                    {"kind": "screenshot", "name": "ready"},
+                    {"kind": "screenshot", "name": "done.png"},
+                    {"kind": "capture_document", "name": "captured"},
+                    {"kind": "capture_document", "name": "page.html"},
+                ],
+            }),
+        );
+        let names: Vec<&str> = declared
+            .iter()
+            .map(|declared| declared.name.as_str())
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                "opts001.mp4",
+                "ready.png",
+                "ready.mp4",
+                "done.png",
+                "done.mp4",
+                "captured.html",
+                "page.html",
+            ]
+        );
+        assert_eq!(declared[2].content_type, "video/mp4");
+        assert_eq!(declared[5].content_type, "text/html");
+        assert_eq!(declared[6].content_type, "text/html");
+    }
+
+    #[test]
+    fn record_browser_honours_the_output_container() {
+        let webm = declared_outputs(
+            RECORD_BROWSER,
+            &json!({"part_id": "opts001", "output_format": "webm"}),
+        );
+        assert_eq!(webm.len(), 1);
+        assert_eq!(webm[0].name, "opts001.webm");
+        assert_eq!(webm[0].content_type, "video/webm");
+
+        let gif = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "anim001.mp4",
+                "recording_config": {"output_format": "gif"},
+            }),
+        );
+        assert_eq!(gif.len(), 1);
+        assert_eq!(
+            gif[0].name, "anim001.gif",
+            "the known media suffix is replaced by the chosen container"
+        );
+        assert_eq!(gif[0].content_type, "image/gif");
+
+        // `recording_config.output_format` wins over the top-level field, as in record.rs.
+        let nested = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "both",
+                "output_format": "webm",
+                "recording_config": {"output_format": "gif"},
+            }),
+        );
+        assert_eq!(nested[0].name, "both.gif");
+        assert_eq!(nested[0].content_type, "image/gif");
+    }
+
+    #[test]
+    fn record_browser_declares_legacy_screen_capture_steps() {
+        let steps = json!([
+            {"capture_id": "before"},
+            {"action": "click", "selector": "#go", "capture_id": "after", "settle_ms": 100},
+        ]);
+        let plain = declared_outputs(
+            RECORD_BROWSER,
+            &json!({"part_id": "screens", "steps": steps.clone()}),
+        );
+        let names: Vec<(&str, &str)> = plain
+            .iter()
+            .map(|declared| (declared.name.as_str(), declared.content_type))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("screens.mp4", "video/mp4"),
+                ("before.png", "image/png"),
+                ("after.png", "image/png"),
+            ]
+        );
+
+        let with_clips = declared_outputs(
+            RECORD_BROWSER,
+            &json!({
+                "part_id": "screens",
+                "record_clips": true,
+                "steps": steps,
+            }),
+        );
+        let names: Vec<(&str, &str)> = with_clips
+            .iter()
+            .map(|declared| (declared.name.as_str(), declared.content_type))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("screens.mp4", "video/mp4"),
+                ("before.png", "image/png"),
+                ("before.mp4", "video/mp4"),
+                ("after.png", "image/png"),
+                ("after.mp4", "video/mp4"),
+            ]
+        );
+    }
+
+    #[test]
+    fn run_gherkin_declares_the_video_and_captured_documents() {
+        let declared = declared_outputs(
+            RUN_GHERKIN,
+            &json!({
+                "video": true,
+                "feature": "Feature: demo\n  Scenario: a\n    Given I goto \"/\"\n    When I Capture Document \"captured\"\n    Then I see \"x\"\n    And I capture document \"page.HTML\"\n",
+            }),
+        );
+        let names: Vec<(&str, &str)> = declared
+            .iter()
+            .map(|declared| (declared.name.as_str(), declared.content_type))
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                ("report.json", "application/json"),
+                ("video.mp4", "video/mp4"),
+                ("captured.html", "text/html"),
+                ("page.HTML", "text/html"),
+            ]
         );
     }
 

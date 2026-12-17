@@ -17,49 +17,96 @@ pub const HEIGHT: u32 = 540;
 
 /// One SVG document per slide, in presentation order.
 pub fn slides(deck: &Deck, images: &[Option<(String, Vec<u8>)>]) -> Vec<String> {
+    let style = Style::for_deck(deck);
     deck.slides
         .iter()
         .enumerate()
         .map(|(index, slide)| {
             let image = images.get(index).and_then(|entry| entry.as_ref());
             match slide {
-                Slide::Title { title, subtitle } => title_svg(title, subtitle.as_deref()),
-                Slide::Bullets { title, bullets } => bullets_svg(title.as_deref(), bullets),
+                Slide::Title { title, subtitle } => title_svg(&style, title, subtitle.as_deref()),
+                Slide::Bullets { title, bullets } => bullets_svg(&style, title.as_deref(), bullets),
                 Slide::Image { title, caption, .. } => {
-                    image_svg(title.as_deref(), caption.as_deref(), image)
+                    image_svg(&style, title.as_deref(), caption.as_deref(), image)
                 }
-                Slide::Notes { title, notes } => notes_svg(title, notes),
+                Slide::Notes { title, notes } => notes_svg(&style, title, notes),
             }
         })
         .collect()
 }
 
-fn page(body: &str) -> String {
+/// The layout tokens for one deck: the theme's roles when it carries one, else the v1 defaults.
+struct Style {
+    background: String,
+    font: String,
+    title: String,
+    subtitle: String,
+    body: String,
+    bullet_dot: String,
+    caption: String,
+    notes: String,
+}
+
+impl Style {
+    fn for_deck(deck: &Deck) -> Self {
+        match deck.theme().and_then(|theme| theme.resolved().ok()) {
+            Some(theme) => Self {
+                background: format!("#{}", theme.background),
+                font: theme.font_family,
+                title: format!("#{}", theme.text),
+                subtitle: format!("#{}", theme.muted),
+                body: format!("#{}", theme.text),
+                bullet_dot: format!("#{}", theme.accent),
+                caption: format!("#{}", theme.muted),
+                notes: format!("#{}", theme.muted),
+            },
+            None => Self {
+                background: "#ffffff".to_owned(),
+                font: "DejaVu Sans".to_owned(),
+                title: "#111111".to_owned(),
+                subtitle: "#444444".to_owned(),
+                body: "#222222".to_owned(),
+                bullet_dot: "#335577".to_owned(),
+                caption: "#555555".to_owned(),
+                notes: "#333333".to_owned(),
+            },
+        }
+    }
+}
+
+fn page(style: &Style, body: &str) -> String {
     format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}"><rect width="{WIDTH}" height="{HEIGHT}" fill="#ffffff"/>{body}</svg>"##
+        r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}"><rect width="{WIDTH}" height="{HEIGHT}" fill="{}"/>{body}</svg>"##,
+        escape(&style.background)
     )
 }
 
-fn title_svg(title: &str, subtitle: Option<&str>) -> String {
+fn title_svg(style: &Style, title: &str, subtitle: Option<&str>) -> String {
     let mut body = format!(
-        r##"<text x="80" y="250" font-family="DejaVu Sans" font-size="52" font-weight="bold" fill="#111111">{}</text>"##,
+        r##"<text x="80" y="250" font-family="{}" font-size="52" font-weight="bold" fill="{}">{}</text>"##,
+        escape(&style.font),
+        escape(&style.title),
         escape(&clip(title))
     );
     if let Some(subtitle) = subtitle {
         body.push_str(&format!(
-            r##"<text x="80" y="310" font-family="DejaVu Sans" font-size="26" fill="#444444">{}</text>"##,
+            r##"<text x="80" y="310" font-family="{}" font-size="26" fill="{}">{}</text>"##,
+            escape(&style.font),
+            escape(&style.subtitle),
             escape(&clip(subtitle))
         ));
     }
-    page(&body)
+    page(style, &body)
 }
 
-fn bullets_svg(title: Option<&str>, bullets: &[String]) -> String {
+fn bullets_svg(style: &Style, title: Option<&str>, bullets: &[String]) -> String {
     let mut body = String::new();
     let mut top = 90;
     if let Some(title) = title {
         body.push_str(&format!(
-            r##"<text x="70" y="80" font-family="DejaVu Sans" font-size="38" font-weight="bold" fill="#111111">{}</text>"##,
+            r##"<text x="70" y="80" font-family="{}" font-size="38" font-weight="bold" fill="{}">{}</text>"##,
+            escape(&style.font),
+            escape(&style.title),
             escape(&clip(title))
         ));
         top = 150;
@@ -69,15 +116,19 @@ fn bullets_svg(title: Option<&str>, bullets: &[String]) -> String {
     for (index, bullet) in bullets.iter().take(8).enumerate() {
         let y = top + index as u32 * 45;
         body.push_str(&format!(
-            r##"<circle cx="84" cy="{}" r="5" fill="#335577"/><text x="104" y="{y}" font-family="DejaVu Sans" font-size="26" fill="#222222">{}</text>"##,
+            r##"<circle cx="84" cy="{}" r="5" fill="{}"/><text x="104" y="{y}" font-family="{}" font-size="26" fill="{}">{}</text>"##,
             y - 8,
+            escape(&style.bullet_dot),
+            escape(&style.font),
+            escape(&style.body),
             escape(&clip(bullet))
         ));
     }
-    page(&body)
+    page(style, &body)
 }
 
 fn image_svg(
+    style: &Style,
     title: Option<&str>,
     caption: Option<&str>,
     image: Option<&(String, Vec<u8>)>,
@@ -85,7 +136,9 @@ fn image_svg(
     let mut body = String::new();
     if let Some(title) = title {
         body.push_str(&format!(
-            r##"<text x="70" y="70" font-family="DejaVu Sans" font-size="34" font-weight="bold" fill="#111111">{}</text>"##,
+            r##"<text x="70" y="70" font-family="{}" font-size="34" font-weight="bold" fill="{}">{}</text>"##,
+            escape(&style.font),
+            escape(&style.title),
             escape(&clip(title))
         ));
     }
@@ -97,26 +150,32 @@ fn image_svg(
     }
     if let Some(caption) = caption {
         body.push_str(&format!(
-            r##"<text x="240" y="460" font-family="DejaVu Sans" font-size="20" fill="#555555">{}</text>"##,
+            r##"<text x="240" y="460" font-family="{}" font-size="20" fill="{}">{}</text>"##,
+            escape(&style.font),
+            escape(&style.caption),
             escape(&clip(caption))
         ));
     }
-    page(&body)
+    page(style, &body)
 }
 
-fn notes_svg(title: &str, notes: &[String]) -> String {
+fn notes_svg(style: &Style, title: &str, notes: &[String]) -> String {
     let mut body = format!(
-        r##"<text x="70" y="80" font-family="DejaVu Sans" font-size="38" font-weight="bold" fill="#111111">{}</text>"##,
+        r##"<text x="70" y="80" font-family="{}" font-size="38" font-weight="bold" fill="{}">{}</text>"##,
+        escape(&style.font),
+        escape(&style.title),
         escape(&clip(title))
     );
     for (index, note) in notes.iter().take(9).enumerate() {
         let y = 140 + index as u32 * 40;
         body.push_str(&format!(
-            r##"<text x="70" y="{y}" font-family="DejaVu Sans" font-size="22" fill="#333333">{}</text>"##,
+            r##"<text x="70" y="{y}" font-family="{}" font-size="22" fill="{}">{}</text>"##,
+            escape(&style.font),
+            escape(&style.notes),
             escape(&clip(note))
         ));
     }
-    page(&body)
+    page(style, &body)
 }
 
 /// A field clipped to the model's own character cap, so the layout and the writer agree about how

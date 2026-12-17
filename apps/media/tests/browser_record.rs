@@ -5,7 +5,11 @@
 //! @verify=MB.P3.5 — recording output options (non-mp4 and webhook) apply.
 //! @verify=MB.P4.1 — inline auth is refused with auth_not_supported and the sealed-session reason.
 //! @verify=MB.P4.2 — the kept inline-auth refusal carries no secret.
+//! @verify=DF-U1.1 — scripted interactive steps record one live-time flow with marks.
+//! @verify=DF-U1.2 — the live-time recording is H.264 yuv420p at the requested size/fps with marks.
+//! @verify=DF-U1.4 — capture options, session origins and document injection apply.
 
+use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -54,7 +58,7 @@ fn scratch(tag: &str) -> Config {
         "conveyor-media-record-it-{tag}-{}-{nanos}",
         std::process::id()
     ));
-    std::fs::create_dir_all(base.join("work")).expect("create work");
+    std::fs::create_dir_all(base.join("work/inputs")).expect("create work");
     std::fs::create_dir_all(base.join("out")).expect("create out");
     Config {
         service: "conveyor-media-test".to_string(),
@@ -487,4 +491,408 @@ async fn the_auth_refusal_carries_no_secret() {
         assert!(!message.contains("SECRET-COOKIE-VALUE"), "{message}");
         assert!(!message.contains("SECRET-TOKEN"), "{message}");
     }
+}
+
+// ── DF-U1 scripted live-time recording and capture options ──────────────────────────────
+
+/// Route-aware loopback server: `/` and `/bootstrap` serve the bootstrap page, every other path
+/// serves the main page.
+fn spawn_origin_server(bootstrap: &'static str, main: &'static str) -> u16 {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
+    let port = listener.local_addr().expect("the loopback port").port();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { break };
+            let mut request = [0u8; 2048];
+            let read = stream.read(&mut request).unwrap_or(0);
+            let request = String::from_utf8_lossy(&request[..read]);
+            let path = request.split_whitespace().nth(1).unwrap_or("/");
+            let (page, csp) = if path.starts_with("/app") {
+                (main, "content-security-policy: script-src 'none'\r\n")
+            } else {
+                (bootstrap, "")
+            };
+            let response = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: text/html\r\n{csp}content-length: {}\r\nconnection: close\r\n\r\n{page}",
+                page.len()
+            );
+            let _ = stream.write_all(response.as_bytes());
+        }
+    });
+    port
+}
+
+async fn probe_stream(path: &Path) -> Value {
+    let out = path.display().to_string();
+    let finished = process::run(
+        "ffprobe",
+        &args(&[
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=codec_name,pix_fmt,width,height,r_frame_rate,avg_frame_rate,profile",
+            "-of",
+            "json",
+            &out,
+        ]),
+    )
+    .await
+    .expect("ffprobe starts");
+    assert!(finished.ok(), "probe {path:?}: {}", finished.tail());
+    serde_json::from_slice(&finished.stdout).expect("ffprobe json")
+}
+
+fn frame_rate(text: &str) -> f64 {
+    let mut parts = text.split('/');
+    let numerator = parts
+        .next()
+        .and_then(|value| value.parse::<f64>().ok())
+        .unwrap_or(0.0);
+    let denominator = parts
+        .next()
+        .and_then(|value| value.parse::<f64>().ok())
+        .unwrap_or(1.0);
+    if denominator == 0.0 {
+        0.0
+    } else {
+        numerator / denominator
+    }
+}
+
+/// The fixture page for the scripted flow: each interaction appends to a state machine, so the
+/// `wait_for_text` step only succeeds when goto/click/fill/click ran in exactly that order.
+const FLOW_PAGE: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8"><title>Scripted flow</title></head>
+<body>
+<button id="first" type="button">First</button>
+<input id="name" type="text">
+<button id="second" type="button">Second</button>
+<div id="log"></div>
+<script>
+  const log = document.getElementById('log');
+  let state = '';
+  document.getElementById('first').addEventListener('click', () => {
+    state += 'first|';
+    log.textContent = state;
+  });
+  document.getElementById('name').addEventListener('input', (event) => {
+    if (event.target.value === 'Ada' && state === 'first|') {
+      state += 'Ada|';
+      log.textContent = state;
+    }
+  });
+  document.getElementById('second').addEventListener('click', () => {
+    if (state === 'first|Ada|') {
+      state += 'second';
+      log.textContent = state;
+    }
+  });
+</script>
+</body></html>
+"#;
+
+/// @verify=DF-U1.1 — a scripted `goto`/`click`/`fill`/`click`/`mark` flow executes in order over
+/// one live-time recording and emits the chapter mark.
+#[tokio::test]
+async fn scripted_steps_record_one_flow() {
+    if ensure_chrome().is_none() || !ready() {
+        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the scripted flow recording");
+        return;
+    }
+    let port = spawn_page_server(FLOW_PAGE);
+    let config = scratch("scripted-flow");
+    let params = json!({
+        "steps": [
+            {"kind": "goto", "url": format!("http://127.0.0.1:{port}/")},
+            {"kind": "click", "selector": "#first"},
+            {"kind": "fill", "selector": "#name", "text": "Ada"},
+            {"kind": "click", "selector": "#second"},
+            {"kind": "wait_for_text", "text": "first|Ada|second"},
+            {"kind": "mark", "key": "complete"}
+        ],
+        "allow_network": true,
+        "allow_private_network": true,
+        "part_id": "flow001",
+        "duration_ms": 30000,
+        "fps": 10,
+        "width": 320,
+        "height": 240
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the scripted recording completes");
+    assert_eq!(result["capture"], json!("live_time"), "{result}");
+    assert_eq!(result["output"], json!("flow001.mp4"), "{result}");
+    assert_eq!(
+        result["steps"],
+        json!(["goto", "click", "fill", "click", "wait_for_text", "mark"]),
+        "the steps ran in the requested order: {result}"
+    );
+    let marks = result["marks"].as_array().expect("marks is a list");
+    assert_eq!(marks.len(), 1, "{result}");
+    assert_eq!(marks[0]["key"], json!("complete"));
+    let at_seconds = marks[0]["at_seconds"]
+        .as_f64()
+        .expect("at_seconds is a number");
+    assert!(at_seconds >= 0.0, "at_seconds={at_seconds}");
+    assert!(
+        config.out_dir.join("flow001.mp4").is_file(),
+        "the recorded flow video exists"
+    );
+}
+
+/// @verify=DF-U1.2 — the live-time recording is H.264 yuv420p at the requested width/height/fps
+/// and the marks artefact names each chapter key with an `at_seconds` number.
+#[tokio::test]
+async fn recording_is_h264_mp4_with_marks() {
+    if ensure_chrome().is_none() || !ready() {
+        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the H.264 marks recording");
+        return;
+    }
+    let config = scratch("h264-marks");
+    let params = json!({
+        "html": "<!doctype html><body style=\"margin:0;background:#102030\"></body>",
+        "part_id": "quality001",
+        "duration_ms": 5000,
+        "fps": 10,
+        "width": 320,
+        "height": 240,
+        "crf": 22,
+        "steps": [
+            {"kind": "mark", "key": "start"},
+            {"kind": "wait_ms", "ms": 300},
+            {"kind": "mark", "key": "finale"}
+        ]
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the quality recording completes");
+    assert_eq!(result["capture"], json!("live_time"), "{result}");
+    assert_eq!(result["crf"], json!(22), "{result}");
+    let output = config.out_dir.join("quality001.mp4");
+    assert!(output.is_file(), "the mp4 exists at {output:?}");
+    assert!(
+        result["output"]
+            .as_str()
+            .is_some_and(|name| name.ends_with(".mp4")),
+        "{result}"
+    );
+
+    let marks = result["marks"].as_array().expect("marks is a list");
+    assert_eq!(marks.len(), 2, "{result}");
+    let keys: Vec<&str> = marks
+        .iter()
+        .map(|mark| mark["key"].as_str().expect("a mark key"))
+        .collect();
+    assert_eq!(keys, vec!["start", "finale"]);
+    let start = marks[0]["at_seconds"]
+        .as_f64()
+        .expect("start at_seconds is a number");
+    let finale = marks[1]["at_seconds"]
+        .as_f64()
+        .expect("finale at_seconds is a number");
+    assert!(
+        finale >= start,
+        "marks are ordered in wall-clock time: {start} -> {finale}"
+    );
+
+    let info = probe_stream(&output).await;
+    let stream = &info["streams"][0];
+    assert_eq!(stream["codec_name"], json!("h264"), "{info}");
+    assert_eq!(stream["profile"], json!("High"), "{info}");
+    assert_eq!(stream["pix_fmt"], json!("yuv420p"), "{info}");
+    assert_eq!(stream["width"], json!(320), "{info}");
+    assert_eq!(stream["height"], json!(240), "{info}");
+    let rates: Vec<f64> = ["r_frame_rate", "avg_frame_rate"]
+        .iter()
+        .filter_map(|key| stream[*key].as_str())
+        .map(frame_rate)
+        .collect();
+    assert!(
+        rates.iter().any(|rate| (*rate - 10.0).abs() < 0.01),
+        "requested 10 fps, ffprobe reported {rates:?}: {info}"
+    );
+}
+
+/// @verify=DF-U1.4 — the capture options apply (capture_scale keeps the output canvas, dark
+/// colour scheme, slow-mo, timeout, quality preset, CSP bypass and hide selectors take effect),
+/// session origins seed localStorage before capture, and inline auth refuses auth_not_supported
+/// with no secret.
+#[tokio::test]
+async fn capture_options_and_origins_apply() {
+    // Pure refusal assertions run before the browser skip so they are always exercised.
+    let error = record(
+        &json!({
+            "html": "<p>inline auth</p>",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "auth_info": {"cookies": [{"name": "session", "value": "SECRET-INLINE-VALUE"}]},
+        }),
+        &scratch("inline-auth"),
+    )
+    .await
+    .expect_err("inline auth stays refused");
+    let message = error.to_string();
+    assert!(message.contains("auth_not_supported"), "{message}");
+    assert!(
+        !message.contains("SECRET-INLINE-VALUE"),
+        "the refusal must not echo the cookie: {message}"
+    );
+
+    if ensure_chrome().is_none() || !ready() {
+        eprintln!("Chrome, ffmpeg or ffprobe missing; skipping the capture options recording");
+        return;
+    }
+
+    const BOOTSTRAP: &str = "<!doctype html><html><body>bootstrap</body></html>";
+    const MAIN: &str = r#"<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html, body { margin: 0; min-height: 100%; background: #101820; color: #ffffff; }</style></head>
+<body>
+<div id="origins">pending</div>
+<div id="theme">pending</div>
+<div id="hidden-state">pending</div>
+<div id="banner" class="secret-banner">banner</div>
+<div style="height:2000px"></div>
+<script>
+  const seeded = localStorage.getItem('conveyor_origin');
+  document.getElementById('origins').textContent =
+    seeded === 'seeded-ok' ? 'origin-seeded' : 'origin-missing';
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.getElementById('theme').textContent = dark ? 'dark-mode' : 'light-mode';
+  window.addEventListener('load', () => {
+    const banner = document.getElementById('banner');
+    const hidden = !!banner && getComputedStyle(banner).display === 'none';
+    document.getElementById('hidden-state').textContent =
+      hidden ? 'banner-hidden' : 'banner-visible';
+  });
+</script>
+</body></html>
+"#;
+    let port = spawn_origin_server(BOOTSTRAP, MAIN);
+    let config = scratch("options-origins");
+    let session = json!({
+        "cookies": [{
+            "name": "session",
+            "value": "ok",
+            "domain": "127.0.0.1",
+            "path": "/",
+            "expires": -1,
+            "httpOnly": false,
+            "secure": false,
+            "sameSite": "Lax"
+        }],
+        "origins": [{
+            "origin": format!("http://127.0.0.1:{port}"),
+            "localStorage": [{"name": "conveyor_origin", "value": "seeded-ok"}]
+        }]
+    });
+    std::fs::write(
+        config.work_dir.join("inputs/session.storage-state.json"),
+        session.to_string(),
+    )
+    .expect("write the sealed session document");
+
+    let (webhook_port, captured) = spawn_webhook();
+    let params = json!({
+        "steps": [
+            {"kind": "goto", "url": format!("http://127.0.0.1:{port}/app")},
+            {"kind": "wait_for_text", "text": "origin-seeded"},
+            {"kind": "wait_for_text", "text": "dark-mode"},
+            {"kind": "wait_for_text", "text": "banner-hidden"},
+            {"kind": "capture_document", "name": "captured"},
+            {"kind": "mark", "key": "ready"},
+            {"kind": "screenshot", "name": "ready"}
+        ],
+        "allow_network": true,
+        "allow_private_network": true,
+        "part_id": "opts001",
+        "duration_ms": 30000,
+        "fps": 10,
+        "width": 320,
+        "height": 240,
+        "session": "inputs/session.storage-state.json",
+        "capture_scale": 2.0,
+        "color_scheme": "dark",
+        "slow_mo": 10,
+        "timeout_ms": 15000,
+        "quality_preset": "high_quality",
+        "bypass_csp": true,
+        "hide_selectors": [".secret-banner"],
+        "record_clips": true,
+        "clip_dwell_ms": 300,
+        "output_format": "mp4",
+        "webhook_url": format!("http://127.0.0.1:{webhook_port}/hook"),
+        "scroll_config": {
+            "enabled": true,
+            "speed_px_per_second": 2000,
+            "start_delay_seconds": 0,
+            "end_delay_seconds": 0
+        }
+    });
+    let result = record(&params, &config)
+        .await
+        .expect("the scripted capture with options and origins completes");
+    assert_eq!(result["capture"], json!("live_time"), "{result}");
+    assert_eq!(
+        result["session"],
+        json!({"applied": true, "cookies": 1, "origins": 1}),
+        "{result}"
+    );
+    assert_eq!(result["marks"][0]["key"], json!("ready"), "{result}");
+    assert!(
+        result["final_scroll_y"].as_f64().unwrap_or(0.0) > 0.0,
+        "scroll_config auto-scroll applied: {result}"
+    );
+    assert_eq!(result["scroll_config"]["enabled"], json!(true), "{result}");
+    assert_eq!(result["screenshots"], json!(["ready.png"]), "{result}");
+    assert!(
+        config.out_dir.join("ready.png").is_file(),
+        "the named screenshot was written next to the video"
+    );
+    assert!(
+        !config
+            .work_dir
+            .join("inputs/session.storage-state.json")
+            .exists(),
+        "the session document is deleted after the read"
+    );
+    assert!(
+        !config.work_dir.join("opts001.profile").exists(),
+        "the profile holding cookies and localStorage is deleted"
+    );
+
+    assert_eq!(result["clips"], json!(["ready.mp4"]), "{result}");
+    let clip = config.out_dir.join("ready.mp4");
+    assert!(
+        clip.is_file(),
+        "the named clip was written next to the video"
+    );
+    assert_eq!(probe_size(&clip).await, (320, 240));
+    assert_eq!(codec_name(&clip).await, "h264");
+    let documents = result["documents"].as_array().expect("documents is a list");
+    assert!(
+        documents
+            .iter()
+            .any(|document| document["file"] == json!("captured.html")),
+        "the captured document is reported: {result}"
+    );
+    assert!(
+        config.out_dir.join("captured.html").is_file(),
+        "the captured document was written next to the video"
+    );
+
+    let raw = captured.lock().expect("webhook capture").clone();
+    let delivered = webhook_body(&raw);
+    assert_eq!(delivered["output"], json!("opts001.mp4"), "{delivered}");
+
+    let output = config.out_dir.join("opts001.mp4");
+    assert!(output.is_file(), "the recording exists at {output:?}");
+    let info = probe_stream(&output).await;
+    let stream = &info["streams"][0];
+    assert_eq!(stream["width"], json!(320), "{info}");
+    assert_eq!(stream["height"], json!(240), "{info}");
 }

@@ -28,3 +28,8 @@ crates/api/tests/issues.rs:strato-vps                  # U1's redaction proof: t
 crates/api/tests/issues.rs:nonagenticai/gitops-production  # U1's redaction proof: the org link is stripped
 scripts/walk-local.sh:host\.docker\.internal               # the Docker host-gateway alias, not estate infrastructure
 scripts/claims/logs/*.log:Z (allowed:|warn \(RFC1918\):)    # committed CI run logs quoting no-private-refs' own verdicts on already-allowlisted files, not a new reference
+crates/analysis/src/environment.rs:\.internal             # the environment probe's private-host rule, not a reference
+crates/actions/tests/analyse_environment.rs:mailpit\.internal  # the probe's private-host refusal fixture, not infrastructure
+crates/actions/tests/produce_package.rs:postgres\.internal     # the package scan's private-host refusal fixture, not infrastructure
+crates/produce/src/package.rs:strato-vps                  # the package scan's redaction rule, not a reference
+crates/produce/src/package.rs:postgres\.internal          # the scan's unit-test fixture proving the refusal, not infrastructure
