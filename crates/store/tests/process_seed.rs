@@ -1099,6 +1099,8 @@ fn a_malformed_document_names_the_file_and_the_parse_problem() {
 }
 
 /// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
+/// @verify=SEEDCLEAN.2.1 — the model alias literal is gone from fixtures/tests and the wiring
+/// gate validates against `seed/model-aliases.json`.
 ///
 /// conveyor#1704: the router's `claude` provider is disabled, and its registry names `local-llm`
 /// "the model-agnostic name every consumer should use". A seed pinned to the retired alias seeded 125

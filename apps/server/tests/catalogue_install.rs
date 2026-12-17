@@ -13,6 +13,8 @@ mod common;
 
 use uuid::Uuid;
 
+/// @verify=SEEDCLEAN.5.1 — the README records the remaining embedded catalogue and the
+/// production `--process-catalogue` install path still works on a fresh database.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_command_installs_a_runnable_tenant_from_a_fresh_database() {
     let db = common::TestDb::fresh().await;

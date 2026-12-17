@@ -925,7 +925,9 @@ async fn migrate(
         tracing::info!("dev tenants dev-a and dev-b seeded");
     }
     if let Some(path) = test_tenant.as_deref() {
-        let counts = seed::register_test_tenant(&pool, path).await?;
+        let counts = seed::register_test_tenant(&pool, path)
+            .await
+            .map_err(seed::SeedError::from)?;
         tracing::info!(
             tenant_id = %counts.tenant_id,
             created = counts.created,

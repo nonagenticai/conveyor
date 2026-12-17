@@ -277,6 +277,7 @@ async fn execute(pg: &support::Pg, seeded: &support::Seeded, run: &str, position
     .unwrap_or_else(|failure| panic!("step {position}: {}", failure.message));
 }
 
+/// @verify=SEEDCLEAN.3.2 — catalogue tests assert invariants, not exact 345/126 seed counts.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_shipped_catalogue_runs_a_process_end_to_end() {
     let (pg, running, seeded) = fixture().await;
