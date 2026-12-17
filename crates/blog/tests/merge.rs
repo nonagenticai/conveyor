@@ -148,7 +148,7 @@ fn secondary_claim_url_round_trips_through_toml_merge_and_export() {
         "TOML round-trip keeps the claim url"
     );
 
-    let merged = merge(&[parsed.clone()]);
+    let merged = merge(std::slice::from_ref(&parsed));
     let (_, kept) = merged.dossier.claims().next().expect("one claim");
     assert_eq!(kept.url.as_deref(), Some("https://example.test/captured"));
 

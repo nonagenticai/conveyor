@@ -523,7 +523,6 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
             quote: claim.quote.clone(),
             page: claim.quote_page.and_then(|page| u32::try_from(page).ok()),
             stable_id: Some(claim.stable_id.clone()),
-            ..Default::default()
         };
         match sources.iter_mut().find(|source| source.id == source_id) {
             Some(source) => source.claim.push(source_claim),
