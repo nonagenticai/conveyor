@@ -115,6 +115,13 @@ jobs:
       - name: the proof gate policy controls
         run: python3 scripts/proof/tests/test_proof_policy.py
 
+      # #3002 P3 S5: rollout controls — plan truth, verifier-record ingestion and trace producer.
+      - name: the S5 rollout controls — plan truth, ingestion and the trace producer
+        run: python3 scripts/proof/tests/test_s5_rollout.py
+
+      - name: the committed certificates ingest as extracted and nothing is refused
+        run: python3 scripts/proof/ingest.py --check
+
       - name: the computed scenario classification is current
         run: python3 scripts/proof/bridge-report.py --check
 
