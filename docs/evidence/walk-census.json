@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-16",
-    "git_sha": "5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64",
+    "git_sha": "0b16b3eee65049315ad6528badf05f9c77ddf714",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 75,
-    "actions": 1015,
+    "actions": 1016,
     "attrs": 958,
-    "manual": 57
+    "manual": 58
   },
   "provenance": {
     "app_sha256": "0be87a4720f065cb3ff42ace7c6a35fce740df8682f79c7e1ca04da97cc70ded",
-    "actions_sha256": "76d02865517bd17066710caf2e328e5cdc6e6c0b920981c0a798c31c8c911bd3",
-    "actions_json_sha256": "acdde595727c2a0561b22da9025806716903ef1f17154b8163d60066c444fcf2",
+    "actions_sha256": "37f80ec7ffada3f8113366e040294c6ae72eb5324b8800068733977e0d89e29b",
+    "actions_json_sha256": "eefe9c77dfdc6e511f11296291846ad4f352b5a27d3a17597ae19727664ee70f",
     "scope_map_entries": 83
   },
   "routes": [
@@ -8306,18 +8306,32 @@
       "status": "absent"
     },
     {
-      "name": "media.verify_selectors",
+      "name": "media.verify_recording",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
+      "idempotent": false,
+      "timeout_ms": 60000,
       "scopes": [
-        "capabilities:write"
+        "documents:read",
+        "documents:write"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "media.verify_selectors",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {

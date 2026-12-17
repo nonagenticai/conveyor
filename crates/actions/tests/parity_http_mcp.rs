@@ -4949,6 +4949,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media.render_segment", json!({}), None),
         plain("media.render_static_insert", json!({}), None),
         plain("media.render_timeline", json!({}), None),
+        plain("media.verify_recording", json!({}), None),
         plain("media.verify_selectors", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),

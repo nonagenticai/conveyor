@@ -9,6 +9,9 @@
 set -euo pipefail
 
 REPO="$(git rev-parse --show-toplevel)"
+# git exports the checkout's GIT_DIR/GIT_INDEX_FILE to hooks; clear them so the throwaway repo
+# below never re-initialises the real checkout's gitdir (measured 2026-12-16 in a worktree).
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_PREFIX GIT_OBJECT_DIRECTORY
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/commit-msg-signoff.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 

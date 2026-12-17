@@ -340,9 +340,7 @@ fn ratio_string(width: u32, height: u32) -> String {
 
 /// Normalise an aspect ratio string (`"16:9"`, `"16/9"`) to its reduced tuple.
 fn parse_aspect(raw: &str) -> Option<(u32, u32)> {
-    let (left, right) = raw
-        .trim()
-        .split_once(|character| character == ':' || character == '/')?;
+    let (left, right) = raw.trim().split_once([':', '/'])?;
     let left: u32 = left.trim().parse().ok()?;
     let right: u32 = right.trim().parse().ok()?;
     if left == 0 || right == 0 {
@@ -561,13 +559,9 @@ pub fn judge_marks(value: &Value, expected: &[ExpectedMark]) -> Vec<Finding> {
 }
 
 fn mark_entries(value: &Value) -> Option<Vec<(String, Option<f64>)>> {
-    let entries = if let Some(array) = value.as_array() {
-        array
-    } else if let Some(array) = value.get("marks").and_then(Value::as_array) {
-        array
-    } else {
-        return None;
-    };
+    let entries = value
+        .as_array()
+        .or_else(|| value.get("marks").and_then(Value::as_array))?;
     let mut marks = Vec::with_capacity(entries.len());
     for entry in entries {
         let object = entry.as_object()?;
