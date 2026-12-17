@@ -1220,15 +1220,14 @@ impl RouterService {
         // can never be answered or failed over to deepseek. Without a pgx-local (synthetic test
         // catalogs) the normal alias/model-id path below still cannot reach deepseek: the
         // provider gate rejects deepseek for any model other than `large`.
-        if router_picks(&request.model) || request.model == LOCAL_MODEL {
-            if snap.catalog.provider(LOCAL_PROVIDER).is_some()
-                && snap.providers.contains_key(LOCAL_PROVIDER)
-            {
-                return Route::Pinned {
-                    provider: LOCAL_PROVIDER.to_owned(),
-                    model_override: Some(LOCAL_MODEL.to_owned()),
-                };
-            }
+        if (router_picks(&request.model) || request.model == LOCAL_MODEL)
+            && snap.catalog.provider(LOCAL_PROVIDER).is_some()
+            && snap.providers.contains_key(LOCAL_PROVIDER)
+        {
+            return Route::Pinned {
+                provider: LOCAL_PROVIDER.to_owned(),
+                model_override: Some(LOCAL_MODEL.to_owned()),
+            };
         }
 
         if let Some(owner) = snap.catalog.alias_owner(&request.model) {
