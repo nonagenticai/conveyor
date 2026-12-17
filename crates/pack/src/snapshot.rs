@@ -52,6 +52,10 @@ use sha2::{Digest, Sha256};
 /// The snapshot format this binary writes.
 pub const SCHEMA: &str = "design-snapshot/v1";
 
+/// Connections the snapshot child's own pool opens (#3009): one read-only snapshot pass at a
+/// time, bounded away from the shared ten-connection default.
+pub const POOL_CONNECTIONS: u32 = 2;
+
 /// The only schema `--conformance` accepts.
 pub const REWORK_SCHEMA: &str = "conveyor-rework/v1";
 
@@ -189,8 +193,9 @@ pub async fn run(args: SnapshotArgs) -> Result<SnapshotReport, SnapshotError> {
         .filter(|url| !url.trim().is_empty())
         .ok_or(SnapshotError::MissingDatabaseUrl)?;
     // The runtime URL reads through the same role the design site's data will eventually
-    // describe; the transaction is READ ONLY, so no statement can write.
-    let pool = store::connect(&database_url).await?;
+    // describe; the transaction is READ ONLY, so no statement can write. Bounded so a snapshot
+    // child started by the record worker never holds the shared default pool open (#3009).
+    let pool = store::connect_bounded(&database_url, POOL_CONNECTIONS).await?;
     run_with_pool(&pool, args).await
 }
 

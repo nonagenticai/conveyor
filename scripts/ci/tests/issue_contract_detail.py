@@ -20,10 +20,11 @@ import issue_contract  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "unit_readiness"
 NAMES = ("01-full", "02-partial", "03-non-unit")
-DETAIL_KEYS = ["schema", "story", "scenarios", "invest", "dod"]
+DETAIL_KEYS = ["schema", "story", "scenarios", "invest", "dod", "routes"]
 SCENARIO_KEYS = ["key", "name", "part", "given", "when", "then"]
 INVEST_KEYS = ["criterion", "evidence", "met"]
-DOD_KEYS = ["scenario", "evidence", "evidenced"]
+DOD_KEYS = ["scenario", "evidence", "evidenced", "verify"]
+ROUTE_KEYS = ["id", "route"]
 
 failures: list[str] = []
 
@@ -54,6 +55,36 @@ def main() -> int:
             check(list(row) == INVEST_KEYS, f"{name}: invest key set is {list(row)}")
         for row in actual["dod"]:
             check(list(row) == DOD_KEYS, f"{name}: dod key set is {list(row)}")
+        for route in actual["routes"]:
+            check(
+                list(route)[: len(ROUTE_KEYS)] == ROUTE_KEYS,
+                f"{name}: route key prefix is {list(route)}",
+            )
+            if route.get("route") == "refused":
+                check(
+                    list(route) == ROUTE_KEYS + ["reason"],
+                    f"{name}: refused route key set is {list(route)}",
+                )
+                check(
+                    bool(route.get("reason")),
+                    f"{name}: refused route {route.get('id')} has no reason",
+                )
+            else:
+                check(
+                    "reason" not in route,
+                    f"{name}: non-refused route {route.get('id')} carries a reason",
+                )
+
+    # The routed fixture's three scenarios are all refused inline commands with their repair.
+    routed = issue_contract.readiness_detail(read("01-full"))["routes"]
+    check(
+        [row["id"] for row in routed] == ["P1.1", "P2.1", "P2.2"],
+        f"01-full: route ids moved: {[row['id'] for row in routed]}",
+    )
+    check(
+        all(row.get("route") == "refused" and row.get("reason") for row in routed),
+        "01-full: a route is not a refused command with its reason",
+    )
 
     # The summary stays the counts view of the same parse.
     summary = issue_contract.readiness_summary(read("01-full"))

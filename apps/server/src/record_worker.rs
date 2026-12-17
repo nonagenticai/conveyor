@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 //! The record worker's real generator (#1212).
 //!
-//! `store::record::run_forever` owns *when* a snapshot is needed: it claims the tenant's oldest
-//! durable `record_refresh` row and hands this module the tenant. This module owns *what* the
-//! snapshot says: the live record for that tenant, generated from the store by the same two-step
-//! pipeline the public publisher runs.
+//! `store::record::run_forever` owns *when* a snapshot is needed: it claims the tenant's newest
+//! durable `record_refresh` row (coalescing older pending bumps, #3009) and hands this module the
+//! tenant. This module owns *what* the snapshot says: the live record for that tenant, generated
+//! from the store by the same two-step pipeline the public publisher runs.
 //!
 //! 1. `conveyor snapshot` writes the tenant's data pack from the live store into a private temp
 //!    directory.
@@ -32,7 +32,18 @@ use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use conveyor_store::record;
 use serde_json::Value;
+use sqlx::PgPool;
 use uuid::Uuid;
+
+/// Connections the record worker process opens (#3009). The loop runs one snapshot pass at a
+/// time, so a small cap keeps it from holding the shared pgbouncer pool's default ten
+/// connections across a multi-minute generation.
+pub const POOL_CONNECTIONS: u32 = 4;
+
+/// Open the record worker's bounded pool (#3009).
+pub async fn connect_pool(url: &str) -> Result<PgPool, sqlx::Error> {
+    conveyor_store::connect_bounded(url, POOL_CONNECTIONS).await
+}
 
 /// The command that runs the Python pipeline (`python3` unless `CONVEYOR_PYTHON` names one).
 fn python() -> String {
