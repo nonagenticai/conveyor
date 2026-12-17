@@ -1720,7 +1720,7 @@ fn RegisterTab(
                                 on:change=move |event| link_obligation_id.set(event_target_value(&event))
                             >
                                 <option value="">"Choose an obligation…"</option>
-                                {match obligations.get() {
+                                {move || match obligations.get() {
                                     Some(Ok(data)) => items(&data)
                                         .into_iter()
                                         .map(|row| {
@@ -1761,7 +1761,7 @@ fn RegisterTab(
                                 on:change=move |event| link_control_id.set(event_target_value(&event))
                             >
                                 <option value="">"Choose a control…"</option>
-                                {match controls.get() {
+                                {move || match controls.get() {
                                     Some(Ok(data)) => items(&data)
                                         .into_iter()
                                         .map(|row| {
@@ -2168,7 +2168,7 @@ fn AssessmentsTab(
                                 on:change=move |event| test_assessment_id.set(event_target_value(&event))
                             >
                                 <option value="">"Choose an assessment…"</option>
-                                {match assessments.get() {
+                                {move || match assessments.get() {
                                     Some(Ok(data)) => items(&data)
                                         .into_iter()
                                         .map(|row| {
@@ -2209,7 +2209,7 @@ fn AssessmentsTab(
                                 on:change=move |event| test_control_id.set(event_target_value(&event))
                             >
                                 <option value="">"Choose a control…"</option>
-                                {match controls.get() {
+                                {move || match controls.get() {
                                     Some(Ok(data)) => items(&data)
                                         .into_iter()
                                         .map(|row| {
@@ -2965,7 +2965,7 @@ fn FindingsTab(
                                 on:change=move |event| capa_finding_id.set(event_target_value(&event))
                             >
                                 <option value="">"Choose a finding…"</option>
-                                {match findings.get() {
+                                {move || match findings.get() {
                                     Some(Ok(data)) => items(&data)
                                         .into_iter()
                                         .map(|row| {
@@ -4325,7 +4325,7 @@ pub fn GovernanceScreen() -> impl IntoView {
                                         on:change=move |event| project_id.set(event_target_value(&event))
                                     >
                                         <option value="">"Choose a project…"</option>
-                                        {match options.get() {
+                                        {move || match options.get() {
                                             Some(Ok(loaded)) => loaded
                                                 .projects
                                                 .iter()
@@ -4378,7 +4378,7 @@ pub fn GovernanceScreen() -> impl IntoView {
                                         on:change=move |event| programme_id.set(event_target_value(&event))
                                     >
                                         <option value="">"Choose a programme…"</option>
-                                        {match options.get() {
+                                        {move || match options.get() {
                                             Some(Ok(loaded)) => loaded
                                                 .programmes
                                                 .iter()

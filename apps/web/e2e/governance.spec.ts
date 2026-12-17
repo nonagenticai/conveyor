@@ -680,7 +680,7 @@ test("a policy review date is set from the policies tab and reads back due", asy
 
   const dashboard = await invoke<{
     policies: { overdue: number; items: PolicyRow[] };
-  }>(request, "governance.dashboard", { project_id: project.projectId });
+  }>(request, "governance.dashboard", {});
   expect(dashboard.policies.overdue).toBeGreaterThanOrEqual(1);
   expect(
     dashboard.policies.items.some((item) => item.id === target.id && item.review_due),
