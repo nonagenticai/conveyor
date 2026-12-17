@@ -8,7 +8,12 @@ mod common;
 use conveyor_blog::{ArticleInput, ArticleReport, check_article};
 
 fn report(name: &str, slug: &str, card: &[u8]) -> ArticleReport {
-    let source = common::source(name);
+    // Fixtures predate the unconditional research requirement; add a valid dossier path.
+    let source = common::source(name).replacen(
+        "sources: msp-5\n",
+        &format!("sources: msp-5\nresearch: research/{slug}.toml\n"),
+        1,
+    );
     let vocabulary = common::vocabulary();
     check_article(
         ArticleInput {

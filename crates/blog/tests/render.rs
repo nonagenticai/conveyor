@@ -356,12 +356,21 @@ fn rendered_manifest_carries_every_required_key_in_checker_form() {
     let html = render(&contract, &draft()).expect("a valid render");
     let parsed = parse_manifest(&html).expect("the rendered article carries a manifest block");
 
-    for key in SITE_KEYS.iter().chain(BLOG_KEYS.iter()) {
+    // `research-exempt` is a known but conditional key: the renderer emits `research:` and must
+    // never emit an exemption (the exemption list is a reviewed constant, not an author field).
+    for key in SITE_KEYS
+        .iter()
+        .chain(BLOG_KEYS.iter().filter(|key| **key != "research-exempt"))
+    {
         assert!(
             parsed.fields.contains_key(*key),
             "the rendered manifest misses the known key {key:?}"
         );
     }
+    assert!(
+        !parsed.fields.contains_key("research-exempt"),
+        "the renderer must not emit research-exempt"
+    );
     assert_eq!(
         parsed.fields["desc"],
         format!(

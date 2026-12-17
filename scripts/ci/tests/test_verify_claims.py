@@ -259,9 +259,22 @@ class Claims(unittest.TestCase):
 
     # @verify=CLAIM.3
     def test_an_unproven_screen_is_published_as_unproven(self) -> None:
-        result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+        json_path = ROOT / "docs" / "design" / "data" / "coverage.json"
+        js_path = ROOT / "docs" / "design" / "data" / "coverage.js"
+        if not (json_path.exists() and js_path.exists()):
+            # Both are gitignored build outputs: scripts/ci/build-design-pack.sh materialises them
+            # before checking, so a clean checkout (the scenario-attest runner included) has
+            # neither. Generate to the same fixpoint (up to 3 rounds) before --check must pass.
+            for _ in range(3):
+                generated = run(sys.executable, "-I", "scripts/build-coverage.py")
+                self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
+                result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
+                if result.returncode == 0:
+                    break
+        else:
+            result = run(sys.executable, "-I", "scripts/build-coverage.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        record = json.loads((ROOT / "docs" / "design" / "data" / "coverage.json").read_text(encoding="utf-8"))
+        record = json.loads(json_path.read_text(encoding="utf-8"))
         for screen in record["screens"]:
             if screen.get("status") == "live":
                 # A live screen is proven by a PROVEN design-pack probe or by its production
@@ -425,12 +438,13 @@ class Claims(unittest.TestCase):
         evidence_file.unlink()
 
     # @verify=CLAIM.9
-    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,2199 rows)
-    # @verify=CLAIM-P1.1 — one row per published output in every category (2,2199 rows)
+    # @verify=CLAIMS-SNAP.1 — every published output in the live snapshot has a row (2,199 rows)
+    # @verify=CLAIM-P1.1 — one row per published output in every category (2,199 rows)
     # @verify=RECORD.1 — the ledger is re-recorded to the bundle's whole published output set
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
+        # Re-measured 2026-12-16 on design-pack-data 0c945bd13cd6 (issue #2947): 2,199 outputs.
         self.assertEqual(len(rows), 2199, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
@@ -1051,6 +1065,7 @@ class WriteProofs(unittest.TestCase):
 
     # @verify=WRITE.1
     # @verify=INTAKE.8
+    # @verify=ci-flow.verify-claims-remeasure.1
     def test_every_measured_write_claim_is_bound_or_named(self) -> None:
         module = load_verify_claims()
         effects = {row["subject"]: effect for row, effect in module.write_claim_rows(ledger())}
@@ -1072,8 +1087,10 @@ class WriteProofs(unittest.TestCase):
             # (strategy.set_create, strategy.claim_add, strategy.brand_identity_set):
             # `business_capabilities.create|update` are retired with the table
             # (`capabilities.create|update` replace them) and `site.publish` is one write
-            # claim bound to crates/actions/tests/site_actions.rs. Re-measured 2026-12-16
-            # after merging #2596's residual re-sweep and the #2711 demo-film actions
+            # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
+            # 41 destructive, 15 spend.
+            # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
+            # action claims against named owners) and the #2711 demo-film actions
             # (analyse.design_tokens, analyse.environment, media.capture_static_insert,
             # media.prepare_image, media.render_static_insert, media.verify_selectors,
             # produce.demo_film, produce.film_storyboard, produce.film_timeline,
@@ -1135,6 +1152,7 @@ class WriteProofs(unittest.TestCase):
         self.assertIn("no binding and no residual", result.stderr)
 
     # @verify=WRITE.2
+    # @verify=ci-flow.verify-claims-remeasure.2
     def test_an_unresolved_binding_target_is_refused(self) -> None:
         document = write_bindings()
         document["bindings"]["widgets.create"]["target"] = (
@@ -1172,9 +1190,11 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows, #2779's strategy actions, #2596's
-        # residual re-sweep and the #2711 demo-film actions; 488 bindings and 97 residuals
-        # reproduce from the merged tree.
+        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
+        # bindings and 34 residuals reproduce from the merged tree.
+        # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
+        # claims against named owners) and the #2711 demo-film actions: 488 bindings and 97
+        # residuals reproduce from the tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
