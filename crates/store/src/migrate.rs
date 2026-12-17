@@ -843,6 +843,15 @@ mod tests {
                 // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
                 // 0187_capability_merge .. 0200_strategy_capability at this merge).
                 (201, "card wbs node unique".to_owned()),
+                // conveyor#2782 (C2 H1-D1): data ownership, classification and retention policy
+                // rows with their closed vocabularies (0202_data_governance.sql).
+                (202, "data governance".to_owned()),
+                // conveyor#2782 (C2 H1-D2; DA-R10): data quality rules, versioned thresholds
+                // and data incidents (0203_data_quality.sql). No metric table is added (D37).
+                (203, "data quality".to_owned()),
+                // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
+                // handover record (0204_lead_qualification_handover.sql).
+                (204, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

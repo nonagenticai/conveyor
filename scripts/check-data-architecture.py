@@ -132,7 +132,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # the lead-capture ledger and the site publish ledger are work records; the M365 sender,
     # suppression list and send ledger are delivery facts alongside `message`/`delivery`.
     (r"^book_", "work"),
-    (r"^lead_capture$", "work"),
+    (r"^lead_(capture|qualification|handover)$", "work"),
     (r"^site_publish$", "knowledge"),
     (r"^email_", "spine"),
     # The M8 strategy + brand capability's sets, claims, brand facts and brand identity are
@@ -172,6 +172,19 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # conveyor#2782 (C2 H1-D2): data quality rules, their versioned thresholds and data
+    # incidents are operational governance records beside metric_threshold; no prefix rule
+    # names the `data_*` family yet.
+    "data_quality_rule": "operations",
+    "data_quality_threshold": "operations",
+    "data_incident": "operations",
+    # conveyor#2782 (C2 H1-D1): the data governance rows and their closed vocabularies live in
+    # the architecture context beside the catalogue, governance bodies and ADM artefacts.
+    "data_asset_ownership": "architecture",
+    "data_classification": "architecture",
+    "data_classification_class": "architecture",
+    "data_retention_class": "architecture",
+    "data_retention_policy": "architecture",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -185,6 +198,8 @@ TENANCY_REASONS = {
     "commercial_price": "global commercial price list; shared by every tenant",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data",
+    "data_classification_class": "global closed classification vocabulary; shared by every tenant, like gate_kind",
+    "data_retention_class": "global closed retention-class vocabulary; shared by every tenant, like gate_kind",
 }
 
 

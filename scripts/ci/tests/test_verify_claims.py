@@ -444,7 +444,7 @@ class Claims(unittest.TestCase):
     def test_each_published_output_has_a_row(self) -> None:
         rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         # Recorded by `verify-claims.py --build` against the whole published record.
-        # Re-measured 2026-12-16 on design-pack-data b72fa98e9c: 2,203 outputs.
+        # Re-measured 2026-12-17 on design-pack-data b72fa98e9ce3: 2,203 outputs.
         self.assertEqual(len(rows), 2203, "the published output set changed without a re-record")
         # An output the publish path has not receipted carries no evidence: it is enumerated
         # from the record and must be UNPROVEN with a reason. A receipted output carries the
@@ -545,6 +545,7 @@ class Claims(unittest.TestCase):
         self.assertIn("test identity", category["reason"])
 
     # @verify=CLAIM.10
+    # @verify=CLAIMS-SNAP.2 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
     # @verify=CLAIM-P2.2 — an ungated output is UNPROVEN with a measurable reason
     # @verify=CLAIM-P2.3 — PROVEN requires a resolved gate and a non-test author
@@ -1089,14 +1090,9 @@ class WriteProofs(unittest.TestCase):
             # (`capabilities.create|update` replace them) and `site.publish` is one write
             # claim bound to crates/actions/tests/site_actions.rs. Merged: 456 writes,
             # 41 destructive, 15 spend.
-            # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual
-            # action claims against named owners), the #2711 demo-film actions
-            # (analyse.design_tokens, analyse.environment, media.capture_static_insert,
-            # media.prepare_image, media.render_static_insert, media.verify_selectors,
-            # produce.demo_film, produce.film_storyboard, produce.film_timeline,
-            # produce.package, produce.scene_plan, produce.vo_pack) and the #2935
-            # media.verify_recording write action: 523 writes, 44 destructive, 25 spend.
-            {"write": 523, "destructive": 44, "spend": 25},
+            # Re-measured 2026-12-17 on the merged #2782 + #2916 + #2711 + #2935 tree after
+            # #2596's residual policy and #2920: 530 writes, 44 destructive, 25 spend.
+            {"write": 530, "destructive": 44, "spend": 25},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1190,17 +1186,16 @@ class WriteProofs(unittest.TestCase):
 
         # The checked-in map is reproducible from the test tree, and every binding re-resolves.
         # Merged 2026-12-16: main's narration/audiobook, site and #2574 blog actions plus
-        # #2377's retired business_capabilities rows and #2779's strategy actions; 476
-        # bindings and 34 residuals reproduce from the merged tree.
-        # Re-measured 2026-12-16 after #2920 (claims ledger re-link closing residual action
-        # claims against named owners), the #2711 demo-film actions and #2935's bound
-        # media.verify_recording write action: 489 bindings and 97 residuals reproduce from
-        # the tree.
+        # #2377's retired business_capabilities rows, #2779's strategy actions, #2596's residual
+        # policy, #2920's claims ledger re-link, #2782's data governance write actions,
+        # #2916's lead qualification/handover actions, main's #2711 demo-film actions and
+        # #2935's media.verify_recording write action; 498 bindings and 97 residuals reproduce
+        # from the merged tree.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("489 bindings and 97 residuals reproduce", generated.stdout)
+        self.assertIn("498 bindings and 97 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

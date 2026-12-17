@@ -429,10 +429,40 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "data.classification_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_governance.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "data.glossary_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no glossary term \"verify-claims\" in this tenant)",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "data.incident_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_quality.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.ownership_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_governance.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.quality_rule_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_quality.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.retention_list": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_governance.rs are the recorded proof, awaiting a run at a served revision",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "decision_options.get": {
@@ -565,6 +595,24 @@
       "class": "rejected",
       "reason": "input rejected (422): no decision policy covers this case",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "lead.handover_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.handover_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.qualification_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "meetings.type_get": {

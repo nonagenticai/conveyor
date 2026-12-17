@@ -1,0 +1,387 @@
+{
+  "schema_version": "data-governance/v1",
+  "source": "conveyor#2782 (C2 data governance and management, H1-D1/P3; DA-R03, DA-R08); docs/plans/architecture/data-maturity-roadmap.md \u00a73 H1, \u00a74, \u00a76; docs/SPEC_V2.md \u00a710.1, \u00a710.4; catalogue docs/design/architecture/data-entities.json (data-entities/v2)",
+  "classifications": [
+    {
+      "code": "public",
+      "label": "Public",
+      "description": "Data safe to publish without restriction.",
+      "personal_data_default": false,
+      "sensitivity_rank": 1
+    },
+    {
+      "code": "internal",
+      "label": "Internal",
+      "description": "Data for conveyor members only; not for external publication.",
+      "personal_data_default": false,
+      "sensitivity_rank": 2
+    },
+    {
+      "code": "confidential",
+      "label": "Confidential",
+      "description": "Business-confidential or personal data; restricted circulation and approval.",
+      "personal_data_default": true,
+      "sensitivity_rank": 3
+    },
+    {
+      "code": "restricted",
+      "label": "Restricted",
+      "description": "Highest sensitivity: credentials, sealed secrets and regulated data.",
+      "personal_data_default": true,
+      "sensitivity_rank": 4
+    }
+  ],
+  "retention_classes": [
+    {
+      "code": "permanent",
+      "label": "Permanent",
+      "description": "Retained as the governance/evidence record; never pruned by a retention job."
+    },
+    {
+      "code": "tenant-lifetime",
+      "label": "Tenant lifetime",
+      "description": "Retained for as long as the tenant exists and removed with the tenant boundary."
+    },
+    {
+      "code": "operational",
+      "label": "Operational",
+      "description": "Pruned by the retention worker after the operational window."
+    },
+    {
+      "code": "snapshot-window",
+      "label": "Snapshot window",
+      "description": "Only the newest snapshots in the window survive; older versions are pruned."
+    },
+    {
+      "code": "external-policy",
+      "label": "External policy",
+      "description": "Retention is enforced by the owning external store under its own policy."
+    }
+  ],
+  "ownership": [
+    {
+      "scope_kind": "context",
+      "scope_name": "spine",
+      "owner": "conveyor-platform-data-owner",
+      "steward": "conveyor-platform-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "architecture",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "delivery",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "work",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "knowledge",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "inference",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "organisation",
+      "owner": "conveyor-organisation-data-owner",
+      "steward": "conveyor-organisation-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "benefits",
+      "owner": "conveyor-benefits-data-owner",
+      "steward": "conveyor-benefits-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "kata",
+      "owner": "conveyor-kata-data-owner",
+      "steward": "conveyor-kata-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "operations",
+      "owner": "conveyor-operations-data-owner",
+      "steward": "conveyor-operations-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "benchmark",
+      "owner": "conveyor-benchmark-data-owner",
+      "steward": "conveyor-benchmark-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "eval",
+      "owner": "conveyor-eval-data-owner",
+      "steward": "conveyor-eval-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "context",
+      "scope_name": "licensing",
+      "owner": "conveyor-licensing-data-owner",
+      "steward": "conveyor-licensing-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "table",
+      "scope_name": "data_asset_ownership",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "table",
+      "scope_name": "data_classification",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "scope_kind": "table",
+      "scope_name": "data_retention_policy",
+      "owner": "conveyor-architecture-data-owner",
+      "steward": "conveyor-architecture-data-steward",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    }
+  ],
+  "classification_assignments": [
+    {
+      "table": "app_user",
+      "classification": "confidential",
+      "personal_data": true,
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z",
+      "column": "email"
+    },
+    {
+      "table": "app_user",
+      "classification": "confidential",
+      "personal_data": true,
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z",
+      "column": "oidc_subject"
+    },
+    {
+      "table": "secret",
+      "classification": "restricted",
+      "personal_data": false,
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "table": "secret",
+      "classification": "restricted",
+      "personal_data": false,
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z",
+      "column": "ciphertext"
+    },
+    {
+      "table": "document",
+      "classification": "confidential",
+      "personal_data": false,
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z",
+      "column": "body"
+    }
+  ],
+  "retention_policies": [
+    {
+      "policy": "retention.permanent-record",
+      "subject_kind": "table",
+      "subject_name": "audit_event",
+      "retention_class": "permanent",
+      "enforcing_path": "crates/store/src/prune.rs",
+      "evidence": "crates/store/tests/privileges.rs",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.tenant-lifetime-retained",
+      "subject_kind": "table",
+      "subject_name": "tenant",
+      "retention_class": "tenant-lifetime",
+      "enforcing_path": "scripts/grants-runtime.sql",
+      "evidence": "crates/store/tests/privileges.rs",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.event-prune",
+      "subject_kind": "table",
+      "subject_name": "event",
+      "retention_class": "operational",
+      "enforcing_path": "crates/store/src/prune.rs",
+      "evidence": "apps/server/tests/prune.rs",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.record-snapshot-window",
+      "subject_kind": "table",
+      "subject_name": "record_snapshot",
+      "retention_class": "snapshot-window",
+      "enforcing_path": "crates/store/src/record.rs",
+      "evidence": "crates/store/tests/record_snapshot.rs",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.external-research",
+      "subject_kind": "object",
+      "subject_name": "apps/research",
+      "retention_class": "external-policy",
+      "enforcing_path": "apps/research/migrations",
+      "evidence": "apps/research/contract/README.md",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.external-licenses",
+      "subject_kind": "object",
+      "subject_name": "apps/licenses",
+      "retention_class": "external-policy",
+      "enforcing_path": "apps/licenses/migrations",
+      "evidence": "apps/licenses/contract/manifest.json",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.external-inference-router",
+      "subject_kind": "object",
+      "subject_name": "apps/inference-router",
+      "retention_class": "external-policy",
+      "enforcing_path": "apps/inference-router/migrations",
+      "evidence": "apps/inference-router/contract/manifest.json",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.external-scientific",
+      "subject_kind": "object",
+      "subject_name": "apps/scientific",
+      "retention_class": "external-policy",
+      "enforcing_path": "apps/scientific/migrations",
+      "evidence": "apps/scientific/contract/manifest.json",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.external-strata",
+      "subject_kind": "object",
+      "subject_name": "strata",
+      "retention_class": "external-policy",
+      "enforcing_path": "docs/design/architecture/data-architecture.md",
+      "evidence": "docs/plans/architecture/data-architecture-review.md",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.minio-objects",
+      "subject_kind": "object",
+      "subject_name": "minio",
+      "retention_class": "tenant-lifetime",
+      "enforcing_path": "docs/design/architecture/data-architecture.md",
+      "evidence": "docs/plans/architecture/data-architecture-review.md",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.served-record",
+      "subject_kind": "object",
+      "subject_name": "served-record",
+      "retention_class": "snapshot-window",
+      "enforcing_path": "crates/store/src/record.rs",
+      "evidence": "crates/store/tests/record_snapshot.rs",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    },
+    {
+      "policy": "retention.knowledge-class-packs",
+      "subject_kind": "knowledge_class",
+      "subject_name": "capability_knowledge",
+      "retention_class": "tenant-lifetime",
+      "enforcing_path": "crates/store/src/prune.rs",
+      "evidence": "crates/store/tests/privileges.rs",
+      "approval_state": "approved",
+      "approved_by": "conveyor-owner",
+      "approved_at": "2026-12-16T00:00:00Z"
+    }
+  ]
+}

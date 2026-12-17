@@ -453,6 +453,34 @@
       "class": "write",
       "target": "crates/actions/tests/board_satellites.rs::custom_fields_validate_their_kind_and_upsert_one_value_per_card"
     },
+    "data.classification_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table"
+    },
+    "data.incident_close": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table"
+    },
+    "data.incident_open": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table"
+    },
+    "data.ownership_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table"
+    },
+    "data.quality_rule_measure": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident"
+    },
+    "data.quality_rule_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident"
+    },
+    "data.retention_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table"
+    },
     "decision_options.create": {
       "class": "write",
       "target": "crates/actions/tests/decision_ladder.rs::a_tenant_option_set_shadows_the_library_set"
@@ -880,6 +908,14 @@
     "laya_configs.create": {
       "class": "write",
       "target": "crates/actions/tests/decision_ladder.rs::a_laya_config_defaults_to_fifteen_hundred_ms"
+    },
+    "lead.handover": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence"
+    },
+    "lead.qualify": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_qualification_handover.rs::qualification_scores_weighted_criteria"
     },
     "lessons.promote": {
       "class": "write",

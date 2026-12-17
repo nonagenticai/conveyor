@@ -99,6 +99,10 @@ pub mod copilot;
 // T13 (#2359 P8): refusal counting and quarantine for a sealed credential alias.
 pub mod credential_health;
 pub mod custom_field;
+pub mod data_governance;
+// conveyor#2782 (C2 H1-D2): data quality rules, versioned thresholds, read-time measures and
+// data incidents — no stored metric table (D37).
+pub mod data_quality;
 pub mod delivery;
 pub mod document;
 pub mod eval;
@@ -138,6 +142,7 @@ pub mod jobs;
 pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): the lesson lifecycle — independent
 // evidence, a person's review and promotion to a governed-asset source draft.
+pub mod lead_handover;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
