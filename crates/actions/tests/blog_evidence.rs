@@ -1178,3 +1178,113 @@ async fn article_evidence_requires_a_passing_review_and_is_idempotent() {
         "no duplicate evidence row"
     );
 }
+
+/// Store a capture document directly (external_ref and/or meta.url) for the dossier merge test.
+async fn store_capture_document(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    body: &str,
+    external_ref: Option<&str>,
+    meta_url: Option<&str>,
+) -> Uuid {
+    let id = Uuid::now_v7();
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the capture insert");
+    let mut meta = json!({
+        "content_type": "text/markdown",
+        "fetched_at": "2026-12-17T08:58:40Z",
+        "text_sha256": conveyor_blog::sha256_hex(body.as_bytes()),
+    });
+    if let Some(url) = meta_url {
+        meta["url"] = json!(url);
+    }
+    create_document_tx(
+        &mut tx,
+        seeded.tenant,
+        &NewDocument {
+            id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title: "Captured page".to_owned(),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(conveyor_blog::sha256_hex(body.as_bytes())),
+            body: Some(body.to_owned()),
+            external_ref: external_ref.map(str::to_owned),
+            meta,
+            publishable: false,
+            category: Some("evidence".to_owned()),
+            unit: None,
+            created_by: Some(seeded.user_id),
+            updated_by: Some(seeded.user_id),
+        },
+    )
+    .await
+    .expect("create the capture document");
+    tx.commit().await.expect("commit the capture document");
+    id
+}
+
+/// @verify=VCP.6 — `blog.dossier_merge` derives `Source.url` from the capture document's
+/// `external_ref` or `meta.url` when the research reference names only the document id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dossier_merge_derives_url_from_capture_document() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-vcp6", "alice", "Alice").await;
+    let body_a = "# Page A\n\nA captured page.";
+    let body_b = "# Page B\n\nAnother captured page.";
+    let url_a = "https://example.test/external-ref";
+    let url_b = "https://example.test/meta-url";
+    let doc_a = store_capture_document(&pg, &seeded, body_a, Some(url_a), None).await;
+    let doc_b = store_capture_document(&pg, &seeded, body_b, None, Some(url_b)).await;
+
+    let input = json!({
+        "research": [
+            {
+                "source_id": "msp-5",
+                "kind": "secondary",
+                "capture": {"document_id": doc_a.to_string()},
+                "claims": [{"text": "A bounded queue sets the pace.", "locator": "ch. 4"}],
+            },
+            {
+                "source_id": "goldratt-goal",
+                "kind": "secondary",
+                "capture": {"document_id": doc_b.to_string()},
+                "claims": [{"text": "Throughput is set by the constraint.", "locator": "ch. 2"}],
+            }
+        ],
+        "meta": {"slug": "url-derivation", "title": "Url derivation"}
+    });
+    let first = invoke_ok(&pg, &seeded, "blog.dossier_merge", input.clone()).await;
+    let toml = first["output"]["dossier"]["toml"]
+        .as_str()
+        .expect("the merged dossier toml");
+    let dossier = conveyor_blog::model::Dossier::parse_toml(toml).expect("dossier parses");
+    let source_a = dossier
+        .source
+        .iter()
+        .find(|source| source.id == "msp-5")
+        .expect("source msp-5");
+    assert_eq!(source_a.url.as_deref(), Some(url_a), "{toml}");
+    assert_eq!(
+        source_a.document_id.as_deref(),
+        Some(doc_a.to_string().as_str()),
+        "{toml}"
+    );
+    let source_b = dossier
+        .source
+        .iter()
+        .find(|source| source.id == "goldratt-goal")
+        .expect("source goldratt-goal");
+    assert_eq!(source_b.url.as_deref(), Some(url_b), "{toml}");
+
+    // The same input is idempotent (content-addressed dossier id).
+    let second = invoke_ok(&pg, &seeded, "blog.dossier_merge", input).await;
+    assert_eq!(
+        first["output"]["dossier"]["document_id"],
+        second["output"]["dossier"]["document_id"]
+    );
+}

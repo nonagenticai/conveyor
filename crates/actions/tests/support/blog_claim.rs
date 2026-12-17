@@ -32,6 +32,9 @@ struct Answers {
     ref_shas: BTreeMap<String, String>,
     prs: Vec<PullAnswer>,
     commits: Vec<CommitAnswer>,
+    /// `"base...head"` → compare status (`ahead`, `behind`, `diverged`, `identical`). Unset
+    /// answers `ahead` (an active commit not contained in the reference).
+    compares: BTreeMap<String, String>,
     paths: Vec<String>,
     /// One endpoint that answers `500`, to prove an unreadable signal is `unknown`.
     fail: Option<String>,
@@ -136,7 +139,7 @@ impl BlogStub {
         self
     }
 
-    /// One pull request in any state.
+    /// One closed pull request (the default any-state shape).
     pub fn pull(
         &self,
         number: u64,
@@ -144,13 +147,50 @@ impl BlogStub {
         head_ref: impl Into<String>,
         body: Option<&str>,
     ) -> &Self {
+        self.pull_with_state(number, "closed", title, head_ref, body)
+    }
+
+    /// One open pull request (an active claim).
+    pub fn open_pull(
+        &self,
+        number: u64,
+        title: impl Into<String>,
+        head_ref: impl Into<String>,
+        body: Option<&str>,
+    ) -> &Self {
+        self.pull_with_state(number, "open", title, head_ref, body)
+    }
+
+    /// One pull request in the named state (`open` or `closed`).
+    pub fn pull_with_state(
+        &self,
+        number: u64,
+        state: &str,
+        title: impl Into<String>,
+        head_ref: impl Into<String>,
+        body: Option<&str>,
+    ) -> &Self {
         self.answers.lock().expect("stub").prs.push(PullAnswer {
             number,
-            state: "closed".to_owned(),
+            state: state.to_owned(),
             title: title.into(),
             head_ref: head_ref.into(),
             body: body.map(str::to_owned),
         });
+        self
+    }
+
+    /// The compare status `compare(base, head)` answers; unset answers `ahead`.
+    pub fn set_compare(
+        &self,
+        base: impl Into<String>,
+        head: impl Into<String>,
+        status: &str,
+    ) -> &Self {
+        self.answers.lock().expect("stub").compares.insert(
+            format!("{}...{}", base.into(), head.into()),
+            status.to_owned(),
+        );
         self
     }
 
@@ -296,6 +336,20 @@ async fn handler(
                     }))
                     .collect::<Vec<_>>(),
             })
+        }
+        other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/compare/") => {
+            if fail("compare") {
+                return server_error();
+            }
+            let spec = other
+                .strip_prefix("/repos/nonagenticai/nonagentic_homepage/compare/")
+                .expect("the guard matched the prefix");
+            let status = answers
+                .compares
+                .get(spec)
+                .cloned()
+                .unwrap_or_else(|| "ahead".to_owned());
+            json!({"status": status})
         }
         other if other.starts_with("/repos/nonagenticai/nonagentic_homepage/commits/") => {
             if fail("refs") {

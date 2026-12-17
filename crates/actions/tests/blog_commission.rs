@@ -1,8 +1,8 @@
-//! B02 (#1714): commissioning and claim.
+//! B02 (#1714): commissioning and claim — plus the active-claim narrowing (#2986).
 //!
-//! The two scenarios are [`unclaimed_row_starts`] and [`duplicate_subject_refused`]; each carries
-//! its own `@verify` tag on the test function. The GitHub/path reads are faked by a local
-//! listener supplied through `IntegrationSources`; the project, card and run are real DB rows.
+//! Each test carries its own `@verify` tag on the test function. The GitHub/path reads are faked
+//! by a local listener supplied through `IntegrationSources`; the project, card and run are real
+//! DB rows.
 
 mod support;
 
@@ -235,4 +235,194 @@ async fn duplicate_subject_refused() {
     assert_eq!(count(&fixture, "project").await, 0);
     assert_eq!(count(&fixture, "card").await, 0);
     assert_eq!(count(&fixture, "run").await, 0);
+}
+
+const PREP_ROW: &str = "B-023";
+const PREP_SLUG: &str = "visual-management-visible-without-asking";
+const PINNED_SHA: &str = "1111111111111111111111111111111111111111";
+
+fn check_input(row: &str, slug: &str) -> Value {
+    json!({"backlog_row": row, "slug": slug, "source_ref": "main"})
+}
+
+/// @verify=VCP.1 — the merged prep PR (#321 shape) and the research dossier/captures at the ref
+/// do not block the open row: closed PRs, their head branches, contained commits and
+/// `docs/blog/research/` paths are pre-commission evidence, not active claims.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn prep_row_and_research_at_ref_is_unclaimed() {
+    let fixture = fixture(false).await;
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            PREP_ROW,
+            PREP_SLUG,
+            "origins",
+            "`imai-gemba-kaizen`",
+            "RQ-8",
+            "open",
+        )]))
+        .branch(format!("publish/{PREP_SLUG}"))
+        .pull_with_state(
+            321,
+            "closed",
+            format!("blog: pilot prep for {PREP_SLUG}"),
+            format!("publish/{PREP_SLUG}"),
+            Some("adds the row, captures and dossier"),
+        )
+        .commit(
+            "c0ffee1234567890abcdef1234567890abcdef12",
+            format!("prep {PREP_SLUG} row and captures"),
+        )
+        .set_compare(
+            PINNED_SHA,
+            "c0ffee1234567890abcdef1234567890abcdef12",
+            "behind",
+        )
+        .path(format!("docs/blog/research/{PREP_SLUG}.toml"))
+        .path(format!("docs/blog/research/{PREP_SLUG}/web/index.json"))
+        .path(format!(
+            "docs/blog/research/{PREP_SLUG}/web/tps-lorem-3f94779e.md"
+        ));
+
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        check_input(PREP_ROW, PREP_SLUG),
+    )
+    .await
+    .expect("the check runs");
+    let check = output(&check);
+    assert_eq!(check["verdict"], "unclaimed", "{check}");
+    assert_eq!(check["assignment_count"], 1, "{check}");
+    for signal in ["branches", "prs", "commits", "paths"] {
+        assert_eq!(
+            check["signals"][signal]["state"], "clear",
+            "closed/contained/pre-commission evidence is ignored: {signal} in {check}"
+        );
+    }
+}
+
+/// @verify=VCP.2 — an open prep PR still blocks the row; only an open PR is an active claim.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_prep_pr_blocks() {
+    let fixture = fixture(false).await;
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            PREP_ROW,
+            PREP_SLUG,
+            "origins",
+            "`imai-gemba-kaizen`",
+            "RQ-8",
+            "open",
+        )]))
+        .open_pull(
+            321,
+            format!("Prep {PREP_SLUG}"),
+            "lane/pilot-b-023-row",
+            None,
+        );
+
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        check_input(PREP_ROW, PREP_SLUG),
+    )
+    .await
+    .expect("the check runs");
+    let check = output(&check);
+    assert_eq!(check["verdict"], "claimed", "{check}");
+    assert_eq!(check["signals"]["prs"]["state"], "matched", "{check}");
+    assert!(
+        check["signals"]["prs"]["matches"][0]
+            .as_str()
+            .is_some_and(|line| line.starts_with("#321 ")),
+        "{check}"
+    );
+}
+
+/// @verify=VCP.3 — a closed PR, its still-present head branch, and commits whose compare against
+/// the reference is `behind` or `identical` do not block; an unrelated `blog/` path is clear.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn merged_pr_and_mainline_commits_do_not_block() {
+    let fixture = fixture(false).await;
+    let first = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    let second = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            ROW,
+            SLUG,
+            "research",
+            "`goldratt-goal`",
+            "RQ-1",
+            "open",
+        )]))
+        .branch(format!("publish/{SLUG}"))
+        .pull_with_state(
+            12,
+            "closed",
+            format!("draft {SLUG}"),
+            format!("publish/{SLUG}"),
+            None,
+        )
+        .commit(first, format!("draft {SLUG} article"))
+        .commit(second, format!("revise {SLUG} article"))
+        .set_compare(PINNED_SHA, first, "behind")
+        .set_compare(PINNED_SHA, second, "identical")
+        .path("blog/unrelated-article.html");
+
+    let check = call(&fixture, "blog.commission_check", check_input(ROW, SLUG))
+        .await
+        .expect("the check runs");
+    let check = output(&check);
+    assert_eq!(check["verdict"], "unclaimed", "{check}");
+    for signal in ["branches", "prs", "commits", "paths"] {
+        assert_eq!(check["signals"][signal]["state"], "clear", "{check}");
+    }
+}
+
+/// @verify=VCP.4 — a non-open row is not claimable, and the published append pair (same id/slug,
+/// one `published` row) counts as one assignment, never `duplicate_subject`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_open_row_status_not_claimable() {
+    let fixture = fixture(false).await;
+    // The conveyor publish appends a `published` row for the same id/slug under ## Published.
+    fixture.stub.set_backlog(blog_claim::backlog(&[
+        blog_claim::backlog_row(ROW, SLUG, "research", "—", "RQ-1", "open"),
+        blog_claim::backlog_row(ROW, SLUG, "research", "—", "RQ-1", "published 2026-12-15"),
+    ]));
+
+    let check = call(&fixture, "blog.commission_check", check_input(ROW, SLUG))
+        .await
+        .expect("the check runs");
+    let check = output(&check);
+    assert_eq!(
+        check["verdict"], "claimed",
+        "a published row is not claimable: {check}"
+    );
+    assert_eq!(
+        check["assignment_count"], 1,
+        "the publish append pair is one assignment: {check}"
+    );
+    assert_eq!(
+        check["signals"]["branches"]["state"], "not_read",
+        "the register already answered claimed: {check}"
+    );
+
+    // A claimed/drafting status is likewise not claimable.
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            ROW,
+            SLUG,
+            "research",
+            "—",
+            "RQ-1",
+            "claimed 2026-12-17 alice",
+        )]));
+    let check = call(&fixture, "blog.commission_check", check_input(ROW, SLUG))
+        .await
+        .expect("the check runs");
+    assert_eq!(output(&check)["verdict"], "claimed", "{}", check.body);
 }

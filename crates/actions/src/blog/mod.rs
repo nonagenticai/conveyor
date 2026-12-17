@@ -416,10 +416,20 @@ async fn read_merged_dossier(
             ),
         ));
     }
-    let meta = Dossier::parse_toml(&text)
-        .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?
-        .meta;
-    Ok(dossier_from_rows(meta, &rows))
+    let parsed = Dossier::parse_toml(&text)
+        .map_err(|error| bad("dossier_invalid_toml", error.to_string()))?;
+    let mut dossier = dossier_from_rows(parsed.meta.clone(), &rows);
+    // The ledger rows carry claims/artefacts; the capture identity (`kind`, `url`,
+    // `document_id`) lives in the stored TOML and must survive the row-backed reconstruction so
+    // the hand-off can expose the captures the dossier rests on.
+    for source in &mut dossier.source {
+        if let Some(stored) = parsed.source.iter().find(|item| item.id == source.id) {
+            source.kind = stored.kind.clone();
+            source.url = stored.url.clone();
+            source.document_id = stored.document_id.clone();
+        }
+    }
+    Ok(dossier)
 }
 
 /// Rebuild the pure [`Dossier`] the evidence rows record. The ledger stores every field the read-
@@ -756,7 +766,7 @@ async fn blog_dossier_merge(
                 ));
             }
             Some(capture) => {
-                let url = capture
+                let mut url = capture
                     .url
                     .as_deref()
                     .map(str::trim)
@@ -777,16 +787,46 @@ async fn blog_dossier_merge(
                         .map_err(|error| {
                             tracing::error!(%error, "read the research capture document");
                             ActionError::internal()
+                        })?
+                        .ok_or_else(|| {
+                            bad(
+                                "source_uncaptured",
+                                format!(
+                                    "research source '{}' names document {document_id}, which does not \
+                                     exist in the tenant",
+                                    reference.source_id
+                                ),
+                            )
                         })?;
-                    if captured.is_none() {
+                    let document_url = captured
+                        .external_ref
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|value| !value.is_empty())
+                        .map(str::to_owned)
+                        .or_else(|| {
+                            captured
+                                .meta
+                                .get("url")
+                                .and_then(Value::as_str)
+                                .map(str::trim)
+                                .filter(|value| !value.is_empty())
+                                .map(str::to_owned)
+                        });
+                    if let (Some(supplied), Some(stored)) =
+                        (url.as_deref(), document_url.as_deref())
+                        && supplied != stored
+                    {
                         return Err(bad(
-                            "source_uncaptured",
+                            "capture_url_mismatch",
                             format!(
-                                "research source '{}' names document {document_id}, which does not \
-                                 exist in the tenant",
+                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
                                 reference.source_id
                             ),
                         ));
+                    }
+                    if url.is_none() {
+                        url = document_url;
                     }
                 }
                 (url, capture.document_id.map(|id| id.to_string()))
@@ -1279,8 +1319,24 @@ struct OutlineResult {
     manifest: Option<ManifestSeed>,
 }
 
+/// One captured evidence document the merged dossier rests on, exposed in the research child's
+/// hand-off so `blog.publish` can carry its Markdown, sidecar and index row in the publish PR.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CaptureOut {
+    /// The stored capture document id.
+    pub document_id: String,
+    /// The captured page URL.
+    pub url: String,
+    /// When the page was fetched (RFC 3339 UTC).
+    pub fetched_at: String,
+    /// The capture document title.
+    pub title: String,
+    /// The sha256 of the captured Markdown bytes, lowercase hex.
+    pub text_sha256: String,
+}
+
 /// `blog.beat_slices` output: one stored slice per beat, the map `blog.framings_plan` takes, the
-/// merged dossier and the outline as the research child's final hand-off.
+/// merged dossier, its captures and the outline as the research child's final hand-off.
 #[derive(Debug, Clone, Serialize, JsonSchema)]
 pub struct BeatSlicesOut {
     /// One stored slice document id per beat, in deterministic (BTree) order.
@@ -1289,6 +1345,9 @@ pub struct BeatSlicesOut {
     pub claim_ids: BTreeMap<String, Vec<String>>,
     /// The merged dossier the slices were drawn from.
     pub dossier: DossierOut,
+    /// The captured evidence documents the dossier names, in source order.
+    #[serde(default)]
+    pub captures: Vec<CaptureOut>,
     /// The approved outline, passed through untouched.
     pub outline: String,
     /// The manifest keys the outline planner proposed, when it returned them.
@@ -1354,6 +1413,7 @@ async fn blog_beat_slices(
     let merged_toml = read_dossier_text(&mut *tx, &ctx, &input.dossier).await?;
     let (dossier_id, dossier_sha256) = dossier_identity(ctx.tenant, &merged_toml);
     let dossier = read_merged_dossier(&mut *tx, &ctx, &input.dossier).await?;
+    let captures = capture_summaries(&mut *tx, &ctx, &dossier).await?;
 
     let mut beat_slices = BTreeMap::new();
     let mut claim_ids = BTreeMap::new();
@@ -1382,9 +1442,111 @@ async fn blog_beat_slices(
             sha256: dossier_sha256,
             toml: merged_toml,
         },
+        captures,
         outline: outline.outline,
         manifest: outline.manifest,
     }))
+}
+
+/// The capture metadata for every source in `dossier` that names a stored capture document.
+async fn capture_summaries(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    dossier: &Dossier,
+) -> Result<Vec<CaptureOut>, ActionError> {
+    let mut captures: Vec<CaptureOut> = Vec::new();
+    for source in &dossier.source {
+        let Some(document_id) = source.document_id.as_deref() else {
+            continue;
+        };
+        if captures.iter().any(|item| item.document_id == document_id) {
+            continue;
+        }
+        let id = Uuid::parse_str(document_id).map_err(|error| {
+            bad(
+                "capture_document_invalid",
+                format!(
+                    "source '{}' names capture document {document_id:?}, which is not a UUID: {error}",
+                    source.id
+                ),
+            )
+        })?;
+        let document = get_document_tx(&mut *tx, ctx.tenant, id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the capture document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                bad(
+                    "source_uncaptured",
+                    format!(
+                        "source '{}' names capture document {document_id}, which does not exist in the tenant",
+                        source.id
+                    ),
+                )
+            })?;
+        let Some(url) = source
+            .url
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                document
+                    .external_ref
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            })
+            .or_else(|| {
+                document
+                    .meta
+                    .get("url")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            })
+        else {
+            // A capture document stored with no URL (e.g. a plain `documents.create` fixture)
+            // cannot become an index row; it stays out of the publish capture list rather than
+            // refusing the research hand-off.
+            continue;
+        };
+        let body = document.body.clone().unwrap_or_default();
+        let text_sha256 = document
+            .meta
+            .get("text_sha256")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| document.content_hash.clone())
+            .unwrap_or_else(|| conveyor_blog::sha256_hex(body.as_bytes()));
+        let fetched_at = document
+            .meta
+            .get("fetched_at")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| document.created_at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
+        let title = if document.title.trim().is_empty() {
+            url.clone()
+        } else {
+            document.title.clone()
+        };
+        captures.push(CaptureOut {
+            document_id: document_id.to_owned(),
+            url,
+            fetched_at,
+            title,
+            text_sha256,
+        });
+    }
+    Ok(captures)
 }
 
 /// `blog.claims_query` input. Every filter is optional and they compose.
