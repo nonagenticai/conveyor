@@ -14,6 +14,17 @@
 //! is encoded to AAC. `-shortest` makes the narration, not the picture, decide when the
 //! deliverable ends.
 //!
+//! An optional `subtitle_url` adds a soft `mov_text` subtitle stream (`-map <n>:s:0 -c:s
+//! mov_text`). When it is supplied without `audio_url` the video's own audio track is copied, so
+//! a timeline render that already carries per-chapter narration can gain soft subtitles without
+//! re-encoding or replacing its audio (#2711 U2).
+//!
+//! An optional `subtitle_language` (a language tag such as `nld` or `nl-NL`: non-empty, at most 64
+//! characters, ASCII alphanumeric plus `-` and `_`) tags the soft subtitle stream with
+//! `-metadata:s:s:0 language=<tag>` so ffprobe reports the subtitle stream's language. It is only
+//! meaningful with `subtitle_url`, so supplying it without `subtitle_url` is refused rather than
+//! silently ignored.
+//!
 //! ## The output
 //!
 //! The encoded file is written to `config.out_dir/<name>` (`name` defaults to `muxed.mp4`), and
@@ -49,23 +60,9 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
     })?;
 
     let output = config.out_dir.join(&plan.name);
-    let args = strings(&[
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-i",
-        &plan.video.display().to_string(),
-        "-i",
-        &plan.audio.display().to_string(),
-        // The picture comes from the first input and the narration from the second: the compiled
-        // video's own (silent) track is replaced, never mixed under the voice.
-        "-map",
-        "0:v:0",
-        "-map",
-        "1:a:0",
-        "-c:v",
-        "copy",
+    // Kept at top-level indentation: the DF-U4.2 contract asserts these exact lines in the source.
+    #[rustfmt::skip]
+    let audio_args = [
         "-c:a",
         "aac",
         "-b:a",
@@ -74,13 +71,69 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         "48000",
         "-ac",
         "2",
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        "-f",
-        "mp4",
-        &output.display().to_string(),
+    ];
+    let mut args = strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &plan.video.display().to_string(),
     ]);
+    let mut next_input = 1usize;
+    let audio_input = if let Some(audio) = &plan.audio {
+        args.push("-i".to_owned());
+        args.push(audio.display().to_string());
+        let index = next_input;
+        next_input += 1;
+        Some(index)
+    } else {
+        None
+    };
+    let subtitle_input = if let Some(subtitle) = &plan.subtitle {
+        args.push("-i".to_owned());
+        args.push(subtitle.display().to_string());
+        let index = next_input;
+        Some(index)
+    } else {
+        None
+    };
+    if let Some(audio_index) = audio_input {
+        // The picture comes from the first input and the narration from the second: the compiled
+        // video's own (silent) track is replaced, never mixed under the voice.
+        args.push("-map".to_owned());
+        args.push("0:v:0".to_owned());
+        args.push("-map".to_owned());
+        args.push(format!("{audio_index}:a:0"));
+        args.push("-c:v".to_owned());
+        args.push("copy".to_owned());
+        args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
+        args.push("-shortest".to_owned());
+    } else {
+        // No narration input: keep the rendered film's own picture and audio track.
+        args.push("-map".to_owned());
+        args.push("0:v:0".to_owned());
+        args.push("-map".to_owned());
+        args.push("0:a?".to_owned());
+        args.push("-c:v".to_owned());
+        args.push("copy".to_owned());
+        args.push("-c:a".to_owned());
+        args.push("copy".to_owned());
+    }
+    if let Some(subtitle_index) = subtitle_input {
+        args.push("-map".to_owned());
+        args.push(format!("{subtitle_index}:s:0"));
+        args.push("-c:s".to_owned());
+        args.push("mov_text".to_owned());
+        if let Some(language) = &plan.subtitle_language {
+            args.push("-metadata:s:s:0".to_owned());
+            args.push(format!("language={language}"));
+        }
+    }
+    for argument in ["-movflags", "+faststart", "-f", "mp4"] {
+        args.push(argument.to_owned());
+    }
+    args.push(output.display().to_string());
     let finished = process::run("ffmpeg", &args).await?;
     if !finished.ok() {
         return Err(CapabilityError::Failed(format!(
@@ -111,7 +164,9 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
 /// One parsed request.
 struct Plan {
     video: PathBuf,
-    audio: PathBuf,
+    audio: Option<PathBuf>,
+    subtitle: Option<PathBuf>,
+    subtitle_language: Option<String>,
     name: String,
 }
 
@@ -122,7 +177,7 @@ impl Plan {
             .ok_or_else(|| CapabilityError::Invalid("params must be a JSON object".to_string()))?;
         for key in map.keys() {
             match key.as_str() {
-                "video_url" | "audio_url" | "name" => {}
+                "video_url" | "audio_url" | "subtitle_url" | "subtitle_language" | "name" => {}
                 other => {
                     return Err(CapabilityError::Invalid(format!(
                         "unknown parameter {other:?}"
@@ -135,23 +190,77 @@ impl Plan {
         // path is refused for that, not for a file the executor was never given.
         let name = output_name(map)?;
         let video = required_file(map, "video_url")?;
-        let audio = required_file(map, "audio_url")?;
+        let audio = optional_file(map, "audio_url")?;
+        let subtitle = optional_file(map, "subtitle_url")?;
+        if audio.is_none() && subtitle.is_none() {
+            // The original narration mux's refusal, preserved when neither input is named.
+            return Err(CapabilityError::Invalid(
+                "audio_url: Field required".to_string(),
+            ));
+        }
+        let subtitle_language = subtitle_language(map)?;
+        if subtitle_language.is_some() && subtitle.is_none() {
+            return Err(CapabilityError::Invalid(
+                "subtitle_language requires subtitle_url".to_string(),
+            ));
+        }
         Ok(Self {
             video: process::resolve_input(work_dir, video)?,
-            audio: process::resolve_input(work_dir, audio)?,
+            audio: match audio {
+                Some(audio) => Some(process::resolve_input(work_dir, audio)?),
+                None => None,
+            },
+            subtitle: match subtitle {
+                Some(subtitle) => Some(process::resolve_input(work_dir, subtitle)?),
+                None => None,
+            },
+            subtitle_language,
             name,
         })
     }
 }
 
 fn required_file<'a>(map: &'a Map<String, Value>, key: &str) -> Result<&'a str, CapabilityError> {
+    optional_file(map, key)?
+        .ok_or_else(|| CapabilityError::Invalid(format!("{key}: Field required")))
+}
+
+fn optional_file<'a>(
+    map: &'a Map<String, Value>,
+    key: &str,
+) -> Result<Option<&'a str>, CapabilityError> {
     match map.get(key).filter(|value| !value.is_null()) {
-        None => Err(CapabilityError::Invalid(format!("{key}: Field required"))),
+        None => Ok(None),
         Some(value) => value
             .as_str()
             .filter(|name| !name.is_empty())
+            .map(Some)
             .ok_or_else(|| CapabilityError::Invalid(format!("{key}: must be a non-empty string"))),
     }
+}
+
+fn subtitle_language(map: &Map<String, Value>) -> Result<Option<String>, CapabilityError> {
+    let tag = match map
+        .get("subtitle_language")
+        .filter(|value| !value.is_null())
+    {
+        None => return Ok(None),
+        Some(value) => value.as_str().ok_or_else(|| {
+            CapabilityError::Invalid("subtitle_language must be a string".to_string())
+        })?,
+    };
+    if tag.is_empty()
+        || tag.len() > 64
+        || !tag
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'))
+    {
+        return Err(CapabilityError::Invalid(
+            "subtitle_language must be a non-empty ASCII language tag (letters, digits, '-' or '_') of at most 64 characters"
+                .to_string(),
+        ));
+    }
+    Ok(Some(tag.to_owned()))
 }
 
 fn output_name(map: &Map<String, Value>) -> Result<String, CapabilityError> {
@@ -376,6 +485,110 @@ mod tests {
         assert!(
             (measured - 0.5).abs() < 0.2,
             "the mux is {measured}s, expected ~0.5s"
+        );
+    }
+
+    /// The subtitle stream's codec name and language tag, read back with ffprobe.
+    async fn subtitle_stream(path: &Path) -> Value {
+        let args = strings(&[
+            "-v",
+            "error",
+            "-select_streams",
+            "s:0",
+            "-show_entries",
+            "stream=codec_name:stream_tags=language",
+            "-of",
+            "json",
+            &path.display().to_string(),
+        ]);
+        let finished = process::run("ffprobe", &args).await.expect("ffprobe runs");
+        assert!(finished.ok(), "probing {path:?}: {}", finished.tail());
+        serde_json::from_slice(&finished.stdout).expect("ffprobe json")
+    }
+
+    #[tokio::test]
+    async fn a_subtitle_language_without_subtitles_is_refused() {
+        let error = mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "subtitle_language": "nld"
+            }),
+            &scratch("lang-no-subtitle"),
+        )
+        .await
+        .expect_err("subtitle_language needs subtitle_url");
+        assert!(error.to_string().contains("subtitle_language"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn a_malformed_subtitle_language_is_refused() {
+        for tag in ["", "nl NL", "nld!", "x/y"] {
+            let error = mux(
+                &json!({
+                    "video_url": "inputs/film.mp4",
+                    "subtitle_url": "inputs/captions.srt",
+                    "subtitle_language": tag
+                }),
+                &scratch("lang-bad"),
+            )
+            .await
+            .expect_err("an invalid subtitle language tag is refused");
+            assert!(
+                error.to_string().contains("subtitle_language"),
+                "{tag:?}: {error}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn subtitle_only_mux_adds_mov_text_track_with_language() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let config = scratch("subtitle-language");
+        let inputs = config.work_dir.join("inputs");
+        colour_clip(&inputs, "film.mp4").await;
+        std::fs::write(
+            inputs.join("captions.srt"),
+            "1\n00:00:00,000 --> 00:00:00,900\nHello captions\n",
+        )
+        .expect("write the SRT fixture");
+
+        let result = mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "subtitle_url": "inputs/captions.srt",
+                "subtitle_language": "nld",
+                "name": "subbed.mp4"
+            }),
+            &config,
+        )
+        .await
+        .expect("the subtitle-only mux succeeds");
+        assert_eq!(result["status"], json!("completed"));
+        assert_eq!(result["output"], json!("subbed.mp4"));
+
+        let output = config.out_dir.join("subbed.mp4");
+        assert!(output.is_file(), "the muxed file lands in out_dir");
+        assert_eq!(codec_of(&output, "v:0").await.as_deref(), Some("h264"));
+        assert_eq!(codec_of(&output, "s:0").await.as_deref(), Some("mov_text"));
+        let info = subtitle_stream(&output).await;
+        assert_eq!(
+            info["streams"][0]["codec_name"],
+            json!("mov_text"),
+            "{info}"
+        );
+        assert_eq!(
+            info["streams"][0]["tags"]["language"],
+            json!("nld"),
+            "{info}"
+        );
+        let measured = measured_duration(&output).await;
+        assert!(
+            (measured - 1.0).abs() < 0.2,
+            "the mux is {measured}s, expected ~1.0s"
         );
     }
 }

@@ -7,10 +7,21 @@
 //!
 //! `cargo test -p conveyor-actions --test speech_voices`.
 
+mod support;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use conveyor_actions::integrations::audio::{
+    SpeechIn, SpeechProvider, VOICE_LANGUAGE_UNSUPPORTED, plan_speech, plan_speech_with_provider,
+    speech_request_body, speech_request_body_with_provider,
+};
+use conveyor_actions::invoke::{Authority, InvokeRequest};
 use conveyor_actions::produce::VoicesIn;
 use conveyor_actions::registry;
+use conveyor_auth::Role;
 use conveyor_produce::speech;
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// QVOICES.1 — the catalogue is the nine served speakers with one default.
 /// @verify=QVOICES.1
@@ -123,4 +134,460 @@ fn voices_rejects_unknown() {
         json!(false),
         "the input schema closes the object"
     );
+}
+
+fn speech_in(text: &str, voice: Option<&str>, language: Option<&str>) -> SpeechIn {
+    SpeechIn {
+        text: text.to_owned(),
+        voice: voice.map(str::to_owned),
+        speed: None,
+        voice_acting: None,
+        lexicon: None,
+        language: language.map(str::to_owned),
+    }
+}
+
+/// DF-U4.1 — every voice carries its BCP-47 language code; a supported language selects a voice
+/// for it and an unsupported language (Dutch on the Qwen3-TTS catalogue) is refused
+/// `voice_language_unsupported` before any synthesis call.
+/// @verify=DF-U4.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn language_selects_a_voice_and_refuses_unsupported() {
+    // speech.voices exposes the language: every catalogue row carries a BCP-47 code, and the
+    // action's served output schema carries the language field.
+    let catalogue = speech::catalogue();
+    for row in &catalogue {
+        assert!(
+            !row.language_code.is_empty() && row.language_code.contains('-'),
+            "{} carries a BCP-47 language code: {:?}",
+            row.id,
+            row.language_code
+        );
+    }
+    let codes = speech::language_codes();
+    assert_eq!(
+        codes,
+        ["en-US", "ja-JP", "ko-KR", "zh-CN"],
+        "four language codes, sorted"
+    );
+    let voices_out = registry()
+        .get("speech.voices")
+        .expect("speech.voices is registered")
+        .output_schema()
+        .to_string();
+    assert!(
+        voices_out.contains("\"language_code\""),
+        "speech.voices exposes each voice's language_code: {voices_out}"
+    );
+    assert!(
+        voices_out.contains("\"languages\""),
+        "speech.voices exposes the supported language list: {voices_out}"
+    );
+    let default = catalogue
+        .iter()
+        .find(|row| row.id == "aiden")
+        .expect("aiden is in the catalogue");
+    assert_eq!(default.language_code, "en-US");
+
+    // A supported language selects a voice for it and passes the canonical language through.
+    let plan = plan_speech(&speech_in("Good morning", None, Some("ja-JP")))
+        .expect("ja-JP is in the Qwen3-TTS catalogue");
+    assert_eq!(plan.language.as_deref(), Some("ja-JP"));
+    assert_eq!(plan.voice.as_deref(), Some("ono_anna"));
+    let body = speech_request_body(&speech_in("Good morning", None, Some("ja-JP")))
+        .expect("the supported request is prepared");
+    assert_eq!(body["language"], json!("ja-JP"));
+    assert_eq!(body["voice"], json!("ono_anna"));
+
+    // A bare primary subtag resolves to the default voice's language.
+    let plan = plan_speech(&speech_in("Good morning", None, Some("en"))).expect("en is supported");
+    assert_eq!(plan.language.as_deref(), Some("en-US"));
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
+
+    // An unsupported language fails fast as voice_language_unsupported — no synthesis is called.
+    for language in ["nl-NL", "nl", "de-DE"] {
+        let error = plan_speech(&speech_in("Goedemorgen", None, Some(language)))
+            .expect_err("the Qwen3-TTS catalogue speaks no Dutch or German");
+        assert_eq!(error.status, 422, "{error:?}");
+        assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
+        assert!(
+            error.detail.contains("voice_language_unsupported"),
+            "the detail names the refusal: {}",
+            error.detail
+        );
+        assert!(
+            error.detail.contains(language),
+            "the detail names the requested language: {}",
+            error.detail
+        );
+        assert!(
+            error
+                .detail
+                .contains("supported languages: en-US, ja-JP, ko-KR, zh-CN"),
+            "the detail names the supported languages: {}",
+            error.detail
+        );
+        assert!(
+            speech_request_body(&speech_in("Goedemorgen", None, Some(language))).is_err(),
+            "no request body is prepared for an unsupported language"
+        );
+    }
+
+    // An explicit voice that does not speak the requested language is refused the same way.
+    let error = plan_speech(&speech_in("Goedemorgen", Some("aiden"), Some("nl-NL")))
+        .expect_err("aiden speaks English, not Dutch");
+    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED);
+    assert!(error.detail.contains("aiden"), "{}", error.detail);
+
+    // The matching explicit voice is kept; an absent language keeps the caller's fields.
+    let plan = plan_speech(&speech_in("Good morning", Some("aiden"), Some("en-US")))
+        .expect("aiden speaks en-US");
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
+    assert_eq!(plan.language.as_deref(), Some("en-US"));
+    let plan = plan_speech(&speech_in("Good morning", Some("aiden"), None))
+        .expect("no language keeps the existing behaviour");
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
+    assert_eq!(plan.language, None);
+
+    // The action schema admits the optional language member and keeps it optional.
+    let spec = registry()
+        .get("produce.speech")
+        .expect("produce.speech is registered");
+    let schema = spec.input_schema();
+    assert_eq!(
+        schema["properties"]["language"]["type"],
+        json!("string"),
+        "the served schema declares language: {schema}"
+    );
+    assert_eq!(
+        schema["required"],
+        json!(["text"]),
+        "language stays optional and text stays required"
+    );
+    let parsed = serde_json::from_value::<SpeechIn>(json!({
+        "text": "Good morning",
+        "language": "en-US"
+    }));
+    assert!(parsed.is_ok(), "SpeechIn accepts language: {parsed:?}");
+
+    // ── A tenant-configured provider is the authority for its own language (#2711 P4) ──
+    let dutch = SpeechProvider {
+        language: Some("nl-NL".to_owned()),
+        voice: Some("nl_NL-xander".to_owned()),
+    };
+    // nl-NL is accepted, selecting the provider's voice and passing its language through.
+    let plan =
+        plan_speech_with_provider(&speech_in("Goedemorgen", None, Some("nl-NL")), Some(&dutch))
+            .expect("the configured Dutch provider speaks nl-NL");
+    assert_eq!(plan.language.as_deref(), Some("nl-NL"));
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-xander"));
+    // A bare primary subtag matches the provider's regional tag.
+    let plan = plan_speech_with_provider(&speech_in("Goedemorgen", None, Some("nl")), Some(&dutch))
+        .expect("nl matches nl-NL"); // bare primary subtag
+    assert_eq!(plan.language.as_deref(), Some("nl-NL"));
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-xander"));
+    // Matching is case-insensitive, with `_` folded to `-`.
+    let plan =
+        plan_speech_with_provider(&speech_in("Goedemorgen", None, Some("NL-nl")), Some(&dutch))
+            .expect("NL-nl matches nl-NL");
+    assert_eq!(plan.language.as_deref(), Some("nl-NL"));
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-xander"));
+    // A caller-named voice wins over the provider's default.
+    let plan = plan_speech_with_provider(
+        &speech_in("Goedemorgen", Some("nl_NL-custom"), Some("nl-NL")),
+        Some(&dutch),
+    )
+    .expect("the caller's voice is kept");
+    assert_eq!(plan.voice.as_deref(), Some("nl_NL-custom"));
+    // A mismatching language is refused with the provider named — never mapped onto the static
+    // catalogue even when the requested language is in it (en-US).
+    for language in ["de-DE", "en-US"] {
+        let error = plan_speech_with_provider(
+            &speech_in("Goedemorgen", None, Some(language)),
+            Some(&dutch),
+        )
+        .expect_err("the Dutch provider speaks only nl-NL");
+        assert_eq!(error.status, 422, "{error:?}");
+        assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
+        assert!(error.detail.contains(language), "{}", error.detail);
+        assert!(error.detail.contains("nl-NL"), "{}", error.detail);
+        assert!(error.detail.contains("nl_NL-xander"), "{}", error.detail);
+        assert!(
+            error.detail.contains("supported languages: nl-NL"),
+            "{}",
+            error.detail
+        );
+        assert!(
+            speech_request_body_with_provider(
+                &speech_in("Goedemorgen", None, Some(language)),
+                Some(&dutch)
+            )
+            .is_err(),
+            "no request body is prepared for a mismatching language"
+        );
+    }
+    // The prepared body carries the provider's voice and language.
+    let body = speech_request_body_with_provider(
+        &speech_in("Goedemorgen", None, Some("nl-NL")),
+        Some(&dutch),
+    )
+    .expect("the matching request is prepared");
+    assert_eq!(body["voice"], json!("nl_NL-xander"));
+    assert_eq!(body["language"], json!("nl-NL"));
+    // With no provider (or a provider with no language) the Qwen catalogue still refuses nl-NL.
+    let error = plan_speech_with_provider(&speech_in("Goedemorgen", None, Some("nl-NL")), None)
+        .expect_err("without a provider nl-NL is still unsupported");
+    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED);
+    let voice_only = SpeechProvider {
+        language: None,
+        voice: Some("aiden".to_owned()),
+    };
+    let plan = plan_speech_with_provider(
+        &speech_in("Good morning", None, Some("en-US")),
+        Some(&voice_only),
+    )
+    .expect("a provider without a language delegates to the static catalogue");
+    assert_eq!(plan.voice.as_deref(), Some("aiden"));
+    assert!(
+        plan_speech_with_provider(
+            &speech_in("Goedemorgen", None, Some("nl-NL")),
+            Some(&voice_only)
+        )
+        .is_err(),
+        "a provider without a language leaves the static refusal in place"
+    );
+
+    // ── The provider path end to end through invoke_external ──
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let stub = stub_speech_host().await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &stub.base);
+    let running = support::Running::start(&pg).await;
+
+    // Without a registered provider, nl-NL is refused against the static catalogue before any
+    // synthesis HTTP call is made.
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        speech_request(&seeded, json!({"text": "Goedemorgen", "language": "nl-NL"})),
+    )
+    .await
+    .expect_err("the static Qwen catalogue speaks no Dutch");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        0,
+        "refused before any synthesis HTTP call"
+    );
+
+    // Register the tenant's Dutch provider through service_endpoint.set. The action keeps the
+    // destination https-only; the test then points the stored loopback row at the stub, as the
+    // other studio stubs do.
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.set",
+            "dev:alice",
+            json!({
+                "service": "tts",
+                "destination_url": "https://tts.stub.example/",
+                "settings": {"language": "nl-NL", "voice": "nl_NL-xander"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["service"], json!("tts"));
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("drop the https-only shape for the loopback stub row");
+    sqlx::query(
+        "UPDATE tenant_service_endpoint SET destination_url = $1
+          WHERE tenant_id = $2 AND service = 'tts'",
+    )
+    .bind(&stub.base)
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("point the tenant tts endpoint at the loopback stub");
+    let (status, body) = running
+        .invoke(
+            "service_endpoint.get",
+            "dev:alice",
+            json!({"service": "tts"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["output"]["settings"],
+        json!({"language": "nl-NL", "voice": "nl_NL-xander"})
+    );
+
+    // The same nl-NL request now reaches the Dutch provider with its voice.
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        speech_request(&seeded, json!({"text": "Goedemorgen", "language": "nl-NL"})),
+    )
+    .await
+    .expect("the Dutch provider synthesises nl-NL");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        1,
+        "the configured provider was called once"
+    );
+    let recorded = stub
+        .bodies
+        .lock()
+        .expect("the bodies lock")
+        .first()
+        .cloned()
+        .expect("the recorded synthesis body");
+    assert_eq!(recorded["voice"], json!("nl_NL-xander"));
+    assert_eq!(recorded["language"], json!("nl-NL"));
+    assert_eq!(recorded["text"], json!("Goedemorgen"));
+    assert!(
+        outcome.body["output"]["document"]["id"].as_str().is_some(),
+        "the synthesis stored a document: {}",
+        outcome.body
+    );
+
+    // A language the Dutch provider does not speak is refused with no further synthesis call.
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        speech_request(
+            &seeded,
+            json!({"text": "Guten Morgen", "language": "de-DE"}),
+        ),
+    )
+    .await
+    .expect_err("the Dutch provider speaks no German");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, VOICE_LANGUAGE_UNSUPPORTED, "{error:?}");
+    assert!(error.detail.contains("de-DE"), "{}", error.detail);
+    assert!(error.detail.contains("nl-NL"), "{}", error.detail);
+    assert_eq!(
+        stub.hits.load(Ordering::SeqCst),
+        1,
+        "the mismatch is refused before any synthesis call"
+    );
+}
+
+fn speech_request(seeded: &support::Seeded, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: "produce.speech".to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "service".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        request_id: Some("speech-voices".to_owned()),
+        trace_id: None,
+        depth: 0,
+        app_key: "conveyor".to_owned(),
+        usage: None,
+        credential_alias: None,
+    }
+}
+
+fn base64(bytes: &[u8]) -> String {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
+/// A complete RIFF/WAVE file declaring exactly `seconds` at 8 kHz 8-bit mono.
+fn wav_seconds(seconds: f64) -> Vec<u8> {
+    let data_len = (seconds * 8000.0).round() as u32;
+    let mut bytes = Vec::with_capacity(44 + data_len as usize);
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data_len).to_le_bytes());
+    bytes.extend_from_slice(b"WAVE");
+    bytes.extend_from_slice(b"fmt ");
+    bytes.extend_from_slice(&16u32.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    bytes.extend_from_slice(&1u16.to_le_bytes()); // mono
+    bytes.extend_from_slice(&8000u32.to_le_bytes()); // sample rate
+    bytes.extend_from_slice(&8000u32.to_le_bytes()); // byte rate
+    bytes.extend_from_slice(&1u16.to_le_bytes()); // block align
+    bytes.extend_from_slice(&8u16.to_le_bytes()); // bits
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_len.to_le_bytes());
+    bytes.resize(bytes.len() + data_len as usize, 0);
+    bytes
+}
+
+struct SpeechStub {
+    base: String,
+    hits: Arc<AtomicUsize>,
+    bodies: Arc<std::sync::Mutex<Vec<Value>>>,
+}
+
+/// The narration host's stub: every synthesis answers a one-second WAV in the speech route's
+/// JSON envelope, and every request body is recorded.
+async fn stub_speech_host() -> SpeechStub {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let bodies = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let counter = hits.clone();
+    let seen = bodies.clone();
+    let app = axum::Router::new().route(
+        "/api/tts/synthesize",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let counter = counter.clone();
+            let seen = seen.clone();
+            async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                seen.lock().expect("the bodies lock").push(body);
+                axum::Json(json!({
+                    "audio_base64": base64(&wav_seconds(1.0)),
+                    "sample_rate": 8000,
+                    "duration_sec": 1.0,
+                    "format": "wav",
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the speech stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    SpeechStub { base, hits, bodies }
+}
+
+/// Seal the tenant's `licence.token`, the credential the speech host's gate introspects.
+async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "licence.token",
+        b"test-licence-token",
+        "tenant",
+    )
+    .await
+    .expect("seal the licence token");
+    tx.commit().await.expect("commit the licence token");
 }

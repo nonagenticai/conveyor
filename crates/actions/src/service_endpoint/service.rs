@@ -64,7 +64,7 @@ pub static SERVICES: [Service; 14] = [
         env_var: "CONVEYOR_EXTERNAL_TTS_URL",
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/tts/")),
-        settings: &["model", "voice"],
+        settings: &["language", "model", "voice"],
         setting_values: &[],
     },
     Service {
@@ -287,8 +287,8 @@ mod tests {
     fn the_settings_sets_are_closed_and_named() {
         assert_eq!(
             lookup("tts").expect("tts is a service").settings,
-            &["model", "voice"],
-            "tts defines model and voice; the set is closed"
+            &["language", "model", "voice"],
+            "tts defines language, model and voice; the set is closed"
         );
         assert_eq!(
             lookup("video_gen")

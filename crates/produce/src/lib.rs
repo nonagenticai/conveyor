@@ -53,3 +53,25 @@ pub mod webdesign;
 // #2775: the Qwen3-TTS speech catalogue — the nine served speaker ids and their display facts. Pure data;
 // the action in `conveyor-actions` owns the registration and the wire schema.
 pub mod speech;
+
+// #2738 F1: scene-level film storyboards, chapter timelines and the persona-film plan. Pure
+// modules: the actions in `conveyor-actions` own the model call and the document store.
+pub mod film_plan;
+pub mod film_storyboard;
+pub mod film_timeline;
+
+// #2748 (F10): the demo package manifest — pure derivation, drift checks, scanning and the
+// deterministic archive entry spec; the action in `conveyor-actions` owns persistence.
+pub mod package;
+
+// #2746: `produce.scene_plan` — scene list validation, Gherkin feature rendering, readiness matrix
+// and deterministic document bytes. Pure; the action in `conveyor-actions` owns document storage.
+pub mod scene_plan;
+
+// #2740: the sanitized static-insert contract — pure sanitizer, provenance and stripped counts;
+// the actions in `conveyor-actions` own the stored document and the render job.
+pub mod static_insert;
+
+// #2739: the scene-keyed voice-over pack — validation, timing math and storyboard alignment.
+// Pure: the action in `conveyor-actions` owns synthesis, WAV measurement and document storage.
+pub mod vo_pack;
