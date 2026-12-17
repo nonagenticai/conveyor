@@ -349,7 +349,7 @@ class Claims(unittest.TestCase):
     def test_a_signed_in_screen_is_observed(self) -> None:
         evidence = json.loads(SCREENS.read_text(encoding="utf-8"))
         self.assertTrue(evidence["signed_in"], "the probe was not signed in")
-        self.assertEqual(len(evidence["screens"]), 30, "the probe did not visit every screen")
+        self.assertEqual(len(evidence["screens"]), 31, "the probe did not visit every screen")
         digest = sha256(SCREENS)
         rows = [row for row in ledger()["rows"] if row["kind"] == "screen"]
         probed = {f"screen:{screen['key']}" for screen in evidence["screens"]}

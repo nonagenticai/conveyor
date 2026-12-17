@@ -3,9 +3,101 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-14T13:28:32Z"
+    "generated_at": "2026-12-17T14:35:50Z"
   },
   "issues": [
+    {
+      "number": 2997,
+      "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/2997",
+      "updatedAt": "2026-12-17T14:31:11Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner, I want every non-PROVEN claim row to name an open owning unit, so that no gap points at a closed unit and each residual remains accountable until it is proven or dispositioned.",
+        "scenarios": [
+          {
+            "key": "CLAIMOWN.1",
+            "name": "every non-PROVEN action and screen row resolves to this open unit",
+            "part": "P1",
+            "given": [
+              "the claims ledger on main"
+            ],
+            "when": [
+              "the claims feed is built and checked"
+            ],
+            "then": [
+              "every non-PROVEN action and screen row resolves to this unit",
+              "the remediation map and every non-PROVEN row's remediation_issue name this unit"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "owns only the residual ownership links and the unit stays open until the residual rows close; no shared files with another open unit",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed \u2014 every non-PROVEN row resolves to this open unit; the closing evidence per row is its owner's recorded disposition or live receipt",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the closed-unit ownership gap so no claim gap points at a closed issue",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@62564aa679`; 409 action rows and 31 screen rows are the residual set, measured by class/owner",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one standing unit, no branch until a fix PR; the ownership link is changed in one record fix",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "the scenario carries `@verify=CLAIMOWN.1` and an exact command",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "CLAIMOWN.1",
+            "evidence": "open owner unit: every non-PROVEN action and screen row names this unit while any residual remains; measured with the claims feed check at completion",
+            "evidenced": true,
+            "verify": "python3 -I scripts/ci/check-claims-feed.py"
+          }
+        ],
+        "routes": [
+          {
+            "id": "CLAIMOWN.1",
+            "route": "script"
+          }
+        ]
+      },
+      "verdict": {
+        "ready": true,
+        "gaps": []
+      }
+    },
     {
       "number": 2796,
       "title": "web: data governance is a feature of the conveyor application \u2014 catalogue, governance, lineage and master data",
@@ -1630,25 +1722,21 @@
     {
       "number": 2597,
       "title": "screens: the 31 destinations prove a read control or declare the snapshot revision",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2597",
-      "updatedAt": "2026-12-14T13:28:16Z",
+      "updatedAt": "2026-12-17T12:53:17Z",
       "labels": [
         {
           "name": "unit",
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         },
         {
           "name": "T0",
           "color": "6E7781"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
         }
       ],
       "readiness": {
@@ -1689,66 +1777,71 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "",
-            "met": false
+            "evidence": "no shared files with the claims feed; the 31 screen rows in `docs/evidence/claims.json`, `docs/evidence/claim-screens/screens.json`, `docs/design/v2.js` and `docs/design/scripts/claim-screens.cjs` are the unit's files; one `blocked-by` (#2495) on the feed gate that lands first",
+            "met": true
           },
           {
             "criterion": "Negotiable",
-            "evidence": "",
-            "met": false
+            "evidence": "outcome fixed \u2014 every destination declares the served snapshot revision or exposes a read-safe control the probe exercises; the per-screen fix is settled at delivery",
+            "met": true
           },
           {
             "criterion": "Valuable",
-            "evidence": "",
-            "met": false
+            "evidence": "removes the 31 unproven screen claims and the ownerless gap so a screen is never called working from a load-time read",
+            "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "",
-            "met": false
+            "evidence": "baseline `main@fa3f6da2fb`; 31 screen rows with measured reasons (3 no revision, 19 load-only, 3 no API read) and the existing live probe",
+            "met": true
           },
           {
             "criterion": "Small",
-            "evidence": "",
-            "met": false
+            "evidence": "one issue, one branch, one PR; the probe and the control inventory already exist",
+            "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "",
-            "met": false
+            "evidence": "both scenarios carry `@verify` (SCR.GAP.1, SCR.GAP.2) and an exact command",
+            "met": true
           }
         ],
         "dod": [
           {
             "scenario": "SCR.GAP.1",
-            "evidence": "feed resolves every screen row to this open unit",
-            "evidenced": true
+            "evidence": "passed at `e084a0a056` (exit 0): `bash scripts/ci/tests/screen_claims.sh SCR.GAP.1` runs `build-coverage.py` + `check-claims-feed.py` -> 3338 ledger rows, 348 gaps, 2990 proven, 295 recorded issues overridden, 4 owning issues resolve OPEN unit; all 31 non-PROVEN screen rows carry `remediation_issue: #2597` (0 left on closed `#2498`), each keeping its measured reason",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/screen_claims.sh SCR.GAP.1"
           },
           {
             "scenario": "SCR.GAP.2",
-            "evidence": "live probe evidence per screen; only matching-revision or 2xx-control rows PROVEN",
-            "evidenced": true
+            "evidence": "passed offline at `e084a0a056` (exit 0): `bash scripts/ci/tests/screen_claims.sh SCR.GAP.2` -> inventory 173 controls (read 13 incl. `page-read`), `--self-test` proves matching snapshot revision PROVEN / attribute-only UNPROVEN / exercised 2xx control PROVEN / failing control FALSE plus the static revision rule, `--unmapped` refuses an unknown manifest action, `verify-claims.py --check` 3338 observations, v2.js and claim-screens.cjs syntax OK. Live signed-in probe deferred (measured: deployed `design/v2.js` 670151 bytes, image `sha256:0b783c1a033f...`, contains 0 `page-read` and 0 `data-snapshot-revision`; the deployed build predates `e084a0a056`); no screen row is claimed PROVEN; the post-deploy live probe is the acceptance gate closed by #2539",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/screen_claims.sh SCR.GAP.2"
+          }
+        ],
+        "routes": [
+          {
+            "id": "SCR.GAP.1",
+            "route": "harness"
+          },
+          {
+            "id": "SCR.GAP.2",
+            "route": "harness"
           }
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "`Programme` section",
-          "`References` section",
-          "`Baseline` section",
-          "`Dependencies` section",
-          "`Definition of ready` section",
-          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
       "number": 2596,
       "title": "actions: the 213 residual action claims close against their named owners",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/2596",
-      "updatedAt": "2026-12-14T13:28:12Z",
+      "updatedAt": "2026-12-17T05:42:11Z",
       "labels": [
         {
           "name": "unit",
@@ -1761,10 +1854,6 @@
         {
           "name": "T0",
           "color": "6E7781"
-        },
-        {
-          "name": "status:not-ready",
-          "color": "B60205"
         }
       ],
       "readiness": {
@@ -1783,7 +1872,7 @@
             ],
             "then": [
               "every non-PROVEN action row resolves to this unit",
-              "the 213 UNPROVEN + 8 MISSING rows carry a class, an owner and the review date"
+              "the 294 UNPROVEN/MISSING rows carry a class, an owner and the review date"
             ]
           },
           {
@@ -1805,58 +1894,63 @@
         "invest": [
           {
             "criterion": "Independent",
-            "evidence": "",
-            "met": false
+            "evidence": "no shared files with the claims feed; the residual ledger `scripts/claims/action-residuals.json`, the action rows in `docs/evidence/claims.json` and the remediation map are the unit's files; one `blocked-by` (#2495) on the feed gate that lands first",
+            "met": true
           },
           {
             "criterion": "Negotiable",
-            "evidence": "",
-            "met": false
+            "evidence": "outcome fixed \u2014 every residual is PROVEN, bound to a test, or carries its owner disposition; the probe/binding per class is settled at delivery",
+            "met": true
           },
           {
             "criterion": "Valuable",
-            "evidence": "",
-            "met": false
+            "evidence": "removes the 294 unproven/missing action claims and the ownerless gap so no action is called working without evidence",
+            "met": true
           },
           {
             "criterion": "Estimable",
-            "evidence": "",
-            "met": false
+            "evidence": "baseline `main@c27a81a3c6`; 238 residuals in `scripts/claims/action-residuals.json` and 294 rows in `docs/evidence/claims.json` with owners and classes named",
+            "met": true
           },
           {
             "criterion": "Small",
-            "evidence": "",
-            "met": false
+            "evidence": "one issue, one branch, one PR; the residual file and the per-class probe already exist",
+            "met": true
           },
           {
             "criterion": "Testable",
-            "evidence": "",
-            "met": false
+            "evidence": "both scenarios carry `@verify` (ACT.OWNER.1, ACT.OWNER.2) and an exact command",
+            "met": true
           }
         ],
         "dod": [
           {
             "scenario": "ACT.OWNER.1",
-            "evidence": "feed resolves all action rows to this open unit",
-            "evidenced": true
+            "evidence": "passed: `python3 -I scripts/ci/check-claims-feed.py` at `b4168b01ef` (exit 0) reported 3338 ledger rows, 325 gaps, 3013 proven, 32 recorded issues overridden, 4 owning issues resolve OPEN unit; every non-PROVEN action row (271) names #2596 and no row resolves to a closed issue",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/action_residuals.sh ACT.OWNER.1"
           },
           {
             "scenario": "ACT.OWNER.2",
-            "evidence": "per-residual proof/disposition with receipts",
-            "evidenced": true
+            "evidence": "passed: `action-residuals.py --check --summary` at `b4168b01ef` (exit 0) reported 152 residuals exact and complete (broker 6, fixture 87, missing 1, rejected 35, unclassified 17, upstream 6), owners operations 23 / release-manager 1 / solution-architect 128, review 2027-01-12; `verify-claims.py --summary --bindings scripts/claims/write-bindings.json`: writes 579 claims, bound 482, residual 97, unbound 0, residuals reported PROVEN 0; live read probe exit 0: 24 actions newly PROVEN (725 PROVEN total; 270 UNPROVEN, 1 MISSING, 2 HONEST-EMPTY, 0 FALSE); 37 write-class rows moved to write-binding residuals, residual set 238 -> 152; live legs and remaining deploy-lagged rows stay UNPROVEN/MISSING with their owners",
+            "evidenced": true,
+            "verify": "bash scripts/ci/tests/action_residuals.sh ACT.OWNER.2"
+          }
+        ],
+        "routes": [
+          {
+            "id": "ACT.OWNER.1",
+            "route": "harness"
+          },
+          {
+            "id": "ACT.OWNER.2",
+            "route": "harness"
           }
         ]
       },
       "verdict": {
-        "ready": false,
-        "gaps": [
-          "`Programme` section",
-          "`References` section",
-          "`Baseline` section",
-          "`Dependencies` section",
-          "`Definition of ready` section",
-          "`Programme` rows: Tranche, Brief, ADM phase/plateau, Benefits"
-        ]
+        "ready": true,
+        "gaps": []
       }
     },
     {
