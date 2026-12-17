@@ -6049,6 +6049,8 @@ window.installV2 = function (api, enterprise) {
   const PUBLIC_PAGES = new Set([
     "portfolio",
     "delivery",
+    // #2965: the risk dashboard reads the published snapshot's risk register and WBS nodes.
+    "risk",
     "projects",
     "plan",
     "validation",
@@ -6074,7 +6076,7 @@ window.installV2 = function (api, enterprise) {
         ? `<i class="dot ${mode.stale ? "orange" : "green"}"></i> PUBLISHED SNAPSHOT${mode.stale ? " · STALE" : ""}`
         : `<i class="dot orange"></i> DESIGN SANDBOX · local fixtures`;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("risk", "Risk", "shield")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row">${footer}</div></div>`;
   }
 
   function sidebar() {
@@ -6107,7 +6109,7 @@ window.installV2 = function (api, enterprise) {
     // successors in the study sidebar. Their keys, pages and deep links stay; `constraints` stays
     // because it is retained with no successor. A direct hash still renders the page and banner.
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Non-Agentic AI<small>Organisation workspace</small></span><span>⌄</span></div><nav>
-      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
+      <div class="nav-group"><div class="nav-label">PORTFOLIO &amp; PLAN</div>${N("portfolio", "Portfolio", "layers")}${N("scope", "Capability scope", "layers")}${N("delivery", "Delivery", "chart")}${N("risk", "Risk", "shield")}${N("programme", "Programme definition", "shield")}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("contribute", "Contribute", "grid")}${N("plan", "Plan & WBS", "board")}${N("validation", "Validation", "check")}${N("execution", "Execution room", "run")}${N("meetings", "Meetings", "inbox")}${N("decisions", "Decision inbox", "inbox", decisionBadge())}${N("runs", "Run history", "clock")}</div>
       <div class="nav-group"><div class="nav-label">ORGANISATION</div>${N("organisation", "Organisation", "layers")}${N("jobs", "Jobs", "board", F.jobs.length)}${N("toolkits", "Tools", "tools")}${N("types", "Project types", "grid")}</div>
       <div class="nav-group"><div class="nav-label">PROCEDURES &amp; AUTHORING</div>${N("procedures", "Procedures", "flow")}${N("capabilities", "Capabilities", "layers")}${N("authoring", "Authoring", "book")}</div>
       <div class="nav-group"><div class="nav-label">GOVERN &amp; DESIGN</div>${N("assurance", "Assurance &amp; baselines", "shield")}${N("constraints", "Flow &amp; constraints", "branch")}${N("requirements", "Requirements", "file")}${N("principles", "Principles", "book")}${N("models", "Architecture &amp; UML", "model")}${N("adm", "Architecture capability", "shield")}${N("architecture", "System architecture", "model")}${N("standards", "Standards", "check")}${N("documents", "Documents", "file")}</div>
@@ -6834,6 +6836,417 @@ window.installV2 = function (api, enterprise) {
     }
     return `${metricsPanel}${unitsPanel}`;
   }
+  /* -------------------------------------------------------- Risk dashboard (#2965) */
+  // The studio Risk page mirrors `risks.dashboard`: it reads `msp.register_items`
+  // (kind === "risk") and `msp.wbs_nodes` from the published snapshot and computes every
+  // figure on the client from the register's own fields. Probability maps 1..5 or the text
+  // vocabulary (case-insensitive; unknown text is unscored), impact 1..5, score = p × i,
+  // bands critical ≥ 20, high 12..19, medium 6..11, low ≤ 5. Residual exposure comes from
+  // probability_after/impact_after. An unmeasured side stays null, never zero.
+  const RISK_PROBABILITY = {
+    rare: 1,
+    improbable: 1,
+    remote: 1,
+    "very low": 1,
+    unlikely: 2,
+    low: 2,
+    possible: 3,
+    medium: 3,
+    moderate: 3,
+    occasional: 3,
+    likely: 4,
+    high: 4,
+    probable: 4,
+    "almost certain": 5,
+    "very high": 5,
+    frequent: 5,
+  };
+  const riskProbabilityRank = (raw) => {
+    if (raw == null) return null;
+    const text = String(raw).trim().toLowerCase();
+    if (!text) return null;
+    if (/^\d+$/.test(text)) {
+      const value = Number(text);
+      return value >= 1 && value <= 5 ? value : null;
+    }
+    const key = text
+      .replace(/[_-]+/g, " ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .join(" ");
+    return Object.prototype.hasOwnProperty.call(RISK_PROBABILITY, key)
+      ? RISK_PROBABILITY[key]
+      : null;
+  };
+  const riskImpactRank = (raw) => {
+    if (raw == null || raw === "") return null;
+    const value = typeof raw === "number" ? raw : Number(raw);
+    return Number.isInteger(value) && value >= 1 && value <= 5 ? value : null;
+  };
+  const riskScoreOf = (probability, impact) =>
+    probability == null || impact == null ? null : probability * impact;
+  const riskBandOf = (score) =>
+    score == null
+      ? "unscored"
+      : score >= 20
+        ? "critical"
+        : score >= 12
+          ? "high"
+          : score >= 6
+            ? "medium"
+            : "low";
+  const riskBandTone = (band) =>
+    band === "critical"
+      ? "bad"
+      : band === "high"
+        ? "amber"
+        : band === "low"
+          ? "green"
+          : "";
+  const riskStatusOf = (status) => String(status == null ? "" : status).trim().toLowerCase();
+  const riskIsLive = (status) =>
+    ["open", "assessed", "mitigating", "accepted"].includes(riskStatusOf(status));
+  const riskToday = () => new Date().toISOString().slice(0, 10);
+  const riskIsUuid = (value) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      String(value || ""),
+    );
+  const riskLabel = (value, n = 8) => {
+    const text = value == null ? "" : String(value).trim();
+    if (!text) return "—";
+    return riskIsUuid(text) ? short(text, n) : text;
+  };
+  const riskLinkedCardIds = (links) => {
+    const cards =
+      links && typeof links === "object" && !Array.isArray(links) ? list(links.cards) : [];
+    const ids = [];
+    for (const entry of cards) {
+      const raw =
+        typeof entry === "string"
+          ? entry
+          : entry && typeof entry === "object"
+            ? entry.id
+            : null;
+      if (typeof raw !== "string") continue;
+      const id = raw.trim();
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  };
+  const riskWorkPackageClass = (status) => {
+    const value = riskStatusOf(status);
+    if (["done", "complete", "completed", "accepted", "closed"].includes(value)) {
+      return "done";
+    }
+    if (["in_progress", "active", "started", "in-progress"].includes(value)) {
+      return "active";
+    }
+    return "open";
+  };
+  const riskReviewOrder = (left, right) => {
+    if (left && right) return left < right ? -1 : left > right ? 1 : 0;
+    if (left) return -1;
+    if (right) return 1;
+    return 0;
+  };
+  const riskOwnerOf = (row) => {
+    if (row.owner_job_id) return String(row.owner_job_id);
+    const owner = row.meta && typeof row.meta === "object" ? row.meta.owner : null;
+    return typeof owner === "string" && owner.trim() ? owner.trim() : null;
+  };
+  const riskActionOwnerOf = (row) => {
+    if (row.action_owner_job_id) return String(row.action_owner_job_id);
+    const owner =
+      row.meta && typeof row.meta === "object" && typeof row.meta.action_owner === "string"
+        ? row.meta.action_owner
+        : null;
+    return owner && owner.trim() ? owner.trim() : null;
+  };
+  const riskStatusTone = (status, overdue) => {
+    const value = riskStatusOf(status);
+    if (value === "accepted" || value === "mitigated" || value === "mitigating") return "green";
+    if (["closed", "archived", "cancelled", "retired"].includes(value)) return "";
+    return overdue ? "bad" : "amber";
+  };
+  const riskHeatmapHtml = (risks, kind) => {
+    const counts = new Map();
+    for (const entry of risks) {
+      const probability =
+        kind === "inherent" ? entry.probabilityRank : entry.residualProbabilityRank;
+      const impact = kind === "inherent" ? entry.impactRank : entry.residualImpactRank;
+      if (probability == null || impact == null) continue;
+      const key = `${probability}:${impact}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const rows = [];
+    for (let probability = 5; probability >= 1; probability -= 1) {
+      const cells = [];
+      for (let impact = 1; impact <= 5; impact += 1) {
+        const count = counts.get(`${probability}:${impact}`) || 0;
+        const score = probability * impact;
+        const band = riskBandOf(score);
+        cells.push(
+          `<td data-heatmap-cell="${kind}" data-p="${probability}" data-i="${impact}" data-count="${count}" data-band="${band}" title="Probability ${probability} × impact ${impact} = ${score} (${band})">${
+            count
+              ? B(String(count), riskBandTone(band))
+              : `<span class="muted">0</span>`
+          }</td>`,
+        );
+      }
+      rows.push(
+        `<tr data-probability="${probability}"><th class="mono">P${probability}</th>${cells.join(
+          "",
+        )}</tr>`,
+      );
+    }
+    return `<div class="e-table-scroll"><table class="e-table risk-heatmap" data-heatmap="${kind}"><thead><tr><th>Probability / Impact</th>${[
+      1, 2, 3, 4, 5,
+    ]
+      .map((impact) => `<th class="mono">I${impact}</th>`)
+      .join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  };
+
+  function riskPage() {
+    const M = (live || {}).msp || {};
+    const allRisks = list(M.register_items).filter((row) => row && row.kind === "risk");
+    const wbsNodes = list(M.wbs_nodes);
+    const projects = snapshotProjects();
+    const projectIds = [];
+    for (const row of allRisks) {
+      if (row.project_id && !projectIds.includes(row.project_id)) {
+        projectIds.push(row.project_id);
+      }
+    }
+    const projectName = (id) => {
+      const row = projects.find((project) => project && project.id === id);
+      if (!row) return short(id || "", 8);
+      return row.key
+        ? `${row.key} · ${row.name || ""}`.replace(/ · $/, "")
+        : row.name || short(id || "", 8);
+    };
+    const segments = routeSegments();
+    const wanted = segments[1] || "";
+    const selectedProject = projectIds.includes(wanted) ? wanted : null;
+    const scoped = selectedProject
+      ? allRisks.filter((row) => row.project_id === selectedProject)
+      : allRisks;
+    const head = heading(
+      "Risk",
+      "Every risk in the published register: 5×5 exposure scores, overdue reviews, mitigation plans and the work packages that execute them.",
+      route("Plan & WBS", "plan", "", "board"),
+      "PORTFOLIO & PLAN",
+    );
+    const ribbonHtml = live
+      ? consoleRibbon(
+          "The risk register, scores, mitigation plans and linked work packages read from the published programme snapshot. Read-only: sign in at the app origin to operate the risks.",
+          true,
+        )
+      : "";
+    if (!live || !M || allRisks.length === 0) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${note(
+        "No risk rows are published in this snapshot.",
+      )}</div>`;
+    }
+    const scopePicker = projectIds.length
+      ? `<div class="toolbar risk-scope" role="group" aria-label="Risk scope"><span class="mono muted">Scope</span><a class="btn small${
+          selectedProject ? "" : " primary"
+        }" data-risk-scope="all" href="#risk">All risks</a>${projectIds
+          .map(
+            (id) =>
+              `<a class="btn small${
+                selectedProject === id ? " primary" : ""
+              }" data-risk-scope="${E(id)}" href="#risk/${encodeURIComponent(
+                id,
+              )}">${E(projectName(id))}</a>`,
+          )
+          .join("")}</div>`
+      : "";
+    if (scoped.length === 0) {
+      return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${note(
+        "No risk rows are published in this snapshot for this project.",
+      )}</div>`;
+    }
+    const today = riskToday();
+    const computed = scoped.map((row) => {
+      const probabilityRank = riskProbabilityRank(row.probability);
+      const impactRank = riskImpactRank(row.impact);
+      const score = riskScoreOf(probabilityRank, impactRank);
+      const band = riskBandOf(score);
+      const residualProbabilityRank = riskProbabilityRank(row.probability_after);
+      const residualImpactRank = riskImpactRank(row.impact_after);
+      const residualScore = riskScoreOf(residualProbabilityRank, residualImpactRank);
+      const residualBand = riskBandOf(residualScore);
+      const reviewAt = typeof row.review_at === "string" ? row.review_at.slice(0, 10) : "";
+      const overdue =
+        riskIsLive(row.status) && /^\d{4}-\d{2}-\d{2}$/.test(reviewAt) && reviewAt < today;
+      const cardIds = riskLinkedCardIds(row.links);
+      const linked =
+        row.project_id != null
+          ? wbsNodes.filter(
+              (node) =>
+                node &&
+                node.kind === "work_package" &&
+                node.project_id === row.project_id &&
+                cardIds.includes(node.card_id),
+            )
+          : [];
+      const wpDone = linked.filter((node) => riskWorkPackageClass(node.status) === "done").length;
+      const wpActive = linked.filter(
+        (node) => riskWorkPackageClass(node.status) === "active",
+      ).length;
+      return {
+        row,
+        probabilityRank,
+        impactRank,
+        score,
+        band,
+        residualProbabilityRank,
+        residualImpactRank,
+        residualScore,
+        residualBand,
+        overdue,
+        linked,
+        wpTotal: linked.length,
+        wpDone,
+        wpActive,
+        wpOpen: linked.length - wpDone - wpActive,
+        owner: riskOwnerOf(row),
+        actionOwner: riskActionOwnerOf(row),
+      };
+    });
+    const totals = {
+      total: computed.length,
+      open: computed.filter((entry) => riskStatusOf(entry.row.status) === "open").length,
+      overdue_reviews: computed.filter((entry) => entry.overdue).length,
+      accepted: computed.filter((entry) => riskStatusOf(entry.row.status) === "accepted").length,
+      mitigated: computed.filter((entry) => riskStatusOf(entry.row.status) === "mitigated")
+        .length,
+      unscored: computed.filter((entry) => entry.score == null).length,
+    };
+    const sorted = [...computed].sort((left, right) => {
+      if (left.score !== right.score) {
+        if (left.score == null) return 1;
+        if (right.score == null) return -1;
+        return right.score - left.score;
+      }
+      const review = riskReviewOrder(left.row.review_at || null, right.row.review_at || null);
+      if (review !== 0) return review;
+      return String(left.row.id || "").localeCompare(String(right.row.id || ""));
+    });
+    const topRisks = sorted.slice(0, 10);
+    const summary = `<div class="v2-split"><div>${panel(
+      "Risk totals",
+      `${kv([
+        ["Total risks", E(String(totals.total))],
+        ["Open", E(String(totals.open))],
+        ["Overdue reviews", E(String(totals.overdue_reviews))],
+        ["Accepted", E(String(totals.accepted))],
+        ["Mitigated", E(String(totals.mitigated))],
+        ["Unscored", E(String(totals.unscored))],
+      ])}${note(
+        "Open, Accepted and Mitigated count the register status; Overdue reviews counts a live risk (open, assessed, mitigating or accepted) whose review date has passed.",
+      )}`,
+    )}</div><div>${panel(
+      "Inherent 5×5 heatmap",
+      `${riskHeatmapHtml(computed, "inherent")}${note(
+        "Score = probability × impact. Bands: critical ≥ 20 · high 12–19 · medium 6–11 · low ≤ 5.",
+      )}${
+        totals.unscored
+          ? note(
+              `${totals.unscored} unscored ${
+                totals.unscored === 1 ? "risk has" : "risks have"
+              } an unknown probability or impact and are not placed on the heatmap.`,
+            )
+          : ""
+      }`,
+    )}</div></div>`;
+    const riskRows = topRisks.map((entry) => {
+      const row = entry.row;
+      const status = row.status || "—";
+      const scope = row.project_id
+        ? projectName(row.project_id)
+        : row.programme_id
+          ? "Programme"
+          : "";
+      const wpTitles = entry.linked
+        .map((node) => node.title || node.code || short(node.id || "", 8))
+        .filter(Boolean);
+      const progress = entry.wpTotal
+        ? `<strong>${entry.wpDone}/${entry.wpTotal} done</strong><small>${entry.wpActive} active${
+            entry.wpOpen ? ` · ${entry.wpOpen} open` : ""
+          }</small>${
+            wpTitles.length
+              ? `<small>${E(wpTitles.map((title) => short(title, 60)).join(" · "))}</small>`
+              : ""
+          }`
+        : `<span class="muted">No linked work package</span>`;
+      const planParts = [
+        row.response_category
+          ? `<div><strong>Response category</strong> ${E(row.response_category)}</div>`
+          : "",
+        row.response ? `<div><strong>Response</strong> ${E(row.response)}</div>` : "",
+        entry.actionOwner
+          ? `<div><strong>Action owner</strong> ${E(riskLabel(entry.actionOwner))}</div>`
+          : "",
+        row.residual_note
+          ? `<div><strong>Residual note</strong> ${E(row.residual_note)}</div>`
+          : "",
+      ].filter(Boolean);
+      const residual =
+        entry.residualScore == null
+          ? row.probability_after != null || row.impact_after != null
+            ? B("unscored")
+            : `<span class="muted">—</span>`
+          : `${E(String(entry.residualScore))} ${B(
+              entry.residualBand,
+              riskBandTone(entry.residualBand),
+            )}`;
+      return `<tr data-risk-id="${E(row.id || "")}"><td class="mono">${E(
+        row.code || short(row.id || "", 8) || "—",
+      )}</td><td><strong>${E(row.title || "—")}</strong>${
+        scope ? `<small>${E(scope)}</small>` : ""
+      }</td><td>${
+        entry.score == null ? `<span class="muted">—</span>` : E(String(entry.score))
+      }</td><td>${B(entry.band, riskBandTone(entry.band))}</td><td>${B(
+        status,
+        riskStatusTone(status, entry.overdue),
+      )}</td><td>${E(riskLabel(entry.owner))}</td><td>${E(row.review_at || "—")}</td><td>${
+        entry.overdue ? B("overdue", "bad") : "—"
+      }</td><td data-wp-total="${entry.wpTotal}" data-wp-done="${entry.wpDone}" data-wp-active="${
+        entry.wpActive
+      }">${progress}</td><td>${residual}</td><td><small>${
+        planParts.length
+          ? planParts.join("")
+          : `<span class="muted">No mitigation plan recorded</span>`
+      }</small></td></tr>`;
+    });
+    const topPanel = panel(
+      `Top risks${
+        sorted.length > topRisks.length ? ` · top ${topRisks.length} of ${sorted.length}` : ""
+      }`,
+      `${table(
+        [
+          "Code",
+          "Risk",
+          "Score",
+          "Band",
+          "Status",
+          "Owner",
+          "Review",
+          "Overdue",
+          "Mitigation progress",
+          "Residual",
+          "Mitigation plan",
+        ],
+        riskRows,
+      )}${note(
+        "Top risks are ordered by inherent score descending, then review date ascending. Mitigation work packages are the `work_package` WBS nodes whose `card_id` matches the risk's `links.cards`.",
+      )}`,
+      B(`${sorted.length} ${sorted.length === 1 ? "risk" : "risks"}`),
+    );
+    return `<div class="page enterprise">${head}${ribbonHtml}${scopePicker}${summary}${topPanel}</div>`;
+  }
+
   function publicDeliveryPage(level, id) {
     // Signed in, the page reads the tenant's own units and metrics; signed out it keeps the
     // published snapshot below.
@@ -11065,6 +11478,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
 
   const pages = {
     portfolio,
+    // #2965: the public risk dashboard over the published snapshot's msp register and WBS.
+    risk: riskPage,
     // #782 P2: one delivery unit's real evidence, read from the snapshot's `delivery` section.
     // The route id is user input, matched against the rows by `unitDetail`, never a selector.
     delivery: () => {
@@ -11162,6 +11577,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   const titles = {
     portfolio: "Portfolio",
     delivery: "Delivery",
+    risk: "Risk",
     programme: "Programme definition",
     adm: "Architecture capability",
     plan: "Plan & WBS",

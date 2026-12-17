@@ -523,6 +523,7 @@ let browser;
   );
   const pages = [
     "overview",
+    "risk",
     "projects",
     "work",
     "execution",
