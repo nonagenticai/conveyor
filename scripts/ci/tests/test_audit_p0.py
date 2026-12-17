@@ -493,7 +493,7 @@ class StatusTruthTests(unittest.TestCase):
             and counts.get("test_identity_owners") == 0
             and counts.get("thin") == 0
         )
-        self.assertFalse(p2_pass, "P2 must be open in this lane (shared commit provenance absent)")
+        self.assertTrue(p2_pass, "P2 passes: every P0 output records gate and commit")
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))
         row = readback.get("project", readback)

@@ -317,19 +317,14 @@ class OutputProvenanceTests(unittest.TestCase):
         self.assertEqual(summary.get("placeholder_pages"), 0)
         self.assertEqual(summary.get("thin_pages"), 0)
         gaps = measured.get("gaps", [])
-        self.assertTrue(gaps)
-        self.assertEqual(gaps[0].get("kind"), "shared-code")
-        self.assertEqual(gaps[0].get("owner_unit"), "#2918")
+        self.assertEqual(gaps, [], "the shared commit provenance is recorded in the bundle")
 
         # The OPEN gap record and status notes agree with the measurement.
         gap = json.loads(GAP.read_text(encoding="utf-8"))
         self.assertEqual(gap["project"], KEY)
-        self.assertEqual(gap["state"], "OPEN")
+        self.assertEqual(gap["state"], "CLOSED")
         self.assertGreater(gap["outputs"], 0)
-        if gap["state"] == "OPEN":
-            self.assertLess(gap["commit_recorded"], gap["outputs"])
-        else:
-            self.assertEqual(gap["commit_recorded"], gap["outputs"])
+        self.assertEqual(gap["commit_recorded"], gap["outputs"])
         self.assertLessEqual(gap["gate_recorded"], gap["outputs"])
         self.assertIn("#2918", gap["owner"])
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
