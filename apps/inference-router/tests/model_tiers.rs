@@ -261,6 +261,7 @@ fn bearer() -> String {
     format!("Bearer {TOKEN}")
 }
 
+/// @verify=MT.1
 #[tokio::test]
 async fn mt1_omitted_and_default_model_route_to_local_llm() {
     let mini3 = start_provider("mini3-local", 200).await;
@@ -300,6 +301,7 @@ async fn mt1_omitted_and_default_model_route_to_local_llm() {
     assert_eq!(pgx.hits.load(Ordering::SeqCst), 2);
 }
 
+/// @verify=MT.2
 #[tokio::test]
 async fn mt2_local_llm_never_falls_over_to_deepseek() {
     // pgx-local fails with 500. deepseek is enabled and in the default chain.
@@ -342,6 +344,7 @@ async fn mt2_local_llm_never_falls_over_to_deepseek() {
     assert_eq!(deepseek.hits.load(Ordering::SeqCst), 0);
 }
 
+/// @verify=MT.3
 #[tokio::test]
 async fn mt3_small_medium_large_route_to_their_providers() {
     let mini3 = start_provider("mini3-local", 200).await;
@@ -392,6 +395,7 @@ async fn mt3_small_medium_large_route_to_their_providers() {
     );
 }
 
+/// @verify=MT.4
 #[tokio::test]
 async fn mt4_model_listing_exposes_small_medium_large() {
     let mini3 = start_provider("mini3-local", 200).await;
@@ -463,6 +467,7 @@ async fn mt4_model_listing_exposes_small_medium_large() {
     assert!(!ids.contains(&"large"), "{ids:?}");
 }
 
+/// @verify=MT.5
 #[tokio::test]
 async fn mt5_large_with_entitlement_reaches_deepseek() {
     let mini3 = start_provider("mini3-local", 200).await;
@@ -496,6 +501,7 @@ async fn mt5_large_with_entitlement_reaches_deepseek() {
     assert_eq!(introspections.load(Ordering::SeqCst), 1);
 }
 
+/// @verify=MT.6
 #[tokio::test]
 async fn mt6_large_without_entitlement_is_refused_before_dispatch() {
     let db = common::fresh().await;
@@ -576,6 +582,7 @@ async fn mt6_large_without_entitlement_is_refused_before_dispatch() {
     assert_eq!(rows, 0, "a pre-dispatch refusal writes no ledger row");
 }
 
+/// @verify=MT.7
 #[tokio::test]
 async fn mt7_x_provider_deepseek_with_non_large_model_is_refused() {
     let mini3 = start_provider("mini3-local", 200).await;
@@ -631,6 +638,7 @@ async fn mt7_x_provider_deepseek_with_non_large_model_is_refused() {
     assert_eq!(deepseek.hits.load(Ordering::SeqCst), 0);
 }
 
+/// @verify=MT.8
 #[tokio::test]
 async fn mt8_legacy_deepseek_aliases_are_refused_and_local_llm_pins_pgx() {
     let pgx = start_provider("pgx-local", 200).await;
@@ -716,6 +724,7 @@ default_chain: [pgx-local, deepseek]
     assert_eq!(deepseek.hits.load(Ordering::SeqCst), 0);
 }
 
+/// @verify=MT.9
 #[tokio::test]
 async fn mt9_policy_hop_to_deepseek_is_gated() {
     let pgx = start_provider("pgx-local", 200).await;
@@ -798,6 +807,7 @@ default_chain: [pgx-local]
     assert_eq!(pgx.hits.load(Ordering::SeqCst), 0);
 }
 
+/// @verify=MT.10
 #[tokio::test]
 async fn mt10_introspection_plan_entitlements_are_required_for_large() {
     let mini3 = start_provider("mini3-local", 200).await;
