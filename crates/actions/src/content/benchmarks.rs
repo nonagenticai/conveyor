@@ -1051,7 +1051,7 @@ fn normalise_hidden_policy(field: &str, values: &[String]) -> Result<Vec<String>
     Ok(out)
 }
 
-fn load_csv_document(
+async fn load_csv_document(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
