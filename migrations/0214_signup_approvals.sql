@@ -1,4 +1,4 @@
--- 0202_signup_approvals.sql — conveyor#2441 (P3): the early-access signup queue.
+-- 0214_signup_approvals.sql — conveyor#2441 (P3): the early-access signup queue.
 --
 -- Ported from fr's 202_signup_approvals.sql / 210_signup_removal.sql as conveyor's own
 -- platform table. One row per request (and per super-admin invite, source 'invite'):
