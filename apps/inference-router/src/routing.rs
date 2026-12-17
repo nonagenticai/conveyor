@@ -25,6 +25,8 @@ use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::policy::ResolvedHop;
 use crate::provider::{self, AttemptOptions, Provider, UpstreamError};
 use crate::scheduler::{Scheduler, SchedulerConfig};
+use crate::tenant_provider::TenantProviderStore;
+use uuid::Uuid;
 
 /// The `X-IR-Error-Classification` header, exactly as the live service spells it.
 pub const CLASSIFICATION_HEADER: &str = "X-IR-Error-Classification";
@@ -217,6 +219,8 @@ pub struct ProviderAttempt {
     /// The ledger hashes the request text even when capture is off, so the served attempt must
     /// carry it.
     pub bodies: Option<provider::UpstreamBodies>,
+    /// The tenant credential used by a BYO attempt (`None` for platform/owner).
+    pub credential_id: Option<Uuid>,
 }
 
 /// A failed attempt, reduced to what the ledger and the cost event may safely carry.
@@ -234,6 +238,8 @@ pub struct ServedHop {
     /// `first` for the head of the chain, `failover_error` for anything reached after a failure.
     pub reason: &'static str,
     pub key_owner: &'static str,
+    /// The tenant provider credential that served a BYO hop.
+    pub credential_id: Option<Uuid>,
 }
 
 /// One completion call: the answer (or the refusal), plus every attempt it made on the way.
@@ -306,6 +312,8 @@ pub struct RouterService {
     /// Ordering and passive breaker state, shared across catalog generations.
     scheduler: Arc<Scheduler>,
     last_rejection: Arc<std::sync::Mutex<Option<ReloadRejection>>>,
+    /// Tenant BYO provider runtime store; `None` in tests that exercise only the boot catalog.
+    tenant_providers: Option<Arc<TenantProviderStore>>,
 }
 
 enum Route {
@@ -421,6 +429,12 @@ impl RouterService {
         )
     }
 
+    /// Attach the tenant BYO provider store used by policy BYO hops.
+    pub fn with_tenant_providers(mut self, store: Arc<TenantProviderStore>) -> Self {
+        self.tenant_providers = Some(store);
+        self
+    }
+
     /// Build with explicit chain budget controls (used by the config path and integration
     /// tests).
     pub fn with_chain_budget(
@@ -468,6 +482,7 @@ impl RouterService {
             chain_min_hop,
             scheduler: Arc::new(Scheduler::new(scheduler_config)),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
+            tenant_providers: None,
         })
     }
 
@@ -663,9 +678,21 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> CompletionOutcome {
+        self.complete_for_tenant(request, x_provider, policy, None)
+            .await
+    }
+
+    /// `complete`, with the effective tenant so BYO policy hops can resolve their credential.
+    pub async fn complete_for_tenant(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        tenant_id: Option<&str>,
+    ) -> CompletionOutcome {
         let snap = self.snapshot();
         if let Some(hops) = policy {
-            return self.complete_policy(&snap, hops, request).await;
+            return self.complete_policy(&snap, hops, request, tenant_id).await;
         }
         match self.route(&snap, request, x_provider) {
             Route::Pinned {
@@ -705,9 +732,21 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> StreamOutcome {
+        self.stream_for_tenant(request, x_provider, policy, None)
+            .await
+    }
+
+    /// `stream`, with the effective tenant so BYO policy hops can resolve their credential.
+    pub async fn stream_for_tenant(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        tenant_id: Option<&str>,
+    ) -> StreamOutcome {
         let snap = self.snapshot();
         if let Some(hops) = policy {
-            return self.stream_policy(&snap, hops, request).await;
+            return self.stream_policy(&snap, hops, request, tenant_id).await;
         }
         match self.route(&snap, request, x_provider) {
             Route::Pinned {
@@ -882,19 +921,76 @@ impl RouterService {
         }
     }
 
+    async fn resolve_policy_hop(
+        &self,
+        snap: &CatalogSnapshot,
+        hop: &ResolvedHop,
+        tenant_id: Option<&str>,
+    ) -> Result<Option<(Arc<dyn Provider>, String, Option<Uuid>)>, UpstreamError> {
+        let target = &hop.hop.target;
+        if target.kind == "byo" {
+            let Some(credential_id) = target.credential_id else {
+                return Err(UpstreamError::Transport {
+                    provider: "byo".to_owned(),
+                    message: "BYO hop is missing credential_id".to_owned(),
+                });
+            };
+            let identity = format!("byo:{credential_id}");
+            let Some(tenant) = tenant_id else {
+                return Err(UpstreamError::Transport {
+                    provider: identity,
+                    message: "BYO hop requires a tenant context".to_owned(),
+                });
+            };
+            let Some(store) = &self.tenant_providers else {
+                return Err(UpstreamError::Transport {
+                    provider: identity,
+                    message: "tenant provider store is not configured".to_owned(),
+                });
+            };
+            match store.resolve(tenant, credential_id).await {
+                Ok(provider) => Ok(Some((provider, identity, Some(credential_id)))),
+                Err(error) => Err(UpstreamError::Transport {
+                    provider: identity,
+                    message: error.to_string(),
+                }),
+            }
+        } else {
+            Ok(snap
+                .providers
+                .get(&target.provider)
+                .cloned()
+                .map(|provider| (provider, target.provider.clone(), None)))
+        }
+    }
+
     async fn stream_policy(
         &self,
         snap: &CatalogSnapshot,
         hops: &[ResolvedHop],
         request: &ChatCompletionRequest,
+        tenant_id: Option<&str>,
     ) -> StreamOutcome {
         let mut attempts = Vec::new();
         let mut last: Option<UpstreamError> = None;
         let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
         let mut attempted: Vec<String> = Vec::new();
+        let later_reachable = |later: &ResolvedHop| {
+            later.hop.target.kind == "byo"
+                || snap.providers.contains_key(&later.hop.target.provider)
+        };
         for (index, hop) in hops.iter().enumerate() {
-            let provider_name = &hop.hop.target.provider;
-            let Some(provider) = snap.providers.get(provider_name) else {
+            let resolved = match self.resolve_policy_hop(snap, hop, tenant_id).await {
+                Ok(value) => value,
+                Err(error) => {
+                    last = Some(error);
+                    if !hop.hop.failover_on_error {
+                        break;
+                    }
+                    continue;
+                }
+            };
+            let Some((provider, attempt_name, credential_id)) = resolved else {
                 continue;
             };
             let remaining = clock.remaining();
@@ -913,32 +1009,35 @@ impl RouterService {
             }
             let hops_after = hops[index + 1..]
                 .iter()
-                .filter(|later| snap.providers.contains_key(&later.hop.target.provider))
+                .filter(|later| later_reachable(later))
                 .count();
             let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
-            let saturated = provider.available_slots() == Some(0);
+            let saturated = credential_id.is_none() && provider.available_slots() == Some(0);
             let fast_shed = saturated
                 && hop.hop.failover_on_error
-                && hops
-                    .iter()
-                    .skip(index + 1)
-                    .any(|later| provider_has_capacity(snap, &later.hop.target.provider));
+                && hops.iter().skip(index + 1).any(|later| {
+                    later.hop.target.kind == "byo"
+                        || provider_has_capacity(snap, &later.hop.target.provider)
+                });
             let options = AttemptOptions {
                 budget,
                 slot_wait: fast_shed.then_some(Duration::ZERO),
             };
             let model_override = Some(hop.hop.model.as_str());
-            attempted.push(provider_name.clone());
+            attempted.push(attempt_name.clone());
             let started = Instant::now();
             let result =
-                open_stream(provider, provider_name, model_override, request, options).await;
+                open_stream(&provider, &attempt_name, model_override, request, options).await;
             attempts.push(attempt_of_stream(
-                provider_name,
+                &attempt_name,
                 PATH_ROUTED_STREAM,
                 model_override,
                 started,
                 result.as_ref().err(),
             ));
+            if let Some(attempt) = attempts.last_mut() {
+                attempt.credential_id = credential_id;
+            }
             match result {
                 Ok(served) => {
                     return StreamOutcome {
@@ -952,6 +1051,7 @@ impl RouterService {
                                 "failover_error"
                             },
                             key_owner: key_owner(&hop.hop.target.kind),
+                            credential_id,
                         }),
                     };
                 }
@@ -1363,6 +1463,7 @@ impl RouterService {
         snap: &CatalogSnapshot,
         hops: &[ResolvedHop],
         request: &ChatCompletionRequest,
+        tenant_id: Option<&str>,
     ) -> CompletionOutcome {
         let mut attempts = Vec::new();
         let mut last: Option<UpstreamError> = None;
@@ -1371,11 +1472,25 @@ impl RouterService {
         let mut blank_retried = false;
         let clock = ChainClock::new(self.chain_deadline, self.chain_min_hop);
         let mut attempted: Vec<String> = Vec::new();
+        let later_reachable = |later: &ResolvedHop| {
+            later.hop.target.kind == "byo"
+                || snap.providers.contains_key(&later.hop.target.provider)
+        };
         let mut index = 0;
         while index < hops.len() {
             let hop = &hops[index];
-            let provider_name = &hop.hop.target.provider;
-            let Some(provider) = snap.providers.get(provider_name) else {
+            let resolved = match self.resolve_policy_hop(snap, hop, tenant_id).await {
+                Ok(value) => value,
+                Err(error) => {
+                    last = Some(error);
+                    if !hop.hop.failover_on_error {
+                        break;
+                    }
+                    index += 1;
+                    continue;
+                }
+            };
+            let Some((provider, attempt_name, credential_id)) = resolved else {
                 index += 1;
                 continue;
             };
@@ -1395,36 +1510,40 @@ impl RouterService {
             }
             let hops_after = hops[index + 1..]
                 .iter()
-                .filter(|later| snap.providers.contains_key(&later.hop.target.provider))
+                .filter(|later| later_reachable(later))
                 .count();
             let budget = remaining.map(|remaining| clock.hop_budget(remaining, hops_after));
-            let saturated = provider.available_slots() == Some(0);
+            let saturated = credential_id.is_none() && provider.available_slots() == Some(0);
             let fast_shed = saturated
                 && hop.hop.failover_on_error
-                && hops
-                    .iter()
-                    .skip(index + 1)
-                    .any(|later| provider_has_capacity(snap, &later.hop.target.provider));
+                && hops.iter().skip(index + 1).any(|later| {
+                    later.hop.target.kind == "byo"
+                        || provider_has_capacity(snap, &later.hop.target.provider)
+                });
             let options = AttemptOptions {
                 budget,
                 slot_wait: fast_shed.then_some(Duration::ZERO),
             };
-            let ground_truth = snap
-                .catalog
-                .provider(provider_name)
-                .is_some_and(|entry| entry.ground_truth);
+            let ground_truth = credential_id.is_none()
+                && snap
+                    .catalog
+                    .provider(&attempt_name)
+                    .is_some_and(|entry| entry.ground_truth);
             let model_override = Some(hop.hop.model.as_str());
-            attempted.push(provider_name.clone());
+            attempted.push(attempt_name.clone());
             let started = Instant::now();
             let result =
-                dispatch_complete(provider_name, provider, request, model_override, options).await;
+                dispatch_complete(&attempt_name, &provider, request, model_override, options).await;
             attempts.push(attempt_of(
-                provider_name,
+                &attempt_name,
                 PATH_ROUTED,
                 model_override,
                 started,
                 &result,
             ));
+            if let Some(attempt) = attempts.last_mut() {
+                attempt.credential_id = credential_id;
+            }
             match result {
                 Ok(upstream) => {
                     let mut response = upstream.response;
@@ -1448,7 +1567,7 @@ impl RouterService {
                         }
                         continue;
                     }
-                    response.served_provider = Some(hop.hop.target.provider.clone());
+                    response.served_provider = Some(attempt_name.clone());
                     return CompletionOutcome {
                         response: Ok(response),
                         attempts,
@@ -1460,6 +1579,7 @@ impl RouterService {
                                 "failover_error"
                             },
                             key_owner: key_owner(&hop.hop.target.kind),
+                            credential_id,
                         }),
                     };
                 }
@@ -1517,7 +1637,7 @@ fn provider_has_capacity(snap: &CatalogSnapshot, name: &str) -> bool {
 fn key_owner(kind: &str) -> &'static str {
     match kind {
         "owner" => "owner",
-        "byo" => "byo",
+        "byo" => "tenant",
         _ => "platform",
     }
 }
@@ -1556,6 +1676,7 @@ fn attempt_of(
             describe: error.describe(),
         }),
         bodies: result.as_ref().ok().map(|upstream| upstream.bodies.clone()),
+        credential_id: None,
     }
 }
 
@@ -1657,6 +1778,7 @@ fn attempt_of_stream(
             describe: error.describe(),
         }),
         bodies: None,
+        credential_id: None,
     }
 }
 
@@ -1839,6 +1961,7 @@ default_chain: [pgx-local, deepseek]
             chain_min_hop: Duration::from_secs(60),
             scheduler: Arc::new(Scheduler::new(SchedulerConfig::default())),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
+            tenant_providers: None,
         }
     }
 
@@ -2320,6 +2443,7 @@ default_chain: [pgx-local]
                 target: crate::policy::Target {
                     kind: "platform".to_owned(),
                     provider: provider.to_owned(),
+                    credential_id: None,
                 },
                 model: "local-llm".to_owned(),
                 failover_on_error,
@@ -2406,7 +2530,7 @@ default_chain: [pgx-local]
         ];
         let snap = service.snapshot();
         let outcome = service
-            .complete_policy(&snap, &hops, &request("default"))
+            .complete_policy(&snap, &hops, &request("default"), None)
             .await;
         let response = outcome.response.expect("the next hop served");
         assert_eq!(response.served_provider.as_deref(), Some("beta"));
@@ -2423,7 +2547,7 @@ default_chain: [pgx-local]
         let hops = vec![resolved_hop(0, "alpha", false)];
         let snap = service.snapshot();
         let outcome = service
-            .complete_policy(&snap, &hops, &request("default"))
+            .complete_policy(&snap, &hops, &request("default"), None)
             .await;
         let response = outcome.response.expect("the retry served");
         assert_eq!(response.served_provider.as_deref(), Some("alpha"));
@@ -2438,7 +2562,7 @@ default_chain: [pgx-local]
         let hops = vec![resolved_hop(0, "alpha", false)];
         let snap = service.snapshot();
         let outcome = service
-            .complete_policy(&snap, &hops, &request("default"))
+            .complete_policy(&snap, &hops, &request("default"), None)
             .await;
         assert_eq!(outcome.attempts.len(), 2);
         let error = outcome.response.expect_err("a second blank is refused");

@@ -27,14 +27,32 @@ use uuid::Uuid;
 
 use crate::policy::PLATFORM_MODEL;
 
-/// `GET /api/admin/catalog`'s `byo_providers`, in the reference's order.
-pub const BYO_PROVIDERS: [&str; 5] = [
-    "openai",
-    "anthropic",
-    "xai",
-    "deepseek",
-    "openai_compatible",
-];
+/// One tenant-owned provider credential, as validation sees it (never the key).
+#[derive(Clone, Debug)]
+pub struct RegisteredCredential {
+    pub id: Uuid,
+    pub provider: String,
+    pub protocol: String,
+    pub default_model: String,
+    pub models: Vec<String>,
+    pub enabled: bool,
+}
+
+impl RegisteredCredential {
+    pub fn allowed_models(&self) -> Vec<String> {
+        if self.models.is_empty() {
+            vec![self.default_model.clone()]
+        } else {
+            let mut out = self.models.clone();
+            if !out.contains(&self.default_model) {
+                out.push(self.default_model.clone());
+            }
+            out
+        }
+    }
+}
+
+pub type CredentialMap = BTreeMap<Uuid, RegisteredCredential>;
 
 const TIERS: [&str; 3] = ["small", "medium", "high"];
 const SETUPS: [&str; 3] = ["local", "owner_commercial", "byo"];
@@ -233,6 +251,15 @@ pub fn validate(
     doc: &Value,
     platform_providers: &[String],
 ) -> (Option<PolicyDocument>, Vec<Violation>) {
+    validate_with(doc, platform_providers, &CredentialMap::new())
+}
+
+/// Validate against the tenant's registered credentials as well as the platform catalog.
+pub fn validate_with(
+    doc: &Value,
+    platform_providers: &[String],
+    credentials: &CredentialMap,
+) -> (Option<PolicyDocument>, Vec<Violation>) {
     let mut violations = Vec::new();
     let structurally_valid = structural(doc, &mut violations);
     let Some(object) = doc.as_object() else {
@@ -248,7 +275,7 @@ pub fn validate(
             return (None, violations);
         }
     };
-    semantic(&parsed, platform_providers, &mut violations);
+    semantic(&parsed, platform_providers, credentials, &mut violations);
     (Some(parsed), violations)
 }
 
@@ -509,15 +536,33 @@ fn limits_is_valid(limits: &Value, out: &mut Vec<Violation>) -> bool {
     ok
 }
 
-fn semantic(doc: &PolicyDocument, platform_providers: &[String], out: &mut Vec<Violation>) {
+fn semantic(
+    doc: &PolicyDocument,
+    platform_providers: &[String],
+    credentials: &CredentialMap,
+    out: &mut Vec<Violation>,
+) {
     let tier_count = doc.tiers.len();
-    if (doc.setup == "local" && tier_count != 1) || !(1..=3).contains(&tier_count) {
+    if !(1..=3).contains(&tier_count) {
         out.push(Violation::new("tiers", "tier_count"));
     }
-    let allowed: &[&str] = match doc.setup.as_str() {
-        "local" => &["platform"],
-        "owner_commercial" => &["owner", "platform"],
-        _ => &["byo"],
+    let byo_mode = doc.byo_mode.as_str();
+    if doc.setup == "byo" && byo_mode == "platform_only" {
+        out.push(Violation::new("byo_mode", "byo_mode_conflict"));
+    }
+    let kind_allowed = |kind: &str| -> bool {
+        match doc.setup.as_str() {
+            "local" => match byo_mode {
+                // Mixed platform + BYO hops are allowed in local_allowed.
+                "local_allowed" => matches!(kind, "platform" | "byo"),
+                "platform_only" => kind == "platform",
+                "byo_required" => kind == "byo",
+                _ => false,
+            },
+            "owner_commercial" => matches!(kind, "owner" | "platform"),
+            "byo" => kind == "byo" && byo_mode != "platform_only",
+            _ => false,
+        }
     };
     for (tier, hops) in &doc.tiers {
         if !(1..=3).contains(&hops.len()) {
@@ -531,7 +576,7 @@ fn semantic(doc: &PolicyDocument, platform_providers: &[String], out: &mut Vec<V
                     format!("{base}.target.kind"),
                     "owner_hop_requires_owner_commercial",
                 ));
-            } else if !allowed.contains(&kind) {
+            } else if !kind_allowed(kind) {
                 out.push(Violation::new(
                     format!("{base}.target.kind"),
                     "hop_kind_not_allowed",
@@ -559,7 +604,7 @@ fn semantic(doc: &PolicyDocument, platform_providers: &[String], out: &mut Vec<V
                     }
                 }
                 "owner" => {
-                    // Gate 1a has no configured owner provider: every owner hop is refused.
+                    // Owner keys are not built: every owner hop stays refused.
                     out.push(Violation::new(
                         format!("{base}.target.provider"),
                         "owner_provider_unconfigured",
@@ -572,17 +617,49 @@ fn semantic(doc: &PolicyDocument, platform_providers: &[String], out: &mut Vec<V
                     }
                 }
                 "byo" => {
-                    if hop.target.credential_id.is_none() {
+                    let Some(credential_id) = hop.target.credential_id else {
                         out.push(Violation::new(
                             format!("{base}.target.credential_id"),
                             "credential_required",
                         ));
+                        continue;
+                    };
+                    let Some(credential) = credentials.get(&credential_id) else {
+                        out.push(Violation::new(
+                            format!("{base}.target.credential_id"),
+                            "credential_not_found",
+                        ));
+                        continue;
+                    };
+                    if !credential.enabled {
+                        out.push(Violation::new(
+                            format!("{base}.target.credential_id"),
+                            "credential_disabled",
+                        ));
                     }
-                    if !BYO_PROVIDERS.contains(&hop.target.provider.as_str()) {
+                    if !credential
+                        .provider
+                        .eq_ignore_ascii_case(&hop.target.provider)
+                    {
                         out.push(Violation::new(
                             format!("{base}.target.provider"),
-                            "provider_not_allowed",
+                            "provider_mismatch",
                         ));
+                    }
+                    if !credential.protocol.eq_ignore_ascii_case("openai")
+                        && !credential.protocol.eq_ignore_ascii_case("anthropic")
+                    {
+                        out.push(Violation::new(
+                            format!("{base}.target.provider"),
+                            "protocol_unsupported",
+                        ));
+                    }
+                    if !credential
+                        .allowed_models()
+                        .iter()
+                        .any(|model| model == &hop.model)
+                    {
+                        out.push(Violation::new(format!("{base}.model"), "model_not_allowed"));
                     }
                 }
                 _ => {}
@@ -594,9 +671,6 @@ fn semantic(doc: &PolicyDocument, platform_providers: &[String], out: &mut Vec<V
     }
     if doc.setup == "owner_commercial" {
         out.push(Violation::new("setup", "setup2_disabled"));
-    }
-    if doc.setup == "byo" {
-        out.push(Violation::new("setup", "byo_disabled"));
     }
 }
 
@@ -934,13 +1008,21 @@ mod tests {
 
     #[test]
     fn the_semantic_rules_match_the_reference() {
-        // One tier for `local`; two tiers is a tier_count violation.
-        let mut two = local_doc();
-        two["tiers"]["high"] = json!([{
+        // One to three tiers are accepted for local; a fourth and zero are refused.
+        let mut three = local_doc();
+        three["tiers"]["small"] = json!([{
             "target": {"kind": "platform", "provider": "pgx-local"},
             "model": "local-llm"
         }]);
-        let (_, violations) = validate(&two, &["pgx-local".to_owned()]);
+        three["tiers"]["high"] = json!([{
+            "target": {"kind": "platform", "provider": "pgx-local"},
+            "model": "local-llm"
+        }]);
+        let (_, violations) = validate(&three, &["pgx-local".to_owned()]);
+        assert!(violations.is_empty(), "{violations:?}");
+        let mut zero = local_doc();
+        zero["tiers"] = json!({});
+        let (_, violations) = validate(&zero, &["pgx-local".to_owned()]);
         assert!(
             violations.iter().any(|v| v.code == "tier_count"),
             "{violations:?}"
@@ -964,13 +1046,90 @@ mod tests {
         assert!(codes.contains(&"setup2_disabled"), "{codes:?}");
         assert!(codes.contains(&"owner_provider_unconfigured"), "{codes:?}");
 
+        // BYO setup is enabled; a hop without credential_id is refused, and a registered
+        // tenant credential matching provider/model is accepted.
         let mut byo = local_doc();
         byo["setup"] = json!("byo");
+        byo["byo_mode"] = json!("byo_required");
         byo["tiers"]["medium"][0]["target"] = json!({"kind": "byo", "provider": "openai"});
         let (_, violations) = validate(&byo, &["pgx-local".to_owned()]);
         let codes: Vec<&str> = violations.iter().map(|v| v.code.as_str()).collect();
-        assert!(codes.contains(&"byo_disabled"), "{codes:?}");
         assert!(codes.contains(&"credential_required"), "{codes:?}");
+        assert!(!codes.contains(&"byo_disabled"), "{codes:?}");
+
+        let credential_id = Uuid::now_v7();
+        byo["tiers"]["medium"][0]["target"]["credential_id"] = json!(credential_id);
+        byo["tiers"]["medium"][0]["model"] = json!("gpt-4.1");
+        let mut credentials = CredentialMap::new();
+        credentials.insert(
+            credential_id,
+            RegisteredCredential {
+                id: credential_id,
+                provider: "openai".to_owned(),
+                protocol: "openai".to_owned(),
+                default_model: "gpt-4.1".to_owned(),
+                models: vec!["gpt-4.1".to_owned()],
+                enabled: true,
+            },
+        );
+        let (_, violations) = validate_with(&byo, &["pgx-local".to_owned()], &credentials);
+        assert!(violations.is_empty(), "{violations:?}");
+    }
+
+    #[test]
+    fn byo_mode_controls_platform_and_byo_mixing() {
+        let credential_id = Uuid::now_v7();
+        let mut credentials = CredentialMap::new();
+        credentials.insert(
+            credential_id,
+            RegisteredCredential {
+                id: credential_id,
+                provider: "openai".to_owned(),
+                protocol: "openai".to_owned(),
+                default_model: "gpt-4.1".to_owned(),
+                models: vec![],
+                enabled: true,
+            },
+        );
+        let byo_hop = json!({
+            "target": {"kind": "byo", "provider": "openai", "credential_id": credential_id},
+            "model": "gpt-4.1"
+        });
+        let platform_hop = json!({
+            "target": {"kind": "platform", "provider": "pgx-local"},
+            "model": "local-llm"
+        });
+        // local_allowed mixes platform and byo in one tier.
+        let mut mixed = local_doc();
+        mixed["tiers"]["medium"] = json!([platform_hop, byo_hop]);
+        let (_, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
+        assert!(violations.is_empty(), "{violations:?}");
+        // platform_only forbids byo hops.
+        mixed["byo_mode"] = json!("platform_only");
+        let (_, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
+        assert!(
+            violations.iter().any(|v| v.code == "hop_kind_not_allowed"),
+            "{violations:?}"
+        );
+        // byo_required forbids platform hops.
+        mixed["byo_mode"] = json!("byo_required");
+        let (_, violations) = validate_with(&mixed, &["pgx-local".to_owned()], &credentials);
+        assert!(
+            violations.iter().any(|v| v.code == "hop_kind_not_allowed"),
+            "{violations:?}"
+        );
+        // A credential with a mismatched provider or model is refused.
+        let mut bad = local_doc();
+        bad["setup"] = json!("byo");
+        bad["byo_mode"] = json!("byo_required");
+        bad["tiers"]["medium"] = json!([{
+            "target": {"kind": "byo", "provider": "anthropic", "credential_id": credential_id},
+            "model": "other-model"
+        }]);
+        let (_, violations) = validate_with(&bad, &["pgx-local".to_owned()], &credentials);
+        let codes: Vec<&str> = violations.iter().map(|v| v.code.as_str()).collect();
+        assert!(codes.contains(&"provider_mismatch"), "{codes:?}");
+        assert!(codes.contains(&"model_not_allowed"), "{codes:?}");
     }
 
     #[test]

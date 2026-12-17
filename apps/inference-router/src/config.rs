@@ -146,6 +146,12 @@ pub struct Config {
     pub laya_licence_token: Option<LicenceToken>,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
+    /// `INFERENCE_ROUTER_SECRET_KEK` — base64 32-byte KEK for tenant provider credentials.
+    /// Absent means BYO provider writes are refused with 503; never logged.
+    pub secret_kek: Option<SecretKek>,
+    /// `INFERENCE_ROUTER_BYO_BASE_URL_ALLOWLIST` — hosts (or host:port/origin) allowed to use
+    /// plain http for a BYO provider base URL. Private/loopback hosts stay blocked.
+    pub byo_base_url_allowlist: Vec<String>,
     /// `INFERENCE_ROUTER_INTERNAL_PUBLIC_HOST_SUFFIXES` — Host suffixes that mean the request
     /// came through the PUBLIC ingress; `/api/internal/*` answers 404 for them.
     pub public_host_suffixes: Vec<String>,
@@ -285,6 +291,27 @@ impl LicenceToken {
 }
 
 impl std::fmt::Debug for LicenceToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<redacted>")
+    }
+}
+
+/// A KEK that must never reach `Debug` output.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SecretKek(String);
+
+impl SecretKek {
+    pub fn new(raw: String) -> Self {
+        Self(raw)
+    }
+
+    /// The base64 wire value. Callers hand it only to the sealer.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for SecretKek {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("<redacted>")
     }
@@ -752,6 +779,8 @@ impl Config {
             non_empty(lookup("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN")).map(LicenceToken::new);
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
+        let secret_kek = non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK")).map(SecretKek::new);
+        let byo_base_url_allowlist = comma_list(lookup("INFERENCE_ROUTER_BYO_BASE_URL_ALLOWLIST"));
         let public_host_suffixes =
             match non_empty(lookup("INFERENCE_ROUTER_INTERNAL_PUBLIC_HOST_SUFFIXES")) {
                 Some(raw) => comma_list(Some(raw)),
@@ -834,6 +863,8 @@ impl Config {
             laya_min_margin,
             laya_licence_token,
             private_api_secret,
+            secret_kek,
+            byo_base_url_allowlist,
             public_host_suffixes,
             keycloak_jwks_url,
             portal_jwks_url,

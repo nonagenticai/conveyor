@@ -29,6 +29,7 @@ pub mod routing;
 pub mod scheduler;
 pub mod state;
 pub mod stream;
+pub mod tenant_provider;
 pub mod write_queue;
 
 /// The service name reported by `/` and the `service` log field.
