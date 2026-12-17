@@ -143,7 +143,7 @@ export async function render(ctx) {
           "tr",
           {},
           el("td", { text: firstText(row, ["classification", "kind", "status"]) }),
-          el("td", { text: firstText(row, ["subject", "id", "subject_id", "unit"]) }),
+          el("td", { text: firstText(row, ["subject", "id", "subject_id", "verify", "unit"]) }),
           el("td", { text: gapDetail(row) }),
         ),
       );

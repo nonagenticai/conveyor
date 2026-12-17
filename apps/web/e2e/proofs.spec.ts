@@ -78,17 +78,42 @@ test("@verify=PROOFSWEB.1 the /proofs screen lists certificates and named gaps f
   await expect(gaps).not.toContainText("approval_decide_separation");
 });
 
-test("the /proofs screen renders the honest empty state when the catalogue has no certificates", async ({
+test("the Proofs navigation link opens /proofs and the screen shows the honest empty state", async ({
   page,
 }) => {
   await page.route("**/api/actions/proofs.catalogue/invocations", (route) =>
     route.fulfill(output({ certificates: [], extractions: [], gaps: [] })),
   );
 
-  await page.goto("/proofs");
+  await page.goto("/");
+  const link = page.locator('.sidebar a[href="/proofs"]');
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/\/proofs$/);
+  await expect(link).toHaveClass(/active/);
   await expect(page.getByTestId("proofs-screen")).toBeVisible();
   await expect(page.getByTestId("proofs-certificates")).toContainText(
     "No proof certificates are recorded in this tenant.",
   );
   await expect(page.getByTestId("proofs-gaps")).toContainText("No named gaps are published.");
+});
+
+test("a refused proofs.catalogue read renders the problem panel", async ({ page }) => {
+  await page.route("**/api/actions/proofs.catalogue/invocations", (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Forbidden",
+        status: 403,
+        detail: "proofs.catalogue is not available for this role",
+      }),
+    }),
+  );
+
+  await page.goto("/proofs");
+  await expect(page.getByTestId("proofs-screen")).toBeVisible();
+  await expect(page.locator(".problem")).toContainText(
+    "proofs.catalogue is not available for this role",
+  );
 });

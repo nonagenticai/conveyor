@@ -231,7 +231,7 @@ fn ProofsBody(data: ProofsData) -> impl IntoView {
                                         );
                                         let subject = first_text(
                                             &row,
-                                            &["subject", "id", "subject_id", "unit"],
+                                            &["subject", "id", "subject_id", "verify", "unit"],
                                         );
                                         let detail = gap_detail(&row);
                                         view! {

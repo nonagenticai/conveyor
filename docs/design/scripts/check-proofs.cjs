@@ -140,6 +140,20 @@ has(onlyGaps, "data-proofs-empty", "a gaps-only page still shows the empty certi
 has(onlyGaps, "data-named-gap=\"unit-1234\"", "a gaps-only page still renders its named gap");
 has(onlyGaps, "Named gaps are not proofs", "a gaps-only page keeps the not-a-proof note");
 
+// The published extraction index's gap shape is `kind`/`verify`/`reason`/`source`; the subject
+// cell falls back to the verify id and the classification uses the kind, never a blank row.
+const extractionGap = {
+  kind: "extraction-wall",
+  verify: "svc-01.1",
+  reason: "Implemented: the named test asserts the write only partially",
+  source: "docs/plans/architecture/services/AS-01-portfolio-and-in-flight.md",
+};
+const extractionHtml = P.renderProofs([], [extractionGap], "");
+has(extractionHtml, 'data-named-gap="svc-01.1"', "an extraction-index gap names its verify id as subject");
+has(extractionHtml, "extraction-wall", "an extraction-index gap renders its kind");
+has(extractionHtml, "the named test asserts the write only partially", "an extraction-index gap renders its reason");
+has(extractionHtml, "Named gaps are not proofs", "an extraction-index gap keeps the not-a-proof note");
+
 /* ------------------------------------------------- PROOFSTUDIO.2 wiring */
 const html = fs.readFileSync(path.join(DESIGN, "studio.html"), "utf8");
 const iProofs = html.indexOf('src="proofs.js"');
@@ -166,11 +180,14 @@ const consolePages = studio.slice(studio.indexOf("const CONSOLE_PAGES = new Map(
 has(consolePages, '"proofs",', "CONSOLE_PAGES carries the proofs hash route");
 
 /* ------------------------------------------------- PROOFSTUDIO.3 harness self */
-exists(fs.existsSync(path.join(ROOT, "scripts", "ci", "tests", "proof_studio.sh")), "scripts/ci/tests/proof_studio.sh exists");
-const harness = fs.readFileSync(path.join(ROOT, "scripts", "ci", "tests", "proof_studio.sh"), "utf8");
-has(harness, "ok: PROOFSTUDIO.1", "the harness prints ok: PROOFSTUDIO.1");
-has(harness, "ok: PROOFSTUDIO.2", "the harness prints ok: PROOFSTUDIO.2");
-has(harness, "ok: PROOFSTUDIO.3", "the harness prints ok: PROOFSTUDIO.3");
+const harnessPath = path.join(ROOT, "scripts", "ci", "tests", "proof_studio.sh");
+exists(fs.existsSync(harnessPath), "scripts/ci/tests/proof_studio.sh exists");
+const harness = fs.existsSync(harnessPath) ? fs.readFileSync(harnessPath, "utf8") : "";
+has(harness, "node docs/design/scripts/check-proofs.cjs", "the harness runs check-proofs.cjs");
+has(harness, "if [ \"$rc\" -ne 0 ]", "the harness fails when check-proofs.cjs exits non-zero");
+has(harness, "ok: PROOFSTUDIO.1", "the harness prints ok: PROOFSTUDIO.1 on pass");
+has(harness, "ok: PROOFSTUDIO.2", "the harness prints ok: PROOFSTUDIO.2 on pass");
+has(harness, "ok: PROOFSTUDIO.3", "the harness prints ok: PROOFSTUDIO.3 on pass");
 
 if (failures.length) {
   console.log(`check-proofs: FAILED (${failures.length})`);

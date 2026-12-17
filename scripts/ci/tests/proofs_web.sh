@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Scenario harness for conveyor#3027 — the web /proofs screen.
 #
-#   @verify=PROOFSWEB.2  Proofs is linked in the shell navigation, gated on proofs.catalogue,
-#                        carries one building-directory home room, and the screen renders an
-#                        honest empty state when the catalogue has no certificates
+#   @verify=PROOFSWEB.2  Proofs is a gated shell destination on proofs.catalogue with one
+#                        building-directory home room, and the screen defines honest empty and
+#                        refused-read (ErrorPanel) states; the Playwright spec exercises the
+#                        nav link, empty state and refusal in the web CI job
 #   @verify=PROOFSWEB.3  the route, screen module, navigation entry and the Playwright
 #                        @verify=PROOFSWEB.1 binding are present and exit 0
 #
@@ -36,14 +37,18 @@ need "$SCREEN" 'data-testid="proofs-gaps"' PROOFSWEB.2
 need "$SCREEN" "No proof certificates are recorded in this tenant." PROOFSWEB.2
 need "$SCREEN" "No named gaps are published." PROOFSWEB.2
 need "$SCREEN" "named gap is never rendered as a proof" PROOFSWEB.2
+need "$SCREEN" "ErrorPanel error=error" PROOFSWEB.2
 need apps/web/src/status.rs 'gated("Proofs", "/proofs", Gate::Action("proofs.catalogue"))' PROOFSWEB.2
 need apps/web/src/status.rs 'room("Proofs", "/proofs")' PROOFSWEB.2
 rooms="$(grep -cF 'room("Proofs", "/proofs")' apps/web/src/status.rs || true)"
 if [ "$rooms" != "1" ]; then
   no PROOFSWEB.2 "expected exactly one building-directory home room for /proofs, found $rooms"
 fi
+need "$SPEC" 'a[href="/proofs"]' PROOFSWEB.2
+need "$SPEC" 'No proof certificates are recorded in this tenant.' PROOFSWEB.2
+need "$SPEC" '.problem' PROOFSWEB.2
 if [ "$fail" -eq "$before" ]; then
-  ok PROOFSWEB.2 "Proofs is linked in the shell nav, gated on proofs.catalogue, in one home room, and the screen renders the honest empty state"
+  ok PROOFSWEB.2 "Proofs is gated on proofs.catalogue in the shell nav with one home room, the screen defines honest empty and ErrorPanel refusal states, and the Playwright spec exercises the nav link, empty state and refusal"
 fi
 
 before=$fail

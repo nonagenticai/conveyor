@@ -13253,7 +13253,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
   // Signed out, a design-study destination is not part of the public site — even by direct
   // hash. The public pages are the programme; the rest is the operator console's after sign-in.
   const signInGate = (title) =>
-    `<div class="page enterprise">${heading(title, "This destination is part of the conveyor design study and is available after sign-in.", "", "DESIGN STUDY")}${note("The public site carries the programme: Portfolio, Projects, Plan, Validation, Procedures, Execution, Documents, Contribute and the system architecture. Sign in at the top of the page to open the operator console's design destinations.")}</div>`;
+    `<div class="page enterprise">${heading(title, "This destination is part of the conveyor design study and is available after sign-in.", "", "DESIGN STUDY")}${note("The public site carries the programme: Portfolio, Projects, Plan, Validation, Proofs, Procedures, Execution, Documents, Contribute and the system architecture. Sign in at the top of the page to open the operator console's design destinations.")}</div>`;
   for (const key of Object.keys(pages)) {
     if (PUBLIC_PAGES.has(key)) continue;
     const inner = pages[key];

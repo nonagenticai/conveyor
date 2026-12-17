@@ -23,5 +23,5 @@ if [ "$rc" -ne 0 ]; then
 fi
 
 printf 'ok: PROOFSTUDIO.1 — the Proofs destination renders certificates newest first and lists named gaps separately, never as proofs\n'
-printf 'ok: PROOFSTUDIO.2 — Proofs is routed, linked in both sidebars, deep-linked and loads proofs.js before v2.js\n'
+printf 'ok: PROOFSTUDIO.2 — Proofs is registered in the studio router, both sidebars and the console page map, and loads proofs.js before v2.js\n'
 printf 'ok: PROOFSTUDIO.3 — the offline proof-studio check and harness pass\n'

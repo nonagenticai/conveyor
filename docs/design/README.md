@@ -74,7 +74,7 @@ a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every 
 download, and an attachment is public only while its parent is.
 
 The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
+Proofs, Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
 (Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
 surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
 can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
@@ -268,6 +268,12 @@ linked units, loaded boards and `meta.depends_on` edges — never the design fix
 is the public entry point: it lists the `status:ready` units from the issue registry, the four-check
 claim protocol, the 5/15–30/30+ first-contribution paths, the small-fix path and the credit links.
 Issue status is a published snapshot to verify on GitHub, and the page writes nothing.
+
+The **Proofs** page renders the published snapshot's `proofs` section: every recorded certificate
+newest first with its theorem, verdict, link grade, trust, subject and specification, and any
+named gaps in a separate panel that is never presented as a proof. An absent proofs snapshot
+renders an honest empty state; the pure renderer is `docs/design/proofs.js`, driven by
+`docs/design/scripts/check-proofs.cjs`.
 
 The **Validation** page is the measured programme: every project's status with its evidence, its
 tranche and dependency edges, its units and its gap list; every screen's

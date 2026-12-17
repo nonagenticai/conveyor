@@ -56,7 +56,7 @@
         const classification =
           record.classification || record.kind || record.status || "gap";
         const subject =
-          record.subject || record.id || record.subject_id || record.unit || "—";
+          record.subject || record.id || record.subject_id || record.verify || record.unit || "—";
         const detail =
           record.reason || record.detail || record.message || record.summary || JSON.stringify(record);
         return `<tr data-named-gap="${esc(subject)}"><td>${text(classification)}</td><td><span class="mono">${text(subject)}</span></td><td>${text(detail)}</td></tr>`;
