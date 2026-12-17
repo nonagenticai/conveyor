@@ -47,7 +47,7 @@
 //! | `url` | a `file://` document, or an `http(s)` URL with `allow_network: true` |
 //! | `part_id` | the captured part identifier; also the output name (pattern `^[a-zA-Z0-9_\-\.]+$`) |
 //! | `name` | the output base name (`name` wins when both are given) |
-//! | `duration_ms` / `duration_seconds` | the clip's length (100–120000 ms; exactly one) |
+//! | `duration_ms` / `duration_seconds` | the clip's length (100–600000 ms; exactly one) |
 //! | `fps` | 1–60; defaults to 25, the reference's own measured recording cadence |
 //! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies are applied before the first frame and the file is deleted after the read |
 //! | `login` | a work-directory file holding `{url, username, password, selectors, otp?}`; the executor drives the form over CDP before the first frame and deletes the file after the read |
@@ -179,7 +179,7 @@ const DEFAULT_FPS: u32 = 25;
 /// The captured ranges: `RecordAnimationRequest.duration_ms` / `.fps`, and
 /// `RecordingConfigInput.viewport_{width,height}`.
 const DURATION_MIN_MS: u64 = 100;
-const DURATION_MAX_MS: u64 = 120_000;
+const DURATION_MAX_MS: u64 = 600_000;
 const MIN_FPS: u32 = 1;
 const MAX_FPS: u32 = 60;
 const WIDTH_MIN: u32 = 320;
@@ -295,7 +295,10 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         Page::Remote(_) | Page::Blank => None,
     };
     let inject_needed = plan.scroll.as_ref().is_some_and(|scroll| scroll.enabled)
-        || !plan.interaction_steps.is_empty();
+        || !plan.interaction_steps.is_empty()
+        || plan.hide_css.is_some()
+        || !plan.hide_selectors.is_empty()
+        || plan.bypass_csp;
     let out_width = even_dimension((f64::from(plan.width) * plan.capture_scale).round() as u32);
     let out_height = even_dimension((f64::from(plan.height) * plan.capture_scale).round() as u32);
     for index in 0..plan.frames {
@@ -304,7 +307,12 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
         let frame_page = if inject_needed {
             match &base_html {
                 Some(html) => {
-                    let document = inject_record_script(html, &plan, time_ms);
+                    let html = if plan.bypass_csp {
+                        strip_csp_meta(html)
+                    } else {
+                        html.clone()
+                    };
+                    let document = inject_record_script(&html, &plan, time_ms);
                     let path = config
                         .work_dir
                         .join(format!("{}-frame-{index:05}.html", plan.stem));
@@ -1023,7 +1031,40 @@ fn inject_record_script(html: &str, plan: &Plan, time_ms: f64) -> String {
          }})();</script>",
         cfg = script_safe_value(&cfg)
     );
-    inject_before_body_end(html, &script)
+    let mut css = plan.hide_css.clone().unwrap_or_default();
+    for selector in &plan.hide_selectors {
+        css.push_str(&format!("{selector}{{display:none!important}}"));
+    }
+    let fragment = if css.trim().is_empty() {
+        script
+    } else {
+        format!("<style>{css}</style>{script}")
+    };
+    inject_before_body_end(html, &fragment)
+}
+
+/// Remove `<meta http-equiv="Content-Security-Policy" ...>` tags from a caller-supplied page so
+/// `bypass_csp` lets injected styles apply on the virtual-time capture path.
+fn strip_csp_meta(html: &str) -> String {
+    let lowered = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len());
+    let mut cursor = 0;
+    while let Some(relative) = lowered[cursor..].find("<meta") {
+        let start = cursor + relative;
+        let Some(end_relative) = lowered[start..].find('>') else {
+            break;
+        };
+        let end = start + end_relative + 1;
+        let tag = &lowered[start..end];
+        if tag.contains("http-equiv") && tag.contains("content-security-policy") {
+            out.push_str(&html[cursor..start]);
+        } else {
+            out.push_str(&html[cursor..end]);
+        }
+        cursor = end;
+    }
+    out.push_str(&html[cursor..]);
+    out
 }
 
 fn script_safe_value(value: &Value) -> String {
@@ -1299,18 +1340,6 @@ impl Plan {
             })?),
         };
         let options = recording_config(map, recording)?;
-        if options.bypass_csp && !has_live_steps {
-            return Err(refuse(
-                code::BYPASS_CSP,
-                "bypass_csp requires a scripted steps recording",
-            ));
-        }
-        if (options.hide_css.is_some() || !options.hide_selectors.is_empty()) && !has_live_steps {
-            return Err(refuse(
-                code::HIDE_CSS,
-                "hide_css/hide_selectors require a scripted steps recording",
-            ));
-        }
         for (index, step) in live_steps.iter().enumerate() {
             if let steps::StepAction::Goto { url } = &step.action {
                 if !allow_network {
@@ -1332,6 +1361,22 @@ impl Plan {
             allow_private_network,
             has_live_steps,
         )?;
+        let injectable_page = matches!(&page, Page::Html(_) | Page::File(_));
+        if options.bypass_csp && !has_live_steps && !injectable_page {
+            return Err(refuse(
+                code::BYPASS_CSP,
+                "bypass_csp requires a scripted steps recording or an html/input page source",
+            ));
+        }
+        if (options.hide_css.is_some() || !options.hide_selectors.is_empty())
+            && !has_live_steps
+            && !injectable_page
+        {
+            return Err(refuse(
+                code::HIDE_CSS,
+                "hide_css/hide_selectors require a scripted steps recording or an html/input page source",
+            ));
+        }
         let (width, height) = viewport(map, recording)?;
         let has_duration = map.get("duration_ms").filter(|v| !v.is_null()).is_some()
             || map
@@ -1982,7 +2027,7 @@ fn is_private_host(host: &str) -> bool {
 /// Playwright exports session cookies with `expires: -1`; CDP would keep those in the bootstrap
 /// browser's memory and lose them when it closes. The cookie store is flushed to the profile the
 /// frame launches share, so the bootstrap cookie must be persistent — one hour outlives any
-/// recording (120 s ceiling) and dies with the profile, which [`SessionProfile`] deletes.
+/// recording (600 s ceiling) and dies with the profile, which [`SessionProfile`] deletes.
 const SESSION_COOKIE_SECS: i64 = 3600;
 
 /// How long the bootstrap browser has to close and flush the cookie store.
@@ -4165,7 +4210,7 @@ mod tests {
         assert_eq!(cdp["cookies"][0]["secure"], json!(true));
         assert_eq!(cdp["cookies"][0]["sameSite"], json!("Lax"));
         // A session cookie is made persistent for the bootstrap profile; one hour outlives the
-        // 120 s recording ceiling.
+        // 600 s recording ceiling.
         let expires = cdp["cookies"][0]["expires"]
             .as_i64()
             .expect("expires is a number");
@@ -4985,5 +5030,97 @@ mod tests {
                 "no refusal may echo the secret: {message}"
             );
         }
+    }
+
+    #[test]
+    fn duration_ceiling_is_ten_minutes() {
+        let config = scratch("duration-ceiling");
+        let mut params = json!({
+            "html": "<p>duration</p>",
+            "part_id": "dur001",
+            "duration_ms": 600_000,
+            "width": 320,
+            "height": 240,
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("600000 ms is accepted");
+        assert_eq!(plan.duration_ms, 600_000);
+
+        params["duration_ms"] = json!(600_001);
+        let error = Plan::parse(&params, &config.work_dir)
+            .err()
+            .expect("600001 ms is refused");
+        assert!(
+            error.to_string().contains("100 and 600000"),
+            "the refusal names the new range: {error}"
+        );
+    }
+
+    #[test]
+    fn virtual_frames_apply_hide_css_and_selectors() {
+        let config = scratch("virtual-hide");
+        let params = json!({
+            "html": "<html><body><div class=\"banner\">x</div></body></html>",
+            "part_id": "hide001",
+            "duration_ms": 100,
+            "width": 320,
+            "height": 240,
+            "hide_css": ".env-bar{display:none}",
+            "hide_selectors": [".banner"],
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("hide controls parse");
+        let Page::Html(html) = &plan.page else {
+            panic!("the inline html page is the source");
+        };
+        let document = inject_record_script(html, &plan, 0.0);
+        assert!(document.contains(".env-bar{display:none}"), "{document}");
+        assert!(
+            document.contains(".banner{display:none!important}"),
+            "{document}"
+        );
+    }
+
+    #[test]
+    fn virtual_frames_strip_csp_when_bypassing() {
+        let config = scratch("virtual-csp");
+        let params = json!({
+            "html": "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"style-src 'none'\"></head><body><p>x</p></body></html>",
+            "part_id": "csp001",
+            "duration_ms": 100,
+            "width": 320,
+            "height": 240,
+            "bypass_csp": true,
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("bypass_csp parses");
+        let Page::Html(html) = &plan.page else {
+            panic!("the inline html page is the source");
+        };
+        let document = inject_record_script(&strip_csp_meta(html), &plan, 0.0);
+        assert!(
+            !document
+                .to_ascii_lowercase()
+                .contains("content-security-policy"),
+            "{document}"
+        );
+    }
+
+    #[test]
+    fn remote_url_banner_controls_stay_refused() {
+        let config = scratch("remote-hide");
+        let params = json!({
+            "url": "https://example.com/",
+            "allow_network": true,
+            "part_id": "remote001",
+            "duration_ms": 1000,
+            "width": 320,
+            "height": 240,
+            "hide_css": ".env-bar{display:none}",
+        });
+        let error = Plan::parse(&params, &config.work_dir)
+            .err()
+            .expect("a remote url has no page source to inject into");
+        assert!(
+            error.to_string().contains("hide_css_not_supported"),
+            "{error}"
+        );
     }
 }

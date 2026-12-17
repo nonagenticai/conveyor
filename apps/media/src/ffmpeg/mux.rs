@@ -40,7 +40,12 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use super::compile::{master_filter, measure_loudness};
 use crate::common::{CapabilityError, Config, process};
+
+/// The narration master target, matching the compile leg's loudness contract (U4.P3.2).
+const MASTER_LUFS: f64 = -14.0;
+const MASTER_TRUE_PEAK: f64 = -1.0;
 
 /// The kind slug this module implements.
 pub const KIND: &str = "media.mux_video";
@@ -81,7 +86,9 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         &plan.video.display().to_string(),
     ]);
     let mut next_input = 1usize;
+    let mut narration_master = None;
     let audio_input = if let Some(audio) = &plan.audio {
+        narration_master = measure_loudness(audio).await?;
         args.push("-i".to_owned());
         args.push(audio.display().to_string());
         let index = next_input;
@@ -107,6 +114,10 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         args.push(format!("{audio_index}:a:0"));
         args.push("-c:v".to_owned());
         args.push("copy".to_owned());
+        if let Some(measured) = &narration_master {
+            args.push("-af".to_owned());
+            args.push(master_filter(MASTER_LUFS, MASTER_TRUE_PEAK, measured));
+        }
         args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
         args.push("-shortest".to_owned());
     } else {
@@ -589,6 +600,43 @@ mod tests {
         assert!(
             (measured - 1.0).abs() < 0.2,
             "the mux is {measured}s, expected ~1.0s"
+        );
+    }
+
+    #[tokio::test]
+    async fn mux_masters_narration_to_minus_fourteen_lufs() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let config = scratch("masters");
+        let inputs = config.work_dir.join("inputs");
+        colour_clip(&inputs, "film.mp4").await;
+        narration_wav(&inputs, "voice.wav").await;
+        mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "name": "mastered.mp4"
+            }),
+            &config,
+        )
+        .await
+        .expect("the narration muxes");
+        let output = config.out_dir.join("mastered.mp4");
+        let measured = measure_loudness(&output)
+            .await
+            .expect("loudness measures")
+            .expect("the output carries audio");
+        let integrated: f64 = measured.input_i.parse().expect("input_i is a number");
+        let peak: f64 = measured.input_tp.parse().expect("input_tp is a number");
+        assert!(
+            (integrated - (-14.0)).abs() <= 0.5,
+            "integrated loudness {integrated} LUFS is not -14 ± 0.5"
+        );
+        assert!(
+            peak <= -0.5,
+            "true peak {peak} dBTP exceeds the -1 dBTP target by more than AAC overshoot"
         );
     }
 }
