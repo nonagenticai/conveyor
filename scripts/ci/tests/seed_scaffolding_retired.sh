@@ -11,3 +11,4 @@ if grep -q "seed_proof" scripts/ci/design-pack.sh; then
   exit 1
 fi
 bash scripts/ci/design-pack.sh --self-test
+echo "ok: SEEDCLEAN.1.1 the seedproof receipt, validator and design-pack entry are retired"
