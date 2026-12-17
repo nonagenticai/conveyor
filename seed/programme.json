@@ -556,6 +556,7 @@
       "meta": {
         "adm_phase": "A",
         "closure_deferred_to_tranche": 15,
+        "deferred": true,
         "closure_outputs": [
           "evidence",
           "closure-review"
@@ -1077,9 +1078,9 @@
           2779,
           2435
         ],
-        "measured_status": "proposed",
+        "measured_status": "built",
         "plan": "docs/plans/merqi/M8/strategy-capability.md",
-        "plan_status": "planned",
+        "plan_status": "active",
         "roadmap": {
           "path": "docs/plans/merqi/V2-ROADMAP.md",
           "waves": [
