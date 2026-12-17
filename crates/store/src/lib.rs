@@ -228,6 +228,8 @@ pub mod seed;
 pub mod seed_benchmark;
 pub mod seed_organisation;
 pub mod seed_programme;
+// conveyor#2441 P3: the early-access signup queue (0202_signup_approvals.sql).
+pub mod signup;
 pub mod snapshot;
 // #1804: the tenant-scoped, versioned storyboard panel board, its per-panel compare-and-swap
 // and its byte-exact voice-over lines.

@@ -843,6 +843,10 @@ mod tests {
                 // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
                 // 0187_capability_merge .. 0200_strategy_capability at this merge).
                 (201, "card wbs node unique".to_owned()),
+                // conveyor#2441 (P3): the early-access signup queue — intake, Telegram and
+                // super-admin decisions, provisioning steps and the additive P5 removal/retention
+                // columns (0202_signup_approvals.sql).
+                (202, "signup approvals".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
