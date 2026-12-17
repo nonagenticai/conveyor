@@ -40,9 +40,7 @@
     "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
-    "master_entity": "global master entity register; platform master-data metadata, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
-    "source_of_truth_matrix": "global source-of-truth matrix; platform ownership metadata, never tenant data",
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row",
     "worker_heartbeat": "global worker liveness heartbeat; a process fact, never tenant data"
   },
@@ -94,12 +92,6 @@
       "definition": "Identifier of the Accepted user associated with a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
-    },
-    {
-      "term": "accountable_seat",
-      "definition": "The `accountable_seat` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "acting_granularity",
@@ -382,12 +374,6 @@
       "definition": "The `approval_policy` table stores Approval policy records in the spine bounded context.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
-    },
-    {
-      "term": "approval_state",
-      "definition": "The `approval_state` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "approve_each_round",
@@ -972,12 +958,6 @@
       "steward": "conveyor-work-data-steward"
     },
     {
-      "term": "board_version",
-      "definition": "The `board_version` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "body",
       "definition": "Text body of a row.",
       "owner": "conveyor-data-owner",
@@ -1098,12 +1078,6 @@
       "steward": "conveyor-work-data-steward"
     },
     {
-      "term": "budget",
-      "definition": "The `budget` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "budget_chars",
       "definition": "The Budget chars business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -1176,12 +1150,6 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
-      "term": "call_index",
-      "definition": "The `call_index` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "callback_url",
       "definition": "The Callback URL business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
@@ -1192,18 +1160,6 @@
       "definition": "The Caller kind business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
-    },
-    {
-      "term": "campaign",
-      "definition": "The `campaign` table stores campaign records in the work bounded context.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "campaign_id",
-      "definition": "The `campaign_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "can_comment",
@@ -1252,12 +1208,6 @@
       "definition": "Identifier of the Candidate version associated with a row.",
       "owner": "conveyor-kata-data-owner",
       "steward": "conveyor-kata-data-steward"
-    },
-    {
-      "term": "canonical_key",
-      "definition": "The `canonical_key` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "capabilities",
@@ -1524,12 +1474,6 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
-      "term": "child_position",
-      "definition": "The `child_position` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "child_process_key",
       "definition": "The Child process key business attribute recorded on a row.",
       "owner": "conveyor-work-data-owner",
@@ -1704,12 +1648,6 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
-      "term": "concern",
-      "definition": "The `concern` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "concerns",
       "definition": "The Concerns business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -1740,18 +1678,6 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
-      "term": "consent_recorded_at",
-      "definition": "The `consent_recorded_at` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "consent_to_contact",
-      "definition": "The `consent_to_contact` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "consolidated_at",
       "definition": "Timestamp recorded for Consolidated at on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -1762,12 +1688,6 @@
       "definition": "Timestamp when the one-time token was consumed.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "consumer",
-      "definition": "The `consumer` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "content",
@@ -2502,18 +2422,6 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
-      "term": "eligible_memory",
-      "definition": "The `eligible_memory` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "eligible_sources",
-      "definition": "The `eligible_sources` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "email",
       "definition": "The Email business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
@@ -2610,12 +2518,6 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
-      "term": "entity",
-      "definition": "The `entity` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "entity_id",
       "definition": "Identifier of the Entity associated with a row.",
       "owner": "conveyor-architecture-data-owner",
@@ -2626,12 +2528,6 @@
       "definition": "The Entity type business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
-    },
-    {
-      "term": "entries",
-      "definition": "The `entries` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "entry_action",
@@ -2820,12 +2716,6 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
-      "term": "event_type",
-      "definition": "The `event_type` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "events",
       "definition": "The Events business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
@@ -2848,18 +2738,6 @@
       "definition": "The Evidence refs business attribute recorded on a row.",
       "owner": "conveyor-organisation-data-owner",
       "steward": "conveyor-organisation-data-steward"
-    },
-    {
-      "term": "excluded_at",
-      "definition": "The `excluded_at` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "excluded_by",
-      "definition": "The `excluded_by` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "excluded_events",
@@ -2930,30 +2808,6 @@
     {
       "term": "external_ref",
       "definition": "The External ref business attribute recorded on a row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "extract_state",
-      "definition": "The `extract_state` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "extracted_at",
-      "definition": "The `extracted_at` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "extraction_error",
-      "definition": "The `extraction_error` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "extraction_state",
-      "definition": "The `extraction_state` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
     },
@@ -3114,12 +2968,6 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
-      "term": "from_list_id",
-      "definition": "The `from_list_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "from_name",
       "definition": "Display name of the sender.",
       "owner": "conveyor-platform-data-owner",
@@ -3136,12 +2984,6 @@
       "definition": "The From project business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
-    },
-    {
-      "term": "from_state",
-      "definition": "The `from_state` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "from_type",
@@ -3426,12 +3268,6 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
-      "term": "identity_crosswalk",
-      "definition": "The `identity_crosswalk` table stores identity crosswalk records in the spine bounded context.",
-      "owner": "conveyor-platform-data-owner",
-      "steward": "conveyor-platform-data-steward"
-    },
-    {
       "term": "image",
       "definition": "The Image business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
@@ -3472,12 +3308,6 @@
       "definition": "Timestamp when the book asset was imported.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "imported_by",
-      "definition": "The `imported_by` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "improvement_note",
@@ -4044,12 +3874,6 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
-      "term": "lead",
-      "definition": "The `lead` table stores lead records in the work bounded context.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
       "term": "lead_capture",
       "definition": "The `lead_capture` table records captured leads for the ten-minute dedupe and rolling caps (#2377).",
       "owner": "conveyor-work-data-owner",
@@ -4112,12 +3936,6 @@
     {
       "term": "level",
       "definition": "The Level business attribute recorded on a row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "licence",
-      "definition": "The `licence` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
     },
@@ -4188,12 +4006,6 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
-      "term": "locator",
-      "definition": "The `locator` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "lock_version",
       "definition": "Optimistic-concurrency version for If-Match checks on a row.",
       "owner": "conveyor-data-owner",
@@ -4210,24 +4022,6 @@
       "definition": "The Mandatory business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
-    },
-    {
-      "term": "manifest_id",
-      "definition": "The `manifest_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "master_entity",
-      "definition": "The `master_entity` table stores master entity records in the spine bounded context.",
-      "owner": "conveyor-platform-data-owner",
-      "steward": "conveyor-platform-data-steward"
-    },
-    {
-      "term": "match_rule",
-      "definition": "The `match_rule` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "max_attempts",
@@ -4350,12 +4144,6 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
-      "term": "memory_record_exclusion",
-      "definition": "The `memory_record_exclusion` table stores memory record exclusion records in the inference bounded context.",
-      "owner": "conveyor-inference-data-owner",
-      "steward": "conveyor-inference-data-steward"
-    },
-    {
       "term": "merge_approval_id",
       "definition": "Identifier of the Merge approval associated with a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -4372,12 +4160,6 @@
       "definition": "Timestamp recorded for Merged at on a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "merged_into",
-      "definition": "The `merged_into` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "merged_into_storyboard_id",
@@ -4474,12 +4256,6 @@
       "definition": "Actor or source that minted the book request.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "missing",
-      "definition": "The `missing` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "mitigation",
@@ -4642,18 +4418,6 @@
       "definition": "Native-language name of the edition.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "natural_key",
-      "definition": "The `natural_key` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "next_review_at",
-      "definition": "The `next_review_at` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "next_run_at",
@@ -4926,12 +4690,6 @@
       "steward": "conveyor-data-steward"
     },
     {
-      "term": "pack_id",
-      "definition": "The `pack_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "pack_key",
       "definition": "The Pack key business attribute recorded on a row.",
       "owner": "conveyor-inference-data-owner",
@@ -5056,12 +4814,6 @@
       "definition": "The Pass to pass business attribute recorded on a row.",
       "owner": "conveyor-benchmark-data-owner",
       "steward": "conveyor-benchmark-data-steward"
-    },
-    {
-      "term": "passage_id",
-      "definition": "The `passage_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "patch",
@@ -5230,12 +4982,6 @@
       "definition": "The `platform_admin` table stores Platform admin records in the spine bounded context.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
-    },
-    {
-      "term": "policy",
-      "definition": "The `policy` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "policy_id",
@@ -5598,12 +5344,6 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
-      "term": "project_deliverable",
-      "definition": "The `project_deliverable` table stores project deliverable records in the delivery bounded context.",
-      "owner": "conveyor-delivery-data-owner",
-      "steward": "conveyor-delivery-data-steward"
-    },
-    {
       "term": "project_dependency",
       "definition": "The `project_dependency` table stores Project dependency records in the delivery bounded context.",
       "owner": "conveyor-delivery-data-owner",
@@ -5844,12 +5584,6 @@
       "steward": "conveyor-data-steward"
     },
     {
-      "term": "qualification",
-      "definition": "The `qualification` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "quality_attribute",
       "definition": "The Quality attribute business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -5994,24 +5728,6 @@
       "steward": "conveyor-platform-data-steward"
     },
     {
-      "term": "reconstructable",
-      "definition": "The `reconstructable` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "record_id",
-      "definition": "The `record_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "record_kind",
-      "definition": "The `record_kind` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "record_page",
       "definition": "The `record_page` table stores Record page records in the delivery bounded context.",
       "owner": "conveyor-delivery-data-owner",
@@ -6034,12 +5750,6 @@
       "definition": "The `record_state` table stores Record state records in the delivery bounded context.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
-    },
-    {
-      "term": "record_table",
-      "definition": "The `record_table` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "recorded_at",
@@ -6414,12 +6124,6 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
-      "term": "review_date",
-      "definition": "The `review_date` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "review_id",
       "definition": "Identifier of the Review associated with a row.",
       "owner": "conveyor-architecture-data-owner",
@@ -6436,12 +6140,6 @@
       "definition": "The Review note business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
-    },
-    {
-      "term": "review_state",
-      "definition": "The `review_state` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "reviewed_at",
@@ -6600,18 +6298,6 @@
       "steward": "conveyor-work-data-steward"
     },
     {
-      "term": "run_context_call",
-      "definition": "The `run_context_call` table stores run context call records in the work bounded context.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "run_context_manifest",
-      "definition": "The `run_context_manifest` table stores run context manifest records in the work bounded context.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
-    },
-    {
       "term": "run_id",
       "definition": "Identifier of the Run associated with a row.",
       "owner": "conveyor-data-owner",
@@ -6664,12 +6350,6 @@
       "definition": "The `runner_run` table stores Runner run records in the inference bounded context.",
       "owner": "conveyor-inference-data-owner",
       "steward": "conveyor-inference-data-steward"
-    },
-    {
-      "term": "sales_transition",
-      "definition": "The `sales_transition` table stores sales transition records in the work bounded context.",
-      "owner": "conveyor-work-data-owner",
-      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "sandbox_ref",
@@ -6996,30 +6676,6 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
-      "term": "source_of_truth_matrix",
-      "definition": "The `source_of_truth_matrix` table stores source of truth matrix records in the spine bounded context.",
-      "owner": "conveyor-platform-data-owner",
-      "steward": "conveyor-platform-data-steward"
-    },
-    {
-      "term": "source_pack",
-      "definition": "The `source_pack` table stores source pack records in the knowledge bounded context.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "source_pack_member",
-      "definition": "The `source_pack_member` table stores source pack member records in the knowledge bounded context.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "source_passage",
-      "definition": "The `source_passage` table stores source passage records in the knowledge bounded context.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
       "term": "source_ref",
       "definition": "The reference within the cited source document of a strategy claim.",
       "owner": "conveyor-knowledge-data-owner",
@@ -7176,28 +6832,10 @@
       "steward": "conveyor-delivery-data-steward"
     },
     {
-      "term": "step_action",
-      "definition": "The `step_action` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "step_gate",
-      "definition": "The `step_gate` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "step_id",
       "definition": "Identifier of the Step associated with a row.",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
-    },
-    {
-      "term": "step_position",
-      "definition": "The `step_position` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "stop_reason",
@@ -7260,22 +6898,10 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
-      "term": "storyboard_event",
-      "definition": "The `storyboard_event` table stores storyboard event records in the knowledge bounded context.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
       "term": "storyboard_id",
       "definition": "Identifier of the Storyboard associated with a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "storyboard_key",
-      "definition": "The `storyboard_key` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "storyboard_merge",
@@ -7290,20 +6916,8 @@
       "steward": "conveyor-knowledge-data-steward"
     },
     {
-      "term": "storyboard_panel_image",
-      "definition": "The `storyboard_panel_image` table stores storyboard panel image records in the knowledge bounded context.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
       "term": "storyboard_scene",
       "definition": "The `storyboard_scene` table stores Storyboard scene records in the knowledge bounded context.",
-      "owner": "conveyor-knowledge-data-owner",
-      "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "storyboard_snapshot",
-      "definition": "The `storyboard_snapshot` table stores storyboard snapshot records in the knowledge bounded context.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
     },
@@ -7446,12 +7060,6 @@
       "steward": "conveyor-data-steward"
     },
     {
-      "term": "supersedes_reason",
-      "definition": "The `supersedes_reason` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "support_level",
       "definition": "The Support level business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
@@ -7480,18 +7088,6 @@
       "definition": "The Synopsis business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
       "steward": "conveyor-knowledge-data-steward"
-    },
-    {
-      "term": "system",
-      "definition": "The `system` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "system_of_record",
-      "definition": "The `system_of_record` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "tags",
@@ -7764,12 +7360,6 @@
       "steward": "conveyor-architecture-data-steward"
     },
     {
-      "term": "to_list_id",
-      "definition": "The `to_list_id` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "to_position_id",
       "definition": "Identifier of the To position associated with a row.",
       "owner": "conveyor-data-owner",
@@ -7780,12 +7370,6 @@
       "definition": "The To project business attribute recorded on a row.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
-    },
-    {
-      "term": "to_state",
-      "definition": "The `to_state` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
     },
     {
       "term": "to_type",
@@ -8106,18 +7690,6 @@
       "steward": "conveyor-data-steward"
     },
     {
-      "term": "valid_from",
-      "definition": "The `valid_from` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "valid_until",
-      "definition": "The `valid_until` attribute recorded on a database row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
       "term": "value",
       "definition": "The Value business attribute recorded on a row.",
       "owner": "conveyor-data-owner",
@@ -8156,12 +7728,6 @@
     {
       "term": "verdict",
       "definition": "The Verdict business attribute recorded on a row.",
-      "owner": "conveyor-data-owner",
-      "steward": "conveyor-data-steward"
-    },
-    {
-      "term": "verifier",
-      "definition": "The `verifier` attribute recorded on a database row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
     },
@@ -11488,42 +11054,6 @@
           "constraints": [],
           "definition": "Text value Terminal reason recorded on the Architecture contract row.",
           "glossary_term": "terminal_reason",
-          "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "purpose",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `purpose` text recorded on the Architecture contract row.",
-          "glossary_term": "purpose",
-          "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "scope",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `scope` text recorded on the Architecture contract row.",
-          "glossary_term": "scope",
-          "owner": "conveyor-architecture-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "review_date",
-          "type": "date",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `review_date` date recorded on the Architecture contract row.",
-          "glossary_term": "review_date",
           "owner": "conveyor-architecture-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -18290,162 +17820,6 @@
           "definition": "Timestamp of the last update to the Business capability row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "campaign",
-      "context": "work",
-      "created_in": "0207_campaign_lead_sales.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `campaign` table stores campaign records in the work bounded context.",
-      "glossary_term": "campaign",
-      "owner": "conveyor-work-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "AS-31 campaign and lead intake: one campaign row per reviewed brief (conveyor#2719).",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "card",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Campaign row.",
-          "glossary_term": "id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [],
-          "definition": "Tenant that owns the Campaign row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "name",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(name) <> '')"
-          ],
-          "definition": "The `name` text recorded on the Campaign row.",
-          "glossary_term": "name",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "brief",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [],
-          "definition": "The `brief` jsonb recorded on the Campaign row.",
-          "glossary_term": "brief",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "accountable_seat",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Campaign row.",
-          "glossary_term": "accountable_seat",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "status",
-          "type": "text",
-          "nullable": false,
-          "default": "'active'",
-          "constraints": [
-            "check: (status IN ('draft', 'active', 'archived'))"
-          ],
-          "definition": "The `status` text recorded on the Campaign row.",
-          "glossary_term": "status",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "lead_card_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references card(id)"
-          ],
-          "definition": "Identifier of the referenced `card` row associated with the Campaign row.",
-          "glossary_term": "lead_card_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "version",
-          "type": "bigint",
-          "nullable": false,
-          "default": "1",
-          "constraints": [],
-          "definition": "The `version` bigint recorded on the Campaign row.",
-          "glossary_term": "version",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Campaign row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Campaign row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
@@ -30334,232 +29708,6 @@
       ]
     },
     {
-      "table": "identity_crosswalk",
-      "context": "spine",
-      "created_in": "0205_master_data.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `identity_crosswalk` table stores identity crosswalk records in the spine bounded context.",
-      "glossary_term": "identity_crosswalk",
-      "owner": "conveyor-platform-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "master_entity",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Identity crosswalk row.",
-          "glossary_term": "id",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)",
-            "unique (tenant_id, entity, record_id, system)"
-          ],
-          "definition": "Tenant that owns the Identity crosswalk row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "entity",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references master_entity(entity)",
-            "unique (tenant_id, entity, record_id, system)"
-          ],
-          "definition": "Identifier of the referenced `master_entity` row associated with the Identity crosswalk row.",
-          "glossary_term": "entity",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "record_id",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(record_id) <> '')",
-            "unique (tenant_id, entity, record_id, system)"
-          ],
-          "definition": "The `record_id` text recorded on the Identity crosswalk row.",
-          "glossary_term": "record_id",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "system",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (system IN ('strata', 'inference_router', 'licensing', 'github', 'kubernetes'))",
-            "unique (tenant_id, entity, record_id, system)"
-          ],
-          "definition": "The `system` text recorded on the Identity crosswalk row.",
-          "glossary_term": "system",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "external_id",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(external_id) <> '')"
-          ],
-          "definition": "The `external_id` text recorded on the Identity crosswalk row.",
-          "glossary_term": "external_id",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "source",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(source) <> '')"
-          ],
-          "definition": "The `source` text recorded on the Identity crosswalk row.",
-          "glossary_term": "source",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "match_rule",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (match_rule IN ('exact_id', 'pinned_reference', 'slug', 'content_hash', 'provider_model_ref', 'licence_tenant_id', 'repo_issue_ref', 'namespace_job_name'))"
-          ],
-          "definition": "The `match_rule` text recorded on the Identity crosswalk row.",
-          "glossary_term": "match_rule",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "approval_state",
-          "type": "text",
-          "nullable": false,
-          "default": "'pending'",
-          "constraints": [
-            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
-            "check: ( merged_into IS NULL OR (approval_state = 'approved' AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
-            "check: (approval_state IN ('pending', 'approved', 'rejected'))"
-          ],
-          "definition": "The `approval_state` text recorded on the Identity crosswalk row.",
-          "glossary_term": "approval_state",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "approved_by",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
-            "check: ( merged_into IS NULL OR (approval_state = 'approved' AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
-          ],
-          "definition": "The `approved_by` text recorded on the Identity crosswalk row.",
-          "glossary_term": "approved_by",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "approved_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "check: ( (approval_state = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL) )",
-            "check: ( merged_into IS NULL OR (approval_state = 'approved' AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
-          ],
-          "definition": "The `approved_at` timestamptz recorded on the Identity crosswalk row.",
-          "glossary_term": "approved_at",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "merged_into",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "check: ( merged_into IS NULL OR (approval_state = 'approved' AND approved_by IS NOT NULL AND approved_at IS NOT NULL) )"
-          ],
-          "definition": "The `merged_into` text recorded on the Identity crosswalk row.",
-          "glossary_term": "merged_into",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Identity crosswalk row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Identity crosswalk row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
       "table": "industry",
       "context": "organisation",
       "created_in": "0040_organisation.sql",
@@ -34340,218 +33488,6 @@
       ]
     },
     {
-      "table": "lead",
-      "context": "work",
-      "created_in": "0207_campaign_lead_sales.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `lead` table stores lead records in the work bounded context.",
-      "glossary_term": "lead",
-      "owner": "conveyor-work-data-owner",
-      "classification": "confidential",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "AS-31 typed lead row beside its crm_lead card, recording consent to contact and accountable seat (conveyor#2719).",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "campaign",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "card",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Lead row.",
-          "glossary_term": "id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [],
-          "definition": "Tenant that owns the Lead row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "campaign_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references campaign(id)"
-          ],
-          "definition": "Identifier of the referenced `campaign` row associated with the Lead row.",
-          "glossary_term": "campaign_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "card_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references card(id)"
-          ],
-          "definition": "Identifier of the referenced `card` row associated with the Lead row.",
-          "glossary_term": "card_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "name",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(name) <> '')"
-          ],
-          "definition": "The `name` text recorded on the Lead row.",
-          "glossary_term": "name",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "email",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `email` text recorded on the Lead row.",
-          "glossary_term": "email",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "source",
-          "type": "text",
-          "nullable": false,
-          "default": "'intake'",
-          "constraints": [],
-          "definition": "The `source` text recorded on the Lead row.",
-          "glossary_term": "source",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "accountable_seat",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Lead row.",
-          "glossary_term": "accountable_seat",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "consent_to_contact",
-          "type": "boolean",
-          "nullable": false,
-          "default": "false",
-          "constraints": [
-            "check: (NOT consent_to_contact OR consent_recorded_at IS NOT NULL)"
-          ],
-          "definition": "The `consent_to_contact` boolean recorded on the Lead row.",
-          "glossary_term": "consent_to_contact",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "consent_recorded_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "check: (NOT consent_to_contact OR consent_recorded_at IS NOT NULL)"
-          ],
-          "definition": "The `consent_recorded_at` timestamptz recorded on the Lead row.",
-          "glossary_term": "consent_recorded_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "qualification",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [],
-          "definition": "The `qualification` jsonb recorded on the Lead row.",
-          "glossary_term": "qualification",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "version",
-          "type": "bigint",
-          "nullable": false,
-          "default": "1",
-          "constraints": [],
-          "definition": "The `version` bigint recorded on the Lead row.",
-          "glossary_term": "version",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Lead row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Lead row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
       "table": "lead_capture",
       "context": "work",
       "created_in": "0192_lead_capture.sql",
@@ -35162,159 +34098,6 @@
           "definition": "Timestamp of the last update to the List row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "master_entity",
-      "context": "spine",
-      "created_in": "0205_master_data.sql",
-      "tenancy": "none",
-      "lifecycle_class": "mutable",
-      "definition": "The `master_entity` table stores master entity records in the spine bounded context.",
-      "glossary_term": "master_entity",
-      "owner": "conveyor-platform-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [],
-      "columns": [
-        {
-          "name": "entity",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (entity ~ '^[a-z][a-z0-9_]*$')",
-            "primary key"
-          ],
-          "definition": "The `entity` text recorded on the Master entity row.",
-          "glossary_term": "entity",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "family",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (family ~ '^[a-z][a-z0-9_]*$')"
-          ],
-          "definition": "The `family` text recorded on the Master entity row.",
-          "glossary_term": "family",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "record_table",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (record_table ~ '^[a-z][a-z0-9_]*$')",
-            "unique"
-          ],
-          "definition": "The `record_table` text recorded on the Master entity row.",
-          "glossary_term": "record_table",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "canonical_key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(canonical_key) <> '')"
-          ],
-          "definition": "The `canonical_key` text recorded on the Master entity row.",
-          "glossary_term": "canonical_key",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "natural_key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(natural_key) <> '')"
-          ],
-          "definition": "The `natural_key` text recorded on the Master entity row.",
-          "glossary_term": "natural_key",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "system_of_record",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(system_of_record) <> '')"
-          ],
-          "definition": "The `system_of_record` text recorded on the Master entity row.",
-          "glossary_term": "system_of_record",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "owner",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(owner) <> '')"
-          ],
-          "definition": "The `owner` text recorded on the Master entity row.",
-          "glossary_term": "owner",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "description",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `description` text recorded on the Master entity row.",
-          "glossary_term": "description",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Master entity row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Master entity row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-platform-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
@@ -36668,126 +35451,6 @@
           "definition": "Timestamp of the last update to the Membership row.",
           "glossary_term": "updated_at",
           "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "memory_record_exclusion",
-      "context": "inference",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "configuration",
-      "definition": "The `memory_record_exclusion` table stores memory record exclusion records in the inference bounded context.",
-      "glossary_term": "memory_record_exclusion",
-      "owner": "conveyor-inference-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Memory record exclusion row.",
-          "glossary_term": "id",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)"
-          ],
-          "definition": "Tenant that owns the Memory record exclusion row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "record_kind",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (record_kind IN ('work_package_memory', 'lesson'))"
-          ],
-          "definition": "The `record_kind` text recorded on the Memory record exclusion row.",
-          "glossary_term": "record_kind",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "record_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `record_id` uuid recorded on the Memory record exclusion row.",
-          "glossary_term": "record_id",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "reason",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(reason) <> '')"
-          ],
-          "definition": "The `reason` text recorded on the Memory record exclusion row.",
-          "glossary_term": "reason",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "excluded_by",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Memory record exclusion row.",
-          "glossary_term": "excluded_by",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "excluded_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "The `excluded_at` timestamptz recorded on the Memory record exclusion row.",
-          "glossary_term": "excluded_at",
-          "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
         }
@@ -44326,18 +42989,6 @@
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "child_position",
-          "type": "bigint",
-          "nullable": false,
-          "default": "0",
-          "constraints": [],
-          "definition": "The `child_position` bigint recorded on the Project row.",
-          "glossary_term": "child_position",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -44527,170 +43178,6 @@
           ],
           "definition": "Identifier of the referenced `project_register_item` row associated with the Project baseline row.",
           "glossary_term": "change_id",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "project_deliverable",
-      "context": "delivery",
-      "created_in": "0202_project_lifecycle.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `project_deliverable` table stores project deliverable records in the delivery bounded context.",
-      "glossary_term": "project_deliverable",
-      "owner": "conveyor-delivery-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "project",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Project deliverable row.",
-          "glossary_term": "id",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [],
-          "definition": "Tenant that owns the Project deliverable row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "project_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references project(id)"
-          ],
-          "definition": "Identifier of the referenced `project` row associated with the Project deliverable row.",
-          "glossary_term": "project_id",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "name",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(name) <> '')"
-          ],
-          "definition": "The `name` text recorded on the Project deliverable row.",
-          "glossary_term": "name",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "kind",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(kind) <> '')"
-          ],
-          "definition": "The `kind` text recorded on the Project deliverable row.",
-          "glossary_term": "kind",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "status",
-          "type": "text",
-          "nullable": false,
-          "default": "'planned'",
-          "constraints": [
-            "check: (status IN ('planned', 'started', 'completed', 'cancelled'))"
-          ],
-          "definition": "The `status` text recorded on the Project deliverable row.",
-          "glossary_term": "status",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "description",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `description` text recorded on the Project deliverable row.",
-          "glossary_term": "description",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "meta",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [],
-          "definition": "The `meta` jsonb recorded on the Project deliverable row.",
-          "glossary_term": "meta",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "version",
-          "type": "bigint",
-          "nullable": false,
-          "default": "1",
-          "constraints": [],
-          "definition": "The `version` bigint recorded on the Project deliverable row.",
-          "glossary_term": "version",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Project deliverable row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-delivery-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Project deliverable row was last updated.",
-          "glossary_term": "updated_at",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -49132,378 +47619,6 @@
       ]
     },
     {
-      "table": "run_context_call",
-      "context": "work",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "append-only",
-      "definition": "The `run_context_call` table stores run context call records in the work bounded context.",
-      "glossary_term": "run_context_call",
-      "owner": "conveyor-work-data-owner",
-      "classification": "internal",
-      "retention_class": "permanent",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "run_context_manifest",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "run_step",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Run context call row.",
-          "glossary_term": "id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)"
-          ],
-          "definition": "Tenant that owns the Run context call row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "manifest_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references run_context_manifest(id)",
-            "unique (manifest_id, call_index)"
-          ],
-          "definition": "Identifier of the referenced `run_context_manifest` row associated with the Run context call row.",
-          "glossary_term": "manifest_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "call_index",
-          "type": "int",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (call_index >= 1)",
-            "unique (manifest_id, call_index)"
-          ],
-          "definition": "The `call_index` int recorded on the Run context call row.",
-          "glossary_term": "call_index",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "run_step_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references run_step(id)"
-          ],
-          "definition": "Identifier of the referenced `run_step` row associated with the Run context call row.",
-          "glossary_term": "run_step_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "action",
-          "type": "text",
-          "nullable": false,
-          "default": "'agent.run'",
-          "constraints": [
-            "check: (btrim(action) <> '')"
-          ],
-          "definition": "The `action` text recorded on the Run context call row.",
-          "glossary_term": "action",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "prompt_ref",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(prompt_ref) <> '')"
-          ],
-          "definition": "The `prompt_ref` text recorded on the Run context call row.",
-          "glossary_term": "prompt_ref",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "prompt_version",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(prompt_version) <> '')"
-          ],
-          "definition": "The `prompt_version` text recorded on the Run context call row.",
-          "glossary_term": "prompt_version",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "prompt_sha256",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (prompt_sha256 ~ '^[0-9a-f]{64}$')"
-          ],
-          "definition": "The `prompt_sha256` text recorded on the Run context call row.",
-          "glossary_term": "prompt_sha256",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "model_ref",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `model_ref` text recorded on the Run context call row.",
-          "glossary_term": "model_ref",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "eligible_sources",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'[]'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(eligible_sources) = 'array')"
-          ],
-          "definition": "The `eligible_sources` jsonb recorded on the Run context call row.",
-          "glossary_term": "eligible_sources",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "eligible_memory",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'[]'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(eligible_memory) = 'array')"
-          ],
-          "definition": "The `eligible_memory` jsonb recorded on the Run context call row.",
-          "glossary_term": "eligible_memory",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "entries",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'[]'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(entries) = 'array')"
-          ],
-          "definition": "The `entries` jsonb recorded on the Run context call row.",
-          "glossary_term": "entries",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "policy",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(policy) = 'object')"
-          ],
-          "definition": "The `policy` jsonb recorded on the Run context call row.",
-          "glossary_term": "policy",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "budget",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(budget) = 'object')"
-          ],
-          "definition": "The `budget` jsonb recorded on the Run context call row.",
-          "glossary_term": "budget",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "reconstructable",
-          "type": "boolean",
-          "nullable": false,
-          "default": "false",
-          "constraints": [],
-          "definition": "The `reconstructable` boolean recorded on the Run context call row.",
-          "glossary_term": "reconstructable",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "missing",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'[]'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(missing) = 'array')"
-          ],
-          "definition": "The `missing` jsonb recorded on the Run context call row.",
-          "glossary_term": "missing",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Run context call row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        }
-      ]
-    },
-    {
-      "table": "run_context_manifest",
-      "context": "work",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `run_context_manifest` table stores run context manifest records in the work bounded context.",
-      "glossary_term": "run_context_manifest",
-      "owner": "conveyor-work-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "run",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Run context manifest row.",
-          "glossary_term": "id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)",
-            "unique (tenant_id, run_id)"
-          ],
-          "definition": "Tenant that owns the Run context manifest row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "run_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references run(id)",
-            "unique (tenant_id, run_id)"
-          ],
-          "definition": "Identifier of the referenced `run` row associated with the Run context manifest row.",
-          "glossary_term": "run_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Run context manifest row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Run context manifest row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
       "table": "run_nudge",
       "context": "work",
       "created_in": "0128_run_nudge.sql",
@@ -49999,18 +48114,6 @@
           "constraints": [],
           "definition": "Text value Model ref recorded on the Run step row.",
           "glossary_term": "model_ref",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "version",
-          "type": "bigint",
-          "nullable": false,
-          "default": "1",
-          "constraints": [],
-          "definition": "The `version` bigint recorded on the Run step row.",
-          "glossary_term": "version",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -50544,266 +48647,6 @@
           "definition": "Timestamp when the Runner run row finished.",
           "glossary_term": "finished_at",
           "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        }
-      ]
-    },
-    {
-      "table": "sales_transition",
-      "context": "work",
-      "created_in": "0207_campaign_lead_sales.sql",
-      "tenancy": "force",
-      "lifecycle_class": "append-only",
-      "definition": "The `sales_transition` table stores sales transition records in the work bounded context.",
-      "glossary_term": "sales_transition",
-      "owner": "conveyor-work-data-owner",
-      "classification": "internal",
-      "retention_class": "permanent",
-      "core": false,
-      "notes": "AS-33 recorded sales procedure advance: step, lane move, state and evidence (conveyor#2719).",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "card",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "list",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "process",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "process_step",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Sales transition row.",
-          "glossary_term": "id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [],
-          "definition": "Tenant that owns the Sales transition row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "card_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references card(id)"
-          ],
-          "definition": "Identifier of the referenced `card` row associated with the Sales transition row.",
-          "glossary_term": "card_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "process_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references process(id)"
-          ],
-          "definition": "Identifier of the referenced `process` row associated with the Sales transition row.",
-          "glossary_term": "process_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "process_key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `process_key` text recorded on the Sales transition row.",
-          "glossary_term": "process_key",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "process_step_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references process_step(id)"
-          ],
-          "definition": "Identifier of the referenced `process_step` row associated with the Sales transition row.",
-          "glossary_term": "process_step_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "step_position",
-          "type": "int",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (step_position >= 1)"
-          ],
-          "definition": "The `step_position` int recorded on the Sales transition row.",
-          "glossary_term": "step_position",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "step_action",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `step_action` text recorded on the Sales transition row.",
-          "glossary_term": "step_action",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "step_gate",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `step_gate` text recorded on the Sales transition row.",
-          "glossary_term": "step_gate",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "from_list_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references list(id)"
-          ],
-          "definition": "Identifier of the referenced `list` row associated with the Sales transition row.",
-          "glossary_term": "from_list_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "to_list_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references list(id)"
-          ],
-          "definition": "Identifier of the referenced `list` row associated with the Sales transition row.",
-          "glossary_term": "to_list_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "from_state",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `from_state` text recorded on the Sales transition row.",
-          "glossary_term": "from_state",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "to_state",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `to_state` text recorded on the Sales transition row.",
-          "glossary_term": "to_state",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "evidence",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [],
-          "definition": "The `evidence` jsonb recorded on the Sales transition row.",
-          "glossary_term": "evidence",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "accountable_seat",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Sales transition row.",
-          "glossary_term": "accountable_seat",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "actor_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Sales transition row.",
-          "glossary_term": "actor_id",
-          "owner": "conveyor-work-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Sales transition row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
         }
@@ -51352,905 +49195,6 @@
       ]
     },
     {
-      "table": "source",
-      "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `source` table stores source records in the knowledge bounded context.",
-      "glossary_term": "source",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "confidential",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Source row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)",
-            "unique (tenant_id, key)"
-          ],
-          "definition": "Tenant that owns the Source row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(key) <> '')",
-            "unique (tenant_id, key)"
-          ],
-          "definition": "The `key` text recorded on the Source row.",
-          "glossary_term": "key",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "title",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(title) <> '')"
-          ],
-          "definition": "The `title` text recorded on the Source row.",
-          "glossary_term": "title",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "kind",
-          "type": "text",
-          "nullable": false,
-          "default": "'document'",
-          "constraints": [
-            "check: (kind IN ('document', 'url', 'text', 'lesson', 'pack'))"
-          ],
-          "definition": "The `kind` text recorded on the Source row.",
-          "glossary_term": "kind",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "media_type",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `media_type` text recorded on the Source row.",
-          "glossary_term": "media_type",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "origin",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(origin) = 'object')"
-          ],
-          "definition": "The `origin` jsonb recorded on the Source row.",
-          "glossary_term": "origin",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "licence",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `licence` text recorded on the Source row.",
-          "glossary_term": "licence",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "verifier",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `verifier` text recorded on the Source row.",
-          "glossary_term": "verifier",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "next_review_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `next_review_at` timestamptz recorded on the Source row.",
-          "glossary_term": "next_review_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "imported_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `imported_at` timestamptz recorded on the Source row.",
-          "glossary_term": "imported_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "imported_by",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Source row.",
-          "glossary_term": "imported_by",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "extracted_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `extracted_at` timestamptz recorded on the Source row.",
-          "glossary_term": "extracted_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "extraction_state",
-          "type": "text",
-          "nullable": false,
-          "default": "'pending'",
-          "constraints": [
-            "check: (extraction_state IN ('pending', 'extracted', 'failed'))"
-          ],
-          "definition": "The `extraction_state` text recorded on the Source row.",
-          "glossary_term": "extraction_state",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "extraction_error",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `extraction_error` text recorded on the Source row.",
-          "glossary_term": "extraction_error",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "reviewed_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `reviewed_at` timestamptz recorded on the Source row.",
-          "glossary_term": "reviewed_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "reviewed_by",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Source row.",
-          "glossary_term": "reviewed_by",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "meta",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(meta) = 'object')"
-          ],
-          "definition": "The `meta` jsonb recorded on the Source row.",
-          "glossary_term": "meta",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "version",
-          "type": "bigint",
-          "nullable": false,
-          "default": "1",
-          "constraints": [],
-          "definition": "The `version` bigint recorded on the Source row.",
-          "glossary_term": "version",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "source_of_truth_matrix",
-      "context": "spine",
-      "created_in": "0205_master_data.sql",
-      "tenancy": "none",
-      "lifecycle_class": "mutable",
-      "definition": "The `source_of_truth_matrix` table stores source of truth matrix records in the spine bounded context.",
-      "glossary_term": "source_of_truth_matrix",
-      "owner": "conveyor-platform-data-owner",
-      "classification": "internal",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "master_entity",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "concern",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(concern) <> '')",
-            "primary key"
-          ],
-          "definition": "The `concern` text recorded on the Source of truth matrix row.",
-          "glossary_term": "concern",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "entity",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references master_entity(entity)"
-          ],
-          "definition": "Identifier of the referenced `master_entity` row associated with the Source of truth matrix row.",
-          "glossary_term": "entity",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "system_of_record",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(system_of_record) <> '')"
-          ],
-          "definition": "The `system_of_record` text recorded on the Source of truth matrix row.",
-          "glossary_term": "system_of_record",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "consumer",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(consumer) <> '')"
-          ],
-          "definition": "The `consumer` text recorded on the Source of truth matrix row.",
-          "glossary_term": "consumer",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "note",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `note` text recorded on the Source of truth matrix row.",
-          "glossary_term": "note",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source of truth matrix row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source of truth matrix row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-platform-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "source_pack",
-      "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `source_pack` table stores source pack records in the knowledge bounded context.",
-      "glossary_term": "source_pack",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "confidential",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Source pack row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)",
-            "unique (tenant_id, pack_key, pack_version)"
-          ],
-          "definition": "Tenant that owns the Source pack row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "pack_key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(pack_key) <> '')",
-            "unique (tenant_id, pack_key, pack_version)"
-          ],
-          "definition": "The `pack_key` text recorded on the Source pack row.",
-          "glossary_term": "pack_key",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "pack_version",
-          "type": "int",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (pack_version >= 1)",
-            "unique (tenant_id, pack_key, pack_version)"
-          ],
-          "definition": "The `pack_version` int recorded on the Source pack row.",
-          "glossary_term": "pack_version",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "status",
-          "type": "text",
-          "nullable": false,
-          "default": "'draft'",
-          "constraints": [
-            "check: (status <> 'published' OR published_at IS NOT NULL)",
-            "check: (status IN ('draft', 'published', 'retired'))"
-          ],
-          "definition": "The `status` text recorded on the Source pack row.",
-          "glossary_term": "status",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "published_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "check: (status <> 'published' OR published_at IS NOT NULL)"
-          ],
-          "definition": "The `published_at` timestamptz recorded on the Source pack row.",
-          "glossary_term": "published_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "meta",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(meta) = 'object')"
-          ],
-          "definition": "The `meta` jsonb recorded on the Source pack row.",
-          "glossary_term": "meta",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source pack row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source pack row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "source_pack_member",
-      "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "append-only",
-      "definition": "The `source_pack_member` table stores source pack member records in the knowledge bounded context.",
-      "glossary_term": "source_pack_member",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "confidential",
-      "retention_class": "permanent",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "source",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "source_pack",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "source_passage",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Source pack member row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)"
-          ],
-          "definition": "Tenant that owns the Source pack member row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "pack_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references source_pack(id)"
-          ],
-          "definition": "Identifier of the referenced `source_pack` row associated with the Source pack member row.",
-          "glossary_term": "pack_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "source_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references source(id)"
-          ],
-          "definition": "Identifier of the referenced `source` row associated with the Source pack member row.",
-          "glossary_term": "source_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "passage_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references source_passage(id)"
-          ],
-          "definition": "Identifier of the referenced `source_passage` row associated with the Source pack member row.",
-          "glossary_term": "passage_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source pack member row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        }
-      ]
-    },
-    {
-      "table": "source_passage",
-      "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
-      "tenancy": "force",
-      "lifecycle_class": "mutable",
-      "definition": "The `source_passage` table stores source passage records in the knowledge bounded context.",
-      "glossary_term": "source_passage",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "confidential",
-      "retention_class": "tenant-lifetime",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "app_user",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "source",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "tenant",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Source passage row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "references tenant(id)"
-          ],
-          "definition": "Tenant that owns the Source passage row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "source_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references source(id)",
-            "unique (source_id, ordinal)"
-          ],
-          "definition": "Identifier of the referenced `source` row associated with the Source passage row.",
-          "glossary_term": "source_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "ordinal",
-          "type": "int",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (ordinal >= 0)",
-            "unique (source_id, ordinal)"
-          ],
-          "definition": "The `ordinal` int recorded on the Source passage row.",
-          "glossary_term": "ordinal",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "locator",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(locator) <> '')"
-          ],
-          "definition": "The `locator` text recorded on the Source passage row.",
-          "glossary_term": "locator",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "content",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(content) <> '')"
-          ],
-          "definition": "The `content` text recorded on the Source passage row.",
-          "glossary_term": "content",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "extract_state",
-          "type": "text",
-          "nullable": false,
-          "default": "'extracted'",
-          "constraints": [
-            "check: (extract_state IN ('extracted', 'failed', 'duplicate'))"
-          ],
-          "definition": "The `extract_state` text recorded on the Source passage row.",
-          "glossary_term": "extract_state",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "review_state",
-          "type": "text",
-          "nullable": false,
-          "default": "'unreviewed'",
-          "constraints": [
-            "check: (review_state IN ('unreviewed', 'reviewed', 'rejected'))"
-          ],
-          "definition": "The `review_state` text recorded on the Source passage row.",
-          "glossary_term": "review_state",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "reviewed_by",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references app_user(id)"
-          ],
-          "definition": "Identifier of the referenced `app_user` row associated with the Source passage row.",
-          "glossary_term": "reviewed_by",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "reviewed_at",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `reviewed_at` timestamptz recorded on the Source passage row.",
-          "glossary_term": "reviewed_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "enabled",
-          "type": "boolean",
-          "nullable": false,
-          "default": "true",
-          "constraints": [],
-          "definition": "The `enabled` boolean recorded on the Source passage row.",
-          "glossary_term": "enabled",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "meta",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(meta) = 'object')"
-          ],
-          "definition": "The `meta` jsonb recorded on the Source passage row.",
-          "glossary_term": "meta",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source passage row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Source passage row was last updated.",
-          "glossary_term": "updated_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
       "table": "stakeholder_profile",
       "context": "delivery",
       "created_in": "0044_plan_spine.sql",
@@ -52759,7 +49703,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "unique (tenant_id, kind, key)"
+          ],
           "definition": "Tenant that owns the Storyboard asset row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-knowledge-data-owner",
@@ -52772,7 +49718,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (kind IN ('character', 'location', 'prop'))"
+            "check: (kind IN ('character', 'location', 'prop'))",
+            "unique (tenant_id, kind, key)"
           ],
           "definition": "Kind that selects the variant of the Storyboard asset row.",
           "glossary_term": "kind",
@@ -52786,7 +49733,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (btrim(key) <> '')"
+            "check: (btrim(key) <> '')",
+            "unique (tenant_id, kind, key)"
           ],
           "definition": "Stable natural key of the Storyboard asset row within its scope.",
           "glossary_term": "key",
@@ -52840,18 +49788,6 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Storyboard asset row.",
           "glossary_term": "updated_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "tenant-lifetime"
-        },
-        {
-          "name": "storyboard_key",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `storyboard_key` text recorded on the Storyboard asset row.",
-          "glossary_term": "storyboard_key",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -53055,184 +49991,6 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "storyboard_event",
-      "context": "knowledge",
-      "created_in": "0201_storyboard_authoring.sql",
-      "tenancy": "force",
-      "lifecycle_class": "append-only",
-      "definition": "The `storyboard_event` table stores storyboard event records in the knowledge bounded context.",
-      "glossary_term": "storyboard_event",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "internal",
-      "retention_class": "permanent",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "storyboard",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Storyboard event row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [],
-          "definition": "Tenant that owns the Storyboard event row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "storyboard_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references storyboard(id)"
-          ],
-          "definition": "Identifier of the referenced `storyboard` row associated with the Storyboard event row.",
-          "glossary_term": "storyboard_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "storyboard_key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(storyboard_key) <> '')"
-          ],
-          "definition": "The `storyboard_key` text recorded on the Storyboard event row.",
-          "glossary_term": "storyboard_key",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "subject_kind",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (subject_kind IN ('panel', 'scene'))"
-          ],
-          "definition": "The `subject_kind` text recorded on the Storyboard event row.",
-          "glossary_term": "subject_kind",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "subject_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `subject_id` uuid recorded on the Storyboard event row.",
-          "glossary_term": "subject_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "event_type",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (event_type IN ('created', 'updated', 'rewritten', 'image_attached', 'restored'))"
-          ],
-          "definition": "The `event_type` text recorded on the Storyboard event row.",
-          "glossary_term": "event_type",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "board_version",
-          "type": "bigint",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `board_version` bigint recorded on the Storyboard event row.",
-          "glossary_term": "board_version",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "lock_version",
-          "type": "bigint",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `lock_version` bigint recorded on the Storyboard event row.",
-          "glossary_term": "lock_version",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "actor_id",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `actor_id` text recorded on the Storyboard event row.",
-          "glossary_term": "actor_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "detail",
-          "type": "jsonb",
-          "nullable": false,
-          "default": "'{}'::jsonb",
-          "constraints": [
-            "check: (jsonb_typeof(detail) = 'object')"
-          ],
-          "definition": "The `detail` jsonb recorded on the Storyboard event row.",
-          "glossary_term": "detail",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Storyboard event row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
         }
       ]
     },
@@ -53731,164 +50489,6 @@
       ]
     },
     {
-      "table": "storyboard_panel_image",
-      "context": "knowledge",
-      "created_in": "0201_storyboard_authoring.sql",
-      "tenancy": "force",
-      "lifecycle_class": "append-only",
-      "definition": "The `storyboard_panel_image` table stores storyboard panel image records in the knowledge bounded context.",
-      "glossary_term": "storyboard_panel_image",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "internal",
-      "retention_class": "permanent",
-      "core": false,
-      "notes": "",
-      "relationships": [
-        {
-          "to": "document",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "storyboard",
-          "kind": "foreign_key"
-        },
-        {
-          "to": "storyboard_panel",
-          "kind": "foreign_key"
-        }
-      ],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Storyboard panel image row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [],
-          "definition": "Tenant that owns the Storyboard panel image row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "storyboard_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references storyboard(id)"
-          ],
-          "definition": "Identifier of the referenced `storyboard` row associated with the Storyboard panel image row.",
-          "glossary_term": "storyboard_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "panel_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "references storyboard_panel(id)"
-          ],
-          "definition": "Identifier of the referenced `storyboard_panel` row associated with the Storyboard panel image row.",
-          "glossary_term": "panel_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "job_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `job_id` uuid recorded on the Storyboard panel image row.",
-          "glossary_term": "job_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "document_id",
-          "type": "uuid",
-          "nullable": true,
-          "default": null,
-          "constraints": [
-            "references document(id)"
-          ],
-          "definition": "Identifier of the referenced `document` row associated with the Storyboard panel image row.",
-          "glossary_term": "document_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "prompt",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `prompt` text recorded on the Storyboard panel image row.",
-          "glossary_term": "prompt",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "content_type",
-          "type": "text",
-          "nullable": false,
-          "default": "'image/png'",
-          "constraints": [],
-          "definition": "The `content_type` text recorded on the Storyboard panel image row.",
-          "glossary_term": "content_type",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_by",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `created_by` text recorded on the Storyboard panel image row.",
-          "glossary_term": "created_by",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Storyboard panel image row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        }
-      ]
-    },
-    {
       "table": "storyboard_scene",
       "context": "knowledge",
       "created_in": "0154_storyboard.sql",
@@ -54011,131 +50611,6 @@
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
-        }
-      ]
-    },
-    {
-      "table": "storyboard_snapshot",
-      "context": "knowledge",
-      "created_in": "0201_storyboard_authoring.sql",
-      "tenancy": "force",
-      "lifecycle_class": "append-only",
-      "definition": "The `storyboard_snapshot` table stores storyboard snapshot records in the knowledge bounded context.",
-      "glossary_term": "storyboard_snapshot",
-      "owner": "conveyor-knowledge-data-owner",
-      "classification": "internal",
-      "retention_class": "permanent",
-      "core": false,
-      "notes": "",
-      "relationships": [],
-      "columns": [
-        {
-          "name": "id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "uuidv7()",
-          "constraints": [
-            "primary key"
-          ],
-          "definition": "Primary identifier of the Storyboard snapshot row.",
-          "glossary_term": "id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "tenant_id",
-          "type": "uuid",
-          "nullable": false,
-          "default": "app_current_tenant()",
-          "constraints": [
-            "unique (tenant_id, storyboard_key, name)"
-          ],
-          "definition": "Tenant that owns the Storyboard snapshot row; defaults to the caller's tenant scope.",
-          "glossary_term": "tenant_id",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "storyboard_key",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(storyboard_key) <> '')",
-            "unique (tenant_id, storyboard_key, name)"
-          ],
-          "definition": "The `storyboard_key` text recorded on the Storyboard snapshot row.",
-          "glossary_term": "storyboard_key",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "name",
-          "type": "text",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (btrim(name) <> '')",
-            "unique (tenant_id, storyboard_key, name)"
-          ],
-          "definition": "The `name` text recorded on the Storyboard snapshot row.",
-          "glossary_term": "name",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "board_version",
-          "type": "bigint",
-          "nullable": false,
-          "default": null,
-          "constraints": [],
-          "definition": "The `board_version` bigint recorded on the Storyboard snapshot row.",
-          "glossary_term": "board_version",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "payload",
-          "type": "jsonb",
-          "nullable": false,
-          "default": null,
-          "constraints": [
-            "check: (jsonb_typeof(payload) = 'object')"
-          ],
-          "definition": "The `payload` jsonb recorded on the Storyboard snapshot row.",
-          "glossary_term": "payload",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_by",
-          "type": "text",
-          "nullable": false,
-          "default": "''",
-          "constraints": [],
-          "definition": "The `created_by` text recorded on the Storyboard snapshot row.",
-          "glossary_term": "created_by",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz",
-          "nullable": false,
-          "default": "now()",
-          "constraints": [],
-          "definition": "When the Storyboard snapshot row was created.",
-          "glossary_term": "created_at",
-          "owner": "conveyor-knowledge-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
         }
       ]
     },
@@ -60054,42 +56529,6 @@
           "constraints": [],
           "definition": "Timestamp when the Work package memory row was created.",
           "glossary_term": "created_at",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "supersedes_reason",
-          "type": "text",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `supersedes_reason` text recorded on the Work package memory row.",
-          "glossary_term": "supersedes_reason",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "valid_from",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `valid_from` timestamptz recorded on the Work package memory row.",
-          "glossary_term": "valid_from",
-          "owner": "conveyor-inference-data-owner",
-          "classification": "internal",
-          "retention_class": "permanent"
-        },
-        {
-          "name": "valid_until",
-          "type": "timestamptz",
-          "nullable": true,
-          "default": null,
-          "constraints": [],
-          "definition": "The `valid_until` timestamptz recorded on the Work package memory row.",
-          "glossary_term": "valid_until",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
