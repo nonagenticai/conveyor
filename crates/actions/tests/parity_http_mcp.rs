@@ -918,6 +918,50 @@ async fn seed_run(pg: &support::Pg, ctx: &Ctx, status: RunStatus) -> Uuid {
     .await
 }
 
+/// Seed a run with one checkpoint (`run_step` row) at version 1 for the `runs.*` operability
+/// samples: the checkpoint read/edit and the lineage/restart-plan reads.
+async fn seed_trace_run(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    status: RunStatus,
+    step_status: &str,
+) -> (Uuid, Uuid) {
+    let project = seed_project(pg, ctx).await;
+    scoped(pg, ctx, async |conn| {
+        let run = store::run::insert_run_tx(
+            &mut *conn,
+            ctx.tenant,
+            &store::run::NewRun::new(project, None),
+        )
+        .await
+        .expect("prepared run");
+        if status != RunStatus::Queued {
+            store::run::transition_run_tx(&mut *conn, ctx.tenant, run.id, RunStatus::Running)
+                .await
+                .expect("prepared running");
+            if status != RunStatus::Running {
+                store::run::transition_run_tx(&mut *conn, ctx.tenant, run.id, status)
+                    .await
+                    .expect("prepared run status");
+            }
+        }
+        let step_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run_step
+                 (tenant_id, run_id, position, attempt, action, status, output, version)
+             VALUES ($1, $2, 1, 1, 'produce.script', $3, '{}'::jsonb, 1)
+             RETURNING id",
+        )
+        .bind(ctx.tenant_id)
+        .bind(run.id)
+        .bind(step_status)
+        .fetch_one(&mut *conn)
+        .await
+        .expect("prepared checkpoint");
+        (run.id, step_id)
+    })
+    .await
+}
+
 /// Seed a run waiting on a single-approver gate, exactly as a run's gate is opened.
 async fn seed_gate(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     let project = seed_project(pg, ctx).await;
@@ -2671,6 +2715,11 @@ async fn seed_arch_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid 
                 kind: "delivery_contract".to_owned(),
                 phase_code: "f".to_owned(),
                 title: format!("Parity contract {}", Uuid::now_v7().simple()),
+                purpose: "govern the parity delivery".to_owned(),
+                scope: "parity delivery contract".to_owned(),
+                review_date: "2027-01-15"
+                    .parse()
+                    .expect("the fixture review date parses"),
                 body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
                 // The sweep runs actions as alice; a contract she approves must be one she did
                 // not request (#508).
@@ -3911,6 +3960,23 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_run(pg, ctx, RunStatus::Running).await;
             ctx.push(sample.name, id);
         }
+        "runs.ancestors" => {
+            let (run, _step) = seed_trace_run(pg, ctx, RunStatus::Running, "succeeded").await;
+            ctx.push(sample.name, run);
+        }
+        "runs.checkpoints_get" => {
+            let (run, _step) = seed_trace_run(pg, ctx, RunStatus::Running, "succeeded").await;
+            ctx.push(sample.name, run);
+        }
+        "runs.checkpoints_edit" => {
+            let (run, step) = seed_trace_run(pg, ctx, RunStatus::Running, "succeeded").await;
+            ctx.push(sample.name, run);
+            ctx.push(sample.name, step);
+        }
+        "runs.restart_plan" => {
+            let (run, _step) = seed_trace_run(pg, ctx, RunStatus::Failed, "failed").await;
+            ctx.push(sample.name, run);
+        }
         "approvals.decide" => {
             let id = seed_gate(pg, ctx).await;
             ctx.push("approvals.decide", id);
@@ -4813,10 +4879,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
         // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("analyse.brand_extract", json!({}), None),
         plain("analyse.compare", json!({}), None),
         plain("analyse.design_tokens", json!({}), None),
         plain("analyse.environment", json!({}), None),
         plain("analyse.fixes_rank", json!({}), None),
+        plain("analyse.icp", json!({}), None),
         plain("analyse.report_pdf", json!({}), None),
         plain("annotations.apply", json!({}), None),
         plain("annotations.create", json!({}), None),
@@ -4902,6 +4970,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cadences.plan", json!({}), None),
         plain("cadences.refine", json!({}), None),
         plain("cadences.retro", json!({}), None),
+        plain("campaign.create", json!({}), None),
         plain("capabilities.create", json!({}), None),
         plain("capabilities.design", json!({}), None),
         plain("capabilities.publish", json!({}), None),
@@ -4922,12 +4991,31 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("coding_workspaces.impact", json!({}), None),
         plain("coding_workspaces.revisions", json!({}), None),
         plain("coding_workspaces.traceability", json!({}), None),
+        plain("content.benchmark_record", json!({}), None),
+        plain("content.evidence_ingest", json!({}), None),
+        plain("content.evidence_revise", json!({}), None),
+        plain("content.leaderboard_snapshot", json!({}), None),
         plain("conversations.import_turns", json!({}), None),
         plain("conversations.upsert", json!({}), None),
         plain("data.catalog_get", json!({}), None),
         plain("data.catalog_list", json!({}), None),
+        plain("data.classification_list", json!({}), None),
+        plain("data.classification_set", json!({}), None),
+        plain("data.crosswalk_get", json!({}), None),
         plain("data.glossary_get", json!({}), None),
         plain("data.glossary_list", json!({}), None),
+        plain("data.incident_close", json!({}), None),
+        plain("data.incident_list", json!({}), None),
+        plain("data.incident_open", json!({}), None),
+        plain("data.lineage_query", json!({}), None),
+        plain("data.master_list", json!({}), None),
+        plain("data.ownership_list", json!({}), None),
+        plain("data.ownership_set", json!({}), None),
+        plain("data.quality_rule_list", json!({}), None),
+        plain("data.quality_rule_measure", json!({}), None),
+        plain("data.quality_rule_set", json!({}), None),
+        plain("data.retention_list", json!({}), None),
+        plain("data.retention_set", json!({}), None),
         plain("decks.animate", json!({}), None),
         plain("decks.slide_preview", json!({}), None),
         plain("decks.templates", json!({}), None),
@@ -4947,10 +5035,54 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
         plain("gate_kinds.list", json!({}), None),
+        plain("github.actions_runs_cancel", json!({}), None),
+        plain("github.actions_runs_get", json!({}), None),
+        plain("github.actions_runs_list", json!({}), None),
+        plain("github.actions_runs_logs", json!({}), None),
+        plain("github.actions_runs_rerun", json!({}), None),
+        plain("github.branches_create", json!({}), None),
+        plain("github.branches_delete", json!({}), None),
+        plain("github.branches_get", json!({}), None),
+        plain("github.branches_list", json!({}), None),
+        plain("github.commits_compare", json!({}), None),
+        plain("github.commits_create_file_changes", json!({}), None),
+        plain("github.commits_get", json!({}), None),
+        plain("github.issues_assignees_add", json!({}), None),
+        plain("github.issues_assignees_remove", json!({}), None),
+        plain("github.issues_close", json!({}), None),
+        plain("github.issues_comment", json!({}), None),
+        plain("github.issues_create", json!({}), None),
+        plain("github.issues_get", json!({}), None),
+        plain("github.issues_labels_add", json!({}), None),
+        plain("github.issues_labels_remove", json!({}), None),
+        plain("github.issues_list", json!({}), None),
+        plain("github.issues_milestones_create", json!({}), None),
+        plain("github.issues_milestones_list", json!({}), None),
+        plain("github.issues_update", json!({}), None),
+        plain("github.pulls_checks", json!({}), None),
+        plain("github.pulls_comment", json!({}), None),
+        plain("github.pulls_create", json!({}), None),
+        plain("github.pulls_get", json!({}), None),
+        plain("github.pulls_list", json!({}), None),
+        plain("github.pulls_list_files", json!({}), None),
+        plain("github.pulls_merge", json!({}), None),
+        plain("github.pulls_review", json!({}), None),
+        plain("github.pulls_update", json!({}), None),
+        plain("github.workflows_disable", json!({}), None),
+        plain("github.workflows_dispatch", json!({}), None),
+        plain("github.workflows_enable", json!({}), None),
+        plain("github.workflows_list", json!({}), None),
         plain("jobs.create", json!({}), None),
         plain("jobs.release", json!({}), None),
         plain("jobs.retire", json!({}), None),
         plain("jobs.update", json!({}), None),
+        plain("lead.capture", json!({}), None),
+        plain("lead.handover", json!({}), None),
+        plain("lead.handover_get", json!({}), None),
+        plain("lead.handover_list", json!({}), None),
+        plain("lead.intake", json!({}), None),
+        plain("lead.qualification_get", json!({}), None),
+        plain("lead.qualify", json!({}), None),
         plain("media.captions", json!({}), None),
         plain("media.capture_static_insert", json!({}), None),
         plain("media.export_captions", json!({}), None),
@@ -4961,17 +5093,26 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media.render_segment", json!({}), None),
         plain("media.render_static_insert", json!({}), None),
         plain("media.render_timeline", json!({}), None),
+        plain("media.verify_recording", json!({}), None),
         plain("media.verify_selectors", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),
         plain("media_discovery.score", json!({}), None),
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
+        plain("memory.record_exclude", json!({}), None),
+        plain("memory.record_get", json!({}), None),
+        plain("memory.record_supersede", json!({}), None),
+        plain("memory.records_list", json!({}), None),
         plain("metrics.predictability", json!({}), None),
         plain("models.export_bpmn", json!({}), None),
         plain("music.attach", json!({}), None),
+        plain("music.content", json!({}), None),
+        plain("music.delete", json!({}), None),
         plain("music.list", json!({}), None),
         plain("music.register", json!({}), None),
+        plain("music.update", json!({}), None),
+        plain("music.upload", json!({}), None),
         plain("narration.phrases_create", json!({}), None),
         plain("narration.phrases_list", json!({}), None),
         plain("narration.pronunciation_accept", json!({}), None),
@@ -5009,6 +5150,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("produce.walkthrough", json!({}), None),
         plain("programme_config.get", json!({}), None),
         plain("programme_config.set", json!({}), None),
+        plain("projects.children", json!({}), None),
+        plain("projects.clone", json!({}), None),
+        plain("projects.deliverable_create", json!({}), None),
+        plain("projects.deliverable_delete", json!({}), None),
+        plain("projects.deliverable_get", json!({}), None),
+        plain("projects.deliverable_start", json!({}), None),
+        plain("projects.deliverable_update", json!({}), None),
+        plain("projects.draft", json!({}), None),
+        plain("projects.from_intent", json!({}), None),
+        plain("projects.reorder_children", json!({}), None),
+        plain("projects.set_parent", json!({}), None),
         plain("research.artifact_lookup", json!({}), None),
         plain("research.book_query", json!({}), None),
         plain("research.media_search", json!({}), None),
@@ -5020,18 +5172,35 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("review.artifacts", json!({}), None),
         plain("review.reject", json!({}), None),
         plain("review.waive", json!({}), None),
+        plain("runs.context_get", json!({}), None),
+        plain("sales.advance", json!({}), None),
+        plain("sales.approve", json!({}), None),
         plain("service_endpoint.test", json!({}), None),
         plain("site.inventory_list", json!({}), None),
         plain("site.plan", json!({}), None),
         plain("site.publish", json!({}), None),
         plain("site.publish_page", json!({}), None),
         plain("site.verify", json!({}), None),
+        plain("sources.get", json!({}), None),
+        plain("sources.list", json!({}), None),
         plain("speech.voices", json!({}), None),
+        plain("storyboards.asset_create", json!({}), None),
+        plain("storyboards.asset_delete", json!({}), None),
+        plain("storyboards.asset_list", json!({}), None),
+        plain("storyboards.asset_update", json!({}), None),
         plain("storyboards.branches", json!({}), None),
         plain("storyboards.diff", json!({}), None),
+        plain("storyboards.draft", json!({}), None),
+        plain("storyboards.events", json!({}), None),
         plain("storyboards.export", json!({}), None),
         plain("storyboards.fork", json!({}), None),
         plain("storyboards.merge", json!({}), None),
+        plain("storyboards.panel_image", json!({}), None),
+        plain("storyboards.panel_rewrite", json!({}), None),
+        plain("storyboards.snapshot_create", json!({}), None),
+        plain("storyboards.snapshot_delete", json!({}), None),
+        plain("storyboards.snapshot_list", json!({}), None),
+        plain("storyboards.snapshot_restore", json!({}), None),
         plain("strategic_themes.create", json!({}), None),
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
@@ -5166,6 +5335,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 None,
             ),
             200,
+        ),
+        // @verify=U8.P4.2
+        // #2484: no tenant vlm/ocr row and no CONVEYOR_EXTERNAL_VLM_URL / OCR_URL in the parity
+        // environment, so both transports answer the SAME typed unconfigured 503 naming the
+        // service — the declared-external parity property, never a guessed default host.
+        expecting(
+            plain(
+                "analyse.vision",
+                json!({
+                    "document_id": "0192f5b0-0000-7000-8000-000000000000",
+                    "prompt": "parity"
+                }),
+                None,
+            ),
+            503,
+        ),
+        expecting(
+            plain(
+                "analyse.ocr",
+                json!({"document_id": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
         ),
         // The three S11 actions read a document prepared for THIS round, so the compared bodies
         // are one execution rather than a canned refusal.
@@ -6254,6 +6446,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.get")}));
             sample
+        },
+        {
+            let mut sample = plain("runs.ancestors", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.ancestors")}));
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("runs.checkpoints_get", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"run_id": ctx.pop("runs.checkpoints_get")}));
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("runs.checkpoints_edit", json!({}), Some("\"1\""));
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                let run = ctx.pop("runs.checkpoints_edit");
+                let checkpoint = ctx.pop("runs.checkpoints_edit");
+                json!({
+                    "run_id": run,
+                    "checkpoint_id": checkpoint,
+                    "fields": {"output": {"edited": true}},
+                })
+            });
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("runs.restart_plan", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.restart_plan")}));
+            expecting(sample, 200)
         },
         // #1259 P2: the tenant's presence read takes no input; it reports the live runs both
         // transports see. Two executions are compared through the round's idempotency replay.
@@ -9017,6 +9241,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                     "kind": "delivery_contract",
                     "phase_code": "f",
                     "title": "Parity delivery contract",
+                    "purpose": "parity contract",
+                    "scope": "parity delivery",
+                    "review_date": "2027-01-15",
                 })
             });
             expecting(sample, 201)
@@ -9749,7 +9976,6 @@ fn ladder_samples() -> Vec<Sample> {
             201,
         ),
         expecting(plain("laya_configs.list", json!({}), None), 200),
-        expecting(plain("lead.capture", json!({}), None), 422),
         {
             // A read: it resolves the policy/config rows and returns the document and its
             // hash. Each round seeds its own policy (the kind embeds the row id), and the

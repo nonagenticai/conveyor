@@ -111,6 +111,19 @@ const DESTINATIONS: &[Destination] = &[
         runtime: "Rust",
         evidence: "apps/research/src/discovery (Rust, `conveyor-research-discovery`); unauthenticated /api/discovery/* — 2026-12-07",
     },
+    // #2484: vlm and ocr are tenant-registered endpoints (`service_endpoint/service.rs` sets
+    // `tenant_registrable: true`, `platform_hint: None`); no platform route exists at the
+    // baseline, so the tenant's own registration is the only destination.
+    Destination {
+        service: "vlm",
+        runtime: "tenant-registered",
+        evidence: "crates/actions/src/service_endpoint/service.rs SERVICES vlm: tenant_registrable, no platform hint; destination is the tenant row — 2026-12-15",
+    },
+    Destination {
+        service: "ocr",
+        runtime: "tenant-registered",
+        evidence: "crates/actions/src/service_endpoint/service.rs SERVICES ocr: tenant_registrable, no platform hint; destination is the tenant row — 2026-12-15",
+    },
 ];
 
 fn external_services(registry: &Registry) -> BTreeSet<&str> {

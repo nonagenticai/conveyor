@@ -12,7 +12,13 @@
   "bound_roles": {
     "pm": ["cap.project_management.select_type"],
     "kanban_coach": ["cap.kanban_coach.handle_error.v2"],
-    "sre": ["sre"]
+    "sre": ["sre"],
+    "project_manager": ["project_manager"],
+    "product_owner": ["product_owner"],
+    "architect": ["architect"],
+    "backend_engineer": ["backend_engineer"],
+    "qa_engineer": ["qa_engineer"],
+    "reviewer": ["reviewer"]
   },
   "roles": {
     "pm": {
@@ -26,6 +32,10 @@
     "sre": {
       "disposition": "bound",
       "reason": "active internal-agent binding (#1607); 9 authority rows"
+    },
+    "project_manager": {
+      "disposition": "bound",
+      "reason": "work-package project manager role agent declared in seed/role-agents.json (#2679); internal_agent distinct from the active procedure-backed pm"
     },
     "bcm": {
       "disposition": "governance-only",
@@ -44,12 +54,12 @@
       "reason": "decision forum; no executor"
     },
     "architect": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
     },
     "backend_engineer": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
     },
     "data_engineer": {
       "disposition": "standby",
@@ -88,24 +98,24 @@
       "reason": "catalogue identity; no published executor process; no binding is invented"
     },
     "product_owner": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
     },
     "programme_manager": {
       "disposition": "standby",
       "reason": "catalogue identity; no published executor process; no binding is invented"
     },
     "qa_engineer": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
     },
     "release_manager": {
       "disposition": "standby",
       "reason": "catalogue identity; no published executor process; no binding is invented"
     },
     "reviewer": {
-      "disposition": "standby",
-      "reason": "catalogue identity; no published executor process; no binding is invented"
+      "disposition": "bound",
+      "reason": "work-package role agent declared in seed/role-agents.json (#2679); internal_agent"
     },
     "security_reviewer": {
       "disposition": "standby",

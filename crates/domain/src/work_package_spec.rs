@@ -28,6 +28,7 @@ use std::collections::HashSet;
 use gherkin::{Feature, GherkinEnv, StepType};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 /// The six INVEST criteria, lowercase, in the order the specification lists them.
@@ -88,6 +89,50 @@ pub struct Scenario {
     /// The scenario's steps in order, each with its docstring and data table.
     #[serde(default)]
     pub steps: Vec<ScenarioStep>,
+}
+
+/// The SHA-256 of the story clauses, canonical JSON, lower-case hex.
+pub fn story_sha256(persona: &str, action: &str, benefit: &str) -> String {
+    crate::compare::content_hash(&serde_json::json!({
+        "persona": persona,
+        "action": action,
+        "benefit": benefit,
+    }))
+}
+
+/// The SHA-256 of the authored feature text's UTF-8 bytes, lower-case hex.
+pub fn feature_sha256(feature: &str) -> String {
+    let digest = Sha256::digest(feature.as_bytes());
+    let mut encoded = String::with_capacity(64);
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    encoded
+}
+
+/// The SHA-256 of the canonical INVEST Definition-of-Ready document, lower-case hex.
+pub fn dor_sha256(dor: &Value) -> String {
+    crate::compare::content_hash(dor)
+}
+
+/// The pinned work-package spec digest: SHA-256 over the story, feature and DoR digests.
+///
+/// This is the digest a Lean scenario-contract certificate pins (`spec_sha256`). Editing any
+/// part of the stored spec changes it, so a proof against the old spec is stale rather than
+/// silently accepted against the edited card.
+pub fn spec_sha256(
+    persona: &str,
+    action: &str,
+    benefit: &str,
+    feature: &str,
+    dor: &Value,
+) -> String {
+    crate::compare::content_hash(&serde_json::json!({
+        "story_sha256": story_sha256(persona, action, benefit),
+        "feature_sha256": feature_sha256(feature),
+        "dor_sha256": dor_sha256(dor),
+    }))
 }
 
 /// One derived Definition-of-Done row: exactly one per scenario.
@@ -302,11 +347,12 @@ pub fn readiness(dor: &Value) -> Result<bool, SpecError> {
 /// Derive one Definition-of-Done row per scenario from the `card_done` gate's evidence.
 ///
 /// A row is verified when at least one evidence object names it — by its key in `scenario` or
-/// `scenario_id`, or by the `@verify` id the scenario is tagged with — and carries a `run_id`
-/// or `step_id`. Both are authored identities: the key is the name slug (SPEC_V2:673) and the
-/// `@verify` id is the author's citation. Only those objects are included: an object that names
-/// the scenario without a run or step verifies nothing ("a step that verifies nothing is not
-/// evidence"), and evidence for any other scenario is never attached to this row.
+/// `scenario_id`, or by the `@verify` id the scenario is tagged with — and carries a `run_id`,
+/// a `step_id` or a `proof_id`. Both are authored identities: the key is the name slug
+/// (SPEC_V2:673) and the `@verify` id is the author's citation. Only those objects are included:
+/// an object that names the scenario without a run, step or certificate verifies nothing ("a
+/// step that verifies nothing is not evidence"), and evidence for any other scenario is never
+/// attached to this row.
 pub fn dod(scenarios: &[Scenario], evidence: &[Value]) -> Vec<DodRow> {
     scenarios
         .iter()
@@ -535,12 +581,12 @@ fn names_scenario(item: &Value, key: &str, verify: &str) -> bool {
     })
 }
 
-/// Whether an evidence object carries a non-blank `run_id` or `step_id`.
+/// Whether an evidence object carries a non-blank `run_id`, `step_id` or `proof_id`.
 fn carries_verification(item: &Value) -> bool {
     let Some(object) = item.as_object() else {
         return false;
     };
-    ["run_id", "step_id"].iter().any(|field| {
+    ["run_id", "step_id", "proof_id"].iter().any(|field| {
         object.get(*field).is_some_and(|id| match id {
             Value::String(text) => !text.trim().is_empty(),
             Value::Number(_) => true,
@@ -791,6 +837,29 @@ mod tests {
         assert!(
             none.iter()
                 .all(|row| !row.verified && row.evidence.is_empty())
+        );
+    }
+
+    #[test]
+    fn a_proof_id_verifies_a_scenario_and_the_digests_are_stable() {
+        let scenarios = validate(&input()).expect("a valid spec");
+        let evidence = vec![json!({"scenario": "one-spec-per-card", "proof_id": "p-1"})];
+        let rows = dod(&scenarios, &evidence);
+        assert!(rows[0].verified);
+        assert_eq!(rows[0].evidence.len(), 1);
+
+        let story = story_sha256("a", "b", "c");
+        let feature = feature_sha256(FEATURE);
+        let dor = dor_sha256(&ready_dor());
+        let pinned = spec_sha256("a", "b", "c", FEATURE, &ready_dor());
+        assert_eq!(story.len(), 64);
+        assert_eq!(feature.len(), 64);
+        assert_eq!(dor.len(), 64);
+        assert_eq!(pinned.len(), 64);
+        assert_eq!(pinned, spec_sha256("a", "b", "c", FEATURE, &ready_dor()));
+        assert_ne!(
+            pinned,
+            spec_sha256("a", "b", "c", &format!("{FEATURE}\n"), &ready_dor())
         );
     }
 }

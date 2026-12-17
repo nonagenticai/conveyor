@@ -1,0 +1,10 @@
+{
+  "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+  "meta": {
+    "reopen_reason": "measured acceptance repair #2903: P1 executable acceptance is green (19 checks, 0 failures); P2 output commit provenance is null on all 42 T3 outputs pending the shared output-provenance mechanism (#2918)",
+    "reopen_decision_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "reopen_cost": "one acceptance repair unit (#2903); no scope or delivery change",
+    "reopen_scope": "T3 executable capability check T3-pm-gate and the Phase-G review delegation re-issue; output commit provenance remains open pending #2918",
+    "held_open_at": "2026-12-16T17:56:37.885390+00:00"
+  }
+}

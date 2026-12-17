@@ -33,3 +33,4 @@ crates/actions/tests/analyse_environment.rs:mailpit\.internal  # the probe's pri
 crates/actions/tests/produce_package.rs:postgres\.internal     # the package scan's private-host refusal fixture, not infrastructure
 crates/produce/src/package.rs:strato-vps                  # the package scan's redaction rule, not a reference
 crates/produce/src/package.rs:postgres\.internal          # the scan's unit-test fixture proving the refusal, not infrastructure
+crates/actions/src/content/benchmarks.rs:\.internal       # the leaderboard SSRF guard's blocklist suffix, not a hostname

@@ -3974,6 +3974,95 @@
           "stage": "PR-P153"
         }
       ]
+    },
+    {
+      "id": "PR-P184",
+      "blueprint": "demo_video",
+      "stage": "demo_film",
+      "kind": "procedure",
+      "action": "produce.demo_film",
+      "key": "merqi.demo_video.demo_film",
+      "title": "Demo Video — demo film",
+      "description": "the composed demo film from the resolved timeline through produce.demo_film.",
+      "steps": [
+        {
+          "action": "produce.demo_film",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the film, captions, marks and chapters are stored from the resolved timeline"
+          ],
+          "outputs": [
+            "film_document_id",
+            "captions_srt_document_id",
+            "captions_vtt_document_id",
+            "marks_document_id",
+            "deck_pptx_document_id",
+            "deck_pdf_document_id",
+            "chapters",
+            "duration_s"
+          ],
+          "input_template": {
+            "timeline_document": "{{run.inputs.timeline_document}}",
+            "output": "{{run.inputs.output}}"
+          },
+          "stage": "PR-P184"
+        }
+      ]
+    },
+    {
+      "id": "PR-P185",
+      "blueprint": "demo_video",
+      "stage": "package",
+      "kind": "procedure",
+      "action": "produce.package",
+      "key": "merqi.demo_package.assemble.process",
+      "title": "Demo package assembly",
+      "description": "Build the demo package manifest, delivery manifest and ZIP export.",
+      "steps": [
+        {
+          "action": "produce.package",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest, delivery manifest and zip document ids and hashes are recorded"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "manifest_content_hash",
+            "index_document_id",
+            "index_content_hash",
+            "zip_document_id",
+            "zip_content_hash",
+            "delivery_manifest_document_id",
+            "delivery_source_hash"
+          ],
+          "input_template": {
+            "name": "{{run.inputs.name}}",
+            "version": "{{run.inputs.version}}",
+            "date": "{{run.inputs.date}}",
+            "target_duration_seconds": "{{run.inputs.target_duration_seconds}}",
+            "live_url": "{{run.inputs.live_url}}",
+            "deployed_sha": "{{run.inputs.deployed_sha}}",
+            "selector_totals": "{{run.inputs.selector_totals}}",
+            "selector_corpus_document": "{{run.inputs.selector_corpus_document}}",
+            "films": "{{run.inputs.films}}",
+            "file_map": "{{run.inputs.file_map}}",
+            "shared_files": "{{run.inputs.shared_files}}",
+            "gaps": "{{run.inputs.gaps}}",
+            "owner_actions": "{{run.inputs.owner_actions}}",
+            "consumer_order": "{{run.inputs.consumer_order}}",
+            "readiness": "{{run.inputs.readiness}}",
+            "e2e": "{{run.inputs.e2e}}",
+            "next_version": "{{run.inputs.next_version}}"
+          },
+          "stage": "PR-P185"
+        }
+      ]
     }
   ],
   "procedures": [
@@ -4984,6 +5073,54 @@
             "opt_in": "{{run.inputs.opt_in}}"
           },
           "stage": "PR-P133"
+        }
+      ]
+    },
+    {
+      "key": "merqi.demo_package.assemble",
+      "title": "Demo package assembly — manifest, delivery manifest and ZIP export",
+      "description": "Build the demo package manifest, delivery manifest and ZIP export through produce.package.",
+      "serves": [],
+      "steps": [
+        {
+          "action": "produce.package",
+          "inspection": {
+            "kind": "checker",
+            "rule": "non_empty"
+          },
+          "acceptance_criteria": [
+            "the manifest, delivery manifest and zip document ids and hashes are recorded"
+          ],
+          "outputs": [
+            "manifest_document_id",
+            "manifest_content_hash",
+            "index_document_id",
+            "index_content_hash",
+            "zip_document_id",
+            "zip_content_hash",
+            "delivery_manifest_document_id",
+            "delivery_source_hash"
+          ],
+          "input_template": {
+            "name": "{{run.inputs.name}}",
+            "version": "{{run.inputs.version}}",
+            "date": "{{run.inputs.date}}",
+            "target_duration_seconds": "{{run.inputs.target_duration_seconds}}",
+            "live_url": "{{run.inputs.live_url}}",
+            "deployed_sha": "{{run.inputs.deployed_sha}}",
+            "selector_totals": "{{run.inputs.selector_totals}}",
+            "selector_corpus_document": "{{run.inputs.selector_corpus_document}}",
+            "films": "{{run.inputs.films}}",
+            "file_map": "{{run.inputs.file_map}}",
+            "shared_files": "{{run.inputs.shared_files}}",
+            "gaps": "{{run.inputs.gaps}}",
+            "owner_actions": "{{run.inputs.owner_actions}}",
+            "consumer_order": "{{run.inputs.consumer_order}}",
+            "readiness": "{{run.inputs.readiness}}",
+            "e2e": "{{run.inputs.e2e}}",
+            "next_version": "{{run.inputs.next_version}}"
+          },
+          "stage": null
         }
       ]
     }

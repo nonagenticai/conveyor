@@ -1471,7 +1471,11 @@ def ensure_contract(state):
         contract, _ = write_with_evidence(
             "architecture.contracts_request",
             {"project_id": PROJECT, "kind": "statement_of_architecture_work",
-             "phase_code": "a", "title": CONTRACT_TITLE, "body": contract_body(CONTRACT_BODY)},
+             "phase_code": "a", "title": CONTRACT_TITLE,
+             "purpose": "govern the architecture work for the programme",
+             "scope": "the statement of architecture work",
+             "review_date": "2027-01-15",
+             "body": contract_body(CONTRACT_BODY)},
             name="contract-request.md", header=header,
             read_action="architecture.contracts_get", read_id_from_output="id",
         )
@@ -1563,7 +1567,11 @@ def ensure_delivery_contract(state):
         contract, _ = write_with_evidence(
             "architecture.contracts_request",
             {"project_id": PROJECT, "kind": "delivery_contract", "phase_code": "f",
-             "title": DELIVERY_TITLE, "body": contract_body(DELIVERY_BODY)},
+             "title": DELIVERY_TITLE,
+             "purpose": "govern the delivery for the programme",
+             "scope": "the delivery contract",
+             "review_date": "2027-01-15",
+             "body": contract_body(DELIVERY_BODY)},
             name="delivery-contract-request.md", header=header,
             read_action="architecture.contracts_get", read_id_from_output="id",
         )

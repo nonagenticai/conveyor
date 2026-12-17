@@ -15,6 +15,12 @@
 # Exit 0 = every enabled check passed; 1 = a check ran and failed; 2 = bad usage.
 set -euo pipefail
 
+# Git passes GIT_DIR/GIT_INDEX_FILE pointing at this checkout's gitdir to hooks. The fixture
+# scripts below create throwaway repositories; an inherited GIT_DIR would redirect their git
+# commands into the real checkout (and write its config). Clear the hook-injected variables so
+# each nested repository discovers its own.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_PREFIX
+
 self_test() {
   SELF_TEST_TMP="$(mktemp -d "${TMPDIR:-/tmp}/early-gate-selftest.XXXXXX")"
   # shellcheck disable=SC2064 # expand now: SELF_TEST_TMP is global for the EXIT trap
@@ -191,6 +197,10 @@ fi
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
+# Git exports GIT_DIR (and friends) to hooks; in a linked worktree that points at the
+# worktree gitdir, so the offline fixtures that create temporary repos with `git -C` would
+# act on this repository instead. Clear them for the fixtures.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 
 fail=0
 ok() { printf 'ok: %s\n' "$1"; }
@@ -272,7 +282,9 @@ check_fixture() {
     return 0
   fi
   rc=0
-  out="$(bash "$script" 2>&1)" || rc=$?
+  # Fixtures create throwaway git repositories; a hook-inherited GIT_DIR would point their
+  # `git init` at the real checkout and flip core.bare (measured 2026-12-17). Drop it.
+  out="$(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX -u GIT_OBJECT_DIRECTORY bash "$script" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then
     ok "fixture $name"
   else

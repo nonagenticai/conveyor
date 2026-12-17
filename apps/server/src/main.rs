@@ -945,7 +945,7 @@ async fn migrate(
         }
 
         // T0: the organisation spine from the design fixtures — industries, the placed
-        // departments, the five described jobs, the §4.6 drafts and the nine SAFe roles,
+        // departments, the nine described jobs, the §4.6 drafts and the nine SAFe roles,
         // with one compiled release per described job. Idempotent: a second run reports
         // every row as skipped.
         let organisation = seed::seed_organisation(&pool, tenant.as_deref()).await?;

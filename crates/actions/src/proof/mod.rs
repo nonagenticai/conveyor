@@ -26,6 +26,7 @@ pub mod facts;
 pub mod manifest;
 pub mod programme;
 pub mod render;
+pub mod scenario;
 
 use conveyor_domain::TenantId;
 use conveyor_domain::compare::content_hash;
@@ -49,13 +50,14 @@ const VERIFIABLE: [&str; 2] = ["lean4.check", "lean4.prove"];
 ///
 /// A `trace` facts document is an observed run checked against `TraceModel.lean`, so its link is
 /// `traced`. Every other facts kind this plane produces (`slice`, `programme`, `package`,
-/// `unit_record`, `unit_ledger`) describes a hand-written model, so its link is `assumed`. The
-/// grade is derived here from the producer's own document, never taken from the caller;
-/// `extracted` is never produced on this plane.
+/// `unit_record`, `unit_ledger`, `scenario_contract`) describes a hand-written model, so its
+/// link is `assumed`. The grade is derived here from the producer's own document, never taken
+/// from the caller; `extracted` is never produced on this plane.
 fn derived_link_grade(kind: &str) -> LinkGrade {
-    match kind {
-        "trace" => LinkGrade::Traced,
-        _ => LinkGrade::Assumed,
+    if kind == "trace" {
+        LinkGrade::Traced
+    } else {
+        LinkGrade::Assumed
     }
 }
 
@@ -451,7 +453,7 @@ fn render_failure(error: render::RenderError) -> ActionError {
             "proof_facts_unknown_kind",
             format!(
                 "a certificate is about a slice, a programme, a package, a unit ledger, a \
-                 unit record or a trace; {kind:?} is none"
+                 unit record, a trace or a scenario contract; {kind:?} is none"
             ),
         ),
         Refused::NotAnObject => refuse(
@@ -577,6 +579,10 @@ async fn proofs_record(
     // A unit's facts are the engine's, not the caller's: derive them again from the rows and
     // accept only the canonical text the engine derives. This is what makes "a caller cannot
     // author the facts" a property of the path rather than a comment.
+    let facts_kind = facts_value
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     let facts_canonical = if subject_type == facts::UNIT_SUBJECT {
         let derived = facts::derive_unit_record(&mut *tx, ctx.tenant, input.subject_id).await?;
         let canonical = derived.canonical()?;
@@ -600,6 +606,36 @@ async fn proofs_record(
             ));
         }
         canonical
+    } else if facts_kind == render::SCENARIO_CONTRACT_KIND {
+        if subject_type != "card" {
+            return Err(refuse(
+                "subject_type",
+                "proof_subject_mismatch",
+                "a scenario-contract certificate is about the work-package card; name \
+                 subject_type `card` and the card's id",
+            ));
+        }
+        let derived = scenario::derive_card_facts(&mut *tx, ctx.tenant, input.subject_id).await?;
+        if input.facts_canonical != derived.facts_canonical {
+            return Err(refuse(
+                "facts_canonical",
+                "proof_facts_not_derived",
+                format!(
+                    "a scenario-contract certificate's facts are derived by the engine from the \
+                     stored spec of card {}; the supplied facts differ from that derivation",
+                    input.subject_id
+                ),
+            ));
+        }
+        if spec_name != derived.spec_name || spec_sha256 != derived.spec_sha256 {
+            return Err(refuse(
+                "spec_sha256",
+                "proof_spec_mismatch",
+                "the certificate's specification differs from the work-package spec digest the \
+                 stored story, feature and DoR derive",
+            ));
+        }
+        derived.facts_canonical
     } else {
         input.facts_canonical.clone()
     };

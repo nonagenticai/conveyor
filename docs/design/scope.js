@@ -119,7 +119,7 @@ window.ScopePack = (function () {
       },
       {
         name: "Measurement and improvement",
-        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1"],
+        projects: ["T11", "S17", "S18", "S19", "S20", "S21", "C1", "C2"],
       },
     ],
     loop: [

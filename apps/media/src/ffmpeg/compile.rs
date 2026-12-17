@@ -117,7 +117,7 @@ const DEFAULT_NAME: &str = "compile.mp4";
 const DEFAULT_TRUE_PEAK: f64 = -1.5;
 
 /// The loudness master's default loudness range (LU) when `mastering` names none.
-const DEFAULT_LRA: f64 = 11.0;
+pub(crate) const DEFAULT_LRA: f64 = 11.0;
 
 /// The tint the callout badges/arrows and the synthetic cursor draw (brand amber).
 const CALLOUT_TINT: &str = "0xF5A623";
@@ -3511,17 +3511,7 @@ fn master_args(
     true_peak: f64,
     measured: &Loudness,
 ) -> Vec<String> {
-    let filter = format!(
-        "loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={input_i}:\
-         measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:\
-         offset={offset}:linear=true:print_format=summary",
-        lra = DEFAULT_LRA,
-        input_i = measured.input_i,
-        input_tp = measured.input_tp,
-        input_lra = measured.input_lra,
-        input_thresh = measured.input_thresh,
-        offset = measured.target_offset,
-    );
+    let filter = master_filter(target, true_peak, measured);
     strings(&[
         "-y",
         "-hide_banner",
@@ -3553,18 +3543,34 @@ fn master_args(
     ])
 }
 
+/// The second-pass `loudnorm` filter for a measured input, shared by the compile master and the
+/// narration mux leg.
+pub(crate) fn master_filter(target: f64, true_peak: f64, measured: &Loudness) -> String {
+    format!(
+        "loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={input_i}:\
+         measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:\
+         offset={offset}:linear=true:print_format=summary",
+        lra = DEFAULT_LRA,
+        input_i = measured.input_i,
+        input_tp = measured.input_tp,
+        input_lra = measured.input_lra,
+        input_thresh = measured.input_thresh,
+        offset = measured.target_offset,
+    )
+}
+
 /// One measured loudness report (`loudnorm`'s JSON), keeping the values as the textual numbers
 /// ffmpeg accepts back in the second pass.
-struct Loudness {
-    input_i: String,
-    input_tp: String,
-    input_lra: String,
-    input_thresh: String,
-    target_offset: String,
+pub(crate) struct Loudness {
+    pub(crate) input_i: String,
+    pub(crate) input_tp: String,
+    pub(crate) input_lra: String,
+    pub(crate) input_thresh: String,
+    pub(crate) target_offset: String,
 }
 
 /// Measure a file's integrated loudness with the same `loudnorm` filter the master applies.
-async fn measure_loudness(path: &Path) -> Result<Option<Loudness>, CapabilityError> {
+pub(crate) async fn measure_loudness(path: &Path) -> Result<Option<Loudness>, CapabilityError> {
     let args = strings(&[
         "-hide_banner",
         "-nostats",

@@ -8,6 +8,9 @@
 use std::fmt;
 use std::str::FromStr;
 
+/// The approval decision-separation leaf (`approvals.decide`, AS-08 `svc-08.2`, #2912).
+pub mod approval;
+
 /// The board move decision leaf (`cards.move`, AS-10 `svc-10.2`, #2665).
 pub mod board;
 

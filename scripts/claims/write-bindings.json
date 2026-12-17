@@ -281,6 +281,10 @@
       "class": "write",
       "target": "crates/actions/tests/spine_msp.rs::msp_deletes_and_refusals"
     },
+    "campaign.create": {
+      "class": "write",
+      "target": "crates/actions/tests/campaign_lead.rs::a_brief_writes_one_campaign_and_one_typed_lead"
+    },
     "capabilities.bind_knowledge": {
       "class": "write",
       "target": "crates/actions/tests/capability.rs::binding_is_an_upsert_and_appends_the_event"
@@ -425,6 +429,18 @@
       "class": "write",
       "target": "crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row"
     },
+    "content.evidence_ingest": {
+      "class": "write",
+      "target": "crates/actions/tests/content_evidence.rs::ledger_ingest_pinned_and_absent"
+    },
+    "content.evidence_revise": {
+      "class": "write",
+      "target": "crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes"
+    },
+    "content.leaderboard_snapshot": {
+      "class": "write",
+      "target": "crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false"
+    },
     "conversations.import_turns": {
       "class": "write",
       "target": "crates/actions/tests/conversations.rs::import_orders_turns_by_seq"
@@ -452,6 +468,34 @@
     "custom_fields.update": {
       "class": "write",
       "target": "crates/actions/tests/board_satellites.rs::custom_fields_validate_their_kind_and_upsert_one_value_per_card"
+    },
+    "data.classification_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table"
+    },
+    "data.incident_close": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table"
+    },
+    "data.incident_open": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table"
+    },
+    "data.ownership_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table"
+    },
+    "data.quality_rule_measure": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident"
+    },
+    "data.quality_rule_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_quality.rs::data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident"
+    },
+    "data.retention_set": {
+      "class": "write",
+      "target": "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table"
     },
     "decision_options.create": {
       "class": "write",
@@ -881,6 +925,18 @@
       "class": "write",
       "target": "crates/actions/tests/decision_ladder.rs::a_laya_config_defaults_to_fifteen_hundred_ms"
     },
+    "lead.handover": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_qualification_handover.rs::handover_writes_one_record_and_card_evidence"
+    },
+    "lead.intake": {
+      "class": "write",
+      "target": "crates/actions/tests/campaign_lead.rs::a_lead_without_consent_or_owner_is_refused"
+    },
+    "lead.qualify": {
+      "class": "write",
+      "target": "crates/actions/tests/lead_qualification_handover.rs::qualification_scores_weighted_criteria"
+    },
     "lessons.promote": {
       "class": "write",
       "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
@@ -977,6 +1033,10 @@
       "class": "spend",
       "target": "crates/actions/tests/speech_transcribe.rs::transcribe_stores_a_transcript"
     },
+    "media.verify_recording": {
+      "class": "write",
+      "target": "crates/actions/tests/verify_recording.rs::verify_recording_passes_clean_film_and_refuses_each_finding"
+    },
     "media.verify_selectors": {
       "class": "write",
       "target": "crates/actions/tests/media_selectors.rs::one_selector_form_is_enforced_before_the_browser_runs"
@@ -1032,6 +1092,14 @@
     "members.set_role": {
       "class": "write",
       "target": "crates/api/tests/kata_role.rs::kata_executor_is_a_machine_only_tenant_admin"
+    },
+    "memory.record_exclude": {
+      "class": "write",
+      "target": "crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason"
+    },
+    "memory.record_supersede": {
+      "class": "write",
+      "target": "crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason"
     },
     "memory.remember": {
       "class": "write",
@@ -1101,9 +1169,21 @@
       "class": "write",
       "target": "crates/actions/tests/music_library.rs::attach_records_provenance"
     },
+    "music.delete": {
+      "class": "write",
+      "target": "crates/actions/tests/music_library.rs::delete_retires_track_keeps_attach"
+    },
     "music.register": {
       "class": "write",
       "target": "crates/actions/tests/music_library.rs::register_requires_attestation"
+    },
+    "music.update": {
+      "class": "write",
+      "target": "crates/actions/tests/music_library.rs::update_attested_change"
+    },
+    "music.upload": {
+      "class": "write",
+      "target": "crates/actions/tests/music_library.rs::upload_attested_track"
     },
     "narration.phrases_create": {
       "class": "write",
@@ -1441,6 +1521,10 @@
       "class": "write",
       "target": "crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined"
     },
+    "projects.clone": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::clone_copies_configuration_without_runs"
+    },
     "projects.close": {
       "class": "destructive",
       "target": "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
@@ -1453,9 +1537,33 @@
       "class": "write",
       "target": "crates/api/tests/copilot_approve.rs::approval_gates_execution_and_a_second_decision_changes_nothing"
     },
+    "projects.deliverable_create": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::deliverable_crud_round_trip"
+    },
+    "projects.deliverable_delete": {
+      "class": "destructive",
+      "target": "crates/actions/tests/project_lifecycle.rs::deliverable_crud_round_trip"
+    },
+    "projects.deliverable_start": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::audio_only_deliverable_starts"
+    },
+    "projects.deliverable_update": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::deliverable_crud_round_trip"
+    },
+    "projects.draft": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::draft_is_inert_until_activated"
+    },
     "projects.execute": {
       "class": "write",
       "target": "crates/api/tests/mcp_tasks.rs::mcp_tasks_lifecycle_is_the_run_lifecycle"
+    },
+    "projects.from_intent": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::from_intent_derives_a_draft"
     },
     "projects.pause": {
       "class": "write",
@@ -1468,6 +1576,14 @@
     "projects.reopen": {
       "class": "write",
       "target": "crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once"
+    },
+    "projects.reorder_children": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::children_reorder_persists"
+    },
+    "projects.set_parent": {
+      "class": "write",
+      "target": "crates/actions/tests/project_lifecycle.rs::child_cycle_is_refused"
     },
     "projects.update": {
       "class": "write",
@@ -1597,6 +1713,10 @@
       "class": "write",
       "target": "crates/actions/tests/runs_nudge.rs::stop_cancels_the_run_and_presence_reports_it_finished"
     },
+    "runs.checkpoints_edit": {
+      "class": "write",
+      "target": "crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale"
+    },
     "runs.create": {
       "class": "write",
       "target": "crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin"
@@ -1612,6 +1732,14 @@
     "runs.start": {
       "class": "write",
       "target": "crates/actions/tests/presence.rs::presence_names_the_working_run_and_reports_the_queued_one_as_not_working"
+    },
+    "sales.advance": {
+      "class": "write",
+      "target": "crates/actions/tests/sales_lead_order.rs::a_qualified_lead_advances_to_an_order"
+    },
+    "sales.approve": {
+      "class": "write",
+      "target": "crates/actions/tests/sales_lead_order.rs::a_job_cannot_approve_its_own_sale"
     },
     "secrets.create": {
       "class": "write",
@@ -1673,9 +1801,25 @@
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::panel_board_round_trip"
     },
+    "storyboards.asset_create": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip"
+    },
+    "storyboards.asset_delete": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip"
+    },
+    "storyboards.asset_update": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_assets.rs::asset_crud_round_trip"
+    },
     "storyboards.create": {
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::panel_board_round_trip"
+    },
+    "storyboards.draft": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_draft.rs::draft_from_brief_creates_draft_board"
     },
     "storyboards.fork": {
       "class": "write",
@@ -1685,6 +1829,14 @@
       "class": "write",
       "target": "crates/actions/tests/storyboard_branches.rs::merge_root_and_sibling"
     },
+    "storyboards.panel_image": {
+      "class": "spend",
+      "target": "crates/actions/tests/storyboard_panel_authoring.rs::panel_image_is_generated_and_attached"
+    },
+    "storyboards.panel_rewrite": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_panel_authoring.rs::panel_rewrite_is_lock_versioned"
+    },
     "storyboards.reorder": {
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::stale_reorder_refused_and_version_is_immutable"
@@ -1692,6 +1844,18 @@
     "storyboards.restore": {
       "class": "write",
       "target": "crates/actions/tests/storyboard_panel.rs::panel_board_round_trip"
+    },
+    "storyboards.snapshot_create": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete"
+    },
+    "storyboards.snapshot_delete": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete"
+    },
+    "storyboards.snapshot_restore": {
+      "class": "write",
+      "target": "crates/actions/tests/storyboard_snapshots.rs::snapshot_restore_and_delete"
     },
     "storyboards.update": {
       "class": "write",

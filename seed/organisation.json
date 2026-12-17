@@ -47,7 +47,7 @@
       "status": "active",
       "definition": {
         "charter": "Implement bounded backend changes; prove them with tests; propose a reviewable patch.",
-        "capabilities": ["delivery"],
+        "capabilities": ["development"],
         "procedure_ref": "proc-implement",
         "executor_kind": "internal_agent",
         "model_ref": "tier-medium",
@@ -108,6 +108,28 @@
       }
     },
     {
+      "key": "project_manager",
+      "title": "Project manager (work package)",
+      "family": "product",
+      "industry": "software",
+      "department": "project office",
+      "status": "active",
+      "definition": {
+        "charter": "Own the work-package plan: shape the card spec, sequence the WBS, assign work, keep registers and baselines current and request approvals.",
+        "capabilities": ["project_management"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → project office → work package",
+        "memory": "work-package hot + project digest",
+        "grants": [],
+        "binding": "role agent project_manager · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "baseline · change · approval",
+        "authority": "plan and assign work packages; request approvals; never sole approver"
+      }
+    },
+    {
       "key": "kanban_coach",
       "title": "Kanban coach",
       "family": "improvement",
@@ -153,15 +175,78 @@
         "authority": "read-first; write behind a gate"
       }
     },
-    { "key": "product_owner", "title": "Product owner", "family": "product", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
+    {
+      "key": "product_owner",
+      "title": "Product owner",
+      "family": "product",
+      "industry": "software",
+      "department": "delivery",
+      "status": "active",
+      "definition": {
+        "charter": "Own the work-package value: author the BDD user story, Gherkin acceptance criteria and INVEST Definition of Ready, and keep benefit links current.",
+        "capabilities": ["analysis"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → delivery → product",
+        "memory": "work-package hot + one digest",
+        "grants": [],
+        "binding": "role agent product_owner · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "definition of ready · change · closure",
+        "authority": "author and refine work-package specs; read benefits; never approve delivery gates"
+      }
+    },
     { "key": "tech_lead", "title": "Tech lead", "family": "engineering", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
     { "key": "frontend_engineer", "title": "Frontend engineer", "family": "engineering", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
     { "key": "data_engineer", "title": "Data engineer", "family": "engineering", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
     { "key": "platform_engineer", "title": "Platform engineer", "family": "engineering", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
-    { "key": "reviewer", "title": "Reviewer", "family": "verification", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
+    {
+      "key": "reviewer",
+      "title": "Reviewer",
+      "family": "verification",
+      "industry": "software",
+      "department": "delivery",
+      "status": "active",
+      "definition": {
+        "charter": "Review specs, changes and gate requests against the card spec and evidence; decide approvals with a recorded rationale.",
+        "capabilities": ["testing"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → verification",
+        "memory": "work-package hot + review digest",
+        "grants": [],
+        "binding": "role agent reviewer · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "review · approval decision",
+        "authority": "review specs and evidence; decide approvals.decide; never implement"
+      }
+    },
     { "key": "release_manager", "title": "Release manager", "family": "release", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
     { "key": "technical_writer", "title": "Technical writer", "family": "knowledge", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
-    { "key": "qa_engineer", "title": "QA engineer", "family": "verification", "industry": "software", "department": "verification", "status": "draft", "definition": {} },
+    {
+      "key": "qa_engineer",
+      "title": "QA engineer",
+      "family": "verification",
+      "industry": "software",
+      "department": "verification",
+      "status": "active",
+      "definition": {
+        "charter": "Verify work-package delivery against the BDD scenarios and record acceptance evidence; report failures and request waivers.",
+        "capabilities": ["testing"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → verification",
+        "memory": "work-package hot + one digest",
+        "grants": [],
+        "binding": "role agent qa_engineer · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "verification · closure",
+        "authority": "verify acceptance criteria and comment evidence; request approvals; never merge"
+      }
+    },
     { "key": "security_reviewer", "title": "Security reviewer", "family": "verification", "industry": "software", "department": "verification", "status": "draft", "definition": {} },
     { "key": "performance_engineer", "title": "Performance engineer", "family": "verification", "industry": "software", "department": "verification", "status": "draft", "definition": {} },
     { "key": "incident_commander", "title": "Incident commander", "family": "operations", "industry": "software", "department": "operations", "status": "draft", "definition": {} },

@@ -6,6 +6,7 @@
 # @verify=EARLYGATE.3 absent actionlint is skipped fail-open with exit 0
 # @verify=EARLYGATE.4 the pre-commit hook refuses a seeded defect and still runs a shared hook
 # @verify=EARLYGATE.5 scripts/install-hooks.sh installs the checked-in hooks
+# @verify=EARLYGATE.6 hook-injected git env is isolated from nested fixture repositories
 # @verify=claude-flow.hooks.1 the installer places .githooks/pre-push and it chains the shared pre-push hook
 #
 # No network, no compile, no browser. The hook/installer cases use throwaway repositories; the
@@ -188,6 +189,91 @@ else
   bad "claude-flow.hooks.1 pre-push install/chain failed (install_rc=$pre_rc push_rc=$push_rc)"
   cat "$tmp/prepush-install.out" || true
   cat "$tmp/prepush-run.out" || true
+fi
+
+# ---- EARLYGATE.6: hook-injected git env is isolated from nested fixture repositories --------
+# Git passes GIT_DIR/GIT_INDEX_FILE (and work-tree/common-dir hints) pointing at the checkout
+# being committed to hooks. early-gate.sh clears them before the fixtures, which create and
+# configure their own throwaway repositories; without the clear, a fixture's git commands write
+# the caller's repository config instead. Prove both the direct script and the pre-commit hook
+# with an environment pointing at another repository, and that neither it nor the fixture repo's
+# config is touched.
+env_repo="$tmp/git-env-repo"
+fixture_repo "$env_repo"
+cat >"$env_repo/scripts/ci/tests/merge_proven.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+if [ -n "${GIT_DIR:-}" ] || [ -n "${GIT_INDEX_FILE:-}" ] \
+   || [ -n "${GIT_WORK_TREE:-}" ] || [ -n "${GIT_COMMON_DIR:-}" ] \
+   || [ -n "${GIT_PREFIX:-}" ]; then
+  echo "FAIL: fixture inherited hook git env: GIT_DIR=${GIT_DIR-} GIT_INDEX_FILE=${GIT_INDEX_FILE-}" >&2
+  exit 1
+fi
+nested="$(mktemp -d "${TMPDIR:-/tmp}/early-gate-nested.XXXXXX")"
+trap 'rm -rf "$nested"' EXIT
+git -C "$nested" init -q
+git -C "$nested" config user.email fixture@example.invalid
+git -C "$nested" config user.name "fixture"
+git -C "$nested" config earlygate.fixture isolated
+test "$(git -C "$nested" config --local --get earlygate.fixture)" = "isolated"
+echo "ok: fixture stub"
+SH
+chmod +x "$env_repo/scripts/ci/tests/merge_proven.sh"
+caller_repo="$tmp/git-env-caller"
+mkdir -p "$caller_repo"
+git -C "$caller_repo" init -q
+git -C "$caller_repo" config user.email caller@example.invalid
+git -C "$caller_repo" config user.name "caller"
+git -C "$caller_repo" config earlygate.sentinel original
+caller_before="$(git -C "$caller_repo" config --local --list | LC_ALL=C sort)"
+env_before="$(git -C "$env_repo" config --local --list | LC_ALL=C sort)"
+real_before="$(git -C "$REPO" config --local --list 2>/dev/null | LC_ALL=C sort || true)"
+env_rc=0
+env_out="$(
+  cd "$env_repo" && \
+    GIT_DIR="$caller_repo/.git" \
+    GIT_INDEX_FILE="$caller_repo/.git/index" \
+    GIT_WORK_TREE="$caller_repo" \
+    GIT_COMMON_DIR="$caller_repo/.git" \
+    GIT_PREFIX="stale/" \
+    bash scripts/ci/early-gate.sh 2>&1
+)" || env_rc=$?
+caller_after="$(git -C "$caller_repo" config --local --list | LC_ALL=C sort)"
+env_after="$(git -C "$env_repo" config --local --list | LC_ALL=C sort)"
+real_after="$(git -C "$REPO" config --local --list 2>/dev/null | LC_ALL=C sort || true)"
+if [ "$env_rc" -eq 0 ] \
+   && [[ "$env_out" == *"ok: fixture merge_proven"* ]] \
+   && [[ "$env_out" == *"ok: fixture commit_msg_signoff"* ]] \
+   && [[ "$env_out" == *"ok: fixture board"* ]] \
+   && [ "$caller_before" = "$caller_after" ] \
+   && [ "$env_before" = "$env_after" ] \
+   && [ "$real_before" = "$real_after" ]; then
+  ok "EARLYGATE.6 hook-injected git env is isolated from nested fixture repositories"
+else
+  bad "EARLYGATE.6 direct early-gate env isolation failed (rc=$env_rc caller_unchanged=$([ "$caller_before" = "$caller_after" ] && echo yes || echo no) env_unchanged=$([ "$env_before" = "$env_after" ] && echo yes || echo no) real_unchanged=$([ "$real_before" = "$real_after" ] && echo yes || echo no))"
+  printf '%s\n' "$env_out"
+fi
+
+# The same isolation through the pre-commit hook with the hook-shaped env pointing at the repo
+# being committed: the fixtures must not inherit it either.
+hook_rc=0
+hook_out="$(
+  cd "$env_repo" && \
+    GIT_DIR="$env_repo/.git" \
+    GIT_INDEX_FILE="$env_repo/.git/index" \
+    GIT_COMMON_DIR="$env_repo/.git" \
+    bash .githooks/pre-commit 2>&1
+)" || hook_rc=$?
+env_after_hook="$(git -C "$env_repo" config --local --list | LC_ALL=C sort)"
+if [ "$hook_rc" -eq 0 ] \
+   && [[ "$hook_out" == *"ok: fixture merge_proven"* ]] \
+   && [[ "$hook_out" == *"ok: fixture commit_msg_signoff"* ]] \
+   && [[ "$hook_out" == *"ok: fixture board"* ]] \
+   && [ "$env_before" = "$env_after_hook" ]; then
+  ok "EARLYGATE.6 pre-commit hook isolates hook-injected git env from fixtures"
+else
+  bad "EARLYGATE.6 pre-commit hook env isolation failed (rc=$hook_rc env_unchanged=$([ "$env_before" = "$env_after_hook" ] && echo yes || echo no))"
+  printf '%s\n' "$hook_out"
 fi
 
 if [ "$fail" -ne 0 ]; then

@@ -49,6 +49,8 @@ pub mod broker;
 pub mod build;
 // S15: the capability aggregate — `capabilities.*` and `capability_agents.*`.
 pub mod capability;
+// conveyor#2719 (AS-31): marketing campaign and lead intake.
+pub mod campaign;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;
@@ -56,12 +58,23 @@ pub mod coach;
 // message threads and the three computed queues.
 pub mod collaboration;
 pub mod control;
+// CONTENT WP1 (conveyor#2941): the channel-neutral content contract, evidence ledger, corrections
+// and benchmark/leaderboard records.
+pub mod content;
 // conveyor#2568 (owner plan U3): the platform transcript store — external conversation upsert
 // and idempotent turn import over the S10 conversation tables.
 pub mod conversations;
+// conveyor#2784 (C2/H2): the served master-data reads — the register, matrix and identity crosswalk.
+pub mod data_master;
+// H1-D3 (conveyor#2783): the `data.lineage_query` read model over the record's ledgers.
+pub mod data;
 // conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
 // `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data_governance;
 pub mod data_metadata;
+// conveyor#2782 (C2 H1-D2): data quality rules, read-time measures and data incidents —
+// `data.quality_rule_*` and `data.incident_*`.
+pub mod data_quality;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
@@ -81,6 +94,7 @@ pub mod sheets;
 // Website authoring: `site.plan` folds a canonical snapshot into a deterministic plan before
 // `site.publish` renders it; W1 (conveyor#2652) adds the page spec, the site inventory and the
 // publish seam into the external shared website harness under `site.page_spec`.
+pub mod sales;
 pub mod site;
 // T14 (#83): the estate import wave, its probe and the zero-use report — the toolkit catalogue
 // `tools.call` resolves against.
@@ -103,6 +117,7 @@ pub mod kata;
 // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory — the
 // `lessons.*` family, independent evidence, a person's review and promotion to a source draft.
 pub mod lead;
+pub mod lead_handover;
 pub mod lesson;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development project — the charter, the
 // immutable step evidence, the review/merge/deploy gates, the earned auto-merge policy and the
@@ -184,6 +199,8 @@ pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;
+// conveyor#2671: the source transformation read (`sources.list` / `sources.get`).
+pub mod source_actions;
 // #1804: the tenant-scoped, versioned storyboard panel board and its per-line voice-over.
 pub mod storyboard;
 pub mod storyboard_branches;
@@ -243,3 +260,5 @@ pub use views::{
 pub mod media_image;
 // #2745: `media.verify_selectors` — the job-backed selector probe and browser-pass action.
 pub mod media_selectors;
+// #2935 P4: `media.verify_recording` — the generalised recording/film verification action.
+pub mod media_verify_recording;

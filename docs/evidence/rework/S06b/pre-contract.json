@@ -1,0 +1,26 @@
+{
+  "approval_id": "01a23cf9-ed31-7cbe-a56d-13396a971a60",
+  "approved_at": "2026-12-03T17:35:45.635959Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "2026-11-27",
+    "approval": "The contract is approved by the board decision the factory records for this pack, under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the Phase-G review is compliant for the record set at the 2026-11-27 snapshot, and the closure decision is taken by an approver other than the requester.",
+    "commitments": "S06b delivers the conveyor's own `/mcp` as the agent interface: every tool carries `_meta.operation`; a licence bearer resolves a machine principal under the fail-closed introspection rule; `approvals.request` opens a standalone approval with a NULL run_id; and the three `actor_kind` sites read the principal so a decision is attributable. The project also records the one thing it does not deliver — the deployed agent-app task — as S14's gate.",
+    "compliance": "Compliance is evidenced by `crates/api/tests/mcp_agent.rs` (the whole task over the real HTTP surface as a licence principal), `crates/actions/tests/mcp_meta.rs` (every tool names its operation) and the S06B-RECEIPT in `docs/evidence/S06b-agent-task.md`. The retrospective Phase-G review reads the same evidence and records the level compliant for the record set, with the deferred live step carried as an open item rather than a pass.",
+    "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+    "manifest": "acceptance/programme/S06b.toml — 17 checks over the project row, the baseline, the charter, the closure outputs, the contract, the Phase-G review, the closure gate, the waivers, the PI cadence/plan/objectives, the WSJF, the demo credits, the lessons, the product findings, the artefact standard and the rework resolution.",
+    "retrospective": "This delivery contract is authored retrospectively for the tranche-6 rework. The 2026-11-09 build carried no contemporaneous contract, so the commitments are read from the tree and the suites at the 2026-11-27 snapshot and are not presented as a 2026-11-09 agreement."
+  },
+  "enacting_actions": [],
+  "id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "live",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Delivery Contract — S06b Agent Direct Interface (retrospective, 2026-11-27)",
+  "version": 2
+}

@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from "./fixture";
 
-import { createBoardCard, invoke } from "./helpers";
+import { authFor, createBoardCard, invoke } from "./helpers";
 
 // #566 T18-5 (W5) — Knowledge design, sources & retrieval, and the memory/lesson workbench. The
 // fixtures go through the real actions; the refusals are the server's own codes, shown verbatim.
@@ -344,6 +344,7 @@ test("@verify=U3.1 the workbench URL names the flow and survives reload and back
 
 test("@verify=U3.2 the run's Context panel shows the recorded fields and names the gate", async ({
   page,
+  request,
 }) => {
   const runId = "11111111-1111-7111-8111-111111111111";
   const fixture = {
@@ -377,6 +378,31 @@ test("@verify=U3.2 the run's Context panel shows the recorded fields and names t
     tree: { parent_run_id: null, step_id: null, depth: 0, children: [] },
     inputs: {},
   };
+  const manifest = {
+    run_id: runId,
+    has_manifest: true,
+    reconstructable: true,
+    missing: [],
+    calls: [
+      {
+        id: "44444444-4444-7444-8444-444444444444",
+        call_index: 1,
+        action: "agent.run",
+        prompt_ref: "knowledge_read@1",
+        prompt_version: "1",
+        prompt_sha256: "deadbeefcafe",
+        eligible_sources: [],
+        eligible_memory: [],
+        entries: [{ kind: "source", decision: "included", reason: "passage_reviewed" }],
+        policy: {},
+        budget: {},
+        reconstructable: true,
+        missing: [],
+        created_at: "2026-12-15T10:00:00Z",
+      },
+    ],
+  };
+  const contextInputs: unknown[] = [];
   await page.route("**/api/actions/runs.get/invocations", (route) =>
     route.fulfill({
       status: 200,
@@ -384,6 +410,14 @@ test("@verify=U3.2 the run's Context panel shows the recorded fields and names t
       body: JSON.stringify({ output: fixture }),
     }),
   );
+  await page.route("**/api/actions/runs.context_get/invocations", (route) => {
+    contextInputs.push((route.request().postDataJSON() as { input?: unknown }).input);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: manifest }),
+    });
+  });
 
   await page.goto(`/runs/${runId}`);
   const panel = page.getByTestId("run-context");
@@ -392,6 +426,27 @@ test("@verify=U3.2 the run's Context panel shows the recorded fields and names t
   await expect(page.getByTestId("run-context-binding")).toHaveText("binding-1");
   await expect(page.getByTestId("run-context-release")).toHaveText("release-sha-1");
   await expect(page.getByTestId("run-context-prompts")).toContainText("deadbeefcafe");
+  await expect(page.getByTestId("run-context-manifest")).toContainText("knowledge_read@1");
+  await expect(page.getByTestId("run-context-manifest")).toContainText("passage_reviewed");
+  // The panel's resource tracks the tenant signal, which resolves after the first render, so
+  // the read may run more than once; every call must carry the schema id.
+  expect(contextInputs.length).toBeGreaterThan(0);
+  for (const input of contextInputs) expect(input).toEqual({ id: runId });
+
+  // A manifest without the action names the gate instead of inventing entries.
+  const manifestResponse = await request.get("/api/actions", { headers: authFor("alice") });
+  expect(manifestResponse.ok()).toBeTruthy();
+  const body = (await manifestResponse.json()) as { actions?: { name: string }[] };
+  body.actions = (body.actions ?? []).filter((action) => action.name !== "runs.context_get");
+  await page.route(/\/api\/actions$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    }),
+  );
+  await page.reload();
+  await expect(page.getByTestId("run-context")).toBeVisible({ timeout: 40_000 });
   await expect(page.getByTestId("run-context-gate")).toContainText("runs.context_get");
   await expect(page.getByTestId("run-context-gate")).toContainText("not in this action manifest");
 });

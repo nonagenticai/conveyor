@@ -78,12 +78,24 @@ pub fn routes_to_runner(config: &Config, kind: &str) -> bool {
     handles(config, kind) || known_runner_kind(kind)
 }
 
-/// The runner kinds this build ships, whatever the deployment maps. This is transport, not
-/// evidence: the scenario-executor registry decides whose attempt proves a scenario; this list
-/// only says which kinds are dispatched to a pod.
+/// Every runner job kind this build ships, whatever the deployment maps.
+///
+/// This is transport, not evidence: the scenario-executor registry decides whose attempt proves a
+/// scenario; this list only says which kinds are dispatched to a pod. It includes the **executor-
+/// only** media kinds (`media.proxy`, `media.waveform`) whose actions live in studio, so a kind
+/// that can be enqueued is never mistaken for an unknown job kind and silently dropped
+/// (conveyor#2935 DI-1.4).
+pub fn runner_job_kinds() -> impl Iterator<Item = &'static str> {
+    conveyor_actions::media::KINDS
+        .iter()
+        .chain(conveyor_actions::media::EXECUTOR_ONLY_KINDS.iter())
+        .copied()
+        .chain(std::iter::once(conveyor_actions::verify::VERIFY_COMMAND))
+}
+
+/// The runner kinds this build ships, whatever the deployment maps.
 fn known_runner_kind(kind: &str) -> bool {
-    conveyor_actions::media::KINDS.contains(&kind)
-        || kind == conveyor_actions::verify::VERIFY_COMMAND
+    runner_job_kinds().any(|candidate| candidate == kind)
 }
 
 /// Build the instruction a dispatch sends. The payload owns the capability's vocabulary; this

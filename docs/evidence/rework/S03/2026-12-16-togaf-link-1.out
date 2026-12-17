@@ -1,0 +1,20 @@
+== write: architecture.artifacts_link ==
+{
+  "from_artifact_id": "01a27b05-2f42-781e-81e6-d8f55cfd2b20",
+  "id": "01a2805a-7407-7da9-8e4c-c03d98615ee9",
+  "kind": "derivation",
+  "to_artifact_id": "01a27b05-60c7-765d-97e2-65a6eef82f31",
+  "version": 1
+}
+== read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a27b05-2f42-781e-81e6-d8f55cfd2b20",
+      "id": "01a2805a-7407-7da9-8e4c-c03d98615ee9",
+      "kind": "derivation",
+      "to_artifact_id": "01a27b05-60c7-765d-97e2-65a6eef82f31",
+      "version": 1
+    }
+  ]
+}

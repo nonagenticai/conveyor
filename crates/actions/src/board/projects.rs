@@ -20,7 +20,11 @@ use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use crate::board::views::{BoardOut, ProjectOut, ProjectView, board_out, project_out};
+use crate::board::views::{
+    BoardOut, DeliverableCreateIn, DeliverableOut, DeliverableUpdateIn, ProjectCloneIn,
+    ProjectCreateIn, ProjectFromIntentIn, ProjectOut, ProjectReorderChildrenIn, ProjectSetParentIn,
+    ProjectView, board_out, project_out,
+};
 use crate::board::{invalid, list_error, parent_error, store_error};
 use crate::control::run_error;
 use crate::control::runs::{read_record, run_out};
@@ -28,10 +32,14 @@ use crate::control::views::RunOut;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::process::views::ProcessRunStartIn;
 use crate::spec::HandlerOutput;
+use crate::views::Page;
+use conveyor_store::project_deliverable::{
+    DeliverablePatch, DeliverableRecord, DeliverableStoreError, NewDeliverable,
+};
 
 use super::{
-    ProjectCharterIn, ProjectCharterOut, ProjectCloseIn, ProjectCreateIn, ProjectExecuteIn,
-    ProjectProgrammeMetaIn, ProjectReopenIn, ProjectUpdateIn, views::IdIn,
+    ProjectCharterIn, ProjectCharterOut, ProjectCloseIn, ProjectExecuteIn, ProjectProgrammeMetaIn,
+    ProjectReopenIn, ProjectUpdateIn, views::IdIn,
 };
 
 /// The board every new project gets, and the template it reads its lanes from. Both live in
@@ -195,32 +203,98 @@ fn project_view(
     }
 }
 
-/// Create a project, its board, the template's lanes, the start card and the start card's root
-/// run.
-#[crate::action(
-    name = "projects.create",
-    version = 1,
-    kind = "internal",
-    scopes = ["projects:write"],
-    idempotent = false,
-    timeout_ms = 30000,
-    effect = "write",
-    confirm = "none",
-    tenancy = "tenant"
-)]
-async fn projects_create(
+/// The create path shared by `projects.create`, `projects.draft` and `projects.from_intent`.
+struct ProjectCreateSpec {
+    title: String,
+    project_type_code: Option<String>,
+    description: Option<String>,
+    meta: serde_json::Map<String, serde_json::Value>,
+    repo_url: Option<String>,
+    programme_id: Option<Uuid>,
+    portfolio_id: Option<Uuid>,
+    tranche_id: Option<Uuid>,
+    key: Option<String>,
+    parent_project_id: Option<Uuid>,
+    status: Option<String>,
+}
+
+fn project_store_error(error: store::project::ProjectStoreError, action: &str) -> ActionError {
+    match error {
+        store::project::ProjectStoreError::Parent(parent) => parent_error(parent, action),
+        store::project::ProjectStoreError::NotFound => ActionError::resource_not_found("project"),
+        store::project::ProjectStoreError::ParentCycle => ActionError::new(
+            409,
+            "parent_cycle",
+            "the parent assignment would form a cycle among projects",
+        ),
+        store::project::ProjectStoreError::ChildSetMismatch(detail) => {
+            invalid("child_ids", "invalid_value", detail)
+        }
+        store::project::ProjectStoreError::KeyExhausted { .. } => ActionError::new(
+            409,
+            "conflict",
+            "every derived key for this title is taken; supply an explicit `key`",
+        ),
+        store::project::ProjectStoreError::TrancheWithoutProgramme => invalid(
+            "tranche_id",
+            "invalid_value",
+            "a tranche belongs to a programme; name the programme too",
+        ),
+        store::project::ProjectStoreError::TrancheNotInProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not a tranche of the named programme",
+        ),
+        store::project::ProjectStoreError::PortfolioMismatch {
+            explicit,
+            programme,
+        } => invalid(
+            "portfolio_id",
+            "invalid_value",
+            format!("portfolio {explicit} is not the programme's portfolio {programme}"),
+        ),
+        store::project::ProjectStoreError::VersionMismatch { current } => {
+            ActionError::precondition(format!(
+                "{action}: the project is at version {}, not the version the caller supplied",
+                current.get()
+            ))
+        }
+        store::project::ProjectStoreError::Portfolio(error) => {
+            tracing::error!(%error, action, "project portfolio");
+            ActionError::internal()
+        }
+        store::project::ProjectStoreError::Database(database) => {
+            if database
+                .as_database_error()
+                .is_some_and(sqlx::error::DatabaseError::is_unique_violation)
+            {
+                ActionError::new(
+                    409,
+                    "conflict",
+                    "a project with this key already exists in this tenant",
+                )
+            } else {
+                tracing::error!(error = %database, action, "project store");
+                ActionError::internal()
+            }
+        }
+    }
+}
+
+async fn create_project_tx(
     tx: &mut PgConnection,
-    ctx: HandlerCtx,
-    input: ProjectCreateIn,
+    ctx: &HandlerCtx,
+    spec: ProjectCreateSpec,
 ) -> Result<HandlerOutput<ProjectOut>, ActionError> {
-    let title = input.title.trim();
+    let action = ctx.action;
+    let title = spec.title.trim();
     if title.is_empty() {
         return Err(invalid("title", "required", "must not be empty"));
     }
 
     // A project type that names no live catalogue row would make every move deny, so it is
     // refused at creation rather than at the first drag.
-    if let Some(code) = input.project_type_code.as_deref() {
+    if let Some(code) = spec.project_type_code.as_deref() {
         let code = conveyor_domain::Code::parse(code)
             .map_err(|error| invalid("project_type_code", "invalid_value", error.to_string()))?;
         let entry = store::catalogue::get_catalogue_entry_tx(
@@ -243,23 +317,73 @@ async fn projects_create(
         }
     }
 
-    let key = match input.key.as_deref() {
+    let key = match spec.key.as_deref() {
         Some(raw) => validate_key(raw)?,
         None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, title)
             .await
-            .map_err(|error| match error {
-                store::project::ProjectStoreError::KeyExhausted { .. } => ActionError::new(
-                    409,
-                    "conflict",
-                    "every derived key for this title is taken; supply an explicit `key`",
-                ),
-                other => {
-                    tracing::error!(error = %other, "derive project key");
-                    ActionError::internal()
-                }
-            })?,
+            .map_err(|error| project_store_error(error, action))?,
     };
 
+    // A project that belongs to a programme or asks for draft starts in `draft`; otherwise the
+    // store's `active` default stands.
+    let status = spec
+        .status
+        .or_else(|| spec.programme_id.map(|_| "draft".to_owned()));
+
+    // An architecture project is born with its ADM phase nodes (T9): a phase gate with no
+    // nodes to advance can never pass, so the rows are part of creating the project.
+    let materialise_adm = spec.project_type_code.as_deref() == Some("architecture");
+    let project = store::project::insert_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewProject {
+            key,
+            name: title.to_owned(),
+            description: spec.description.unwrap_or_default(),
+            status,
+            programme_id: spec.programme_id,
+            portfolio_id: spec.portfolio_id,
+            tranche_id: spec.tranche_id,
+            project_type_code: spec.project_type_code,
+            phase_code: None,
+            owner_user_id: Some(ctx.actor_id),
+            repo_url: spec.repo_url,
+            meta: serde_json::Value::Object(spec.meta),
+        },
+    )
+    .await
+    .map_err(|error| project_store_error(error, action))?;
+
+    if let Some(parent_id) = spec.parent_project_id {
+        store::project::set_project_parent_tx(&mut *tx, ctx.tenant, project.id, Some(parent_id))
+            .await
+            .map_err(|error| project_store_error(error, action))?;
+    }
+
+    if materialise_adm {
+        store::architecture::materialise_adm_phases_tx(&mut *tx, ctx.tenant, project.id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "materialise architecture phases");
+                ActionError::internal()
+            })?;
+    }
+
+    insert_board_from_template(&mut *tx, ctx, project.id, None).await?;
+
+    // S13 §5.8: the start card and its root run are part of CREATING the project, so they ride
+    // this transaction. The start seam records either the started run or the pending reason on
+    // the project's meta.
+    insert_start_card_and_run(&mut *tx, ctx, project.id).await?;
+    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, project.id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .unwrap_or(project);
+
+    Ok(HandlerOutput::created(project_out(&project)).with_etag(project.version.etag()))
+}
+
+fn create_input_meta(input: &ProjectCreateIn) -> serde_json::Map<String, serde_json::Value> {
     let mut meta = serde_json::Map::new();
     for (member, value) in [
         ("problem_statement", input.problem_statement.as_ref()),
@@ -274,84 +398,199 @@ async fn projects_create(
     if input.test_row == Some(true) {
         meta.insert("test_row".to_owned(), serde_json::Value::Bool(true));
     }
+    meta
+}
 
-    // An architecture project is born with its ADM phase nodes (T9): a phase gate with no
-    // nodes to advance can never pass, so the rows are part of creating the project.
-    let materialise_adm = input.project_type_code.as_deref() == Some("architecture");
-    let project = store::project::insert_project_tx(
+/// Create a project, its board, the template's lanes, the start card and the start card's root
+/// run.
+#[crate::action(
+    name = "projects.create",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectCreateIn,
+) -> Result<HandlerOutput<ProjectOut>, ActionError> {
+    let meta = create_input_meta(&input);
+    create_project_tx(
         &mut *tx,
-        ctx.tenant,
-        &NewProject {
-            key,
-            name: title.to_owned(),
-            description: input.description.unwrap_or_default(),
-            // A project that belongs to a programme starts in `draft`: activation goes through
-            // `projects.activate`, which reads its tranche. A standalone project keeps the
-            // store's `active` default.
-            status: input.programme_id.map(|_| "draft".to_owned()),
+        &ctx,
+        ProjectCreateSpec {
+            title: input.title,
+            project_type_code: input.project_type_code,
+            description: input.description,
+            meta,
+            repo_url: input.repo_url,
             programme_id: input.programme_id,
             portfolio_id: input.portfolio_id,
             tranche_id: input.tranche_id,
-            project_type_code: input.project_type_code,
-            phase_code: None,
-            owner_user_id: Some(ctx.actor_id),
-            repo_url: input.repo_url,
-            meta: serde_json::Value::Object(meta),
+            key: input.key,
+            parent_project_id: input.parent_project_id,
+            status: None,
         },
     )
     .await
-    .map_err(|error| match error {
-        store::project::ProjectStoreError::Parent(parent) => {
-            parent_error(parent, "projects.create")
-        }
-        store::project::ProjectStoreError::TrancheWithoutProgramme => invalid(
-            "tranche_id",
-            "invalid_value",
-            "a tranche belongs to a programme; name the programme too",
-        ),
-        store::project::ProjectStoreError::TrancheNotInProgramme { .. } => invalid(
-            "tranche_id",
-            "invalid_value",
-            "the tranche is not a tranche of the named programme",
-        ),
-        other => {
-            if let store::project::ProjectStoreError::Database(database) = &other
-                && database
-                    .as_database_error()
-                    .is_some_and(sqlx::error::DatabaseError::is_unique_violation)
-            {
-                return ActionError::new(
-                    409,
-                    "conflict",
-                    "a project with this key already exists in this tenant",
-                );
-            }
-            tracing::error!(error = %other, "insert project");
-            ActionError::internal()
-        }
-    })?;
+}
 
-    if materialise_adm {
-        store::architecture::materialise_adm_phases_tx(&mut *tx, ctx.tenant, project.id)
+/// Create an inert draft project. It is retrievable immediately and refuses to start work
+/// until `projects.activate` moves it to `active`.
+#[crate::action(
+    name = "projects.draft",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_draft(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectCreateIn,
+) -> Result<HandlerOutput<ProjectOut>, ActionError> {
+    let meta = create_input_meta(&input);
+    create_project_tx(
+        &mut *tx,
+        &ctx,
+        ProjectCreateSpec {
+            title: input.title,
+            project_type_code: input.project_type_code,
+            description: input.description,
+            meta,
+            repo_url: input.repo_url,
+            programme_id: input.programme_id,
+            portfolio_id: input.portfolio_id,
+            tranche_id: input.tranche_id,
+            key: input.key,
+            parent_project_id: input.parent_project_id,
+            status: Some("draft".to_owned()),
+        },
+    )
+    .await
+}
+
+/// Derive a draft project's display name from its free-text intent: its first non-empty line,
+/// trimmed to 80 characters.
+fn derive_intent_name(intent: &str) -> String {
+    let first = intent
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or(intent);
+    let capped: String = first.chars().take(80).collect();
+    let name = capped.trim().trim_end_matches(['.', ',', ';']);
+    if name.trim().is_empty() {
+        "Project from intent".to_owned()
+    } else {
+        name.trim().to_owned()
+    }
+}
+
+/// Derive a project type from the intent by matching the tenant's active project-type codes and
+/// labels, falling back to `generic` when the tenant has it.
+async fn derive_intent_project_type_tx(
+    tx: &mut PgConnection,
+    tenant: conveyor_store::TenantId,
+    intent: &str,
+) -> Result<Option<String>, ActionError> {
+    let entries =
+        store::catalogue::list_entries_tx(&mut *tx, tenant, Some("project_type"), false, 500)
             .await
             .map_err(|error| {
-                tracing::error!(%error, "materialise architecture phases");
+                tracing::error!(%error, "projects.from_intent: read project types");
                 ActionError::internal()
             })?;
+    let haystack = intent.to_lowercase();
+    let mut best: Option<(usize, String)> = None;
+    for entry in &entries {
+        let code = entry.code.as_str();
+        let candidates = [
+            code.to_lowercase(),
+            code.to_lowercase().replace('_', " "),
+            entry.label.to_lowercase(),
+        ];
+        for needle in candidates {
+            let needle = needle.trim();
+            if needle.is_empty() {
+                continue;
+            }
+            if haystack.contains(needle) {
+                let score = needle.chars().count();
+                if best
+                    .as_ref()
+                    .is_none_or(|(best_score, _)| score > *best_score)
+                {
+                    best = Some((score, code.to_owned()));
+                }
+            }
+        }
     }
+    if let Some((_, code)) = best {
+        return Ok(Some(code));
+    }
+    if entries.iter().any(|entry| entry.code.as_str() == "generic") {
+        return Ok(Some("generic".to_owned()));
+    }
+    Ok(None)
+}
 
-    insert_board_from_template(&mut *tx, &ctx, project.id, None).await?;
-
-    // S13 §5.8: the start card and its root run are part of CREATING the project, so they ride
-    // this transaction. The start seam records either the started run or the pending reason on
-    // the project's meta.
-    insert_start_card_and_run(&mut *tx, &ctx, project.id).await?;
-    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, project.id)
-        .await
-        .map_err(|error| store_error(error, "projects.create"))?
-        .unwrap_or(project);
-
-    Ok(HandlerOutput::created(project_out(&project)).with_etag(project.version.etag()))
+/// Create a draft project from a free-text intent: name, description and project type are
+/// derived deterministically and the intent is recorded under `meta.intent`.
+#[crate::action(
+    name = "projects.from_intent",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_from_intent(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectFromIntentIn,
+) -> Result<HandlerOutput<ProjectOut>, ActionError> {
+    let intent = input.intent.trim();
+    if intent.is_empty() {
+        return Err(invalid("intent", "required", "must not be empty"));
+    }
+    let name = derive_intent_name(intent);
+    let project_type_code = derive_intent_project_type_tx(&mut *tx, ctx.tenant, intent).await?;
+    let mut meta = serde_json::Map::new();
+    meta.insert(
+        "intent".to_owned(),
+        serde_json::Value::String(intent.to_owned()),
+    );
+    create_project_tx(
+        &mut *tx,
+        &ctx,
+        ProjectCreateSpec {
+            title: name,
+            project_type_code,
+            description: Some(intent.to_owned()),
+            meta,
+            repo_url: None,
+            programme_id: input.programme_id,
+            portfolio_id: input.portfolio_id,
+            tranche_id: input.tranche_id,
+            key: input.key,
+            parent_project_id: input.parent_project_id,
+            status: Some("draft".to_owned()),
+        },
+    )
+    .await
 }
 
 /// Create the project's start card in the board's intake lane and hand it to the one project
@@ -2129,6 +2368,478 @@ async fn projects_programme_meta(
         })?;
     let etag = crate::control::etag_of(i64::try_from(updated.version.get()).unwrap_or(i64::MAX));
     Ok(HandlerOutput::ok(project_view(&updated, &boards)).with_etag(etag))
+}
+
+/// Clone a project's configuration as a new draft project: phases, work packages and programme
+/// metadata are copied; runs and deliverables are not, and the source is untouched.
+#[crate::action(
+    name = "projects.clone",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_clone(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectCloneIn,
+) -> Result<HandlerOutput<ProjectOut>, ActionError> {
+    let action = "projects.clone";
+    let source = load_project(tx, ctx.tenant, input.id).await?;
+    let name = input.name.trim();
+    if name.is_empty() {
+        return Err(invalid("name", "required", "must not be empty"));
+    }
+    let key = match input.key.as_deref() {
+        Some(raw) => validate_key(raw)?,
+        None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, name)
+            .await
+            .map_err(|error| project_store_error(error, action))?,
+    };
+    let cloned = store::project::clone_project_tx(
+        &mut *tx,
+        ctx.tenant,
+        source.id,
+        &key,
+        name,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| project_store_error(error, action))?;
+    insert_board_from_template(&mut *tx, &ctx, cloned.id, None).await?;
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, cloned.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    let board = boards.first().ok_or_else(|| {
+        ActionError::new(
+            409,
+            "board-template-missing",
+            "the cloned project has no board; the board template apply wrote nothing",
+        )
+    })?;
+    let intake = store::list::list_of_kind_tx(&mut *tx, ctx.tenant, board.id, ListKind::Intake)
+        .await
+        .map_err(|error| list_error(error, action))?
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "board-template-missing",
+                "the cloned project's board has no intake lane; the board template must list `intake`",
+            )
+        })?;
+    let fallback_card_type = store::board::list_card_types_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the card types for the clone");
+            ActionError::internal()
+        })?
+        .into_iter()
+        .find(|card_type| card_type.is_active)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "card-type-not-seeded",
+                "no active card_type row exists in this tenant; run the catalogue seed (`migrate --seed`)",
+            )
+        })?;
+    store::project::copy_project_wbs_tx(
+        &mut *tx,
+        ctx.tenant,
+        source.id,
+        cloned.id,
+        intake.list.id,
+        fallback_card_type.id,
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| project_store_error(error, action))?;
+    insert_start_card_and_run(&mut *tx, &ctx, cloned.id).await?;
+    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, cloned.id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .unwrap_or(cloned);
+    Ok(HandlerOutput::created(project_out(&project)).with_etag(project.version.etag()))
+}
+
+/// List a parent project's children in their persisted order.
+#[crate::action(
+    name = "projects.children",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_children(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<Page<ProjectOut>, ActionError> {
+    let parent = load_project(tx, ctx.tenant, input.id).await?;
+    let children = store::project::list_children_tx(&mut *tx, ctx.tenant, parent.id)
+        .await
+        .map_err(|error| store_error(error, "projects.children"))?;
+    Ok(Page {
+        items: children.iter().map(project_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Reorder a parent's children to exactly the supplied order.
+#[crate::action(
+    name = "projects.reorder_children",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_reorder_children(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectReorderChildrenIn,
+) -> Result<Page<ProjectOut>, ActionError> {
+    let action = "projects.reorder_children";
+    let parent = load_project(tx, ctx.tenant, input.parent_project_id).await?;
+    let children =
+        store::project::reorder_children_tx(&mut *tx, ctx.tenant, parent.id, &input.child_ids)
+            .await
+            .map_err(|error| project_store_error(error, action))?;
+    Ok(Page {
+        items: children.iter().map(project_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Set or clear a project's parent; a cycle is refused and the existing order is unchanged.
+#[crate::action(
+    name = "projects.set_parent",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_set_parent(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectSetParentIn,
+) -> Result<ProjectView, ActionError> {
+    let action = "projects.set_parent";
+    let updated = store::project::set_project_parent_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.parent_project_id,
+    )
+    .await
+    .map_err(|error| project_store_error(error, action))?;
+    let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, updated.id)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(project_view(&updated, &boards))
+}
+
+fn deliverable_error(error: DeliverableStoreError, action: &str) -> ActionError {
+    match error {
+        DeliverableStoreError::Parent(parent) => parent_error(parent, action),
+        DeliverableStoreError::NotFound => ActionError::resource_not_found("deliverable"),
+        DeliverableStoreError::NameConflict => ActionError::new(
+            409,
+            "name_conflict",
+            "a deliverable with this name already exists in this project",
+        ),
+        DeliverableStoreError::CapReached { limit } => ActionError::new(
+            409,
+            "deliverable_cap_reached",
+            format!("a project holds at most {limit} deliverables"),
+        ),
+        DeliverableStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the deliverable is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        DeliverableStoreError::Database(database) => store_error(database, action),
+    }
+}
+
+fn deliverable_out(record: &DeliverableRecord) -> DeliverableOut {
+    DeliverableOut {
+        id: record.id.to_string(),
+        project_id: record.project_id.to_string(),
+        name: record.name.clone(),
+        kind: record.kind.clone(),
+        status: record.status.clone(),
+        description: record.description.clone(),
+        meta: record.meta.clone(),
+        version: record.version,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+    }
+}
+
+fn validate_deliverable_name(raw: &str) -> Result<String, ActionError> {
+    let name = raw.trim();
+    if name.is_empty() {
+        return Err(invalid("name", "required", "must not be empty"));
+    }
+    if name.chars().count() > 200 {
+        return Err(invalid(
+            "name",
+            "invalid_value",
+            "must be at most 200 characters",
+        ));
+    }
+    Ok(name.to_owned())
+}
+
+fn validate_deliverable_kind(raw: &str) -> Result<String, ActionError> {
+    let kind = raw.trim();
+    if kind.is_empty() {
+        return Err(invalid("kind", "required", "must not be empty"));
+    }
+    if kind.chars().count() > 64 {
+        return Err(invalid(
+            "kind",
+            "invalid_value",
+            "must be at most 64 characters",
+        ));
+    }
+    Ok(kind.to_owned())
+}
+
+/// Create one deliverable attached to a project.
+#[crate::action(
+    name = "projects.deliverable_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_deliverable_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DeliverableCreateIn,
+) -> Result<HandlerOutput<DeliverableOut>, ActionError> {
+    let action = "projects.deliverable_create";
+    let name = validate_deliverable_name(&input.name)?;
+    let kind = validate_deliverable_kind(&input.kind)?;
+    let meta = match input.meta {
+        Some(value) => {
+            if !value.is_object() {
+                return Err(invalid("meta", "invalid_value", "meta must be an object"));
+            }
+            value
+        }
+        None => serde_json::json!({}),
+    };
+    let record = store::project_deliverable::insert_deliverable_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewDeliverable {
+            project_id: input.project_id,
+            name,
+            kind,
+            description: input.description.unwrap_or_default(),
+            meta,
+        },
+    )
+    .await
+    .map_err(|error| deliverable_error(error, action))?;
+    Ok(HandlerOutput::created(deliverable_out(&record))
+        .with_etag(crate::control::etag_of(record.version)))
+}
+
+/// Read one project deliverable.
+#[crate::action(
+    name = "projects.deliverable_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_deliverable_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<DeliverableOut, ActionError> {
+    let record = store::project_deliverable::get_deliverable_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| store_error(error, "projects.deliverable_get"))?
+        .ok_or_else(|| ActionError::resource_not_found("deliverable"))?;
+    Ok(deliverable_out(&record))
+}
+
+/// Edit a deliverable; `If-Match` (or `_version`) is required.
+#[crate::action(
+    name = "projects.deliverable_update",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_deliverable_update(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DeliverableUpdateIn,
+) -> Result<HandlerOutput<DeliverableOut>, ActionError> {
+    let action = "projects.deliverable_update";
+    let current = store::project_deliverable::get_deliverable_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("deliverable"))?;
+    let expected = crate::control::require_precondition_with(
+        &ctx,
+        action,
+        serde_json::to_value(deliverable_out(&current)).unwrap_or(serde_json::Value::Null),
+    )?;
+    let mut changed = Vec::new();
+    let name = match input.name {
+        Some(raw) => {
+            changed.push("name");
+            Some(validate_deliverable_name(&raw)?)
+        }
+        None => None,
+    };
+    let kind = match input.kind {
+        Some(raw) => {
+            changed.push("kind");
+            Some(validate_deliverable_kind(&raw)?)
+        }
+        None => None,
+    };
+    if input.description.is_some() {
+        changed.push("description");
+    }
+    let description = input.description;
+    let meta = match input.meta {
+        Some(extra) => {
+            if !extra.is_object() {
+                return Err(invalid("meta", "invalid_value", "meta must be an object"));
+            }
+            changed.push("meta");
+            let mut merged = current.meta.clone();
+            if let (serde_json::Value::Object(target), serde_json::Value::Object(source)) =
+                (&mut merged, extra)
+            {
+                for (key, value) in source {
+                    target.insert(key, value);
+                }
+            }
+            Some(merged)
+        }
+        None => None,
+    };
+    if changed.is_empty() {
+        return Err(invalid(
+            "name",
+            "invalid_value",
+            "nothing to update: supply name, kind, description or meta",
+        ));
+    }
+    let updated = store::project_deliverable::update_deliverable_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        expected,
+        &DeliverablePatch {
+            name,
+            kind,
+            description,
+            meta,
+        },
+    )
+    .await
+    .map_err(|error| deliverable_error(error, action))?;
+    Ok(HandlerOutput::ok(deliverable_out(&updated))
+        .with_etag(crate::control::etag_of(updated.version)))
+}
+
+/// `projects.deliverable_delete`'s approval target: the deliverable this call deletes.
+fn target_deliverable_delete(input: &IdIn) -> Result<String, String> {
+    Ok(format!("project_deliverable/{}", input.id))
+}
+
+/// Delete a deliverable; `If-Match` (or `_version`) is required.
+#[crate::action(
+    name = "projects.deliverable_delete",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant",
+    approval_target = "target_deliverable_delete"
+)]
+async fn projects_deliverable_delete(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<HandlerOutput<()>, ActionError> {
+    let action = "projects.deliverable_delete";
+    let current = store::project_deliverable::get_deliverable_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("deliverable"))?;
+    let expected = crate::control::require_precondition_with(
+        &ctx,
+        action,
+        serde_json::to_value(deliverable_out(&current)).unwrap_or(serde_json::Value::Null),
+    )?;
+    store::project_deliverable::delete_deliverable_tx(&mut *tx, ctx.tenant, input.id, expected)
+        .await
+        .map_err(|error| deliverable_error(error, action))?;
+    Ok(HandlerOutput::no_content(()))
+}
+
+/// Start a deliverable, moving its status to `started`.
+#[crate::action(
+    name = "projects.deliverable_start",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn projects_deliverable_start(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<HandlerOutput<DeliverableOut>, ActionError> {
+    let record = store::project_deliverable::start_deliverable_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| deliverable_error(error, "projects.deliverable_start"))?;
+    Ok(HandlerOutput::ok(deliverable_out(&record))
+        .with_etag(crate::control::etag_of(record.version)))
 }
 
 async fn load_project(

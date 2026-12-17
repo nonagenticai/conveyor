@@ -4,7 +4,7 @@
 //!
 //! 1. **Round-trip fidelity** — all twelve panel fields, scene/panel order and asset-name
 //!    resolution survive a create and two reads, and a reused asset name resolves to the same
-//!    tenant asset id.
+//!    board-scoped asset id (another board keeps its own row).
 //! 2. **Per-panel CAS on reorder** — one stale lock refuses the whole reorder and leaves every
 //!    position where it was; the current locks then land.
 //! 3. **Approval freezes** — a version cannot be finalised with unapproved panels; once
@@ -214,7 +214,8 @@ async fn a_created_board_round_trips_and_resolves_asset_names() {
     let again = read(&db, &seed, id).await;
     assert_eq!(ordered_panel_ids(&view), ordered_panel_ids(&again));
 
-    // A second board that names the same asset resolves to the same reusable tenant id.
+    // A second board that names the same asset resolves it to its own board-scoped row,
+    // never the first board's asset (#2433 P3).
     let reuse = board(
         "episode-b",
         vec![scene("Reuse", vec![panel_with(&["Alice"], &[], None)])],
@@ -222,7 +223,12 @@ async fn a_created_board_round_trips_and_resolves_asset_names() {
     );
     let reuse_id = create(&db, &seed, &reuse).await;
     let reuse_view = read(&db, &seed, reuse_id).await;
-    assert_eq!(reuse_view.scenes[0].panels[0].panel.characters, vec![alice]);
+    let reuse_alice = asset_id(&reuse_view, "Alice");
+    assert_eq!(
+        reuse_view.scenes[0].panels[0].panel.characters,
+        vec![reuse_alice]
+    );
+    assert_ne!(reuse_alice, alice);
 }
 
 /// (b) One stale panel lock refuses the whole reorder; the current locks then land.

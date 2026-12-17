@@ -403,3 +403,97 @@ async fn a_unanimous_reject_resolves_rejected() {
     assert_eq!(result["approval_status"], "rejected", "{result}");
     assert_eq!(result["decisions_written"], 2, "{result}");
 }
+
+/// A meeting may not resolve a work-package `card_done` gate: that gate is decided only
+/// through its laya/reviewer/human close chain.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_meeting_cannot_resolve_a_work_package_card_done_gate() {
+    let f = meetings::fixture().await;
+    let delivery_type: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the delivery card type");
+    let card: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         SELECT $1, b.id, $2, $3, 'Work package', 900
+           FROM board b
+          WHERE b.tenant_id = $1 AND b.project_id = $4
+          LIMIT 1
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(f.list_id)
+    .bind(delivery_type)
+    .bind(f.project_id.parse::<Uuid>().expect("project uuid"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the work-package card");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval
+             (tenant_id, gate, kind, status, required_decisions, meta, card_id)
+         VALUES ($1, 'card_done', 'card_dod', 'pending', 1, $2, $3)
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(json!({"evidence": [{"kind": "document", "id": "ev"}]}))
+    .bind(card)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the pending card_done gate");
+
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    let item = meetings::agenda_add(
+        &f,
+        &meeting_id,
+        "approval",
+        approval,
+        json!([{"kind": "document", "ref": "readme.md"}]),
+    )
+    .await;
+    let item_id = meetings::id_of(&item);
+    seat(
+        &f,
+        &meeting_id,
+        "app_user",
+        f.seeded.user_id,
+        None,
+        "approve",
+    )
+    .await;
+
+    let (status, refused) = meetings::call(
+        &f.running,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": item_id}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(refused["type"], "work_package_card_done_gate", "{refused}");
+
+    let decisions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval_decision WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count decisions");
+    assert_eq!(decisions, 0, "a refused meeting writes no decision rows");
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(f.seeded.tenant_id)
+            .bind(approval)
+            .fetch_one(&f.pg.super_pool)
+            .await
+            .expect("approval status");
+    assert_eq!(status, "pending", "the work-package gate stays pending");
+}

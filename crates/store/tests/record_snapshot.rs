@@ -724,6 +724,9 @@ async fn task_projection() {
             task_list_id: checklist.id,
             name: "First".to_owned(),
             position: Decimal::new(1, 0),
+            owner_position_id: None,
+            status: "todo".to_owned(),
+            blocker: None,
         },
     )
     .await
@@ -735,6 +738,9 @@ async fn task_projection() {
             task_list_id: checklist.id,
             name: "Second".to_owned(),
             position: Decimal::new(2, 0),
+            owner_position_id: None,
+            status: "todo".to_owned(),
+            blocker: None,
         },
     )
     .await

@@ -1542,6 +1542,138 @@ async fn a_forged_laya_key_is_refused() {
     assert_eq!(stub.hits.get(), 1, "only the cited call reached laya");
 }
 
+/// A `card_done` decision must bind its `input_hash` to the canonical digest of the facts it
+/// names. A forged digest is a 422 `input_hash_mismatch` even when the cited laya key verified
+/// a call over throwaway facts, and it records no decision row.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_forged_card_done_input_hash_is_refused() {
+    let _env = LAYA_ENV.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    create_policy(&running, "card_done", None, 0.8, "closed", "block").await;
+    let laya_config_id = create_laya_config(&running).await;
+    seal_laya_token(&pg, &seeded).await;
+    let _stub = laya_stub(json!({"score": 0.9})).await;
+
+    // The cited laya call verifies a throwaway facts document.
+    let throwaway = json!({"card": "throwaway", "pin": "knowledge@0"});
+    let (status, prepared) = running
+        .invoke(
+            "ladder.prepare",
+            "dev:alice",
+            json!({
+                "kind": "card_done",
+                "gate": GATE,
+                "question": QUESTION,
+                "input": throwaway.clone(),
+                "laya_config_id": laya_config_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{prepared}");
+    let request = output(&prepared)["request"].clone();
+    let (status, classified) = classify(&running, request, "throwaway-key").await;
+    assert_eq!(status, 200, "{classified}");
+
+    // The target card the decision would bind to.
+    let (status, project) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Card done target", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{project}");
+    let project_id = id_of(output(&project), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = id_of(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane_id = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| id_of(&row["list"], "id"))
+        .expect("an active lane");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board_id,
+                "list_id": lane_id,
+                "name": "The target card",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = id_of(output(&card), "id");
+
+    let forged_hash = conveyor_domain::compare::content_hash(&json!({
+        "card": "the target card",
+        "pin": "knowledge@99"
+    }));
+    let (status, refused) = running
+        .invoke(
+            "ladder.evaluate",
+            "dev:alice",
+            json!({
+                "kind": "card_done",
+                "gate": GATE,
+                "question": QUESTION,
+                "card_id": card_id,
+                "input": throwaway,
+                "input_hash": forged_hash,
+                "laya_key": "throwaway-key",
+                "laya_config_id": laya_config_id,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        output(&refused)["errors"][0]["code"],
+        "input_hash_mismatch",
+        "{refused}"
+    );
+    assert_eq!(
+        laya_rows(&pg, &seeded).await,
+        0,
+        "no decision row is written"
+    );
+}
+
 /// A wire body that differs from the one `ladder.evaluate` rebuilds is a different request: the
 /// idempotency hash stops matching, so the tampered answer cannot be recorded.
 #[tokio::test(flavor = "multi_thread")]

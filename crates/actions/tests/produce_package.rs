@@ -29,6 +29,48 @@ fn first_error(body: &Value) -> &Value {
         .unwrap_or_else(|| panic!("no field error in {body}"))
 }
 
+/// The committed produce/procedure seed the assembly procedure and process binding come from.
+fn seed_document() -> Value {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../seed/content-produce-procedures.json");
+    let raw = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"));
+    serde_json::from_str(&raw).unwrap_or_else(|error| panic!("parse {path}: {error}"))
+}
+
+/// The seeded `merqi.demo_package.assemble` procedure row.
+fn seeded_assembly_procedure() -> Value {
+    let document = seed_document();
+    document["procedures"]
+        .as_array()
+        .expect("the seed's procedures array")
+        .iter()
+        .find(|row| row["key"] == json!(PROCEDURE_KEY))
+        .unwrap_or_else(|| {
+            panic!(
+                "seed/content-produce-procedures.json has no {} procedure",
+                PROCEDURE_KEY
+            )
+        })
+        .clone()
+}
+
+/// The seeded process binding for the assembly procedure.
+fn seeded_assembly_process() -> Value {
+    let document = seed_document();
+    document["stages"]
+        .as_array()
+        .expect("the seed's stages array")
+        .iter()
+        .find(|row| row["key"] == json!(PROCESS_KEY))
+        .unwrap_or_else(|| {
+            panic!(
+                "seed/content-produce-procedures.json has no {} process binding",
+                PROCESS_KEY
+            )
+        })
+        .clone()
+}
+
 fn encode_base64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
@@ -328,41 +370,35 @@ impl Fixture {
         .expect("count package documents")
     }
 
-    /// Publish the assembly procedure and its executable process through the existing actions.
-    async fn publish_assembly(&self) -> String {
-        let outputs = json!([
-            "manifest_document_id",
-            "manifest_content_hash",
-            "index_document_id",
-            "index_content_hash",
-            "zip_document_id",
-            "zip_content_hash",
-            "delivery_manifest_document_id",
-            "delivery_source_hash"
-        ]);
+    /// Publish one seeded procedure SOP and return its id.
+    async fn publish_seed_sop(
+        &self,
+        key: &str,
+        title: &str,
+        description: &str,
+        step: &Value,
+    ) -> String {
         let (status, body) = self
             .running
             .invoke(
                 "procedures.create",
                 TOKEN,
                 json!({
-                    "key": PROCEDURE_KEY,
-                    "title": "Demo package assembly",
-                    "description": "Build the demo package manifest, delivery manifest and ZIP export.",
+                    "key": key,
+                    "title": title,
+                    "description": description,
                     "definition_of_ready": {},
                     "definition_of_done": {},
-                    "acceptance_criteria": json!([
-                        "the manifest, delivery manifest and zip document ids and hashes are recorded"
-                    ]),
-                    "inspection": {"kind": "checker", "rule": "non_empty"},
-                    "outputs": outputs,
+                    "acceptance_criteria": step["acceptance_criteria"],
+                    "inspection": step["inspection"],
+                    "outputs": step["outputs"],
                 }),
                 None,
                 None,
                 None,
             )
             .await;
-        assert_eq!(status, 201, "procedures.create: {body}");
+        assert_eq!(status, 201, "procedures.create {key}: {body}");
         let procedure_id = output(&body)["id"]
             .as_str()
             .expect("procedure id")
@@ -378,44 +414,60 @@ impl Fixture {
                 None,
             )
             .await;
-        assert_eq!(status, 200, "procedures.publish: {body}");
-        let input_template = json!({
-            "name": "{{run.inputs.name}}",
-            "version": "{{run.inputs.version}}",
-            "date": "{{run.inputs.date}}",
-            "target_duration_seconds": "{{run.inputs.target_duration_seconds}}",
-            "live_url": "{{run.inputs.live_url}}",
-            "deployed_sha": "{{run.inputs.deployed_sha}}",
-            "selector_totals": "{{run.inputs.selector_totals}}",
-            "selector_corpus_document": "{{run.inputs.selector_corpus_document}}",
-            "films": "{{run.inputs.films}}",
-            "file_map": "{{run.inputs.file_map}}",
-            "shared_files": "{{run.inputs.shared_files}}",
-            "gaps": "{{run.inputs.gaps}}",
-            "owner_actions": "{{run.inputs.owner_actions}}",
-            "consumer_order": "{{run.inputs.consumer_order}}",
-            "readiness": "{{run.inputs.readiness}}",
-            "e2e": "{{run.inputs.e2e}}",
-            "next_version": "{{run.inputs.next_version}}"
-        });
-        let steps = json!([{
-            "kind": "computed",
-            "action": "produce.package",
-            "procedure_id": procedure_id,
-            "input_template": input_template,
-            "outputs": outputs,
-            "on_result": "fail",
-            "max_attempts": 1
-        }]);
+        assert_eq!(status, 200, "procedures.publish {key}: {body}");
+        procedure_id
+    }
+
+    /// Publish the seeded assembly procedure and its executable process binding through the
+    /// existing actions. Neither definition is built in the test: both come from
+    /// `seed/content-produce-procedures.json`.
+    async fn publish_assembly(&self) -> String {
+        let procedure = seeded_assembly_procedure();
+        let procedure_step = procedure["steps"]
+            .as_array()
+            .and_then(|steps| steps.first())
+            .expect("the seeded procedure carries its produce.package step");
+        let procedure_id = self
+            .publish_seed_sop(
+                procedure["key"].as_str().expect("seeded procedure key"),
+                procedure["title"].as_str().expect("seeded procedure title"),
+                procedure["description"].as_str().unwrap_or_default(),
+                procedure_step,
+            )
+            .await;
+
+        let process = seeded_assembly_process();
+        let process_key = process["key"].as_str().expect("seeded process key");
+        let seed_steps = process["steps"]
+            .as_array()
+            .expect("the seeded process carries its steps");
+        let mut steps = Vec::with_capacity(seed_steps.len());
+        for (index, step) in seed_steps.iter().enumerate() {
+            let sop_id = if index == 0 {
+                procedure_id.clone()
+            } else {
+                let key = format!("{process_key}.sop{}", index + 1);
+                self.publish_seed_sop(&key, &key, "", step).await
+            };
+            steps.push(json!({
+                "kind": "computed",
+                "action": step["action"],
+                "procedure_id": sop_id,
+                "input_template": step["input_template"],
+                "outputs": step["outputs"],
+                "on_result": "fail",
+                "max_attempts": 1
+            }));
+        }
         let (status, body) = self
             .running
             .invoke(
                 "processes.create",
                 TOKEN,
                 json!({
-                    "key": PROCESS_KEY,
-                    "title": "Demo package assembly",
-                    "description": "Assemble the demo package manifest and ZIP export.",
+                    "key": process_key,
+                    "title": process["title"],
+                    "description": process["description"],
                     "steps": steps,
                 }),
                 None,
@@ -423,7 +475,7 @@ impl Fixture {
                 None,
             )
             .await;
-        assert_eq!(status, 201, "processes.create: {body}");
+        assert_eq!(status, 201, "processes.create {process_key}: {body}");
         let process_id = output(&body)["id"].as_str().expect("process id").to_owned();
         let (status, body) = self
             .running
@@ -436,7 +488,7 @@ impl Fixture {
                 None,
             )
             .await;
-        assert_eq!(status, 200, "processes.publish: {body}");
+        assert_eq!(status, 200, "processes.publish {process_key}: {body}");
         procedure_id
     }
 
@@ -1259,5 +1311,98 @@ async fn failing_procedure_step_leaves_no_partial_delivery() {
         fixture.package_document_count().await,
         0,
         "no zip document or delivery manifest is stored for the failed run"
+    );
+}
+
+// @verify=DI-1.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn seeded_demo_package_assembly_procedure_runs_end_to_end() {
+    // Both definitions come from the committed seed, not from this test.
+    let procedure = seeded_assembly_procedure();
+    let process = seeded_assembly_process();
+    assert_eq!(procedure["key"], json!(PROCEDURE_KEY));
+    assert_eq!(process["key"], json!(PROCESS_KEY));
+    assert_eq!(
+        process["steps"][0]["action"],
+        json!("produce.package"),
+        "the seeded process binding calls produce.package"
+    );
+
+    let fixture = Fixture::new().await;
+    let input = fixture.package_input();
+    let procedure_id = fixture.publish_assembly().await;
+
+    let (status, body) = fixture
+        .running
+        .invoke(
+            "procedures.get",
+            TOKEN,
+            json!({"key": PROCEDURE_KEY}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output(&body)["id"],
+        json!(procedure_id),
+        "the seeded procedure is the published one"
+    );
+
+    let card = fixture.create_card().await;
+    let run = fixture.start_run(&card, input).await;
+    fixture
+        .execute(run, 1)
+        .await
+        .unwrap_or_else(|error| panic!("seeded step 1: {error}"));
+    let (action, status, out, error) = fixture.step_row(run, 1).await;
+    assert_eq!(
+        action.as_deref(),
+        Some("produce.package"),
+        "the seeded step names its action: {error:?}"
+    );
+    assert_eq!(status, "succeeded", "{error:?}");
+    assert_eq!(fixture.run_status(run).await, "succeeded");
+
+    // The seeded step produces the manifest, the delivery manifest and the ZIP export.
+    let manifest_id = out["manifest_document_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("manifest document id in {out}"));
+    let delivery_id = out["delivery_manifest_document_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("delivery manifest document id in {out}"));
+    let zip_id = out["zip_document_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("zip document id in {out}"));
+
+    let manifest = fixture.document_get(manifest_id).await;
+    assert_eq!(manifest["category"], json!("package-manifest"));
+    assert_eq!(manifest["content_hash"], out["manifest_content_hash"]);
+
+    let delivery = fixture.document_get(delivery_id).await;
+    assert_eq!(delivery["category"], json!("delivery-manifest"));
+    let delivery_body: Value = serde_json::from_str(
+        delivery["body"]
+            .as_str()
+            .expect("the delivery manifest body is JSON"),
+    )
+    .expect("the delivery manifest parses");
+    assert_eq!(delivery_body["schema"], json!("conveyor.delivery/1"));
+    assert_eq!(delivery_body["source_hash"], out["delivery_source_hash"]);
+
+    let zip = fixture.document_get(zip_id).await;
+    assert_eq!(zip["category"], json!("package-archive"));
+    assert_eq!(zip["content_type"], json!("application/zip"));
+    assert_eq!(zip["content_hash"], out["zip_content_hash"]);
+    let (_, zip_bytes) = fixture.download_bytes(zip_id).await;
+    assert_eq!(
+        sha256_hex(&zip_bytes),
+        out["zip_content_hash"].as_str().expect("hash")
+    );
+    let entries = read_zip(&zip_bytes);
+    assert!(
+        !entries.is_empty(),
+        "the ZIP export carries the package file map"
     );
 }

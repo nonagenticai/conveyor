@@ -254,9 +254,14 @@ fn licence_headers(builder: reqwest::RequestBuilder, token: &str) -> reqwest::Re
 }
 
 /// `media.generate_image`: `POST {base}/v1/images/generations`, JSON answer with `data[].b64_json`.
+///
+/// `action` is the composing action's name (`studio.media_generate` or
+/// `storyboards.panel_image`): the transport is shared, so the error a caller sees must name
+/// the action it actually invoked.
 pub(crate) async fn generate_image(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
+    action: &'static str,
     input: GenerateImageIn,
 ) -> Result<GeneratedBytes, ActionError> {
     let base = destination_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
@@ -276,9 +281,9 @@ pub(crate) async fn generate_image(
     }
     let response = request.send().await.map_err(|error| {
         if error.is_timeout() {
-            ActionError::timeout("studio.media_generate", TIMEOUT_MS)
+            ActionError::timeout(action, TIMEOUT_MS)
         } else {
-            tracing::warn!(%error, service = IMAGE_SERVICE, "studio.media_generate: the image transport failed");
+            tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image transport failed");
             ActionError::upstream_unreachable(IMAGE_SERVICE)
         }
     })?;
@@ -293,12 +298,13 @@ pub(crate) async fn generate_image(
             service = IMAGE_SERVICE,
             status = status.as_u16(),
             upstream,
-            "studio.media_generate: the image host refused the call"
+            %action,
+            "the image host refused the call"
         );
         return Err(ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()));
     }
     let answer: ImageAnswer = serde_json::from_slice(&body).map_err(|error| {
-        tracing::warn!(%error, service = IMAGE_SERVICE, "studio.media_generate: the image answer is not a document");
+        tracing::warn!(%error, service = IMAGE_SERVICE, %action, "the image answer is not a document");
         ActionError::upstream_failed(IMAGE_SERVICE, 502)
     })?;
     let encoded = answer
@@ -308,7 +314,8 @@ pub(crate) async fn generate_image(
         .ok_or_else(|| {
             tracing::warn!(
                 service = IMAGE_SERVICE,
-                "studio.media_generate: the image answer carries no data.0.b64_json"
+                %action,
+                "the image answer carries no data.0.b64_json"
             );
             ActionError::upstream_failed(IMAGE_SERVICE, 502)
         })?;

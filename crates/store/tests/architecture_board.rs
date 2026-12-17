@@ -63,6 +63,11 @@ fn contract(project_id: Uuid, requested_by: Uuid) -> NewContract {
         kind: "delivery_contract".to_owned(),
         phase_code: "f".to_owned(),
         title: "Delivery contract".to_owned(),
+        purpose: "govern the delivery".to_owned(),
+        scope: "the delivery contract".to_owned(),
+        review_date: "2027-01-15"
+            .parse()
+            .expect("the fixture review date parses"),
         body: json!({
             "compliance": "the acceptance manifest at the published SHA",
             // conveyor#1575 P3: an approval requires a declared architecture.* action.

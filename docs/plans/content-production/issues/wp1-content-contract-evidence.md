@@ -1,3 +1,5 @@
+> Live issue: #2941 — the live GitHub issue body is authoritative; this file preserves the design baseline.
+
 ## Goal
 Register the CONTENT project row and land the channel-neutral content contract — the `/2` spec with legacy `/1`, the content brief, the evidence ledger with superseding corrections, and benchmark/leaderboard records — so the rest of the queue builds on one validated contract.
 
@@ -5,12 +7,12 @@ Register the CONTENT project row and land the channel-neutral content contract �
 - Plan: `docs/plans/content-production.md` § Requirements R1–R6, R19; § Target design § Shared content core; § Milestones M1.
 - Inception: `docs/plans/inception/CONTENT/00-project-brief.md`, `01-inception-analysis.md`, `02-architecture-design.md` § Requirements, § Aggregates, tables and actions (I1–I5), § Decisions AD1, AD2, AD8, AD10, AD12.
 - Queue: `docs/plans/content-production/issue-map.md` (design lane) — WP1 absorbs U1, U2, U8, U9 and REG1.
-- Design issue: #2914 (docs-only design; this body is a draft until the design PR merges).
+- Design issue: #2914 (closed by merged design PR #2927); live issue: #2941. This file preserves the design baseline; the live issue body is authoritative.
 
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | pending #2914 |
+| Tranche | 15 |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — registers the CONTENT row and defines the spec, evidence and benchmark contracts (AD1, AD2, AD10) |
 | Benefits | enabling — closes the gap that no channel-neutral content spec, evidence ledger or benchmark contract exists; enables CONTENT.1–CONTENT.3 and CONTENT.12 |
@@ -27,29 +29,30 @@ Register the CONTENT project row and land the channel-neutral content contract �
 ## References
 | Kind | Reference | Resolves at |
 |---|---|---|
-| Plan | `docs/plans/content-production.md` § Requirements | design PR #2914 (to merge) |
-| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | design PR #2914 (to merge) |
-| Register | `docs/architecture/content/manifest.json` | design PR #2914 (to merge) |
-| Issue map | `docs/plans/content-production/issue-map.md` | design PR #2914 (to merge) |
-| Code | `crates/actions/src/site/page_spec.rs:PAGE_SPEC_SCHEMA`, `prepare_page_spec_tx` | main@5a1b6912f2 |
-| Code | `crates/actions/src/documents/actions.rs` (documents compose/update hook) | main@5a1b6912f2 |
-| Action | `documents.create`, `documents.compose`, `documents.update`, `documents.publish`, `documents.revision_get`, `documents.revision_list`, `documents.revision_restore` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
-| Action | `research.repo_read`, `research.repo_snapshot`, `research.web_capture` | main@5a1b6912f2 (`docs/design/data/actions.json`) |
-| Module | `crates/actions/src/integrations/github.rs` (pinned reads) | main@5a1b6912f2 |
-| Module | `crates/domain/src/benchmark/mcnemar.rs`, `crates/domain/src/eval/climb.rs` | main@5a1b6912f2 |
-| Data | `seed/programme.json` (71 projects), `seed/programme-definition.json` | main@5a1b6912f2 |
-| Test | `crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec` | main@5a1b6912f2 |
-| Test | `crates/store/tests/seed_programme.rs::seed_programme_is_idempotent` | main@5a1b6912f2 |
-| Script | `scripts/build-coverage.py`, `docs/design/scripts/check-coverage.cjs` | main@5a1b6912f2 |
+| Plan | `docs/plans/content-production.md` § Requirements | main@ea4b8d2f7b (design PR #2927 merged) |
+| Architecture | `docs/plans/inception/CONTENT/02-architecture-design.md` § Aggregates, tables and actions | main@ea4b8d2f7b (design PR #2927 merged) |
+| Register | `docs/architecture/content/manifest.json` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Issue map | `docs/plans/content-production/issue-map.md` | main@ea4b8d2f7b (design PR #2927 merged) |
+| Code | `crates/actions/src/site/page_spec.rs:PAGE_SPEC_SCHEMA`, `prepare_page_spec_tx` | main@ea4b8d2f7b |
+| Code | `crates/actions/src/documents/actions.rs` (documents compose/update hook) | main@ea4b8d2f7b |
+| Action | `documents.create`, `documents.compose`, `documents.update`, `documents.publish`, `documents.revision_get`, `documents.revision_list`, `documents.revision_restore` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
+| Action | `research.repo_read`, `research.repo_snapshot`, `research.web_capture` | main@ea4b8d2f7b (`docs/design/data/actions.json`) |
+| Module | `crates/actions/src/integrations/github.rs` (pinned reads) | main@ea4b8d2f7b |
+| Module | `crates/domain/src/benchmark/mcnemar.rs`, `crates/domain/src/eval/climb.rs` | main@ea4b8d2f7b |
+| Data | `seed/programme.json` (71 projects), `seed/programme-definition.json` | main@ea4b8d2f7b |
+| Test | `crates/actions/tests/w1.rs::w1_brief_drafts_versioned_page_spec` | main@ea4b8d2f7b |
+| Test | `crates/store/tests/seed_programme.rs::seed_programme_is_idempotent` | main@ea4b8d2f7b |
+| Script | `scripts/build-coverage.py`, `docs/design/scripts/check-coverage.cjs` | main@ea4b8d2f7b |
 | Test | `crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1`, `content_evidence.rs::ledger_trace_and_supersedes`, `content_benchmarks.rs::leaderboard_snapshot_official_rank_false` | to create (this WP) |
-| Issue | #2914 | open |
+| Issue | #2914 | closed (PR #2927) |
+| Issue | #2941 | live (this issue) |
 | Issue | #1290 | open |
 | Issue | #2484, #2439 | open |
 | Issue | #2652, #2779 | closed |
 
 ## Baseline
-- Code: `main@5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64`, measured 2026-12-16.
-- Design docs resolve at design PR #2914 (to merge); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.
+- Code: `main@ea4b8d2f7b13cbe41121376be05b175c78f43eb6`, measured 2026-12-16.
+- Design docs resolve at main@ea4b8d2f7b (design PR #2927 merged); re-pin this baseline and the doc blob shas to the design merge sha when this issue is created after #2914 merges.
 - Register at baseline: `seed/programme.json` carries 71 projects and no `CONTENT` row; counts are pinned in `crates/actions/tests/programme_refresh.rs`, `crates/store/src/seed_programme.rs`, `crates/store/tests/seed_programme.rs` and `crates/store/tests/seed_runnability.rs`.
 
 ## Current state (measured)
@@ -167,18 +170,18 @@ Verify: `crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_offici
 ## Dependencies
 | Relation | Issue | Why (source) | State |
 |---|---|---|---|
-| related | #2914 | design issue defining CONTENT and the issue map; build starts only after the design PR merges | open |
-| related | #1290 | programme backlog rollup; this issue is linked as a sub-issue of the resolved rollup at creation | open |
+| related | #2914 | design issue defining CONTENT and the issue map; closed by merged design PR #2927 | closed |
+| related | #1290 | programme backlog rollup (at its 100-sub-issue limit); the live CONTENT rollup is the parent | open |
 | related | #2484 | analyse VLM/OCR actions are referenced by content analysis; not duplicated (plan Dependencies) | open |
 | related | #2439 | projects clone, draft and child ordering is a related platform surface; not duplicated (plan Dependencies) | open |
 
-No numeric `blocked-by` is claimed in this draft. These build issues are created only after design PR #2914 merges; WP-to-WP ordering on the issue map (WP2, WP4 and WP5 depend on WP1) becomes numeric `blocked-by` rows from the created issue numbers at creation. Closed #2652 (W1) is extended, not reimplemented; closed #2779 is the new-row precedent (AD1).
+Live issue #2941 is the first build unit and depends on no other WP. Closed #2652 (W1) is extended, not reimplemented; closed #2779 is the new-row precedent (AD1).
 
 ## Definition of ready
 - [ ] **Independent** — no `blocked-by`; it lands the CONTENT registration files (`seed/programme.json`, `seed/programme-definition.json`, the four pinned count tests, `scripts/build-coverage.py`, `docs/plans/00-INDEX.md`, `docs/plans/inception/README.md`), new `crates/actions/src/content/` modules and `crates/actions/tests/content_{spec,evidence,benchmarks}.rs` without WP2–WP5 files.
 - [ ] **Negotiable** — the outcome fixed is registration, spec `/2` with legacy `/1`, the brief, ledger/corrections and benchmark/leaderboard records; internal module layout, parser shapes and helper names are settled at delivery.
 - [ ] **Valuable** — closes the named gaps that no channel-neutral content spec, brief, evidence ledger or benchmark/leaderboard contract exists and that CONTENT is not registered (R1–R6, R19; CONTENT.1–CONTENT.3, CONTENT.12).
-- [ ] **Estimable** — baseline `main@5a1b6912f2` measured 2026-12-16; files named: `crates/actions/src/site/page_spec.rs`, new `crates/actions/src/content/`, `seed/programme.json`, `seed/programme-definition.json`, four pinned count tests, `scripts/build-coverage.py`, `docs/design/scripts/check-coverage.cjs`.
+- [ ] **Estimable** — baseline `main@ea4b8d2f7b` measured 2026-12-16; files named: `crates/actions/src/site/page_spec.rs`, new `crates/actions/src/content/`, `seed/programme.json`, `seed/programme-definition.json`, four pinned count tests, `scripts/build-coverage.py`, `docs/design/scripts/check-coverage.cjs`.
 - [ ] **Small** — one issue, one branch, one PR for WP1's five absorbed units (U1, U2, U8, U9, REG1), sequenced first in the queue.
 - [ ] **Testable** — seven scenarios `contentwp1.1`–`contentwp1.7`, each with a `Verify:` route: `crates/store/tests/seed_programme.rs::content_project_registered`, `crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1`, `content_spec.rs::content_brief_document`, `content_evidence.rs::ledger_ingest_pinned_and_absent`, `content_evidence.rs::ledger_trace_and_supersedes`, `content_benchmarks.rs::benchmark_record_paired_and_comparability` and `content_benchmarks.rs::leaderboard_snapshot_official_rank_false` (all to create in this WP).
 

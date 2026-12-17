@@ -195,3 +195,105 @@ async fn the_board_decision_records_the_action_input() {
     );
     assert_eq!(via_ref.as_deref(), Some(delegation.to_string().as_str()));
 }
+
+/// @verify=PBI-06.3 — AS-06.3: a contract request with incomplete metadata is refused 422 and
+/// writes no contract row.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_contract_request_without_metadata_is_refused_with_422() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let service = service_principal(&pg).await;
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, 'META', 'Contract metadata')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the project");
+
+    let base = |purpose: Option<&str>, scope: Option<&str>, review_date: Option<&str>| {
+        let mut input = serde_json::Map::new();
+        input.insert("project_id".to_owned(), json!(project));
+        input.insert("kind".to_owned(), json!("delivery_contract"));
+        input.insert("phase_code".to_owned(), json!("f"));
+        input.insert("title".to_owned(), json!("Delivery contract"));
+        if let Some(purpose) = purpose {
+            input.insert("purpose".to_owned(), json!(purpose));
+        }
+        if let Some(scope) = scope {
+            input.insert("scope".to_owned(), json!(scope));
+        }
+        if let Some(review_date) = review_date {
+            input.insert("review_date".to_owned(), json!(review_date));
+        }
+        Value::Object(input)
+    };
+
+    for (missing, input) in [
+        ("purpose", base(None, Some("delivery"), Some("2027-01-15"))),
+        (
+            "scope",
+            base(Some("govern delivery"), None, Some("2027-01-15")),
+        ),
+        (
+            "review_date",
+            base(Some("govern delivery"), Some("delivery"), None),
+        ),
+        (
+            "blank purpose",
+            base(Some("   "), Some("delivery"), Some("2027-01-15")),
+        ),
+    ] {
+        let refused = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            operator_request("architecture.contracts_request", input, service),
+        )
+        .await
+        .expect_err(&format!("the request missing {missing} is refused"));
+        assert_eq!(refused.status, 422, "{missing}: {refused:?}");
+        let rows: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM architecture_contract WHERE tenant_id = $1")
+                .bind(seeded.tenant_id)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("count contracts");
+        assert_eq!(
+            rows, 0,
+            "a refused request missing {missing} writes no contract row"
+        );
+    }
+
+    // With all three metadata fields present the request is accepted and recorded.
+    let created = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        operator_request(
+            "architecture.contracts_request",
+            base(
+                Some("govern the delivery"),
+                Some("the delivery contract"),
+                Some("2027-01-15"),
+            ),
+            service,
+        ),
+    )
+    .await
+    .expect("a complete contract request is accepted");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let (purpose, scope, review_date): (Option<String>, Option<String>, Option<String>) =
+        sqlx::query_as(
+            "SELECT purpose, scope, review_date::text FROM architecture_contract
+              WHERE tenant_id = $1",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the written contract metadata");
+    assert_eq!(purpose.as_deref(), Some("govern the delivery"));
+    assert_eq!(scope.as_deref(), Some("the delivery contract"));
+    assert_eq!(review_date.as_deref(), Some("2027-01-15"));
+}

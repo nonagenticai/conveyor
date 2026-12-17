@@ -309,7 +309,15 @@
       "adm_phase": "G",
       "programme_stage": "capability"
     },
+    "C2": {
+      "adm_phase": "G",
+      "programme_stage": "capability"
+    },
     "CODING-DRILL": {
+      "programme_stage": "delivery"
+    },
+    "CONTENT": {
+      "adm_phase": "A",
       "programme_stage": "delivery"
     },
     "DESIGN-PUBLISH": {
@@ -694,7 +702,7 @@
     },
     {
       "entry": "the tranche-14 review decides continue",
-      "exit": "M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME and ASSET meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
+      "exit": "M3, M4, M5A, M5B, M5C, M5T, M5V and M8 meet their BDD acceptance with published evidence; W1, C1, BLOG-PROGRAMME, ASSET and C2 meet theirs; M6 reopens only on a measured case; the review records continue, pause or stop",
       "number": 15,
       "review_at": null,
       "state": "planned"

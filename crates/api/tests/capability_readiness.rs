@@ -357,7 +357,7 @@ async fn a_ready_capability_starts() {
 #[tokio::test]
 #[ignore = "needs the real strata_rag (compose profile `strata`) at http://strata-rag:8092"]
 async fn a_required_pack_with_a_missing_version_is_not_published() {
-    support::set_env("CONVEYOR_STRATA_RAG_URL", "http://strata-rag:8092");
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", "http://strata-rag:8092");
     let (pg, running, seeded) = fixture().await;
     let tenant = conveyor_domain::TenantId::from_uuid(seeded.tenant_id).expect("tenant");
     let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)

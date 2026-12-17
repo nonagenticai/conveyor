@@ -291,7 +291,226 @@ pub async fn request_scenario_gate(
     .await
 }
 
+/// Seed an active capability agent catalogue row and its principal for `key`.
+///
+/// The `card_done` close chain resolves a reviewer from the authoritative
+/// `capability_agent`/`capability` catalogue, so a fixture must declare the role agent rather
+/// than minting a name-shaped `app_user` alone.
+pub async fn seed_role_agent(pg: &Pg, seeded: &Seeded, key: &str, capability_code: &str) -> Uuid {
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, $2, 'active')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability_code)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the role capability row");
+    sqlx::query(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, status, model_ref, prompt_ref, params,
+              allowed_actions, max_iterations, timeout_secs, role)
+         VALUES ($1, $2, $3, 'active', 'tier-medium', 'agent@1', '{}'::jsonb,
+                 ARRAY['approvals.decide']::text[], 12, 300, 'tool_agent')
+         ON CONFLICT (tenant_id, key) DO UPDATE
+            SET capability_id = EXCLUDED.capability_id,
+                status = 'active',
+                model_ref = EXCLUDED.model_ref",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability)
+    .bind(key)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the role catalogue agent");
+    let mut conn = pg.owner.acquire().await.expect("owner connection");
+    conveyor_store::identity::ensure_agent_principal_tx(&mut conn, seeded.tenant, key)
+        .await
+        .expect("mint the role agent principal")
+}
+
+/// Mint (or find) the seeded `reviewer` catalogue agent and principal for the close chain.
+pub async fn reviewer_agent_id(pg: &Pg, seeded: &Seeded) -> Uuid {
+    seed_role_agent(pg, seeded, "reviewer", "testing").await
+}
+
+/// The approval/spec-evidence digest for one `card_done` gate, or `None` when its card has no
+/// stored work-package spec.
+pub async fn card_done_digest(pg: &Pg, seeded: &Seeded, gate: &str) -> Option<String> {
+    let approval_id = Uuid::parse_str(gate).expect("approval id");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the digest read");
+    let basis =
+        conveyor_store::approval::card_done_laya_basis_tx(&mut tx, seeded.tenant, approval_id)
+            .await
+            .expect("read the card_done basis");
+    tx.commit().await.expect("commit the digest read");
+    basis.map(|basis| basis.digest)
+}
+
+/// Record one digest-bound laya decision for `gate` through the ladder's own writer, with the
+/// provenance the database requires (`action_invocation` for `laya.classify`, a laya config and
+/// stable hashes).
+pub async fn seed_laya_decision(pg: &Pg, seeded: &Seeded, gate: &str, outcome: &str) {
+    let approval_id = Uuid::parse_str(gate).expect("approval id");
+    let outcome = match outcome {
+        "accepted" => conveyor_domain::ladder::Outcome::Accepted,
+        "refused" => conveyor_domain::ladder::Outcome::Refused,
+        "escalated" => conveyor_domain::ladder::Outcome::Escalated,
+        other => panic!("unknown laya outcome {other:?}"),
+    };
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the laya fixture");
+    let Some(basis) =
+        conveyor_store::approval::card_done_laya_basis_tx(&mut tx, seeded.tenant, approval_id)
+            .await
+            .expect("read the card_done basis")
+    else {
+        tx.commit().await.expect("commit the empty laya fixture");
+        return;
+    };
+    let invocation: Uuid = sqlx::query_scalar(
+        "INSERT INTO action_invocation
+             (tenant_id, actor_id, action, input_hash, outcome, duration_ms)
+         VALUES ($1, $2, 'laya.classify', $3, 'ok', 1)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .bind("a".repeat(64))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the laya invocation witness");
+    let laya_config: Uuid = sqlx::query_scalar(
+        "INSERT INTO laya_inference_config (tenant_id, model_ref)
+         VALUES ($1, 'jev-latest')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the laya config");
+    conveyor_store::ladder::record_decision_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::ladder::NewDecision {
+            kind: "card_done".to_owned(),
+            rung: conveyor_domain::ladder::Rung::Laya,
+            project_id: None,
+            card_id: Some(basis.card_id),
+            question: "Does this work package close?".to_owned(),
+            answer: outcome.as_str().to_owned(),
+            option_set_id: None,
+            option_set_version: None,
+            option_set_hash: None,
+            option_refinement_hashes: Vec::new(),
+            probabilities: json!({}),
+            confidence: Some(0.95),
+            input_hash: Some(basis.digest),
+            policy_id: None,
+            policy_version: Some(1),
+            policy_refinement_id: None,
+            refinement_version: None,
+            laya_config_id: Some(laya_config),
+            laya_config_version: Some(1),
+            laya_invocation_id: Some(invocation),
+            laya_request_hash: Some("fnv1a64:0000000000000000:0".to_owned()),
+            laya_response_hash: Some("b".repeat(64)),
+            actor_kind: "service".to_owned(),
+            actor_id: Some(seeded.user_id),
+            approval_id: None,
+            latency_ms: Some(1),
+            outcome,
+            decided_at: Some(chrono::Utc::now()),
+            meta: json!({ "gate": "card_done" }),
+            options: Vec::new(),
+        },
+    )
+    .await
+    .expect("record the laya decision");
+    tx.commit().await.expect("commit the laya fixture");
+}
+
+/// Record an independent reviewer agent's approve decision on a `card_done` gate.
+pub async fn approve_as_reviewer_agent(pg: &Pg, seeded: &Seeded, gate: &str) {
+    let agent = reviewer_agent_id(pg, seeded).await;
+    let decided = call(
+        pg,
+        seeded,
+        InvokeRequest {
+            credential_alias: None,
+            action: "approvals.decide".to_owned(),
+            input: json!({
+                "approval_id": gate,
+                "decision": "approve",
+                "note": "independent reviewer agent recommendation"
+            }),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: agent,
+            actor_kind: "agent".to_owned(),
+            role: Role::Member,
+            policy: Default::default(),
+            authority: Authority::Channel(conveyor_auth::ChannelAuthority::new(
+                "mcp",
+                None,
+                Default::default(),
+            )),
+            request_id: Some(format!("rid-reviewer-{}", Uuid::now_v7())),
+            trace_id: Some("trace-dod".to_owned()),
+            depth: 0,
+            app_key: APP_KEY.to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .expect("the reviewer agent decision runs");
+    assert_eq!(decided.status, 200, "{}", decided.body);
+    assert_eq!(
+        output(&decided.body)["status"],
+        "pending",
+        "a reviewer agent recommendation does not close the gate: {}",
+        decided.body
+    );
+}
+
+/// Whether `card` is a §5.8 work package (`delivery` card type or a linked WBS work package).
+pub async fn is_work_package(pg: &Pg, seeded: &Seeded, card: &str) -> bool {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the work-package read");
+    let card_id = Uuid::parse_str(card).expect("card id");
+    let result =
+        conveyor_store::work_package_spec::is_work_package_card_tx(&mut tx, seeded.tenant, card_id)
+            .await
+            .expect("read whether the card is a work package");
+    tx.commit().await.expect("commit");
+    result
+}
+
 pub async fn approve(pg: &Pg, seeded: &Seeded, gate: &str) {
+    // The work-package close chain: an accepted laya gate and one independent reviewer agent
+    // precede the human approval. This helper serves the work-package fixture's gates; the
+    // chain's own tests call the stages explicitly.
+    let card_id: Option<Uuid> =
+        sqlx::query_scalar("SELECT card_id FROM approval WHERE tenant_id = $1 AND id = $2::uuid")
+            .bind(seeded.tenant_id)
+            .bind(gate)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the gate's card");
+    if let Some(card_id) = card_id {
+        let card = card_id.to_string();
+        if is_work_package(pg, seeded, &card).await {
+            seed_laya_decision(pg, seeded, gate, "accepted").await;
+            approve_as_reviewer_agent(pg, seeded, gate).await;
+        }
+    }
     let reviewer = super::reviewer_id(pg).await;
     let decided = call(
         pg,

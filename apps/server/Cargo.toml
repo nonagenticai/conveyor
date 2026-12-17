@@ -50,6 +50,9 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 tower = { workspace = true }
+# DI-1.4 (#2935): the runner-dispatch test checks the dispatcher's runner kinds against the two
+# executor images' own kind lists (`browser::KINDS`, `ffmpeg::KINDS`).
+conveyor-media = { path = "../media" }
 # T12's acceptance proves the pre-call budget refusal at the inference router's admission
 # gate — the only `429 budget_exceeded` on main — so the test drives that real gate.
 conveyor-inference-router = { path = "../inference-router" }

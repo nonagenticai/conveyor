@@ -1,0 +1,18 @@
+== S21 ==
+PASS  S21-project  project S21 is active
+PASS  S21-baseline  baseline 01a22b3c-fd7b-71ce-aa92-bacbb3b739ec approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545, taken by 01a1e607-17d9-77d3-98d3-a43a87c4633d, snapshot frozen
+PASS  S21-charter  exit 0
+PASS  S21-contract  contract 01a28011-ec42-7609-a6bb-8cec445fb71d approved by board decision 01a28011-fc12-7c42-a19d-3e151f2fa5e2 about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc
+PASS  S21-review  review 01a28012-1bee-7ff0-8397-b743c372b93a (compliant) of the live contract cites the published delegation 01a2757e-5905-778d-bf46-25155d50a106
+PASS  S21-waivers  0 active waiver(s), all dated and distinct from the reviewer
+PASS  S21-pi-cadence  PI cadence 01a22b1d-9e62-701a-a2a1-c5f4c6565bb0 and refinement 01a22b1d-a697-784b-b1c1-1db5ceb39c6c for tranche-9
+PASS  S21-pi-plan  the tranche-9 PI plan is published
+PASS  S21-pi-objectives  the tranche-9 PI objectives are published
+PASS  S21-lessons  lesson 01a22b1e-1fef-7049-9eda-7b8561248e9d carries a statement and evidence from the tranche-9 retro
+PASS  S21-wsjf  1 WBS node(s) carry the four WSJF inputs
+PASS  S21-demo-credits  1 accepted deliverable(s), each with a demo credit
+PASS  S21-product  no open P0 package for this project
+PASS  S21-artefact-standard  no open standard artefact package for this project
+PASS  S21-rework  no unresolved P0/P1 package for this project
+PASS  S21-prompt-gate  exit 0
+S21: green — 17 checks, 0 failures, 0 warnings

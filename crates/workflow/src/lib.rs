@@ -26,9 +26,11 @@ pub mod scheduler;
 pub mod trace;
 
 pub use agent::{
-    Agent, AgentConfig, AgentError, AgentOutput, Caps as AgentCaps, DEFAULT_TIMEOUT_MS,
-    DEFAULT_TOOL_CALLS, DEFAULT_TURNS, MAX_DEPTH, MAX_TIMEOUT_MS as AGENT_MAX_TIMEOUT_MS,
-    MAX_TOOL_CALLS, MAX_TURNS, Message, ModelReply, Reply, ToolCall, ToolCallRecord, ToolReply,
+    Agent, AgentConfig, AgentError, AgentOutput, Caps as AgentCaps, ContextBudget,
+    DEFAULT_MAX_PROMPT_CHARS, DEFAULT_MAX_TOOL_RESULT_CHARS, DEFAULT_TIMEOUT_MS,
+    DEFAULT_TOOL_CALLS, DEFAULT_TURNS, MAX_DEPTH, MAX_PROMPT_CHARS,
+    MAX_TIMEOUT_MS as AGENT_MAX_TIMEOUT_MS, MAX_TOOL_CALLS, MAX_TOOL_RESULT_CHARS, MAX_TURNS,
+    Message, ModelReply, Reply, ToolCall, ToolCallRecord, ToolReply, fit_messages, prompt_chars,
 };
 
 pub use definition::{

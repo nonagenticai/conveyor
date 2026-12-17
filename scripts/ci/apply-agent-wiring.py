@@ -243,6 +243,22 @@ def apply_grants(invoke_fn, agents: dict[str, dict], grant_declaration: dict) ->
     recorded_grants: list[dict] = []
     for grant in grant_declaration.get("grants", []):
         key = grant["agent_key"]
+        # #2935 P1: a `pending_live` grant names an internal toolkit whose manifest is still
+        # draft (no dated live serve-route receipt yet). `tool_bindings.create` refuses an
+        # unpublished toolkit, so the declaration is recorded as pending rather than failing.
+        if grant.get("pending_live") is True:
+            recorded_grants.append(
+                {
+                    "agent_key": key,
+                    "agent_id": (agents.get(key) or {}).get("id"),
+                    "toolkit_key": grant.get("toolkit_key"),
+                    "effect_ceiling": grant.get("effect_ceiling", "read"),
+                    "expected_tools": sorted(grant.get("expected_tools") or []),
+                    "pending_live": True,
+                    "skipped": "the toolkit is draft until its dated live serve-route receipt exists",
+                }
+            )
+            continue
         agent = agents.get(key)
         if agent is None:
             fail(f"{key}: the grant declaration names an agent this tenant does not have")

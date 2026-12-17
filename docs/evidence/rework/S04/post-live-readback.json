@@ -1,0 +1,689 @@
+{
+  "projects_get": {
+    "boards": [
+      {
+        "id": "01a1d3e7-521b-70de-b072-7e28f7ad63a0",
+        "name": "Board",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "version": 1
+      }
+    ],
+    "project": {
+      "description": "Plan: docs/plans/slices/S04-action-registry.md",
+      "id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+      "key": "S04",
+      "meta": {
+        "adm_phase": "G",
+        "close_reason": "the retrospective rework of tranche 3 (#526)",
+        "closure_outputs": [
+          "closure-review"
+        ],
+        "decision_record": {
+          "alternatives": [
+            "reopen — the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+            "viability verdict — rework"
+          ],
+          "close_reason": "the retrospective rework of tranche 3 (#526)",
+          "evidence": [
+            {
+              "approved_at": "2026-12-03T17:34:03.966333+00:00",
+              "contract_kind": "statement_of_architecture_work",
+              "id": "01a23cf8-4f47-7b2e-843b-f3d3a9387052",
+              "kind": "contract",
+              "status": "live",
+              "title": "Statement of Architecture Work - S04 Action registry (retrospective, 2026-11-22)"
+            },
+            {
+              "approved_at": "2026-12-04T05:42:07.168062+00:00",
+              "contract_kind": "statement_of_intent",
+              "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+              "kind": "contract",
+              "status": "live",
+              "title": "Statement of Intent — S04"
+            },
+            {
+              "approved_at": "2026-12-03T17:33:44.00387+00:00",
+              "contract_kind": "delivery_contract",
+              "id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+              "kind": "contract",
+              "status": "live",
+              "title": "Delivery contract — S04 action registry (retrospective, 2026-11-26)"
+            },
+            {
+              "id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+              "kind": "compliance_review",
+              "level": "compliant",
+              "outcome": null,
+              "reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+            },
+            {
+              "id": "01a20284-e742-757a-ae91-0b8fb19ad3c0",
+              "kind": "compliance_review",
+              "level": "compliant",
+              "outcome": null,
+              "reviewed_at": "2026-11-22T09:09:53.122806+00:00"
+            },
+            {
+              "category": "evidence",
+              "id": "01a1e686-e22e-711a-ba7f-d07443d945ef",
+              "kind": "document",
+              "title": "Evidence — S04 Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest"
+            }
+          ],
+          "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+          "schema": "project-decision-record/1",
+          "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+          "summary": "S04 (Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest) is closed. The recorded close reason: the retrospective rework of tranche 3 (#526) The delivery was contracted in `01a23cf8-4f47-7b2e-843b-f3d3a9387052`, `01a23f92-ec7e-782e-9536-c9e6ebf18c2c`, `01a23cf7-fc4b-7846-a361-2438759994b8`; Phase-G review(s): `01a22221-301c-73a8-a3f4-7b0db1beb62c` (compliant), `01a20284-e742-757a-ae91-0b8fb19ad3c0` (compliant).",
+          "viability": "rework"
+        },
+        "depends_on": [
+          {
+            "kind": "needs",
+            "to": "S02"
+          },
+          {
+            "kind": "needs",
+            "to": "S03"
+          }
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "evidence",
+          "inception-analysis",
+          "architecture-analysis",
+          "architecture-design",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "issues": [
+          3,
+          812
+        ],
+        "measured_status": "built",
+        "plan": "docs/plans/slices/S04-action-registry.md",
+        "plan_status": "planned",
+        "reopen_cost": "one acceptance repair unit (#2866); no scope or delivery change",
+        "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+        "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+        "reopen_scope": "S04 acceptance only — P1 capability check S04-registry-gate passes; P2 output provenance commit unrecorded (shared mechanism #2918); S04-review cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the project is held active until P1 and P2 pass",
+        "reopened_at": "2026-11-28T12:26:05.724496+00:00",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "v1",
+        "tranche": 3,
+        "viability": "rework"
+      },
+      "name": "Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest",
+      "owner_user_id": null,
+      "phase_code": null,
+      "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+      "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+      "project_type_code": "it",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active",
+      "version": 17
+    }
+  },
+  "contracts_list": {
+    "items": [
+      {
+        "approval_id": "01a27ffe-e517-7f0c-8eea-5a0a9349cab0",
+        "approved_at": "2026-12-16T17:55:44.714366Z",
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "body": {
+          "acceptance": "Acceptance is executable: `cargo test -p conveyor-actions` over the parity, invocation, idempotency, ingest-diff, timeout and runtime-resolution targets; the served lock check exits 0; a duplicate registration exits 1 before bind; and a schema-invalid request returns RFC 9457 with populated `errors[]`. The manifest `acceptance/programme/S04.toml` executes the same properties against the record.",
+          "approval": "The scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is the approved baseline this contract rests on; its approver is `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved. The contract itself is requested and approved through the board gate the factory drives, and the closure gate and the `projects.close` approval recorded on 2026-11-26 are the gate the close reads.",
+          "capacity": "The unit is the slice's accepted WBS deliverables — the ActionSpec derive crate and the registry and spec vocabularies — with the sixteen internal actions and the invocation, manifest, MCP, OpenAPI and boot work packages. The WBS carries WSJF 8, 8, 13, 5, and no work package outside the slice's scope is carried by this contract.",
+          "commitments": "Deliver SPEC §8 S4 as one governed slice: one `ActionSpec` per invocable operation projected into the manifest, the OpenAPI document, the MCP tool list and the router; a fail-closed registry consistency assertion at boot; an invocation path composing tenancy, idempotency, deadline and transaction; the external OpenAPI ingest whose breaking changes are held for approval; and the served lock that catches drift. The slice adds no surface and no second registry.",
+          "compliance": "The Phase-G review the factory records from this pack carries the level compliant against this contract: it cites the standing delegation, the approved scope baseline, the closure gate decided by a distinct approver, the closed issue #3 and the evidence the gate actually produced — the parity test, the lock check, the ingest diff and the runtime resolution proof merged at `6d215982d`. A failing gate is recorded as non-conformant, never softened.",
+          "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+          "enacting_actions": [
+            "architecture.reviews_record"
+          ],
+          "evidence": "The evidence route is the committed proof: `crates/actions/tests/parity_http_mcp.rs` for the HTTP/MCP identity, `served-spec.lock.json` for the contract, `crates/actions/tests/action_resolution.rs` for the imported-action round trip, and `docs/design/data/actions.json` for the served registry. The registry this slice declares is live at 593 actions, 569 internal and 24 external, with the four `fixtures.*` external actions the gate names.",
+          "manifest": "acceptance/programme/S04.toml",
+          "retrospective": true,
+          "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+          "supersedes": "01a23cf7-fc4b-7846-a361-2438759994b8"
+        },
+        "enacting_actions": [
+          "architecture.reviews_record"
+        ],
+        "id": "01a27ffe-d487-75b9-af5a-285e781ad0b0",
+        "kind": "delivery_contract",
+        "phase_code": "f",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requester_unknown": false,
+        "status": "live",
+        "superseded_by_id": null,
+        "supersedes_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+        "title": "Delivery contract — S04 action registry (reissued under the published standing delegation, 2026-12-16)",
+        "version": 2
+      },
+      {
+        "approval_id": null,
+        "approved_at": "2026-12-04T05:42:07.168062Z",
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "body": {
+          "Intended use": "S04 makes one `ActionSpec` declaration the source of the manifest, operation, MCP tool and route, so HTTP and MCP cannot diverge. It replaces the 24 n8n node packages and fr's 88 capability declarations; later slices add actions, never a surface.",
+          "Measures of effectiveness": "`docs/plans/slices/S04-action-registry.md` §7: all 20 actions (16 internal + 4 `fixtures.*`) behave identically over HTTP and MCP; one `spec_hash` per action equals the manifest, resolved operation and MCP tool; duplicate names, MCP collisions and out-of-charset names exit 1; schema-invalid input is RFC 9457 with populated `errors[]`; an idempotent replay returns the same status/body and writes one `action_invocation`; `--check-lock` fails on drift and a breaking ingest is refused 422. Delivery evidence records `docs/design/data/actions.json` at 527 actions and `crates/actions/tests/parity_http_mcp.rs`.",
+          "Ownership": "S04 is the owning programme project (issues #13) and the action registry is the single owner of surfaces. `assert_registry_consistent` runs in `serve`, `worker` and every test, and startup fails if the database names an action the binary lacks."
+        },
+        "enacting_actions": [],
+        "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+        "kind": "statement_of_intent",
+        "phase_code": "a",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requester_unknown": false,
+        "status": "live",
+        "superseded_by_id": null,
+        "supersedes_id": null,
+        "title": "Statement of Intent — S04",
+        "version": 2
+      },
+      {
+        "approval_id": "01a23cf8-5f90-739b-bb5f-d3282e5794da",
+        "approved_at": "2026-12-03T17:34:03.966333Z",
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "body": {
+          "acceptance_criteria": [
+            {
+              "criterion": "HTTP and MCP cannot diverge",
+              "id": "a",
+              "proof": "All 20 (16 internal + 4 fixtures.*) both ways; stripping request_id/duration_ms, http.body == mcp.structuredContent."
+            },
+            {
+              "criterion": "One value, three projections",
+              "id": "b",
+              "proof": "spec_hash: manifest == resolved operation == MCP tool."
+            },
+            {
+              "criterion": "Duplicates fail closed",
+              "id": "c",
+              "proof": "Exit 1 on a duplicate name, an MCP collision or an out-of-charset name."
+            },
+            {
+              "criterion": "Schema-invalid input",
+              "id": "d",
+              "proof": "RFC 9457 with populated errors[], never a 500."
+            },
+            {
+              "criterion": "Idempotent replay",
+              "id": "e",
+              "proof": "Two identical POSTs with one key: same status and body, one action_invocation."
+            },
+            {
+              "criterion": "The lock catches drift; breaking ingest refused",
+              "id": "f",
+              "proof": "A renamed field makes --check-lock exit 1 naming the operation; the removed-field fixture exits 2 (422) while the approved version serves."
+            }
+          ],
+          "assignment": {
+            "depends_on": [
+              "S02",
+              "S03"
+            ],
+            "gate": "SPEC section 8 S4 - 20 actions identical over HTTP and MCP",
+            "issue": "#13",
+            "plan_status": "planned",
+            "programme_project": "S04",
+            "spec_sections": [
+              "section 5.5",
+              "section 7",
+              "section 8 S4",
+              "section 3 D11"
+            ],
+            "title": "Action registry - derive, manifest, OpenAPI, MCP, invocation, external ingest"
+          },
+          "manifest": {
+            "adds_actions": [
+              "actions.list",
+              "actions.describe",
+              "me.get",
+              "tenants.get",
+              "tenants.update_settings",
+              "members.list",
+              "members.set_role",
+              "departments.list",
+              "departments.create",
+              "audit.list",
+              "jobs.list",
+              "jobs.retry",
+              "schedules.list",
+              "schedules.upsert",
+              "events.list",
+              "licences.get",
+              "fixtures.echo",
+              "fixtures.slow",
+              "fixtures.fail",
+              "fixtures.timeout"
+            ],
+            "adds_events": [],
+            "adds_modules": [
+              "actions"
+            ],
+            "adds_tables": [
+              "action_registry"
+            ],
+            "deliverables": [
+              "crates/actions-derive/src/lib.rs",
+              "crates/actions/src/{spec,registry,invoke,mcp,openapi,lock,ingest}.rs",
+              "crates/actions/tests/{registry,parity_http_mcp,idempotency,timeout,ingest_diff,external_actions}.rs",
+              "crates/actions/tests/fixtures/external/openapi.json",
+              "crates/{api,store}/src/actions.rs",
+              "migrations/0003_action_registry.sql",
+              "served-spec.lock.json"
+            ],
+            "source_pins": {
+              "agent": "83b8de7e",
+              "fr": "4a579e91",
+              "fr_source_map": "6f7c5097",
+              "pinned": "2026-11-07"
+            }
+          },
+          "responsibilities": [
+            {
+              "responsibility": "Build crates/actions-derive and crates/actions, wire the boot assertion before TcpListener::bind, and add migrations/0003_action_registry.sql.",
+              "role": "S04 delivery"
+            },
+            {
+              "responsibility": "Supplies begin_scoped, audit_event, action_invocation, idempotency_key, event and /api/me.",
+              "role": "S02"
+            },
+            {
+              "responsibility": "Supplies the 14 domain aggregates and transitions used by the 16 internal actions.",
+              "role": "S03"
+            },
+            {
+              "responsibility": "Add domain actions and their own events in the same transaction; later slices add actions, never a surface.",
+              "role": "S05-S11"
+            },
+            {
+              "responsibility": "Provides the kind: workflow engine; until then workflow returns 501.",
+              "role": "S13"
+            },
+            {
+              "responsibility": "Supplies channel-mcp delivery rows and the signed mcp_server channel (S06-alpha).",
+              "role": "S06"
+            }
+          ],
+          "retrospective": "Planned, not yet delivered. Decisions closed here: S4-D1 derive crate is the 10th member; S4-D2 one literal route per action plus a spec_exempt fallback; S4-D3 enable/disable is approved_at; S4-D4 an external name colliding with any name is refused at ingest; S4-D5 idempotency scope is the action name; S4-D6 scope-filtered MCP tools with the refused tool absent; S4-D7 workflow returns 501 until S13. Traps to carry: four artifacts drifting is the fr lesson; Router::merge drops paths; MCP tool names are not action names; a timeout is the caller's; idempotency and the mutation must share a transaction; circular actions hit invocation_depth 8 and 409 action-recursion-limit.",
+          "scope": "IN: ActionSpec plus #[action]; the compile-time registry and boot assertion; GET /api/actions; POST /api/actions/{name}/invocations with idempotency, timeout, audit, outbox; rmcp at /mcp; the OpenAPI fold and lock; openapiv3 ingest; migrations/0003_action_registry.sql; 16 internal plus 4 fixtures.* actions. OUT: domain actions (cards.move, ...) are S05-S11's; kind: workflow (S13); channel-mcp delivery rows (S06); the signed mcp_server channel (S06-alpha)."
+        },
+        "enacting_actions": [],
+        "id": "01a23cf8-4f47-7b2e-843b-f3d3a9387052",
+        "kind": "statement_of_architecture_work",
+        "phase_code": "a",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requester_unknown": false,
+        "status": "live",
+        "superseded_by_id": null,
+        "supersedes_id": null,
+        "title": "Statement of Architecture Work - S04 Action registry (retrospective, 2026-11-22)",
+        "version": 2
+      },
+      {
+        "approval_id": "01a23cf8-0ece-7995-8cf1-655520515b95",
+        "approved_at": "2026-12-03T17:33:44.003870Z",
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "body": {
+          "acceptance": "Acceptance is executable: `cargo test -p conveyor-actions` over the parity, invocation, idempotency, ingest-diff, timeout and runtime-resolution targets; the served lock check exits 0; a duplicate registration exits 1 before bind; and a schema-invalid request returns RFC 9457 with populated `errors[]`. The manifest `acceptance/programme/S04.toml` executes the same properties against the record.",
+          "approval": "The scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is the approved baseline this contract rests on; its approver is `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved. The contract itself is requested and approved through the board gate the factory drives, and the closure gate and the `projects.close` approval recorded on 2026-11-26 are the gate the close reads.",
+          "capacity": "The unit is the slice's accepted WBS deliverables — the ActionSpec derive crate and the registry and spec vocabularies — with the sixteen internal actions and the invocation, manifest, MCP, OpenAPI and boot work packages. The WBS carries WSJF 8, 8, 13, 5, and no work package outside the slice's scope is carried by this contract.",
+          "commitments": "Deliver SPEC §8 S4 as one governed slice: one `ActionSpec` per invocable operation projected into the manifest, the OpenAPI document, the MCP tool list and the router; a fail-closed registry consistency assertion at boot; an invocation path composing tenancy, idempotency, deadline and transaction; the external OpenAPI ingest whose breaking changes are held for approval; and the served lock that catches drift. The slice adds no surface and no second registry.",
+          "compliance": "The Phase-G review the factory records from this pack carries the level compliant against this contract: it cites the standing delegation, the approved scope baseline, the closure gate decided by a distinct approver, the closed issue #3 and the evidence the gate actually produced — the parity test, the lock check, the ingest diff and the runtime resolution proof merged at `6d215982d`. A failing gate is recorded as non-conformant, never softened.",
+          "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+          "evidence": "The evidence route is the committed proof: `crates/actions/tests/parity_http_mcp.rs` for the HTTP/MCP identity, `served-spec.lock.json` for the contract, `crates/actions/tests/action_resolution.rs` for the imported-action round trip, and `docs/design/data/actions.json` for the served registry. The registry this slice declares is live at 593 actions, 569 internal and 24 external, with the four `fixtures.*` external actions the gate names.",
+          "manifest": "acceptance/programme/S04.toml",
+          "retrospective": true
+        },
+        "enacting_actions": [],
+        "id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+        "kind": "delivery_contract",
+        "phase_code": "f",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "requester_unknown": false,
+        "status": "superseded",
+        "superseded_by_id": "01a27ffe-d487-75b9-af5a-285e781ad0b0",
+        "supersedes_id": null,
+        "title": "Delivery contract — S04 action registry (retrospective, 2026-11-26)",
+        "version": 3
+      },
+      {
+        "approval_id": "01a22220-46ec-7b67-bdf0-f070c764f358",
+        "approved_at": "2026-11-28T12:27:52.564603Z",
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "body": {
+          "acceptance": "Acceptance is executable: `cargo test -p conveyor-actions` over the parity, invocation, idempotency, ingest-diff, timeout and runtime-resolution targets; the served lock check exits 0; a duplicate registration exits 1 before bind; and a schema-invalid request returns RFC 9457 with populated `errors[]`. The manifest `acceptance/programme/S04.toml` executes the same properties against the record.",
+          "approval": "The scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is the approved baseline this contract rests on; its approver is `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved. The contract itself is requested and approved through the board gate the factory drives, and the closure gate and the `projects.close` approval recorded on 2026-11-26 are the gate the close reads.",
+          "capacity": "The unit is the slice's accepted WBS deliverables — the ActionSpec derive crate and the registry and spec vocabularies — with the sixteen internal actions and the invocation, manifest, MCP, OpenAPI and boot work packages. The WBS carries WSJF 8, 8, 13, 5, and no work package outside the slice's scope is carried by this contract.",
+          "commitments": "Deliver SPEC §8 S4 as one governed slice: one `ActionSpec` per invocable operation projected into the manifest, the OpenAPI document, the MCP tool list and the router; a fail-closed registry consistency assertion at boot; an invocation path composing tenancy, idempotency, deadline and transaction; the external OpenAPI ingest whose breaking changes are held for approval; and the served lock that catches drift. The slice adds no surface and no second registry.",
+          "compliance": "The Phase-G review the factory records from this pack carries the level compliant against this contract: it cites the standing delegation, the approved scope baseline, the closure gate decided by a distinct approver, the closed issue #3 and the evidence the gate actually produced — the parity test, the lock check, the ingest diff and the runtime resolution proof merged at `6d215982d`. A failing gate is recorded as non-conformant, never softened.",
+          "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+          "evidence": "The evidence route is the committed proof: `crates/actions/tests/parity_http_mcp.rs` for the HTTP/MCP identity, `served-spec.lock.json` for the contract, `crates/actions/tests/action_resolution.rs` for the imported-action round trip, and `docs/design/data/actions.json` for the served registry. The registry this slice declares is live at 593 actions, 569 internal and 24 external, with the four `fixtures.*` external actions the gate names.",
+          "manifest": "acceptance/programme/S04.toml",
+          "retrospective": true
+        },
+        "enacting_actions": [],
+        "id": "01a22220-3f33-774b-b692-156c4ea05a23",
+        "kind": "delivery_contract",
+        "phase_code": "f",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+        "requester_unknown": false,
+        "status": "superseded",
+        "superseded_by_id": null,
+        "supersedes_id": null,
+        "title": "Delivery contract — S04 action registry (retrospective, 2026-11-26)",
+        "version": 3
+      },
+      {
+        "approval_id": "01a20256-80ac-72f0-a310-d114488f1d7c",
+        "approved_at": "2026-11-22T08:19:17.038367Z",
+        "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "body": {
+          "acceptance_criteria": [
+            {
+              "criterion": "HTTP and MCP cannot diverge",
+              "id": "a",
+              "proof": "All 20 (16 internal + 4 fixtures.*) both ways; stripping request_id/duration_ms, http.body == mcp.structuredContent."
+            },
+            {
+              "criterion": "One value, three projections",
+              "id": "b",
+              "proof": "spec_hash: manifest == resolved operation == MCP tool."
+            },
+            {
+              "criterion": "Duplicates fail closed",
+              "id": "c",
+              "proof": "Exit 1 on a duplicate name, an MCP collision or an out-of-charset name."
+            },
+            {
+              "criterion": "Schema-invalid input",
+              "id": "d",
+              "proof": "RFC 9457 with populated errors[], never a 500."
+            },
+            {
+              "criterion": "Idempotent replay",
+              "id": "e",
+              "proof": "Two identical POSTs with one key: same status and body, one action_invocation."
+            },
+            {
+              "criterion": "The lock catches drift; breaking ingest refused",
+              "id": "f",
+              "proof": "A renamed field makes --check-lock exit 1 naming the operation; the removed-field fixture exits 2 (422) while the approved version serves."
+            }
+          ],
+          "assignment": {
+            "depends_on": [
+              "S02",
+              "S03"
+            ],
+            "gate": "SPEC section 8 S4 - 20 actions identical over HTTP and MCP",
+            "issue": "#13",
+            "plan_status": "planned",
+            "programme_project": "S04",
+            "spec_sections": [
+              "section 5.5",
+              "section 7",
+              "section 8 S4",
+              "section 3 D11"
+            ],
+            "title": "Action registry - derive, manifest, OpenAPI, MCP, invocation, external ingest"
+          },
+          "manifest": {
+            "adds_actions": [
+              "actions.list",
+              "actions.describe",
+              "me.get",
+              "tenants.get",
+              "tenants.update_settings",
+              "members.list",
+              "members.set_role",
+              "departments.list",
+              "departments.create",
+              "audit.list",
+              "jobs.list",
+              "jobs.retry",
+              "schedules.list",
+              "schedules.upsert",
+              "events.list",
+              "licences.get",
+              "fixtures.echo",
+              "fixtures.slow",
+              "fixtures.fail",
+              "fixtures.timeout"
+            ],
+            "adds_events": [],
+            "adds_modules": [
+              "actions"
+            ],
+            "adds_tables": [
+              "action_registry"
+            ],
+            "deliverables": [
+              "crates/actions-derive/src/lib.rs",
+              "crates/actions/src/{spec,registry,invoke,mcp,openapi,lock,ingest}.rs",
+              "crates/actions/tests/{registry,parity_http_mcp,idempotency,timeout,ingest_diff,external_actions}.rs",
+              "crates/actions/tests/fixtures/external/openapi.json",
+              "crates/{api,store}/src/actions.rs",
+              "migrations/0003_action_registry.sql",
+              "served-spec.lock.json"
+            ],
+            "source_pins": {
+              "agent": "83b8de7e",
+              "fr": "4a579e91",
+              "fr_source_map": "6f7c5097",
+              "pinned": "2026-11-07"
+            }
+          },
+          "responsibilities": [
+            {
+              "responsibility": "Build crates/actions-derive and crates/actions, wire the boot assertion before TcpListener::bind, and add migrations/0003_action_registry.sql.",
+              "role": "S04 delivery"
+            },
+            {
+              "responsibility": "Supplies begin_scoped, audit_event, action_invocation, idempotency_key, event and /api/me.",
+              "role": "S02"
+            },
+            {
+              "responsibility": "Supplies the 14 domain aggregates and transitions used by the 16 internal actions.",
+              "role": "S03"
+            },
+            {
+              "responsibility": "Add domain actions and their own events in the same transaction; later slices add actions, never a surface.",
+              "role": "S05-S11"
+            },
+            {
+              "responsibility": "Provides the kind: workflow engine; until then workflow returns 501.",
+              "role": "S13"
+            },
+            {
+              "responsibility": "Supplies channel-mcp delivery rows and the signed mcp_server channel (S06-alpha).",
+              "role": "S06"
+            }
+          ],
+          "retrospective": "Planned, not yet delivered. Decisions closed here: S4-D1 derive crate is the 10th member; S4-D2 one literal route per action plus a spec_exempt fallback; S4-D3 enable/disable is approved_at; S4-D4 an external name colliding with any name is refused at ingest; S4-D5 idempotency scope is the action name; S4-D6 scope-filtered MCP tools with the refused tool absent; S4-D7 workflow returns 501 until S13. Traps to carry: four artifacts drifting is the fr lesson; Router::merge drops paths; MCP tool names are not action names; a timeout is the caller's; idempotency and the mutation must share a transaction; circular actions hit invocation_depth 8 and 409 action-recursion-limit.",
+          "scope": "IN: ActionSpec plus #[action]; the compile-time registry and boot assertion; GET /api/actions; POST /api/actions/{name}/invocations with idempotency, timeout, audit, outbox; rmcp at /mcp; the OpenAPI fold and lock; openapiv3 ingest; migrations/0003_action_registry.sql; 16 internal plus 4 fixtures.* actions. OUT: domain actions (cards.move, ...) are S05-S11's; kind: workflow (S13); channel-mcp delivery rows (S06); the signed mcp_server channel (S06-alpha)."
+        },
+        "enacting_actions": [],
+        "id": "01a20256-6ede-7d70-aae8-5dbfe681a1b7",
+        "kind": "statement_of_architecture_work",
+        "phase_code": "a",
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+        "requester_unknown": false,
+        "status": "superseded",
+        "superseded_by_id": null,
+        "supersedes_id": null,
+        "title": "Statement of Architecture Work - S04 Action registry (retrospective, 2026-11-22)",
+        "version": 3
+      }
+    ]
+  },
+  "reviews_list": {
+    "items": [
+      {
+        "contract_id": "01a20256-6ede-7d70-aae8-5dbfe681a1b7",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/S04.toml",
+          "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+          "gate_proof": "HTTP/MCP parity 7/7 at 582e2dc6",
+          "snapshot_sha": "582e2dc67e5882eb63f40de67c129f8c2863c376",
+          "standards_findings": [
+            "std-togaf-delivery-contract-s04",
+            "std-pmp-project-registers-s04",
+            "std-togaf-architecture-artifact-s04"
+          ],
+          "work_table": "https://github.com/nonagenticai/conveyor/issues/526#issuecomment-7076904694"
+        },
+        "findings": {
+          "deviations": [
+            {
+              "finding": "the post-F delivery contract is not yet recorded; the SoAW governs phases A-G until this tranche's close records it",
+              "id": "s04-g-1",
+              "severity": "P1"
+            },
+            {
+              "finding": "the project register set is partial: not all six kinds carry a named owner",
+              "id": "s04-g-2",
+              "severity": "P2"
+            },
+            {
+              "finding": "the architecture-artifact instance's required sections do not all resolve (metadata and document linkage)",
+              "id": "s04-g-3",
+              "severity": "P2"
+            },
+            {
+              "finding": "the plan frontmatter said planned while the code and the parity proof were live; corrected with evidence in the same record",
+              "id": "s04-g-4",
+              "severity": "P2"
+            },
+            {
+              "finding": "the gate clause was not executed by the manifest; the 7/7 parity run is encoded as the gate clause under the acceptance-standard change",
+              "id": "s04-g-5",
+              "severity": "P2"
+            },
+            {
+              "finding": "the mandatory artefact set for S04 is not complete at this review; this record closes the compliance-review P0 and the other three findings are dated packages, not waivers",
+              "id": "s04-g-6",
+              "severity": "P1"
+            }
+          ],
+          "summary": "S04's action registry is compliant with its governing Statement of Architecture Work: the same contract is served over HTTP and MCP (7/7 parity at 582e2dc6). Six deviations are recorded; none is a P0 and none is waived."
+        },
+        "id": "01a20284-e742-757a-ae91-0b8fb19ad3c0",
+        "level": "compliant",
+        "outcome": null,
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "reviewed_at": "2026-11-22T09:09:53.122806Z",
+        "reviewed_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+        "version": 1
+      },
+      {
+        "contract_id": "01a22220-3f33-774b-b692-156c4ea05a23",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/S04.toml",
+          "baseline_approver": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+          "issue": "https://github.com/nonagenticai/conveyor/issues/3",
+          "manifest": "acceptance/programme/S04.toml",
+          "project": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+          "rework_receipt": "docs/evidence/rework/S04.json",
+          "scope_baseline": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+          "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+          "tranche_review": "the tranche-3 review"
+        },
+        "findings": "This retrospective Phase-G review, dated 2026-11-26, records the level compliant against the delivery contract created from this pack. The slice is recorded as built under closed issue #3: the scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved, the closure gate was decided by an approver distinct from its requester, the WBS deliverables carry WSJF 8, 8, 13, 5, both accepted deliverables carry demo credits, and no open P0 product finding remains. The construction itself was delivered twice over: the V1 slice proved the compiled registry and its four projections, and the runtime resolution model merged on main at `6d215982d` (#766) proved an imported approved action resolving through the same surfaces, over HTTP and MCP, across a restart and after revocation, with the path/query bindings and the tenant bearer. The pre-rework receipt `docs/evidence/rework/S04.json` was red: the mandatory delivery-contract artefact was absent and seven standard artefacts were partial. This pack supplies the authored record and the factory writes it as live rows, so the review records compliant on the completed record while keeping the pre-rework gap visible.",
+        "id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+        "level": "compliant",
+        "outcome": null,
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "reviewed_at": "2026-11-28T12:28:50.056834Z",
+        "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "version": 1
+      },
+      {
+        "contract_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/S04.toml",
+          "baseline_approver": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+          "issue": "https://github.com/nonagenticai/conveyor/issues/3",
+          "manifest": "acceptance/programme/S04.toml",
+          "project": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+          "re_record": {
+            "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf7-fc4b-7846-a361-2438759994b8; the reviewed subject is the contract that is live",
+            "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+            "source_contract_id": "01a22220-3f33-774b-b692-156c4ea05a23",
+            "source_review_id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+            "source_reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+          },
+          "rework_receipt": "docs/evidence/rework/S04.json",
+          "scope_baseline": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+          "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+          "tranche_review": "the tranche-3 review"
+        },
+        "findings": "This retrospective Phase-G review, dated 2026-11-26, records the level compliant against the delivery contract created from this pack. The slice is recorded as built under closed issue #3: the scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved, the closure gate was decided by an approver distinct from its requester, the WBS deliverables carry WSJF 8, 8, 13, 5, both accepted deliverables carry demo credits, and no open P0 product finding remains. The construction itself was delivered twice over: the V1 slice proved the compiled registry and its four projections, and the runtime resolution model merged on main at `6d215982d` (#766) proved an imported approved action resolving through the same surfaces, over HTTP and MCP, across a restart and after revocation, with the path/query bindings and the tenant bearer. The pre-rework receipt `docs/evidence/rework/S04.json` was red: the mandatory delivery-contract artefact was absent and seven standard artefacts were partial. This pack supplies the authored record and the factory writes it as live rows, so the review records compliant on the completed record while keeping the pre-rework gap visible.",
+        "id": "01a2420e-15f6-75d4-a200-d81cbefe8885",
+        "level": "compliant",
+        "outcome": null,
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "reviewed_at": "2026-12-04T17:15:48.908659Z",
+        "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "version": 1
+      },
+      {
+        "contract_id": "01a27ffe-d487-75b9-af5a-285e781ad0b0",
+        "evidence": {
+          "acceptance_manifest": "acceptance/programme/S04.toml",
+          "baseline_approver": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+          "issue": "https://github.com/nonagenticai/conveyor/issues/3",
+          "manifest": "acceptance/programme/S04.toml",
+          "project": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+          "re_record": {
+            "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf7-fc4b-7846-a361-2438759994b8; the reviewed subject is the contract that is live",
+            "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+            "source_contract_id": "01a22220-3f33-774b-b692-156c4ea05a23",
+            "source_review_id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+            "source_reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+          },
+          "repoint": {
+            "manifest": "acceptance/programme/S04.toml",
+            "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+            "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ffe-d487-75b9-af5a-285e781ad0b0 superseding 01a23cf7-fc4b-7846-a361-2438759994b8 so the review cites the published replacement",
+            "source_contract_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+            "source_review_id": "01a2420e-15f6-75d4-a200-d81cbefe8885",
+            "superseded_delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+          },
+          "rework_receipt": "docs/evidence/rework/S04.json",
+          "scope_baseline": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+          "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+          "tranche_review": "the tranche-3 review"
+        },
+        "findings": "This retrospective Phase-G review, dated 2026-11-26, records the level compliant against the delivery contract created from this pack. The slice is recorded as built under closed issue #3: the scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved, the closure gate was decided by an approver distinct from its requester, the WBS deliverables carry WSJF 8, 8, 13, 5, both accepted deliverables carry demo credits, and no open P0 product finding remains. The construction itself was delivered twice over: the V1 slice proved the compiled registry and its four projections, and the runtime resolution model merged on main at `6d215982d` (#766) proved an imported approved action resolving through the same surfaces, over HTTP and MCP, across a restart and after revocation, with the path/query bindings and the tenant bearer. The pre-rework receipt `docs/evidence/rework/S04.json` was red: the mandatory delivery-contract artefact was absent and seven standard artefacts were partial. This pack supplies the authored record and the factory writes it as live rows, so the review records compliant on the completed record while keeping the pre-rework gap visible. On 2026-12-16 the delivery contract was re-issued (01a27ffe-d487-75b9-af5a-285e781ad0b0 superseding 01a23cf7-fc4b-7846-a361-2438759994b8) to carry the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict and findings are unchanged.",
+        "id": "01a27fff-0611-706b-95fd-738d492ceae4",
+        "level": "compliant",
+        "outcome": null,
+        "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+        "reviewed_at": "2026-12-16T17:55:49.081205Z",
+        "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+        "version": 1
+      }
+    ]
+  }
+}

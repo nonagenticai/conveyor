@@ -7,8 +7,9 @@
 #      queue already proved the four shards on the merged tree), and selects workflow_dispatch
 #      and `merge_group` (#2575: the queue runs the same package-partitioned four shards); it
 #      must NOT wait on `pr-contract` (#1910: a red contract once skipped the shards, so a DoD
-#      citing CI-produced evidence deadlocked — PR #1909); checks-fast, policy, design-pack,
-#      image and service-image still select a push (#2635);
+#      citing CI-produced evidence deadlocked — PR #1909); checks-fast, policy, design-pack and
+#      image still select a push (#2635), and service-image selects a push only when the publish
+#      matrix is empty or the push is generated-only (#2938);
 #   2. the `checks-merge` job condition selects a `merge_group` on a public repository and
 #      nothing else, and the job is a thin aggregate over `checks-shard` (no compile);
 #   3. the extracted `checks` aggregate refuses a pull-request run whose shards were skipped
@@ -46,6 +47,12 @@
 # @verify=ci-flow.early-format.3 — a failed checks-early skips checks-shard and a generated-only diff still skips shards legitimately
 # @verify=ci-flow.early-format.4 — checks-merge names a failed checks-early; a generated-only queue run with early skipped stays green
 # @verify=ci-flow.early-format.5 — checks names a failed checks-early and tolerates its legitimate skip
+# @verify=ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images
+# @verify=ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image
+# @verify=ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved
+# @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
+# @verify=ci-followup.classify.2 — a readable owned single-package diff yields an affected plan with selected packages, not a silent full fallback
+# @verify=ci-followup.classify.3 — an affected-selection failure is surfaced (warning + step summary) and still falls back to full defaults
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -391,13 +398,15 @@ CASES = [
     # the merged tree, and merge-verdict verifies the push against that queue run.
     ("checks-shard", "a push skips checks-shard", False, "false", "false", "push", False),
     ("checks-shard", "a generated-only push skips checks-shard too", False, "false", "true", "push", False),
-    # The push-main jobs that still run: checks-fast, policy, design-pack, image, service-image
-    # and the service-image publish. CI-COST.3.
+    # The push-main jobs that still run: checks-fast, policy, design-pack, image and the
+    # service-image publish; service-image skips when that publish matrix is non-empty (#2938).
+    # CI-COST.3.
     ("checks-fast", "a push still selects checks-fast", False, "false", "false", "push", True),
     ("policy", "a push still selects policy", False, "false", "false", "push", True),
     ("design-pack", "a push to main still selects design-pack", False, "false", "false", "push", True),
     ("image", "a push still selects image", False, "false", "false", "push", True),
-    ("service-image", "a push still selects service-image", False, "false", "false", "push", True),
+    ("service-image", "a push with a non-empty publish matrix skips service-image (#2938)", False, "false", "false", "push", False),
+    ("service-image", "a generated-only push keeps service-image (#2938)", False, "false", "true", "push", True),
     # #2803: on a PR the service-image job runs only when service_image_needed is true (the
     # default in these inputs is false, so the PR case skips it); merge_group and private skip.
     ("service-image", "a pull request skips service-image when service_image_needed is false", False, "false", "false", "pull_request", False),
@@ -674,10 +683,15 @@ if lean_proven is not True:
     problems += 1
 else:
     print("ok: lean-model is never skipped by merge_proven")
-# #2803: service_image_needed gates service-image on a pull request only; push stays always-on
-# even when false, merge_group skips at job level, and non-PR events keep today's selection.
+# #2803: service_image_needed gates service-image on a pull request only; merge_group skips at
+# job level and non-PR events keep their own selection. #2938: a push to main skips service-image
+# when publish-service-images selects rows, and keeps it when the publish matrix is empty.
 # @verify=ci-flow.service-image-gate.4 a pull request selects service-image only when service_image_needed is true
-# @verify=ci-flow.service-image-gate.5 push stays always-on and merge_group skips service-image
+# @verify=ci-flow.service-image-gate.5 merge_group skips service-image and workflow_dispatch keeps its selection
+# @verify=ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images
+# @verify=ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image
+# @verify=ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved
+# @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
 service_image_cases = [
     (
         "a pull request selects service-image when service_image_needed is true",
@@ -714,10 +728,34 @@ service_image_cases = [
         False,
     ),
     (
-        "a push to main selects service-image even when service_image_needed is false",
+        "a push with a non-empty publish matrix skips service-image even when service_image_needed is false",
         {
             "github.event_name": "push",
             "needs.classify.outputs.service_image_needed": "false",
+        },
+        False,
+    ),
+    (
+        "a push with an empty include-list publish matrix keeps service-image",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.service_matrix": '{"include":[]}',
+        },
+        True,
+    ),
+    (
+        "a push with an empty-string publish matrix keeps service-image",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.service_matrix": "",
+        },
+        True,
+    ),
+    (
+        "a generated-only push with a non-empty publish matrix keeps service-image",
+        {
+            "github.event_name": "push",
+            "needs.classify.outputs.generated_only": "true",
         },
         True,
     ),
@@ -741,17 +779,34 @@ service_image_cases = [
 for name, overrides, want in service_image_cases:
     actual = evaluate(conditions["service-image"], base_case(**overrides))
     if actual != want:
-        print(f"FAIL: #2803 service-image: {name}: expected {want}, got {actual}")
+        print(f"FAIL: #2803/#2938 service-image: {name}: expected {want}, got {actual}")
         problems += 1
     else:
-        print(f"ok: #2803 service-image: {name}")
+        print(f"ok: #2803/#2938 service-image: {name}")
+# .1: on the same push inputs that skip service-image, publish-service-images is selected.
+publish_selected = evaluate(conditions["publish-service-images"], base_case())
+if publish_selected is not True:
+    print(f"FAIL: ci-flow.service-image-push.1 publish-service-images is not selected on a push with rows: {publish_selected}")
+    problems += 1
+# Mutation control: a push with an empty matrix must NOT be skipped (the skip says publish ran).
+empty_mutated = base_case(**{
+    "github.event_name": "push",
+    "needs.classify.outputs.service_matrix": '{"include":[]}',
+})
+if evaluate(conditions["service-image"], empty_mutated) is not True:
+    print("FAIL: ci-flow.service-image-push.2 empty-matrix push does not keep service-image")
+    problems += 1
 if problems:
     raise SystemExit(1)
 PY
 then
   ok "the condition matrix: the PR/push/queue select the shards, the queue selects the aggregate"
   echo "ok: ci-flow.service-image-gate.4 a pull request selects service-image only when service_image_needed is true"
-  echo "ok: ci-flow.service-image-gate.5 push stays always-on and merge_group skips service-image"
+  echo "ok: ci-flow.service-image-gate.5 merge_group skips service-image and workflow_dispatch keeps its selection"
+  echo "ok: ci-flow.service-image-push.1 a push with a non-empty publish matrix skips service-image and keeps publish-service-images"
+  echo "ok: ci-flow.service-image-push.2 a push with an empty publish matrix keeps service-image"
+  echo "ok: ci-flow.service-image-push.3 the pull_request service_image_needed gate is preserved"
+  echo "ok: ci-flow.service-image-push.4 merge_group skips service-image at job level"
 else
   bad "the condition matrix (P1.1/P3.1/merge-gate) -- see the FAIL lines above"
 fi
@@ -1146,18 +1201,201 @@ for path in (".github/workflows/ci-public.yml", "scripts/ci/classify_paths.py",
     if data.get("mode") != "full" or data.get("of") != 4 \
             or data.get("shards") != [1, 2, 3, 4]:
         fail(f"forcing affected on global/unowned/empty path {path!r} was accepted: {data}")
-# A failed selection (unreadable workspace metadata / git range) is caught by classify's
-# `|| true`: the fail-safe defaults are full, and no affected plan can be produced from empty
-# output. Check the workflow's classify block contains the fail-safe defaults and the `|| true`.
+# A failed selection (unreadable workspace metadata / git range) is surfaced by classify: the
+# fail-safe defaults stay full, and the reason goes to a warning annotation and the step summary.
+# #2964: no silent `2>/dev/null || true` discard remains on the affected.py/shard_packages.py calls.
 classify_block = workflow.split("      - id: classify", 1)[1].split("      # #2684:", 1)[0]
 for needle in ('echo "shard_plan=full"', 'echo "shard_of=4"',
                'echo \'shard_matrix={"shard":[1,2,3,4]}\'',
-               '|| true'):
+               '::warning title=classify affected selection fallback::',
+               'GITHUB_STEP_SUMMARY'):
     if needle not in classify_block:
-        fail(f"classify block lost the fail-safe plan defaults or failure guard: {needle}")
+        fail(f"classify block lost the fail-safe plan defaults or failure surfacing: {needle}")
+if "|| true" in classify_block:
+    fail("classify block still discards a selection failure with `|| true`")
+if re.search(r"affected\.py[^\n]*2>/dev/null", classify_block):
+    fail("classify block still discards affected.py stderr to /dev/null")
+if re.search(r"shard_packages\.py[^\n]*2>/dev/null", classify_block):
+    fail("classify block still discards shard_packages.py stderr to /dev/null")
 print("ok: every shard leg passes only its assigned package and test-target arguments; an empty shard fails")
 print("ok: ci-flow.affected-shards.5 full/global/CI/unowned/empty diffs keep four legs and a failed selection keeps full defaults")
 PY
+then
+  :
+else
+  fail=1
+fi
+
+# ── #2964 P3: classify affected selection emits an affected plan, and failures are surfaced ──
+if python3 - "$WF" "$tmp" <<'PYCLASSIFY'
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+workflow_path, tmp = Path(sys.argv[1]), Path(sys.argv[2])
+workflow = workflow_path.read_text(encoding="utf-8")
+problems = []
+
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}")
+    problems.append(message)
+
+
+def extract_classify(text: str) -> str:
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.strip() == "- id: classify"]
+    if len(starts) != 1:
+        raise SystemExit(f"expected one classify step, found {len(starts)}")
+    j = starts[0]
+    while j < len(lines) and lines[j].strip() != "run: |":
+        j += 1
+    indent = len(lines[j]) - len(lines[j].lstrip())
+    out = []
+    k = j + 1
+    while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip()) > indent):
+        out.append(lines[k][indent + 2:] if lines[k].strip() else "")
+        k += 1
+    return "\n".join(out) + "\n"
+
+
+def make_repo(name: str, fake_cargo: bool = False, no_selection: bool = False):
+    work = tmp / name
+    if work.exists():
+        shutil.rmtree(work)
+    scripts = work / "scripts" / "ci"
+    scripts.mkdir(parents=True)
+    for script in ("classify_paths.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
+        shutil.copy2(Path("scripts/ci") / script, scripts / script)
+    if no_selection:
+        (scripts / "affected.py").write_text(
+            "#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n", encoding="utf-8"
+        )
+    (work / "classify.sh").write_text(extract_classify(workflow), encoding="utf-8")
+    (work / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["crates/domain", "crates/util", "crates/other", "apps/server"]\nresolver = "2"\n',
+        encoding="utf-8",
+    )
+    for crate in ("domain", "util", "other"):
+        pkg = work / "crates" / crate
+        (pkg / "src").mkdir(parents=True)
+        (pkg / "Cargo.toml").write_text(
+            f'[package]\nname = "conveyor-{crate}"\nversion = "0.0.0"\nedition = "2021"\n',
+            encoding="utf-8",
+        )
+        (pkg / "src" / "lib.rs").write_text("pub fn x() {}\n", encoding="utf-8")
+    server = work / "apps" / "server"
+    (server / "src").mkdir(parents=True)
+    (server / "Cargo.toml").write_text(
+        '[package]\nname = "conveyor-server"\nversion = "0.0.0"\nedition = "2021"\n'
+        '[dependencies]\nconveyor-domain = { path = "../../crates/domain" }\n',
+        encoding="utf-8",
+    )
+    (server / "src" / "lib.rs").write_text("pub fn y() {}\n", encoding="utf-8")
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": os.environ.get("HOME", ""),
+        "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid",
+    }
+    subprocess.run(["git", "init", "-q"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "base"], cwd=work, env=env, check=True)
+    base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    domain = work / "crates" / "domain" / "src" / "lib.rs"
+    domain.write_text("pub fn x() { /* owned change */ }\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=work, env=env, check=True)
+    subprocess.run(["git", "commit", "-qm", "owned change"], cwd=work, env=env, check=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, env=env,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    if fake_cargo:
+        fakebin = work / "fakebin"
+        fakebin.mkdir()
+        fake = fakebin / "cargo"
+        fake.write_text("#!/bin/sh\necho 'fake cargo failure' >&2\nexit 1\n", encoding="utf-8")
+        fake.chmod(0o755)
+        env["PATH"] = f"{fakebin}:{env['PATH']}"
+    outfile = work / "github-output.txt"
+    summary = work / "summary.md"
+    outfile.write_text("", encoding="utf-8")
+    summary.write_text("", encoding="utf-8")
+    run_env = {
+        **env,
+        "EVENT_NAME": "pull_request",
+        "PR_BASE": base, "PR_HEAD": head,
+        "PUSH_BEFORE": base, "PUSH_HEAD": head,
+        "MQ_BASE": base, "MQ_HEAD": head, "MQ_BASE_REF": "refs/heads/main",
+        "GITHUB_OUTPUT": str(outfile),
+        "GITHUB_STEP_SUMMARY": str(summary),
+    }
+    cp = subprocess.run(["bash", "classify.sh"], cwd=work, env=run_env,
+                        capture_output=True, text=True, check=False)
+    values = {}
+    for line in outfile.read_text(encoding="utf-8").splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            values[key] = value
+    return cp, values, summary.read_text(encoding="utf-8")
+
+
+# ci-followup.classify.2 — an owned single-package diff yields an affected plan with packages.
+cp, values, _summary = make_repo("classify-affected")
+if cp.returncode != 0:
+    fail(f"classify.2 fixture exited {cp.returncode}: {cp.stdout[-300:]}{cp.stderr[-300:]}")
+elif values.get("shard_plan", "full") == "full" or not values.get("shard_plan", "").startswith("affected:"):
+    fail(f"classify.2 owned diff silently fell back to full: {values}")
+else:
+    try:
+        packages = json.loads(values.get("shard_packages") or "[]")
+    except json.JSONDecodeError as exc:
+        packages = []
+        fail(f"classify.2 shard_packages is not JSON: {exc}")
+    if values.get("shard_of") != values.get("shard_plan", "").split(":")[-1]:
+        fail(f"classify.2 shard_of {values.get('shard_of')} disagrees with plan {values.get('shard_plan')}")
+    if "conveyor-domain" not in packages or "conveyor-server" not in packages:
+        fail(f"classify.2 selected packages missing the affected closure: {packages}")
+    if "::warning title=classify affected selection fallback::" in cp.stdout:
+        fail("classify.2 emitted a fallback warning for a readable owned diff")
+if not problems:
+    print("ok: ci-followup.classify.2 a readable owned single-package diff yields an affected plan with the selected packages")
+
+# ci-followup.classify.3 — a failing or empty selection is surfaced and the full defaults stand.
+phase2 = []
+for name, kwargs, want_reason in (
+    ("classify-failing", {"fake_cargo": True}, "affected.py exited 2"),
+    ("classify-empty", {"no_selection": True}, "affected.py emitted no selection"),
+):
+    cp, values, summary = make_repo(name, **kwargs)
+    joined = cp.stdout + cp.stderr
+    if cp.returncode != 0:
+        fail(f"classify.3 {name} classify exited {cp.returncode}: {joined[-300:]}")
+    for key, want in (
+        ("shard_plan", "full"),
+        ("shard_of", "4"),
+        ("shard_matrix", '{"shard":[1,2,3,4]}'),
+        ("shard_packages", ""),
+    ):
+        if values.get(key) != want:
+            fail(f"classify.3 {name} lost full fail-closed default {key}: got {values.get(key)!r}, want {want!r}")
+    if "::warning title=classify affected selection fallback::" not in joined:
+        fail(f"classify.3 {name} did not surface the fallback warning: {joined[-300:]}")
+    if want_reason not in joined:
+        fail(f"classify.3 {name} warning does not name the reason {want_reason!r}: {joined[-300:]}")
+    if want_reason not in summary:
+        fail(f"classify.3 {name} step summary does not name the reason {want_reason!r}: {summary!r}")
+if problems:
+    # The earlier failing cases and this phase share the same failure list.
+    pass
+if not any("classify.3" in p for p in problems):
+    print("ok: ci-followup.classify.3 an affected-selection failure is surfaced in a warning and step summary and the full four-shard defaults stand")
+
+if problems:
+    raise SystemExit(1)
+PYCLASSIFY
 then
   :
 else
@@ -1169,7 +1407,7 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 echo "ok: CI-COST.2 checks-shard passes only shard S's package and test-target arguments and fails when it selects none"
-echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack, image and service-image still run and checks is green"
+echo "ok: CI-COST.3 a push to main skips checks-shard; checks-fast, policy, design-pack and image still run, service-image runs when no publish row is selected, and checks is green"
 echo "ok: CI-COST.4 a merge_group runs the four checks-shard legs and checks-merge is red unless all four succeed"
 # #2657 @verify=ci-flow.precheck.1 — a design change selects the precheck; checks-shard needs it
 # and not design-pack; design-pack still selects in parallel.
