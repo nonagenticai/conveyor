@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-16",
-    "git_sha": "d41264c12f80ea87d163d31975ca7714e3e6c31d",
+    "date": "2026-12-17",
+    "git_sha": "303a990cf63ee165274e94af5e5525ebafc510e8",
     "prior": {
       "routes": 52,
       "actions": 597,

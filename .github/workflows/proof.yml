@@ -36,7 +36,9 @@ jobs:
     timeout-minutes: 90
     services:
       postgres:
-        # Pinned to the multi-arch index digest and pulled through mirror.gcr.io (docker.io/library/postgres:19).
+        # Pinned to the multi-arch index digest, pulled through mirror.gcr.io (#2449):
+        # Docker Hub's anonymous pull limit is shared across the GitHub-hosted runner
+        # pool's egress IP and returns 429 Too Many Requests (measured 2026-12-16 on #2838).
         image: mirror.gcr.io/library/postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_PASSWORD: postgres

@@ -178,9 +178,17 @@ fn the_lock_carries_the_coding_workspace_operations() {
     let lock = conveyor_actions::lock::check(&document, &path)
         .expect("served-spec.lock.json must match the served document");
     for action in [
-        "create", "status", "tree", "read", "search", "apply", "import", "diff", "symbols",
+        "create", "status", "tree", "read", "search", "apply", "import", "diff", "symbols", "list",
+        "delete", "restore",
     ] {
         let operation = format!("POST /api/actions/coding_workspaces.{action}/invocations");
+        assert!(
+            lock.operations.contains_key(&operation),
+            "{operation} missing from the lock"
+        );
+    }
+    for action in ["cancel", "events"] {
+        let operation = format!("POST /api/actions/coding_jobs.{action}/invocations");
         assert!(
             lock.operations.contains_key(&operation),
             "{operation} missing from the lock"
