@@ -41257,7 +41257,8 @@
           "nullable": false,
           "default": "'computed'",
           "constraints": [
-            "check: (kind IN ('agent', 'computed', 'gate', 'call'))"
+            "check: (kind IN ('agent', 'computed', 'gate', 'call'))",
+            "check: (kind IN ('agent', 'computed', 'gate', 'call', 'wait'))"
           ],
           "definition": "Kind that selects the variant of the Process step row.",
           "glossary_term": "kind",
