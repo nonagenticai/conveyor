@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "GEMBA-WALK",
   "gate": "walk",
-  "commit": "21e4eb1af6b1a00c5699b81ae91e14f0cfe1cf50",
+  "commit": "f2d098e223bae8f6b28eb1bcfb459e1eb785eed3",
   "filters": [
     "scripts/ci/tests/walk_coverage.sh",
     "scripts/ci/tests/walk_grounding.sh",
@@ -119,8 +119,8 @@
     "apps/walk/src/world/index.test.js::the engine config carries the seed and the census rows"
   ],
   "test_files": {
-    "scripts/ci/tests/walk_coverage.sh": "sha256:6880022416cfd0079c4dfdb86041951bff2e3a03589ada1b522459ebd62f9df7",
-    "scripts/ci/tests/walk_grounding.sh": "sha256:4d3fc97130302f86e475f28d180a68d6426eb291f9deaf95c51d9dd0fe93c78c",
+    "scripts/ci/tests/walk_coverage.sh": "sha256:764ea2a31a2ef4cdc4d9aa09b2328e3d0c37f254b6b01b80c04c3201223731a7",
+    "scripts/ci/tests/walk_grounding.sh": "sha256:74c6cfb0b095538c834d945087814a353f319df3915d5f01171833eb5877a8b0",
     "apps/walk/e2e/portfolio/portfolio.spec.ts": "sha256:2e2172f5020970a7d59a7d791305870363caee62ead1b848b81fcc2958f95f2f",
     "apps/walk/e2e/v1/board.spec.ts": "sha256:7025049d3b3d9d8fd26b6aef32fe3cd482fda9f362579e74546e116916143d9b",
     "apps/walk/e2e/shell/refusal.spec.ts": "sha256:d2db1423fa3be1ff9c5992abfdd60ba84b8466e866f8615bea7c4abefb5ee2df",
@@ -235,10 +235,10 @@
     "apps/walk/src/world/index.js": "sha256:d3ad3ab091e57b27d0437628e0ab09b626851fd6cc968536f523545c56281864",
     "apps/walk/src/world/port.js": "sha256:05d9fcb7c35d845c0457303482733d8a445dc99beaf11e14dbd1f293ba4abc1a",
     "apps/walk/style.css": "sha256:53006aeb32e131a77110ddad9e0cbcafa4e3f45948db71fc74fc4b4241ccbf00",
-    "docs/evidence/walk-census.json": "sha256:307d030bc83983ee584d4633287a598a8e9862ddd5db39730235a04a0f8cebb4",
+    "docs/evidence/walk-census.json": "sha256:40798751119af819ce9fed4097383a05f6f0e78efb46ee925fc72a85256d9cce",
     "scripts/build-v2-coverage.py": "sha256:fcfdb7caa03ebb583c93b537e2f607a73a81d7d5c83a4abf26dd7eacd5a23623",
-    "scripts/build-walk-coverage.py": "sha256:b2d5b4532c79a9a06e66888f6e93ea74c909ecfc2cda6d432efcc84cfd831106",
-    "scripts/ci/walk-grounding-check.py": "sha256:56208fccea2ccded0cd997c96157b4368fdaff8655167880e217df307dc81826"
+    "scripts/build-walk-coverage.py": "sha256:b2197737048b0ae975164d17311d0b348a2b34f13b53c43e8f2abaac93141cf7",
+    "scripts/ci/walk-grounding-check.py": "sha256:b95fc2d4c7637b45fbfdfedf8395db4f60e716fe74d154da4eb8eb7576b083c2"
   },
   "runs": {
     "shell": {
@@ -262,7 +262,7 @@
         "scripts/ci/tests/walk_gate_decision.sh": 0
       },
       "exit": 0,
-      "output_digest": "sha256:6d68e04c17ed18a0a424e9a7e31253a1d1c75edee26fd159a441733b8f89b528"
+      "output_digest": "sha256:cbd73262fc3cc39ab3834ac4486b8c897a789500d676f0ae6c33b8c4f62ca607"
     },
     "node": {
       "commands": [
@@ -328,7 +328,7 @@
         "apps/walk/src/world/index.test.js": 0
       },
       "exit": 0,
-      "output_digest": "sha256:b5a57ff8ba12c8137cec85c80ccd6093efc49241bfdd1ee1a359724173a9f564"
+      "output_digest": "sha256:fe4de68f6ac915c2e926da224e55ff51eaaa215442f308f9338c0921307c6eef"
     },
     "playwright": {
       "command": [
@@ -337,10 +337,10 @@
         "test"
       ],
       "exit": 0,
-      "output_digest": "sha256:a509538791363fecebfffa74b225c5d32847b689fbcd00c74eeead48376ab82f",
-      "report_digest": "sha256:3323008a415dc727c831d2b29eaa24382437b5b6074d08015473f75a725ca2b7"
+      "output_digest": "sha256:fce7c173a4bb6c52b52085c2ee211d5eb14388b755bfd4f1eba6d75822dc65bc",
+      "report_digest": "sha256:2a0d330ef90f337d93b49467126789975ae4a9d71175b2f45af96d21ffdd004e"
     }
   },
-  "output_digest": "sha256:8e140b2f6d8b338964def1cd3ddba6329b71dc7c340f659d926dfc97f46e18ea",
-  "ran_at": "2026-12-17T14:02:38.156712+00:00"
+  "output_digest": "sha256:21bb582782233c859fdef3a15e2aeddc2a9a181b88fe732149a5464bdd2a336b",
+  "ran_at": "2026-12-17T15:04:49.475518+00:00"
 }
