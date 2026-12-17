@@ -1804,7 +1804,9 @@ jobs:
           # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
           # job, or an `acceptance-blocked-by` in the issue (then it is deferred, never passed).
           args+=(--run-exec)
-          for file in "$JUNIT_DIR"/junit-*/junit-*.xml; do
+          # download-artifact extracts a single matched artifact flat into $JUNIT_DIR and
+          # multiple artifacts into per-name directories; accept both layouts.
+          for file in "$JUNIT_DIR"/junit-*.xml "$JUNIT_DIR"/junit-*/junit-*.xml; do
             if [ -e "$file" ]; then
               args+=(--junit "$file")
             fi
