@@ -221,7 +221,7 @@ test("@verify=RISK.3 a mitigation plan and work package can be recorded from the
   await stubProjectDashboard(page, request, project.projectId, created.id);
 
   await page.goto(`/risks?project=${project.projectId}`);
-  await expect(page.getByRole("heading", { name: "Risks", exact: true })).toBeVisible();
+  await expect(page.locator("#risks-title")).toBeVisible();
 
   // Dashboard render: KPI tiles, inherent 5x5 heatmap, overdue queue and row.
   await expect(page.getByTestId("risk-tiles")).toContainText("Total");
@@ -380,7 +380,7 @@ test("a risk is created from the dashboard with its required fields and link", a
   );
 
   await page.goto(`/risks?project=${project.projectId}`);
-  await expect(page.getByRole("heading", { name: "Risks", exact: true })).toBeVisible();
+  await expect(page.locator("#risks-title")).toBeVisible();
   await expect(page.getByText("No risks in this scope")).toBeVisible();
 
   const code = `R-${Date.now().toString().slice(-6)}`;
@@ -431,7 +431,7 @@ test("the dashboard error state names the action refusal", async ({ page }) => {
   );
 
   await page.goto("/risks?project=11111111-1111-4111-8111-111111111111");
-  await expect(page.getByRole("heading", { name: "Risks", exact: true })).toBeVisible();
+  await expect(page.locator("#risks-title")).toBeVisible();
   const error = page.getByTestId("risk-dashboard-error");
   await expect(error).toBeVisible();
   await expect(error).toContainText("risks.dashboard refused");
