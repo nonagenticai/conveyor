@@ -33622,7 +33622,7 @@
     {
       "table": "lead_handover",
       "context": "work",
-      "created_in": "0208_lead_qualification_handover.sql",
+      "created_in": "0201_lead_qualification_handover.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `lead_handover` table stores the single immutable handover record per lead card carrying the qualification snapshot, the named owner and the handover note into manual sales (#2916).",
@@ -33860,7 +33860,7 @@
     {
       "table": "lead_qualification",
       "context": "work",
-      "created_in": "0208_lead_qualification_handover.sql",
+      "created_in": "0201_lead_qualification_handover.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `lead_qualification` table stores append-only qualification snapshots (weighted criteria, score, threshold, band and evidence) for a lead card (#2916).",

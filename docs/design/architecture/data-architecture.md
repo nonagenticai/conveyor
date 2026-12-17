@@ -524,8 +524,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `custom_field_value` | work | force | mutable | 7 | `0004_board.sql` |
 | `label` | work | force | mutable | 9 | `0004_board.sql` |
 | `lead_capture` | work | force | append-only | 6 | `0192_lead_capture.sql` |
-| `lead_handover` | work | force | append-only | 15 | `0208_lead_qualification_handover.sql` |
-| `lead_qualification` | work | force | append-only | 13 | `0208_lead_qualification_handover.sql` |
+| `lead_handover` | work | force | append-only | 15 | `0201_lead_qualification_handover.sql` |
+| `lead_qualification` | work | force | append-only | 13 | `0201_lead_qualification_handover.sql` |
 | `list` | work | force | mutable | 11 | `0002_domain.sql` |
 | `process` | work | force | mutable | 22 | `0015_s11_procedure.sql` |
 | `process_map` | work | force | mutable | 11 | `0035_process_tree.sql` |

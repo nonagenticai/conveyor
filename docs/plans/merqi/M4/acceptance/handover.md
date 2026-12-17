@@ -24,7 +24,7 @@ Source: `docs/plans/merqi/M0/briefs/M4-marketing-capability.md` (M4.3) and
   proposals or contracts, no external CRM sync and no external transport. Consent is recorded at
   `lead.capture` (`consent_to_contact`, default false) or read from `crm_lead` custom fields;
   suppression uses the same normalised address as `email.send`.
-- **Schema:** migration `0208_lead_qualification_handover.sql` adds both tables with RLS ENABLE +
+- **Schema:** migration `0201_lead_qualification_handover.sql` adds both tables with RLS ENABLE +
   FORCE and `tenant_isolation` policies; `scripts/grants-runtime.sql` revokes UPDATE/DELETE so both
   are append-only for `conveyor_runtime`; `crates/store/src/migrate.rs` records the ledger entry.
 
