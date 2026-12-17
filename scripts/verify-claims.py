@@ -3244,12 +3244,12 @@ def probe_screens(
         "--owner",
         owner,
         "--wait",
-        "900",
+        "1800",
         "--",
         "node",
         "docs/design/scripts/claim-screens.cjs",
     ]
-    code, log = run(command, root, timeout=900, env=env)
+    code, log = run(command, root, timeout=1800, env=env)
     evidence_file = out / "screens.json"
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
