@@ -542,10 +542,10 @@ fn dod_detail(body: &str) -> Vec<Value> {
 /// The command a `Verify:` line carries: its first backticked span, else the leading clause
 /// (`_command_of`).
 fn command_of(raw: &str) -> String {
-    if let Some(captures) = BACKTICKED_RE.captures(raw) {
-        if let Some(inner) = captures.get(1) {
-            return inner.as_str().trim().to_owned();
-        }
+    if let Some(captures) = BACKTICKED_RE.captures(raw)
+        && let Some(inner) = captures.get(1)
+    {
+        return inner.as_str().trim().to_owned();
     }
     VERIFY_COMMENTARY_RE
         .split(raw)
@@ -563,10 +563,10 @@ fn tag_locations(text: &str) -> Vec<(usize, String)> {
     let mut offset = 0usize;
     for line in text.split_inclusive('\n') {
         let stripped = line.strip_suffix('\n').unwrap_or(line);
-        if let Some(captures) = TAG_LINE_RE.captures(stripped) {
-            if let Some(id) = captures.get(1) {
-                out.push((offset + id.start(), id.as_str().to_owned()));
-            }
+        if let Some(captures) = TAG_LINE_RE.captures(stripped)
+            && let Some(id) = captures.get(1)
+        {
+            out.push((offset + id.start(), id.as_str().to_owned()));
         }
         offset += line.len();
     }
@@ -633,12 +633,12 @@ fn scenario_verify_commands(body: &str) -> BTreeMap<String, String> {
             }
             continue;
         }
-        if let Some(tag) = TAG_LINE_RE.captures(line) {
-            if let Some(value) = tag.get(1) {
-                let id = value.as_str().to_owned();
-                if !order.contains(&id) {
-                    order.push(id);
-                }
+        if let Some(tag) = TAG_LINE_RE.captures(line)
+            && let Some(value) = tag.get(1)
+        {
+            let id = value.as_str().to_owned();
+            if !order.contains(&id) {
+                order.push(id);
             }
         }
     }
