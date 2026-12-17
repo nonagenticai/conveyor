@@ -1548,6 +1548,7 @@ async fn timeline_narration_marks_and_captions_arrive_on_chapters() {
 /// the timeline render burns them into the picture, and the render/mux settings carry the loudness
 /// target the timeline audio master normalises to.
 // @verify=DI-5.4
+// @verify=DF-CUE.1 — the burn-in caption cue carries the plan Cue's serialised empty words list so the segment key matches.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn caption_mode_and_loudness_contract() {
     let _serial = SERIAL.lock().await;
@@ -1788,6 +1789,11 @@ async fn caption_mode_and_loudness_contract() {
     assert_eq!(burned[0]["text"], json!("Burned caption"));
     assert_eq!(burned[0]["start_ticks"], json!(0_u64));
     assert_eq!(burned[0]["end_ticks"], json!(90_000_u64));
+    assert_eq!(
+        burned[0]["words"],
+        json!([]),
+        "the cue carries the plan Cue's serialised empty words so the segment key matches: {plan}"
+    );
 
     let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
     assert!(

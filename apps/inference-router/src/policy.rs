@@ -97,12 +97,14 @@ pub struct ResolvedHop {
     pub hop: Hop,
 }
 
-/// The tier a request names, or `None` for a concrete model.
+/// The tier a request names, or `None` for a concrete model. The human model identifiers
+/// `small`/`medium`/`large` map onto the policy tiers so a tenant with an active policy can
+/// still request them.
 fn requested_tier(model: &str) -> Option<&'static str> {
     match model.trim().to_ascii_lowercase().as_str() {
-        "tier-small" | "tier-flash" => Some("small"),
-        "tier-medium" => Some("medium"),
-        "tier-high" => Some("high"),
+        "tier-small" | "tier-flash" | "small" => Some("small"),
+        "tier-medium" | "medium" => Some("medium"),
+        "tier-high" | "large" => Some("high"),
         "default" | "" => Some("medium"),
         _ => None,
     }

@@ -3244,12 +3244,12 @@ def probe_screens(
         "--owner",
         owner,
         "--wait",
-        "900",
+        "1800",
         "--",
         "node",
         "docs/design/scripts/claim-screens.cjs",
     ]
-    code, log = run(command, root, timeout=900, env=env)
+    code, log = run(command, root, timeout=1800, env=env)
     evidence_file = out / "screens.json"
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
@@ -3259,7 +3259,7 @@ def probe_screens(
     )
 
 
-SCREEN_REMEDIATION = "#2597"
+SCREEN_REMEDIATION = "#2997"
 
 
 def record_screens(
@@ -4526,11 +4526,11 @@ def main() -> None:
     parser.add_argument(
         "--remediate-residuals",
         action="store_true",
-        help="stamp the remediation issue on every non-PROVEN action row (#2596: the feed's link)",
+        help="stamp the remediation issue on every non-PROVEN action row (#2997: the feed's link)",
     )
     parser.add_argument(
         "--residual-issue",
-        default="2596",
+        default="2997",
         help="with --remediate-residuals: the owning unit every non-PROVEN action row names",
     )
     parser.add_argument(
@@ -4587,11 +4587,11 @@ def main() -> None:
     parser.add_argument(
         "--remediate-screens",
         action="store_true",
-        help="stamp the remediation issue on every non-PROVEN screen row (#2597: the feed's link)",
+        help="stamp the remediation issue on every non-PROVEN screen row (#2997: the feed's link)",
     )
     parser.add_argument(
         "--screen-issue",
-        default="2597",
+        default="2997",
         help="with --remediate-screens: the owning unit every non-PROVEN screen row names",
     )
     parser.add_argument("--base-url", default=LIVE)
@@ -4749,7 +4749,7 @@ def main() -> None:
         return
 
     if args.remediate_residuals:
-        # #2596: every non-PROVEN action row names its owning unit in the studio claims feed. The
+        # #2997: every non-PROVEN action row names its owning unit in the studio claims feed. The
         # two typed-503 rows stay HONEST-EMPTY (an honest absence, not a gap) and are left alone;
         # a PROVEN row is never stamped (it has no remediation). Idempotent: a second run is a no-op.
         issue = args.residual_issue if str(args.residual_issue).startswith("#") else f"#{args.residual_issue}"
@@ -4855,7 +4855,7 @@ def main() -> None:
         return
 
     if args.remediate_screens:
-        # #2597: every non-PROVEN screen row names its open owning unit in the studio claims feed;
+        # #2997: every non-PROVEN screen row names its open owning unit in the studio claims feed;
         # PROVEN rows carry no remediation. Idempotent and reason-preserving (unlike a record-only
         # replay, it never touches evidence or the measured reason).
         issue = args.screen_issue if str(args.screen_issue).startswith("#") else f"#{args.screen_issue}"

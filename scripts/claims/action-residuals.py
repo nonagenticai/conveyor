@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#2596 — the owned residual set for the action claims that are not yet proven.
+"""#2997 — the owned residual set for the action claims that are not yet proven.
 
 Every action row in `docs/evidence/claims.json` is either `PROVEN` by an executed probe or named
 here as an exact residual: its class, the obstacle the probe measured, an owner and a review date.
@@ -15,7 +15,7 @@ A residual is a named gap, never a proof. `--check` refuses:
   * a non-PROVEN action row that is neither `PROVEN`, nor write-class (owned by the binding map),
     nor named here — the "no unowned non-PROVEN row" rule;
   * a residual that names a PROVEN row, a write-class row, or a row the ledger does not carry;
-  * a non-PROVEN action row that does not name this unit (#2596) as its remediation;
+  * a non-PROVEN action row that does not name this unit (#2997) as its remediation;
   * the two typed-503 rows that are honestly empty, if any of them is treated as a residual.
 
 The two typed `503 action-service-unconfigured` rows stay `HONEST-EMPTY`: a credential the estate
@@ -49,7 +49,7 @@ BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
 SCHEMA = "action-residuals/v1"
 POLICY_VERSION = 1
 # The unit that owns every non-PROVEN action row's remediation link (the studio claims feed).
-REMEDIATION = "#2596"
+REMEDIATION = "#2997"
 WRITE_CLASSES = ("write", "destructive", "spend")
 REVIEW_AT = "2027-01-12"
 
@@ -406,7 +406,7 @@ def self_test() -> None:
     """The pure rules on fixtures: the class is earned, the set is exact, the guard bites."""
 
     def row(subject: str, verdict: str, reason: str, effect: str | None = None,
-            remediation: str | None = "#2596") -> dict:
+            remediation: str | None = "#2997") -> dict:
         detail = {"effect": effect} if effect else {}
         return {
             "id": f"action:{subject}", "kind": "action", "subject": subject,
@@ -474,11 +474,11 @@ def self_test() -> None:
     unremediated["rows"][2]["remediation_issue"] = None
     assert any("a.fixture" in f and "remediation" in f for f in check(unremediated, document, bindings))
 
-    # A stale remediation pointer to the closed #2496 is refused by name.
+    # A stale remediation pointer to a closed unit (#2596) is refused by name.
     stale_remediation = json.loads(json.dumps(ledger))
-    stale_remediation["rows"][2]["remediation_issue"] = "#2496"
+    stale_remediation["rows"][2]["remediation_issue"] = "#2596"
     assert any(
-        "a.fixture" in f and "#2596" in f and "remediation" in f
+        "a.fixture" in f and "#2997" in f and "remediation" in f
         for f in check(stale_remediation, document, bindings)
     )
 

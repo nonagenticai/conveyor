@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# screen_claims.sh — the executed per-scenario proof for the screen claim unit (#2597).
+# screen_claims.sh — the executed per-scenario proof for the screen claim unit (#2997).
 #
 # Usage:
 #   bash scripts/ci/tests/screen_claims.sh SCR.GAP.1
@@ -34,7 +34,7 @@ run() {
 case "$id" in
   SCR.GAP.1)
     # Build the claims feed from the ledger and check it against the registry: every non-PROVEN
-    # screen row resolves to the open unit #2597; a closed recorded issue yields visibly.
+    # screen row resolves to the open unit #2997; a closed recorded issue yields visibly.
     python3 scripts/build-coverage.py >/dev/null 2>&1 || {
       echo "FAIL: SCR.GAP.1 — build-coverage.py failed"
       exit 1
