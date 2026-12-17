@@ -2926,11 +2926,13 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
+ "chacha20poly1305",
  "chrono",
  "clap",
  "conveyor-auth",
  "conveyor-platform",
  "futures-util",
+ "hkdf",
  "jsonwebtoken",
  "metrics",
  "metrics-exporter-prometheus",

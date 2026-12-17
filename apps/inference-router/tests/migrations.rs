@@ -5,7 +5,7 @@ mod common;
 
 use conveyor_inference_router::db;
 
-const TABLES: [&str; 9] = [
+const TABLES: [&str; 11] = [
     "canary_monitor_lease",
     "inference_call",
     "inference_laya_shadow",
@@ -15,6 +15,8 @@ const TABLES: [&str; 9] = [
     "tenant_inference_policy",
     "tenant_inference_policy_version",
     "tenant_policy_audit",
+    "tenant_provider",
+    "tenant_provider_audit",
 ];
 
 async fn applied(pool: &sqlx::PgPool) -> i64 {
@@ -43,7 +45,7 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 18);
+    assert_eq!(applied(&database.pool).await, 19);
 }
 
 #[tokio::test]
@@ -51,7 +53,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 18);
+    assert_eq!(applied(&database.pool).await, 19);
 }
 
 #[tokio::test]
@@ -219,7 +221,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
         .expect("insert the head");
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 18);
+    assert_eq!(stamped, 19);
     // NOTE: 0017 is Rust-only (post the translated alembic head). baseline stamps it WITHOUT
     // running its DDL, so this synthetic database claims the columns exist when they do not --
     // the reason `migrate --baseline` must never be run on a pre-0017 copy of the Python schema.
@@ -230,7 +232,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
     db::migrate(&database.pool)
         .await
         .expect("a stamped database is already migrated");
-    assert_eq!(applied(&database.pool).await, 18);
+    assert_eq!(applied(&database.pool).await, 19);
 
     // Baseline ran no DDL: the app tables are still absent (they belong to the live database).
     let tables: Vec<String> = sqlx::query_scalar(

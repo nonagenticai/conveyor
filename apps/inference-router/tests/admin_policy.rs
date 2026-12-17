@@ -406,16 +406,9 @@ async fn the_catalogue_is_the_eligible_platform_providers() {
         ])
     );
     assert_eq!(body["owner"], json!([]));
-    assert_eq!(
-        body["byo_providers"],
-        json!([
-            "openai",
-            "anthropic",
-            "xai",
-            "deepseek",
-            "openai_compatible"
-        ])
-    );
+    // BYO providers come from the database, never a hardcoded list.
+    assert_eq!(body["byo_providers"], json!([]));
+    assert_eq!(body["byo"], json!([]));
 }
 
 #[tokio::test]
