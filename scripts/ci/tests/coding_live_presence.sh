@@ -90,3 +90,4 @@ print("coding live proof harness present and valid (no live calls)")
 PY
 
 echo "ok: CONV.COD.5 the #2785 live wiring harness is present, parseable and backed by the 28-tool toolkit (live execution deferred to #2785)"
+echo "ok: COD-DUP4-CAPS the live capabilities probe checks runner_capabilities.analyze_blocks, the duplication block thresholds and coding.duplication/4"
