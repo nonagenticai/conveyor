@@ -225,9 +225,37 @@ def live1_errors(evidence: Path) -> list[str]:
     role_text = load(evidence / "role-text.json")
     if not isinstance(role_text, dict):
         return ["LIVE.1: role-text.json is missing"]
+    # The declaration is the source of the role-text keys: every key in `role_text` is a role
+    # the wiring applies, so the evidence must carry exactly those agents, each with non-empty
+    # text equal to the seed's.
+    role_declaration = load(Path("seed/role-agents.json")) or {}
+    declared_role_text = role_declaration.get("role_text") or {}
+    if not declared_role_text:
+        errors.append("LIVE.1: seed/role-agents.json declares no role_text")
+        return errors
     agents = role_text.get("agents") or []
-    if len(agents) != 3 or any(not (row.get("role_text") or "").strip() for row in agents):
-        errors.append(f"LIVE.1: role-text.json carries {len(agents)} role texts, expected 3")
+    recorded_agents = {
+        row.get("agent_key"): row
+        for row in agents
+        if isinstance(row.get("agent_key"), str)
+    }
+    if len(agents) != len(declared_role_text):
+        errors.append(
+            f"LIVE.1: role-text.json carries {len(agents)} role texts, expected "
+            f"{len(declared_role_text)} declared in seed/role-agents.json"
+        )
+    for key in sorted(declared_role_text.keys() - recorded_agents.keys()):
+        errors.append(f"LIVE.1: role-text.json is missing the declared role text {key}")
+    for key in sorted(recorded_agents.keys() - declared_role_text.keys()):
+        errors.append(f"LIVE.1: role-text.json records an undeclared role text {key}")
+    for key, row in sorted(recorded_agents.items()):
+        recorded_text = row.get("role_text")
+        if not isinstance(recorded_text, str) or not recorded_text.strip():
+            errors.append(f"LIVE.1: role-text.json: {key} carries no role text")
+        elif key in declared_role_text and recorded_text != declared_role_text[key]:
+            errors.append(
+                f"LIVE.1: role-text.json: {key} role text differs from seed/role-agents.json"
+            )
     process_agents = role_text.get("process_agents") or []
     if len(process_agents) != 38:
         errors.append(
