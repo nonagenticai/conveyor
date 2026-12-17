@@ -141,12 +141,9 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
     //   * valid path, `dossier_present == true`, bytes `Some` → run the ledger.
     // An invalid or absent `research:` path never reaches the ledger, and neither does an article
     // the homepage checker returns early for (a generated page or a `fixture-` slug in `blog/`),
-    // even if the caller supplied dossier bytes.
-    let early_return = pinned.generated || input.slug.starts_with("fixture-");
-    if !early_return
-        && let Some(research) = manifest_research_path(&input.source)
-        && input.dossier_present
-    {
+    // even if the caller supplied dossier bytes. [`dossier_ledger_path`] is that one gate, shared
+    // with the live actions so they canonicalise only the bytes the pure checker will consult.
+    if let Some(research) = dossier_ledger_path(&input.slug, &input.source, input.dossier_present) {
         match input.dossier_toml.as_deref() {
             Some(toml) => push_dossier_ledger(
                 &mut findings,
@@ -200,14 +197,25 @@ fn transfer_section_text(body: &str) -> Option<String> {
     )
 }
 
-/// The article's manifest `research:` path when it is non-empty and valid.
-fn manifest_research_path(source: &str) -> Option<String> {
-    parse_manifest(source).and_then(|parsed| {
-        parsed.fields.get("research").and_then(|value| {
-            let value = value.trim();
-            (!value.is_empty() && crate::contract::valid_research_path(value))
-                .then(|| value.to_string())
-        })
+/// The article's manifest `research:` path when the pure checker will actually read
+/// `dossier_toml`: the article is not an early return (a `generated:` build-time page or a
+/// `fixture-` slug in `blog/`), the manifest names a valid `research:` path, and
+/// `dossier_present` is true. Returns `None` otherwise — in those branches the pure checker
+/// ignores any supplied dossier bytes (it emits `research.required` / `research.path` /
+/// `research.missing`, or returns early), so a live action must pass them through untouched
+/// instead of canonicalising them through the merged evidence rows.
+pub fn dossier_ledger_path(slug: &str, source: &str, dossier_present: bool) -> Option<String> {
+    if !dossier_present || slug.starts_with("fixture-") {
+        return None;
+    }
+    let parsed = parse_manifest(source)?;
+    if parsed.fields.contains_key(crate::manifest::GENERATED_KEY) {
+        return None;
+    }
+    parsed.fields.get("research").and_then(|value| {
+        let value = value.trim();
+        (!value.is_empty() && crate::contract::valid_research_path(value))
+            .then(|| value.to_string())
     })
 }
 

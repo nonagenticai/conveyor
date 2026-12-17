@@ -227,7 +227,7 @@ Feature: The blog content contract, its taxonomy and its generated furniture
     When blog.contract_check runs
     Then each violation is one finding with its rule id, and a conforming fixture is clean
     And the claim must appear verbatim in the hero lede under `_flat` normalisation
-  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/fields-*.html` reports `title.range`, `desc.range`, `claim.sentences`, `claim.verbatim` and `share.length` on the named fixtures and no errors on `fields-clean.html`.
+  Verify: `conveyor builtin run blog.contract_check --fixture docs/blog/fixtures/contract/fields-*.html` reports `title.range`, `desc.range`, `claim.sentences`, `claim.verbatim` and `share.length` on the named fixtures; on `fields-clean.html` it reports no finding beyond the unconditional `research.required` the fixture does not declare.
 
   @verify=B09.3
   Scenario: Labels come only from the pinned taxonomy and role map

@@ -159,10 +159,12 @@ pub struct ContractArticleIn {
     #[serde(default)]
     pub og_card_document_id: Option<Uuid>,
     /// The dossier the article's manifest names, when its bytes are supplied. Canonicalised
-    /// through the merged dossier rows before the pure checker sees it. The ledger runs only
-    /// when the manifest names a valid `research:` path, `dossier_present` is `true` and this is
-    /// `Some`; absent with bytes supplied emits `research.missing` alone, and present without
-    /// bytes emits `research.dossier` (never a silent pass).
+    /// through the merged dossier rows before the pure checker sees it only when the pure
+    /// checker will use the dossier (not an early return, valid `research:` path, and
+    /// `dossier_present` is `true`); otherwise the bytes pass through untouched. The ledger runs
+    /// only when the manifest names a valid `research:` path, `dossier_present` is `true` and
+    /// this is `Some`; absent with `dossier_present == false` emits `research.missing` alone,
+    /// and present without bytes emits `research.dossier` (never a silent pass).
     #[serde(default)]
     pub dossier_toml: Option<String>,
     /// Whether the dossier the manifest names exists on disk. See [`Self::dossier_toml`] for the
@@ -268,11 +270,22 @@ async fn blog_contract_check(
     // The dossier bytes the caller holds identify the merged dossier; the rows are the ledger.
     // Re-render each row-derived dossier to its canonical TOML so `check_article` sees exactly
     // the evidence the ledger asserts, never the raw input bytes as a second authority (the same
-    // canonicalisation `blog.check` performs).
+    // canonicalisation `blog.check` performs). Only canonicalise when the pure checker will
+    // actually use the dossier: an early-return article (generated page, `fixture-` slug), an
+    // absent/invalid `research:` path or `dossier_present == false` ignores the bytes, so they
+    // pass through untouched and the pure checker emits its documented finding instead of a
+    // canonicalisation refusal.
     let mut dossiers: Vec<Option<String>> = Vec::with_capacity(input.articles.len());
     for article in &input.articles {
         let dossier = match article.dossier_toml.as_deref() {
-            Some(toml) => {
+            Some(toml)
+                if conveyor_blog::dossier_ledger_path(
+                    &article.slug,
+                    &article.source,
+                    article.dossier_present,
+                )
+                .is_some() =>
+            {
                 let reference = DossierRef {
                     toml: Some(toml.to_owned()),
                     document_id: None,
@@ -284,7 +297,7 @@ async fn blog_contract_check(
                         .map_err(|error| bad("dossier_render_failed", error.to_string()))?,
                 )
             }
-            None => None,
+            other => other.map(str::to_owned),
         };
         dossiers.push(dossier);
     }
@@ -472,10 +485,25 @@ async fn read_merged_dossier(
 /// The rows are the authority for every evidence field they store (claim text, source, chapter,
 /// pages, quote, artefact, open question). The content-addressed document the rows were merged
 /// with is hash-verified against `dossier_sha256`, and it supplies the fields the row schema does
-/// not carry: article `meta`, source kind/capture, and per-claim `kind`/`sections`/`url` (the
-/// captured page and locator a secondary research claim uses).
+/// not carry: article `meta`, source kind/capture, per-claim `kind`/`sections`/`url` (the
+/// captured page and locator a secondary research claim uses), and any source the merge accepted
+/// with zero claims (which writes no claim rows). Source order follows the hash-verified document
+/// so the ledger's per-source findings are stable and match the document's order; claim rows are
+/// then attached in the rows' ordinal order. A row naming a source the document does not carry
+/// (unreachable while the sha-verified document is the merge's input) is appended in first-row
+/// order.
 fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &Dossier) -> Dossier {
-    let mut sources: Vec<Source> = Vec::new();
+    let mut sources: Vec<Source> = document
+        .source
+        .iter()
+        .map(|source| Source {
+            id: source.id.clone(),
+            kind: source.kind.clone(),
+            url: source.url.clone(),
+            document_id: source.document_id.clone(),
+            claim: Vec::new(),
+        })
+        .collect();
     let mut stable_by_row: std::collections::HashMap<Uuid, String> =
         std::collections::HashMap::new();
     type ClaimPresentation = (Option<String>, Option<String>, Option<String>);
@@ -495,11 +523,6 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
                 )
             })
         })
-        .collect();
-    let source_presentation: std::collections::HashMap<&str, &Source> = document
-        .source
-        .iter()
-        .map(|source| (source.id.as_str(), source))
         .collect();
     for claim in &rows.claims {
         stable_by_row.insert(claim.id, claim.stable_id.clone());
@@ -526,16 +549,11 @@ fn dossier_from_rows(meta: Meta, rows: &blog_evidence::DossierRows, document: &D
         };
         match sources.iter_mut().find(|source| source.id == source_id) {
             Some(source) => source.claim.push(source_claim),
-            None => {
-                let presentation = source_presentation.get(source_id.as_str()).copied();
-                sources.push(Source {
-                    id: source_id,
-                    kind: presentation.and_then(|source| source.kind.clone()),
-                    url: presentation.and_then(|source| source.url.clone()),
-                    document_id: presentation.and_then(|source| source.document_id.clone()),
-                    claim: vec![source_claim],
-                });
-            }
+            None => sources.push(Source {
+                id: source_id,
+                claim: vec![source_claim],
+                ..Default::default()
+            }),
         }
     }
     let artefact = rows
@@ -2072,8 +2090,15 @@ async fn blog_check(
     } = input;
     // The dossier bytes the caller holds identify the merged dossier; the rows are the ledger.
     // Re-render the row-derived dossier to its canonical TOML so the pure checker sees exactly the
-    // evidence the ledger asserts, never the raw input bytes as a second authority.
-    if let Some(toml) = article.dossier_toml.take() {
+    // evidence the ledger asserts, never the raw input bytes as a second authority. Only
+    // canonicalise when the pure checker will actually use the dossier: an early-return article
+    // (generated page, `fixture-` slug), an absent/invalid `research:` path or
+    // `dossier_present == false` ignores the bytes, so they pass through untouched and the pure
+    // checker emits its documented finding instead of a canonicalisation refusal.
+    if conveyor_blog::dossier_ledger_path(&article.slug, &article.source, article.dossier_present)
+        .is_some()
+        && let Some(toml) = article.dossier_toml.take()
+    {
         let reference = DossierRef {
             toml: Some(toml),
             document_id: None,

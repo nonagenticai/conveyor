@@ -9,8 +9,9 @@ checklist as amended 2026-12-06, names the deterministic Rust actions, the L2 ed
 and the row-5 claim/artefact verifier, and bounds the correction loop.
 
 B06 covers the **16-row** checklist: rows 1–16. Rows 17–19 are the figure rows of §11 and belong
-to B09. Row 15 (from 2026-12-07 the manifest names its dossier) is deterministic, but its rule
-lives in the research ledger owned by B03/B04; B06 executes it, it does not re-judge it.
+to B09. Row 15 (the manifest names its dossier, required unconditionally with no publication-date
+gate) is deterministic, but its rule lives in the research ledger owned by B03/B04; B06 executes
+it, it does not re-judge it.
 
 ## Current state
 
@@ -18,8 +19,10 @@ lives in the research ledger owned by B03/B04; B06 executes it, it does not re-j
   deterministic checker. It validates the manifest keys and ranges, the taxonomy/role/RQ vocabulary,
   source ids and the declared-versus-cited sets, slug/i18n collisions, the seven beats and their
   order, the closing `questions` block, word bands and the OG card. `check_register` (line 421)
-  rejects a moved RQ status with no article. `RESEARCH_SINCE = date(2026, 12, 7)` (line 54) makes
-  the dossier row effective from that date.
+  rejects a moved RQ status with no article. That pre-parity authority gated the dossier row on
+  `RESEARCH_SINCE = date(2026, 12, 7)` (line 54); the ported authority requires `research:` for
+  every article with no publication-date gate (only the reviewed `research-exempt` constant
+  exempts).
 - The Python deliberately does **not** judge tone or whether the argument holds (module docstring,
   lines 16–18). Those rows are the spec's review checklist, applied by a fresh agent (§15 step 6,
   `blog-editor`). Today that is a prose instruction, not an executable gate.
@@ -149,8 +152,9 @@ referenced, not restated.
   baseline that `blog.check` ports.
 - `scripts/blog_check.py:check_register` (line 421) — rejects a moved RQ status with no article;
   row 7's existing rule.
-- `scripts/blog_check.py:RESEARCH_SINCE` (line 54) — `date(2026, 12, 7)`, the dossier row's
-  effective date behind row 15.
+- `scripts/blog_check.py:RESEARCH_SINCE` (line 54) — the pre-parity homepage's `date(2026, 12, 7)`
+  date gate behind row 15; the ported authority requires the dossier unconditionally with no date
+  gate (D2 in B09).
 - `crates/domain/src/procedure.rs:CheckerRule::{Always, NonEmpty}` — the closed `Inspection::Checker`
   vocabulary; why the blog checker cannot be a procedure inspection.
 - `crates/workflow/src/engine.rs:Step` / `RecordedStep` — one planned step at a time, each executed

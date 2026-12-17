@@ -53,7 +53,7 @@ pub mod index_check;
 pub mod render;
 pub mod review;
 
-pub use check::{CheckEvidence, CheckInput, CheckReport, check};
+pub use check::{CheckEvidence, CheckInput, CheckReport, check, dossier_ledger_path};
 pub use claim_map::{
     Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
     SentenceMapping, claim_map, claim_map_dossier,

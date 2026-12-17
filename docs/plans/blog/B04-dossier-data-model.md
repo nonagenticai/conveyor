@@ -3,7 +3,7 @@
 ## Context
 
 Owns BLOG-SPEC §4 (citation discipline), §5 (evidence discipline), and §13 rows 5 and 15 — every
-conveyor claim has a dated artefact, and from 2026-12-07 the manifest names its dossier and every
+conveyor claim has a dated artefact, and the manifest names its dossier and every
 citation is covered by one of its claims — together with §15 workflow steps 2–4 (research into a
 dossier, then draft against it). This area defines what a dossier is, how evidence enters and
 leaves it, and how a downstream step receives only the evidence it needs.
@@ -19,8 +19,9 @@ Verified in this worktree at `issue-1711`, read-only:
   (`blog_check.py:340-345`) and runs it when the manifest carries `research:`.
 - `scripts/blog_check.py` already enforces the article half: source ids against
   `docs/blog/sources.toml` (`:285-311`), declared == cited, a citation only inside
-  `<span class="cite">`, and dossier presence from `RESEARCH_SINCE = 2026-12-07` (`:52-54`,
-  `:322-351`).
+  `<span class="cite">`, and dossier presence (`:322-351`); that pre-parity authority gated the
+  dossier on `RESEARCH_SINCE = 2026-12-07` (`:52-54`), while the ported authority requires
+  `research:` unconditionally with no publication-date gate (D2 in B09).
 - Documents: text outputs are capped at `MAX_OUTPUT_BYTES = 1 MiB`
   (`crates/actions/src/documents/mod.rs:42`); uploads at `MAX_UPLOAD_BYTES = 10 MiB` (`:35`); the
   twelve-entry `ALLOWED_CONTENT_TYPES` (`:53`) includes `application/json`, `text/markdown`,
@@ -305,8 +306,9 @@ Verify: B04.7 — `cargo nextest run -p conveyor-blog --test differential` with 
   quote page, artefact ref and date) the Rust validator must agree with.
 - `scripts/blog_check.py:285-311` — source-id resolution against `docs/blog/sources.toml` and
   declared == cited.
-- `scripts/blog_check.py:52-54`, `:322-351` — `RESEARCH_SINCE = 2026-12-07` and the dossier-presence
-  rule.
+- `scripts/blog_check.py:52-54`, `:322-351` — the pre-parity homepage `RESEARCH_SINCE = 2026-12-07`
+  date gate and dossier-presence rule; the ported authority requires `research:` unconditionally
+  with no date gate (D2 in B09).
 - `scripts/blog_check.py:340-345` — imports `check_dossier` when the manifest carries `research:`.
 - `docs/blog/sources.toml` — the registry every `[[source]].id` resolves against.
 - `docs/blog/research/<slug>.toml` — the TOML interchange `blog.dossier_export` must emit.
