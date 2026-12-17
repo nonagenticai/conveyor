@@ -610,21 +610,44 @@ pub struct SiteStub {
 pub struct SiteState {
     pub resync_status: u16,
     pub resync_body: Value,
+    pub run_id: String,
     pub run_status: String,
+    pub session_token: String,
     pub answer: Value,
     pub calls: Vec<Call>,
 }
 
+const STUB_SOURCE_ID: &str = "11111111-1111-4111-8111-111111111111";
+
+fn source_run(id: &str, status: &str) -> Value {
+    json!({
+        "id": id,
+        "source_id": STUB_SOURCE_ID,
+        "status": status,
+        "started_at": "2026-12-17T00:00:00Z",
+        "finished_at": null,
+        "started_by": "service:carebus-api-source-refresh",
+        "ingest_job_ids": [],
+        "document_ids": [],
+        "error": null,
+        "replaced_run_id": null,
+        "replace_report": null,
+    })
+}
+
 impl SiteStub {
-    /// A site whose resync is `202`, whose run is `succeeded`, and whose answer cites the page.
+    /// A care-bus whose resync is `202`, whose run is `completed`, and a webchat edge whose
+    /// answer is an empty `{text, citations}` document.
     pub async fn start() -> SiteStub {
         let stub = SiteStub {
             base: String::new(),
             state: Arc::new(Mutex::new(SiteState {
                 resync_status: 202,
-                resync_body: json!({"run_id": "run-1"}),
-                run_status: "succeeded".to_owned(),
-                answer: json!({"answer": "", "sources": []}),
+                resync_body: source_run("run-1", "running"),
+                run_id: "run-1".to_owned(),
+                run_status: "completed".to_owned(),
+                session_token: "session-token-1".to_owned(),
+                answer: json!({"text": "", "citations": []}),
                 calls: Vec::new(),
             })),
         };
@@ -652,6 +675,10 @@ impl SiteStub {
 
     pub fn set_run_status(&self, status: &str) {
         self.state.lock().expect("site").run_status = status.to_owned();
+    }
+
+    pub fn set_run_id(&self, run_id: &str) {
+        self.state.lock().expect("site").run_id = run_id.to_owned();
     }
 
     pub fn set_answer(&self, answer: Value) {
@@ -682,8 +709,8 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
     state.calls.push(Call {
         method: method.clone(),
         path: path.clone(),
-        body: parsed,
-        headers,
+        body: parsed.clone(),
+        headers: headers.clone(),
     });
     if method == "POST" && path.ends_with("/resync") {
         let status = state.resync_status;
@@ -693,20 +720,132 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
         )
             .into_response();
     }
-    let (status, value) = if method == "GET" && path.contains("/resync/runs/") {
-        (200u16, json!({"status": state.run_status}))
-    } else if method == "POST" && path.ends_with("/chat") {
-        (200u16, state.answer.clone())
-    } else {
+    let header = |name: &str| -> Option<String> {
+        headers
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.clone())
+    };
+    // care-bus GET /api/internal/knowledge/sources/{id}/run → newest SourceRun.
+    if method == "GET"
+        && path.contains("/api/internal/knowledge/sources/")
+        && path.ends_with("/run")
+    {
+        let source_id = path
+            .split('/')
+            .collect::<Vec<_>>()
+            .windows(2)
+            .find(|pair| pair[0] == "sources")
+            .map(|pair| pair[1].to_owned())
+            .unwrap_or_else(|| STUB_SOURCE_ID.to_owned());
+        let mut run = source_run(&state.run_id, &state.run_status);
+        run["source_id"] = json!(source_id);
+        return (axum::http::StatusCode::OK, axum::Json(run)).into_response();
+    }
+    // Public webchat edge POST /api/webchat/sessions.
+    if method == "POST" && path == "/api/webchat/sessions" {
+        if header("origin").is_none_or(|origin| origin.trim().is_empty()) {
+            return (
+                axum::http::StatusCode::FORBIDDEN,
+                axum::Json(json!({"error": {"code": "origin_not_allowed"}})),
+            )
+                .into_response();
+        }
+        let widget_key = parsed
+            .get("widget_key")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if widget_key.is_empty() {
+            return (
+                axum::http::StatusCode::BAD_REQUEST,
+                axum::Json(json!({"error": {"code": "invalid_body"}})),
+            )
+                .into_response();
+        }
         return (
-            axum::http::StatusCode::NOT_FOUND,
-            axum::Json(json!({"message": "no site stub"})),
+            axum::http::StatusCode::CREATED,
+            axum::Json(json!({
+                "session_token": state.session_token.clone(),
+                "expires_at": "2026-12-17T00:00:00Z",
+                "display": {},
+                "csat_enabled": false,
+                "identified": false,
+            })),
         )
             .into_response();
-    };
+    }
+    // Public webchat edge POST /api/webchat/messages.
+    if method == "POST" && path == "/api/webchat/messages" {
+        if header("origin").is_none_or(|origin| origin.trim().is_empty()) {
+            return (
+                axum::http::StatusCode::FORBIDDEN,
+                axum::Json(json!({"error": {"code": "origin_not_allowed"}})),
+            )
+                .into_response();
+        }
+        let expected_auth = format!("Bearer {}", state.session_token);
+        if header("authorization").as_deref() != Some(expected_auth.as_str()) {
+            return (
+                axum::http::StatusCode::UNAUTHORIZED,
+                axum::Json(json!({"error": {"code": "session_invalid"}})),
+            )
+                .into_response();
+        }
+        let valid_token = |value: Option<&str>, min: usize| {
+            value.is_some_and(|v| {
+                (min..=64).contains(&v.len())
+                    && v.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+            })
+        };
+        let widget_key = parsed
+            .get("widget_key")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if widget_key.is_empty() {
+            return (
+                axum::http::StatusCode::BAD_REQUEST,
+                axum::Json(json!({"error": {"code": "invalid_body"}})),
+            )
+                .into_response();
+        }
+        if !valid_token(parsed.get("visitor_id").and_then(Value::as_str), 8) {
+            return (
+                axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                axum::Json(json!({"error": {"code": "invalid_visitor_id"}})),
+            )
+                .into_response();
+        }
+        if !valid_token(parsed.get("message_id").and_then(Value::as_str), 8) {
+            return (
+                axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                axum::Json(json!({"error": {"code": "invalid_message_id"}})),
+            )
+                .into_response();
+        }
+        let last_ok = parsed
+            .get("messages")
+            .and_then(Value::as_array)
+            .and_then(|messages| messages.last())
+            .is_some_and(|message| {
+                message.get("role").and_then(Value::as_str) == Some("user")
+                    && message
+                        .get("text")
+                        .and_then(Value::as_str)
+                        .is_some_and(|text| !text.trim().is_empty())
+            });
+        if !last_ok {
+            return (
+                axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                axum::Json(json!({"error": {"code": "invalid_messages"}})),
+            )
+                .into_response();
+        }
+        return (axum::http::StatusCode::OK, axum::Json(state.answer.clone())).into_response();
+    }
     (
-        axum::http::StatusCode::from_u16(status).expect("status"),
-        axum::Json(value),
+        axum::http::StatusCode::NOT_FOUND,
+        axum::Json(json!({"message": "no site stub"})),
     )
         .into_response()
 }

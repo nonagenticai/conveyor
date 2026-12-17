@@ -13,8 +13,9 @@
 //! running resync is `UNVERIFIED`, never a pass. Only a terminal-successful run *and* a site-chat
 //! answer that states this article's argument and cites this page produce `verified`.
 //!
-//! The resync run-read route and the chat request shape are open questions in the B07 plan; they
-//! are isolated here (`resync_run_url`, `chat_request`) so a later contract pins them in one place.
+//! The resync run read is care-bus's source-scoped newest-run route (§8), and the site chat is
+//! the public webchat edge's session + message protocol (`citations[].provenance.source_url`);
+//! both are pinned here (`resync_run_url`, `chat_request`, `citation`).
 
 use std::time::Duration;
 
@@ -36,19 +37,44 @@ fn resync_url(base: &str, source_id: &str) -> String {
     )
 }
 
-/// The resync run-status route. The plan's open question #2 names no read; this is the default
-/// B07 records until care-bus pins it.
-fn resync_run_url(base: &str, run_id: &str) -> String {
+/// The source's newest resync run: care-bus `GET /api/internal/knowledge/sources/{id}/run`
+/// (`routes/sources.rs:internal_run`), refreshed before it answers. The run is source-scoped, not
+/// addressable by run id.
+fn resync_run_url(base: &str, source_id: &str) -> String {
     format!(
-        "{}/api/internal/knowledge/resync/runs/{run_id}",
+        "{}/api/internal/knowledge/sources/{source_id}/run",
         base.trim_end_matches('/')
     )
 }
 
-/// The site chat request. Kept as one function so a contract change is one edit.
-fn chat_request(question: &str, tenant: &str) -> serde_json::Value {
-    serde_json::json!({ "question": question, "tenant_id": tenant })
+/// The public webchat edge's session route: `POST /api/webchat/sessions {widget_key}` → 201
+/// `{session_token, ...}`.
+fn chat_sessions_url(base: &str) -> String {
+    format!("{}/api/webchat/sessions", base.trim_end_matches('/'))
 }
+
+/// The public webchat edge's message route: `POST /api/webchat/messages`.
+fn chat_messages_url(base: &str) -> String {
+    format!("{}/api/webchat/messages", base.trim_end_matches('/'))
+}
+
+/// The webchat session request. Kept as one function so a contract change is one edit.
+fn chat_session_request(widget_key: &str) -> serde_json::Value {
+    serde_json::json!({ "widget_key": widget_key })
+}
+
+/// The webchat message request: one user turn with the required visitor id and retry key.
+fn chat_request(widget_key: &str, question: &str, message_id: &str) -> serde_json::Value {
+    serde_json::json!({
+        "widget_key": widget_key,
+        "visitor_id": CHAT_VISITOR_ID,
+        "message_id": message_id,
+        "messages": [{ "role": "user", "text": question }],
+    })
+}
+
+/// The public visitor id the verification uses. `[A-Za-z0-9_-]{8,64}`.
+const CHAT_VISITOR_ID: &str = "conveyor-verify";
 
 /// A terminal run status: the run has stopped. Anything else keeps verification pending.
 fn run_terminal(status: &str) -> bool {
@@ -63,12 +89,17 @@ fn run_succeeded(status: &str) -> bool {
     matches!(status, "succeeded" | "success" | "completed")
 }
 
-/// The site chat check: the question and the argument phrase the answer must state.
+/// The site chat check: the webchat edge, widget key, page origin, question and the argument
+/// phrase the answer must state.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ChatCheckIn {
-    /// The site chat URL.
+    /// The public webchat edge base URL (e.g. `https://chat.nonagentic.ai`).
     pub url: String,
+    /// The public widget key embedded on the site's pages.
+    pub widget_key: String,
+    /// The page `Origin` the webchat edge admits for this widget key.
+    pub origin: String,
     /// The question the article answers.
     pub question: String,
     /// A phrase the answer must contain (this article's argument).
@@ -87,7 +118,7 @@ pub struct VerifyRetrievalIn {
     pub slug: String,
     /// The canonical page URL the sitemap must carry and the answer must cite.
     pub page_url: String,
-    /// The `site-blog` knowledge source id.
+    /// The care-bus knowledge source id (a UUID).
     pub knowledge_source_id: String,
     /// The knowledge service base URL.
     pub site_base: String,
@@ -141,7 +172,7 @@ pub struct RunCheckOut {
 /// The citation check.
 #[derive(Clone, Debug, Serialize, JsonSchema)]
 pub struct CitationCheckOut {
-    /// The answer's `sources[]` (or text) names this page.
+    /// The answer's `citations[].provenance.source_url` (or text) names this page.
     pub cited_this_page: bool,
     /// The answer states this article's argument.
     pub states_argument: bool,
@@ -201,7 +232,7 @@ fn unverified(
     }
 }
 
-/// The site's authenticated HTTP client.
+/// The care-bus internal HTTP client plus the public webchat edge calls.
 struct Site {
     client: reqwest::Client,
     base: String,
@@ -251,24 +282,26 @@ impl Site {
             .json::<serde_json::Value>()
             .await
             .unwrap_or_default();
+        // care-bus `SourceRun` serializes its run id as `id`.
         let run_id = body
-            .get("run_id")
-            .or_else(|| body.get("id"))
-            .or_else(|| body.get("job_id"))
+            .get("id")
             .and_then(serde_json::Value::as_str)
-            .map(str::to_owned)
-            .or_else(|| {
-                body.pointer("/data/run_id")
-                    .and_then(serde_json::Value::as_str)
-                    .map(str::to_owned)
-            });
+            .filter(|id| !id.trim().is_empty())
+            .map(str::to_owned);
         Ok((status, run_id))
     }
 
-    /// Read a resync run's status.
-    async fn run(&self, run_id: &str) -> Result<String, ActionError> {
+    /// Read the source's newest resync run and return `(id, status)`.
+    ///
+    /// The route is source-scoped and always answers the newest run; the response must still name
+    /// the recorded run, or the outcome of a different run would be attributed to this fire.
+    async fn run(
+        &self,
+        source_id: &str,
+        expected_run_id: &str,
+    ) -> Result<(String, String), ActionError> {
         let response = self
-            .authorized(self.client.get(resync_run_url(&self.base, run_id)))
+            .authorized(self.client.get(resync_run_url(&self.base, source_id)))
             .send()
             .await
             .map_err(|error| {
@@ -289,43 +322,144 @@ impl Site {
             .json::<serde_json::Value>()
             .await
             .unwrap_or_default();
-        body.get("status")
+        let id = body
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .filter(|id| !id.trim().is_empty())
+            .ok_or_else(|| {
+                ActionError::new(502, "site_protocol", "the resync run answer has no id")
+            })?;
+        if id != expected_run_id {
+            return Err(ActionError::new(
+                502,
+                "site_protocol",
+                format!(
+                    "the source's newest resync run is {id}, not the recorded run {expected_run_id}"
+                ),
+            ));
+        }
+        let status = body
+            .get("status")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned)
             .ok_or_else(|| {
                 ActionError::new(502, "site_protocol", "the resync run answer has no status")
-            })
+            })?;
+        Ok((id.to_owned(), status))
     }
 
-    /// Ask the site chat and return the answer document.
-    async fn chat(&self, url: &str, question: &str) -> Result<serde_json::Value, ActionError> {
-        let response = self
-            .authorized(self.client.post(url))
-            .json(&chat_request(question, &self.tenant))
+    /// Ask the public webchat edge and return the answer document.
+    ///
+    /// The edge requires an allowed `Origin` on both calls; the session token is the bearer for
+    /// the message call, and the care-bus bearer/tenant headers are never sent here.
+    async fn chat(&self, chat: &ChatCheckIn) -> Result<serde_json::Value, ActionError> {
+        let base = chat.url.trim_end_matches('/');
+        let session = self
+            .client
+            .post(chat_sessions_url(base))
+            .header("Origin", &chat.origin)
+            .json(&chat_session_request(&chat.widget_key))
             .send()
             .await
             .map_err(|error| {
                 ActionError::new(
                     502,
                     "site_unavailable",
-                    format!("the site chat call failed: {error}"),
+                    format!("the webchat session call failed: {error}"),
+                )
+            })?;
+        let session_status = session.status().as_u16();
+        if session_status != 200 && session_status != 201 {
+            return Err(ActionError::new(
+                502,
+                "site_unavailable",
+                format!("the webchat session answered {session_status}"),
+            ));
+        }
+        let session_body = session.json::<serde_json::Value>().await.map_err(|error| {
+            ActionError::new(
+                502,
+                "site_protocol",
+                format!("the webchat session answer is unreadable: {error}"),
+            )
+        })?;
+        let token = session_body
+            .get("session_token")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|token| !token.is_empty())
+            .ok_or_else(|| {
+                ActionError::new(
+                    502,
+                    "site_protocol",
+                    "the webchat session answer has no session_token",
+                )
+            })?;
+        let message_id = format!("conveyor-{}", Uuid::new_v4().simple());
+        let response = self
+            .client
+            .post(chat_messages_url(base))
+            .header("Origin", &chat.origin)
+            .header("Authorization", format!("Bearer {token}"))
+            .timeout(Duration::from_secs(90))
+            .json(&chat_request(&chat.widget_key, &chat.question, &message_id))
+            .send()
+            .await
+            .map_err(|error| {
+                ActionError::new(
+                    502,
+                    "site_unavailable",
+                    format!("the webchat message call failed: {error}"),
                 )
             })?;
         if !response.status().is_success() {
             return Err(ActionError::new(
                 502,
                 "site_unavailable",
-                format!("the site chat answered {}", response.status()),
+                format!("the webchat message answered {}", response.status()),
             ));
         }
         response.json::<serde_json::Value>().await.map_err(|error| {
             ActionError::new(
                 502,
                 "site_protocol",
-                format!("the site chat answer is unreadable: {error}"),
+                format!("the webchat answer is unreadable: {error}"),
             )
         })
     }
+}
+
+/// Validate the identity fields shared by `blog.verify_retrieval` and `blog.verify_start`.
+///
+/// care-bus addresses a knowledge source by `Uuid` (`routes/sources.rs`), so a slug-shaped
+/// `knowledge_source_id` is refused locally before any GitHub or site call.
+pub(super) fn validate_verify_fields(
+    slug: &str,
+    knowledge_source_id: &str,
+    page_url: &str,
+) -> Result<(), ActionError> {
+    if slug.trim().is_empty() || slug.contains('/') {
+        return Err(invalid(
+            "slug",
+            "invalid_slug",
+            "the slug is a path segment",
+        ));
+    }
+    if Uuid::parse_str(knowledge_source_id.trim()).is_err() {
+        return Err(invalid(
+            "knowledge_source_id",
+            "invalid_source_id",
+            "the knowledge source id is a UUID",
+        ));
+    }
+    if page_url.trim().is_empty() {
+        return Err(invalid(
+            "page_url",
+            "required",
+            "the canonical page URL is required",
+        ));
+    }
+    Ok(())
 }
 
 /// Verify a merged article's retrieval. See the module docs for the fire-and-stop split.
@@ -356,27 +490,8 @@ pub(crate) async fn verify_retrieval_core(
     input: VerifyRetrievalIn,
 ) -> Result<HandlerOutput<VerifyRetrievalOut>, ActionError> {
     let action = "blog.verify_retrieval";
-    if input.slug.trim().is_empty() || input.slug.contains('/') {
-        return Err(invalid(
-            "slug",
-            "invalid_slug",
-            "the slug is a path segment",
-        ));
-    }
-    if input.knowledge_source_id.trim().is_empty() || input.knowledge_source_id.contains('/') {
-        return Err(invalid(
-            "knowledge_source_id",
-            "invalid_source_id",
-            "the source id is a path segment",
-        ));
-    }
-    if input.page_url.trim().is_empty() {
-        return Err(invalid(
-            "page_url",
-            "required",
-            "the canonical page URL is required",
-        ));
-    }
+    validate_verify_fields(&input.slug, &input.knowledge_source_id, &input.page_url)?;
+    let knowledge_source_id = input.knowledge_source_id.trim();
 
     let repository =
         store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
@@ -526,7 +641,7 @@ pub(crate) async fn verify_retrieval_core(
 
     let Some(run_id) = input.resync_run_id.as_deref() else {
         // Fire step: post the resync and stop. A 202 or 409 is the only accepted answer.
-        let (status, run_id) = site.resync(&input.knowledge_source_id).await?;
+        let (status, run_id) = site.resync(knowledge_source_id).await?;
         if status != 202 && status != 409 {
             return Err(ActionError::new(
                 502,
@@ -544,7 +659,7 @@ pub(crate) async fn verify_retrieval_core(
     };
 
     // Bounded re-query: the run must be terminal and succeeded before anything else counts.
-    let status = site.run(run_id).await?;
+    let (run_id, status) = site.run(knowledge_source_id, run_id).await?;
     let terminal = run_terminal(&status);
     let mut out = if !terminal {
         unverified(merge_sha, files, missing, sitemap, "run_pending")
@@ -554,7 +669,7 @@ pub(crate) async fn verify_retrieval_core(
         unverified(merge_sha, files, missing, sitemap, "run_succeeded")
     };
     out.run = Some(RunCheckOut {
-        id: run_id.to_owned(),
+        id: run_id,
         status: status.clone(),
         terminal,
     });
@@ -569,7 +684,7 @@ pub(crate) async fn verify_retrieval_core(
         out.reason = Some("citation_unchecked".to_owned());
         return Ok(HandlerOutput::ok(out));
     };
-    let answer = site.chat(&chat.url, &chat.question).await?;
+    let answer = site.chat(chat).await?;
     let (cited, states) = citation(&answer, &input.page_url, &chat.argument);
     out.citation = Some(CitationCheckOut {
         cited_this_page: cited,
@@ -588,28 +703,54 @@ pub(crate) async fn verify_retrieval_core(
     Ok(HandlerOutput::ok(out))
 }
 
-/// Check the answer's `sources[]` URL and the argument phrase.
+/// Whether `text` names `page_url` as a whole URL, not as the prefix of a sibling page
+/// (`…/lineage` must not match `…/lineage-notes`).
+fn cites_page(text: &str, page_url: &str) -> bool {
+    if page_url.trim().is_empty() {
+        return false;
+    }
+    let mut offset = 0;
+    while let Some(relative) = text[offset..].find(page_url) {
+        let pos = offset + relative;
+        let before = text[..pos].chars().next_back();
+        let after = &text[pos + page_url.len()..];
+        let left = before.is_none_or(|c| {
+            !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '/' | '=' | '?' | '&' | ':'))
+        });
+        let right = after
+            .chars()
+            .next()
+            .is_none_or(|c| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'));
+        if left && right {
+            return true;
+        }
+        offset = pos + page_url.len();
+    }
+    false
+}
+
+/// Check the webchat answer's `text` and `citations[].provenance.source_url`.
 ///
-/// The answer text renders `[1]`, not the URL (care-bus #113), so the check is the cited content
-/// and the `sources[]` URL, never a rendered link. The URL may also appear in the text; either is
-/// a citation of this page.
+/// The live webchat message answer is `{text, citations:[{title, provenance:{source_url}}]}`; the
+/// URL may also appear in the answer text. Either names this page when it matches the canonical
+/// URL at a boundary.
 fn citation(answer: &serde_json::Value, page_url: &str, argument: &str) -> (bool, bool) {
     let answer_text = answer
-        .get("answer")
+        .get("text")
         .and_then(serde_json::Value::as_str)
         .unwrap_or_default();
-    let cited = answer
-        .get("sources")
+    let cited_in_citations = answer
+        .get("citations")
         .and_then(serde_json::Value::as_array)
-        .is_some_and(|sources| {
-            sources.iter().any(|source| {
-                source
-                    .get("url")
+        .is_some_and(|citations| {
+            citations.iter().any(|citation| {
+                citation
+                    .pointer("/provenance/source_url")
                     .and_then(serde_json::Value::as_str)
-                    .is_some_and(|url| url.contains(page_url))
+                    .is_some_and(|url| cites_page(url, page_url))
             })
-        })
-        || answer_text.contains(page_url);
+        });
+    let cited = cited_in_citations || cites_page(answer_text, page_url);
     let lowered = answer_text.to_lowercase();
     let needle = argument.trim().to_lowercase();
     let states = !needle.is_empty() && lowered.contains(needle.as_str());
@@ -637,8 +778,11 @@ mod tests {
     #[test]
     fn a_cited_page_and_stated_argument_pass() {
         let answer = serde_json::json!({
-            "answer": "The branch carries one commit and one pull request.",
-            "sources": [{"url": "https://example.test/blog/x"}],
+            "text": "The branch carries one commit and one pull request.",
+            "citations": [{
+                "title": "Lineage",
+                "provenance": {"source_url": "https://example.test/blog/x"},
+            }],
         });
         let (cited, states) = citation(
             &answer,
@@ -652,10 +796,39 @@ mod tests {
     #[test]
     fn a_different_cited_page_fails() {
         let answer = serde_json::json!({
-            "answer": "The branch carries one commit.",
-            "sources": [{"url": "https://example.test/blog/elsewhere"}],
+            "text": "The branch carries one commit.",
+            "citations": [{
+                "title": "Elsewhere",
+                "provenance": {"source_url": "https://example.test/blog/elsewhere"},
+            }],
         });
         let (cited, _) = citation(&answer, "https://example.test/blog/x", "one commit");
+        assert!(!cited);
+    }
+
+    #[test]
+    fn a_prefix_citing_page_fails() {
+        let answer = serde_json::json!({
+            "text": "See https://example.test/blog/x-notes for the follow-up.",
+            "citations": [{
+                "title": "Notes",
+                "provenance": {"source_url": "https://example.test/blog/x-notes"},
+            }],
+        });
+        let (cited, _) = citation(&answer, "https://example.test/blog/x", "follow-up");
+        assert!(!cited);
+    }
+
+    #[test]
+    fn a_nested_url_is_not_this_page() {
+        let answer = serde_json::json!({
+            "text": "See https://elsewhere.test/?u=https://example.test/blog/x",
+            "citations": [{
+                "title": "Elsewhere",
+                "provenance": {"source_url": "https://elsewhere.test/?u=https://example.test/blog/x"},
+            }],
+        });
+        let (cited, _) = citation(&answer, "https://example.test/blog/x", "elsewhere");
         assert!(!cited);
     }
 }

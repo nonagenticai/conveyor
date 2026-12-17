@@ -697,9 +697,10 @@ async fn second_publish_adopts_pr() {
     assert_eq!(github.count("POST", "/pulls"), 1, "no second PR");
 }
 
-/// @verify=P4.7 — the verify entry reads the publish PR: an open PR with unfinished checks is
-/// `pending` (never success) and starts no verify; a PR with no merged SHA is refused; once
-/// merged with finished checks it starts `blog.verify_retrieval` pinned to the merge SHA.
+/// @verify=P4.7 / @verify=VR.4 — the verify entry refuses a non-UUID source id before any remote
+/// call, reads the publish PR: an open PR with unfinished checks is `pending` (never success) and
+/// starts no verify; a PR with no merged SHA is refused; once merged with finished checks it
+/// starts `blog.verify_retrieval` pinned to the merge SHA.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn verify_requires_a_merge_sha() {
     let pg = support::Pg::fresh().await;
@@ -728,13 +729,12 @@ async fn verify_requires_a_merge_sha() {
             "pr_number": pr_number,
             "slug": SLUG,
             "page_url": page_url,
-            "knowledge_source_id": "site-blog",
+            "knowledge_source_id": "11111111-1111-4111-8111-111111111111",
             "site_base": site.base,
             "bearer_secret": "site.token",
         })
     };
-    let verify_start = |pr_number: u64| {
-        let input = input(pr_number);
+    let invoke_verify = |input: Value| {
         let runtime = pg.runtime.clone();
         let tenant = seeded.tenant;
         let user_id = seeded.user_id;
@@ -751,6 +751,29 @@ async fn verify_requires_a_merge_sha() {
             .await
         }
     };
+    let verify_start = |pr_number: u64| invoke_verify(input(pr_number));
+
+    // (a0) A slug-shaped knowledge source id is refused before any GitHub or site call.
+    let mut slug_source = input(7);
+    slug_source["knowledge_source_id"] = json!("site-blog");
+    let refused = invoke_verify(slug_source)
+        .await
+        .expect_err("a non-UUID source id is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "knowledge_source_id" && error.code == "invalid_source_id"),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        github.calls().is_empty(),
+        "no GitHub call for a bad source id"
+    );
+    assert!(site.calls().is_empty(), "no site call for a bad source id");
 
     // (a) An open publish PR whose checks are unfinished: the verdict is pending, not success,
     // and no verify starts.
