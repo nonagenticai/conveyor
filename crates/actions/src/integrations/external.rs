@@ -62,6 +62,16 @@ fn passthrough_output() -> Schema {
 /// field for field, including its `deny_unknown_fields` where the destination declares it —
 /// change them together, in one pair of PRs.
 #[derive(schemars::JsonSchema)]
+#[schemars(extend("examples" = [{
+    "kind": "check",
+    "input": {
+        "source": {
+            "kind": "git",
+            "url": "https://github.com/owner/repo",
+            "ref": "main"
+        }
+    }
+}]))]
 #[allow(dead_code)]
 struct CodingJobCreateIn {
     /// The job kind (the coding service's `JobKind`).
