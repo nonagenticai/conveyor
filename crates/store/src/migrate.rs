@@ -843,6 +843,12 @@ mod tests {
                 // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
                 // 0187_capability_merge .. 0200_strategy_capability at this merge).
                 (201, "card wbs node unique".to_owned()),
+                // #2983: the governance & compliance domain — obligations, controls, assessments,
+                // control tests, findings, CAPA actions, exceptions — plus waiver closure
+                // evidence/actor and policy review metadata on the existing policy tables
+                // (0203_governance_compliance.sql; 0203 avoids PR #2988's 0202 at the
+                // 2026-12-17 merge).
+                (203, "governance compliance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

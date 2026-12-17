@@ -524,6 +524,7 @@ let browser;
   const pages = [
     "overview",
     "risk",
+    "governance",
     "projects",
     "work",
     "execution",

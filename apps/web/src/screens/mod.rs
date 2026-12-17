@@ -15,6 +15,7 @@ pub mod documents;
 pub mod evals;
 pub mod execution;
 pub mod feedback;
+pub mod governance;
 pub mod halt;
 pub mod improve;
 pub mod improvement;

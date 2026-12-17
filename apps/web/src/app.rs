@@ -29,6 +29,7 @@ use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
+use crate::screens::governance::GovernanceScreen;
 use crate::screens::halt::HaltScreen;
 use crate::screens::improve::Improve;
 use crate::screens::improvement::Improvement;
@@ -286,6 +287,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
                             <Route path=path!("/plan") view=PlanScreen/>
                             <Route path=path!("/risks") view=RisksScreen/>
+                            <Route path=path!("/governance") view=GovernanceScreen/>
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
                             <Route path=path!("/validation") view=ValidationScreen/>
@@ -607,6 +609,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/spend", "Spend"),
         ("/plan", "Plan"),
         ("/risks", "Risks"),
+        ("/governance", "Governance"),
         ("/execution", "Execution room"),
         ("/operations", "Operations"),
         ("/platform", "Platform"),

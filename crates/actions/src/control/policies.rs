@@ -46,8 +46,16 @@ impl From<&ApprovalPolicy> for ApprovalPolicyOut {
 /// A gate is not an action: nothing in the registry carries its name, yet its decision is
 /// tenant policy data all the same. These are the gate names the `open_gate` call sites use
 /// (`charter`, `baseline`, `closure`, `change`, and `design` through `pm.route_gate`).
-pub(crate) const GATE_POLICY_NAMES: &[&str] =
-    &["charter", "baseline", "design", "closure", "change"];
+pub(crate) const GATE_POLICY_NAMES: &[&str] = &[
+    "charter",
+    "baseline",
+    "design",
+    "closure",
+    "change",
+    // The compliance exception gate opened by `compliance.exceptions_request`: a gate name,
+    // not a registry action, whose policy sets the quorum and deciding kind.
+    "compliance_exception",
+];
 
 /// The development review gate has no registry action of its own (`development_projects.review_gate`
 /// opens it), but it is a policy name like the project gates: required, human, and — since D77 —

@@ -4843,6 +4843,13 @@
       "lede": "The risk dashboard: inherent/residual exposure, overdue reviews, mitigation plans and linked work packages.",
       "level": 2,
       "note": "The walk hosts no second risk dashboard; the console owns /risks (conveyor#2965) over the risks.dashboard read model."
+    },
+    {
+      "path": "/governance",
+      "title": "Governance & compliance",
+      "lede": "Governance and compliance posture: boards, policy review dates, obligations and controls, assessments, findings and CAPA, exceptions and waivers, and the compliance calendar.",
+      "level": 2,
+      "note": "The walk hosts no second governance and compliance screen; the console owns /governance (conveyor#2983) over the governance.dashboard and compliance.dashboard read models."
     }
   ]
 }

@@ -244,6 +244,7 @@ const bandAssessment = {
       "portfolio",
       "delivery",
       "risk",
+      "governance",
       "projects",
       "outputs",
       "plan",
@@ -288,6 +289,7 @@ const bandAssessment = {
       ["portfolio", "Portfolio"],
       ["delivery", "Delivery"],
       ["risk", "Risk"],
+      ["governance", "Governance & compliance"],
       ["projects", "Projects"],
       ["outputs", "Outputs"],
       ["plan", "Plan & WBS"],
@@ -315,6 +317,15 @@ const bandAssessment = {
     check(
       (await page.locator("#main .risk-heatmap").count()) === 0,
       "the Risk heatmap does not render without risk rows",
+    );
+    await nav("governance");
+    check(
+      (await content()).includes("No governance or compliance rows are published in this snapshot"),
+      "the public Governance page is honest without a snapshot",
+    );
+    check(
+      (await page.locator("#main [data-obligation-id], #main [data-waiver-id]").count()) === 0,
+      "the Governance page renders no row without a snapshot",
     );
 
     // 3a. The Standards destination enumerates the whole record (#1167). The pack's own record is
@@ -873,6 +884,343 @@ const bandAssessment = {
       check(true, "RISK.4 the All risks scope restores every risk row");
     } finally {
       await riskContext.close();
+    }
+
+    // 3e2. #2983 GOV.3 — the public Governance & compliance page renders ONLY the published
+    // snapshot: boards/board decisions, approvals, policies, architecture reviews/waivers,
+    // obligations/controls/assessments/tests/findings/CAPA/exceptions and the commitments
+    // calendar; it links the session record and shows the honest empty state with no rows.
+    const govContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const govPage = await govContext.newPage();
+      await govPage.route("**/data/snapshot.js", (route) =>
+        route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+      );
+      const GP1 = "aaaaaaaa-1111-4111-8111-111111111111";
+      const GP2 = "bbbbbbbb-2222-4222-8222-222222222222";
+      const dayOffset = (days) =>
+        new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+      const PAST = "2020-01-01";
+      const FUTURE = "2999-01-01";
+      const SOON = dayOffset(15);
+      const govSnapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-12-17T00:00:00Z",
+        deployed_at: "2026-12-17T06:00:00Z",
+        git_sha: "a".repeat(40),
+        payload_sha256: "b".repeat(64),
+        programme: {
+          feedback: [],
+          projects: [
+            { id: GP1, key: "G1", name: "Alpha", status: "active", programme_id: "prog-1", meta: {}, version: 1 },
+            { id: GP2, key: "G2", name: "Beta", status: "active", programme_id: "prog-1", meta: {}, version: 1 },
+          ],
+        },
+        work: {
+          boards: [],
+          lists: [],
+          cards: [],
+          approvals: [
+            { id: "ap-board", gate: "architecture_board", kind: "gate", status: "approved", required_decisions: 1, project_id: GP1, meta: {}, version: 1, created_at: "2026-12-01T09:00:00Z" },
+            { id: "ap-pending", gate: "release", kind: "gate", status: "pending", required_decisions: 2, project_id: GP1, requested_by: "user-1", expires_at: PAST + "T00:00:00Z", meta: {}, version: 1, created_at: "2026-12-02T09:00:00Z" },
+            { id: "ap-exception", gate: "compliance_exception", kind: "gate", status: "approved", required_decisions: 1, project_id: GP1, meta: {}, version: 1, created_at: "2026-12-03T09:00:00Z" },
+          ],
+          approval_decisions: [
+            { id: "ad-1", approval_id: "ap-board", approver_id: "u-1", approver_name: "Board Chair", decision: "approve", note: "approved the contract", decided_by_kind: "human", created_at: "2026-12-01T10:00:00Z" },
+          ],
+        },
+        organisation: {},
+        measure: {},
+        architecture: {
+          board: [
+            { id: "board-1", kind: "architecture_board", key: "arch-board", name: "Architecture Board", charter: "Support the roadmap", commissioning_authority: "programme board", decision_limits: { budget: "none" }, members: ["architect"], status: "active", version: 2 },
+          ],
+          board_decisions: [
+            { id: "ap-board", gate: "architecture_board", kind: "gate", status: "approved", required_decisions: 1, requested_by: "u-1", meta: {}, version: 1, created_at: "2026-12-01T09:00:00Z", updated_at: "2026-12-01T10:00:00Z", decisions: [{ id: "ad-1", approver_id: "u-1", approver_name: "Board Chair", decision: "approve", note: "approved the contract", decided_by_kind: "human", created_at: "2026-12-01T10:00:00Z" }] },
+          ],
+          contracts: [
+            { id: "con-1", project_id: GP1, kind: "delivery_contract", phase_code: "G", status: "live", title: "Delivery contract", version: 1 },
+          ],
+          compliance_reviews: [
+            { id: "cr-1", project_id: GP1, contract_id: "con-1", level: "non-conformant", findings: { summary: "missing control test" }, evidence: { ref: "ev-1" }, outcome: null, reviewed_by: "u-2", reviewed_by_name: "Reviewer Two", reviewed_at: "2026-12-05T09:00:00Z", version: 1 },
+          ],
+          waivers: [
+            { id: "w-1", review_id: "cr-1", project_id: GP1, owner_user_id: "u-3", owner_name: "Asset Owner", reason: "Legacy gap accepted", cost_impact: "low", risk_impact: "medium", reassessment_at: SOON + "T00:00:00Z", status: "active", version: 1 },
+          ],
+        },
+        msp: {
+          register_items: [
+            { id: "r-gov-1", kind: "risk", code: "R-10", title: "Overdue risk review", project_id: GP1, status: "open", review_at: PAST, meta: {} },
+          ],
+          tranches: [],
+          tranche_reviews: [],
+        },
+        compliance: {
+          obligations: [
+            { id: "ob-1", framework: "ISO 27001", clause: "A.5.1", source_ref: "ISMS", title: "Policies for information security", statement: "Define and review security policy", owner_user_id: "u-1", programme_id: null, project_id: GP1, review_at: PAST, status: "active", version: 1 },
+            { id: "ob-2", framework: "SOC 2", clause: "CC6.1", source_ref: "TSC", title: "Logical access", statement: "Restrict logical access", owner_user_id: "u-1", programme_id: null, project_id: GP2, review_at: FUTURE, status: "active", version: 1 },
+          ],
+          controls: [
+            { id: "ctl-1", title: "Access review", description: "Quarterly access review", owner_user_id: "u-1", test_frequency: "quarterly", implementation_notes: "", evidence: { ref: "ev-1" }, status: "active", version: 1 },
+            { id: "ctl-2", title: "Unmapped control", description: "", owner_user_id: "u-1", test_frequency: "annual", implementation_notes: "", evidence: [], status: "active", version: 1 },
+          ],
+          control_obligations: [{ id: "link-1", control_id: "ctl-1", obligation_id: "ob-1", version: 1 }],
+          assessments: [
+            { id: "as-1", programme_id: null, project_id: GP1, period_start: "2026-01-01", period_end: PAST, criteria: "Annual ISMS assessment", status: "in_progress", assessor_user_id: "u-4", started_at: "2026-01-01T00:00:00Z", completed_at: null, version: 1 },
+          ],
+          control_tests: [
+            { id: "t-1", assessment_id: "as-1", control_id: "ctl-1", result: "pass", evidence_ref: "ev-1", evidence_notes: "", tested_by: "u-4", tested_at: "2026-01-02T00:00:00Z", version: 1 },
+            { id: "t-2", assessment_id: "as-1", control_id: "ctl-2", result: "fail", evidence_ref: "ev-2", evidence_notes: "gap", tested_by: "u-4", tested_at: "2026-01-02T00:00:00Z", version: 1 },
+          ],
+          findings: [
+            { id: "f-1", assessment_id: "as-1", control_id: "ctl-1", title: "Access review not evidenced", description: "", severity: "high", status: "open", owner_user_id: "u-1", due_on: PAST, root_cause: "Owner unassigned", closure_evidence: null, closed_by: null, closed_at: null, version: 1, created_at: "2026-11-01T00:00:00Z" },
+          ],
+          capa_actions: [
+            { id: "capa-1", finding_id: "f-1", description: "Assign control owner", owner_user_id: "u-1", due_on: PAST, status: "open", work_package_id: null, card_id: null, evidence: null, verified_by: null, verified_at: null, version: 1 },
+          ],
+          exceptions: [
+            { id: "ex-1", control_id: "ctl-1", obligation_id: "ob-1", accepting_owner_user_id: "u-3", requested_by: "u-1", reason: "Legacy system exception", compensating_control: "Manual review", risk_level: "medium", expires_on: SOON, status: "active", approval_id: "ap-exception", closure_evidence: null, closed_by: null, closed_at: null, version: 1 },
+          ],
+          policies: [
+            { id: "approval_policy:documents.delete", kind: "approval_policy", key: "documents.delete", name: "documents.delete", status: "required", review_at: PAST, owner: "", meta: {}, version: 1 },
+          ],
+        },
+      };
+      const govDocs = {
+        schema: "design-docs/v1",
+        documents: [
+          { title: "Governance & compliance — Claude session record (2026-12-17)", source: "docs/evidence/sessions/2026-12-17-governance-compliance.md", path: "docs/evidence/sessions/2026-12-17-governance-compliance.html", section: "Evidence" },
+        ],
+      };
+      await govPage.addInitScript(
+        ({ snapshot, docs }) => {
+          Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+            configurable: true,
+            set() {},
+            get() {
+              return snapshot;
+            },
+          });
+          Object.defineProperty(window, "CONVEYOR_DOCUMENTS", {
+            configurable: true,
+            set() {},
+            get() {
+              return docs;
+            },
+          });
+        },
+        { snapshot: govSnapshot, docs: govDocs },
+      );
+      await govPage.goto(`${base}#governance`);
+      await govPage.waitForSelector("h1");
+      check(
+        (await govPage.locator("h1").innerText()) === "Governance & compliance",
+        "GOV.3 Governance renders its title",
+      );
+      check(
+        (await govPage.locator("#crumb").innerText()) === "Governance & compliance",
+        "GOV.3 Governance breadcrumb matches",
+      );
+      const govKv = await govPage.evaluate(() => {
+        const out = {};
+        document.querySelectorAll("#main dl.kv dt").forEach((dt) => {
+          const dd = dt.nextElementSibling;
+          out[dt.textContent.trim()] = dd ? dd.textContent.trim().replace(/\s+/g, " ") : "";
+        });
+        return out;
+      });
+      check(
+        govKv["Boards"] === "1" &&
+          govKv["Board decisions"] === "1 decided · 0 pending" &&
+          govKv["Pending approvals"] === "1" &&
+          govKv["Overdue approvals"] === "1" &&
+          govKv["Policies"] === "1 · 1 overdue · 0 due soon" &&
+          govKv["Waivers"] === "1" &&
+          govKv["Waivers expiring"] === "1" &&
+          govKv["Compliance exceptions"] === "1" &&
+          govKv["Exceptions expiring"] === "1",
+        "GOV.3 governance posture counts the snapshot rows: " + JSON.stringify(govKv),
+      );
+      check(
+        govKv["Total obligations"] === "2" &&
+          govKv["Live obligations"] === "2" &&
+          govKv["Overdue obligation reviews"] === "1" &&
+          govKv["Obligation coverage"] === "1/2 (50%)" &&
+          govKv["Total controls"] === "2" &&
+          govKv["Control coverage"] === "1/2 (50%)" &&
+          govKv["Control gaps"] === "1" &&
+          govKv["Dormant controls"] === "1" &&
+          govKv["Tests total"] === "2" &&
+          govKv["Tests pass"] === "1" &&
+          govKv["Tests fail"] === "1" &&
+          govKv["Assessments"] === "1" &&
+          govKv["Assessments in progress"] === "1" &&
+          govKv["Assessments overdue"] === "1" &&
+          govKv["Assessments without tests"] === "0" &&
+          govKv["Total findings"] === "1" &&
+          govKv["Live findings"] === "1" &&
+          govKv["Overdue findings"] === "1" &&
+          govKv["Total CAPA"] === "1" &&
+          govKv["CAPA overdue"] === "1" &&
+          govKv["CAPA unlinked"] === "1",
+        "GOV.3 compliance posture counts the snapshot rows: " + JSON.stringify(govKv),
+      );
+      const govRows = await govPage.evaluate(() => ({
+        boards: [...document.querySelectorAll("#main [data-governance-board]")].map((row) => row.innerText),
+        decisions: [...document.querySelectorAll("#main [data-board-decision-id]")].map((row) => row.innerText),
+        policies: [...document.querySelectorAll("#main [data-policy-id]")].map((row) => row.innerText),
+        reviews: [...document.querySelectorAll("#main [data-compliance-review-id]")].map((row) => row.innerText),
+        waivers: [...document.querySelectorAll("#main [data-waiver-id]")].map((row) => row.innerText),
+        obligations: [...document.querySelectorAll("#main [data-obligation-id]")].map((row) => row.dataset.obligationId),
+        controls: [...document.querySelectorAll("#main [data-control-id]")].map((row) => row.dataset.controlId),
+        findings: [...document.querySelectorAll("#main [data-finding-id]")].map((row) => row.innerText),
+        capa: [...document.querySelectorAll("#main [data-capa-id]")].map((row) => row.innerText),
+        exceptions: [...document.querySelectorAll("#main [data-exception-id]")].map((row) => row.innerText),
+        tests: [...document.querySelectorAll("#main [data-test-result]")].map((cell) => [cell.dataset.testResult, cell.innerText.trim()]),
+        commitments: [...document.querySelectorAll("#main [data-commitment-kind]")].map((row) => row.dataset.commitmentKind),
+        sessionLinks: [...document.querySelectorAll("#main a[data-session-record]")].map((link) => link.getAttribute("href")),
+      }));
+      check(
+        govRows.boards.length === 1 && govRows.boards[0].includes("Architecture Board") &&
+          govRows.decisions.length === 1 &&
+          govRows.decisions[0].includes("approved the contract"),
+        "GOV.3 board rows and decision notes render from the snapshot",
+      );
+      check(
+        govRows.policies.length === 1 && govRows.policies[0].includes("documents.delete") &&
+          govRows.reviews.length === 1 && govRows.reviews[0].includes("non-conformant") &&
+          govRows.reviews[0].includes("missing control test") &&
+          govRows.waivers.length === 1 && govRows.waivers[0].includes("Asset Owner") &&
+          govRows.waivers[0].includes("expiring"),
+        "GOV.3 policies, compliance reviews and waivers render from the snapshot",
+      );
+      check(
+        govRows.obligations.join(",") === "ob-1,ob-2" &&
+          govRows.controls.join(",") === "ctl-1,ctl-2" &&
+          govRows.findings.length === 1 && govRows.findings[0].includes("Access review not evidenced") &&
+          govRows.capa.length === 1 && govRows.capa[0].includes("Assign control owner") &&
+          govRows.exceptions.length === 1 && govRows.exceptions[0].includes("Legacy system exception") &&
+          govRows.exceptions[0].includes("expiring"),
+        "GOV.3 compliance register rows render from the snapshot",
+      );
+      check(
+        JSON.stringify(govRows.tests) ===
+          JSON.stringify([
+            ["pass", "1"],
+            ["fail", "1"],
+            ["partial", "0"],
+            ["not_tested", "0"],
+            ["not_applicable", "0"],
+            ["unmeasured", "0"],
+          ]),
+        "GOV.3 tests-by-result enumerates the six-value vocabulary: " + JSON.stringify(govRows.tests),
+      );
+      check(
+        govRows.commitments.filter((kind) => kind === "obligation_review").length === 2 &&
+          govRows.commitments.filter((kind) => kind === "waiver_reassessment").length === 1 &&
+          govRows.commitments.filter((kind) => kind === "exception_expiry").length === 1 &&
+          govRows.commitments.filter((kind) => kind === "risk_review").length === 1 &&
+          govRows.commitments.filter((kind) => kind === "finding_due").length === 1 &&
+          govRows.commitments.filter((kind) => kind === "capa_due").length === 1,
+        "GOV.3 the commitments calendar collects every dated source: " + JSON.stringify(govRows.commitments),
+      );
+      check(
+        govRows.sessionLinks.includes("docs/evidence/sessions/2026-12-17-governance-compliance.html"),
+        "GOV.3 the governance page links the session record",
+      );
+      await govPage.locator(`#main a[data-governance-scope="${GP1}"]`).click();
+      await govPage.waitForFunction(
+        () => document.querySelectorAll("#main [data-obligation-id]").length === 1,
+      );
+      const govFiltered = await govPage.evaluate(() => {
+        const out = {};
+        document.querySelectorAll("#main dl.kv dt").forEach((dt) => {
+          const dd = dt.nextElementSibling;
+          out[dt.textContent.trim()] = dd ? dd.textContent.trim().replace(/\s+/g, " ") : "";
+        });
+        return {
+          obligations: [...document.querySelectorAll("#main [data-obligation-id]")].map(
+            (row) => row.dataset.obligationId,
+          ),
+          controls: [...document.querySelectorAll("#main [data-control-id]")].map(
+            (row) => row.dataset.controlId,
+          ),
+          boards: document.querySelectorAll("#main [data-governance-board]").length,
+          totalObligations: out["Total obligations"],
+          obligationCoverage: out["Obligation coverage"],
+          controlCoverage: out["Control coverage"],
+        };
+      });
+      check(
+        govFiltered.obligations.join(",") === "ob-1" &&
+          govFiltered.controls.join(",") === "ctl-1" &&
+          govFiltered.boards === 1 &&
+          govFiltered.totalObligations === "1" &&
+          govFiltered.obligationCoverage === "1/1 (100%)" &&
+          govFiltered.controlCoverage === "1/1 (100%)",
+        "GOV.3 the project filter scopes the posture to that project: " + JSON.stringify(govFiltered),
+      );
+      await govPage.locator('#main a[data-governance-scope="all"]').click();
+      await govPage.waitForFunction(
+        () => document.querySelectorAll("#main [data-obligation-id]").length === 2,
+      );
+      check(true, "GOV.3 the All projects scope restores every governance row");
+
+      // The honest empty state: a published snapshot carrying no governance/compliance rows.
+      const emptyContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+      try {
+        const emptyPage = await emptyContext.newPage();
+        await emptyPage.route("**/data/snapshot.js", (route) =>
+          route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+        );
+        await emptyPage.addInitScript((snapshot) => {
+          Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+            configurable: true,
+            set() {},
+            get() {
+              return snapshot;
+            },
+          });
+        }, {
+          schema: "design-snapshot/v1",
+          tenant: "nonagentic",
+          generated_at: "2026-12-17T00:00:00Z",
+          deployed_at: "2026-12-17T06:00:00Z",
+          git_sha: "a".repeat(40),
+          payload_sha256: "b".repeat(64),
+          programme: { feedback: [], projects: [] },
+          work: { boards: [], lists: [], cards: [], approvals: [], approval_decisions: [] },
+          organisation: {},
+          measure: {},
+          architecture: { board: [], board_decisions: [], compliance_reviews: [], waivers: [] },
+          compliance: {
+            obligations: [],
+            controls: [],
+            control_obligations: [],
+            assessments: [],
+            control_tests: [],
+            findings: [],
+            capa_actions: [],
+            exceptions: [],
+          },
+        });
+        await emptyPage.goto(`${base}#governance`);
+        await emptyPage.waitForSelector("h1");
+        const emptyText = await emptyPage.locator("#main").innerText();
+        check(
+          emptyText.includes("No governance or compliance rows are published in this snapshot"),
+          "GOV.3 an empty published snapshot shows the honest empty state",
+        );
+        check(
+          (await emptyPage.locator("#main [data-obligation-id], #main [data-governance-board]").count()) === 0,
+          "GOV.3 the empty state renders no governance row",
+        );
+      } finally {
+        await emptyContext.close();
+      }
+    } finally {
+      await govContext.close();
     }
 
     // 3f. #2388: the studio landing states the build's measured state. Without an assessment

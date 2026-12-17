@@ -591,6 +591,7 @@ const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
         "portfolio",
         "delivery",
         "risk",
+        "governance",
         "programme",
         "adm",
         "plan",

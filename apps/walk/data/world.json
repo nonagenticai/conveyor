@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-17",
-    "git_sha": "d05776a296947645e2360aec54254c8bf85eb914",
+    "git_sha": "0b882262b18da6910e39faf262eaed826b7c2acb",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -246,6 +246,13 @@
       "room": "utilities",
       "view": "FeedbackScreen",
       "owner": "S3"
+    },
+    {
+      "route": "/governance",
+      "walk": "/governance",
+      "room": "governance",
+      "view": "GovernanceScreen",
+      "owner": "T9"
     },
     {
       "route": "/halt",

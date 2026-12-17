@@ -332,6 +332,11 @@ const claimsFixture = {
       (await content()).includes("No risk rows are published in this snapshot"),
       "the public Risk page is honest without a snapshot",
     );
+    await nav("governance");
+    check(
+      (await content()).includes("No governance or compliance rows are published in this snapshot"),
+      "the public Governance page is honest without a snapshot",
+    );
     await nav("projects");
     check(
       (await content()).includes("No published snapshot is loaded"),
@@ -475,6 +480,7 @@ const claimsFixture = {
     for (const id of [
       "portfolio",
       "risk",
+      "governance",
       "projects",
       "outputs",
       "plan",

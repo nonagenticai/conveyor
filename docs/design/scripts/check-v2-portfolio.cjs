@@ -147,6 +147,7 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
     const destinations = [
       "portfolio",
       "risk",
+      "governance",
       "projects",
       "outputs",
       "plan",

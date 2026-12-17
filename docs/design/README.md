@@ -34,6 +34,18 @@ checkout has none.
 overdue reviews, mitigation plans and linked mitigation work-package progress as the app's
 `risks.dashboard`, with an honest empty state when no risk rows are published.
 
+**[Governance & compliance](studio.html#governance)** is the published governance and compliance
+dashboard: it reads only the snapshot's governance and compliance sections — boards and board
+decisions (`architecture.board`, `architecture.board_decisions`), approvals and decisions
+(`work.approvals`, `work.approval_decisions`), policy review rows when the snapshot carries them,
+architecture compliance reviews and waivers, compliance exceptions and the compliance register
+(`compliance.obligations`, `controls`, `control_obligations`, `assessments`, `control_tests`,
+`findings`, `capa_actions`, `exceptions`), plus risks and tranche reviews for the commitments
+calendar. It computes the same posture as `governance.dashboard` and `compliance.dashboard`
+(statuses computed from dates, coverage unmeasured on a zero denominator, the six-value test
+vocabulary), filters by project, links the Claude session records under `docs/evidence/sessions/`,
+and shows an honest empty state when no rows are published.
+
 **The real operator UI is the app, not this pack.** Every V2 destination is a route in `apps/web`
 (Leptos CSR in the same binary); SPEC_V2 §10.5 is its normative specification and
 `docs/plans/T18-real-v2-ui.md` is the delivery plan. The pack remains the public programme site and
@@ -103,7 +115,8 @@ phase (principles, tailored profile, Architecture Board, maturity and skills), t
 with its typed artefacts and contracts, the artefact repository (catalog, matrix and diagram, with
 entries and derivation/realization/reuse links), and the board/compliance register with the six
 compliance levels and the waiver discipline. Signed in, the screen reads the live architecture rows
-and the public snapshot; `?design=1` keeps the fixture study. Its controls demonstrate the refusals the model depends on — a phase
+(including `architecture.reviews_list` and `architecture.waivers_list`) and the public snapshot's
+`compliance_reviews`/`waivers`; `?design=1` keeps the fixture study. Its controls demonstrate the refusals the model depends on — a phase
 cannot close while a mandatory artefact is draft, a review records one compliance level, a waiver
 needs an accepting owner and a review date, and Phase H records exactly one change or kata.
 

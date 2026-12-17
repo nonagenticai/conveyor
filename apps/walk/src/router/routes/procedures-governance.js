@@ -132,6 +132,15 @@ export default [
     spec: "e2e/procedures-governance/copilot.spec.ts",
     load: () => import("../../destinations/copilot.js"),
   },
+  // conveyor#2983 — the governance and compliance screen is a web-first surface; the
+  // destination renders the planned state that names the console, never a second screen.
+  {
+    walk: "/governance",
+    app: "/governance",
+    room: "governance",
+    spec: "e2e/procedures-governance/governance.spec.ts",
+    load: () => import("../../destinations/governance.js"),
+  },
   // conveyor#2377 U2 — the autonomy console's Modes and Audit screens.
   {
     walk: "/modes",

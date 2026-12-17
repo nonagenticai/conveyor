@@ -306,6 +306,17 @@ SCREEN_OVERRIDES = {
         "evidence": ["docs/design/v2.js"],
         "gap": None,
     },
+    # The Governance & compliance destination (#2983) computes the governance and compliance
+    # posture on the client from the published snapshot only — architecture boards/decisions,
+    # approvals, policies (when published), compliance reviews/waivers, the compliance register
+    # (obligations, controls, assessments, tests, findings, CAPA, exceptions) and the commitments
+    # calendar — mirroring `governance.dashboard` / `compliance.dashboard`. No fixture renders on
+    # the public path; the override names the source because the page function is camelCase.
+    "governance": {
+        "status": "live",
+        "evidence": ["docs/design/v2.js"],
+        "gap": None,
+    },
     # The MSP destination is live: signed in its five tabs read/write the programme store, and
     # signed out it renders the published `msp` snapshot read-only (issue #305). The status is
     # explicit because the page function is camelCase, which the generic body scan does not
