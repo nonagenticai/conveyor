@@ -115,6 +115,45 @@ test("[four-state][refusal] an unreviewed source cannot publish", async ({ page,
   await expect(page.locator(".problem")).toHaveCount(0);
 });
 
+test("[four-state][happy] a hand-authored judge publishes from the Publish tab", async ({
+  page,
+  request,
+}) => {
+  const stamp = Date.now();
+  const key = `e2e-publish-${stamp}`;
+  const created = await invoke<{ id: string }>(request, "procedures.create", {
+    key,
+    title: `E2E publishable judge ${stamp}`,
+    acceptance_criteria: ["the result is non-empty"],
+    inspection: { kind: "checker", rule: "non_empty" },
+    outputs: ["result"],
+  });
+  await page.goto("/procedures");
+  const judge = page.getByTestId("procedures-table").locator("tr", { hasText: key });
+  await expect(judge).toBeVisible();
+  await expect(judge.getByText("draft", { exact: true })).toBeVisible();
+
+  await judge.getByRole("button", { name: "Select" }).click();
+  await expect(page.getByRole("button", { name: "Publish the judge" })).toBeVisible();
+  await page.getByRole("button", { name: "Publish the judge" }).click();
+
+  const notice = page.locator("p.notice[role='alert']");
+  await expect(notice).toContainText(
+    "Published; the released version records its source and any gate.",
+  );
+  await page.getByRole("tab", { name: "Workspace" }).click();
+  await expect(
+    page
+      .getByTestId("procedures-table")
+      .locator("tr", { hasText: key })
+      .getByText("published", { exact: true }),
+  ).toBeVisible();
+  const read = await invoke<{ status: string }>(request, "procedures.get", {
+    procedure_id: created.id,
+  });
+  expect(read.status).toBe("published");
+});
+
 test("a PDDL step the parser rejects refuses and names the step", async ({ page, request }) => {
   const stamp = Date.now();
   const key = `e2e-pddl-${stamp}`;

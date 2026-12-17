@@ -180,9 +180,11 @@ export async function createLiveRun(
         throw new Error(`runs.start answered ${started.status}, not running`);
       }
     } else if (current.run.status !== "running") {
-      throw new Error(
-        `runs.create left the run ${current.run.status}; the fixture needs queued or running`,
-      );
+      // The worker can win the create→claim gap, execute this run and fail it before the run
+      // leaves the live set; the job is requeued pending, so the claim above still wins it.
+      // Clear the terminal run and retry on the same card, as for an already-claimed job.
+      await cancelLiveRun(request, run.id);
+      continue;
     }
     return {
       runId: run.id,

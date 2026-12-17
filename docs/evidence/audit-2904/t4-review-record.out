@@ -1,0 +1,62 @@
+== write: architecture.reviews_record ==
+{
+  "contract_id": "01a27f93-aea3-7463-805f-035177b2359d",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T4.toml",
+    "acceptance_record": "docs/evidence/rework/T4.json",
+    "coach_gate_instrument": "scripts/check-t4-coach-gate.py",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a2028d-942b-759a-ad59-ab9c38629977",
+    "live_review": "01a2028e-a1be-779d-a762-8d118fc2ec0b",
+    "manifest": "acceptance/programme/T4.toml",
+    "repoint": {
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27f93-aea3-7463-805f-035177b2359d superseding 01a23ac8-acc3-794f-b18a-bc34fc57e874 so the review cites the published replacement",
+      "source_contract_id": "01a23ac8-acc3-794f-b18a-bc34fc57e874",
+      "source_review_id": "01a23ac8-bfa2-7559-9f5e-b264e9629cc3",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "scope_baseline": "01a2028d-e17b-793d-9ea2-fe4f7f8e2b72",
+    "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "statement_of_architecture_work": "01a23ac2-4c2b-7310-a9ca-a1017842e78f"
+  },
+  "findings": "This retrospective Phase-G review carries the level non_conformant recorded by the facts: the delivery contract 01a2028d-942b-759a-ad59-ab9c38629977 was reviewed on 2026-11-22T09:20:30Z by conveyor-approver as review 01a2028e-a1be-779d-a762-8d118fc2ec0b, and no active waiver exists (the acceptance run reports zero waivers). The project acceptance record docs/evidence/rework/T4.json, generated 2026-11-24T21:07:28Z, is red: T4-charter fails because the charter check cannot reach the transport (CONVEYOR_SSH_KEY is not set in the run environment) rather than because the project lacks a charter asset; T4-review fails because the live contract's review has no published delegation_ref or sits at non_conformant without a waiver; T4-artefact-standard lists fifteen mandatory artefact packages open; T4-rework names the unresolved P1 package std-togaf-phase-g-t4-g:T4; and the manifest gate aggregates those four failures. What passes is real and worth stating: the scope baseline 01a2028d-e17b-793d-9ea2-fe4f7f8e2b72 is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the live delivery contract is board-approved by 01a2028d-abf9-78fb-a9c6-eb06c4bdd634; the closure gate was decided by an approver distinct from its requester; PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095, PI plan and PI objectives are published; the WSJF inputs and the demo credit are present; the tranche-4 lesson carries evidence; and no P0 product finding is open. The coach gate itself is not a blocker at this level: scripts/check-t4-coach-gate.py binds each SPEC_V2 \u00a712 clause to named tests in crates/actions/tests/coach.rs and can sha-bind a run, but the snapshot contains no such run, so the review neither asserts nor assumes a pass. The tranche 4 authorisation 01a22231-474d-7ce9-bc57-8bb7c99c2dbb and the reopen decision 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 are recorded, and the project remains active. This review does not close T4 and does not issue a closure review.",
+  "id": "01a27f94-64ba-7b02-aec1-11e1e2fd59fa",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+  "reviewed_at": "2026-12-16T15:59:20.560266Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
+== read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a27f93-aea3-7463-805f-035177b2359d",
+  "evidence": {
+    "acceptance_manifest": "acceptance/programme/T4.toml",
+    "acceptance_record": "docs/evidence/rework/T4.json",
+    "coach_gate_instrument": "scripts/check-t4-coach-gate.py",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "delivery_contract": "01a2028d-942b-759a-ad59-ab9c38629977",
+    "live_review": "01a2028e-a1be-779d-a762-8d118fc2ec0b",
+    "manifest": "acceptance/programme/T4.toml",
+    "repoint": {
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27f93-aea3-7463-805f-035177b2359d superseding 01a23ac8-acc3-794f-b18a-bc34fc57e874 so the review cites the published replacement",
+      "source_contract_id": "01a23ac8-acc3-794f-b18a-bc34fc57e874",
+      "source_review_id": "01a23ac8-bfa2-7559-9f5e-b264e9629cc3",
+      "superseded_delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+    },
+    "scope_baseline": "01a2028d-e17b-793d-9ea2-fe4f7f8e2b72",
+    "sha": "74d8925966045cbefe2d6e7fa8c3cb062f1092f3",
+    "statement_of_architecture_work": "01a23ac2-4c2b-7310-a9ca-a1017842e78f"
+  },
+  "findings": "This retrospective Phase-G review carries the level non_conformant recorded by the facts: the delivery contract 01a2028d-942b-759a-ad59-ab9c38629977 was reviewed on 2026-11-22T09:20:30Z by conveyor-approver as review 01a2028e-a1be-779d-a762-8d118fc2ec0b, and no active waiver exists (the acceptance run reports zero waivers). The project acceptance record docs/evidence/rework/T4.json, generated 2026-11-24T21:07:28Z, is red: T4-charter fails because the charter check cannot reach the transport (CONVEYOR_SSH_KEY is not set in the run environment) rather than because the project lacks a charter asset; T4-review fails because the live contract's review has no published delegation_ref or sits at non_conformant without a waiver; T4-artefact-standard lists fifteen mandatory artefact packages open; T4-rework names the unresolved P1 package std-togaf-phase-g-t4-g:T4; and the manifest gate aggregates those four failures. What passes is real and worth stating: the scope baseline 01a2028d-e17b-793d-9ea2-fe4f7f8e2b72 is approved by 01a1e8a7-8b23-76a9-9114-aafb95f7a545; the live delivery contract is board-approved by 01a2028d-abf9-78fb-a9c6-eb06c4bdd634; the closure gate was decided by an approver distinct from its requester; PI cadence 01a202a1-dbb9-7e49-b64a-cf97c3fab095, PI plan and PI objectives are published; the WSJF inputs and the demo credit are present; the tranche-4 lesson carries evidence; and no P0 product finding is open. The coach gate itself is not a blocker at this level: scripts/check-t4-coach-gate.py binds each SPEC_V2 \u00a712 clause to named tests in crates/actions/tests/coach.rs and can sha-bind a run, but the snapshot contains no such run, so the review neither asserts nor assumes a pass. The tranche 4 authorisation 01a22231-474d-7ce9-bc57-8bb7c99c2dbb and the reopen decision 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 are recorded, and the project remains active. This review does not close T4 and does not issue a closure review.",
+  "id": "01a27f94-64ba-7b02-aec1-11e1e2fd59fa",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+  "reviewed_at": "2026-12-16T15:59:20.560266Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
