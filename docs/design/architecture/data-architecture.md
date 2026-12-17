@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-260 tables in 13 bounded contexts; 3177 columns; 28 core entities.
+260 tables in 13 bounded contexts; 3187 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -410,7 +410,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `document` | knowledge | force | mutable | 24 | `0013_documents.sql` |
 | `knowledge_retrieval` | knowledge | force | append-only | 8 | `0104_knowledge_retrieval_ledger.sql` |
 | `music_attachment` | knowledge | force | mutable | 8 | `0155_music_track.sql` |
-| `music_track` | knowledge | force | append-only | 7 | `0155_music_track.sql` |
+| `music_track` | knowledge | force | mutable | 17 | `0155_music_track.sql` |
 | `narration_cast_pin` | knowledge | force | mutable | 6 | `0181_narration.sql` |
 | `narration_direction` | knowledge | force | mutable | 7 | `0181_narration.sql` |
 | `narration_lexicon` | knowledge | force | append-only | 6 | `0181_narration.sql` |

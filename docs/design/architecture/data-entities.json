@@ -2362,6 +2362,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "duration_s",
+      "definition": "Duration of the stored music track in seconds.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "duration_seconds",
       "definition": "The Duration seconds business attribute recorded on a row.",
       "owner": "conveyor-knowledge-data-owner",
@@ -2936,6 +2942,12 @@
       "definition": "The Focus business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "format",
+      "definition": "Sniffed audio container format of the stored music track.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "from_address",
@@ -6184,6 +6196,12 @@
       "steward": "conveyor-organisation-data-steward"
     },
     {
+      "term": "rights_attested_by",
+      "definition": "Principal who attested the tenant's rights claim for the track.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
+    },
+    {
       "term": "risk_impact",
       "definition": "The Risk impact business attribute recorded on a row.",
       "owner": "conveyor-architecture-data-owner",
@@ -6614,6 +6632,12 @@
       "definition": "The Sort business attribute recorded on a row.",
       "owner": "conveyor-platform-data-owner",
       "steward": "conveyor-platform-data-steward"
+    },
+    {
+      "term": "sound_id",
+      "definition": "Stable identifier of the tenant's music track in the source sound library.",
+      "owner": "conveyor-knowledge-data-owner",
+      "steward": "conveyor-knowledge-data-steward"
     },
     {
       "term": "source",
@@ -37123,7 +37147,7 @@
       "context": "knowledge",
       "created_in": "0155_music_track.sql",
       "tenancy": "force",
-      "lifecycle_class": "append-only",
+      "lifecycle_class": "mutable",
       "definition": "The `music_track` table stores Music track records in the knowledge bounded context.",
       "glossary_term": "music_track",
       "owner": "conveyor-knowledge-data-owner",
@@ -37238,6 +37262,132 @@
           "constraints": [],
           "definition": "Timestamp when the Music track row was created.",
           "glossary_term": "created_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "sound_id",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Stable identifier of the tenant's music track in the source sound library.",
+          "glossary_term": "sound_id",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "nullable": false,
+          "default": "'music'",
+          "constraints": [
+            "check: (category IN ('music', 'ambient', 'accent', 'transition'))"
+          ],
+          "definition": "Category of the music track used by the library manifest.",
+          "glossary_term": "category",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [
+            "check: (char_length(description) <= 500)"
+          ],
+          "definition": "Free-text description of the music track.",
+          "glossary_term": "description",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "content_type",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Sniffed container media type stored for the music track's audio bytes.",
+          "glossary_term": "content_type",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "format",
+          "type": "text",
+          "nullable": false,
+          "default": "''",
+          "constraints": [],
+          "definition": "Sniffed audio container format of the stored music track.",
+          "glossary_term": "format",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "duration_s",
+          "type": "double precision",
+          "nullable": false,
+          "default": "0",
+          "constraints": [],
+          "definition": "Duration of the stored music track in seconds.",
+          "glossary_term": "duration_s",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "byte_len",
+          "type": "bigint",
+          "nullable": false,
+          "default": "0",
+          "constraints": [],
+          "definition": "Length in bytes of the stored music track's audio document.",
+          "glossary_term": "byte_len",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "rights_attested_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Principal who attested the tenant's rights claim for the track.",
+          "glossary_term": "rights_attested_by",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "Timestamp of the last update to the music track row.",
+          "glossary_term": "updated_at",
+          "owner": "conveyor-knowledge-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "retired_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the music track was retired from the library.",
+          "glossary_term": "retired_at",
           "owner": "conveyor-knowledge-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
