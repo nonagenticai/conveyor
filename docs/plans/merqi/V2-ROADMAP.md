@@ -167,4 +167,3 @@ against GitHub: #2779 and PR #2849 are merged/closed; the queue below is the ope
 | M7 | none — #2456 CLOSED | seed row draft; w2v retirement after the content projects | [M7 cutover and decommission brief](M0/briefs/M7-cutover-decommission.md) |
 | C1 | none — #2458 CLOSED | measurement and improvement unit delivered | [C1 measurement plan](../maturity/C1-measurement-and-improvement.md) |
 | M8 | none — #2779 CLOSED (PR #2849 MERGED); #2435 CLOSED | **shipped** — strategy + brand capability (`strategy.*`, migration 0200); acceptance receipt pending | [M8 strategy capability](M8/strategy-capability.md) |
-
