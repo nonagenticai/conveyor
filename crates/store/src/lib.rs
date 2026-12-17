@@ -144,6 +144,7 @@ pub mod kata;
 // evidence, a person's review and promotion to a governed-asset source draft.
 pub mod lead_handover;
 pub mod lesson;
+pub mod master_data;
 // T6 (SPEC_V2 §5.4, §6.4, §9.1, §9.3; issue #80): the development charter, its immutable step
 // evidence and the closure record.
 pub mod development;
@@ -154,6 +155,7 @@ pub mod ladder;
 // #295 / ADR 0008: the per-card append-only claim/fact ledger — INSERT and SELECT only.
 pub mod ledger;
 pub mod licence;
+pub mod lineage;
 pub mod list;
 pub mod listen;
 // S15: work-package memory — the hot rows and the derived digest.

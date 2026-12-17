@@ -41,6 +41,7 @@ grep -q 'bash scripts/ci/tests/pr_state.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the pr_state fixtures in a CI step"; fail=1; }
 grep -q 'bash scripts/ci/tests/session_review.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the session-review fixtures in a CI step"; fail=1; }
+
 [ "$fail" -eq 0 ] || exit 1
 
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level
@@ -61,6 +62,7 @@ grep -qx '      cancel-in-progress: false' <<<"$publish_block" \
 # Either the per-sha group exists, or a later edit reintroduced the replaceable shape somewhere else.
 [ "$(grep -cE '^    concurrency:$' .github/workflows/ci-public.yml)" -eq 1 ] \
   || { echo "FAIL: more than one job declares a concurrency block"; fail=1; }
+
 [ "$fail" -eq 0 ] || exit 1
 
 if command -v actionlint >/dev/null 2>&1; then
@@ -700,6 +702,40 @@ if [ "$svc_fail" -eq 0 ]; then
   echo "ok: ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation"
 else
   fail=1
+fi
+
+# #1354: a PR that can change the served OpenAPI must run the image smoke's --check-lock.
+lock_gate_gaps() {
+  local wf="$1" out="" classify
+  classify="$(job_block classify "$wf")"
+  grep -qF 'crates/actions/*' <<<"$classify" || out+="image_needed does not cover crates/actions/*; "
+  grep -qF 'crates/api/*' <<<"$classify" || out+="image_needed does not cover crates/api/*; "
+  grep -qF 'served-spec.lock.json' <<<"$classify" || out+="image_needed does not cover served-spec.lock.json; "
+  grep -qF 'docs/design/data/actions.json' <<<"$classify" || out+="image_needed does not cover actions.json; "
+  local img; img="$(job_block image "$wf")"
+  grep -qF -- '--print-openapi --check-lock' <<<"$img" || out+="image smoke lacks --print-openapi --check-lock; "
+  printf '%s' "$out"
+}
+lock_gaps="$(lock_gate_gaps "$workflow")"
+if [ -z "$lock_gaps" ]; then
+  echo "ok: ci-flow.lock-gate.1 a PR touch of the served OpenAPI routes actions/api/actions.json/lock to the image smoke's --check-lock"
+else
+  echo "FAIL: lock gate wiring: $lock_gaps"; fail=1
+fi
+python3 - "$workflow" "$tmpd/no-lock-gate.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+anchor = "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs|crates/api/*|crates/actions/*|docs/design/data/actions.json|served-spec.lock.json) image_needed=true ;;"
+if anchor not in text:
+    raise SystemExit("mutation anchor not found: lock gate image_needed pattern")
+Path(sys.argv[2]).write_text(text.replace(anchor, "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs) image_needed=true ;;", 1))
+PYMUT
+lock_mut="$(lock_gate_gaps "$tmpd/no-lock-gate.yml")"
+if [ -n "$lock_mut" ] && [[ "$lock_mut" == *"crates/actions/*"* ]]; then
+  echo "ok: ci-flow.lock-gate.2 removing the OpenAPI path trigger is refused"
+else
+  echo "FAIL: mutation control: removing the lock-gate path trigger was not refused"; fail=1
 fi
 
 [ "$fail" -eq 0 ] || exit 1

@@ -435,6 +435,12 @@
       "owner": "release-manager",
       "review_at": "2027-01-12"
     },
+    "data.crosswalk_get": {
+      "class": "unclassified",
+      "reason": "the bound action tests run in the CI shard; read proof pending",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "data.glossary_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no glossary term \"verify-claims\" in this tenant)",
@@ -445,6 +451,18 @@
       "class": "intake",
       "reason": "not served by the deployed manifest the last sweep measured; its branch integration tests in crates/actions/tests/data_quality.rs are the recorded proof, awaiting a run at a served revision",
       "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
+    "data.lineage_query": {
+      "class": "unclassified",
+      "reason": "the bound action tests run in the CI shard; read proof pending",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "data.master_list": {
+      "class": "unclassified",
+      "reason": "the bound action tests run in the CI shard; read proof pending",
+      "owner": "operations",
       "review_at": "2027-01-12"
     },
     "data.ownership_list": {
@@ -637,6 +655,12 @@
       "class": "rejected",
       "reason": "input rejected (422): the input does not match the action schema [model_id:wrong_language]",
       "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
+    "music.content": {
+      "class": "intake",
+      "reason": "new in conveyor#2434; not served by the deployed manifest the last sweep measured; the bound test content_audition_tenant_gated (@verify=MUS.P3.1) covers the read at the branch head, awaiting a served revision",
+      "owner": "release-manager",
       "review_at": "2027-01-12"
     },
     "narration.phrases_list": {

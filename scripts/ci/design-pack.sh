@@ -476,6 +476,10 @@ DATA=(
   # conveyor#2796 (C2-D5): the Data governance destination — four views, the four states, the
   # served data.* operations, the UI map/BDD tags and the C2 typed architecture record.
   "bash scripts/ci/tests/data_app_surface.sh"
+  # conveyor#2796: the C2 data-governance chunk roll-up (governance, quality, lineage, master, registration, surface).
+  "bash scripts/ci/tests/c2_data_rollup.sh"
+  # conveyor#2935: the MEDIA-STUDIO chunk roll-up (demo-film chain, verify-recording, folded studio suites).
+  "bash scripts/ci/tests/studio_rollup.sh"
 )
 
 # PRECHECK — the admission-control subset (#2657). `checks-shard` needs `design-precheck`

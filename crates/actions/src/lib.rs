@@ -61,7 +61,9 @@ pub mod control;
 pub mod conversations;
 // conveyor#2781 (C2 H0): the metadata catalogue and glossary reads — `data.catalog_*` and
 // `data.glossary_*` over the embedded `data-entities/v2` catalogue.
+pub mod data;
 pub mod data_governance;
+pub mod data_master;
 pub mod data_metadata;
 // conveyor#2782 (C2 H1-D2): data quality rules, read-time measures and data incidents —
 // `data.quality_rule_*` and `data.incident_*`.

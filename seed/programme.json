@@ -4090,6 +4090,57 @@
       "programme_stage": "delivery",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "status": "active"
+    },
+    {
+      "description": "Standing project (plan: docs/plans/maturity/C2-data-governance-and-management.md)",
+      "key": "C2",
+      "meta": {
+        "adm_phase": "G",
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "depends_on": [
+          "T9",
+          "T11"
+        ],
+        "expected_outputs": [
+          "project-brief",
+          "inception-analysis",
+          "architecture-design",
+          "architecture-analysis",
+          "architecture-artifact",
+          "statement-of-architecture-work",
+          "delivery-contract",
+          "compliance-review",
+          "project-wbs",
+          "project-baseline",
+          "project-registers",
+          "change-control",
+          "user-stories",
+          "acceptance-criteria",
+          "definition-of-ready",
+          "definition-of-done"
+        ],
+        "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
+        "issues": [
+          2781,
+          2782,
+          2783,
+          2784,
+          2796
+        ],
+        "measured_status": "proposed",
+        "plan": "docs/plans/maturity/C2-data-governance-and-management.md",
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "track": "maturity",
+        "tranche": 15
+      },
+      "name": "Data governance and management (the data maturity roadmap)",
+      "programme_stage": "capability",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "status": "active"
     }
   ],
   "version": 1

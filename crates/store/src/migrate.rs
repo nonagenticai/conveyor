@@ -852,6 +852,16 @@ mod tests {
                 // M4 Wave D D4 (#2916): lead qualification snapshots and the one-per-card
                 // handover record (0204_lead_qualification_handover.sql).
                 (204, "lead qualification handover".to_owned()),
+                // conveyor#2784 (C2 H2): the master entity register, source-of-truth matrix and
+                // tenant-scoped identity crosswalk (0205_master_data.sql).
+                (205, "master data".to_owned()),
+                // conveyor#2434 (merged into #2935): the tenant music library's lifecycle —
+                // category, description, sniffed container, duration/bytes, attestor and soft
+                // retire (0206_music_library_lifecycle.sql).
+                (206, "music library lifecycle".to_owned()),
+                // conveyor#2719: the architecture contract request's purpose, scope and review
+                // date (0207_architecture_contract_metadata.sql).
+                (207, "architecture contract metadata".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

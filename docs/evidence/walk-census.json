@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 76,
-    "actions": 1050,
-    "attrs": 975,
+    "actions": 1057,
+    "attrs": 982,
     "manual": 75
   },
   "provenance": {
     "app_sha256": "2b922bd2630ddfd129a28707980bcce67e426437ace6f805d03beb39393ce44c",
-    "actions_sha256": "8bed480d8c0a413ee62a72676dcb1acfa6d717215634c35e6903e7583ac8cdb3",
-    "actions_json_sha256": "5a562835ccac3602a56b7ed67db8f3c92a64bc0f1781c39d161f2909bd846de9",
+    "actions_sha256": "f9741d02df815a8a9f7e955d38b929034a00a8c96bc0cd8581d9605d0577e5b0",
+    "actions_json_sha256": "0f78aebf357ad3d1ad0052371188c6004ed7b91647f277df21c8940ffe3b2013",
     "scope_map_entries": 83
   },
   "routes": [
@@ -5286,6 +5286,21 @@
       "status": "absent"
     },
     {
+      "name": "data.crosswalk_get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "data.glossary_get",
       "source": "attr",
       "kind": "internal",
@@ -5356,6 +5371,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.lineage_query",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "data.master_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -9904,6 +9949,36 @@
       "status": "absent"
     },
     {
+      "name": "music.content",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.delete",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "music.list",
       "source": "attr",
       "kind": "internal",
@@ -9927,6 +10002,36 @@
       "tenancy": "tenant",
       "idempotent": false,
       "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.upload",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
       "scopes": [
         "capabilities:write"
       ],

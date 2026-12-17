@@ -70,7 +70,7 @@ use super::render;
 /// `traceability`/`impact` batch kinds, the five workspace intelligence routes and
 /// `coding_capabilities.get`; the model is unchanged, so this is a spec re-pin, not a model
 /// edit.
-pub const SPEC_V2_SHA256: &str = "147fd1d54c222f64981478c9ed63870f4af5e0271e0edb6813452cb31d71318f";
+pub const SPEC_V2_SHA256: &str = "5aed56b2d4a96f602051e7a66e2b4555c4168956e2b6e972f8c88521f3c68fdd";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
