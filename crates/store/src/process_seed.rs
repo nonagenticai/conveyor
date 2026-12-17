@@ -180,7 +180,7 @@ pub struct SopSpec {
 pub struct StepSpec {
     /// 1-based order; must be contiguous `1..=n` across the process.
     pub position: i32,
-    /// `agent | computed | gate | call`; absent = inferred by the store.
+    /// `agent | computed | gate | call | wait`; absent = inferred by the store.
     #[serde(default)]
     pub kind: Option<String>,
     /// `process_agent | tool_agent | system | human`; absent = the kind's default.
@@ -1004,6 +1004,20 @@ fn step_shape_detail(step: &StepSpec) -> Option<String> {
             }
             if !action.is_empty() || step.gate_kind.is_some() {
                 return Some("a call step names no action and no gate_kind".to_owned());
+            }
+        }
+        "wait" => {
+            if action.is_empty() {
+                return Some("a wait step must name its poll action".to_owned());
+            }
+            if action == conveyor_domain::process::AGENT_STEP_ACTION {
+                return Some(format!(
+                    "`{}` is the agent step's primitive; a wait step cannot name it",
+                    conveyor_domain::process::AGENT_STEP_ACTION
+                ));
+            }
+            if step.gate_kind.is_some() || step.child_process_key.is_some() {
+                return Some("a wait step names no gate_kind and no child_process_key".to_owned());
             }
         }
         other => return Some(format!("unknown step kind {other:?}")),

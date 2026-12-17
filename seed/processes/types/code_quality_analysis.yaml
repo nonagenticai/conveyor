@@ -4,7 +4,13 @@
 # n8n-designs/design/choices/v4/capabilities/analysis.yaml (text "uses tools to evaluate code
 # quality", phase `analysis`, item_kinds smell/performance/other, code_quality_analysis
 # inspect.criteria). The card reports issues and creates no cards; the refactors are planned from
-# the report later (R150). Ladder: READY = readying + move; DOING/QA/DONE = four agents + move.
+# the report later (R150).
+#
+# DOING dispatches the Rust coding service as a tool (coding_jobs.create with kind analyze or
+# scan and a git source pinned by card.meta.repository_url/git_ref), waits durably for the
+# terminal result with the `wait` step polling coding_jobs.get, then has the agent write the
+# evidence report and composes it into a card document. Conveyor stores evidence; it adds no
+# scanning or detection logic.
 card_type: code_quality_analysis
 capability: analysis
 outputs:
@@ -34,18 +40,21 @@ sops:
   - key: code_quality_analysis.doing
     title: Code quality analysis — definition of doing
     definition_of_ready: {checks: [scope_paths_exist]}
-    definition_of_done: {checks: [every_finding_cites_evidence, every_cited_location_exists, no_style_only_findings]}
+    definition_of_done: {checks: [every_finding_cites_evidence, every_cited_location_exists, no_style_only_findings, coding_job_recorded, scanner_version_recorded, findings_from_result_located]}
     acceptance_criteria:
-      - {name: every_finding_cites_evidence, text: "Every quality issue names the metric, tool run or code excerpt that measures it."}
-      - {name: every_cited_location_exists, text: "Every file, function and line span an issue cites exists in the workspace at the commit the card pins."}
+      - {name: every_finding_cites_evidence, text: "Every quality issue names the metric, tool run or code excerpt from the terminal coding result that measures it."}
+      - {name: every_cited_location_exists, text: "Every file, function and line span an issue cites exists in the workspace at the source commit the card pinned."}
       - {name: no_style_only_findings, text: "No issue recorded in the report is a formatting or naming issue a formatter or linter rename would fix."}
+      - {name: coding_job_recorded, text: "The report names the coding job id, its kind (analyze or scan), the source commit the job ran on and the terminal job status from the result."}
+      - {name: scanner_version_recorded, text: "The report names the scanner/family version the terminal result reports; a report that omits it or invents one fails."}
+      - {name: findings_from_result_located, text: "Every finding in the report comes from the terminal result and names its location: file, function (null at module level) and line span."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: [report_artifact_id]
 
   - key: code_quality_analysis.qa
     title: Code quality analysis — definition of QA
     definition_of_ready: {checks: [every_cited_location_exists]}
-    definition_of_done: {checks: [every_confirmed_location_exists, capability_acceptance_met]}
+    definition_of_done: {checks: [every_confirmed_location_exists, capability_acceptance_met, evidence_fields_present, findings_from_result_located]}
     acceptance_criteria:
       - {name: every_confirmed_location_exists, text: "Every location of every confirmed issue still exists in the workspace when QA runs."}
       - {name: capability_acceptance_met, text: "Every acceptance statement the code_quality_analysis card type carries is true of the report."}
@@ -53,6 +62,8 @@ sops:
       - {name: proposed_change_preserves_behaviour, text: "Every confirmed issue's proposed change removes it without changing behaviour."}
       - {name: no_style_only_findings, text: "No confirmed issue is a formatting or naming issue a formatter or linter rename would fix."}
       - {name: findings_in_card_scope, text: "Every issue lies inside the part of the repository the card's title and description name."}
+      - {name: evidence_fields_present, text: "The report names the coding job id, source commit, scanner/family version and terminal status from the coding job result."}
+      - {name: findings_from_result_located, text: "Every confirmed issue is one the terminal coding result reports, with its file, function (null at module level) and line span."}
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
 
@@ -66,7 +77,7 @@ sops:
     outputs: [published_artifact_id]
 
   - key: code_quality_analysis.system
-    title: Code quality analysis — a computed move has no quality question
+    title: Code quality analysis — a computed move or wait has no quality question
     definition_of_ready: {checks: []}
     definition_of_done: {checks: []}
     acceptance_criteria: []
@@ -103,12 +114,71 @@ processes:
   - key: code_quality_analysis.DOING
     list: doing
     title: Code quality analysis — doing
+    description: >
+      Submit the card's pinned git source to coding_jobs.create as kind analyze or scan (from
+      card.meta.kind, card.meta.repository_url and card.meta.git_ref), then wait for the terminal
+      coding job document through coding_jobs.get. Write the evidence report from that terminal
+      result: name the coding job id, source commit, scanner/family version and terminal status,
+      and state every finding from the result with its file, function and line span. The
+      process composes the report artifact from your answer; do not poll the job yourself.
     outputs: [report_artifact_id]
     steps:
-      - {position: 1, kind: agent, actor: process_agent, action: agent.run, process_agent: code_quality_analysis, sop: code_quality_analysis.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: readying}}
-      - {position: 2, kind: agent, actor: process_agent, action: agent.run, process_agent: code_quality_analysis, sop: code_quality_analysis.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: doing}}
-      - {position: 3, kind: agent, actor: process_agent, action: agent.run, process_agent: code_quality_analysis, sop: code_quality_analysis.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: inspecting}}
-      - {position: 4, kind: agent, actor: process_agent, action: agent.run, process_agent: code_quality_analysis, sop: code_quality_analysis.doing, on_result: fail, max_attempts: 1, input_template: {stage: doing, phase: releasing}}
+      - position: 1
+        kind: computed
+        actor: system
+        action: coding_jobs.create
+        sop: code_quality_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, status]
+        input_template:
+          kind: "{{card.meta.kind}}"
+          input:
+            source:
+              kind: git
+              url: "{{card.meta.repository_url}}"
+              ref: "{{card.meta.git_ref}}"
+          idempotency_key: "conveyor-code-analysis-{{run.id}}"
+      - position: 2
+        kind: wait
+        actor: system
+        action: coding_jobs.get
+        sop: code_quality_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id, status, result]
+        input_template:
+          id: "{{steps.1.output.id}}"
+      - position: 3
+        kind: agent
+        actor: process_agent
+        action: agent.run
+        process_agent: code_quality_analysis
+        sop: code_quality_analysis.doing
+        on_result: fail
+        max_attempts: 1
+        outputs: [output]
+        input_template: {stage: doing, phase: writing_report}
+      - position: 4
+        kind: computed
+        actor: system
+        action: documents.compose
+        sop: code_quality_analysis.system
+        on_result: fail
+        max_attempts: 1
+        outputs: [id]
+        input_template:
+          title: "{{card.name}} — code analysis report"
+          body: "{{steps.3.output.output}}"
+          project_id: "{{run.project_id}}"
+          card_id: "{{card.id}}"
+          category: evidence
+          publishable: false
+          meta:
+            coding_job_id: "{{steps.2.output.id}}"
+            job_kind: "{{card.meta.kind}}"
+            job_status: "{{steps.2.output.status}}"
+            source_commit: "{{card.meta.git_ref}}"
       - position: 5
         kind: computed
         actor: system

@@ -106,7 +106,7 @@ processes:
     title: Bug fix — ready
     steps:
       - position: 1
-        kind: agent                     # agent | computed | gate | call
+        kind: agent                     # agent | computed | gate | call | wait
         actor: process_agent            # process_agent | tool_agent | system | human
         action: agent.run
         process_agent: development_bug_fix
