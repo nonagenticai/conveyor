@@ -52,6 +52,9 @@ for marker in (
     "jobs_events",
     "jobs_files",
     "jobs_cancel",
+    "analyze_blocks",
+    "block_min_tokens",
+    "coding.duplication/4",
 ):
     assert marker in source, f"coding_live_proof.py lacks the {marker} scenario"
 
