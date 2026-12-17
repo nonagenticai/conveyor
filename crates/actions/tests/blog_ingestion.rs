@@ -8,6 +8,7 @@
 mod blog_support;
 mod support;
 
+use base64::Engine as _;
 use conveyor_actions::{invoke, registry};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -121,6 +122,27 @@ async fn complete_reference_accepted() {
         "the locator: {toml}"
     );
 
+    // The claim stays the typed secondary the reference declared and carries the capture url
+    // (not just the source-level url), so the homepage ledger's secondary rules see it.
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(toml).expect("the merged dossier parses");
+    let source = dossier.source.first().expect("the merged source");
+    assert_eq!(source.kind.as_deref(), Some("secondary"));
+    assert_eq!(
+        source.url.as_deref(),
+        Some("https://example.org/captured/line.pdf")
+    );
+    let claim = source.claim.first().expect("the merged claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.sections.as_deref(), Some("ch. 3, pp. 41–50"));
+    assert_eq!(
+        claim.url.as_deref(),
+        Some("https://example.org/captured/line.pdf"),
+        "the claim carries the reference capture url"
+    );
+    assert_eq!(claim.chapters, "ch. 3");
+    assert_eq!(claim.pages.as_deref(), Some("pp. 41–50"));
+
     // Idempotent: the identical reference merges to the same canonical bytes and sha256.
     let again = merged(&pg, &seeded, reference_input).await;
     assert_eq!(
@@ -199,6 +221,44 @@ async fn missing_locator_refused() {
     );
 }
 
+/// A section-only locator (`§ …`) is accepted for a typed secondary reference: the merged claim
+/// keeps `kind = "secondary"`, the section locator, and the capture url.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn section_only_locator_accepted_with_url() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let body = merged(
+        &pg,
+        &seeded,
+        input(vec![reference(
+            "msp-5",
+            "secondary",
+            capture_url(),
+            vec![claim(
+                "The doctrine of local efficiencies hides the constraint.",
+                "§ Local efficiencies",
+            )],
+        )]),
+    )
+    .await;
+    let dossier =
+        conveyor_blog::model::Dossier::parse_toml(dossier_toml(&body)).expect("the merged toml");
+    let claim = dossier
+        .source
+        .first()
+        .and_then(|source| source.claim.first())
+        .expect("the merged claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.sections.as_deref(), Some("§ Local efficiencies"));
+    assert_eq!(
+        claim.url.as_deref(),
+        Some("https://example.org/captured/line.pdf")
+    );
+    assert!(claim.chapters.is_empty());
+    assert_eq!(claim.pages, None);
+}
+
 /// @verify=R03.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn book_claim_requires_secondary() {
@@ -265,5 +325,234 @@ async fn primary_kind_is_refused() {
         )
         .await,
         "source_kind_invalid"
+    );
+}
+
+const HOMEPAGE_TAXONOMY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/taxonomy-pinned.json"
+));
+const HOMEPAGE_ROLE_MAP: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/role-map.md"
+));
+const HOMEPAGE_RESEARCH_QUESTIONS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/research-questions.md"
+));
+const HOMEPAGE_SOURCES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/sources.toml"
+));
+const HOMEPAGE_BUILD_PY: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/blog/fixtures/homepage/build.py"
+));
+
+fn homepage_vocabulary() -> conveyor_blog::Vocabulary {
+    conveyor_blog::load_vocabulary(&conveyor_blog::VocabularyInput {
+        content_ref: "e181075b3bc3b1cce6c9fdb9193610d8a51f4afd".to_owned(),
+        taxonomy_json: HOMEPAGE_TAXONOMY.to_owned(),
+        role_map_md: HOMEPAGE_ROLE_MAP.to_owned(),
+        research_questions_md: HOMEPAGE_RESEARCH_QUESTIONS.to_owned(),
+        sources_toml: HOMEPAGE_SOURCES.to_owned(),
+        build_py: HOMEPAGE_BUILD_PY.to_owned(),
+    })
+    .expect("the pinned vocabulary loads")
+}
+
+/// Store a captured evidence document whose URL lives in `meta.url` (the `documents.create` shape).
+async fn capture_document_with_meta_url(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    url: &str,
+) -> String {
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "documents.create",
+            seeded.user_id,
+            json!({
+                "title": "captured source",
+                "content_type": "text/plain",
+                "content_base64": base64::engine::general_purpose::STANDARD
+                    .encode("Chapter 4. A bounded queue sets the pace of the whole line.\n"),
+                "meta": {"url": url},
+            }),
+        ),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "documents.create refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    assert_eq!(outcome.status, 201, "{}", outcome.body);
+    outcome.body["output"]["id"]
+        .as_str()
+        .expect("document id")
+        .to_owned()
+}
+
+/// Store a captured evidence document whose URL lives in `external_ref` (the
+/// `research.web_capture` shape).
+async fn capture_document_with_external_ref(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    url: &str,
+) -> String {
+    let id = Uuid::now_v7();
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("begin a tenant-scoped write");
+    conveyor_store::document::create_document_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::document::NewDocument {
+            id,
+            project_id: None,
+            card_id: None,
+            parent_document_id: None,
+            kind: "document".to_owned(),
+            title: "captured source".to_owned(),
+            status: "active".to_owned(),
+            object_key: None,
+            content_hash: Some(conveyor_blog::sha256_hex(
+                b"Chapter 4. A bounded queue sets the pace of the whole line.\n",
+            )),
+            body: Some("Chapter 4. A bounded queue sets the pace of the whole line.\n".to_owned()),
+            external_ref: Some(url.to_owned()),
+            meta: json!({}),
+            publishable: false,
+            category: Some("evidence".to_owned()),
+            unit: None,
+            created_by: Some(seeded.user_id),
+            updated_by: Some(seeded.user_id),
+        },
+    )
+    .await
+    .expect("store the captured document");
+    tx.commit().await.expect("commit the captured document");
+    id.to_string()
+}
+
+/// @verify=R03.1 — a document-only capture (`capture: {document_id}`) derives the captured URL
+/// from the stored capture document (`external_ref` / `meta.url`) onto the source and every
+/// claim, so the merged dossier passes `conveyor_blog::check`'s ledger with no
+/// `needs the captured url` finding. The explicit `capture.url` path stays covered by
+/// `complete_reference_accepted`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn document_capture_derives_url_for_the_ledger() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let meta_url = "https://example.org/captured/from-meta-url.pdf";
+    let meta_doc = capture_document_with_meta_url(&pg, &seeded, meta_url).await;
+    let body = merged(
+        &pg,
+        &seeded,
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "msp-5",
+                "kind": "secondary",
+                "capture": {"document_id": meta_doc},
+                "claims": [{
+                    "text": "A claim about the throughput result.",
+                    "locator": "ch. 4, pp. 61-74",
+                }],
+            }],
+            "meta": {
+                "slug": "fields-clean",
+                "title": "Fields clean",
+                "rqs": ["RQ-2:complicates"],
+            },
+        }),
+    )
+    .await;
+    let toml = dossier_toml(&body);
+    let dossier = conveyor_blog::model::Dossier::parse_toml(toml).expect("the merged toml");
+    let source = dossier.source.first().expect("the merged source");
+    assert_eq!(source.kind.as_deref(), Some("secondary"));
+    assert_eq!(source.url.as_deref(), Some(meta_url));
+    let claim = source.claim.first().expect("the merged claim");
+    assert_eq!(claim.kind.as_deref(), Some("secondary"));
+    assert_eq!(claim.url.as_deref(), Some(meta_url));
+    assert_eq!(claim.sections.as_deref(), Some("ch. 4, pp. 61-74"));
+    assert_eq!(claim.chapters, "ch. 4");
+    assert_eq!(claim.pages.as_deref(), Some("pp. 61-74"));
+
+    // The real `blog.check` over the resulting dossier: the secondary claim carries its captured
+    // url, so the ledger emits no `needs the captured url` finding (the clean fixture passes).
+    let vocabulary = homepage_vocabulary();
+    let article = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/blog/fixtures/contract/fields-clean.html"
+    ))
+    .replacen(
+        "sources: msp-5\n",
+        "sources: msp-5\nresearch: research/fields-clean.toml\n",
+        1,
+    );
+    let report = conveyor_blog::check(
+        &conveyor_blog::CheckInput {
+            slug: "fields-clean".to_owned(),
+            source: article,
+            og_cards: vec!["blog-fields-clean".to_owned()],
+            dossier_toml: Some(toml.to_owned()),
+            dossier_present: true,
+            sources_toml: None,
+        },
+        &vocabulary,
+    );
+    assert!(
+        report.findings.is_empty(),
+        "the document-captured dossier is ledger-valid under blog.check: {:?}",
+        report.findings
+    );
+    assert!(
+        report
+            .findings
+            .iter()
+            .all(|finding| !finding.message.contains("needs the captured url")),
+        "no needs-the-captured-url finding: {:?}",
+        report.findings
+    );
+
+    // The `external_ref` path (research.web_capture's stored shape) derives the same way.
+    let ext_url = "https://example.org/captured/from-external-ref.pdf";
+    let ext_doc = capture_document_with_external_ref(&pg, &seeded, ext_url).await;
+    let ext_body = merged(
+        &pg,
+        &seeded,
+        json!({
+            "documents": [],
+            "research": [{
+                "source_id": "msp-5",
+                "kind": "secondary",
+                "capture": {"document_id": ext_doc},
+                "claims": [{
+                    "text": "A claim about the throughput result.",
+                    "locator": "ch. 4, pp. 61-74",
+                }],
+            }],
+            "meta": {
+                "slug": "fields-clean",
+                "title": "Fields clean",
+                "rqs": ["RQ-2:complicates"],
+            },
+        }),
+    )
+    .await;
+    let ext_dossier =
+        conveyor_blog::model::Dossier::parse_toml(dossier_toml(&ext_body)).expect("the toml");
+    let ext_source = ext_dossier.source.first().expect("the source");
+    assert_eq!(ext_source.url.as_deref(), Some(ext_url));
+    assert_eq!(
+        ext_source.claim.first().expect("the claim").url.as_deref(),
+        Some(ext_url)
     );
 }

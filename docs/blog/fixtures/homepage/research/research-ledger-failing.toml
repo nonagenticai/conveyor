@@ -1,0 +1,13 @@
+# Failing-ledger dossier fixture for contract/research-ledger-failing.html: the primary claim
+# names its chapter but no page span (a pure structural ledger rule).
+[meta]
+slug = "research-ledger-failing"
+title = "A failing evidence dossier"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A programme is a temporary flexible organisation created to coordinate, direct and oversee the implementation of a set of related projects and activities."
+chapters = "ch. 4"

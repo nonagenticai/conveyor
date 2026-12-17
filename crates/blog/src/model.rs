@@ -132,6 +132,11 @@ pub struct SourceClaim {
     /// A section locator for a secondary source (a captured blog, review or talk).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sections: Option<String>,
+    /// The captured source page this claim rests on; homepage `check_dossier` requires it for a
+    /// secondary claim. Defaulted and omitted when absent so the existing corpus parses and
+    /// exports unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
     /// A bounded quotation (≤ [`MAX_QUOTE_WORDS`] words).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,
@@ -145,23 +150,29 @@ pub struct SourceClaim {
 
 impl SourceClaim {
     /// The dedupe key: the source, the chapters, the page span and the quote (or, when there is
-    /// no quote, the claim text). Two rows with the same key are the same evidence.
+    /// no quote, the claim text), plus its `sections` and `url` when present. Two rows with the
+    /// same key are the same evidence.
     pub fn dedupe_key(&self, source_id: &str) -> String {
         let quote = self.quote.as_deref().unwrap_or(self.text.as_str());
-        format!(
+        let mut key = format!(
             "{}\u{1f}{}\u{1f}{}\u{1f}{}",
             source_id,
             normalize(&self.chapters),
             normalize(self.pages.as_deref().unwrap_or("")),
             normalize(quote)
-        )
+        );
+        append_identity_field(&mut key, "sections", self.sections.as_deref());
+        append_identity_field(&mut key, "url", self.url.as_deref());
+        key
     }
 
     /// The deterministic content id: `c` + the first 12 hex of sha256 over
-    /// `(slug, source_id, chapters, pages, normalized quote/text)`.
+    /// `(slug, source_id, chapters, pages, normalized quote/text)` and, when present, the
+    /// trimmed `sections` and `url`. Absent fields append nothing, so a legacy claim without
+    /// either keeps its exact content-addressed id.
     pub fn content_id(&self, slug: &str, source_id: &str) -> String {
         let quote = self.quote.as_deref().unwrap_or(self.text.as_str());
-        let material = format!(
+        let mut material = format!(
             "{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}",
             slug,
             source_id,
@@ -169,6 +180,8 @@ impl SourceClaim {
             self.pages.as_deref().unwrap_or(""),
             normalize(quote)
         );
+        append_identity_field(&mut material, "sections", self.sections.as_deref());
+        append_identity_field(&mut material, "url", self.url.as_deref());
         let hex = sha256_hex(material.as_bytes());
         format!("c{}", &hex[..12])
     }
@@ -179,6 +192,17 @@ impl SourceClaim {
             .as_deref()
             .map(|quote| quote.split_whitespace().count())
             .unwrap_or(0)
+    }
+}
+
+/// Append a labelled identity component for an optional claim field when it is present and
+/// non-blank. Nothing is appended for an absent field, preserving legacy claim keys and ids.
+fn append_identity_field(target: &mut String, label: &str, value: Option<&str>) {
+    if let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) {
+        target.push('\u{1f}');
+        target.push_str(label);
+        target.push('=');
+        target.push_str(value);
     }
 }
 

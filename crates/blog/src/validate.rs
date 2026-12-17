@@ -121,6 +121,22 @@ pub fn validate(input: &ValidateInput<'_>) -> ValidateOutput {
                 .as_deref()
                 .is_some_and(|s| !s.trim().is_empty());
             if secondary {
+                // Homepage `check_dossier` requires a secondary claim to carry the captured url
+                // before it checks the locator; the url is what pins the claim to a capture.
+                let url = claim.url.as_deref().unwrap_or("").trim();
+                if url.is_empty() {
+                    let slug = dossier.meta.slug.trim();
+                    let slug_display = if slug.is_empty() { "<slug>" } else { slug };
+                    errors.push(error(
+                        "claim_url_missing",
+                        at.clone(),
+                        format!(
+                            "a secondary claim needs the captured url — run `python3 \
+                             scripts/research.py web <url> --slug {slug_display}` and record \
+                             `url = \"<url>\"`"
+                        ),
+                    ));
+                }
                 if !sections && !(pages && chapter) {
                     errors.push(error(
                         "claim_locator_missing",

@@ -38,7 +38,7 @@ fn check_fixture(relative: &str, slug: &str) -> conveyor_blog::CheckReport {
         slug: slug.to_string(),
         source,
         og_cards,
-        dossier_toml: None,
+        dossier_toml: Some(common::CLEAN_DOSSIER.to_string()),
         dossier_present: true,
         sources_toml: None,
     };
