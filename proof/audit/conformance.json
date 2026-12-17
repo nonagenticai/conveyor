@@ -236,7 +236,7 @@
         },
         {
           "detail": "migration adds nullable purpose, scope and review_date columns",
-          "ref": "migrations/0206_architecture_contract_metadata.sql:7-10"
+          "ref": "migrations/0207_architecture_contract_metadata.sql:7-10"
         },
         {
           "detail": "named test invokes architecture.contracts_request and asserts 422 on missing metadata",

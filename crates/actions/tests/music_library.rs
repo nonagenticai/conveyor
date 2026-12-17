@@ -675,6 +675,10 @@ fn track_by_id(list: &Value, id: Uuid) -> &Value {
 /// All four containers are sniffed from their bytes and measured.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn upload_attested_track() {
+    upload_attested_track_case().await;
+}
+
+async fn upload_attested_track_case() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
@@ -778,6 +782,10 @@ async fn upload_attested_track() {
 /// or track row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn upload_without_attestation_refused() {
+    upload_without_attestation_refused_case().await;
+}
+
+async fn upload_without_attestation_refused_case() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let documents_before = document_count(&pg, &alice).await;
@@ -969,6 +977,10 @@ async fn update_attested_change() {
 /// category and former attestation intact.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn update_without_attestation_refused() {
+    update_without_attestation_refused_case().await;
+}
+
+async fn update_without_attestation_refused_case() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let track = upload_track(
@@ -1107,6 +1119,10 @@ async fn delete_retires_track_keeps_attach() {
 /// foreign id exactly as a missing id.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn content_audition_tenant_gated() {
+    content_audition_tenant_gated_case().await;
+}
+
+async fn content_audition_tenant_gated_case() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
@@ -1289,6 +1305,10 @@ async fn list_categories_and_limits() {
 /// a refused change leaves no row, and every tenant catalogue id carries the `tenant_` prefix.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn manifest_committed_writes_only() {
+    manifest_committed_writes_only_case().await;
+}
+
+async fn manifest_committed_writes_only_case() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
@@ -1352,14 +1372,14 @@ async fn manifest_committed_writes_only() {
 // @verify=RUP-MEDIA.3 — the chunk's binding: upload and mutation require an attested rights record.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn music_upload_requires_attestation() {
-    upload_attested_track().await;
-    upload_without_attestation_refused().await;
-    update_without_attestation_refused().await;
+    upload_attested_track_case().await;
+    upload_without_attestation_refused_case().await;
+    update_without_attestation_refused_case().await;
 }
 
 // @verify=RUP-MEDIA.4 — the chunk's binding: the categorised manifest and audition path.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn music_manifest_and_audition() {
-    manifest_committed_writes_only().await;
-    content_audition_tenant_gated().await;
+    manifest_committed_writes_only_case().await;
+    content_audition_tenant_gated_case().await;
 }

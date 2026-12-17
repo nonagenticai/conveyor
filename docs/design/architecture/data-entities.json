@@ -18510,7 +18510,7 @@
     {
       "table": "campaign",
       "context": "work",
-      "created_in": "0207_campaign_lead_sales.sql",
+      "created_in": "0208_campaign_lead_sales.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `campaign` table stores campaign records in the work bounded context.",
@@ -31925,7 +31925,7 @@
     {
       "table": "identity_crosswalk",
       "context": "spine",
-      "created_in": "0205_master_data.sql",
+      "created_in": "0206_master_data.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `identity_crosswalk` table stores identity crosswalk records in the spine bounded context.",
@@ -35931,7 +35931,7 @@
     {
       "table": "lead",
       "context": "work",
-      "created_in": "0207_campaign_lead_sales.sql",
+      "created_in": "0208_campaign_lead_sales.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `lead` table stores lead records in the work bounded context.",
@@ -37201,7 +37201,7 @@
     {
       "table": "master_entity",
       "context": "spine",
-      "created_in": "0205_master_data.sql",
+      "created_in": "0206_master_data.sql",
       "tenancy": "none",
       "lifecycle_class": "mutable",
       "definition": "The `master_entity` table stores master entity records in the spine bounded context.",
@@ -38707,7 +38707,7 @@
     {
       "table": "memory_record_exclusion",
       "context": "inference",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "configuration",
       "definition": "The `memory_record_exclusion` table stores memory record exclusion records in the inference bounded context.",
@@ -46693,7 +46693,7 @@
     {
       "table": "project_deliverable",
       "context": "delivery",
-      "created_in": "0202_project_lifecycle.sql",
+      "created_in": "0203_project_lifecycle.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `project_deliverable` table stores project deliverable records in the delivery bounded context.",
@@ -51291,7 +51291,7 @@
     {
       "table": "run_context_call",
       "context": "work",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `run_context_call` table stores run context call records in the work bounded context.",
@@ -51569,7 +51569,7 @@
     {
       "table": "run_context_manifest",
       "context": "work",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `run_context_manifest` table stores run context manifest records in the work bounded context.",
@@ -52709,7 +52709,7 @@
     {
       "table": "sales_transition",
       "context": "work",
-      "created_in": "0207_campaign_lead_sales.sql",
+      "created_in": "0208_campaign_lead_sales.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `sales_transition` table stores sales transition records in the work bounded context.",
@@ -53511,7 +53511,7 @@
     {
       "table": "source",
       "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `source` table stores source records in the knowledge bounded context.",
@@ -53811,7 +53811,7 @@
     {
       "table": "source_of_truth_matrix",
       "context": "spine",
-      "created_in": "0205_master_data.sql",
+      "created_in": "0206_master_data.sql",
       "tenancy": "none",
       "lifecycle_class": "mutable",
       "definition": "The `source_of_truth_matrix` table stores source of truth matrix records in the spine bounded context.",
@@ -53926,7 +53926,7 @@
     {
       "table": "source_pack",
       "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `source_pack` table stores source pack records in the knowledge bounded context.",
@@ -54074,7 +54074,7 @@
     {
       "table": "source_pack_member",
       "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `source_pack_member` table stores source pack member records in the knowledge bounded context.",
@@ -54190,7 +54190,7 @@
     {
       "table": "source_passage",
       "context": "knowledge",
-      "created_in": "0204_knowledge_read_models.sql",
+      "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `source_passage` table stores source passage records in the knowledge bounded context.",
@@ -55218,7 +55218,7 @@
     {
       "table": "storyboard_event",
       "context": "knowledge",
-      "created_in": "0201_storyboard_authoring.sql",
+      "created_in": "0202_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `storyboard_event` table stores storyboard event records in the knowledge bounded context.",
@@ -55890,7 +55890,7 @@
     {
       "table": "storyboard_panel_image",
       "context": "knowledge",
-      "created_in": "0201_storyboard_authoring.sql",
+      "created_in": "0202_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `storyboard_panel_image` table stores storyboard panel image records in the knowledge bounded context.",
@@ -56174,7 +56174,7 @@
     {
       "table": "storyboard_snapshot",
       "context": "knowledge",
-      "created_in": "0201_storyboard_authoring.sql",
+      "created_in": "0202_storyboard_authoring.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
       "definition": "The `storyboard_snapshot` table stores storyboard snapshot records in the knowledge bounded context.",

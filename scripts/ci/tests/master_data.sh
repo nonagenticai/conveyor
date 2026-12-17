@@ -18,7 +18,7 @@ cd "$ROOT" || exit 2
 
 CHECK="python3 -I scripts/check-master-data.py"
 DATA="docs/design/architecture/master-data.json"
-MIGRATION="migrations/0205_master_data.sql"
+MIGRATION="migrations/0206_master_data.sql"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/master-data.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 

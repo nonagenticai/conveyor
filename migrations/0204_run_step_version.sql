@@ -1,4 +1,4 @@
--- 0203_run_step_version.sql — conveyor#2417: the run trace's checkpoint version.
+-- 0204_run_step_version.sql — conveyor#2417: the run trace's checkpoint version.
 --
 -- `runs.checkpoints.edit` edits a checkpoint's mapped-editable field (`output`) under
 -- optimistic concurrency. The checkpoint is the `run_step` attempt row on the run tree

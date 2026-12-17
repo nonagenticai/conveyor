@@ -91,7 +91,7 @@ if "governed_fixture" in missing:
 PY
   [ $? -eq 0 ] || return 1
 
-  # The governance schema is enforced rows in migration 0202 and matches the ledger.
+  # The governance schema is enforced rows in migration 0210 and matches the ledger.
   [ -f "$MIGRATION" ] \
     && grep -q 'CREATE TABLE data_asset_ownership' "$MIGRATION" \
     && grep -q 'CREATE TABLE data_classification (' "$MIGRATION" \

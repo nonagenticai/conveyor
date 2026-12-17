@@ -1,4 +1,4 @@
--- 0205_master_data.sql — the master entity register, source-of-truth matrix and identity crosswalk.
+-- 0206_master_data.sql — the master entity register, source-of-truth matrix and identity crosswalk.
 --
 -- conveyor#2784 (C2 data governance and management; H2-D1 master entity register and
 -- source-of-truth matrix, H2-D2 cross-system identity crosswalk; DA-R04).

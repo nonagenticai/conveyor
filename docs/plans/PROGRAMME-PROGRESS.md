@@ -434,10 +434,10 @@ draft, 1 superseded. The 303 governed assets also include 70 closures, 51 charte
 diagrams, 118 matrices, 7 principles catalogs); 762 links (413 derivation, 170 realization, 149
 dependency, 30 reuse); 272 contracts (121 delivery contracts, 105 statements of architecture work, 41 statements of intent, 5 requests for architecture); 127 compliance reviews; 70 phase-progress
 rows; 18 maturity rows; 42 skills rows; 38 standard rows; 2 board entries; 1 profile. The action
-census (`docs/design/data/actions.json`) holds **1002 actions across 193 families**;
-the largest families are architecture 42, blog 38, studio 24, media 23, benefits 22, book 21,
-ops 21, cards 20, models 16, documents 16, produce 15, tools 15, programmes 14, meetings 14,
-kata 14, projects 13, procedures 13, analyse 12, cadences 12, storyboards 12.
+census (`docs/design/data/actions.json`) holds **1140 actions across 200 families**;
+the largest families are architecture 42, blog 38, github 37, media 28, projects 24, storyboards 24,
+studio 24, benefits 22, produce 22, book 21, ops 21, cards 20, coding_workspaces 20, data 19,
+analyse 18, documents 16, models 16, tools 15, kata 14, meetings 14.
 
 Architecture and plateau documents: [`current-state.md`](architecture/current-state.md) (as-is),
 [`future-state.md`](architecture/future-state.md) (target and gap closure),
@@ -471,7 +471,7 @@ Architecture and plateau documents: [`current-state.md`](architecture/current-st
 | screen | 31 | 0 | 31 | 0 | 0 | 0 |
 
 The ledger covers 2,167 outputs, 998 actions (against the
-1002-action registry), 72 output categories,
+1140-action registry), 72 output categories,
 71 projects, 31 screens and 3
 instruments. Project rows are 50 PROVEN, 6 UNPROVEN and 15 HONEST-EMPTY; every screen row is
 UNPROVEN; 2,164 of 2,167 output rows are PROVEN and 3 are FALSE (FR Test-authored outputs).
