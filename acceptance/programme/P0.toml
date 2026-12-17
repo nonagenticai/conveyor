@@ -6,6 +6,7 @@ gate_checks = ["P0-project", "P0-baseline", "P0-charter", "P0-closure-outputs", 
 [[check]]
 id = "P0-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "P0's live project row is recorded; it is closed only when the measured acceptance is green"
 

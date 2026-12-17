@@ -20,6 +20,7 @@ gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBL
 [[check]]
 id = "DESIGN-PUBLISH-project"
 check = "project"
+status = "active"
 severity = "P0"
 description = "DESIGN-PUBLISH's live project row is recorded; it is closed only when the measured acceptance is green"
 
