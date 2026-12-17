@@ -563,9 +563,13 @@ def main() -> None:
         + "\n",
         encoding="utf-8",
     )
+    applied_grants = [row for row in recorded_grants if row.get("pending_live") is not True]
+    pending_grants = [row for row in recorded_grants if row.get("pending_live") is True]
     print(
         f"OK: {len(recorded)} role texts applied, {len(recorded_process_agents)} process agents "
-        f"reconciled, {len(recorded_grants)} grants applied; evidence {evidence_dir}"
+        f"reconciled, {len(applied_grants)} grants applied"
+        + (f", {len(pending_grants)} pending_live" if pending_grants else "")
+        + f"; evidence {evidence_dir}"
     )
 
 
