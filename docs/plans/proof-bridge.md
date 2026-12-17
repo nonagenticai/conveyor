@@ -25,7 +25,7 @@ scenario, and the audit records 1 of the 57 proven (43 extraction-wall, 12 unimp
    `trace-observer` (observed run, `traced`). No adapter yields a program-level grade without a
    verifier-checked theorem.
 4. **Certificate** — scenario, contract/theory hashes, link and implementation digests,
-   theorem, axiom list, checker identity, grade (`assumed < traced < refined`).
+   theorem, axiom list, checker identity, link grade (`assumed < traced < extracted`).
 
 ## Contract IR v1 (`proof/contracts/contracts.json`)
 
@@ -132,3 +132,44 @@ corpus · S4 generated-rules and a non-Rust demonstration (#2912: `proof/links/*
 descriptors drive extraction, `spec-ir rules` compiles decision tables to Lean and Python,
 `verify_route` is emitted from the table and certified, and `svc-08.2` is proved over the
 extracted `approval::decide_separation` kernel) · S5 rollout and gate policies.
+
+## S5 — gate policy rollout and certificate path
+
+S5 makes the proof gate policy live and visible instead of advisory by default.
+
+- **Policy on the seeded unit.** A chartered `development_project` may carry `proof_policy`
+  (`spec_name`, `spec_sha256`, `required`, `required_link_grade`), written by
+  `development_projects.charter` into the `proof_policy` row. The seeded project carrying a
+  required policy is chartered through that action (`support::proof::charter_unit(...,
+  required=true)`); no production seed file attaches a policy to the `seed/programme.json`
+  projects — `development_projects.charter` is the one seeding action. `spec_sha256` is frozen
+  at charter, and `required` may be toggled only in the safe direction (the implementer may
+  tighten, never loosen).
+- **A required policy refuses close without a certificate.**
+  `development_projects.close` resolves `proof_policy` through the same `lean_proof` gate arm a
+  PM gate uses. Advisory mode (`required: false`) records `lean_proof: "missing"` in the
+  closure `dod`; required mode refuses with `422 gate_evidence_missing` naming `lean_proof` and
+  the policy pin until a proven certificate exists over the engine-derived current
+  `facts_sha256`, the pinned `spec_sha256`, intact certificate and facts digests, and a
+  `proof.link_grade` at or above `required_link_grade` (default `assumed`).
+- **Canonical link-grade vocabulary.** `proof.link_grade` is `assumed | traced | extracted`,
+  ordered `assumed < traced < extracted`. `assumed` is the default and the grade of every
+  hand-written model; `traced` is derived by `proofs.record` from a facts document with
+  `kind = "trace"` (the observed-run trace tier; never from a caller field); `extracted` is
+  code-level evidence and is not produced on this action plane. The acceptance-certificate
+  schema's `grade: "refined"` (with `method` `aeneas` or `generated-rules`) is a separate
+  attribute of `proof/certificates/*.json`, not a link grade.
+- **Honest ingestion.** `proofs.record` refuses any facts document claiming `extracted`
+  (`link_grade`, `grade` or `backend` at top level or under `link`) with
+  `422 proof_link_grade_not_produced`; extraction is admitted only through the cross-repo
+  producer record (`proof/verifier/<theorem>.json` checked by
+  `scripts/proof/certificate.py --check` over the extracted Aeneas tree), which no action on
+  this plane writes. A caller's grade claim cannot upgrade a stored row: `proofs.record`
+  derives the stored `link_grade` from the facts `kind`.
+- **Proof surfaces show the gap.** `proofs.catalogue` appends one named `policy_gap` entry to
+  its `gaps` array for every development project whose `proof_policy.required` is true and has
+  no valid certificate — the same evaluation the close refuses with. The entry carries
+  `verify: "PROOF-POLICY"`, `classification: "policy_gap"`, the refusal `code`, the
+  `development_project_id`, the pinned `spec_name`/`spec_sha256`, `required_link_grade` and a
+  `reason`. `proofs.list` with `subject_type: "unit"` returns no row until a certificate
+  exists, and the catalogue gap clears once a valid certificate is recorded.
