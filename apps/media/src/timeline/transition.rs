@@ -36,8 +36,13 @@ fn video_args(
     let mut graph: Vec<String> = Vec::new();
     let mut video = "[0:v]".to_string();
     let mut length = plan.segments[0].seconds();
-    for index in 1..parts.len() {
-        let segment = &plan.segments[index];
+    for (index, segment) in plan
+        .segments
+        .iter()
+        .enumerate()
+        .skip(1)
+        .take(parts.len().saturating_sub(1))
+    {
         let overlap = segment
             .transition_in
             .as_ref()
@@ -93,8 +98,13 @@ fn audio_args(
     }
     let mut graph: Vec<String> = Vec::new();
     let mut audio = "[1:a]".to_string();
-    for index in 1..parts.len() {
-        let segment = &plan.segments[index];
+    for (index, segment) in plan
+        .segments
+        .iter()
+        .enumerate()
+        .skip(1)
+        .take(parts.len().saturating_sub(1))
+    {
         let next = format!("[a{index}]");
         match &segment.transition_in {
             Some(transition) => {
