@@ -515,27 +515,26 @@ pub async fn run_commission(
 }
 
 /// Build the GitHub transport from the invocation's supplied sources, falling back to the
-/// tenant's sealed `github.token`. Absent means "cannot prove", never "anonymous read".
+/// tenant's sealed `github.token`. Either source may be a raw bearer token or the JSON App
+/// credential. Absent means "cannot prove", never "anonymous read".
 pub(crate) async fn github_client(tx: &mut PgConnection, ctx: &HandlerCtx) -> Option<GitHub> {
-    let token = match ctx.sources.github_read_token.as_deref() {
+    let credential = match ctx.sources.github_read_token.as_deref() {
         Some(token) if !token.trim().is_empty() => token.trim().to_owned(),
-        _ => {
-            match conveyor_store::secret::open_named_tx(
-                &mut *tx,
-                ctx.tenant,
-                crate::integrations::research_evidence::GITHUB_TOKEN_SECRET,
-            )
-            .await
-            {
-                Ok(bytes) => String::from_utf8(bytes)
-                    .ok()
-                    .map(|token| token.trim().to_owned())
-                    .filter(|token| !token.is_empty())?,
-                Err(_) => return None,
-            }
-        }
+        _ => match conveyor_store::secret::open_named_tx(
+            &mut *tx,
+            ctx.tenant,
+            crate::integrations::research_evidence::GITHUB_TOKEN_SECRET,
+        )
+        .await
+        {
+            Ok(bytes) => String::from_utf8(bytes)
+                .ok()
+                .map(|token| token.trim().to_owned())
+                .filter(|token| !token.is_empty())?,
+            Err(_) => return None,
+        },
     };
-    GitHub::with_api(token, &ctx.sources.github_api_base).ok()
+    GitHub::with_credential(&credential, &ctx.sources.github_api_base, None).ok()
 }
 
 /// `blog.commission_check`: prove a backlog row unclaimed, or say why it cannot be proven.

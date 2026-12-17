@@ -22,16 +22,38 @@
 
 use std::time::Duration;
 
+use std::sync::Arc;
+
 use base64::Engine as _;
 use reqwest::{Client, Method, Response, StatusCode};
 use serde_json::{Value, json};
 use sha1::{Digest as _, Sha1};
+use tokio::sync::Mutex;
+
+use crate::integrations::github_app::{GitHubApp, GitHubCredential, parse_credential};
 
 /// The public API root. Tests point this at a local stub.
 pub const DEFAULT_API: &str = "https://api.github.com";
 
 /// The per-call timeout. A blob upload is small; a hung GitHub must not hold a job for minutes.
 pub const DEFAULT_TIMEOUT_MS: u64 = 60_000;
+
+/// The API base from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API.
+fn api_base_from_env() -> String {
+    std::env::var("CONVEYOR_GITHUB_API_BASE")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_API.to_owned())
+}
+
+/// Normalise and validate an API base.
+fn normalize_api(api: &str) -> Result<String, GitHubError> {
+    let api = api.trim().trim_end_matches('/').to_owned();
+    if !(api.starts_with("http://") || api.starts_with("https://")) {
+        return Err(GitHubError::Unavailable);
+    }
+    Ok(api)
+}
 
 /// A repository the caller named by URL.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -274,6 +296,10 @@ pub enum GitHubError {
         /// What was missing (`repository`, `branch`, `commit`, …).
         what: &'static str,
     },
+    /// The sealed credential is malformed or does not match the repository's installation.
+    /// The message never contains key or token material.
+    #[error("the GitHub credential is invalid: {0}")]
+    Credential(String),
     /// 422 — GitHub rejected the document (a branch collision, a bad tree, …).
     #[error("GitHub rejected the request: {status} {body}")]
     Validation {
@@ -298,12 +324,22 @@ impl GitHubError {
     }
 }
 
+/// How the transport authenticates: a raw bearer token (PAT) or a GitHub App that mints
+/// installation tokens.
+#[derive(Clone)]
+enum TokenSource {
+    Static(String),
+    App(GitHubApp),
+}
+
 /// The GitHub client.
 #[derive(Clone)]
 pub struct GitHub {
     client: Client,
     api: String,
-    token: String,
+    source: TokenSource,
+    /// Cached identity (`login`, numeric id) for this credential. Shared by clones.
+    identity: Arc<Mutex<Option<(String, u64)>>>,
 }
 
 impl std::fmt::Debug for GitHub {
@@ -318,11 +354,14 @@ impl std::fmt::Debug for GitHub {
 impl GitHub {
     /// Build from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API, with an explicit token.
     pub fn new(token: impl Into<String>) -> Result<Self, GitHubError> {
-        let api = std::env::var("CONVEYOR_GITHUB_API_BASE")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| DEFAULT_API.to_owned());
+        let api = api_base_from_env();
         Self::with_api(token, &api)
+    }
+
+    /// Build from the environment with a sealed credential in either shape (PAT or App JSON).
+    pub fn new_credential(credential: impl AsRef<str>) -> Result<Self, GitHubError> {
+        let api = api_base_from_env();
+        Self::with_credential(credential.as_ref(), &api, None)
     }
 
     /// Build against a named API base. The test stub uses this.
@@ -331,27 +370,97 @@ impl GitHub {
         if token.trim().is_empty() {
             return Err(GitHubError::Unavailable);
         }
-        let api = api.trim().trim_end_matches('/').to_owned();
-        if !(api.starts_with("http://") || api.starts_with("https://")) {
-            return Err(GitHubError::Unavailable);
-        }
+        let api = normalize_api(api)?;
+        Self::build_client(api, TokenSource::Static(token))
+    }
+
+    /// Build against a named API base from a sealed credential: a raw bearer token or the JSON
+    /// App credential. When `installation_ref` is non-empty it must match the credential's
+    /// `installation_id`; a mismatch is refused.
+    ///
+    /// # Errors
+    ///
+    /// [`GitHubError::Unavailable`] for a blank credential or a non-http(s) API base,
+    /// [`GitHubError::Credential`] for a malformed or mismatched App credential, and
+    /// [`GitHubError::Transport`] when the HTTP client cannot be built.
+    pub fn with_credential(
+        credential: &str,
+        api: &str,
+        installation_ref: Option<&str>,
+    ) -> Result<Self, GitHubError> {
+        let parsed = parse_credential(credential, installation_ref)?;
+        let api = normalize_api(api)?;
+        let source = match parsed {
+            GitHubCredential::Token(token) => TokenSource::Static(token),
+            GitHubCredential::App(credential) => {
+                TokenSource::App(GitHubApp::from_credential(&credential, &api)?)
+            }
+        };
+        Self::build_client(api, source)
+    }
+
+    fn build_client(api: String, source: TokenSource) -> Result<Self, GitHubError> {
         let client = Client::builder()
             .timeout(Duration::from_millis(DEFAULT_TIMEOUT_MS))
             .build()
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
-        Ok(Self { client, api, token })
+        Ok(Self {
+            client,
+            api,
+            source,
+            identity: Arc::new(Mutex::new(None)),
+        })
     }
 
-    fn request(&self, method: Method, path: &str) -> reqwest::RequestBuilder {
+    /// The bearer token for one API call. A PAT returns its static token; an App mints (or
+    /// reuses) an installation token.
+    async fn bearer(&self) -> Result<String, GitHubError> {
+        match &self.source {
+            TokenSource::Static(token) => Ok(token.clone()),
+            TokenSource::App(app) => app.installation_token().await,
+        }
+    }
+
+    fn authed_request(&self, method: Method, path: &str, bearer: &str) -> reqwest::RequestBuilder {
         self.client
             .request(method, format!("{}{}", self.api, path))
-            .header("Authorization", format!("Bearer {}", self.token))
+            .header("Authorization", format!("Bearer {bearer}"))
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "conveyor-publish")
     }
 
+    async fn request(
+        &self,
+        method: Method,
+        path: &str,
+    ) -> Result<reqwest::RequestBuilder, GitHubError> {
+        let bearer = self.bearer().await?;
+        Ok(self.authed_request(method, path, &bearer))
+    }
+
     async fn send(
+        &self,
+        method: Method,
+        path: &str,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        let request = self.request(method, path).await?;
+        self.send_request(request, what).await
+    }
+
+    async fn send_json(
+        &self,
+        method: Method,
+        path: &str,
+        body: &Value,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        let request = self.request(method, path).await?.json(body);
+        self.send_request(request, what).await
+    }
+
+    async fn send_request(
         &self,
         request: reqwest::RequestBuilder,
         what: &'static str,
@@ -397,12 +506,26 @@ impl GitHub {
         })
     }
 
-    /// The token's own user: `login` and numeric `id`. The publish commit is attributed to this
-    /// identity by the GitHub API, so its DCO trailer has to name the same account.
+    /// The credential's own identity: `login` and numeric `id`. The publish commit is attributed
+    /// to this identity by the GitHub API, so its DCO trailer has to name the same account.
+    ///
+    /// A raw token asks `GET /user`; a GitHub App never calls `/user` (installation tokens are
+    /// refused there): it reads `GET /app` with the App JWT for the slug and the public
+    /// `GET /users/{slug}[bot]` for the bot's numeric id. The answer is cached per client.
     pub async fn user_identity(&self) -> Result<(String, u64), GitHubError> {
-        let value = self
-            .send(self.request(Method::GET, "/user"), "user")
-            .await?;
+        if let Some(identity) = self.identity.lock().await.as_ref() {
+            return Ok(identity.clone());
+        }
+        let identity = match &self.source {
+            TokenSource::Static(_) => self.user_identity_from_user().await?,
+            TokenSource::App(app) => self.user_identity_from_app(app).await?,
+        };
+        *self.identity.lock().await = Some(identity.clone());
+        Ok(identity)
+    }
+
+    async fn user_identity_from_user(&self) -> Result<(String, u64), GitHubError> {
+        let value = self.send(Method::GET, "/user", "user").await?;
         let login = value
             .get("login")
             .and_then(Value::as_str)
@@ -414,16 +537,42 @@ impl GitHub {
         Ok((login.to_owned(), id))
     }
 
+    async fn user_identity_from_app(&self, app: &GitHubApp) -> Result<(String, u64), GitHubError> {
+        let jwt = app.jwt().map_err(GitHubError::Credential)?;
+        let request = self.authed_request(Method::GET, "/app", &jwt);
+        let value = self.send_request(request, "app").await?;
+        let slug = value
+            .get("slug")
+            .and_then(Value::as_str)
+            .filter(|slug| !slug.is_empty())
+            .ok_or_else(|| GitHubError::Protocol("the App has no slug".to_owned()))?;
+        let login = format!("{slug}[bot]");
+        // GitHub's bot user is public: read it without sending any credential.
+        let url = format!("{}/users/{}", self.api, encode_component(&login));
+        let response = self
+            .client
+            .get(&url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("User-Agent", "conveyor-publish")
+            .send()
+            .await
+            .map_err(|error| GitHubError::Transport(error.to_string()))?;
+        let value = self.check(response, "user").await?;
+        let id = value.get("id").and_then(Value::as_u64).ok_or_else(|| {
+            GitHubError::Protocol("the App bot user has no numeric id".to_owned())
+        })?;
+        Ok((login, id))
+    }
+
     /// The commit SHA a branch points at.
     pub async fn branch_head(&self, repo: &RepoRef, branch: &str) -> Result<String, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/git/ref/heads/{}",
-                        repo.owner, repo.name, branch
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/git/ref/heads/{}",
+                    repo.owner, repo.name, branch
                 ),
                 "branch",
             )
@@ -439,10 +588,8 @@ impl GitHub {
     pub async fn commit_tree(&self, repo: &RepoRef, commit: &str) -> Result<String, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/git/commits/{}", repo.owner, repo.name, commit),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/git/commits/{}", repo.owner, repo.name, commit),
                 "commit",
             )
             .await?;
@@ -457,12 +604,10 @@ impl GitHub {
     pub async fn tree(&self, repo: &RepoRef, tree: &str) -> Result<Vec<TreeEntry>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/git/trees/{}?recursive=1",
-                        repo.owner, repo.name, tree
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/git/trees/{}?recursive=1",
+                    repo.owner, repo.name, tree
                 ),
                 "tree",
             )
@@ -496,12 +641,10 @@ impl GitHub {
             "encoding": "base64",
         });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/git/blobs", repo.owner, repo.name),
-                )
-                .json(&body),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/git/blobs", repo.owner, repo.name),
+                &body,
                 "blob",
             )
             .await?;
@@ -532,12 +675,10 @@ impl GitHub {
             .collect();
         let body = json!({ "base_tree": base_tree, "tree": tree });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/git/trees", repo.owner, repo.name),
-                )
-                .json(&body),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/git/trees", repo.owner, repo.name),
+                &body,
                 "tree",
             )
             .await?;
@@ -558,12 +699,10 @@ impl GitHub {
     ) -> Result<String, GitHubError> {
         let body = json!({ "message": message, "tree": tree, "parents": parents });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/git/commits", repo.owner, repo.name),
-                )
-                .json(&body),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/git/commits", repo.owner, repo.name),
+                &body,
                 "commit",
             )
             .await?;
@@ -582,12 +721,10 @@ impl GitHub {
         sha: &str,
     ) -> Result<(), GitHubError> {
         let body = json!({ "ref": format!("refs/heads/{branch}"), "sha": sha });
-        self.send(
-            self.request(
-                Method::POST,
-                &format!("/repos/{}/{}/git/refs", repo.owner, repo.name),
-            )
-            .json(&body),
+        self.send_json(
+            Method::POST,
+            &format!("/repos/{}/{}/git/refs", repo.owner, repo.name),
+            &body,
             "ref",
         )
         .await
@@ -605,12 +742,10 @@ impl GitHub {
     ) -> Result<Pull, GitHubError> {
         let payload = json!({ "title": title, "body": body, "head": head, "base": base });
         let value = self
-            .send(
-                self.request(
-                    Method::POST,
-                    &format!("/repos/{}/{}/pulls", repo.owner, repo.name),
-                )
-                .json(&payload),
+            .send_json(
+                Method::POST,
+                &format!("/repos/{}/{}/pulls", repo.owner, repo.name),
+                &payload,
                 "pull request",
             )
             .await?;
@@ -633,12 +768,10 @@ impl GitHub {
     pub async fn list_pulls(&self, repo: &RepoRef) -> Result<Vec<PullSummary>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/pulls?state=open&per_page=100",
-                        repo.owner, repo.name
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/pulls?state=open&per_page=100",
+                    repo.owner, repo.name
                 ),
                 "pull requests",
             )
@@ -655,10 +788,8 @@ impl GitHub {
     pub async fn get_pull(&self, repo: &RepoRef, number: u64) -> Result<PullStatus, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name),
                 "pull request",
             )
             .await?;
@@ -677,12 +808,10 @@ impl GitHub {
     ) -> Result<Vec<CheckRun>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
-                        repo.owner, repo.name
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
+                    repo.owner, repo.name
                 ),
                 "check runs",
             )
@@ -702,12 +831,10 @@ impl GitHub {
         }
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/actions/runs/{}",
-                        repo.owner, repo.name, run_id
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/actions/runs/{}",
+                    repo.owner, repo.name, run_id
                 ),
                 "run",
             )
@@ -750,12 +877,10 @@ impl GitHub {
         }
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/compare/{}...{}",
-                        repo.owner, repo.name, base, head
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/compare/{}...{}",
+                    repo.owner, repo.name, base, head
                 ),
                 "compare",
             )
@@ -775,10 +900,8 @@ impl GitHub {
     pub async fn branches(&self, repo: &RepoRef) -> Result<Vec<String>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/branches?per_page=100", repo.owner, repo.name),
                 "branches",
             )
             .await?;
@@ -799,12 +922,10 @@ impl GitHub {
     pub async fn pulls_all(&self, repo: &RepoRef) -> Result<Vec<PullSearchRow>, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/pulls?state=all&per_page=100",
-                        repo.owner, repo.name
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/pulls?state=all&per_page=100",
+                    repo.owner, repo.name
                 ),
                 "pull requests",
             )
@@ -853,10 +974,8 @@ impl GitHub {
         let q = format!("repo:{}/{} {}", repo.owner, repo.name, query.trim());
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/search/commits?q={}&per_page=100", encode_component(&q)),
-                ),
+                Method::GET,
+                &format!("/search/commits?q={}&per_page=100", encode_component(&q)),
                 "commit search",
             )
             .await?;
@@ -923,7 +1042,7 @@ impl GitHub {
             url.push_str("?ref=");
             url.push_str(&encode_component(reference));
         }
-        let value = self.send(self.request(Method::GET, &url), "file").await?;
+        let value = self.send(Method::GET, &url, "file").await?;
         if value.get("type").and_then(Value::as_str) != Some("file") {
             return Err(GitHubError::NotFound { what: "file" });
         }
@@ -978,14 +1097,12 @@ impl GitHub {
         }
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/git/blobs/{}",
-                        repo.owner,
-                        repo.name,
-                        encode_component(sha)
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/git/blobs/{}",
+                    repo.owner,
+                    repo.name,
+                    encode_component(sha)
                 ),
                 "blob",
             )
@@ -1017,10 +1134,8 @@ impl GitHub {
     pub async fn pull(&self, repo: &RepoRef, number: u64) -> Result<PullState, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/pulls/{}", repo.owner, repo.name, number),
-                ),
+                Method::GET,
+                &format!("/repos/{}/{}/pulls/{}", repo.owner, repo.name, number),
                 "pull request",
             )
             .await?;
@@ -1059,14 +1174,12 @@ impl GitHub {
     pub async fn commit_sha(&self, repo: &RepoRef, reference: &str) -> Result<String, GitHubError> {
         let value = self
             .send(
-                self.request(
-                    Method::GET,
-                    &format!(
-                        "/repos/{}/{}/commits/{}",
-                        repo.owner,
-                        repo.name,
-                        encode_component(reference)
-                    ),
+                Method::GET,
+                &format!(
+                    "/repos/{}/{}/commits/{}",
+                    repo.owner,
+                    repo.name,
+                    encode_component(reference)
                 ),
                 "commit",
             )

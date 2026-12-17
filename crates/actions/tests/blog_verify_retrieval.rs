@@ -30,6 +30,14 @@ struct Fixture {
 }
 
 async fn fixture(pg: &support::Pg, seeded: &support::Seeded) -> Fixture {
+    fixture_with_credential(pg, seeded, None).await
+}
+
+async fn fixture_with_credential(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    repository_credential: Option<&[u8]>,
+) -> Fixture {
     let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
         .await
         .expect("scoped tx");
@@ -42,6 +50,21 @@ async fn fixture(pg: &support::Pg, seeded: &support::Seeded) -> Fixture {
     )
     .await
     .expect("the site bearer secret");
+    let credential_secret_id = match repository_credential {
+        Some(bytes) => Some(
+            conveyor_store::secret::create_secret_tx(
+                &mut tx,
+                seeded.tenant,
+                "github.read",
+                bytes,
+                "tenant",
+            )
+            .await
+            .expect("the repository credential secret")
+            .id,
+        ),
+        None => None,
+    };
     let repository = conveyor_store::repository::create_repository_tx(
         &mut tx,
         seeded.tenant,
@@ -50,7 +73,7 @@ async fn fixture(pg: &support::Pg, seeded: &support::Seeded) -> Fixture {
             url: "https://github.com/o/r".to_owned(),
             default_branch: "main".to_owned(),
             installation_ref: None,
-            credential_secret_id: None,
+            credential_secret_id,
         },
     )
     .await
@@ -462,5 +485,38 @@ async fn pinned_merge_sha_moved_is_refused() {
             .all(|call| !call.path.contains("/git/")),
         "no merged-tree read after the pinned SHA moved: {:?}",
         fixture.github.calls()
+    );
+}
+
+/// @verify=GA.10 — `blog.verify_retrieval` prefers the repository credential over the
+/// deployment read token when one is configured.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn repository_credential_is_preferred_for_reads() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let fixture = fixture_with_credential(&pg, &seeded, Some(b"repo-credential-token")).await;
+    // github.sources() supplies a deployment read token; the repository credential wins.
+    assert!(fixture.github.sources().github_read_token.is_some());
+
+    let outcome = verify(&pg, &seeded, &fixture, input(&fixture, None, None))
+        .await
+        .expect("verify reads the merged tree with the repository credential");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let calls = fixture.github.calls();
+    let pull_call = calls
+        .iter()
+        .find(|call| call.method == "GET" && call.path.ends_with("/pulls/7"))
+        .expect("the PR read");
+    assert_eq!(
+        pull_call.header("authorization"),
+        Some("Bearer repo-credential-token"),
+        "the repository credential wins over the deployment read token"
+    );
+    assert!(
+        calls
+            .iter()
+            .all(|call| call.header("authorization") != Some("Bearer test-github-token")),
+        "the deployment read token is never sent when a repository credential is configured"
     );
 }
