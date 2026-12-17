@@ -3,7 +3,7 @@
 
 Every action row in `docs/evidence/claims.json` is either `PROVEN` by an executed probe or named
 here as an exact residual: its class, the obstacle the probe measured, an owner and a review date.
-The write, destructive and spend rows are owned by `scripts/claims/write-bindings.json` (the binding
+The write-class (write, destructive, spend, send) rows are owned by `scripts/claims/write-bindings.json` (the binding
 map, the live-probe receipts and its own residual set); this file owns every other non-PROVEN
 action row. Together the two files leave no non-PROVEN action row unowned.
 
@@ -50,7 +50,7 @@ SCHEMA = "action-residuals/v1"
 POLICY_VERSION = 1
 # The unit that owns every non-PROVEN action row's remediation link (the studio claims feed).
 REMEDIATION = "#2997"
-WRITE_CLASSES = ("write", "destructive", "spend")
+WRITE_CLASSES = ("write", "destructive", "spend", "send")
 REVIEW_AT = "2027-01-12"
 
 # The classes and the role that resolves each. A class is earned from the probe's measured reason
