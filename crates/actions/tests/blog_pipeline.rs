@@ -578,6 +578,84 @@ async fn beat_slices_refuses_a_whole_dossier_slice() {
     );
 }
 
+/// @verify=VCP.8 — the research hand-off exposes the dossier's capture documents with their
+/// url, fetched_at, title and text_sha256 so publish carries them in the same PR.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn beat_slices_handoff_exposes_captures() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-beat-captures", "alice", "Alice").await;
+    let capture_body = "# Captured page\n\nStatic text.";
+    let capture_url = "https://example.test/captured-page";
+    let capture_hash = conveyor_blog::sha256_hex(capture_body.as_bytes());
+    let capture_id = Uuid::now_v7();
+    {
+        let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+            .await
+            .expect("scope the capture insert");
+        conveyor_store::document::create_document_tx(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::document::NewDocument {
+                id: capture_id,
+                project_id: None,
+                card_id: None,
+                parent_document_id: None,
+                kind: "document".to_owned(),
+                title: "Captured page".to_owned(),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(capture_hash.clone()),
+                body: Some(capture_body.to_owned()),
+                external_ref: Some(capture_url.to_owned()),
+                meta: json!({
+                    "url": capture_url,
+                    "fetched_at": "2026-12-17T08:58:40Z",
+                    "text_sha256": capture_hash,
+                    "links": []
+                }),
+                publishable: false,
+                category: Some("evidence".to_owned()),
+                unit: None,
+                created_by: Some(seeded.user_id),
+                updated_by: Some(seeded.user_id),
+            },
+        )
+        .await
+        .expect("create the capture document");
+        tx.commit().await.expect("commit the capture document");
+    }
+    let dossier = DOSSIER.replace(
+        "[[source]]\nid = \"msp-5\"\n",
+        &format!(
+            "[[source]]\nid = \"msp-5\"\nkind = \"secondary\"\nurl = \"{capture_url}\"\ndocument_id = \"{capture_id}\"\n"
+        ),
+    );
+    assert!(dossier.contains(&capture_id.to_string()), "{dossier}");
+    let merged = merge(&pg, &seeded, &dossier).await;
+    let beat_claims = partition(&merged.claim_ids);
+    let first = beat_slices(
+        &pg,
+        &seeded,
+        &merged.document_id,
+        outline_result(&beat_claims),
+    )
+    .await
+    .expect("the partition slices");
+    let captures = first["output"]["captures"]
+        .as_array()
+        .expect("the hand-off carries a captures array");
+    assert_eq!(captures.len(), 1, "{captures:?}");
+    let capture = &captures[0];
+    assert_eq!(capture["document_id"], json!(capture_id.to_string()));
+    assert_eq!(capture["url"], json!(capture_url));
+    assert_eq!(capture["fetched_at"], json!("2026-12-17T08:58:40Z"));
+    assert_eq!(capture["title"], json!("Captured page"));
+    assert_eq!(
+        capture["text_sha256"],
+        json!(conveyor_blog::sha256_hex(capture_body.as_bytes()))
+    );
+}
+
 // ── Phase 4 (#2574): the article pipeline through the real process/workflow engine ──────────
 
 /// One serial lock for the S3b tests that drive the process/workflow engines: the fake GitHub
@@ -853,7 +931,10 @@ fn research_reference(user: &str) -> String {
     let mut reference = json!({
         "source_id": source_id,
         "kind": "secondary",
-        "capture": {"url": format!("https://example.test/{source_id}")},
+        "capture": {
+            "document_id": pipeline_capture_id(&source_id).to_string(),
+            "url": pipeline_capture_url(&source_id)
+        },
         "claims": claims
             .iter()
             .map(|(text, locator)| json!({"text": text, "locator": locator}))
@@ -1028,6 +1109,62 @@ struct PipelineFixture {
     inference: FakeInference,
 }
 
+/// The deterministic capture document id the fake researcher names for one source.
+fn pipeline_capture_id(source_id: &str) -> Uuid {
+    Uuid::new_v5(
+        &Uuid::NAMESPACE_URL,
+        format!("pipeline-capture:{source_id}").as_bytes(),
+    )
+}
+
+/// The capture URL the fake researcher reports for one source.
+fn pipeline_capture_url(source_id: &str) -> String {
+    format!("https://example.test/{source_id}")
+}
+
+/// Seed one stored web-capture document per source the pipeline briefs use.
+async fn seed_pipeline_captures(fixture: &PipelineFixture) {
+    let mut tx = conveyor_store::begin_scoped(&fixture.pg.owner, fixture.seeded.tenant)
+        .await
+        .expect("scoped capture tx");
+    for source_id in ["goldratt-goal", "msp-5"] {
+        let body = format!("# Capture for {source_id}\n\nEvidence text for {source_id}.\n");
+        let hash = conveyor_blog::sha256_hex(body.as_bytes());
+        let url = pipeline_capture_url(source_id);
+        conveyor_store::document::create_document_tx(
+            &mut tx,
+            fixture.seeded.tenant,
+            &conveyor_store::document::NewDocument {
+                id: pipeline_capture_id(source_id),
+                project_id: None,
+                card_id: None,
+                parent_document_id: None,
+                kind: "document".to_owned(),
+                title: format!("Capture {source_id}"),
+                status: "active".to_owned(),
+                object_key: None,
+                content_hash: Some(hash.clone()),
+                body: Some(body),
+                external_ref: Some(url.clone()),
+                meta: json!({
+                    "url": url,
+                    "fetched_at": "2026-12-09T00:00:00Z",
+                    "text_sha256": hash,
+                    "links": []
+                }),
+                publishable: false,
+                category: Some("evidence".to_owned()),
+                unit: None,
+                created_by: Some(fixture.seeded.user_id),
+                updated_by: Some(fixture.seeded.user_id),
+            },
+        )
+        .await
+        .expect("create the pipeline capture document");
+    }
+    tx.commit().await.expect("commit the pipeline captures");
+}
+
 async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -1048,13 +1185,15 @@ async fn pipeline_fixture(tag: &str) -> PipelineFixture {
     support::set_env("GITHUB_READ_TOKEN", "test-read-token");
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
     let _ = tag;
-    PipelineFixture {
+    let fixture = PipelineFixture {
         pg,
         seeded,
         stub,
         github,
         inference,
-    }
+    };
+    seed_pipeline_captures(&fixture).await;
+    fixture
 }
 
 fn brief(claim: &str, rqs: &[&str], sources: &[&str], artefacts: &[&str]) -> Value {
@@ -2573,6 +2712,54 @@ async fn full_run_reaches_the_validated_publish_plan() {
     assert!(
         dossier.contains(&format!("slug = \"{slug}\"")),
         "the site dossier carries its meta slug: {dossier}"
+    );
+
+    // The research child's captures travelled in the same publish PR: each .md holds the
+    // capture document bytes, its sidecar and web/index.json hash to the published bytes.
+    let web_dir = format!("docs/blog/research/{slug}/web/");
+    let index_bytes = fixture
+        .github
+        .created_file_bytes(&format!("{web_dir}index.json"))
+        .expect("web/index.json reaches the created tree");
+    let index: Value = serde_json::from_slice(&index_bytes).expect("index.json parses");
+    let index_rows = index.as_array().expect("index is an array");
+    assert_eq!(index_rows.len(), 2, "{index}");
+    for source_id in ["goldratt-goal", "msp-5"] {
+        let url = pipeline_capture_url(source_id);
+        let stem = conveyor_actions::blog::publish::capture_stem(&url);
+        let md_path = format!("{web_dir}{stem}.md");
+        let sidecar_path = format!("{web_dir}{stem}.json");
+        let md = fixture
+            .github
+            .created_file_bytes(&md_path)
+            .unwrap_or_else(|| panic!("capture markdown reaches the tree: {md_path}"));
+        assert!(
+            String::from_utf8(md.clone())
+                .expect("capture markdown is UTF-8")
+                .contains(source_id),
+            "the .md holds the source capture bytes"
+        );
+        assert!(
+            fixture.github.created_file_bytes(&sidecar_path).is_some(),
+            "the capture sidecar reaches the tree: {sidecar_path}"
+        );
+        let row = index_rows
+            .iter()
+            .find(|row| row["url"] == json!(url))
+            .unwrap_or_else(|| panic!("index row for {url}: {index}"));
+        assert_eq!(row["text_path"], json!(md_path));
+        assert_eq!(
+            row["text_sha256"],
+            json!(conveyor_blog::sha256_hex(&md)),
+            "index hash matches the published markdown"
+        );
+    }
+    assert!(
+        !input["captures"].is_null()
+            && input["captures"]
+                .as_array()
+                .is_some_and(|rows| rows.len() == 2),
+        "step 9 resolved the research child's captures: {input}"
     );
 
     // The process stops at publish: no later step ran.

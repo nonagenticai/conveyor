@@ -232,6 +232,10 @@ pub enum WebCaptureOut {
         links: Vec<String>,
         /// The captured word count.
         word_count: u32,
+        /// When the page was fetched (RFC 3339 UTC, `YYYY-MM-DDTHH:MM:SSZ`).
+        fetched_at: String,
+        /// The sha256 of the captured Markdown bytes, lowercase hex.
+        text_sha256: String,
     },
     /// The page yielded no static text, or the scraper is unconfigured.
     Unavailable {
@@ -677,6 +681,8 @@ pub struct Capture {
     pub links: Vec<String>,
     /// The word count.
     pub word_count: u32,
+    /// When the page was fetched (RFC 3339 UTC, `YYYY-MM-DDTHH:MM:SSZ`).
+    pub fetched_at: String,
 }
 
 /// The capture core's outcome.
@@ -770,6 +776,7 @@ pub async fn capture_static(
         markdown: text.to_owned(),
         links,
         word_count,
+        fetched_at: chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
     })
 }
 
@@ -804,13 +811,15 @@ pub fn document_from_capture(
         title: capture.title.clone(),
         status: "active".to_owned(),
         object_key: None,
-        content_hash: Some(content_hash),
+        content_hash: Some(content_hash.clone()),
         body: Some(capture.markdown.clone()),
         external_ref: Some(capture.url.clone()),
         meta: json!({
             "url": capture.url,
             "word_count": capture.word_count,
             "links": capture.links,
+            "fetched_at": capture.fetched_at,
+            "text_sha256": content_hash,
         }),
         publishable: false,
         category: Some("evidence".to_owned()),
@@ -1228,6 +1237,7 @@ async fn research_web_capture(
         CaptureResult::Unavailable { reason } => return Ok(WebCaptureOut::Unavailable { reason }),
     };
     let document = document_from_capture(&capture, ctx.tenant, ctx.actor_id);
+    let text_sha256 = sha256_hex(capture.markdown.as_bytes());
     // The document id is content-addressed (tenant + URL + Markdown hash), so a repeat capture of
     // unchanged evidence resolves to the same row instead of duplicating it.
     if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, document.id)
@@ -1237,11 +1247,28 @@ async fn research_web_capture(
             ActionError::internal()
         })?
     {
+        let fetched_at = existing
+            .meta
+            .get("fetched_at")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .map(str::to_owned)
+            .unwrap_or_else(|| existing.created_at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
+        let text_sha256 = existing
+            .meta
+            .get("text_sha256")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .map(str::to_owned)
+            .or_else(|| existing.content_hash.clone())
+            .unwrap_or_else(|| sha256_hex(existing.body.as_deref().unwrap_or_default().as_bytes()));
         return Ok(WebCaptureOut::Found {
             document_id: existing.id.to_string(),
             title: existing.title,
             links: capture.links,
             word_count: capture.word_count,
+            fetched_at,
+            text_sha256,
         });
     }
     let stored = store_capture(&mut *tx, ctx.tenant, &document).await?;
@@ -1250,6 +1277,8 @@ async fn research_web_capture(
         title: capture.title,
         links: capture.links,
         word_count: capture.word_count,
+        fetched_at: capture.fetched_at,
+        text_sha256,
     })
 }
 
@@ -1561,6 +1590,7 @@ mod tests {
             markdown: "# Hello\n\nworld".to_owned(),
             links: vec!["https://example.test/a".to_owned()],
             word_count: 3,
+            fetched_at: "2026-12-17T08:58:40Z".to_owned(),
         };
         let document = document_from_capture(&capture, tenant(42), Uuid::now_v7());
         assert_eq!(document.kind, "document");
@@ -1596,6 +1626,7 @@ mod tests {
             markdown: "# Hello\n\nworld".to_owned(),
             links: Vec::new(),
             word_count: 3,
+            fetched_at: "2026-12-17T08:58:40Z".to_owned(),
         };
         let first = capture_document_id(&capture, tenant(42));
         let second = capture_document_id(&capture, tenant(43));

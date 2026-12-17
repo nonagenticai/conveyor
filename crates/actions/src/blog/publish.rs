@@ -22,6 +22,7 @@ use conveyor_store as store;
 use conveyor_store::blog_evidence::NewArticleEvidence;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use sqlx::PgConnection;
 use uuid::Uuid;
@@ -113,6 +114,25 @@ pub struct PublishFileIn {
     pub register_edit: Option<RegisterEditIn>,
 }
 
+/// One captured web-evidence document carried in the publish plan.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CaptureIn {
+    /// The stored capture document whose bytes become `<stem>.md` (via `research.web_capture`).
+    pub document_id: Uuid,
+    /// The captured page URL.
+    pub url: String,
+    /// When the page was fetched (RFC 3339 UTC); absent takes the document meta or created_at.
+    #[serde(default)]
+    pub fetched_at: Option<String>,
+    /// The page title; absent takes the document title or the URL.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// Expected sha256 of the captured Markdown bytes; a disagreement is refused.
+    #[serde(default)]
+    pub text_sha256: Option<String>,
+}
+
 /// `blog.publish` input.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -127,6 +147,10 @@ pub struct BlogPublishIn {
     pub slug: String,
     /// The ordered file plan.
     pub files: Vec<PublishFileIn>,
+    /// Captured web evidence documents published as `<stem>.md`, `<stem>.json` and
+    /// `web/index.json` under `docs/blog/research/<slug>/web/`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub captures: Vec<CaptureIn>,
 }
 
 /// `blog.publish` output.
@@ -190,6 +214,13 @@ fn allowed_plan_path(path: &str, slug: &str) -> bool {
     let og = format!("assets/og/blog-{slug}.png");
     let figure_source = format!("docs/blog/figures/{slug}/");
     let figure_render = format!("assets/blog/figures/{slug}/");
+    let capture_dir = format!("docs/blog/research/{slug}/web/");
+    let direct_capture = path.strip_prefix(&capture_dir).is_some_and(|rest| {
+        !rest.is_empty()
+            && !rest.contains('/')
+            && (rest.ends_with(".md") || rest.ends_with(".json"))
+            && rest.len() > 3
+    });
     path == article
         || path == research
         || path == og
@@ -197,6 +228,7 @@ fn allowed_plan_path(path: &str, slug: &str) -> bool {
         || path == REGISTER_PATH
         || (path.starts_with(&figure_source) && path.len() > figure_source.len())
         || (path.starts_with(&figure_render) && path.len() > figure_render.len())
+        || direct_capture
 }
 
 /// Validate the plan's shape, its allowed artefact set, and require all four artefacts.
@@ -232,8 +264,9 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
                 &format!("files[{index}].repo_path"),
                 "invalid_path",
                 format!(
-                    "{} is outside the publish plan: the four artefacts, {REGISTER_PATH}, plus \
-                     the figure set under docs/blog/figures/<slug>/ and assets/blog/figures/<slug>/",
+                    "{} is outside the publish plan: the four artefacts, {REGISTER_PATH}, the \
+                     figure set under docs/blog/figures/<slug>/ and assets/blog/figures/<slug>/, \
+                     plus direct .md/.json captures under docs/blog/research/<slug>/web/",
                     file.repo_path
                 ),
             ));
@@ -331,6 +364,225 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
             "plan_incomplete",
             "the plan must carry the article HTML, the research TOML, the OG PNG and the BACKLOG row edit",
         ));
+    }
+    let mut capture_urls: BTreeSet<&str> = BTreeSet::new();
+    for (index, capture) in input.captures.iter().enumerate() {
+        let url = capture.url.trim();
+        if url.is_empty() {
+            return Err(invalid(
+                &format!("captures[{index}].url"),
+                "invalid_capture",
+                "the capture url must not be empty",
+            ));
+        }
+        if !capture_urls.insert(url) {
+            return Err(invalid(
+                &format!("captures[{index}].url"),
+                "duplicate_capture",
+                format!("capture url {url:?} appears twice in the plan"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The deterministic stem `scripts/research.py::_stem` gives a captured URL: the last 48 chars of
+/// the lowercased URL with non-alphanumeric runs collapsed to `-`, plus the first 8 hex chars of
+/// the sha256 of the URL.
+pub fn capture_stem(url: &str) -> String {
+    let lowered = url.to_lowercase();
+    let mut normalized = String::new();
+    let mut dash = false;
+    for ch in lowered.chars() {
+        if ch.is_ascii_lowercase() || ch.is_ascii_digit() {
+            normalized.push(ch);
+            dash = false;
+        } else if !dash {
+            normalized.push('-');
+            dash = true;
+        }
+    }
+    let trimmed = normalized.trim_matches('-');
+    let chars: Vec<char> = trimmed.chars().collect();
+    let tail: String = if chars.len() > 48 {
+        chars[chars.len() - 48..].iter().collect()
+    } else {
+        trimmed.to_owned()
+    };
+    let tail = tail.trim_matches('-');
+    let tail = if tail.is_empty() { "item" } else { tail };
+    format!("{tail}-{}", &digest(url.as_bytes())[..8])
+}
+
+/// One generated capture sidecar (`<stem>.json`).
+#[derive(Serialize)]
+struct CaptureSidecar<'a> {
+    url: &'a str,
+    fetched_at: &'a str,
+    title: &'a str,
+    text_path: &'a str,
+    text_sha256: &'a str,
+    links: &'a [String],
+}
+
+/// One generated `web/index.json` row, field order matching the homepage capture index.
+#[derive(Serialize)]
+struct CaptureIndexRow {
+    url: String,
+    fetched_at: String,
+    text_path: String,
+    title: String,
+    text_sha256: String,
+}
+
+/// Normalise a URL for comparison, ignoring trailing punctuation/slashes (homepage `_same_url`).
+fn url_key(url: &str) -> &str {
+    url.trim().trim_end_matches(['/', '.', ',', ';', ':'])
+}
+
+/// Validate a capture index document and its referenced planned files: every row must carry
+/// `url`, `fetched_at`, `text_path`, `title` and `text_sha256`, the `text_path` must be a direct
+/// file under `docs/blog/research/<slug>/web/`, non-empty, and its bytes must hash to the row's
+/// `text_sha256`.
+fn validate_capture_index(
+    slug: &str,
+    planned: &[PlannedFile],
+    index_bytes: &[u8],
+) -> Result<Vec<Value>, ActionError> {
+    let value: Value = serde_json::from_slice(index_bytes).map_err(|error| {
+        invalid(
+            "files",
+            "capture_index_invalid",
+            format!("web/index.json is not valid JSON: {error}"),
+        )
+    })?;
+    let rows = value.as_array().ok_or_else(|| {
+        invalid(
+            "files",
+            "capture_index_invalid",
+            "web/index.json must be a JSON array of capture rows",
+        )
+    })?;
+    let prefix = format!("docs/blog/research/{slug}/web/");
+    for (index, row) in rows.iter().enumerate() {
+        let object = row.as_object().ok_or_else(|| {
+            invalid(
+                "files",
+                "capture_index_invalid",
+                format!("capture index row {index} is not a JSON object"),
+            )
+        })?;
+        for field in ["url", "fetched_at", "text_path", "title", "text_sha256"] {
+            let present = object
+                .get(field)
+                .and_then(Value::as_str)
+                .is_some_and(|value| !value.trim().is_empty());
+            if !present {
+                return Err(invalid(
+                    "files",
+                    "capture_index_invalid",
+                    format!("capture index row {index} has no {field}"),
+                ));
+            }
+        }
+        let text_path = object
+            .get("text_path")
+            .and_then(Value::as_str)
+            .expect("validated text_path")
+            .trim();
+        let rest = text_path.strip_prefix(&prefix).ok_or_else(|| {
+            invalid(
+                "files",
+                "capture_index_invalid",
+                format!("capture index row {index} names text_path {text_path:?} outside {prefix}"),
+            )
+        })?;
+        if rest.is_empty() || rest.contains('/') {
+            return Err(invalid(
+                "files",
+                "capture_index_invalid",
+                format!(
+                    "capture index row {index} names text_path {text_path:?} that is not a direct file under {prefix}"
+                ),
+            ));
+        }
+        let bytes = planned
+            .iter()
+            .find_map(|file| {
+                if file.repo_path != text_path {
+                    return None;
+                }
+                match &file.source {
+                    PlannedSource::Document { bytes, .. } => Some(bytes.as_slice()),
+                    _ => None,
+                }
+            })
+            .ok_or_else(|| {
+                invalid(
+                    "files",
+                    "capture_index_invalid",
+                    format!(
+                        "capture index row {index} names text_path {text_path:?}, which is not a planned file"
+                    ),
+                )
+            })?;
+        if bytes.is_empty() {
+            return Err(invalid(
+                "files",
+                "capture_index_invalid",
+                format!("capture index row {index} text_path {text_path:?} is empty"),
+            ));
+        }
+        let want = object
+            .get("text_sha256")
+            .and_then(Value::as_str)
+            .expect("validated text_sha256")
+            .trim();
+        let got = digest(bytes);
+        if got != want {
+            return Err(invalid(
+                "files",
+                "capture_index_invalid",
+                format!(
+                    "capture index row {index} text_sha256 {want:?} does not match {text_path:?} ({got})"
+                ),
+            ));
+        }
+    }
+    Ok(rows.clone())
+}
+
+/// Require every URL a dossier cites (its `[[source]].url`) to have a capture index row.
+fn validate_dossier_captures(
+    dossier_toml: &str,
+    slug: &str,
+    index_rows: &[Value],
+) -> Result<(), ActionError> {
+    let dossier = conveyor_blog::model::Dossier::parse_toml(dossier_toml)
+        .map_err(|error| invalid("files", "dossier_invalid_toml", error.to_string()))?;
+    for source in &dossier.source {
+        let Some(url) = source
+            .url
+            .as_deref()
+            .map(str::trim)
+            .filter(|url| !url.is_empty())
+        else {
+            continue;
+        };
+        let covered = index_rows.iter().any(|row| {
+            row.get("url")
+                .and_then(Value::as_str)
+                .is_some_and(|indexed| url_key(indexed) == url_key(url))
+        });
+        if !covered {
+            return Err(invalid(
+                "files",
+                "capture_missing",
+                format!(
+                    "the dossier cites url {url:?}, which has no capture index row under docs/blog/research/{slug}/web/index.json"
+                ),
+            ));
+        }
     }
     Ok(())
 }
@@ -1213,6 +1465,183 @@ async fn blog_publish(
             "the plan must carry the dossier TOML as a stored document",
         )
     })?;
+
+    // P3 captures: each typed capture becomes `<stem>.md` (the document bytes), `<stem>.json`
+    // (its sidecar) and one row of `web/index.json`; all enter the snapshot and the created tree.
+    // Direct `.md`/`.json` files under the same web directory are validated by the same index
+    // gate before any transport or evidence write.
+    let web_dir = format!("docs/blog/research/{}/web/", input.slug);
+    let mut seen_paths: BTreeSet<String> =
+        planned.iter().map(|file| file.repo_path.clone()).collect();
+    let mut index_rows: Vec<CaptureIndexRow> = Vec::new();
+    for (index, capture) in input.captures.iter().enumerate() {
+        let url = capture.url.trim().to_owned();
+        if url.is_empty() {
+            return Err(invalid(
+                &format!("captures[{index}].url"),
+                "invalid_capture",
+                "the capture url must not be empty",
+            ));
+        }
+        let document = store::document::get_document_tx(&mut *tx, ctx.tenant, capture.document_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "blog.publish: read capture document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                invalid(
+                    &format!("captures[{index}].document_id"),
+                    "capture_document_missing",
+                    format!(
+                        "capture document {} does not exist in the tenant",
+                        capture.document_id
+                    ),
+                )
+            })?;
+        let bytes = load_plan_document(&mut *tx, ctx.tenant, capture.document_id, action).await?;
+        if bytes.is_empty() {
+            return Err(invalid(
+                &format!("captures[{index}]"),
+                "capture_empty",
+                format!(
+                    "capture document {} carries no text bytes",
+                    capture.document_id
+                ),
+            ));
+        }
+        let text_sha256 = digest(&bytes);
+        if let Some(expected) = capture
+            .text_sha256
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            && expected != text_sha256
+        {
+            return Err(invalid(
+                &format!("captures[{index}].text_sha256"),
+                "capture_hash_mismatch",
+                format!("capture url {url:?} hashes to {text_sha256}, not the supplied {expected}"),
+            ));
+        }
+        let fetched_at = capture
+            .fetched_at
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                document
+                    .meta
+                    .get("fetched_at")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| document.created_at.format("%Y-%m-%dT%H:%M:%SZ").to_string());
+        let title = capture
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+            .or_else(|| {
+                let title = document.title.trim();
+                (!title.is_empty()).then(|| title.to_owned())
+            })
+            .unwrap_or_else(|| url.clone());
+        let links: Vec<String> = document
+            .meta
+            .get("links")
+            .and_then(Value::as_array)
+            .map(|links| {
+                links
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let stem = capture_stem(&url);
+        let md_path = format!("{web_dir}{stem}.md");
+        let json_path = format!("{web_dir}{stem}.json");
+        let sidecar = CaptureSidecar {
+            url: &url,
+            fetched_at: &fetched_at,
+            title: &title,
+            text_path: &md_path,
+            text_sha256: &text_sha256,
+            links: &links,
+        };
+        let sidecar_bytes = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&sidecar).expect("capture sidecar serialises")
+        )
+        .into_bytes();
+        for (path, file_bytes) in [(md_path.clone(), bytes), (json_path, sidecar_bytes)] {
+            if !seen_paths.insert(path.clone()) {
+                return Err(invalid(
+                    &format!("captures[{index}]"),
+                    "duplicate_path",
+                    format!("{path} appears twice in the plan"),
+                ));
+            }
+            let file_digest = digest(&file_bytes);
+            planned.push(PlannedFile {
+                repo_path: path,
+                source: PlannedSource::Document {
+                    bytes: file_bytes,
+                    digest: file_digest,
+                },
+            });
+        }
+        index_rows.push(CaptureIndexRow {
+            url,
+            fetched_at,
+            text_path: md_path,
+            title,
+            text_sha256,
+        });
+    }
+    if !index_rows.is_empty() {
+        let index_path = format!("{web_dir}index.json");
+        if !seen_paths.insert(index_path.clone()) {
+            return Err(invalid(
+                "captures",
+                "duplicate_path",
+                format!("{index_path} appears twice in the plan"),
+            ));
+        }
+        let index_bytes = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&index_rows).expect("capture index serialises")
+        )
+        .into_bytes();
+        let file_digest = digest(&index_bytes);
+        planned.push(PlannedFile {
+            repo_path: index_path,
+            source: PlannedSource::Document {
+                bytes: index_bytes,
+                digest: file_digest,
+            },
+        });
+    }
+    let index_path = format!("{web_dir}index.json");
+    let index_bytes = planned.iter().find_map(|file| {
+        if file.repo_path != index_path {
+            return None;
+        }
+        match &file.source {
+            PlannedSource::Document { bytes, .. } => Some(bytes.clone()),
+            _ => None,
+        }
+    });
+    let validated_index = match index_bytes {
+        Some(bytes) => validate_capture_index(&input.slug, &planned, &bytes)?,
+        None => Vec::new(),
+    };
+    validate_dossier_captures(&dossier_toml, &input.slug, &validated_index)?;
 
     // P4.6: the register edit is validated before any write transport call. The article manifest
     // is the authority on which RQs the article carries and how its stance moves them.
