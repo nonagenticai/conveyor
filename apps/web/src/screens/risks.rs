@@ -1094,9 +1094,10 @@ pub fn RisksScreen() -> impl IntoView {
                                         >
                                             {(1..=5).map(|value| {
                                                 let text = value.to_string();
+                                                let value_text = text.clone();
                                                 let selected = value == 3;
                                                 view! {
-                                                    <option value=text.clone() selected=selected>
+                                                    <option value=value_text selected=selected>
                                                         {text}
                                                     </option>
                                                 }
