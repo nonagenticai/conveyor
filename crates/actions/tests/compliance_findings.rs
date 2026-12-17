@@ -28,6 +28,9 @@ async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
 }
 
 /// A real project and WBS work package for a CAPA action to link.
+///
+/// A `work_package` node owes its card (`wbs_node_work_package_card_required`, 0097), so the
+/// fixture creates the card on a board/list/type like any real work package.
 async fn seed_work_package(pg: &support::Pg, seeded: &support::Seeded) -> uuid::Uuid {
     let project: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO project (tenant_id, key, name)
@@ -38,12 +41,51 @@ async fn seed_work_package(pg: &support::Pg, seeded: &support::Seeded) -> uuid::
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the project");
-    sqlx::query_scalar(
-        "INSERT INTO wbs_node (tenant_id, project_id, kind, title)
-         VALUES ($1, $2, 'work_package', 'Remediate the control gap') RETURNING id",
+    let board: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name)
+         VALUES ($1, $2, 'Finding remediation board') RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the board");
+    let list: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 0, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the list");
+    let card_type: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'feature', 'Feature') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the card type");
+    let card: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'Remediate the control gap', 0, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the card");
+    sqlx::query_scalar(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+         VALUES ($1, $2, 'work_package', 'Remediate the control gap', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(card)
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the work package")
