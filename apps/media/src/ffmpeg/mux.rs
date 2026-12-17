@@ -642,7 +642,7 @@ mod tests {
             "-i",
             "sine=frequency=1000:duration=1",
             "-af",
-            volume,
+            &format!("volume={volume}"),
             &output.display().to_string(),
         ]);
         let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
