@@ -56,6 +56,7 @@ pub struct LicenceRow {
     pub plan_rate_limit_burst: Option<i32>,
     pub plan_quota_monthly: Option<i32>,
     pub plan_token_budget_monthly: Option<i32>,
+    pub plan_entitlements: Option<Vec<String>>,
 }
 
 /// The shared column list (both enrichment joins expose `l`/`a`/`p`).
@@ -86,7 +87,8 @@ const LICENCE_COLUMNS: &str = "\
        p.rate_limit_rpm AS plan_rate_limit_rpm,
        p.rate_limit_burst AS plan_rate_limit_burst,
        p.quota_monthly AS plan_quota_monthly,
-       p.token_budget_monthly AS plan_token_budget_monthly";
+       p.token_budget_monthly AS plan_token_budget_monthly,
+       p.entitlements AS plan_entitlements";
 
 /// The two joins, ending as the FROM clause the read statements append predicates to.
 const LICENCE_FROM: &str = "\
