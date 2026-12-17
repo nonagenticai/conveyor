@@ -925,7 +925,7 @@ const claimsFixture = {
             payload_sha256: "b".repeat(64),
             programme: {
               programme: [
-                { id: "11111111-1111-4111-8111-111111111111", name: "Live programme", status: "active" },
+                { id: "11111111-1111-4111-8111-111111111111", name: "Live programme", status: "active", created_at: "2026-11-12T14:46:02Z" },
                 { id: "22222222-2222-4222-8222-222222222222", name: "Closed programme", status: "closed" },
               ],
               projects: [
@@ -953,6 +953,7 @@ const claimsFixture = {
                   state: "in_progress",
                   execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
                   scenarios: { evidenced: 2, total: 3 },
+                  specs: { authored: 2, total: 4 },
                   unproven: 1,
                   inconsistent: 0,
                 },
@@ -1270,89 +1271,650 @@ const claimsFixture = {
       } catch {}
     });
 
-    // 10a. L1: in-flight first, completed history below it, with the observed span and spend.
+    // @verify=PORTFOLIO.1 the public portfolio L1 renders only the dashboard sections.
+    // @verify=PORTFOLIO.3 completion is derived from work.progress with exact denominators.
+    // @verify=PORTFOLIO.4 an empty or mutated progress level is never 0% or 100%.
+    // @verify=PORTFOLIO.5 duration comes from programme dates and observed activity.
+    // @verify=PORTFOLIO.6 portfolio-level issues list real blockers with links.
+    // action items are prioritised, capped and link to their target.
+    // 10a. L1: #2966 — the public portfolio is the focused dashboard (Duration, Completion,
+    // Portfolio-level issues, Action items). The delivery timeline Gantt, programme queue,
+    // 73-row Projects table, queue/claims, dependency edges, WSJF backlog, cadence, capacity,
+    // metering and state-of-build band are not composed on L1; L2/L3/L4 below stay intact.
     await page.setViewportSize({ width: 1440, height: 1060 });
     await nav("portfolio");
+    await waitForText("2 / 4 work packages");
     const l1 = await content();
-    const historyText = await page.locator("#main .gantt-history").textContent();
-    check(l1.includes("Delivery timeline · portfolio"), "L1 renders the portfolio timeline");
-    check(l1.includes("Live programme"), "L1 lists the in-flight programme");
-    check(l1.includes("Standalone live initiative"), "L1 lists the in-flight standalone initiative");
-    check(
-      (await page.locator("#main .gantt").count()) === 2,
-      "L1 draws the in-flight Gantt and one completed-history Gantt",
+    const l1Panels = await page.evaluate(() =>
+      [...document.querySelectorAll('#main [data-pf]')]
+        .map((node) => node.getAttribute("data-pf"))
+        .filter((key) => ["duration", "completion", "issues", "actions"].includes(key)),
     );
     check(
-      (await page.locator("#main .gantt-history").count()) === 1,
-      "the completed section is its own Gantt",
+      l1Panels.join(",") === "duration,completion,issues,actions",
+      "PORTFOLIO.1 L1 renders Duration, Completion, Portfolio-level issues and Action items in order",
+    );
+    const l1Headings = await page.locator("#main .pf-panel h2").allInnerTexts();
+    check(
+      l1Headings.join("|") === "Duration|Completion|Portfolio-level issues|Action items",
+      "PORTFOLIO.1 the four dashboard panels carry their headings: " + JSON.stringify(l1Headings),
     );
     check(
-      (await page.locator("#main .gantt-history .gantt-head-label").first().textContent()) ===
-        "Completed · history",
-      "the completed section is labelled as history",
+      (await page.locator("#main .gantt").count()) === 0 &&
+        (await page.locator("#main .build-state").count()) === 0 &&
+        (await page.locator("#main #portfolio-board").count()) === 0 &&
+        (await page.locator("#main .std-rail").count()) === 0 &&
+        !l1.includes("Delivery timeline · portfolio") &&
+        !l1.includes("Programme queue") &&
+        !l1.includes("WSJF backlog") &&
+        !l1.includes("Metering by project") &&
+        !l1.includes("Dependency edges") &&
+        !l1Headings.includes("Projects") &&
+        !l1Headings.includes("Cadence") &&
+        !l1Headings.includes("Capacity"),
+      "PORTFOLIO.1 L1 omits the timeline, projects, queue, dependency, WSJF, cadence, capacity, metering and build-state sections",
     );
-    const sectionOrder = await page.evaluate(() =>
-      [...document.querySelectorAll("#main .gantt")].map((el) =>
-        el.classList.contains("gantt-history") ? "history" : "live",
+    // Duration: programme dates and observed activity.
+    const l1Duration = await page.locator('#main [data-pf="duration"]').innerText();
+    check(l1Duration.includes("12 Nov 2026"), "PORTFOLIO.5 Duration states the programme start date");
+    check(l1Duration.includes("20 Nov 2026"), "PORTFOLIO.5 Duration states the snapshot as-of date");
+    check(l1Duration.includes("8 days"), "PORTFOLIO.5 Duration states the elapsed days");
+    check(
+      l1Duration.includes("1 Jun 2026 → 20 Nov 2026 · 172 days"),
+      "PORTFOLIO.5 Duration states the observed activity span and its length",
+    );
+    check(
+      l1Duration.includes(
+        "6 of 7 projects carry observed activity · 1 without (1 closed)",
       ),
-    );
-    check(sectionOrder.join(",") === "live,history", "in-flight work renders before completed history");
-    check(
-      (await page.locator('#main .gantt-history .gantt-row[data-state="completed"]').count()) === 2,
-      "both completed L1 rows carry the completed state",
+      "PORTFOLIO.5 Duration states activity coverage with the without-status counts",
     );
     check(
-      (await page.locator("#main .gantt-history .gantt-state.completed").count()) === 2,
-      "each completed row states completed in visible text",
+      (await page.locator('#main [data-pf="duration"] [data-pf-tranche]').count()) === 3,
+      "PORTFOLIO.5 Duration draws the compact per-tranche table (T1, T2, Unassigned)",
     );
-    check(historyText.includes("Closed programme"), "L1 lists the completed programme");
+    // Completion: derived work.progress with denominators, from the live read model.
+    const completionText = await page.locator('#main [data-pf="completion"] [data-pf-field="completion-headline"]').innerText();
     check(
-      historyText.includes("Standalone completed initiative"),
-      "L1 lists the completed standalone project",
+      completionText.trim() === "2 / 4 work packages · 50%",
+      "PORTFOLIO.3 Completion headline reads the derived total and rounded percentage: " + completionText,
     );
-    const ganttText = (await page.locator("#main .gantt").allTextContents()).join("\n");
+    const l1Completion = await page.locator('#main [data-pf="completion"]').innerText();
     check(
-      !ganttText.includes("Standalone quiet completed initiative"),
-      "a completed row with no observed activity stays absent from the timeline",
-    );
-    check(
-      historyText.includes("1 Aug 2026 → 30 Sep 2026"),
-      "the completed programme shows its observed span",
-    );
-    check(
-      historyText.includes("2.0M tok · $0.50*"),
-      "a priced completed row shows tokens and money, marked unpriced",
+      l1Completion.includes("2/3 scenarios evidenced") &&
+        l1Completion.includes("2/4 specs authored") &&
+        l1Completion.includes("1 unproven"),
+      "PORTFOLIO.3 Completion states the scenario, spec and unproven sub-line",
     );
     check(
-      historyText.includes("42.0k tok · —*"),
-      "an unpriced-only completed row shows —*, never a dollar figure",
+      l1Completion.includes("The snapshot declares 1 WBS work packages; 4 are linked to cards") &&
+        l1Completion.includes("4 of 7 projects carry no work package"),
+      "PORTFOLIO.3 Completion names the WBS and card linkage counts",
     );
-    check(!l1.includes("$0.00"), "no L1 row prices an unpriced call as $0.00");
+    const closureMeasure = await page.locator('#main [data-pf-measure="closure"]').innerText();
+    const issueMeasure = await page.locator('#main [data-pf-measure="issues"]').innerText();
+    const trancheMeasure = await page.locator('#main [data-pf-measure="tranches"]').innerText();
+    const standardsMeasure = await page.locator('#main [data-pf-measure="standards"]').innerText();
+    const benefitsMeasure = await page.locator('#main [data-pf-measure="benefits"]').innerText();
+    check(closureMeasure.includes("4 / 7 · 57%"), "PORTFOLIO.3 project closure carries closed/delivery-scope and percent");
+    check(
+      issueMeasure.includes("1 / 2 closed · 50%") &&
+        issueMeasure.includes("1 open: 0 claimed, 0 ready, 0 blocked, 0 needs-human, 0 not-ready, 1 no status"),
+      "PORTFOLIO.3 issue closure carries closed/total and the open status breakdown",
+    );
+    check(
+      trancheMeasure.includes("1 / 2 declared closed") &&
+        trancheMeasure.includes("1 active project inside declared-closed tranches"),
+      "PORTFOLIO.3 tranche state carries declared-closed/total and active projects inside closed tranches",
+    );
+    check(
+      /Required-due \d[\d,]*\/\d[\d,]* evidenced/.test(standardsMeasure) &&
+        /Whole record \d[\d,]*\/\d[\d,]* evidenced/.test(standardsMeasure),
+      "PORTFOLIO.3 standards evidenced carries required-due and whole-record denominators",
+    );
+    check(benefitsMeasure.includes("benefits not published"), "PORTFOLIO.3 an absent benefits source says so, never 0%");
+    // Issues panel groups (all six present, honest empty states).
+    const l1Issues = await page.locator('#main [data-pf="issues"]').innerText();
+    check(
+      (await page.locator('#main [data-pf="issues"] [data-pf-group]').count()) === 6,
+      "PORTFOLIO.6 the issues panel carries all six groups",
+    );
+    check(
+      l1Issues.includes("No open blocked or needs-human issue.") &&
+        l1Issues.includes("No declared outputs or closure debt."),
+      "PORTFOLIO.6 absent groups render honest empty states",
+    );
+    // Queue unavailable on file:// (no registry queue) is named, never invented.
+    const l1Actions = await page.locator('#main [data-pf="actions"]').innerText();
+    check(
+      l1Actions.includes("The queue is unavailable; no state is invented."),
+      "PORTFOLIO.7 queue unavailable is named, never invented",
+    );
+    check(
+      (await page.locator('#main [data-pf="actions"] tbody tr[data-pf-action]').count()) <= 12,
+      "PORTFOLIO.7 Action items lists at most 12 rows",
+    );
 
-    // #1129: the L1 summary reads the snapshot's portfolio entry and each programme row carries
-    // its integrity counts; a mutation in the read model moves the displayed total, and an empty
-    // portfolio says exactly that — never 0% or 100%.
-    check(l1.includes("2/4 work packages"), "L1 carries the portfolio's derived total");
-    check(l1.includes("1 done_unproven"), "a programme row names its unproven work packages");
+    // #1129: the L1 completion reads the snapshot's derived portfolio entry; a mutation in the
+    // read model moves the displayed total, and an empty level says "no work packages" with no
+    // percentage, never 0% or 100%.
     await page.evaluate(() => sessionStorage.setItem("qa-progress", "mutated"));
     await nav("portfolio");
-    await waitForText("3/5 work packages");
+    await waitForText("3 / 5 work packages · 60%");
     const l1Mutated = await content();
     check(
-      l1Mutated.includes("3/5 work packages"),
-      "a change in the derived counts reaches the L1 summary",
+      (await page.locator('#main [data-pf="completion"] [data-pf-field="completion-headline"]').innerText()).trim() ===
+        "3 / 5 work packages · 60%",
+      "PORTFOLIO.4 a change in the derived counts reaches the L1 headline (3 / 5 · 60%)",
     );
+    check(l1Mutated.includes("3 / 5 work packages · 60%"), "PORTFOLIO.4 the mutated headline is rendered");
     await page.evaluate(() => sessionStorage.setItem("qa-progress", "empty"));
     await nav("portfolio");
     await waitForText("no work packages");
     const l1Empty = await content();
-    check(l1Empty.includes("no work packages"), "an empty portfolio is an explicit empty state");
+    const emptyHeadline = (
+      await page.locator('#main [data-pf="completion"] [data-pf-field="completion-headline"]').innerText()
+    ).trim();
+    check(emptyHeadline === "no work packages", "PORTFOLIO.4 an empty portfolio headline is 'no work packages'");
     check(
-      !l1Empty.includes("0%") && !l1Empty.includes("100%"),
-      "an empty portfolio authors no percentage",
+      !l1Empty.includes("%") &&
+        !(await page.locator('#main [data-pf="completion"]').innerText()).includes("%"),
+      "PORTFOLIO.4 an empty progress level renders no percentage anywhere on L1",
     );
     await page.evaluate(() => sessionStorage.removeItem("qa-progress"));
     await nav("portfolio");
+    await waitForText("2 / 4 work packages");
+
+    // 10a-2. #2966 live-baseline fixture: the numbers measured on the live snapshot
+    // (73 projects, 0/8 work packages, 1,291 issues, 17 tranches, 222 missing outputs,
+    // 5 rework packages, 4/13 benefits, 2,286 standards artefacts) drive every panel.
+    {
+      const baselineContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+      try {
+        const baselinePage = await baselineContext.newPage();
+        const baselineErrors = [];
+        baselinePage.on("pageerror", (e) => baselineErrors.push(e.message));
+        await baselinePage.route("**/data/snapshot.js", (route) =>
+          route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+        );
+        await baselinePage.route("**/data/standards.js", (route) =>
+          route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+        );
+        await baselinePage.route("**/docs/outputs.js", (route) =>
+          route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+        );
+        const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+        const PROJECT_ID = (i) => uuid(i + 1);
+        const statuses = [
+          ...Array(57).fill("active"),
+          ...Array(11).fill("closed"),
+          ...Array(2).fill("paused"),
+          ...Array(2).fill("draft"),
+          "archived",
+        ];
+        const projects = statuses.map((status, i) => {
+          let tranche;
+          if (status === "active") tranche = i < 47 ? i % 15 : 15;
+          else if (status === "closed") tranche = i - 57; // closed in T0..T10
+          else if (status === "paused") tranche = 15;
+          else if (status === "draft") tranche = 16;
+          else tranche = 0;
+          return {
+            id: PROJECT_ID(i),
+            key: `J${String(i + 1).padStart(2, "0")}`,
+            name: `Baseline project ${i + 1}`,
+            programme_id: "11111111-1111-4111-8111-111111111111",
+            status,
+            meta:
+              i === 57
+                ? { tranche, issues: [], depends_on: [], closure_outputs: ["closure-review"], expected_outputs: [] }
+                : { tranche, issues: [], depends_on: [] },
+          };
+        });
+        // 58 projects with observed activity: 46 active, 9 closed, 1 paused, 1 draft, 1 archived;
+        // 15 without: 11 active, 2 closed, 1 paused, 1 draft.
+        const activityProjects = [];
+        for (let i = 0; i < 46; i += 1) activityProjects.push(i);
+        for (let i = 57; i < 66; i += 1) activityProjects.push(i);
+        activityProjects.push(68, 70, 72); // paused, draft, archived
+        const projectActivity = activityProjects.map((index, position) => ({
+          project_id: PROJECT_ID(index),
+          started_at:
+            position === 0
+              ? "2026-11-13T07:55:11Z"
+              : "2026-11-14T09:00:00Z",
+          last_activity_at:
+            position === activityProjects.length - 1
+              ? "2026-12-15T18:31:33Z"
+              : "2026-12-10T12:00:00Z",
+        }));
+        const projectProgress = {};
+        projects.forEach((project, i) => {
+          const totals = [3, 2, 1, 1, 1];
+          projectProgress[project.id] =
+            i < 5
+              ? {
+                  done: 0,
+                  total: totals[i],
+                  state: "in_progress",
+                  execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                  scenarios: { evidenced: 0, total: 0 },
+                  specs: { authored: 0, total: 0 },
+                  unproven: 0,
+                  inconsistent: 0,
+                }
+              : {
+                  done: 0,
+                  total: 0,
+                  state: "empty",
+                  execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                  scenarios: { evidenced: 0, total: 0 },
+                  specs: { authored: 0, total: 0 },
+                  unproven: 0,
+                  inconsistent: 0,
+                };
+        });
+        const tranches = Array.from({ length: 17 }, (_, number) => ({
+          id: uuid(1000 + number),
+          programme_id: "11111111-1111-4111-8111-111111111111",
+          number,
+          name: `Tranche ${number}`,
+          state: number < 15 ? "closed" : number === 15 ? "authorised" : "planned",
+        }));
+        const trancheReconciliation = Array.from({ length: 17 }, (_, number) => ({
+          number,
+          declared_state: number < 15 ? "closed" : number === 15 ? "authorised" : "planned",
+          authorised: number !== 16,
+          review: number !== 15 && number !== 16 ? { decision: "continue" } : null,
+          projects: { total: 0, active: 0, closed: 0, archived: 0 },
+          flags: number === 15 || number === 16 ? ["review_missing"] : [],
+        }));
+        const wbsNodes = Array.from({ length: 26 }, (_, i) => ({
+          id: uuid(2000 + i),
+          project_id: PROJECT_ID(i < 5 ? 0 : 5),
+          kind: "work_package",
+          title: `WBS package ${i + 1}`,
+          status: "open",
+          card_id: i < 8 ? uuid(3000 + i) : null,
+        }));
+        const benefitProfiles = Array.from({ length: 13 }, (_, i) => ({
+          id: uuid(4000 + i),
+          reference: `BEN-${i + 1}`,
+          status: "tracking",
+        }));
+        const benefitRealisation = Array.from({ length: 13 }, (_, i) => ({
+          reference: `BEN-${i + 1}`,
+          state: i < 4 ? "realised" : "unbaselined",
+        }));
+        const registerProjects = projects.map((project, i) => ({
+          id: project.id,
+          key: project.key,
+          name: project.name,
+          status: project.status,
+          class: i < 68 ? "delivery" : null,
+          missing: {
+            now: i < 39 ? Array.from({ length: 5 }, (_, n) => `now-${n + 1}`) : [],
+            closure:
+              i < 26 ? ["closure-review"] : i === 57 ? ["closure-review"] : [],
+          },
+        }));
+        // Adjust the two closure sets so totals are 195 now and 27 closure across 27 rows:
+        // rows 0..26 carry closure (27 rows total incl. closed project J58), rows 0..38 carry 195 now.
+        const register = {
+          schema: "conveyor-output-register/v1",
+          standard_version: 4,
+          projects: registerProjects,
+          classes: [{ name: "delivery", declared: 1, projects: projects.slice(0, 68).map((p) => p.key) }],
+          drift: [{ project: "J58", field: "closure_outputs", recorded: ["closure-review"], class: ["closure-review"] }],
+          totals: {
+            projects: 73,
+            projects_without_class: 5,
+            declared: 1151,
+            documents: 2206,
+            evidenced: 1322,
+            missing: 222,
+          },
+        };
+        const rework = {
+          schema: "conveyor-rework/v1",
+          summary: { open: 5, packages: 5 },
+          packages: Array.from({ length: 5 }, (_, i) => ({
+            key: `p2-rule-${i + 1}:J${i + 1}`,
+            standard: "MSP",
+            rule: `p2_rule_${i + 1}`,
+            severity: "P2",
+            status: "open",
+            title: `P2 rework package ${i + 1}`,
+          })),
+        };
+        const openIssues = [];
+        const closedIssues = [];
+        for (let n = 1; n <= 90; n += 1) {
+          const labels = [{ name: "unit" }];
+          if (n >= 1 && n <= 4) labels.push({ name: "status:blocked" });
+          if (n >= 5 && n <= 9) labels.push({ name: "status:needs-human" });
+          if (n >= 5 && n <= 7) labels.push({ name: "status:claimed" });
+          if (n >= 10 && n <= 35) labels.push({ name: "status:ready" });
+          if ((n >= 36 && n <= 69) && !(n >= 5 && n <= 7)) labels.push({ name: "status:claimed" });
+          if (n >= 70 && n <= 72) labels.push({ name: "status:not-ready" });
+          openIssues.push({
+            number: n,
+            title:
+              n <= 4
+                ? `Baseline blocked issue ${n}`
+                : n <= 9
+                  ? `Baseline owner decision ${n}`
+                  : n <= 35
+                    ? `Baseline ready unit ${n}`
+                    : `Baseline open issue ${n}`,
+            state: "OPEN",
+            url: `https://github.com/nonagenticai/conveyor/issues/${n}`,
+            updatedAt: "2026-12-10T00:00:00Z",
+            labels,
+          });
+        }
+        for (let n = 91; n <= 1291; n += 1) {
+          closedIssues.push({
+            number: n,
+            title: `Baseline closed unit ${n}`,
+            state: "CLOSED",
+            url: `https://github.com/nonagenticai/conveyor/issues/${n}`,
+            updatedAt: "2026-12-01T00:00:00Z",
+            labels: [{ name: "unit" }, { name: "status:claimed" }],
+          });
+        }
+        const issueRegistry = {
+          schema: "issue-registry/v1",
+          provenance: {
+            tenant: "nonagentic",
+            source: "github:nonagenticai/conveyor",
+            generated_at: "2026-12-14T13:28:32Z",
+          },
+          issues: [...openIssues, ...closedIssues],
+        };
+        const artefacts = Array.from({ length: 2286 }, (_, i) => ({
+          id: `std-${i + 1}`,
+          standard: "MSP",
+          category: `cat-${i + 1}`,
+          status: i < 2248 ? "evidenced" : i < 2260 ? "partial" : "absent",
+          mandatory: true,
+          due_state: "due",
+          subject: { title: `Artefact ${i + 1}` },
+        }));
+        const fixture = {
+          snapshot: {
+            schema: "design-snapshot/v1",
+            tenant: "nonagentic",
+            generated_at: "2026-12-16T22:26:36Z",
+            git_sha: "3ec84052" + "a".repeat(32),
+            deployed_at: "2026-12-17T05:39:29Z",
+            payload_sha256: "f".repeat(64),
+            feedback_url: "https://github.com/nonagenticai/conveyor/discussions",
+            programme: {
+              programme: [
+                {
+                  id: "11111111-1111-4111-8111-111111111111",
+                  name: "conveyor buildout",
+                  status: "active",
+                  created_at: "2026-11-12T14:46:02Z",
+                },
+              ],
+              projects,
+              issue_registry: issueRegistry,
+            },
+            work: {
+              progress: {
+                portfolio: {
+                  done: 0,
+                  total: 8,
+                  state: "in_progress",
+                  execution: { queued: 0, running: 0, succeeded: 17, failed: 1, cancelled: 2 },
+                  scenarios: { evidenced: 0, total: 18 },
+                  specs: { authored: 8, total: 8 },
+                  unproven: 0,
+                  inconsistent: 0,
+                },
+                programme: {},
+                tranche: {},
+                project: projectProgress,
+                card: {},
+              },
+              boards: [],
+              lists: [],
+              cards: [],
+              project_activity: projectActivity,
+            },
+            msp: {
+              tranches,
+              tranche_reconciliation: trancheReconciliation,
+              wbs_nodes: wbsNodes,
+              benefit_profiles: benefitProfiles,
+              benefit_realisation: benefitRealisation,
+              tranche_reviews: [],
+            },
+            programme_health: {
+              tranches: trancheReconciliation,
+              benefits: { profiles: 13, transitions: 13, realised: 4 },
+            },
+            rework,
+            register,
+          },
+          standards: {
+            schema: "design-standards/v1",
+            generated_at: "2026-12-16T22:26:36Z",
+            git_sha: "3ec84052" + "a".repeat(32),
+            summary: {
+              artefacts: 2286,
+              evidenced: 2248,
+              partial: 12,
+              absent: 26,
+              mandatory: 2286,
+              required_due: 2286,
+              required_evidenced: 2248,
+              required_partial: 12,
+              required_absent: 26,
+              standard_version: 4,
+              scope_through_tranche: 8,
+            },
+            artefacts,
+          },
+          outputs: { schema: "design-outputs/v1", outputs: [] },
+        };
+        await baselinePage.addInitScript((data) => {
+          window.CONVEYOR_QA_NO_SNAPSHOT = false;
+          Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+            configurable: true,
+            set() {},
+            get() {
+              return data.snapshot;
+            },
+          });
+          Object.defineProperty(window, "CONVEYOR_STANDARDS", {
+            configurable: true,
+            set() {},
+            get() {
+              return data.standards;
+            },
+          });
+          Object.defineProperty(window, "CONVEYOR_OUTPUTS", {
+            configurable: true,
+            set() {},
+            get() {
+              return data.outputs;
+            },
+          });
+        }, fixture);
+        await baselinePage.goto(`${base}?__nav=baseline#portfolio`);
+        await baselinePage.waitForSelector("h1");
+        await baselinePage.waitForFunction(() =>
+          (document.querySelector('#main [data-pf="completion"]')?.innerText || "").includes(
+            "0 / 8 work packages · 0%",
+          ),
+        );
+        const bText = await baselinePage.locator("#main").innerText();
+        const bDuration = await baselinePage.locator('#main [data-pf="duration"]').innerText();
+        check(
+          bDuration.includes("12 Nov 2026") &&
+            bDuration.includes("16 Dec 2026") &&
+            bDuration.includes("34 days") &&
+            bDuration.includes("13 Nov 2026 → 15 Dec 2026 · 32 days") &&
+            bDuration.includes(
+              "58 of 73 projects carry observed activity · 15 without (11 active, 2 closed, 1 paused, 1 draft)",
+            ),
+          "PORTFOLIO.5 live-baseline Duration: 34 days elapsed, 58/73 coverage with buckets",
+        );
+        check(
+          (await baselinePage.locator('#main [data-pf="duration"] [data-pf-tranche]').count()) === 17,
+          "PORTFOLIO.5 live-baseline Duration draws 17 tranche rows",
+        );
+        check(
+          (
+            await baselinePage
+              .locator('#main [data-pf="completion"] [data-pf-field="completion-headline"]')
+              .innerText()
+          ).trim() === "0 / 8 work packages · 0%",
+          "PORTFOLIO.3 live-baseline Completion headline reads 0 / 8 work packages · 0%",
+        );
+        const bCompletion = await baselinePage.locator('#main [data-pf="completion"]').innerText();
+        check(
+          bCompletion.includes("0/18 scenarios evidenced") &&
+            bCompletion.includes("8/8 specs authored") &&
+            bCompletion.includes("8 declared work packages are 0% evidenced.") &&
+            bCompletion.includes(
+              "The snapshot declares 26 WBS work packages; 8 are linked to cards in the derived progress model, and 68 of 73 projects carry no work package.",
+            ),
+          "PORTFOLIO.3 live-baseline Completion states scenarios/specs and the WBS/card linkage sentence",
+        );
+        check(
+          (await baselinePage.locator('#main [data-pf-measure="closure"]').innerText()).includes(
+            "11 / 70 · 16%",
+          ),
+          "PORTFOLIO.3 live-baseline project closure is 11 / 70 · 16%",
+        );
+        const bIssuesMeasure = await baselinePage
+          .locator('#main [data-pf-measure="issues"]')
+          .innerText();
+        check(
+          bIssuesMeasure.includes("1,201 / 1,291 closed · 93%") &&
+            bIssuesMeasure.includes(
+              "90 open: 37 claimed, 26 ready, 4 blocked, 5 needs-human, 3 not-ready, 18 no status",
+            ),
+          "PORTFOLIO.3 live-baseline issue closure is 1,201 / 1,291 · 93% with the open breakdown",
+        );
+        const bTrancheMeasure = await baselinePage
+          .locator('#main [data-pf-measure="tranches"]')
+          .innerText();
+        check(
+          bTrancheMeasure.includes("15 / 17 declared closed") &&
+            bTrancheMeasure.includes("47 active projects inside declared-closed tranches") &&
+            bTrancheMeasure.includes("T15") &&
+            bTrancheMeasure.includes("T16"),
+          "PORTFOLIO.3 live-baseline tranche state is 15 / 17 with 47 active inside and T15/T16 flags",
+        );
+        const bStandardsMeasure = await baselinePage
+          .locator('#main [data-pf-measure="standards"]')
+          .innerText();
+        check(
+          bStandardsMeasure.includes("2,248/2,286 evidenced (12 partial, 26 absent)"),
+          "PORTFOLIO.3 live-baseline standards evidenced is 2,248/2,286 with partial/absent",
+        );
+        check(
+          (await baselinePage.locator('#main [data-pf-measure="benefits"]').innerText()).includes(
+            "4 / 13 realised · 31%",
+          ),
+          "PORTFOLIO.3 live-baseline benefits realised is 4 / 13 · 31%",
+        );
+        const bIssues = await baselinePage.locator('#main [data-pf="issues"]').innerText();
+        check(
+          (await baselinePage.locator('#main [data-pf-group="blockers"] tr[data-pf-issue]').count()) === 9 &&
+            bIssues.includes("4 blocked · 5 needs-human"),
+          "PORTFOLIO.6 live-baseline blockers group lists the 4 blocked and 5 needs-human issues",
+        );
+        const firstBlockerHref = await baselinePage
+          .locator('#main [data-pf-group="blockers"] tr[data-pf-issue] a')
+          .first()
+          .getAttribute("href");
+        check(
+          /^https:\/\/github\.com\/nonagenticai\/conveyor\/issues\/\d+$/.test(firstBlockerHref || ""),
+          "PORTFOLIO.6 each blocker links its issue",
+        );
+        check(
+          bIssues.includes("5 open rework package") && bIssues.includes("p2-rule-1"),
+          "PORTFOLIO.6 live-baseline rework group counts 5 open packages and links one to a standards filter",
+        );
+        check(
+          bIssues.includes("222 missing declared outputs (195 now + 27 closure)") &&
+            bIssues.includes("5 projects without a class") &&
+            bIssues.includes("1 drift row") &&
+            bIssues.includes("0 outputs due · 1 closure output owed") &&
+            bIssues.includes("missing: closure-review"),
+          "PORTFOLIO.6 live-baseline outputs group states 222 missing (195+27), class-null, drift and closure debt",
+        );
+        const stdLinks = await baselinePage.evaluate(() =>
+          [...document.querySelectorAll('#main [data-pf-group="standards"] a')].map((a) =>
+            a.getAttribute("href"),
+          ),
+        );
+        check(
+          bIssues.includes("12 partial") &&
+            bIssues.includes("26 absent") &&
+            stdLinks.includes("#standards/all/partial/all/all") &&
+            stdLinks.includes("#standards/all/absent/scheduled/all"),
+          "PORTFOLIO.6 live-baseline standards gaps carry the partial/absent counts and filter links",
+        );
+        check(
+          bIssues.includes("T15") &&
+            bIssues.includes("T16") &&
+            bIssues.includes("review_missing") &&
+            bIssues.includes("47 active projects inside declared-closed tranches") &&
+            bIssues.includes("18 unlinked WBS work packages (26 declared, 8 linked to cards)") &&
+            bIssues.includes("STALE"),
+          "PORTFOLIO.6 live-baseline integrity group names the tranche flags, active-in-closed, unlinked WBS and stale snapshot",
+        );
+        const actionRows = await baselinePage.locator('#main [data-pf="actions"] tbody tr[data-pf-action]');
+        const actionCount = await actionRows.count();
+        const actionTiers = await baselinePage.evaluate(() =>
+          [...document.querySelectorAll('#main [data-pf="actions"] tbody tr[data-pf-action]')].map(
+            (row) => Number(row.getAttribute("data-pf-action-tier")),
+          ),
+        );
+        const actionText = await baselinePage.locator('#main [data-pf="actions"]').innerText();
+        check(
+          actionCount === 12,
+          "PORTFOLIO.7 live-baseline Action items caps the table at 12 rows",
+        );
+        check(
+          actionTiers.every((tier, i) => i === 0 || actionTiers[i - 1] <= tier) &&
+            actionTiers.slice(0, 9).every((tier) => tier === 1) &&
+            actionTiers[9] === 3 &&
+            actionTiers[10] === 4,
+          "PORTFOLIO.7 Action items are ordered blocked/needs-human first, then closure debt, rework and reviews: " +
+            JSON.stringify(actionTiers),
+        );
+        check(
+          actionText.includes("Decide / unblock") &&
+            actionText.includes("publish closure outputs") &&
+            actionText.includes("close the rework package") &&
+            actionText.includes("top 12 shown") &&
+            actionText.includes("The queue is unavailable; no state is invented."),
+          "PORTFOLIO.7 Action items carry next actions, the total candidate badge and the queue-unavailable note",
+        );
+        const bActionLinks = await baselinePage.evaluate(() =>
+          [...document.querySelectorAll('#main [data-pf="actions"] tbody tr[data-pf-action] a')].map(
+            (a) => a.getAttribute("href") || "",
+          ),
+        );
+        check(
+          bActionLinks.some((href) => /^https:\/\/github\.com\/nonagenticai\/conveyor\/issues\//.test(href)) &&
+            bActionLinks.some((href) => href.startsWith("#projects/")) &&
+            bActionLinks.some((href) => href.startsWith("#standards/")),
+          "PORTFOLIO.7 Action items link issues, projects and standards filters",
+        );
+        check(baselineErrors.length === 0, "no browser runtime errors on the live-baseline fixture: " + baselineErrors.join(" | "));
+      } finally {
+        await baselineContext.close();
+      }
+    }
 
     // 10b. L2: a programme with two tranches.
     await nav(`portfolio/${LIVE_PROG}`);
@@ -1472,8 +2034,10 @@ const claimsFixture = {
     await nav(`portfolio/${UNKNOWN}`);
     const badProgramme = await content();
     check(
-      badProgramme.includes("Delivery timeline · portfolio"),
-      "an unknown programme id lands on the named portfolio level",
+      (await page.locator('#main [data-pf="duration"]').count()) === 1 &&
+        badProgramme.includes("No programme") &&
+        badProgramme.includes("showing the portfolio dashboard"),
+      "an unknown programme id falls back to the portfolio dashboard by name",
     );
     check(
       !badProgramme.includes("Delivery timeline · programme"),
