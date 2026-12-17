@@ -288,7 +288,13 @@ async fn verify_recording_passes_clean_film_and_refuses_each_finding() {
             .as_bytes(),
     )
     .await;
-    let bad_deck_id = upload(&running, "not a pptx deck", PPTX, b"not-a-zip-package").await;
+    let bad_deck_id = upload(
+        &running,
+        "not a deck document",
+        "text/plain",
+        b"not-a-deck-package",
+    )
+    .await;
 
     let mut cases: Vec<(String, Value)> = Vec::new();
     let mut input = clean_input.clone();

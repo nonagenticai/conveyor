@@ -2126,6 +2126,9 @@ async fn compose(
                 "start_ticks": chapter.start_ticks,
                 "end_ticks": chapter.end_ticks,
                 "text": text.clone(),
+                // The plan's Cue always serialises `words` (defaulted empty), so the segment
+                // cache key must carry it too or the executor's canonical key will disagree.
+                "words": [],
             }));
         }
         let edl = json!({"tracks": tracks, "captions": edl_captions});
