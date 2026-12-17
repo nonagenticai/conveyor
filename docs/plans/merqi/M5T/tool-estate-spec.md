@@ -105,6 +105,12 @@ The registrable set is **eight** services: `inference`, `tts`, `asr`, `image_gen
 default) or `unconfigured`. Only verified hints are advertised: `image_gen`, `tts`, `asr` and
 `laya` today; `video_gen` advertises none.
 
+> **Superseded by CR-M5T-010 (owner decision 2026-12-17, #2441):** for the eight registrable
+> services the resolution is **the tenant row only → `unconfigured`**; the env leg and platform
+> hints are removed, there is no upstream token minting, and the credential is the tenant's sealed
+> `<service>.token` (plus run `credential_alias`). The service keys are per-tenant API keys issued
+> by each internal service. See `change-control.md` CR-M5T-010.
+
 **Credential resolution**, highest precedence first:
 
 1. the run's `credential_alias` (the existing run-scoped secret mechanism);
