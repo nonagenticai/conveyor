@@ -87,6 +87,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::health::health))
         .routes(routes!(routes::health::live))
         .routes(routes!(routes::health::ready))
+        .routes(routes!(routes::version::version))
         .routes(routes!(routes::me::me))
         // U1 (#998): the live issue registry; the same cache serves the pack's
         // `/design/data/issues.json`.
@@ -413,6 +414,7 @@ mod tests {
             "/health",
             "/health/live",
             "/health/ready",
+            "/version",
             "/api/projects",
             "/api/projects/{id}",
             "/api/boards/{id}",
@@ -500,11 +502,13 @@ mod tests {
         // #2671's knowledge read-model actions, #2784's master-data actions, #2783's data lineage
         // action, #2719's campaign/lead/sales actions, and main's #2460 book/coaching/lead
         // capture/email actions at the 2026-12-16 merge, folded with #2679's 37 external
-        // `github.*` toolkit actions at the 2026-12-17 batch fold:
-        // 998 internal + 103 external = 1101.
+        // `github.*` toolkit actions at the 2026-12-17 batch fold, and main's #2946 demo-film
+        // actions (13 internal: #2711's design_tokens/environment probes and the film pipeline)
+        // at the 2026-12-17 merge:
+        // 1011 internal + 103 external = 1114.
         assert_eq!(
             registry.len(),
-            1101,
+            1114,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

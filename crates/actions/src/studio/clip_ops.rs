@@ -754,6 +754,7 @@ async fn studio_clip_regenerate(
                     speed: params.speed,
                     voice_acting: None,
                     lexicon: None,
+                    language: None,
                 },
             )
             .await?;
@@ -890,6 +891,7 @@ async fn studio_clip_renarrate(
             speed: input.speed,
             voice_acting: None,
             lexicon: None,
+            language: None,
         },
     )
     .await?;

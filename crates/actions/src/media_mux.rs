@@ -19,10 +19,11 @@
 //!
 //! ## The input
 //!
-//! `{video_document, audio_document, output_name?}` — two stored, active documents and the one
-//! bare file name the executor will write. The documents ride the job's declared `inputs` map
-//! under fixed work-directory names; the action's parameters reference them as `inputs/<name>`,
-//! never as a path or a URL.
+//! `{video_document, audio_document?, subtitle_document?, subtitle_language?, output_name?}` —
+//! stored, active documents and the one bare file name the executor will write. The documents
+//! ride the job's declared `inputs` map under fixed work-directory names; the action's parameters
+//! reference them as `inputs/<name>`, never as a path or a URL. `subtitle_language` is only valid
+//! with `subtitle_document` and is forwarded to the executor as the soft stream's language tag.
 
 use std::collections::BTreeMap;
 
@@ -45,6 +46,10 @@ pub const MUX_VIDEO: &str = "media.mux_video";
 const VIDEO_INPUT: &str = "video.mp4";
 /// The work-directory name of the narration input.
 const AUDIO_INPUT: &str = "narration.wav";
+/// The work-directory name of an SRT subtitle input.
+const SUBTITLE_SRT_INPUT: &str = "subtitles.srt";
+/// The work-directory name of a WebVTT subtitle input.
+const SUBTITLE_VTT_INPUT: &str = "subtitles.vtt";
 /// The output name when the caller names none.
 const DEFAULT_OUTPUT: &str = "muxed.mp4";
 
@@ -55,13 +60,29 @@ const MAX_ATTEMPTS: i32 = 2;
 const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 
 /// `media.mux_video` input.
+///
+/// At least one of `audio_document` and `subtitle_document` is required. With no
+/// `subtitle_document` the job is the original narration mux. With a `subtitle_document` the job
+/// adds a soft `mov_text` subtitle stream; when `audio_document` is absent the video's own audio
+/// track is kept unchanged (the composer's timeline render already carries the per-chapter
+/// narration).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MuxVideoIn {
     /// The stored `video/mp4` the picture comes from; the job stream-copies it, never re-encodes.
     pub video_document: Uuid,
-    /// The stored narration audio the mux encodes as the deliverable's AAC track.
-    pub audio_document: Uuid,
+    /// The stored narration audio the mux encodes as the deliverable's AAC track. When absent the
+    /// video's existing audio track is kept and the job only adds a soft subtitle track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_document: Option<Uuid>,
+    /// A stored `application/x-subrip` or `text/vtt` subtitle document to add as a soft
+    /// `mov_text` subtitle stream.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle_document: Option<Uuid>,
+    /// The subtitle stream's language tag (e.g. `nld`, `nl-NL`): non-empty, at most 64 characters,
+    /// ASCII alphanumeric plus `-` and `_`. Only valid with `subtitle_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle_language: Option<String>,
     /// The output file name; a bare name, at most 128 characters. Defaults to `muxed.mp4`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_name: Option<String>,
@@ -89,6 +110,26 @@ impl MuxVideoIn {
     }
 }
 
+/// Check a subtitle language tag: non-empty, at most 64 characters, ASCII alphanumeric plus `-`
+/// and `_`.
+fn validate_subtitle_language(tag: &str) -> Result<(), ActionError> {
+    if tag.is_empty()
+        || tag.len() > 64
+        || !tag
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'))
+    {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "subtitle_language".to_owned(),
+            code: "invalid_value".to_owned(),
+            detail: "must be a non-empty ASCII language tag (letters, digits, '-' or '_') of at \
+                     most 64 characters"
+                .to_owned(),
+        }]));
+    }
+    Ok(())
+}
+
 /// Mux a stored video with its narration.
 #[crate::action(
     name = "media.mux_video",
@@ -107,11 +148,79 @@ async fn media_mux_video(
     input: MuxVideoIn,
 ) -> Result<MediaJobOut, ActionError> {
     let name = input.output_name()?;
-    let documents = BTreeMap::from([
-        (VIDEO_INPUT.to_owned(), input.video_document),
-        (AUDIO_INPUT.to_owned(), input.audio_document),
-    ]);
-    enqueue_job(tx, &ctx, &name, documents).await
+    if input.audio_document.is_none() && input.subtitle_document.is_none() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "audio_document".to_owned(),
+            code: "one_of".to_owned(),
+            detail: "pass at least one of audio_document and subtitle_document".to_owned(),
+        }]));
+    }
+    if let Some(tag) = &input.subtitle_language {
+        validate_subtitle_language(tag)?;
+        if input.subtitle_document.is_none() {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "subtitle_language".to_owned(),
+                code: "invalid_value".to_owned(),
+                detail: "subtitle_language requires subtitle_document".to_owned(),
+            }]));
+        }
+    }
+    let mut documents = BTreeMap::new();
+    documents.insert(VIDEO_INPUT.to_owned(), input.video_document);
+    if let Some(audio_document) = input.audio_document {
+        documents.insert(AUDIO_INPUT.to_owned(), audio_document);
+    }
+    let mut subtitle_input = None;
+    if let Some(subtitle_document) = input.subtitle_document {
+        let record = store::document::get_document_tx(&mut *tx, ctx.tenant, subtitle_document)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %subtitle_document, "media.mux_video: read the subtitle document");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::invalid_input(vec![FieldError {
+                    field: "subtitle_document".to_owned(),
+                    code: "not_found".to_owned(),
+                    detail: "names a document this tenant does not have".to_owned(),
+                }])
+            })?;
+        if record.status != "active" || record.object_key.is_none() {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "subtitle_document".to_owned(),
+                code: "not_active".to_owned(),
+                detail: "the subtitle document is not active or has no stored bytes".to_owned(),
+            }]));
+        }
+        let content_type = record
+            .meta
+            .get("content_type")
+            .and_then(Value::as_str)
+            .unwrap_or("application/octet-stream");
+        let input_name = match content_type {
+            "application/x-subrip" => SUBTITLE_SRT_INPUT,
+            "text/vtt" => SUBTITLE_VTT_INPUT,
+            other => {
+                return Err(ActionError::invalid_input(vec![FieldError {
+                    field: "subtitle_document".to_owned(),
+                    code: "invalid_value".to_owned(),
+                    detail: format!("must be application/x-subrip or text/vtt, not {other:?}"),
+                }]));
+            }
+        };
+        documents.insert(input_name.to_owned(), subtitle_document);
+        subtitle_input = Some(input_name);
+    }
+    enqueue_job(
+        tx,
+        &ctx,
+        &name,
+        documents,
+        input.audio_document.is_some(),
+        subtitle_input,
+        input.subtitle_language.as_deref(),
+    )
+    .await
 }
 
 /// Enqueue one `media.mux_video` job and return its id, or the live job this call joined.
@@ -123,15 +232,26 @@ async fn enqueue_job(
     ctx: &HandlerCtx,
     output_name: &str,
     documents: BTreeMap<String, Uuid>,
+    with_audio: bool,
+    subtitle_input: Option<&str>,
+    subtitle_language: Option<&str>,
 ) -> Result<MediaJobOut, ActionError> {
     let inputs = declared_inputs(tx, ctx, documents).await?;
-    let params = json!({
+    let mut params = json!({
         // The executor resolves these inside its work directory; the runner downloads the
         // declared documents to `inputs/<name>` before dispatch.
         "video_url": format!("inputs/{VIDEO_INPUT}"),
-        "audio_url": format!("inputs/{AUDIO_INPUT}"),
         "name": output_name,
     });
+    if with_audio {
+        params["audio_url"] = json!(format!("inputs/{AUDIO_INPUT}"));
+    }
+    if let Some(subtitle_input) = subtitle_input {
+        params["subtitle_url"] = json!(format!("inputs/{subtitle_input}"));
+        if let Some(language) = subtitle_language {
+            params["subtitle_language"] = json!(language);
+        }
+    }
     let outputs = vec![Output {
         name: output_name.to_owned(),
         content_type: "video/mp4".to_owned(),

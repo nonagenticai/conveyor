@@ -210,9 +210,11 @@ use serde_json::{Value, json};
 /// campaign/lead/sales actions, plus main's #2460 book/coaching/lead capture/email actions and
 /// #2781's metadata catalogue/glossary reads and #2779's strategy/brand actions), folded with
 /// #2679's 37 external `github.*` toolkit actions:
-/// **1101 actions, 998 internal + 103 external**.
+/// **1101 actions, 998 internal + 103 external**, joined at the 2026-12-17 merge by main's #2946
+/// demo-film actions (13 internal: #2711's `analyse.design_tokens` / `analyse.environment` probes
+/// and the film pipeline): **1114 actions, 1011 internal + 103 external**.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1101] = [
+const EXPECTED: [&str; 1114] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -223,6 +225,8 @@ const EXPECTED: [&str; 1101] = [
     "analyse.brand_extract",
     "analyse.compare",
     "analyse.content",
+    "analyse.design_tokens",
+    "analyse.environment",
     "analyse.extract_frames",
     "analyse.fixes_rank",
     "analyse.icp",
@@ -761,6 +765,7 @@ const EXPECTED: [&str; 1101] = [
     "media.analyze_video",
     "media.capabilities",
     "media.captions",
+    "media.capture_static_insert",
     "media.compile_video",
     "media.concat_audio",
     "media.export_captions",
@@ -771,15 +776,18 @@ const EXPECTED: [&str; 1101] = [
     "media.inspect_app",
     "media.mux_video",
     "media.ocr",
+    "media.prepare_image",
     "media.probe_video",
     "media.produce_video",
     "media.record_browser",
     "media.render_html",
     "media.render_segment",
+    "media.render_static_insert",
     "media.render_timeline",
     "media.run_gherkin",
     "media.thumbnail",
     "media.transcribe",
+    "media.verify_selectors",
     "media_discovery.collection_create",
     "media_discovery.collections",
     "media_discovery.score",
@@ -959,15 +967,22 @@ const EXPECTED: [&str; 1101] = [
     "produce.brief",
     "produce.deck",
     "produce.deliver",
+    "produce.demo_film",
+    "produce.film_plan",
+    "produce.film_storyboard",
+    "produce.film_timeline",
+    "produce.package",
     "produce.publish_youtube",
     "produce.qc",
     "produce.redesign",
     "produce.render",
     "produce.run",
+    "produce.scene_plan",
     "produce.script",
     "produce.speech",
     "produce.still",
     "produce.storyboard",
+    "produce.vo_pack",
     "produce.walkthrough",
     "programme_config.get",
     "programme_config.set",
@@ -1490,8 +1505,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // action, #2719's campaign/lead/sales actions and main's #2460 book/coaching/lead
     // capture/email actions at the 2026-12-16 merge, folded with #2679's 37 external
     // `github.*` toolkit actions at the 2026-12-17 batch fold:
-    // 998 internal + 103 external = 1101.
-    assert_eq!((internal, external), (998, 103));
+    // 998 internal + 103 external = 1101; main's #2919/#2924/#2946 join at the 2026-12-17 merge
+    // (13 internal): 1011 internal + 103 external = 1114.
+    assert_eq!((internal, external), (1011, 103));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1522,6 +1538,8 @@ fn the_analysis_family_is_the_sixteen_declared_verbs() {
             "analyse.brand_extract",
             "analyse.compare",
             "analyse.content",
+            "analyse.design_tokens",
+            "analyse.environment",
             "analyse.extract_frames",
             "analyse.fixes_rank",
             "analyse.icp",
@@ -1533,7 +1551,7 @@ fn the_analysis_family_is_the_sixteen_declared_verbs() {
             "analyse.video",
             "analyse.vision",
         ],
-        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436), #2484's vision/ocr pair and #2435's brand_extract/icp pair"
+        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436), #2484's vision/ocr pair, #2435's brand_extract/icp pair and the demo-film design-tokens and environment probes (#2711)"
     );
 }
 

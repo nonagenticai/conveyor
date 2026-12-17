@@ -20,6 +20,8 @@ pub mod brand;
 pub mod brand_extract;
 pub mod content;
 pub mod critique;
+pub mod design_tokens;
+pub mod environment;
 pub mod frames;
 pub mod icp;
 pub mod inspect;

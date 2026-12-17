@@ -17,3 +17,8 @@ pub mod ffmpeg;
 
 /// The timeline render executor (M5V W5): plan, segment graph, concat and the audio master.
 pub mod timeline;
+
+/// Pure PNG/JPEG screenshot preparation (crop, split, downscale, re-encode) behind
+/// `media.prepare_image` (#2744). It is a library module, not an executor kind: the action runs
+/// it in the server process over a stored document's bytes.
+pub mod image;

@@ -568,3 +568,373 @@ async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
     tx.commit().await.expect("commit");
     assert_eq!(jobs, 0, "a refused citation opens no browser session");
 }
+
+/// @verify=DF-U5.3 — a featured Background login, one shared context per feature and the
+/// select/upload/set_viewport/wait_for keywords reach the executor, with session and login sealed
+/// into job secrets rather than left in the payload.
+#[tokio::test]
+async fn gherkin_session_reuse_and_step_keywords() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    let feature = concat!(
+        "Feature: session reuse\n",
+        "\n",
+        "  Background:\n",
+        "    Given I open \"file:///tmp/login.html\"\n",
+        "    When I type \"alice\" into \"#user\"\n",
+        "    And I click \"#submit\"\n",
+        "\n",
+        "  Scenario: choose and upload\n",
+        "    Given I open \"file:///tmp/app.html\"\n",
+        "    When I select \"north\" from \"#region\"\n",
+        "    And I upload \"/tmp/report.txt\" into \"label=\"Upload\"\"\n",
+        "    And I set the viewport to 1280 x 720\n",
+        "    And I wait for \"text=\"Ready\"\" within 5000 ms\n",
+        "    Then I expect to see \"Uploaded\"\n",
+        "\n",
+        "  Scenario: reuse the session\n",
+        "    Given I open \"file:///tmp/app.html\"\n",
+        "    Then I expect to see \"Signed in\"\n",
+    );
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "feature": feature,
+                "target_url": "file:///tmp/app.html",
+                "allow_network": true,
+                "session": {
+                    "cookies": [{
+                        "name": "sid",
+                        "value": "cookie-secret",
+                        "domain": "example.test",
+                        "path": "/"
+                    }],
+                    "origins": []
+                },
+                "login": {
+                    "url": "https://example.test/login",
+                    "username": "alice",
+                    "password": "password-secret",
+                    "username_selector": "#user",
+                    "password_selector": "#pass",
+                    "submit_selector": "#submit",
+                    "success_selector": "#home"
+                },
+                "viewport": {"width": 1280, "height": 720},
+                "video": true,
+                "marks": true
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.run_gherkin").await;
+    let params = &payload["params"];
+    assert_eq!(
+        params["session"],
+        json!("inputs/session.storage-state.json"),
+        "the executor receives the work-directory session path: {payload}"
+    );
+    assert_eq!(
+        params["login"],
+        json!("inputs/login.json"),
+        "the executor receives the work-directory login path: {payload}"
+    );
+    let session_secret = params["session_secret"]
+        .as_str()
+        .expect("the session is sealed under a generated secret name");
+    let login_secret = params["login_secret"]
+        .as_str()
+        .expect("the login is sealed under a generated secret name");
+    assert!(session_secret.starts_with("media.session."), "{payload}");
+    assert!(login_secret.starts_with("media.login."), "{payload}");
+    let rendered = payload.to_string();
+    assert!(
+        !rendered.contains("cookie-secret"),
+        "the cookie never enters the job payload: {rendered}"
+    );
+    assert!(
+        !rendered.contains("password-secret"),
+        "the password never enters the job payload: {rendered}"
+    );
+    assert_eq!(params["viewport"]["width"], json!(1280), "{payload}");
+    assert_eq!(params["viewport"]["height"], json!(720), "{payload}");
+    assert_eq!(params["marks"], json!(true), "{payload}");
+    assert_eq!(params["video"], json!(true), "{payload}");
+    let feature = params["feature"].as_str().expect("the feature text");
+    assert!(feature.contains("Background:"), "{payload}");
+    for keyword in [
+        "I select",
+        "I upload",
+        "I set the viewport to",
+        "I wait for",
+    ] {
+        assert!(feature.contains(keyword), "{keyword}: {payload}");
+    }
+}
+
+/// @verify=DF-U7.2 — a `wait_until` at a future instant enqueues the job held until that instant
+/// (`job.run_after`), and malformed, past or out-of-range waits are refused with a field-scoped
+/// code and no job.
+#[tokio::test]
+async fn wait_until_sets_run_after_for_the_window() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+
+    let wait_at = chrono::Utc::now() + chrono::Duration::seconds(120);
+    let wait_text = wait_at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let expected = chrono::DateTime::parse_from_rfc3339(&wait_text)
+        .expect("the test timestamp is RFC 3339")
+        .with_timezone(&chrono::Utc);
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>scheduled recording</p>",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "part_id": "wait001",
+                "wait_until": wait_text,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (run_after, payload): (chrono::DateTime<chrono::Utc>, Value) = sqlx::query_as(
+        "SELECT run_after, payload FROM job WHERE kind = 'media.record_browser' \
+         ORDER BY created_at DESC LIMIT 1",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the action enqueued a job");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        run_after, expected,
+        "the stored job row holds run_after at the wait_until instant"
+    );
+    assert!(
+        payload["params"].get("wait_until").is_none(),
+        "wait_until is consumed by the action and never reaches the executor: {payload}"
+    );
+
+    // run_gherkin carries the same scheduling field.
+    let gherkin_wait = chrono::Utc::now() + chrono::Duration::seconds(180);
+    let gherkin_text = gherkin_wait.to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let gherkin_expected = chrono::DateTime::parse_from_rfc3339(&gherkin_text)
+        .expect("the gherkin timestamp is RFC 3339")
+        .with_timezone(&chrono::Utc);
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "feature": "Feature: scheduled\n\n  Scenario: hold\n    Given I open \"file:///tmp/scheduled.html\"\n",
+                "target_url": "file:///tmp/scheduled.html",
+                "wait_until": gherkin_text,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (gherkin_run_after,): (chrono::DateTime<chrono::Utc>,) = sqlx::query_as(
+        "SELECT run_after FROM job WHERE kind = 'media.run_gherkin' ORDER BY created_at DESC LIMIT 1",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the run_gherkin action enqueued a job");
+    tx.commit().await.expect("commit");
+    assert_eq!(gherkin_run_after, gherkin_expected);
+
+    // Invalid, past and out-of-range waits are refused by field, and create no job.
+    let past = (chrono::Utc::now() - chrono::Duration::seconds(60))
+        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    for bad in [
+        "not-a-timestamp".to_string(),
+        past,
+        "2999-01-01T00:00:00Z".to_string(),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "media.record_browser",
+                "dev:alice",
+                json!({
+                    "html": "<p>refused</p>",
+                    "duration_ms": 1000,
+                    "width": 320,
+                    "height": 240,
+                    "wait_until": bad.clone(),
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{bad}: {body}");
+        assert_eq!(
+            body["errors"][0]["field"],
+            json!("wait_until"),
+            "{bad}: {body}"
+        );
+        assert_eq!(
+            body["errors"][0]["code"],
+            json!("invalid_value"),
+            "{bad}: {body}"
+        );
+    }
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'media.record_browser'")
+            .fetch_one(&mut *tx)
+            .await
+            .expect("count the recorded jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        count, 1,
+        "the refused waits enqueued nothing; only the scheduled recording exists"
+    );
+}
+
+/// The recording action declares the container it will write (`webm`/`gif`
+/// included) and the legacy screen-step png/clip artefacts matching `browser/record.rs`.
+#[tokio::test]
+async fn record_browser_declares_its_container_and_screen_step_outputs() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.record_browser",
+            "dev:alice",
+            json!({
+                "html": "<p>screen clips</p>",
+                "part_id": "screen001",
+                "duration_ms": 1000,
+                "width": 320,
+                "height": 240,
+                "output_format": "webm",
+                "record_clips": true,
+                "steps": [
+                    {"capture_id": "before"},
+                    {"action": "wait", "capture_id": "after", "settle_ms": 10}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let payload = latest_payload(&pg, seeded.tenant, "media.record_browser").await;
+    let outputs: Vec<(String, String)> = payload["outputs"]
+        .as_array()
+        .expect("the payload declares an output set")
+        .iter()
+        .map(|output| {
+            (
+                output["name"].as_str().expect("output name").to_owned(),
+                output["content_type"]
+                    .as_str()
+                    .expect("output content type")
+                    .to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        outputs,
+        vec![
+            ("screen001.webm".to_owned(), "video/webm".to_owned()),
+            ("before.png".to_owned(), "image/png".to_owned()),
+            ("before.mp4".to_owned(), "video/mp4".to_owned()),
+            ("after.png".to_owned(), "image/png".to_owned()),
+            ("after.mp4".to_owned(), "video/mp4".to_owned()),
+        ],
+        "{payload}"
+    );
+    let envelope: conveyor_domain::runner::JobEnvelope =
+        serde_json::from_value(payload).expect("the dispatcher reads this payload");
+    assert_eq!(envelope.outputs.len(), 5);
+}
+
+/// @verify=DF-U1.3 — an unknown recording step kind (or an unknown field on a known kind) is
+/// refused with a field-scoped code before any input is sealed or a job enqueued.
+#[test]
+fn an_unknown_record_step_kind_is_refused() {
+    use conveyor_actions::media::RecordBrowserIn;
+
+    // Validation runs in `params()` before the action seals any input or enqueues a job, so a
+    // refusal here never creates a `media.record_browser` row.
+    let input: RecordBrowserIn = serde_json::from_value(json!({
+        "html": "<p>a page</p>",
+        "duration_ms": 1000,
+        "width": 1280,
+        "height": 720,
+        "steps": [
+            {"kind": "click", "selector": "#first"},
+            {"kind": "teleport", "selector": "#nowhere"},
+        ],
+    }))
+    .expect("the outer input shape deserializes");
+    let error = input.params().expect_err("an unknown step kind is refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert!(
+        error.errors.iter().any(|field| {
+            field.field == "steps.1.kind"
+                && field.code == "invalid_value"
+                && field.detail.contains("teleport")
+        }),
+        "the refusal is field-scoped to steps.1.kind: {:?}",
+        error.errors
+    );
+
+    // A known kind with an unknown field is refused with that field's path too.
+    let input: RecordBrowserIn = serde_json::from_value(json!({
+        "html": "<p>a page</p>",
+        "duration_ms": 1000,
+        "width": 1280,
+        "height": 720,
+        "steps": [{"kind": "click", "selector": "#first", "teleport": true}],
+    }))
+    .expect("the outer input shape deserializes");
+    let error = input
+        .params()
+        .expect_err("an unknown step field is refused");
+    assert!(
+        error
+            .errors
+            .iter()
+            .any(|field| field.field == "steps.0.teleport"),
+        "{:?}",
+        error.errors
+    );
+}

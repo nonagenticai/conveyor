@@ -618,6 +618,7 @@ async fn studio_media_generate(
                     speed: params.speed,
                     voice_acting: None,
                     lexicon: None,
+                    language: None,
                 },
             )
             .await?;

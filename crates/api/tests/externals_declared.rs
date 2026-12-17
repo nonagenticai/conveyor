@@ -140,6 +140,12 @@ fn no_handler_calls_a_service_directly() {
     //     transport. One bounded POST with a timeout, a typed error mapping, the suppression
     //     check and its own `email_send` + `usage_event` ledger rows; the token is the tenant's
     //     sealed sender credential, never an input value. Added 2026-12-14.
+    //   * `environment.rs` — #2747's `analyse.environment`: the target base URL, the identity
+    //     realm/client/user paths, the Mailpit API and the private-network opt-in are all caller
+    //     DATA, so no compiled `HandlerRef::External` path can carry them; the probe also composes
+    //     the observed checks with pure window arithmetic, a secret/private scan and stored
+    //     documents. The transport owns its 15 s timeout, sends sealed credentials only as a
+    //     bearer header, never echoes a secret and performs GET only. Added 2026-12-15.
     //   * `page_spec.rs` — W1's governed publish seam into the shared website harness (`site.publish_page`,
     //     conveyor#2652): one bounded content-bundle POST from a reviewed, versioned page spec.
     //     The handler owns its timeout (`HARNESS_TIMEOUT`), maps every harness failure to a typed
@@ -147,7 +153,7 @@ fn no_handler_calls_a_service_directly() {
     //     `HandlerRef::External` passthrough because it writes the publish event in the same
     //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 23] = [
+    const ALLOWED: [&str; 24] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -170,6 +176,7 @@ fn no_handler_calls_a_service_directly() {
         "run_gate.rs",
         "usage.rs",
         "email.rs",
+        "environment.rs",
         "page_spec.rs",
     ];
 
