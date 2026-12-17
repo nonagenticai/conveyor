@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, run_destructive};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::screens::v2_data::{rows, text};
 use crate::state::AppCtx;
 
@@ -185,35 +186,13 @@ pub fn ModesScreen() -> impl IntoView {
     let notice = RwSignal::new(Option::<String>::None);
     let scope = RwSignal::new(String::new());
     let can_set = ctx.has_action("authority.autonomy_set") && ctx.has_action("approvals.request");
+    // The dial button arms the evidence dialog with the capability and ceiling; the dialog's
+    // confirm sends the gate request carrying typed evidence or the explicit audited waiver.
+    let pending = RwSignal::new(Option::<(String, String, String)>::None);
 
     let set_ceiling = Callback::new(
         move |(capability_id, programme_id, ceiling): (String, String, String)| {
-            let ctx = ctx;
-            let mut input = json!({
-                "capability_id": capability_id,
-                "ceiling": ceiling,
-            });
-            if !programme_id.is_empty() {
-                input["programme_id"] = Value::String(programme_id);
-            }
-            run_destructive(
-                ctx,
-                "authority.autonomy_set",
-                input,
-                InvokeOptions::default(),
-                move |outcome: Destructive| {
-                    match outcome {
-                        Destructive::Done => notice.set(Some("Autonomy ceiling saved.".to_owned())),
-                        Destructive::Waiting { approval_id } => notice.set(Some(format!(
-                            "Waiting for approval — someone else must decide gate {}.",
-                            short_id(Some(&approval_id))
-                        ))),
-                        Destructive::Failed(error) => notice.set(Some(error.to_string())),
-                    }
-                    data.refetch();
-                },
-                || {},
-            );
+            pending.set(Some((capability_id, programme_id, ceiling)));
         },
     );
 
@@ -238,6 +217,46 @@ pub fn ModesScreen() -> impl IntoView {
                     <ModesBody data=data scope=scope set_ceiling=set_ceiling can_set=can_set/>
                 }.into_any(),
             }}
+            {move || pending.get().map(|(capability_id, programme_id, ceiling)| {
+                let ctx_now = ctx;
+                view! {
+                    <EvidenceDialog
+                        title="Set the autonomy ceiling".to_owned()
+                        action="authority.autonomy_set".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending.set(None);
+                            let mut input = json!({
+                                "capability_id": capability_id.clone(),
+                                "ceiling": ceiling.clone(),
+                            });
+                            if !programme_id.is_empty() {
+                                input["programme_id"] = Value::String(programme_id.clone());
+                            }
+                            run_destructive(
+                                ctx,
+                                "authority.autonomy_set",
+                                input,
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome: Destructive| {
+                                    match outcome {
+                                        Destructive::Done => notice.set(Some("Autonomy ceiling saved.".to_owned())),
+                                        Destructive::Waiting { approval_id } => notice.set(Some(format!(
+                                            "Waiting for approval — someone else must decide gate {}.",
+                                            short_id(Some(&approval_id))
+                                        ))),
+                                        Destructive::Failed(error) => notice.set(Some(error.to_string())),
+                                    }
+                                    data.refetch();
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending.set(None))
+                    />
+                }
+            })}
         </section>
     }
 }

@@ -51,9 +51,9 @@ function notice(page: Page) {
 test("[four-state][refusal] a destructive write needs the approvals", async ({ page, request }) => {
   await setPolicy(request, "ops.flag_flip", "required", "forbidden");
   // SPEC_V2 §5.4: a destructive gate refuses to open with no typed evidence. This fixture's
-  // subject is the gate, not a document, so the console's bridge records the explicit waiver
-  // reason and the gate opens — the write is still blocked behind it.
-  answerWaiverPrompt(page, [FIXTURE_EVIDENCE_WAIVER]);
+  // subject is the gate, not a document, so the operator records the explicit audited waiver
+  // reason in the shared picker and the gate opens — the write is still blocked behind it.
+  const prompt = answerWaiverPrompt(page);
   const before = (await pendingGates(request)).filter((gate) => gate.gate === "ops.flag_flip");
 
   await page.goto("/operations");
@@ -64,7 +64,10 @@ test("[four-state][refusal] a destructive write needs the approvals", async ({ p
   await page.getByLabel("Deployment").fill("conveyor");
   await page.getByLabel("Flag (environment variable)").fill("E2E_FLAG");
   await page.getByLabel("Value", { exact: true }).fill("true");
+  await page.getByTestId("evidence-waiver").check();
+  await page.getByTestId("evidence-waiver-reason").fill(FIXTURE_EVIDENCE_WAIVER);
   await page.getByRole("button", { name: "Flip the flag" }).click();
+  expect(prompt.dialogs, "no browser prompt fires").toBe(0);
 
   // The request is refused at the gate: the person is told what is waiting and that nothing
   // was written; the success sentence never appears.
@@ -100,6 +103,7 @@ test("a destructive gate records the evidence the operator attached", async ({ p
   await page.getByLabel("Deployment").fill("conveyor");
   await page.getByLabel("Flag (environment variable)").fill("E2E_EVIDENCE");
   await page.getByLabel("Value", { exact: true }).fill("true");
+  const prompt = answerWaiverPrompt(page);
 
   await page.getByLabel("Evidence search").fill(title);
   await page.getByRole("button", { name: "Find approved assets" }).click();
@@ -117,6 +121,7 @@ test("a destructive gate records the evidence the operator attached", async ({ p
   const opened = after.find((gate) => !before.some((old) => old.id === gate.id));
   expect(opened, "the attempt opened exactly one new gate").toBeTruthy();
   expect(opened!.evidence).toEqual([{ kind: "governed_asset", id: asset.id }]);
+  expect(prompt.dialogs, "the typed picker replaces the browser prompt").toBe(0);
 
   // The approver reads it on the row, beside the target.
   await page.goto("/approvals");
