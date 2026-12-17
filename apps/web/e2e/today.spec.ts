@@ -162,6 +162,9 @@ test("the suite's only skips are the named ones", () => {
   const andon = skips.filter((skip) => skip.text.includes("programmes.items.length === 0"));
   const presence = skips.filter((skip) => skip.text.includes("claimEnabled"));
   const oidcCreds = skips.filter((skip) => skip.text.includes("E2E_USER"));
+  const liveShots = skips.filter(
+    (skip) => skip.file === "s14-kata-shot.spec.ts" && skip.text.includes("E2E_SHOT"),
+  );
   expect(andon.map((skip) => skip.file), "the Andon tab's dev-seed skip").toEqual([
     "operations.spec.ts",
   ]);
@@ -172,6 +175,9 @@ test("the suite's only skips are the named ones", () => {
   expect(oidcCreds.map((skip) => skip.file), "the deployed OIDC credential skips").toEqual([
     "shell-login.spec.ts",
   ]);
+  expect(liveShots.map((skip) => skip.file), "the live screenshot-only skip").toEqual([
+    "s14-kata-shot.spec.ts",
+  ]);
 
   // Every other skip site is the deployed-principal conditional (isDevAuth): the OIDC harness
   // has one principal, so a spec needing a second one can only run on the dev transport.
@@ -180,7 +186,8 @@ test("the suite's only skips are the named ones", () => {
       !skip.text.includes("isDevAuth()") &&
       !andon.includes(skip) &&
       !presence.includes(skip) &&
-      !oidcCreds.includes(skip),
+      !oidcCreds.includes(skip) &&
+      !liveShots.includes(skip),
   );
   expect(others.map((skip) => `${skip.file}: ${skip.text.slice(0, 120)}`)).toEqual([]);
 });

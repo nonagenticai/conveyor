@@ -83,6 +83,7 @@ pub const BUILDING: &[Floor] = &[
             room("Architecture capability", "/design/adm"),
             room("Requirements", "/design/requirements"),
             room("Architecture", "/design/models"),
+            room("Data governance", "/data"),
             room("Copilot", "/copilot"),
             room("Knowledge design", "/knowledge"),
             room("Sources & retrieval", "/knowledge/sources"),

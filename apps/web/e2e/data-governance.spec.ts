@@ -145,7 +145,7 @@ test("@verify=DATA-APP.2 [four-state][happy] the four data views render the real
   await page.goto("/data");
   await expect(page.getByTestId("data-governance")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Data governance" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Data governance" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Data governance", exact: true })).toBeVisible();
 
   // Catalogue: the real table list, the column read and the glossary query.
   const catalogueView = page.getByTestId("data-catalogue");
@@ -346,7 +346,7 @@ test("the governance view calls data.quality_rule_measure once per listed rule",
   await expect(page.getByTestId("data-governance-quality-measures-table")).toContainText(
     "orders_not_null",
   );
-  expect(bodies).toEqual([{ rule_id: ruleId }]);
+  expect(bodies).toEqual([{ input: { rule_id: ruleId } }]);
 });
 
 test("the destination names the planned reads when the manifest has no data action", async ({
