@@ -219,13 +219,61 @@ def selftest(evidence: Path) -> None:
     print("OK: selftest — both negative arms red, the committed receipts read")
 
 
+def live1_errors(evidence: Path) -> list[str]:
+    """LIVE.1 (#2785): the committed live wiring receipts record the full coding wiring."""
+    errors: list[str] = []
+    role_text = load(evidence / "role-text.json")
+    if not isinstance(role_text, dict):
+        return ["LIVE.1: role-text.json is missing"]
+    agents = role_text.get("agents") or []
+    if len(agents) != 3 or any(not (row.get("role_text") or "").strip() for row in agents):
+        errors.append(f"LIVE.1: role-text.json carries {len(agents)} role texts, expected 3")
+    process_agents = role_text.get("process_agents") or []
+    if len(process_agents) != 38:
+        errors.append(
+            f"LIVE.1: role-text.json records {len(process_agents)} process agents, expected 38"
+        )
+    grants = role_text.get("grants") or []
+    coding = [row for row in grants if row.get("toolkit_key") == "coding"]
+    if len(grants) != 39 or len(coding) != 38:
+        errors.append(
+            f"LIVE.1: role-text.json records {len(grants)} grants ({len(coding)} coding), "
+            "expected 39 (38 coding)"
+        )
+    toolkit = load(Path("seed/toolkits/coding.json")) or {}
+    tools = sorted(tool.get("key") for tool in toolkit.get("tools", []))
+    if not tools:
+        errors.append("LIVE.1: seed/toolkits/coding.json declares no tools")
+    for row in coding:
+        if row.get("toolkit_version") != 6 or row.get("enabled") is not True:
+            errors.append(
+                f"LIVE.1: grant {row.get('agent_key')} is not an enabled coding toolkit v6 binding"
+            )
+        if sorted(row.get("resolved_tools") or []) != tools:
+            errors.append(
+                f"LIVE.1: grant {row.get('agent_key')} resolves "
+                f"{len(row.get('resolved_tools') or [])} tools, expected the "
+                f"{len(tools)}-tool coding toolkit"
+            )
+    return errors
+
+
 evidence = Path(os.environ["EVIDENCE_DIR"])
 errors = collect(evidence)
 if errors:
     for error in errors:
         print(f"FAIL: {error}", file=sys.stderr)
     raise SystemExit(1)
+live1 = live1_errors(evidence)
+if live1:
+    for error in live1:
+        print(f"FAIL: {error}", file=sys.stderr)
+    raise SystemExit(1)
 print("OK: the wiring receipts are present and agree with the declarations")
+print(
+    "ok: LIVE.1 the live wiring receipts record 3 role texts, 38 process agents and "
+    "39 grants (38 coding toolkit v6 bindings)"
+)
 if os.environ.get("SELFTEST") == "1":
     selftest(evidence)
 PY

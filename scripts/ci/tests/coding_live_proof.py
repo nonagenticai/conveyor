@@ -68,6 +68,108 @@ def redact_private(text: str) -> str:
     return module.redact_text(text)
 
 
+def check_evidence(evidence_path: Path) -> int:
+    """CI-runnable check of the committed LIVE.2 evidence record (no live transport).
+
+    The live broker proof was executed against the deployed conveyor and its record committed;
+    scenario attestation runs this at the PR head to assert the record carries every fact the
+    scenario claims: the bash-free run, the path_protected refusal, the coding job external_ref,
+    the tool_call ledger and the round-4 job kinds.
+    """
+    try:
+        doc = json.loads(Path(evidence_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"FAIL: LIVE.2 evidence unreadable: {error}", file=sys.stderr)
+        return 1
+    errors: list[str] = []
+    if doc.get("unit") != "conveyor#2785" or doc.get("verify") != "LIVE.2":
+        errors.append("evidence does not name conveyor#2785 LIVE.2")
+    if doc.get("tenant") != "nonagentic":
+        errors.append("evidence tenant is not nonagentic")
+    if doc.get("passed") is not True or doc.get("no_command_job") is not True:
+        errors.append("evidence did not record a passing bash-free proof")
+    for field in (
+        "run_id",
+        "card_id",
+        "process_key",
+        "workspace_id",
+        "evaluate_job_id",
+        "external_ref",
+        "repo",
+        "finished_at",
+    ):
+        if not str(doc.get(field) or "").strip():
+            errors.append(f"evidence lacks {field}")
+    external_ref = str(doc.get("external_ref") or "")
+    if external_ref and (len(external_ref) != 36 or external_ref.count("-") != 4):
+        errors.append(f"external_ref {external_ref!r} is not a coding job id")
+    steps = {
+        row.get("name"): row
+        for row in doc.get("steps") or []
+        if isinstance(row, dict)
+    }
+    required_steps = (
+        "run_create",
+        "capabilities_get",
+        "workspace_create",
+        "import_source_a",
+        "import_source_b",
+        "protected_apply_refused",
+        "workspace_checkpoint",
+        "apply_target_edit",
+        "workspace_restore",
+        "workspace_delete",
+    )
+    missing_steps = [name for name in required_steps if name not in steps]
+    if missing_steps:
+        errors.append(f"evidence lacks steps: {', '.join(missing_steps)}")
+    refusal = ((steps.get("protected_apply_refused") or {}).get("response") or {})
+    if refusal.get("refused") != "path_protected":
+        errors.append("evidence does not record the path_protected refusal")
+    jobs = doc.get("jobs") or []
+    failed_jobs = [
+        job.get("name")
+        for job in jobs
+        if not isinstance(job, dict) or job.get("status") != "succeeded"
+    ]
+    if not jobs or failed_jobs:
+        errors.append(f"evidence jobs did not all succeed: {failed_jobs or 'none recorded'}")
+    calls = doc.get("tool_calls") or []
+    if not calls or any(not call.get("name") or not call.get("tool") for call in calls):
+        errors.append("evidence has no complete tool_call ledger rows")
+    refused_calls = [call for call in calls if call.get("ok") is False]
+    if len(refused_calls) != 1 or refused_calls[0].get("name") != "protected_apply_refused":
+        errors.append("evidence's only refused tool call is not the protected-root edit")
+    if int(doc.get("tool_call_rows") or 0) < len(calls):
+        errors.append("evidence tool_call_rows is smaller than its tool_calls list")
+    required_kinds = {
+        "evaluate",
+        "repo_create",
+        "github_op",
+        "graph",
+        "diagram",
+        "architecture",
+        "traceability",
+        "impact",
+        "test",
+        "parity_schema",
+        "parity_behaviour",
+    }
+    missing_kinds = sorted(required_kinds - set(doc.get("kinds") or []))
+    if missing_kinds:
+        errors.append(f"evidence lacks job kinds: {', '.join(missing_kinds)}")
+    if errors:
+        for error in errors:
+            print(f"FAIL: LIVE.2 {error}", file=sys.stderr)
+        return 1
+    print(
+        f"ok: LIVE.2 the committed #2785 broker proof evidence is complete: "
+        f"{len(calls)} tool_call rows, external_ref {external_ref}, "
+        f"path_protected refusal recorded, {len(jobs)} jobs succeeded"
+    )
+    return 0
+
+
 class Proof:
     def __init__(self, args: argparse.Namespace):
         self.args = args
@@ -1236,7 +1338,15 @@ def main() -> int:
     )
     parser.add_argument("--source-ref", default="main")
     parser.add_argument("--job-timeout", type=int, default=1800)
+    parser.add_argument(
+        "--check-evidence",
+        action="store_true",
+        help="assert the committed evidence record (no live transport); the PR-head proof",
+    )
     args = parser.parse_args()
+
+    if args.check_evidence:
+        return check_evidence(Path(args.evidence))
 
     proof = Proof(args)
     try:
