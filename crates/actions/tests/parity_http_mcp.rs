@@ -8408,11 +8408,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.deterministic = true;
             expecting(sample, 200)
         },
-        // #174: an external action with no test host. `CONVEYOR_EXTERNAL_IMAGE_GEN_URL` is unset
-        // here, so both transports must produce the SAME typed refusal (`unconfigured`, 503) — which
-        // is the parity property that matters for a declared external action: a missing address is a
-        // visible refusal on every transport, never one transport guessing a default. A sample that
-        // rendered would mint a document id per round and could not be compared body-for-body.
+        // #174: an external action with no test host. This fixture registers no `image_gen`
+        // tenant row and the service has no env fallback, so both transports must produce the
+        // SAME typed refusal (`unconfigured`, 503) — which is the parity property that matters
+        // for a declared external action: a missing address is a visible refusal on every
+        // transport, never one transport guessing a default. A sample that rendered would mint a
+        // document id per round and could not be compared body-for-body.
         expecting(
             plain(
                 "media.generate_image",
