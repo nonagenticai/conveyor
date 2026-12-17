@@ -557,6 +557,7 @@ async fn create_plan_returns_the_exact_shape_with_the_metered_defaults() {
             "quota_monthly": 1_000_000,
             "token_budget_monthly": 50_000_000,
             "revoked": false,
+            "entitlements": [],
             "created_at": body["created_at"].clone()
         })
     );
@@ -979,6 +980,7 @@ async fn get_plan_returns_one_row_and_404s_otherwise() {
             "quota_monthly": 1000,
             "token_budget_monthly": 50_000_000,
             "revoked": false,
+            "entitlements": [],
             "created_at": CREATED
         })
     );

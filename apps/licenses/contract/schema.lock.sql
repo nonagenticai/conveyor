@@ -309,6 +309,7 @@ CREATE TABLE public.plan (
     rate_limit_burst integer DEFAULT 10 NOT NULL,
     quota_monthly integer,
     token_budget_monthly integer,
+    entitlements text[] DEFAULT '{}'::text[] NOT NULL,
     CONSTRAINT ck_plan_quota_monthly_nonneg CHECK (((quota_monthly IS NULL) OR (quota_monthly >= 0)))
 );
 

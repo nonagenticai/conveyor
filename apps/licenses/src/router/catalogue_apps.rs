@@ -136,6 +136,8 @@ pub struct PlanResponse {
     pub quota_monthly: Option<i32>,
     pub token_budget_monthly: Option<i32>,
     pub revoked: bool,
+    /// Plan entitlement strings (e.g. `inference-router:large`); empty for plans without any.
+    pub entitlements: Vec<String>,
     pub created_at: String,
 }
 
@@ -366,6 +368,7 @@ fn plan_response(row: PlanRow) -> PlanResponse {
         quota_monthly: row.quota_monthly,
         token_budget_monthly: row.token_budget_monthly,
         revoked: row.revoked,
+        entitlements: row.entitlements,
         created_at: py_iso(row.created_at),
     }
 }
