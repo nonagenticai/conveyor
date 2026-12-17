@@ -6962,6 +6962,7 @@ function readBody(req, done) {
       const LIVE_WIRED = [
         "portfolio",
         "delivery",
+        "risk",
         "programme",
         "adm",
         "plan",

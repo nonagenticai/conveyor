@@ -242,6 +242,8 @@ const bandAssessment = {
     check(side.includes("PROGRAMME"), "sidebar group PROGRAMME");
     for (const id of [
       "portfolio",
+      "delivery",
+      "risk",
       "projects",
       "outputs",
       "plan",
@@ -284,6 +286,8 @@ const bandAssessment = {
     // 3. Deep links and titles for the public programme pages.
     for (const [id, title] of [
       ["portfolio", "Portfolio"],
+      ["delivery", "Delivery"],
+      ["risk", "Risk"],
       ["projects", "Projects"],
       ["outputs", "Outputs"],
       ["plan", "Plan & WBS"],
@@ -301,6 +305,17 @@ const bandAssessment = {
       check((await page.locator("h1").innerText()) === title, `${id} renders its title`);
       check((await page.locator("#crumb").innerText()) === title, `${id} breadcrumb matches`);
     }
+
+    // 3a. The public Risk page is honest without a snapshot and never borrows a fixture (#2965).
+    await nav("risk");
+    check(
+      (await content()).includes("No risk rows are published in this snapshot"),
+      "the public Risk page is honest without a snapshot",
+    );
+    check(
+      (await page.locator("#main .risk-heatmap").count()) === 0,
+      "the Risk heatmap does not render without risk rows",
+    );
 
     // 3a. The Standards destination enumerates the whole record (#1167). The pack's own record is
     // the source here; the deployed page serves the same schema from the live publisher.
@@ -633,6 +648,231 @@ const bandAssessment = {
       }
     } finally {
       await liveContext.close();
+    }
+
+    // 3d. #2965 RISK.4 — the Risk page renders from the published snapshot's register_items
+    // (kind risk) and wbs_nodes: totals, the inherent 5×5 heatmap, top risks, mitigation plan,
+    // linked work-package progress, unscored rows and the project scope filter.
+    const riskContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const riskPage = await riskContext.newPage();
+      await riskPage.route("**/data/snapshot.js", (route) =>
+        route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+      );
+      const P1 = "11111111-1111-4111-8111-111111111111";
+      const P2 = "22222222-2222-4222-8222-222222222222";
+      const CARD1 = "33333333-3333-4333-8333-333333333333";
+      const CARD2 = "44444444-4444-4444-8444-444444444444";
+      const riskSnapshot = {
+        schema: "design-snapshot/v1",
+        tenant: "nonagentic",
+        generated_at: "2026-12-17T00:00:00Z",
+        deployed_at: "2026-12-17T06:00:00Z",
+        git_sha: "a".repeat(40),
+        payload_sha256: "b".repeat(64),
+        programme: {
+          feedback: [],
+          projects: [
+            { id: P1, key: "P1", name: "Alpha", status: "active", meta: {}, version: 1 },
+            { id: P2, key: "P2", name: "Beta", status: "active", meta: {}, version: 1 },
+          ],
+        },
+        work: { boards: [], lists: [], cards: [] },
+        organisation: {},
+        measure: {},
+        msp: {
+          register_items: [
+            {
+              id: "r1",
+              kind: "risk",
+              code: "R-01",
+              title: "Vendor delay on the shared platform",
+              project_id: P1,
+              probability: "likely",
+              impact: 5,
+              status: "open",
+              review_at: "2020-01-01",
+              response: "Weekly vendor checkpoint and a fallback supplier",
+              response_category: "reduce",
+              residual_note: "A named fallback supplier absorbs the delay",
+              probability_after: "low",
+              impact_after: 2,
+              action_owner_job_id: "owner-1",
+              meta: { owner: "programme office", action_owner: "Mitigation lead" },
+              links: { cards: [CARD1], requirements: [], decisions: [] },
+            },
+            {
+              id: "r2",
+              kind: "risk",
+              code: "R-02",
+              title: "Legacy free-text probability",
+              project_id: P1,
+              probability: "sometimes / unknown legacy scale",
+              impact: 3,
+              status: "accepted",
+              review_at: "2999-01-01",
+              meta: { owner: "architect" },
+              links: { cards: [], requirements: [{ kind: "objective", ref: "keep up" }], decisions: [] },
+            },
+            {
+              id: "r3",
+              kind: "risk",
+              code: "R-03",
+              title: "Mitigated platform risk",
+              project_id: P2,
+              probability: "rare",
+              impact: 2,
+              status: "mitigated",
+              review_at: "2999-01-01",
+              meta: { owner: "operations" },
+              links: { cards: [CARD2], requirements: [], decisions: [] },
+            },
+          ],
+          wbs_nodes: [
+            {
+              id: "w1",
+              project_id: P1,
+              kind: "work_package",
+              title: "Mitigate vendor delay",
+              status: "accepted",
+              card_id: CARD1,
+            },
+            {
+              id: "w2",
+              project_id: P1,
+              kind: "work_package",
+              title: "Contract fallback supplier",
+              status: "open",
+              card_id: CARD1,
+            },
+            {
+              id: "w3",
+              project_id: P2,
+              kind: "work_package",
+              title: "Reduce platform exposure",
+              status: "active",
+              card_id: CARD2,
+            },
+          ],
+        },
+      };
+      await riskPage.addInitScript((snapshot) => {
+        Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+          configurable: true,
+          set() {},
+          get() {
+            return snapshot;
+          },
+        });
+      }, riskSnapshot);
+      await riskPage.goto(`${base}#risk`);
+      await riskPage.waitForSelector("h1");
+      check((await riskPage.locator("h1").innerText()) === "Risk", "RISK.4 Risk renders its title");
+      const riskTotals = await riskPage.evaluate(() => {
+        const out = {};
+        document.querySelectorAll("#main dl.kv dt").forEach((dt) => {
+          const dd = dt.nextElementSibling;
+          out[dt.textContent.trim()] = dd ? dd.textContent.trim() : "";
+        });
+        return out;
+      });
+      check(
+        riskTotals["Total risks"] === "3" &&
+          riskTotals["Open"] === "1" &&
+          riskTotals["Overdue reviews"] === "1" &&
+          riskTotals["Accepted"] === "1" &&
+          riskTotals["Mitigated"] === "1" &&
+          riskTotals["Unscored"] === "1",
+        "RISK.4 totals count the snapshot's risk rows: " + JSON.stringify(riskTotals),
+      );
+      const heat = await riskPage.evaluate(() => {
+        const cells = [...document.querySelectorAll('#main [data-heatmap="inherent"] [data-heatmap-cell]')];
+        const cell = (p, i) => {
+          const found = cells.find(
+            (node) => node.dataset.p === String(p) && node.dataset.i === String(i),
+          );
+          return found ? Number(found.dataset.count) : null;
+        };
+        return {
+          count: cells.length,
+          sum: cells.reduce((total, node) => total + Number(node.dataset.count), 0),
+          p4i5: cell(4, 5),
+          p1i2: cell(1, 2),
+        };
+      });
+      check(
+        heat.count === 25 && heat.sum === 2 && heat.p4i5 === 1 && heat.p1i2 === 1,
+        "RISK.4 the inherent 5×5 heatmap counts the scored risks: " + JSON.stringify(heat),
+      );
+      const riskRows = await riskPage.evaluate(() =>
+        [...document.querySelectorAll("#main tr[data-risk-id]")].map((row) => {
+          const wp = row.querySelector("td[data-wp-total]");
+          return {
+            id: row.dataset.riskId,
+            text: row.innerText,
+            wpTotal: wp ? wp.dataset.wpTotal : null,
+            wpDone: wp ? wp.dataset.wpDone : null,
+            wpActive: wp ? wp.dataset.wpActive : null,
+          };
+        }),
+      );
+      check(
+        riskRows.map((row) => row.id).join(",") === "r1,r3,r2",
+        "RISK.4 top risks are ordered by score descending, unscored last",
+      );
+      const r1 = riskRows.find((row) => row.id === "r1") || { text: "", wpTotal: "", wpDone: "", wpActive: "" };
+      check(
+        r1.text.includes("R-01") &&
+          r1.text.includes("20") &&
+          r1.text.includes("critical") &&
+          r1.text.includes("overdue") &&
+          r1.text.includes("programme office") &&
+          r1.text.includes("Response category reduce") &&
+          r1.text.includes("Weekly vendor checkpoint") &&
+          r1.text.includes("owner-1") &&
+          r1.text.includes("A named fallback supplier absorbs the delay") &&
+          r1.text.includes("4") &&
+          r1.text.includes("low"),
+        "RISK.4 the top risk row carries score, band, owner, overdue, mitigation plan and residual",
+      );
+      check(
+        r1.wpTotal === "2" && r1.wpDone === "1" && r1.wpActive === "0" && r1.text.includes("1/2 done"),
+        "RISK.4 linked mitigation work-package progress counts done and open nodes",
+      );
+      const r2 = riskRows.find((row) => row.id === "r2") || { text: "" };
+      check(
+        r2.text.includes("unscored") && r2.text.includes("Legacy free-text probability"),
+        "RISK.4 a legacy free-text probability is unscored, not dropped",
+      );
+      const r3 = riskRows.find((row) => row.id === "r3") || { text: "", wpDone: "", wpActive: "" };
+      check(
+        r3.wpTotal === "1" && r3.wpDone === "0" && r3.wpActive === "1" && r3.text.includes("1 active"),
+        "RISK.4 an active linked mitigation work package is counted as active",
+      );
+      await riskPage.locator(`#main a[data-risk-scope="${P1}"]`).click();
+      await riskPage.waitForFunction(
+        () => document.querySelectorAll("#main tr[data-risk-id]").length === 2,
+      );
+      const filtered = await riskPage.evaluate(() => ({
+        ids: [...document.querySelectorAll("#main tr[data-risk-id]")].map(
+          (row) => row.dataset.riskId,
+        ),
+        total:
+          [...document.querySelectorAll("#main dl.kv dt")]
+            .find((dt) => dt.textContent.trim() === "Total risks")
+            ?.nextElementSibling?.textContent.trim() || "",
+      }));
+      check(
+        filtered.ids.join(",") === "r1,r2" && filtered.total === "2",
+        "RISK.4 the project filter scopes the dashboard to that project's risks",
+      );
+      await riskPage.locator('#main a[data-risk-scope="all"]').click();
+      await riskPage.waitForFunction(
+        () => document.querySelectorAll("#main tr[data-risk-id]").length === 3,
+      );
+      check(true, "RISK.4 the All risks scope restores every risk row");
+    } finally {
+      await riskContext.close();
     }
 
     // 3f. #2388: the studio landing states the build's measured state. Without an assessment

@@ -29,6 +29,11 @@ CMMI-5 improvement loop and the non-goals. Its data is authored in `scope.js` (t
 fetch); it shows a project's status only from the published coverage record and says so when the
 checkout has none.
 
+**[Risk](studio.html#risk)** is the published risk dashboard: it reads the snapshot's
+`msp.register_items` (kind `risk`) and `msp.wbs_nodes` and computes the same 5×5 scores, bands,
+overdue reviews, mitigation plans and linked mitigation work-package progress as the app's
+`risks.dashboard`, with an honest empty state when no risk rows are published.
+
 **The real operator UI is the app, not this pack.** Every V2 destination is a route in `apps/web`
 (Leptos CSR in the same binary); SPEC_V2 §10.5 is its normative specification and
 `docs/plans/T18-real-v2-ui.md` is the delivery plan. The pack remains the public programme site and

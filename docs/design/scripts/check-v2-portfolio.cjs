@@ -146,6 +146,7 @@ const controlStaleFixture = controlFixture.controlStaleFixture;
     // 8. Responsive: every public destination at 1440, 1024 and 390.
     const destinations = [
       "portfolio",
+      "risk",
       "projects",
       "outputs",
       "plan",
