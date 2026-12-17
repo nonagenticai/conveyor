@@ -56,7 +56,24 @@ test("the ADM destination renders the capability, its standard and the Board", a
   await expect(page.locator('[data-testid="adm-board"]')).toContainText("Architecture Board");
 });
 
-test("a phase cannot close without its mandatory artefact and a live contract", async ({
+test("[four-state][error] a failed ADM profile read is the error panel, with a retry", async ({
+  page,
+}) => {
+  await page.route(/\/api\/actions\/architecture\.profile_get\/invocations/, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ detail: "forced by the spec" }),
+    }),
+  );
+  await page.goto("/design/adm");
+  const panel = page.locator("div.panel.problem[role=alert]").first();
+  await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(panel).toContainText("forced by the spec");
+  await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("[four-state][refusal] a phase cannot close without its mandatory artefact and a live contract", async ({
   page,
   request,
 }) => {
@@ -97,7 +114,104 @@ test("a phase cannot close without its mandatory artefact and a live contract", 
   await expect(page.locator('[data-testid="adm-notice"]')).toContainText("Refused");
 });
 
-test("an empty tenant gets the honest empty or permission state, never a fixture", async ({
+test("[four-state][happy] a phase advances when its mandatory artefacts are approved", async ({
+  page,
+  request,
+}) => {
+  const title = unique("e2e adm advance project");
+  const row = await project(request, title);
+  await invoke(request, "architecture.profile_tailor", {
+    key: `e2e_adm_advance_${Date.now()}`,
+    name: unique("e2e adm advance profile"),
+    phase_set: ["preliminary"],
+    artifact_requirements: {
+      preliminary: ["principles_catalog", "principle_derivation", "principle_realization"],
+    },
+    contract_kinds: { preliminary: "none" },
+  });
+  await invoke(request, "wbs.create", {
+    project_id: row.id,
+    kind: "phase",
+    title: "Phase 0 — Preliminary",
+    position: 0,
+    meta: { phase_code: "preliminary" },
+  });
+  const profile = await invoke<{ standard: { id: string; key: string }[] }>(
+    request,
+    "architecture.profile_get",
+    {},
+  );
+  const typeId = (key: string) => {
+    const entry = profile.standard.find((standard) => standard.key === key);
+    expect(entry, `the seeded standard carries ${key}`).toBeTruthy();
+    return entry!.id;
+  };
+  const document = await invoke<{ id: string }>(request, "documents.compose", {
+    title: unique("e2e adm diagram"),
+    body: "# Principle derivation\n\nThe relationship between principles and goals.",
+    publishable: false,
+  });
+  const pieces: Record<string, unknown>[] = [
+    {
+      artifact_type_id: typeId("principles_catalog"),
+      artifact_kind: "principles_catalog",
+      title: unique("e2e principles catalog"),
+      entries: [{ axis_a: "P1", axis_b: "value", value: "present" }],
+    },
+    {
+      artifact_type_id: typeId("principle_derivation"),
+      artifact_kind: "diagram",
+      title: unique("e2e principle derivation"),
+      document_id: document.id,
+      meta: { viewpoint: "principles to realization" },
+    },
+    {
+      artifact_type_id: typeId("principle_realization"),
+      artifact_kind: "diagram",
+      title: unique("e2e principle realization"),
+      document_id: document.id,
+      meta: { viewpoint: "principles to realization" },
+    },
+  ];
+  for (const piece of pieces) {
+    const created = await invoke<{ id: string; version: number }>(
+      request,
+      "architecture.artifacts_create",
+      {
+        project_id: row.id,
+        phase_code: "preliminary",
+        plateau: "psa",
+        ...piece,
+      },
+    );
+    await invoke(
+      request,
+      "architecture.artifacts_approve",
+      { id: created.id },
+      created.version,
+    );
+  }
+
+  await page.goto("/design/adm");
+  await page.getByRole("button", { name: "ADM phases" }).click();
+  await page
+    .locator('label.filter:has-text("Architecture project") select')
+    .selectOption({ label: `${row.key} · ${row.name}` });
+  const panel = page.locator('[data-testid="adm-phases"]');
+  await expect(panel).toContainText("Phase 0 — Preliminary");
+  await panel.getByRole("button", { name: "Advance", exact: true }).click();
+  await expect(page.locator('[data-testid="adm-notice"]')).toContainText("Phase closed");
+  await expect(page.locator('[data-testid="adm-notice"]')).not.toContainText("Refused");
+
+  const phases = await invoke<{
+    items: { kind: string; status: string; meta: { phase_code?: string } }[];
+  }>(request, "wbs.list", { project_id: row.id });
+  const node = phases.items.find((item) => item.kind === "phase");
+  expect(node?.meta.phase_code).toBe("preliminary");
+  expect(node?.status).toBe("accepted");
+});
+
+test("[four-state][empty] an empty tenant gets the honest empty or permission state, never a fixture", async ({
   page,
   context,
   baseURL,

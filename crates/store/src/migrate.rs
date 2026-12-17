@@ -846,9 +846,9 @@ mod tests {
                 // 0187_capability_merge .. 0200_strategy_capability at this merge).
                 (201, "card wbs node unique".to_owned()),
                 // conveyor#2679: task ownership, workflow status and blocker text
-                // (0202_task_owner_status_blocker.sql; renumbered from 0187 over main's
-                // 0187_capability_merge .. 0201_card_wbs_node_unique).
-                (202, "task owner status blocker".to_owned()),
+                // (0209_task_owner_status_blocker.sql; renumbered above the batch-E migration
+                // 0201..0208 set so it cannot collide with 0202_project_lifecycle).
+                (209, "task owner status blocker".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

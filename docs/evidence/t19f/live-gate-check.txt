@@ -1,14 +1,38 @@
 PASS the live project row is T19F
+PASS the project records closure deferred to the tranche-6 review
 PASS the v1-pinned meeting still resolves version 1 (got 1)
 PASS the pinned meeting names the forum type
+PASS the policy change asset exists
+PASS the policy asset is the recorded published asset
+PASS the policy asset is published (got 'published')
+PASS an authoring.review gate for the asset carries a human approve decision
+PASS the recorded human review gate is the one approved
 PASS the forum type carries v1 and v2 (got 2 row(s))
-PASS the v2 policy is an active version
+PASS the immutable v1 version row is active (got 1)
+PASS the v2 policy is one active version (got 1)
+PASS the v1 and v2 versions are distinct immutable rows
+PASS the v1 row keeps its original policy
+PASS the active v2 row is the published meeting_type version
+PASS the v2 row carries the published policy
 PASS the sitting's approval is a row
+PASS the sitting has a qualifying accepted seat
 PASS the sitting's approval is approved (got 'approved')
+PASS every approval decision row of the sitting carries via.surface='meeting'
 PASS one per-seat decision row carries via.surface='meeting' (got 1)
+PASS the meeting decision rows cover the qualifying seat(s)
 PASS the meeting decision row names the chair seat
+PASS the meeting decision row names the sitting meeting
+PASS the meeting decision row approves the subject
 PASS the sitting item closed as decision (got 1)
+PASS the decided agenda item is the recorded sitting item
+PASS the decided agenda item resolves the sitting's approval
+PASS the direct board_decide path activated the sitting body (got 'active')
+PASS the sitting body names the forum meeting type
+PASS the cadence row exists
+PASS the cadence row names the meeting type
 PASS the materialised meeting names the cadence's forum type
 PASS the materialised meeting carries the cadence slot
 PASS the materialised meeting is non-cancelled
+PASS the cadence row materialised exactly one non-cancelled meeting (got 1)
+PASS the materialised meeting is the recorded one
 all T19F live-gate checks passed

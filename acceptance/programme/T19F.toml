@@ -2,14 +2,14 @@
 key = "T19F"
 name = "Decision-forum governance (follow-on)"
 gate = "A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review."
-gate_checks = ["T19F-project", "T19F-baseline", "T19F-charter", "T19F-contract", "T19F-review", "T19F-waivers", "T19F-pi-cadence", "T19F-pi-plan", "T19F-pi-objectives", "T19F-wsjf", "T19F-demo-credits", "T19F-lessons", "T19F-product", "T19F-artefact-standard", "T19F-rework", "T19F-live-gate"]
+gate_checks = ["T19F-project", "T19F-baseline", "T19F-charter", "T19F-contract", "T19F-review", "T19F-waivers", "T19F-pi-cadence", "T19F-pi-plan", "T19F-pi-objectives", "T19F-wsjf", "T19F-demo-credits", "T19F-lessons", "T19F-product", "T19F-artefact-standard", "T19F-rework", "T19F-live-gate", "T19F-forum-gate"]
 
 [[check]]
 id = "T19F-project"
 check = "project"
-status = "active"
+status = "closed"
 severity = "P0"
-description = "T19F remains active; closure is deferred to the tranche-6 review"
+description = "T19F is closed; its closure review deferred closure to the tranche-6 review, now recorded"
 
 [[check]]
 id = "T19F-baseline"
@@ -112,3 +112,10 @@ kind = "command"
 severity = "P0"
 description = "the live decision-forum gate passes on the record"
 command = '''python3 scripts/t19f-live-gate-check.py --check'''
+
+[[check]]
+id = "T19F-forum-gate"
+kind = "command"
+severity = "P0"
+description = "the declared decision-forum gate clauses map to the named executable tests and the closure review, and the manifest binds the live gate"
+command = '''python3 -I scripts/check-t19f-forum-gate.py --self-test'''
