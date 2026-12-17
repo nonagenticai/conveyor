@@ -2262,7 +2262,7 @@ default_chain: [pgx-local]
 
     #[tokio::test]
     async fn a_router_pick_sentinel_pins_pgx_local_and_a_failure_is_a_503() {
-        let service = service(Err(("status", "boom")));
+        let service = service(Err(("unavailable", "down")));
         let error = service
             .complete(&request("default"), None, None)
             .await
