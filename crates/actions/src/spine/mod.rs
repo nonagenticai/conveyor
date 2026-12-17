@@ -3076,7 +3076,7 @@ fn probability_rank(raw: Option<&str>) -> Option<i32> {
     if let Ok(rank) = value.parse::<i32>() {
         return (1..=5).contains(&rank).then_some(rank);
     }
-    let normalised = value.replace('_', " ").replace('-', " ");
+    let normalised = value.replace(['_', '-'], " ");
     let word = normalised.split_whitespace().collect::<Vec<_>>().join(" ");
     match word.as_str() {
         "rare" | "improbable" | "remote" | "very low" => Some(1),
