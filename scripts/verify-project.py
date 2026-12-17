@@ -366,7 +366,12 @@ def _active_pin_waiver(
     status is no longer active, does not either (ADR 0012).
     """
     now = datetime.now(timezone.utc)
-    for waiver in snapshot.waivers(project_id):
+    # A minimal snapshot fixture (a test double with only `project()`) carries no waivers:
+    # the contradiction stays unwaived rather than failing with an AttributeError.
+    waivers = getattr(snapshot, "waivers", None)
+    if waivers is None:
+        return None
+    for waiver in waivers(project_id):
         if waiver.get("status") != "active":
             continue
         kind = str(
