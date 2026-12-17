@@ -653,6 +653,7 @@ const bandAssessment = {
     // 3d. #2965 RISK.4 — the Risk page renders from the published snapshot's register_items
     // (kind risk) and wbs_nodes: totals, the inherent 5×5 heatmap, top risks, mitigation plan,
     // linked work-package progress, unscored rows and the project scope filter.
+    // @verify=RISK.4
     const riskContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
     try {
       const riskPage = await riskContext.newPage();

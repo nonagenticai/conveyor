@@ -1034,6 +1034,7 @@ pub fn RisksScreen() -> impl IntoView {
                     </p>
                 }.into_any()
             } else {
+                let min_review_date = minimum_review_date.clone();
                 view! {
                     <section class="panel" data-testid="risk-create-panel">
                         <div class="panel-head">
@@ -1127,7 +1128,7 @@ pub fn RisksScreen() -> impl IntoView {
                                             class="input"
                                             type="date"
                                             data-testid="risk-create-review-at"
-                                            min=minimum_review_date.clone()
+                                            min=min_review_date
                                             prop:value=move || create_review_at.get()
                                             on:input=move |event| create_review_at.set(event_target_value(&event))
                                         />

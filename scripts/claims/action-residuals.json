@@ -771,6 +771,12 @@
       "owner": "operations",
       "review_at": "2027-01-12"
     },
+    "risks.dashboard": {
+      "class": "intake",
+      "reason": "not served by the deployed manifest the last sweep measured; its branch scenario is the proof recorded, awaiting a run at a served revision",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "scientific_formal.translate": {
       "class": "upstream",
       "reason": "upstream entitlement refusal (403 action-upstream-unauthenticated)",

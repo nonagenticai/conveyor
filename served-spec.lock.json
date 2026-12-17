@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "9542e53909482902a967deca5658a3d3521e4c9970849886c8c6635545bb7687",
+    "GET /api/actions": "7c6550a86ebcca4c84d749d2ff1046bf3cf1c84f26f658d9e7dd0d3370d60d82",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -855,6 +855,7 @@
     "POST /api/actions/review.remind/invocations": "20db4b84eefdc90461f93e8d5d0abbd56c55682036cdfea5dad7927eba8af296",
     "POST /api/actions/review.request/invocations": "acbb97fec22d9a7a41e2a15cbc3c347132a22e793b37c9384613f251cc11992c",
     "POST /api/actions/review.waive/invocations": "6267046e2481623bde7098dc1db232863b449877448151ecc1daa911405e991e",
+    "POST /api/actions/risks.dashboard/invocations": "0256b83746d5cbce48b2096390e9fdd7ef70cdc98af30ae2676737d63749cd7c",
     "POST /api/actions/roles.policy_get/invocations": "db14ad0b597b2a79baba03c1cbf175e8569a91ac87aedea382609c935e712355",
     "POST /api/actions/roles.policy_reset/invocations": "ef02e27e9bdf82bd045b81741e40cc5290b97c36a9bf9e1894097942aa9d687a",
     "POST /api/actions/roles.policy_set/invocations": "6ea89c127e6c0a4adc42d73e493e24e291b417eb213e0cfc519f6598a921abf1",
