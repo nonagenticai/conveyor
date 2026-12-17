@@ -33,9 +33,16 @@ Two execution shapes share the record:
 A scenario that cannot be dispatched is recorded `unavailable` with the exact reason — never
 as a pass, and never with an invented run id.
 
+`--login-file` names the JSON login object `{url, username, password, selectors}` the executor
+drives once before the first scenario (`RunGherkinIn.login`, sealed by the action in job mode).
+It is the deployed Keycloak login; credentials stay in the file and are never written into
+`walk-evidence.json` or the feature copies.
+
 Usage:
     python3 scripts/ci/run-walk-gherkin.py --origin http://127.0.0.1:8932 \
         --evidence /tmp/walk-evidence
+    python3 scripts/ci/run-walk-gherkin.py --origin http://127.0.0.1:8932 \
+        --evidence /tmp/walk-evidence --login-file /run/secrets/walk-login.json
     python3 scripts/ci/run-walk-gherkin.py --origin http://127.0.0.1:8932 \
         --evidence /tmp/walk-evidence --mode local \
         --executor target/debug/conveyor-media-browser
@@ -121,9 +128,22 @@ def substitute(text: str, origin: str) -> str:
     return text.replace(ORIGIN, origin)
 
 
-def run(command: list[str], stdin: str | None = None, timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+def read_login(path: str | None) -> dict | None:
+    """The login object from `--login-file`, or None when no login was supplied."""
+    if path is None:
+        return None
+    try:
+        value = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise Failure(f"cannot read the login file {path}: {error}") from error
+    if not isinstance(value, dict):
+        raise Failure(f"the login file {path} must hold a JSON object")
+    return value
+
+
+def run(command: list[str], stdin: str | None = None, timeout: int | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        command, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=timeout
+        command, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env
     )
 
 
@@ -170,23 +190,36 @@ def enqueue_feature(args: argparse.Namespace, evidence: Path, relative: str, tex
         "screenshot_on_failure": True,
         "timeout_per_test_ms": args.timeout_per_test_ms,
     }
+    if getattr(args, "login", None) is not None:
+        payload["login"] = args.login
     (evidence / "inputs").mkdir(parents=True, exist_ok=True)
     input_path = evidence / "inputs" / f"{stem}.input.json"
-    input_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    result = programme_record(
-        args,
-        "--action",
-        "media.run_gherkin",
-        "--input",
-        f"@{input_path}",
-        "--read-action",
-        "jobs.get",
-        "--read-id-from-output",
-        "job_id",
-        "--evidence",
-        str(evidence),
-        "--quiet",
-    )
+    # Keep the evidence copy credential-free: the login stays in the transport input only.
+    recorded = dict(payload)
+    if "login" in recorded:
+        recorded["login"] = "[redacted]"
+    input_path.write_text(json.dumps(recorded, indent=2), encoding="utf-8")
+    transport = evidence / "inputs" / f".{stem}.transport.json"
+    fd = os.open(transport, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2)
+    try:
+        result = programme_record(
+            args,
+            "--action",
+            "media.run_gherkin",
+            "--input",
+            f"@{transport}",
+            "--read-action",
+            "jobs.get",
+            "--read-id-from-output",
+            "job_id",
+            "--evidence",
+            str(evidence),
+            "--quiet",
+        )
+    finally:
+        transport.unlink(missing_ok=True)
     job_id = result.get("job_id")
     if not isinstance(job_id, str) or not job_id:
         raise Failure(f"media.run_gherkin returned no job_id: {result!r}")
@@ -385,14 +418,30 @@ def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict]) 
             "screenshot_on_failure": True,
             "timeout_per_test_ms": args.timeout_per_test_ms,
         }
+        run_env: dict[str, str] | None = None
+        login_path: Path | None = None
+        if getattr(args, "login", None) is not None:
+            # The local executor reads `inputs/login.json` from its work directory, the same
+            # shape the pod's byte route materialises for the job.
+            work = out / "work"
+            (work / "inputs").mkdir(parents=True, exist_ok=True)
+            login_path = work / "inputs" / "login.json"
+            login_path.write_text(json.dumps(args.login, indent=2), encoding="utf-8")
+            payload["login"] = "inputs/login.json"
+            run_env = {**os.environ, "MEDIA_WORK_DIR": str(work)}
         params = out / f"{stem}.params.json"
         params.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         run_id = f"local-{stem}-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
         row: dict = {"feature": relative, "mode": "local", "job_id": None, "run_id": run_id}
-        completed = run(
-            [args.executor, "--run", "media.run_gherkin", "--params", str(params), "--out", str(out)],
-            timeout=args.job_timeout,
-        )
+        try:
+            completed = run(
+                [args.executor, "--run", "media.run_gherkin", "--params", str(params), "--out", str(out)],
+                timeout=args.job_timeout,
+                env=run_env,
+            )
+        finally:
+            if login_path is not None:
+                login_path.unlink(missing_ok=True)
         row["status"] = "succeeded" if completed.returncode == 0 else "failed"
         report = out / "report.json"
         if not report.is_file():
@@ -436,6 +485,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--features", default="apps/walk/features", help="feature directory (default: apps/walk/features)")
     parser.add_argument("--mode", choices=("job", "local"), default="job", help="execution shape (default: job)")
     parser.add_argument("--executor", help="the conveyor-media-browser binary (--mode local)")
+    parser.add_argument(
+        "--login-file",
+        help="JSON login object {url, username, password, selectors} sealed into the job (RunGherkinIn.login)",
+    )
     parser.add_argument("--programme-record", default="scripts/programme-record.py", help="the acceptance transport")
     parser.add_argument("--api-base", default=os.environ.get("WALK_API_BASE"), help="API base for artefact downloads")
     parser.add_argument("--token-file", default=os.environ.get("WALK_API_TOKEN_FILE"), help="machine-channel bearer file")
@@ -448,6 +501,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         corpus = read_corpus(Path(args.features))
+        args.login = read_login(args.login_file)
     except Failure as error:
         print(f"run-walk-gherkin: {error}", file=sys.stderr)
         return 2
