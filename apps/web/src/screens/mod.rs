@@ -44,6 +44,7 @@ pub mod prompt_audit;
 pub mod recipes;
 pub mod requirements;
 pub mod review;
+pub mod risks;
 pub mod roles;
 pub mod run_detail;
 pub mod runs;
