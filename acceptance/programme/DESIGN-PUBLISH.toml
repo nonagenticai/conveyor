@@ -2,13 +2,27 @@
 key = "DESIGN-PUBLISH"
 name = "Publish the SPEC_V2 studio design pack, live"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-closure-outputs", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-closure-gate", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework"]
+gate_checks = ["DESIGN-PUBLISH-project", "DESIGN-PUBLISH-baseline", "DESIGN-PUBLISH-charter", "DESIGN-PUBLISH-closure-outputs", "DESIGN-PUBLISH-contract", "DESIGN-PUBLISH-review", "DESIGN-PUBLISH-closure-gate", "DESIGN-PUBLISH-waivers", "DESIGN-PUBLISH-pi-cadence", "DESIGN-PUBLISH-wsjf", "DESIGN-PUBLISH-demo-credits", "DESIGN-PUBLISH-product", "DESIGN-PUBLISH-artefact-standard", "DESIGN-PUBLISH-rework", "DESIGN-PUBLISH-capability-gate"]
+
+# DESIGN-PUBLISH-capability-gate — the project's declared gate executed, not merely stated:
+#   * "The closure review exists and every declared closure output is published" — the check
+#     asserts a published `closure-review` output page with substantive text (not a thin or
+#     placeholder page), every category in the row's `meta.closure_outputs` has a published
+#     output entry with an existing page, every published DESIGN-PUBLISH page exists, and
+#     executes the design pack's own output-index and data-snapshot checks
+#     (`docs/design/scripts/check-outputs.cjs` and `check-data.cjs`, both exit 0);
+#   * "the project re-closes through the one gate" — the manifest binds this check in
+#     gate_checks; the snapshot row is recorded (closed, or active after a governed reopen);
+#     and its latest approved `closure` gate carries an approve decision by an approver
+#     distinct from its requester, targeting `project/<id>/close` when a target is recorded.
+#     The clause is bound by name to `check_closure_gate` and `gate_problem` in
+#     `scripts/verify-project.py`.
 [[check]]
 id = "DESIGN-PUBLISH-project"
 check = "project"
 status = "active"
 severity = "P0"
-description = "DESIGN-PUBLISH is closed"
+description = "DESIGN-PUBLISH's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "DESIGN-PUBLISH-baseline"
@@ -98,3 +112,10 @@ id = "DESIGN-PUBLISH-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "DESIGN-PUBLISH-capability-gate"
+kind = "command"
+severity = "P0"
+description = "the declared DESIGN-PUBLISH gate is discharged by the published closure review and declared closure outputs, the design pack's executed output-index and data-snapshot checks (both exit 0), and the distinct-approver closure gate bound through the one acceptance gate"
+command = '''python3 -I scripts/check-design-publish-gate.py'''

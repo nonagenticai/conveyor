@@ -1,0 +1,72 @@
+== write: architecture.contracts_approve ==
+{
+  "approval_id": "01a2800e-526d-72a2-9069-3f8e3d4f87bd",
+  "approved_at": "2026-12-16T18:12:41.936044Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance": "Acceptance is executable: `python3 scripts/verify-project.py --project SPEC-V2 --snapshot <fresh>` is green with 11 checks and 0 failures at `d7293f96`, and the strict audit on the same snapshot carries no P0/P1 entry for the project. The acceptance manifest `acceptance/programme/SPEC-V2.toml` is green, the seven A\u2013D artefacts are approved rows with their entries, and the closure gate is decided by an approver other than its requester. No outcome-level claim substitutes for any of these.",
+    "approval": "The live delivery contract `01a1ff42-7bd0-7d9e-883a-1059368cd356` is approved by `01a1ff42-9127-7cad-b611-c1ebf1006b0a`; the approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` is distinct from the requester `01a1e607-17d9-77d3-98d3-a43a87c4633d`. The Statement of Architecture Work `01a1ff41-19f9-77bb-aa4a-f416f0d758e3` carries the matching approval `01a1ff41-2c98-7646-b835-7c7a96e1ca6e` under the same two identities, so no gate is decided by the party that requested it.",
+    "capacity": "The unit is one WBS deliverable \u2014 'SPEC V2 \u2014 the organisational operating model published and adopted (docs/SPEC_V2.md, D28\u2013D63)' \u2014 with WSJF inputs business value 13, time criticality 8, risk reduction 13 and job size 20, the values the PI plan records for this pack. The rework note states that the contemporaneous WSJF inputs are not recoverable; this pack carries the recorded values and does not present them as a reconstruction of the original scoring.",
+    "commitments": "Produce and publish SPEC V2 as the programme's adopted operating model: the plan `docs/SPEC_V2.md` and its decision set, the seven Phase A\u2013D artefacts approved by the Architecture Board, the eight Phase E\u2013H artefacts this rework authors, the scope baseline with one WBS deliverable, the Phase-G review and the `spec` output, and re-close the project through the one gate. The live contract this restates is `01a1ff42-7bd0-7d9e-883a-1059368cd356`; the work is retrospective and dated 2026-11-26.",
+    "compliance": "Compliance is the Phase-G review `01a1ff43-a1bc-758d-89dc-c97d0fb0265a`, which records exactly one of the six standard levels \u2014 compliant \u2014 against this contract, and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`. No waiver exists. Compliance is assessed against the plan as written, including the proposed status of D61, D62 and D63 and the later rulings D64 to D66 dated 2026-11-22.",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "`docs/evidence/rework/SPEC-V2.md` is the rework note with its residuals; the published `spec` output `01a1ff43-188d-77ce-be65-32154a1a16bf` and the closure review output `01a1ff42-e535-700c-a69d-2eed86524486` are the project's declared outputs; the seven A\u2013D artefact documents are published; the 38 acts are in `transcript.jsonl` and each write was read back by `programme-record.py`; `acceptance/programme/SPEC-V2.toml` is the manifest the gate reads.",
+    "manifest": "acceptance/programme/SPEC-V2.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "live",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+  "title": "Delivery contract \u2014 SPEC-V2 (reissued under the published standing delegation, 2026-12-16)",
+  "version": 2
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": "01a2800e-526d-72a2-9069-3f8e3d4f87bd",
+  "approved_at": "2026-12-16T18:12:41.936044Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance": "Acceptance is executable: `python3 scripts/verify-project.py --project SPEC-V2 --snapshot <fresh>` is green with 11 checks and 0 failures at `d7293f96`, and the strict audit on the same snapshot carries no P0/P1 entry for the project. The acceptance manifest `acceptance/programme/SPEC-V2.toml` is green, the seven A\u2013D artefacts are approved rows with their entries, and the closure gate is decided by an approver other than its requester. No outcome-level claim substitutes for any of these.",
+    "approval": "The live delivery contract `01a1ff42-7bd0-7d9e-883a-1059368cd356` is approved by `01a1ff42-9127-7cad-b611-c1ebf1006b0a`; the approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` is distinct from the requester `01a1e607-17d9-77d3-98d3-a43a87c4633d`. The Statement of Architecture Work `01a1ff41-19f9-77bb-aa4a-f416f0d758e3` carries the matching approval `01a1ff41-2c98-7646-b835-7c7a96e1ca6e` under the same two identities, so no gate is decided by the party that requested it.",
+    "capacity": "The unit is one WBS deliverable \u2014 'SPEC V2 \u2014 the organisational operating model published and adopted (docs/SPEC_V2.md, D28\u2013D63)' \u2014 with WSJF inputs business value 13, time criticality 8, risk reduction 13 and job size 20, the values the PI plan records for this pack. The rework note states that the contemporaneous WSJF inputs are not recoverable; this pack carries the recorded values and does not present them as a reconstruction of the original scoring.",
+    "commitments": "Produce and publish SPEC V2 as the programme's adopted operating model: the plan `docs/SPEC_V2.md` and its decision set, the seven Phase A\u2013D artefacts approved by the Architecture Board, the eight Phase E\u2013H artefacts this rework authors, the scope baseline with one WBS deliverable, the Phase-G review and the `spec` output, and re-close the project through the one gate. The live contract this restates is `01a1ff42-7bd0-7d9e-883a-1059368cd356`; the work is retrospective and dated 2026-11-26.",
+    "compliance": "Compliance is the Phase-G review `01a1ff43-a1bc-758d-89dc-c97d0fb0265a`, which records exactly one of the six standard levels \u2014 compliant \u2014 against this contract, and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`. No waiver exists. Compliance is assessed against the plan as written, including the proposed status of D61, D62 and D63 and the later rulings D64 to D66 dated 2026-11-22.",
+    "delegation_ref": "01a2757d-b30b-7256-990c-b6bed029befa",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "`docs/evidence/rework/SPEC-V2.md` is the rework note with its residuals; the published `spec` output `01a1ff43-188d-77ce-be65-32154a1a16bf` and the closure review output `01a1ff42-e535-700c-a69d-2eed86524486` are the project's declared outputs; the seven A\u2013D artefact documents are published; the 38 acts are in `transcript.jsonl` and each write was read back by `programme-record.py`; `acceptance/programme/SPEC-V2.toml` is the manifest the gate reads.",
+    "manifest": "acceptance/programme/SPEC-V2.toml",
+    "retrospective": true,
+    "revision_note": "2026-12-16: re-issued so the Phase-G compliance review cites the published standing-delegation decision 01a2757d-b30b-7256-990c-b6bed029befa, which superseded 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 in the 2026-12 re-authoring; the verdict, level, findings and evidence are unchanged.",
+    "supersedes": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e"
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a2800e-332c-75a1-8e14-aa98d1f89e8c",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "live",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+  "title": "Delivery contract \u2014 SPEC-V2 (reissued under the published standing delegation, 2026-12-16)",
+  "version": 2
+}

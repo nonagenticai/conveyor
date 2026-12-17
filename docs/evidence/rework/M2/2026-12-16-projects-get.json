@@ -1,0 +1,74 @@
+{
+  "boards": [
+    {
+      "id": "01a260f9-5731-74fe-bcec-0333f59da31f",
+      "name": "Board",
+      "project_id": "01a260f9-567f-7bf9-a803-d62df315f434",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Delivery project (plan: docs/plans/merqi/M0/briefs/M2-target-architecture.md)",
+    "id": "01a260f9-567f-7bf9-a803-d62df315f434",
+    "key": "M2",
+    "meta": {
+      "acceptance_reconciliation": {
+        "issue": 2859,
+        "manifest": "acceptance/programme/M2.toml",
+        "measured_on": "2026-12-16",
+        "p1": "green: M2-design-gate and M2.1-M2.5 pass",
+        "p2": "OPEN: 19 outputs, gate recorded 19/19, commit recorded 0/19; shared output-provenance mechanism #2918 pending",
+        "p3": "held open at status paused; closed only when P1 and P2 both pass",
+        "remaining_gaps": [
+          "output commit provenance pending shared #2918 (provenance.commit=null on 19/19)"
+        ]
+      },
+      "adm_phase": "A",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        "M0"
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence",
+        "inception-analysis",
+        "architecture-analysis",
+        "architecture-design",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "gate": "the design pack, the typed artefacts and a live delivery contract are validated by fresh agents; the owner records the D6 implementation decision",
+      "issues": [
+        2104
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/merqi/M0/briefs/M2-target-architecture.md",
+      "plan_status": "closed",
+      "proof_status": "unproven \u2014 the coverage proof rule needs a live probe inside the window",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "merqi",
+      "tranche": 14
+    },
+    "name": "Full capability design \u2014 content workspace and fabric orchestration",
+    "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "development",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "paused",
+    "version": 7
+  }
+}
