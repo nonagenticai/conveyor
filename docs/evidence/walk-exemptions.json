@@ -4,7 +4,7 @@
     {
       "surface": "actions.available",
       "disposition": "plan",
-      "reason": "§9's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
+      "reason": "\u00a79's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
       "signer": "conveyor#1452 delivery author",
       "expires": "2027-03-04"
     },
@@ -102,7 +102,7 @@
     {
       "surface": "architecture.artifacts_entries",
       "disposition": "plan",
-      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -123,7 +123,7 @@
     {
       "surface": "architecture.artifacts_links",
       "disposition": "plan",
-      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -151,14 +151,14 @@
     {
       "surface": "architecture.board_get",
       "disposition": "plan",
-      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
+      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "architecture.repository_search",
       "disposition": "plan",
-      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
+      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -172,14 +172,14 @@
     {
       "surface": "benefits.baseline",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over benefits.measure's baseline leg (#2331); the /programme benefit surface invokes benefits.measure, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
     {
       "surface": "benefits.close",
       "disposition": "exempt",
-      "reason": "server-side: the profile's terminal close (§10.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
+      "reason": "server-side: the profile's terminal close (\u00a710.4; #2331); the /programme benefit surface ends a profile through benefits.update, so the close verb has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -235,7 +235,7 @@
     {
       "surface": "benefits.transition",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over benefits.transition_upsert (#2331); the /programme benefit surface invokes the transition action, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -585,7 +585,7 @@
     {
       "surface": "capabilities.design",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
+      "reason": "server-side: \u00a710.4's design verb over create_capability_tx, the draft procedures.ingest_sop writes (#2331); the walk hosts no capability-design surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -599,7 +599,7 @@
     {
       "surface": "capabilities.publish",
       "disposition": "exempt",
-      "reason": "server-side: the §5.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
+      "reason": "server-side: the \u00a75.6 human-gated capability release (#2331); the walk hosts no capability-publication surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -627,7 +627,7 @@
     {
       "surface": "cards.comment",
       "disposition": "exempt",
-      "reason": "web-only: commenting is the board's affordance; the walk hosts no board (§13 out of scope)",
+      "reason": "web-only: commenting is the board's affordance; the walk hosts no board (\u00a713 out of scope)",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -676,14 +676,14 @@
     {
       "surface": "conversations.import_turns",
       "disposition": "exempt",
-      "reason": "server-side: the platform transcript store (#2568) — the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
+      "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform writes turns over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
       "expires": "2027-03-14"
     },
     {
       "surface": "conversations.upsert",
       "disposition": "exempt",
-      "reason": "server-side: the platform transcript store (#2568) — the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
+      "reason": "server-side: the platform transcript store (#2568) \u2014 the agent platform upserts conversations over MCP/ConveyorClient; the walk hosts no conversation surface",
       "signer": "conveyor#2568 delivery author",
       "expires": "2027-03-14"
     },
@@ -718,7 +718,7 @@
     {
       "surface": "decisions.list",
       "disposition": "plan",
-      "reason": "§4.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
+      "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -844,112 +844,112 @@
     {
       "surface": "eval_audits.get",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the audit detail lands with its tab",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.compare",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.get",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.list",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.round",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.stop",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_findings.decide",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room; the audit findings decision lands with its audit tab",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the audit findings decision lands with its audit tab",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_metrics.create",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_metrics.delete",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_metrics.update",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_results.get",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_results.label",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result labelling lands with the run detail",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result labelling lands with the run detail",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_results.list",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_versions.get",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_versions.list",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "evals.update",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /evals room; the eval update lands with the destination",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the eval update lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -970,42 +970,42 @@
     {
       "surface": "jobs.create",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over the catalogue store (job_catalogue.create, #2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
     },
     {
       "surface": "jobs.list",
       "disposition": "plan",
-      "reason": "§4.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
+      "reason": "\u00a74.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "jobs.release",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over job_releases.publish (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
     },
     {
       "surface": "jobs.retire",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over job_catalogue.retire (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
     },
     {
       "surface": "jobs.retry",
       "disposition": "plan",
-      "reason": "room-level plan: §4.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
+      "reason": "room-level plan: \u00a74.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "jobs.update",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over job_catalogue.update (#2318); the walk's /jobs room invokes the catalogue action, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
     },
@@ -1180,7 +1180,7 @@
     {
       "surface": "ops.host_logs",
       "disposition": "plan",
-      "reason": "§4.2's Operations measured state names the Basement −3 host reads (host_status, host_logs, host_restart_unit)",
+      "reason": "\u00a74.2's Operations measured state names the Basement \u22123 host reads (host_status, host_logs, host_restart_unit)",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -1194,21 +1194,21 @@
     {
       "surface": "procedures.get",
       "disposition": "plan",
-      "reason": "§4.2 Procedures & authoring names procedures.* as a read family",
+      "reason": "\u00a74.2 Procedures & authoring names procedures.* as a read family",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "procedures.review_source",
       "disposition": "plan",
-      "reason": "§4.2 Procedures & authoring names procedures.* as a write family",
+      "reason": "\u00a74.2 Procedures & authoring names procedures.* as a write family",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "produce.asset",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
+      "reason": "server-side: \u00a710.4's name over the asset-search transport (media_discovery.search POST /api/search; M5T's owner split of the assets phase, #2331); the walk hosts no production asset-search surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -1222,7 +1222,7 @@
     {
       "surface": "produce.deck",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over decks.render (#2331); the walk's deck surface invokes decks.render, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -1264,14 +1264,14 @@
     {
       "surface": "produce.publish_youtube",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over youtube.upload (#2331); the publish surface invokes youtube.upload, so the alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
     {
       "surface": "produce.render",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over media.compile_video's enqueue (#2331); the walk's media surfaces invoke the media.* kinds, so the render alias has no separate surface",
       "signer": "conveyor#2331 delivery author",
       "expires": "2027-03-12"
     },
@@ -1306,14 +1306,14 @@
     {
       "surface": "programme_config.get",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over programmes.shared_config (#2318); the walk's /programme room reads the programme through programmes.get, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
     },
     {
       "surface": "programme_config.set",
       "disposition": "exempt",
-      "reason": "server-side: §10.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
+      "reason": "server-side: \u00a710.4's name over programmes.update's shared_config patch (#2318); the walk's /programme room writes through programmes.update, so the alias has no separate surface",
       "signer": "conveyor#2318 delivery author",
       "expires": "2027-03-11"
     },
@@ -1817,14 +1817,14 @@
     {
       "surface": "tool_bindings.create",
       "disposition": "plan",
-      "reason": "§4.2 Organisation names tool_bindings.* as a write family",
+      "reason": "\u00a74.2 Organisation names tool_bindings.* as a write family",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "tools.get",
       "disposition": "plan",
-      "reason": "§4.2 Organisation names tools.* as a read family",
+      "reason": "\u00a74.2 Organisation names tools.* as a read family",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -1925,6 +1925,20 @@
       "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
+    },
+    {
+      "surface": "governed_assets.list",
+      "disposition": "exempt",
+      "reason": "web-only: the operator console's typed-evidence picker reads approved governed assets (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
+      "signer": "conveyor#2961 delivery author",
+      "expires": "2027-03-15"
+    },
+    {
+      "surface": "proofs.catalogue",
+      "disposition": "exempt",
+      "reason": "web-only: the operator console's typed-evidence picker reads proven lean proofs (conveyor#2961 RUP-SHORTCUT.10); the walk has no destructive-evidence picker surface",
+      "signer": "conveyor#2961 delivery author",
+      "expires": "2027-03-15"
     }
   ]
 }

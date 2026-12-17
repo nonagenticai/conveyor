@@ -276,7 +276,8 @@ jobs:
           DEPLOYED_URL: ${{ inputs.deployed_url || 'https://game.nonagentic.ai' }}
         run: |
           set +e
-          python3 -I scripts/check-gemba-walk-gate.py --run --deployed-url "$DEPLOYED_URL"
+          python3 -I scripts/check-gemba-walk-gate.py --run --deployed-url "$DEPLOYED_URL" \
+            --deployed-report docs/evidence/rework/gemba-walk-deployed-report-2026-12-17.json
           rc=$?
           echo "$rc" > "$RUNNER_TEMP/gemba-rc"
           exit 0

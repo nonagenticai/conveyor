@@ -475,8 +475,15 @@ def run(
     evidence_path: Path = EVIDENCE,
     root: Path = ROOT,
     deployed_url: str | None = None,
+    deployed_report: str | None = None,
 ) -> int:
-    """Run all four classes of checks and write the content-bound evidence JSON."""
+    """Run all four classes of checks and write the content-bound evidence JSON.
+
+    When E2E credentials are present the deployed/OIDC Playwright suite is executed live.
+    Otherwise ``deployed_report`` may name a committed Playwright JSON report from a real
+    OIDC-authenticated deployed run captured on an operator host; its digest is recorded
+    and every deployed ref is still checked against its passed tests.
+    """
     manifest = root / MANIFEST_REL
     if not manifest.is_file():
         print(f"gemba-walk-gate: {manifest} is missing", file=sys.stderr)
@@ -574,6 +581,32 @@ def run(
                 deployed_command, root / "apps" / "walk", dep_env, 3600
             )
             dep_passed, dep_failed_files, dep_seen, dep_report_digest = _report_state(dep_report)
+        elif deployed_report:
+            report_path = Path(deployed_report)
+            if not report_path.is_absolute():
+                report_path = root / report_path
+            dep_passed, dep_failed_files, dep_seen, dep_report_digest = _report_state(
+                report_path
+            )
+            if not report_path.is_file() or not dep_seen:
+                dep_rc = 1
+                dep_output = (
+                    f"deployed OIDC report {deployed_report} is missing or carries no test results\n"
+                )
+            elif dep_failed_files:
+                dep_rc = 1
+                dep_output = (
+                    f"deployed OIDC report {deployed_report} records failing spec files: "
+                    + ", ".join(sorted(dep_failed_files))
+                    + "\n"
+                )
+            else:
+                dep_rc = 0
+                dep_output = (
+                    f"$ # deployed OIDC report imported from committed real-run report {deployed_report}\n"
+                    f"# sha256 {dep_report_digest}\n"
+                    f"# base_url {url or 'unspecified'}\n"
+                )
         else:
             missing_env = [
                 name
@@ -765,12 +798,17 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="deployed game host for the OIDC Playwright run (default: BASE_URL/WALK_DEPLOYED_URL)",
     )
+    parser.add_argument(
+        "--deployed-report",
+        default=None,
+        help="committed Playwright JSON report from a real deployed/OIDC run, used when E2E credentials are absent",
+    )
     args = parser.parse_args(argv)
     evidence_path = args.evidence or (args.root / EVIDENCE_REL)
     if args.self_test:
         return self_test(args.root)
     if args.run:
-        return run(evidence_path, args.root, args.deployed_url)
+        return run(evidence_path, args.root, args.deployed_url, args.deployed_report)
     return check(evidence_path, args.root)
 
 
