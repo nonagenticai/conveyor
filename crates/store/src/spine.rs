@@ -5708,20 +5708,32 @@ pub async fn close_retro_tx(
         // A blank finding key falls back to the statement hash: the cadence can still hold one
         // lesson per statement, and no two blank-key rows collide on the empty string.
         let trimmed_key = key.trim();
+        let fingerprint = crate::lesson::statement_fingerprint(&statement);
         let effective_key = if trimmed_key.is_empty() {
-            crate::lesson::statement_fingerprint(&statement)
+            fingerprint.clone()
         } else {
             trimmed_key.to_owned()
         };
+        // Rows written before the partial-index change kept a blank `finding_key` (retro
+        // proposals and `lessons.propose` with no key); match those by statement fingerprint
+        // (or, for pre-fingerprint retro rows, by statement) so re-closing a retro never
+        // inserts a duplicate lesson. Non-blank keys still match on the key itself.
         let present: bool = sqlx::query_scalar(
             "SELECT EXISTS (
                 SELECT 1 FROM lesson
-                 WHERE tenant_id = $1 AND cadence_id = $2 AND finding_key = $3
+                 WHERE tenant_id = $1 AND cadence_id = $2
+                   AND (
+                       finding_key = $3
+                       OR (btrim(finding_key) = ''
+                           AND (fingerprint = $4 OR btrim(statement) = $5))
+                   )
             )",
         )
         .bind(tenant.as_uuid())
         .bind(cadence_id)
         .bind(&effective_key)
+        .bind(&fingerprint)
+        .bind(&statement)
         .fetch_one(&mut *conn)
         .await?;
         if present {

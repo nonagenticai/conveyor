@@ -19,6 +19,9 @@ use uuid::Uuid;
 
 const STORE: Uuid = Uuid::from_u128(0x5157_0000_0000_0000_0000_0000_0000_0001);
 
+/// Serialises every test that mutates or reads `CONVEYOR_EXTERNAL_STRATA_RAG_URL` (process-wide).
+static ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 type IngestLog = Arc<Mutex<Vec<Value>>>;
 type PruneLog = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
@@ -82,6 +85,7 @@ async fn stub_with(empty_store: bool) -> (String, Stub) {
             "/api/sources/{source}/documents",
             axum::routing::delete(prune),
         )
+        .route("/api/query", post(query))
         .with_state(state.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
@@ -138,6 +142,27 @@ async fn ingest(
             "chunk_count": 1,
         })),
     )
+}
+
+async fn query(
+    State(state): State<Stub>,
+    axum::Json(_body): axum::Json<Value>,
+) -> axum::Json<Value> {
+    let docs = state.ingested.lock().expect("lock");
+    let results: Vec<Value> = docs
+        .iter()
+        .rev()
+        .take(1)
+        .map(|document| {
+            json!({
+                "id": "digest-hit",
+                "text": document["text"].clone(),
+                "source_id": document["source_id"].clone(),
+                "source_run": document["source_run"].clone(),
+            })
+        })
+        .collect();
+    axum::Json(json!({"results": results}))
 }
 
 async fn prune(
@@ -261,6 +286,47 @@ async fn seed(db: &common::TestDb) -> (TenantId, Uuid) {
     (TenantId::from_uuid(tenant).expect("non-nil"), card)
 }
 
+async fn seeded_user(db: &common::TestDb) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM app_user WHERE display_name = 's15-mem-user'")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seeded user")
+}
+
+async fn invoke_action(
+    db: &common::TestDb,
+    tenant: TenantId,
+    actor_id: Uuid,
+    action: &str,
+    input: Value,
+) -> conveyor_actions::InvokeOutcome {
+    conveyor_actions::invoke(
+        &db.runtime,
+        conveyor_actions::registry::registry(),
+        tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: "user".to_owned(),
+            role: conveyor_auth::Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some("memory-consolidate-test".to_owned()),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .unwrap_or_else(|error| panic!("{action} refused: {} {}", error.status, error.detail))
+}
+
 /// A second card on the same board with one memory row (same text as the first card's first
 /// row when `body` matches), for cross-card and concurrent-store proofs.
 async fn add_card(db: &common::TestDb, tenant: TenantId, body: &str) -> Uuid {
@@ -298,8 +364,33 @@ async fn add_card(db: &common::TestDb, tenant: TenantId, body: &str) -> Uuid {
     card
 }
 
+/// A second card on the same board with no memory rows yet.
+async fn add_bare_card(db: &common::TestDb, tenant: TenantId) -> Uuid {
+    let (board, list, card_type): (Uuid, Uuid, Uuid) = sqlx::query_as(
+        "SELECT c.board_id, c.list_id, c.card_type_id
+           FROM card c
+          WHERE c.tenant_id = $1 LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the fixture card's parents");
+    sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         VALUES ($1, $2, $3, $4, 'Bare card', 3072) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("bare card")
+}
+
 #[tokio::test]
 async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -358,6 +449,7 @@ async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
 /// stamped) and its digest row supersedes the first digest; an unchanged replay is a no-op.
 #[tokio::test]
 async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -434,6 +526,7 @@ async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
 /// a transient ingest failure is retryable and writes nothing.
 #[tokio::test]
 async fn a_retry_reuses_the_payload_consolidation_identity() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -485,6 +578,7 @@ async fn a_retry_reuses_the_payload_consolidation_identity() {
 /// load-bearing); the stored metadata names the documented provenance fields.
 #[tokio::test]
 async fn identical_card_text_yields_two_distinct_documents() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card_a) = seed(&db).await;
@@ -528,6 +622,7 @@ async fn identical_card_text_yields_two_distinct_documents() {
 /// MEM-5: a prune failure after the DB commit neither fails the job nor rolls back the digest.
 #[tokio::test]
 async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -559,6 +654,7 @@ async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
 /// before any prune; the transaction writes no digest row.
 #[tokio::test]
 async fn an_unconfirmed_ingest_response_is_not_pruned() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card) = seed(&db).await;
@@ -590,6 +686,7 @@ async fn an_unconfirmed_ingest_response_is_not_pruned() {
 /// store id is cached in `tenant_memory_store` under the advisory lock.
 #[tokio::test]
 async fn concurrent_consolidations_create_one_tenant_store() {
+    let _guard = ENV_LOCK.lock().await;
     set_kek();
     let db = common::TestDb::fresh().await;
     let (tenant, card_a) = seed(&db).await;
@@ -622,5 +719,304 @@ async fn concurrent_consolidations_create_one_tenant_store() {
         stub.ingested.lock().expect("lock").len(),
         2,
         "both consolidations ingested once"
+    );
+}
+
+/// Defect 1: a confirmed `memory.digest_rebuild` is not a dead end. Consolidation does not
+/// no-op against a digest with no recorded `source_run`; it ingests the rebuilt body once,
+/// records the run on the active digest, and cold recall accepts that run without `digest_stale`.
+#[tokio::test]
+async fn a_rebuilt_digest_is_ingested_once_and_cold_recall_is_current() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    let rebuilt = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.digest_rebuild",
+        json!({"card_id": card, "dry_run": false, "confirm": true}),
+    )
+    .await;
+    assert_eq!(rebuilt.status, 200, "{}", rebuilt.body);
+    let rebuilt_out = rebuilt.body.get("output").unwrap_or(&rebuilt.body);
+    assert_eq!(rebuilt_out["changed"], true, "{rebuilt_out}");
+    assert_eq!(rebuilt_out["written"], true, "{rebuilt_out}");
+    assert_eq!(
+        stub.ingested.lock().expect("lock").len(),
+        0,
+        "the rebuild action itself does not ingest"
+    );
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidation after rebuild");
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(
+        ingested.len(),
+        1,
+        "consolidation ingests the rebuilt digest once: {ingested:?}"
+    );
+    let run = ingested[0]["source_run"]
+        .as_str()
+        .expect("ingested source_run")
+        .to_owned();
+
+    // The active digest now records the ingest run and the rebuilt content hash.
+    let meta = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let meta = conveyor_store::memory::latest_digest_meta_tx(
+            &mut tx,
+            tenant,
+            card,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("digest meta")
+        .expect("an active digest exists");
+        tx.commit().await.expect("commit");
+        meta
+    };
+    assert_eq!(meta["source_run"].as_str(), Some(run.as_str()));
+    assert_eq!(
+        meta["content_hash"], ingested[0]["metadata"]["content_hash"],
+        "the digest hash matches the ingested document"
+    );
+
+    // Cold recall accepts the ingested run: the hit is served with no digest_stale warning.
+    let recalled = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.recall",
+        json!({"card_id": card, "query": "found the cause"}),
+    )
+    .await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert_eq!(cold.len(), 1, "the current digest run is served: {out}");
+    assert_eq!(cold[0]["id"], "digest-hit");
+    let warnings = out["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "no digest_stale after consolidation: {out}"
+    );
+}
+
+/// Defect 2: when the last active row is excluded, consolidation retires the stale digest, so
+/// the compiled prompt memory drops it and cold recall serves no stale hits.
+#[tokio::test]
+async fn an_empty_active_set_retires_the_stale_digest_for_prompt_and_recall() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, _card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let card_f = add_bare_card(&db, tenant).await;
+    let remembered = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.remember",
+        json!({"card_id": card_f, "body": "secret fact F", "kind": "fact"}),
+    )
+    .await;
+    assert_eq!(remembered.status, 201, "{}", remembered.body);
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card_f}))
+        .await
+        .expect("consolidate F");
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(ingested.len(), 1);
+    assert!(
+        ingested[0]["text"]
+            .as_str()
+            .expect("digest text")
+            .contains("secret fact F"),
+        "the first digest contains F: {ingested:?}"
+    );
+    let old_digest_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_f)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest row");
+    let fact_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_f)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("fact row");
+
+    let excluded = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.record_exclude",
+        json!({"record_id": fact_id, "reason": "no longer true"}),
+    )
+    .await;
+    assert_eq!(excluded.status, 201, "{}", excluded.body);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card_f}))
+        .await
+        .expect("consolidate empty active set");
+    assert_eq!(
+        stub.ingested.lock().expect("lock").len(),
+        1,
+        "an empty active set ingests nothing"
+    );
+
+    let selection = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let selection = conveyor_store::memory::select_for_prompt_with_manifest_tx(
+            &mut tx,
+            tenant,
+            card_f,
+            &conveyor_domain::prompt::MemorySelector::default(),
+        )
+        .await
+        .expect("prompt selection");
+        tx.commit().await.expect("commit");
+        selection
+    };
+    assert!(
+        selection
+            .lines
+            .iter()
+            .all(|line| !line.body.contains("secret fact F")),
+        "the excluded fact is not in the prompt memory: {:?}",
+        selection.lines
+    );
+    assert!(
+        selection.lines.iter().all(|line| line.id != old_digest_id),
+        "the old digest is not selected: {:?}",
+        selection.lines
+    );
+    assert!(
+        selection.lines.is_empty(),
+        "no active memory means no prompt memory line: {:?}",
+        selection.lines
+    );
+
+    let recalled = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.recall",
+        json!({"card_id": card_f, "query": "secret fact F"}),
+    )
+    .await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert!(
+        cold.is_empty(),
+        "no stale cold hit is served for the retired digest: {out}"
+    );
+}
+
+/// Defect 3: excluding the active digest row removes it from recall's cold identity and from
+/// consolidation's no-op check: recall serves no cold hits and consolidation re-ingests.
+#[tokio::test]
+async fn excluding_the_active_digest_is_not_served_or_used_as_a_no_op() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidate");
+    assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
+    let digest_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest row");
+
+    let excluded = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.record_exclude",
+        json!({"record_id": digest_id, "reason": "digest is stale"}),
+    )
+    .await;
+    assert_eq!(excluded.status, 201, "{}", excluded.body);
+
+    let recalled = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.recall",
+        json!({"card_id": card, "query": "found the cause"}),
+    )
+    .await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert!(
+        cold.is_empty(),
+        "an excluded digest cannot serve cold hits: {out}"
+    );
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidate after digest exclusion");
+    assert_eq!(
+        stub.ingested.lock().expect("lock").len(),
+        2,
+        "the excluded digest did not satisfy consolidation's no-op check"
+    );
+    let active_meta = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let meta = conveyor_store::memory::latest_digest_meta_tx(
+            &mut tx,
+            tenant,
+            card,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("digest meta")
+        .expect("a fresh active digest exists");
+        tx.commit().await.expect("commit");
+        meta
+    };
+    assert!(
+        active_meta
+            .get("source_run")
+            .and_then(Value::as_str)
+            .is_some_and(|run| !run.is_empty()),
+        "the fresh digest records its source_run: {active_meta}"
     );
 }

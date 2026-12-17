@@ -1441,6 +1441,334 @@ async fn digest_rebuild_dry_run_then_confirmed_write_and_no_op() {
     );
 }
 
+/// A locally rebuilt (un-ingested) digest is recoverable: a second confirmed rebuild reports
+/// `changed: false`/`written: false` but re-enqueues consolidation for that digest; once the
+/// digest records an ingested `source_run`, a third rebuild is a no-op and enqueues nothing.
+#[tokio::test]
+async fn digest_rebuild_retry_enqueues_consolidation_until_the_digest_is_ingested() {
+    async fn job_rows(pg: &support::Pg, tenant: TenantId, key: &str) -> Vec<(String, Value)> {
+        let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+        let rows: Vec<(String, Value)> = sqlx::query_as(
+            "SELECT status, payload FROM job
+              WHERE tenant_id = $1 AND kind = 'memory.consolidate' AND dedupe_key = $2
+              ORDER BY created_at, id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .fetch_all(&mut *tx)
+        .await
+        .expect("job rows");
+        tx.commit().await.expect("commit");
+        rows
+    }
+
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a durable fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+
+    // First confirmed rebuild writes the digest locally (no source_run) and enqueues consolidation.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let first = output(&body);
+    assert_eq!(first["changed"], true, "{first}");
+    assert_eq!(first["written"], true, "{first}");
+    let digest_id = first["digest_id"].as_str().expect("digest id").to_owned();
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+    let dedupe_key = format!("memory.consolidate:{card}:{digest_id}");
+
+    let jobs = job_rows(&pg, seeded.tenant, &dedupe_key).await;
+    assert_eq!(
+        jobs.len(),
+        1,
+        "one consolidation job for the new digest: {jobs:?}"
+    );
+    assert_eq!(jobs[0].0, "pending");
+    assert_eq!(jobs[0].1["card_id"], json!(card));
+
+    // Close the first job without an ingest (the locally written digest has no source_run), so
+    // the retry's re-enqueue is observable rather than deduped against the live job.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    sqlx::query(
+        "UPDATE job SET status = 'succeeded'
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate' AND dedupe_key = $2
+            AND status IN ('pending', 'running')",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(&dedupe_key)
+    .execute(&mut *tx)
+    .await
+    .expect("close first job");
+    tx.commit().await.expect("commit");
+
+    // Second confirmed rebuild: unchanged hash, so changed/written stay false, but the digest is
+    // not ingested and consolidation is re-enqueued under the same key.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let second = output(&body);
+    assert_eq!(second["changed"], false, "{second}");
+    assert_eq!(second["written"], false, "{second}");
+    assert_eq!(second["digest_id"], json!(digest_id));
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+    let jobs = job_rows(&pg, seeded.tenant, &dedupe_key).await;
+    assert_eq!(
+        jobs.len(),
+        2,
+        "the retry re-enqueued consolidation: {jobs:?}"
+    );
+    assert_eq!(jobs[0].0, "succeeded");
+    assert_eq!(jobs[1].0, "pending");
+    assert_eq!(jobs[1].1["card_id"], json!(card));
+
+    // Simulate the consolidation job ingesting the digest to strata: the active digest meta now
+    // records a source_run for this content hash.
+    let source_id = conveyor_domain::memory::digest_source_id(card_uuid);
+    let digest_uuid = Uuid::parse_str(&digest_id).expect("digest uuid");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET meta = meta || jsonb_build_object('source_id', $3::text, 'source_run', $4::text)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(digest_uuid)
+    .bind(&source_id)
+    .bind("run-ingested")
+    .execute(&mut *tx)
+    .await
+    .expect("record the ingest source_run");
+    sqlx::query(
+        "UPDATE job SET status = 'succeeded'
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate' AND dedupe_key = $2
+            AND status IN ('pending', 'running')",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(&dedupe_key)
+    .execute(&mut *tx)
+    .await
+    .expect("close the retry job");
+    tx.commit().await.expect("commit");
+
+    // Third confirmed rebuild: the digest is now ingested, so nothing is written or enqueued.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let third = output(&body);
+    assert_eq!(third["changed"], false, "{third}");
+    assert_eq!(third["written"], false, "{third}");
+    assert_eq!(third["digest_id"], json!(digest_id));
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+    let jobs = job_rows(&pg, seeded.tenant, &dedupe_key).await;
+    assert_eq!(
+        jobs.len(),
+        2,
+        "no consolidation job is enqueued once ingested: {jobs:?}"
+    );
+    assert!(jobs.iter().all(|(status, _)| status == "succeeded"));
+}
+
+/// Defect 4: `memory.remember` carrying `supersedes_id` enqueues a `memory.consolidate` job in
+/// the same transaction, keyed by the trigger row like `memory.record_supersede`.
+#[tokio::test]
+async fn memory_remember_with_supersedes_id_enqueues_consolidation() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the original fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let original = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "body": "the replacement fact",
+                "kind": "fact",
+                "supersedes_id": original
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let successor = text(output(&body), "id");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: Vec<(String, Value, i32)> = sqlx::query_as(
+        "SELECT dedupe_key, payload, max_attempts FROM job
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate'
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_all(&mut *tx)
+    .await
+    .expect("jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        jobs.len(),
+        1,
+        "one consolidation enqueued for the superseding remember: {jobs:?}"
+    );
+    let (key, payload, max_attempts) = &jobs[0];
+    assert_eq!(key, &format!("memory.consolidate:{card}:{successor}"));
+    assert_eq!(*max_attempts, 5);
+    assert_eq!(payload["card_id"], json!(card));
+    let consolidation = Uuid::parse_str(
+        payload["consolidation_id"]
+            .as_str()
+            .expect("consolidation_id"),
+    )
+    .expect("uuid");
+    let expected = conveyor_domain::memory::digest_source_run(consolidation);
+    assert_eq!(payload["source_run"].as_str(), Some(expected.as_str()));
+}
+
+/// Defect 2: with no active memory rows, a confirmed `memory.digest_rebuild` retires the stale
+/// active digest, reports `changed`, and a second call is a no-op.
+#[tokio::test]
+async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "excluded fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let fact_id = Uuid::parse_str(&text(output(&body), "id")).expect("fact id");
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["written"], true, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.record_exclude",
+            TOKEN,
+            json!({"record_id": fact_id, "reason": "excluded"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    // Dry run: an active digest exists that would be superseded, so `changed` is true.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["changed"], true, "{body}");
+    assert_eq!(output(&body)["written"], false, "{body}");
+
+    // Confirmed: write the empty-state marker, retiring the stale digest.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["changed"], true, "{body}");
+    assert_eq!(output(&body)["written"], true, "{body}");
+
+    // No active digest remains, so a second confirmed rebuild is a no-op.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["changed"], false, "{body}");
+    assert_eq!(output(&body)["written"], false, "{body}");
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    assert_eq!(
+        digest_row_count(&pg, seeded.tenant, card_uuid).await,
+        2,
+        "the first digest plus the empty-state marker; the second call wrote none"
+    );
+}
+
 /// MEM-6: `documents.ingest` refuses a caller-supplied `conveyor:`-prefixed source_id while the
 /// server-side default path is unaffected.
 #[tokio::test]

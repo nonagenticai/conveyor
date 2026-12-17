@@ -103,11 +103,11 @@ screen reads real rows, as its rule requires.
    Sources & retrieval: inspect the original beside an extracted passage, see the seven distinct
    states and quality signals, run a retrieval test with expected evidence and save a missed case
    for review. Memory: inspect a claim, open Current/History/Derivation, correct by adding a
-   successor, exclude from recall and rebuild the digest from a dry-run diff. Procedures: open a procedure
+   successor, exclude from recall and rebuild the digest from a dry-run preview. Procedures: open a procedure
    draft, follow its source and steps, and refuse an invalid conversion. Execution: open Explain
    context and see what was selected, excluded or truncated, with the reason and hash — never the
-   compiled prompt text. Evals: compare memory disabled/current/candidate and replay with a time
-   cutoff. Review & release: the queue shows the reviewer, evidence and gate; nothing publishes
+   compiled prompt text. Evals: replay with a time cutoff (memory policy compare — disabled / current /
+   candidate — is a documented non-goal). Review & release: the queue shows the reviewer, evidence and gate; nothing publishes
    itself.
 
 ## Operating model — the organisation spine
@@ -612,10 +612,10 @@ summary, lesson candidate** — and six questions:
 | Did it help? | recall usage, evaluation evidence and linked findings |
 
 **Current / History / Derivation** are distinct views. The cold digest opens beside its supporting hot
-records, with omitted and conflicting material visible; "Rebuild digest" is a dry-run diff and an
-explicit confirmation. The actions are correct by adding a successor (the original is retained),
-exclude from recall (a reason is required and history is kept), rebuild digest, propose lesson and
-compare memory policy. Actions that change a release, exclusion or promotion show their reviewer
+records, with omitted and conflicting material visible; "Rebuild digest" is a dry-run preview (counts
+and content hash) and an explicit confirmation. The actions are correct by adding a successor (the original is retained),
+exclude from recall (a reason is required and history is kept), rebuild digest and propose lesson
+(memory policy compare is a documented non-goal — no table or action). Actions that change a release, exclusion or promotion show their reviewer
 role and approval requirement in the review queue; each record shows its recall usage and
 evaluation evidence.
 
@@ -663,7 +663,8 @@ memory records, policies and jobs. The subject table makes the measured thing ex
 | Scope policies | cross-card/project/tenant exclusion and authorised recall |
 | Job outcomes | acceptance, failures, latency, context size and cost |
 
-A memory change can compare **memory disabled / current policy / candidate policy**. Replay tests
+Comparing **memory disabled / current policy / candidate policy** is a documented non-goal (no table
+or action). Replay tests
 have a defined time cutoff and isolated memory state so later information cannot leak into earlier
 cases. Results show per-case improvements and regressions with sample size, uncertainty and cost;
 human review status, model assessment and measured outcome stay visibly separate.

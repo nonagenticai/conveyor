@@ -684,8 +684,9 @@ async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
     );
 }
 
-/// MEM-10: the get and successors statements have no `SubPlan` nodes; get reads by primary key
-/// and successors reads by the supersession index.
+/// MEM-10: the get and successors statements have no `SubPlan` nodes; get reads by index
+/// (memory primary key, lesson primary key or tenant-created index) and successors reads by the
+/// supersession index.
 #[tokio::test]
 async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_subplans() {
     let db = support::TestDb::fresh().await;
@@ -717,9 +718,11 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
         get_indexes.contains(&"work_package_memory_pkey"),
         "get reads memory by primary key: {rendered_get}"
     );
+    // The lesson arm predicates on `(tenant_id, id)` with the ordering index available, so PG19
+    // may pick either the primary key or `lesson_tenant_created_idx`; both are index-only probes.
     assert!(
-        get_indexes.contains(&"lesson_pkey"),
-        "get reads lessons by primary key: {rendered_get}"
+        get_indexes.contains(&"lesson_pkey") || get_indexes.contains(&"lesson_tenant_created_idx"),
+        "get reads lessons by an index, not a scan: {rendered_get}"
     );
 
     let succ_sql = format!("EXPLAIN (FORMAT JSON) {}", successors_sql());

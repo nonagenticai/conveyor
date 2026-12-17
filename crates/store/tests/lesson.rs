@@ -12,7 +12,43 @@ mod support;
 
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
+use conveyor_store::lesson::{
+    LessonStoreError, NewLesson, ResolvedEvidence, insert_tx, statement_fingerprint,
+};
 use uuid::Uuid;
+
+fn proposal(
+    programme_id: Option<Uuid>,
+    cadence_id: Option<Uuid>,
+    finding_key: &str,
+    statement: &str,
+    fingerprint: Option<String>,
+) -> NewLesson {
+    NewLesson {
+        programme_id,
+        cadence_id,
+        finding_key: finding_key.to_owned(),
+        statement: statement.to_owned(),
+        evidence: vec![
+            ResolvedEvidence {
+                kind: "run".to_owned(),
+                id: Uuid::now_v7(),
+                anchor: "run:1".to_owned(),
+            },
+            ResolvedEvidence {
+                kind: "run".to_owned(),
+                id: Uuid::now_v7(),
+                anchor: "run:2".to_owned(),
+            },
+        ],
+        independent_count: 2,
+        source: "propose".to_owned(),
+        fingerprint,
+        proposer_id: None,
+        proposer_kind: None,
+        meta: serde_json::json!({}),
+    }
+}
 
 async fn tenant(db: &support::TestDb) -> TenantId {
     let tenant_id: Uuid = sqlx::query_scalar(
@@ -183,4 +219,131 @@ async fn blank_finding_keys_do_not_collide_and_non_blank_keys_are_unique() {
         "the refusal comes from the partial unique index: {database}"
     );
     tx.rollback().await.expect("roll back");
+}
+
+/// MEM-8 — a duplicate statement fingerprint in `insert_tx` is a typed `FingerprintTaken`, not a
+/// `Database` error caused by running the lookup inside an aborted transaction.
+#[tokio::test]
+async fn duplicate_fingerprint_returns_the_existing_lesson() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let fingerprint = statement_fingerprint("the same statement");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let first = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            "the same statement",
+            Some(fingerprint.clone()),
+        ),
+    )
+    .await
+    .expect("the first proposal");
+    tx.commit().await.expect("commit the first proposal");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let duplicate = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(None, None, "", "the same statement", Some(fingerprint)),
+    )
+    .await;
+    match duplicate {
+        Err(LessonStoreError::FingerprintTaken { id, state }) => {
+            assert_eq!(id, first.id, "the existing row is named");
+            assert_eq!(state, "proposed", "and its state is reported");
+        }
+        Ok(_) => panic!("a duplicate fingerprint must not insert a second lesson"),
+        Err(other) => panic!("expected FingerprintTaken, not a database error: {other:?}"),
+    }
+    // The savepoint rollback must leave the caller's transaction usable (not 25P02).
+    tx.commit()
+        .await
+        .expect("the transaction is not in an aborted state after the conflict");
+
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count lessons");
+    assert_eq!(count, 1, "only the first lesson exists");
+}
+
+/// MEM-8 — a duplicate non-blank finding key in one cadence is the typed `FindingKeyTaken`
+/// conflict from the partial unique index, and the transaction stays usable.
+#[tokio::test]
+async fn duplicate_cadence_finding_key_returns_the_typed_conflict() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Retro') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the programme");
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'retro', 'PI 1 retro', '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the cadence");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            Some(programme),
+            Some(cadence),
+            "F-1",
+            "the first lesson",
+            Some(statement_fingerprint("the first lesson")),
+        ),
+    )
+    .await
+    .expect("the first F-1 lesson");
+    tx.commit().await.expect("commit the first lesson");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let duplicate = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            Some(programme),
+            Some(cadence),
+            "F-1",
+            "a different statement",
+            Some(statement_fingerprint("a different statement")),
+        ),
+    )
+    .await;
+    match duplicate {
+        Err(LessonStoreError::FindingKeyTaken {
+            cadence_id,
+            finding_key,
+        }) => {
+            assert_eq!(cadence_id, Some(cadence));
+            assert_eq!(finding_key, "F-1");
+        }
+        Ok(_) => panic!("a duplicate finding key must be refused"),
+        Err(other) => panic!("expected FindingKeyTaken, not a database error: {other:?}"),
+    }
+    tx.commit()
+        .await
+        .expect("the transaction is not in an aborted state after the conflict");
+
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count lessons");
+    assert_eq!(count, 1, "only the first lesson exists");
 }

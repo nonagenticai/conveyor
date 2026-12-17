@@ -327,6 +327,77 @@ async fn close_retro_counts_distinct_evidence_anchors() {
     assert_eq!(independent_count, 2);
 }
 
+/// MEM-8 — a pre-upgrade blank-key lesson (finding_key = '', whether or not it carries a
+/// fingerprint) is matched by its statement, so re-closing a retro inserts no duplicate lesson.
+#[tokio::test]
+async fn a_blank_key_lesson_prevents_a_duplicate_on_retro_close() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let pre_upgrade_statement = "pre-upgrade keyless statement";
+    let propose_statement = "propose-style keyless statement";
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                             evidence, independent_count, source)
+         VALUES ($1, $2, $3, '', $4, $5, 0, 'retro')",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .bind(f.cadence)
+    .bind(pre_upgrade_statement)
+    .bind(json!([{"run_id": "r-1"}, {"run_id": "r-2"}]))
+    .execute(&mut *tx)
+    .await
+    .expect("seed a pre-upgrade blank-key lesson");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                             evidence, independent_count, source, fingerprint)
+         VALUES ($1, $2, $3, '', $4, $5, 0, 'propose', $6)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .bind(f.cadence)
+    .bind(propose_statement)
+    .bind(json!([]))
+    .bind(statement_fingerprint(propose_statement))
+    .execute(&mut *tx)
+    .await
+    .expect("seed a lessons.propose blank-key lesson");
+    tx.commit().await.expect("commit");
+
+    findings(
+        &db,
+        &f,
+        json!([
+            {
+                "key": "",
+                "statement": pre_upgrade_statement,
+                "evidence": ["retro:a", "retro:b"],
+            },
+            {
+                "key": "   ",
+                "statement": propose_statement,
+                "evidence": ["retro:c", "retro:d"],
+            },
+        ]),
+    )
+    .await;
+    close(&db, &f)
+        .await
+        .expect("every finding already has a lesson");
+
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count lessons");
+    assert_eq!(rows, 2, "re-closing the retro inserted no duplicate lesson");
+}
+
 /// MEM-8 — a blank retro finding key falls back to the statement fingerprint, and a non-blank
 /// duplicate key under one cadence is a conflict rather than a database error.
 #[tokio::test]

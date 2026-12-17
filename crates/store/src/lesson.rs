@@ -510,6 +510,13 @@ pub async fn insert_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', $8, $9, $10, $11, $12) \
          RETURNING {COLUMNS}"
     );
+    // A failed INSERT aborts the enclosing PostgreSQL transaction (25P02), so the duplicate
+    // lookup after a unique violation must run after rolling back only this statement. The
+    // savepoint keeps the caller's transaction alive and the typed conflict error reachable on
+    // the race path the action's pre-check cannot cover.
+    sqlx::query("SAVEPOINT lesson_insert")
+        .execute(&mut *conn)
+        .await?;
     let inserted = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(new.programme_id)
@@ -526,28 +533,41 @@ pub async fn insert_tx(
         .fetch_one(&mut *conn)
         .await;
     let row = match inserted {
-        Ok(row) => row,
-        Err(error) => match constraint_of(&error).as_deref() {
-            Some("uq_lesson_cadence_finding_key") => {
-                return Err(LessonStoreError::FindingKeyTaken {
-                    cadence_id,
-                    finding_key,
-                });
-            }
-            Some("uq_lesson_fingerprint") => {
-                if let Some(fingerprint) = fingerprint.as_deref()
-                    && let Some(existing) =
-                        find_any_by_fingerprint_tx(&mut *conn, tenant, fingerprint).await?
-                {
-                    return Err(LessonStoreError::FingerprintTaken {
-                        id: existing.id,
-                        state: existing.state,
+        Ok(row) => {
+            sqlx::query("RELEASE SAVEPOINT lesson_insert")
+                .execute(&mut *conn)
+                .await?;
+            row
+        }
+        Err(error) => {
+            sqlx::query("ROLLBACK TO SAVEPOINT lesson_insert")
+                .execute(&mut *conn)
+                .await?;
+            sqlx::query("RELEASE SAVEPOINT lesson_insert")
+                .execute(&mut *conn)
+                .await?;
+            match constraint_of(&error).as_deref() {
+                Some("uq_lesson_cadence_finding_key") => {
+                    return Err(LessonStoreError::FindingKeyTaken {
+                        cadence_id,
+                        finding_key,
                     });
                 }
-                return Err(LessonStoreError::Database(error));
+                Some("uq_lesson_fingerprint") => {
+                    if let Some(fingerprint) = fingerprint.as_deref()
+                        && let Some(existing) =
+                            find_any_by_fingerprint_tx(&mut *conn, tenant, fingerprint).await?
+                    {
+                        return Err(LessonStoreError::FingerprintTaken {
+                            id: existing.id,
+                            state: existing.state,
+                        });
+                    }
+                    return Err(LessonStoreError::Database(error));
+                }
+                _ => return Err(LessonStoreError::Database(error)),
             }
-            _ => return Err(LessonStoreError::Database(error)),
-        },
+        }
     };
     open_kata_candidate_tx(&mut *conn, tenant, row.id, &new.meta).await?;
     Ok(row)

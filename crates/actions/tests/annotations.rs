@@ -343,6 +343,40 @@ async fn timecode_validation() {
     assert_eq!(error.errors[0].code, "requires_video_stage", "{error:?}");
 }
 
+/// MEM-2 — an annotation detached by `run.prune` still decodes through the action surface and
+/// serialises both run links as `null`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn detached_annotation_decodes_through_the_action() {
+    let f = fixture().await;
+    let created = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.create",
+        json!({"run_step_id": f.video_step, "body": "survives the run"}),
+    )
+    .await;
+    let id = created["id"].as_str().expect("an id").to_owned();
+    let annotation = Uuid::parse_str(&id).expect("uuid");
+    sqlx::query("UPDATE run_annotation SET run_id = NULL, run_step_id = NULL WHERE id = $1")
+        .bind(annotation)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("detach the annotation as run.prune does");
+    let updated = call(
+        &f.pg,
+        &f.seeded,
+        "annotations.update",
+        json!({"id": id, "body": "still editable when detached"}),
+    )
+    .await;
+    assert_eq!(updated["body"], "still editable when detached");
+    assert!(updated["run_id"].is_null(), "detached run_id is null");
+    assert!(
+        updated["run_step_id"].is_null(),
+        "detached run_step_id is null"
+    );
+}
+
 // @verify=M5A-ST-3.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn lifecycle_transitions() {

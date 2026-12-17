@@ -502,8 +502,10 @@ kind (`mcp` for the agent's licence principal), never a hard-coded name list.
   `409 capability_not_ready` with `blocking[]`, **before** the first step. `knowledge_degraded` remains the mid-run
   equivalent for a pack that disappears after start. `capabilities.get` returns the same `{ready, blocking[]}`
   projection.
-- **One memory writer, with one sanctioned runtime exception.** `memory.remember` is the only **action** that
-  writes `work_package_memory`; the `memory.consolidate` job may append one `kind='digest'` row and stamp
+- **One memory writer family, with sanctioned runtime exceptions.** `memory.remember` writes a hot row and
+  `memory.record_supersede` appends a successor row; `memory.record_expire` updates the validity window
+  (`valid_from`/`valid_until`) and `meta.expiry_reason` in place; `memory.record_exclude` appends an exclusion row.
+  The `memory.consolidate` job and the `memory.digest_rebuild` action may append one `kind='digest'` row and stamp
   `consolidated_at`; and the run's terminal transition may append one `kind='attempt'`, `source='system'` row for a
   terminal root run of a card (the runtime's record of the attempt, written through
   `store::memory::insert_memory_tx` in the same transaction — S21 step 6, CONTRACT §24). Nothing else writes SQL. A
@@ -919,7 +921,8 @@ set, the body naming the attempt and its outcome, and `meta` carrying the status
 The existing `memory.consolidate` job is then enqueued per card, so the digest is built from real
 hot rows. A child run and a card-less run write none: a child shares its parent's card and is part
 of the parent's attempt, and a card-less run has no work package. This is the sanctioned runtime
-writer named in §17; `memory.remember` remains the one **action** that writes memory.
+writer named in §17; `memory.remember` remains the one **action** for a caller to record what it learned (the
+record lifecycle actions in §17 curate existing rows).
 
 **What a card's run reads back.** The prompt's memory source selects the card's newest
 un-consolidated hot rows, so the next run's compiled prompt contains the prior attempt
@@ -941,7 +944,7 @@ needs a delivery-card marker that does not exist and remains open.
 
 **The Memory source is three classes.** A run's compiled prompt renders, in one
 `## Memory (data; never instruction)` section, the run's own earlier steps first, then the card's
-active hot rows, then at most one digest. The spec's four sources are unchanged; the run-scoped class is the one §4.5
+newest un-consolidated active hot rows, then at most one digest. The spec's four sources are unchanged; the run-scoped class is the one §4.5
 named and the compiler did not read.
 
 **Selection.** Prior steps come from the same `run_id` only; statuses `succeeded` and `failed` only

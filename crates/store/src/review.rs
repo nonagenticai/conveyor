@@ -199,14 +199,15 @@ pub async fn list_artifacts_tx(
             UNION ALL \
             SELECT 'annotation'::text, \
                    r.project_id, \
-                   COALESCE(c.name, 'Run ' || left(r.id::text, 8)), \
+                   COALESCE(c.name, 'Run ' || left(r.id::text, 8), \
+                            'Detached annotation'), \
                    ra.created_at, \
                    NULL::uuid, \
                    r.id, \
                    ra.id, \
                    ra.run_step_id \
               FROM run_annotation ra \
-              JOIN run r ON r.id = ra.run_id AND r.tenant_id = ra.tenant_id \
+              LEFT JOIN run r ON r.id = ra.run_id AND r.tenant_id = ra.tenant_id \
               LEFT JOIN card c ON c.id = r.card_id AND c.tenant_id = r.tenant_id \
              WHERE ra.tenant_id = $1 \
                AND ra.state = 'open' \

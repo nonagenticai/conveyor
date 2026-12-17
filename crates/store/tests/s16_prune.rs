@@ -6,10 +6,13 @@
 mod support;
 
 use conveyor_domain::TenantId;
+use conveyor_store::annotations::get_annotation_tx;
+use conveyor_store::begin_scoped;
 use conveyor_store::prune::{
     INFERENCE_CALL_RETENTION_DAYS, PROMPT_AUDIT_RETENTION_DAYS, PRUNE_BATCH, RUN_RETENTION_DAYS,
     inference_call_prune, prompt_audit_prune, run_prune,
 };
+use conveyor_store::review::list_artifacts_tx;
 use uuid::Uuid;
 
 async fn tenant(db: &support::TestDb, slug: &str) -> TenantId {
@@ -286,6 +289,29 @@ async fn run_prune_detaches_children_and_evidence_of_an_old_run() {
             .await
             .expect("read run_annotation");
     assert_eq!((ann_run, ann_step), (None, None));
+
+    // A detached annotation still decodes through the store (both run links are Option) with its
+    // body intact, and remains visible in the cross-project review queue.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let detached = get_annotation_tx(&mut tx, tenant, annotation)
+        .await
+        .expect("a detached annotation decodes")
+        .expect("the annotation survives the prune");
+    assert_eq!(detached.run_id, None);
+    assert_eq!(detached.run_step_id, None);
+    assert_eq!(detached.body, "keep this annotation");
+    let artefacts = list_artifacts_tx(&mut tx, tenant, None, None)
+        .await
+        .expect("the review queue reads");
+    tx.commit().await.expect("commit");
+    let item = artefacts
+        .iter()
+        .find(|item| item.kind == "annotation" && item.item_id == Some(annotation))
+        .unwrap_or_else(|| panic!("the detached annotation is still reviewable: {artefacts:?}"));
+    assert_eq!(item.project_id, None);
+    assert_eq!(item.run_id, None);
+    assert_eq!(item.stage_id, None);
+    assert_eq!(item.title, "Detached annotation");
 
     let (failed_run, trigger_kind): (Option<Uuid>, String) =
         sqlx::query_as("SELECT failed_run_id, trigger_kind FROM coach_interruption WHERE id = $1")

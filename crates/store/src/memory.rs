@@ -9,7 +9,9 @@
 //! `strata_rag` is never the system of record: hot rows are, and a digest is derived from them.
 
 use chrono::{DateTime, Utc};
-use conveyor_domain::memory::{Digest, MemoryKind, MemoryLine, MemorySource};
+use conveyor_domain::memory::{
+    DIGEST_HEADER_PREFIX, Digest, MemoryKind, MemoryLine, MemorySource, digest_source_id,
+};
 use conveyor_domain::prompt::MemorySelector;
 use conveyor_domain::{IdError, TenantId};
 use serde_json::{Value, json};
@@ -222,6 +224,22 @@ pub(crate) fn active_memory_predicate(as_of: &str) -> String {
          AND (m.valid_until IS NULL OR m.valid_until > {as_of})"
     )
 }
+
+/// The NEWEST digest row for a card, OVERALL — no active filter before the ordering/limit.
+///
+/// Pre-MEM-4 digest rows were written with `supersedes_id NULL` and `valid_from NULL`, so every
+/// historical digest satisfies [`active_memory_predicate`]. Filtering by the active predicate
+/// before `ORDER BY ... LIMIT 1` would therefore fall back to the next-oldest legacy digest
+/// whenever the newest digest is excluded, expired or retired, reviving stale memory. Callers
+/// wrap this subquery (aliased `m`) and apply the active predicate to the single newest row:
+/// if the newest digest is inactive they get no digest, never an older one.
+///
+/// Binds: `$1` tenant id, `$2` card id.
+const NEWEST_DIGEST_SUBQUERY: &str = "(SELECT w.*
+       FROM work_package_memory w
+      WHERE w.tenant_id = $1 AND w.card_id = $2 AND w.kind = 'digest'
+      ORDER BY w.created_at DESC, w.id DESC
+      LIMIT 1)";
 
 /// Write one hot row. The project is derived from the card; every named id is resolved inside the
 /// caller's tenant first (a single-column FK would accept another tenant's id).
@@ -632,21 +650,40 @@ pub async fn select_for_prompt_with_manifest_tx(
         }));
     }
 
-    // The newest ACTIVE digest row (an old digest is superseded by the new one and drops out).
-    let digest_sql = format!(
-        "SELECT m.id, m.kind, m.source, m.body, m.created_at, m.meta
-           FROM work_package_memory m
-          WHERE m.tenant_id = $1 AND m.card_id = $2 AND m.kind = 'digest'
-            AND {active}
-          ORDER BY m.created_at DESC, m.id DESC
-          LIMIT 1"
+    // A digest is derived from active rows: with none active, any digest still marked active is
+    // stale (its rows were excluded/expired/superseded before consolidation retired it).
+    let active_rows_sql = format!(
+        "SELECT EXISTS (
+             SELECT 1 FROM work_package_memory m
+              WHERE m.tenant_id = $1 AND m.card_id = $2
+                AND m.kind <> 'digest'
+                AND {active}
+         )"
     );
-    let digest: Option<DigestCandidateRow> = sqlx::query_as(sqlx::AssertSqlSafe(digest_sql))
+    let has_active_memory: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(active_rows_sql))
         .bind(tenant.as_uuid())
         .bind(card_id)
         .bind(as_of)
-        .fetch_optional(&mut *conn)
+        .fetch_one(&mut *conn)
         .await?;
+
+    // The newest digest row overall, only when it is active (an inactive newest digest yields no
+    // digest: older legacy rows must never revive).
+    let digest: Option<DigestCandidateRow> = if has_active_memory {
+        let digest_sql = format!(
+            "SELECT m.id, m.kind, m.source, m.body, m.created_at, m.meta
+               FROM {NEWEST_DIGEST_SUBQUERY} m
+              WHERE {active}"
+        );
+        sqlx::query_as(sqlx::AssertSqlSafe(digest_sql))
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .bind(as_of)
+            .fetch_optional(&mut *conn)
+            .await?
+    } else {
+        None
+    };
     if let Some(digest) = digest {
         let kind = MemoryKind::parse(&digest.kind)
             .ok_or_else(|| MemoryStoreError::UnknownKind(digest.kind.clone()))?;
@@ -861,46 +898,125 @@ pub async fn context_for_card_tx(
     })
 }
 
-/// The `content_hash` recorded by the newest digest row for a card, when one exists. The
-/// consolidation job compares its freshly built digest hash with this to make an unchanged
-/// rebuild a no-op.
+/// The `source_run` of a digest that was actually ingested into the tenant's strata store, when
+/// `meta` (the active digest row's metadata) proves it: the canonical `source_id` for `card_id`,
+/// a non-empty `source_run`, and the `content_hash` of the live active rows. Consolidation's
+/// no-op check and cold recall's identity use this same predicate, so a digest rebuilt locally
+/// without an ingest (`source_run` absent) is never mistaken for a consolidated one.
+pub fn ingested_digest_source_run(
+    meta: &Value,
+    card_id: Uuid,
+    content_hash: &str,
+) -> Option<String> {
+    let source_id = digest_source_id(card_id);
+    if meta.get("source_id").and_then(Value::as_str) != Some(source_id.as_str()) {
+        return None;
+    }
+    let source_run = meta
+        .get("source_run")
+        .and_then(Value::as_str)
+        .filter(|run| !run.is_empty())?;
+    if meta.get("content_hash").and_then(Value::as_str) != Some(content_hash) {
+        return None;
+    }
+    Some(source_run.to_owned())
+}
+
+/// The `content_hash` recorded by the newest ACTIVE digest row for a card, when one exists — the
+/// newest digest row overall must itself be active (an inactive newest digest returns `None`,
+/// never an older legacy digest). The consolidation job compares its freshly built digest hash
+/// with this to make an unchanged rebuild a no-op.
 pub async fn latest_digest_content_hash_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
+    as_of: DateTime<Utc>,
 ) -> Result<Option<String>, MemoryStoreError> {
-    let hash: Option<Option<String>> = sqlx::query_scalar(
-        "SELECT NULLIF(meta->>'content_hash', '')
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
-          ORDER BY created_at DESC, id DESC
-          LIMIT 1",
-    )
-    .bind(tenant.as_uuid())
-    .bind(card_id)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let active = active_memory_predicate("$3");
+    let sql = format!(
+        "SELECT NULLIF(m.meta->>'content_hash', '')
+           FROM {NEWEST_DIGEST_SUBQUERY} m
+          WHERE {active}"
+    );
+    let hash: Option<Option<String>> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .bind(as_of)
+        .fetch_optional(&mut *conn)
+        .await?;
     Ok(hash.flatten())
 }
 
-/// The metadata object of the newest digest row for a card, when one exists.
+/// The metadata object of the newest ACTIVE digest row for a card, when one exists — the newest
+/// digest row overall must itself be active (an inactive newest digest returns `None`, never an
+/// older legacy digest).
 pub async fn latest_digest_meta_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
+    as_of: DateTime<Utc>,
 ) -> Result<Option<Value>, MemoryStoreError> {
-    let meta: Option<Value> = sqlx::query_scalar(
-        "SELECT meta
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
-          ORDER BY created_at DESC, id DESC
-          LIMIT 1",
+    let active = active_memory_predicate("$3");
+    let sql = format!(
+        "SELECT m.meta
+           FROM {NEWEST_DIGEST_SUBQUERY} m
+          WHERE {active}"
+    );
+    let meta: Option<Value> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .bind(as_of)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(meta)
+}
+
+/// Retire the card's active digest when the active memory set is empty.
+///
+/// `digest(card, &[])` refuses an empty set, so instead of inventing a rendered digest this
+/// writes an empty-state marker digest row that supersedes the active digest and is born ended
+/// (`valid_until = valid_from`): the shared active-memory predicate selects neither the old
+/// digest nor the marker for the prompt or cold recall. Returns the marker row id when an active
+/// digest was retired, or `None` when the card already had no active digest.
+pub async fn retire_active_digest_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    as_of: DateTime<Utc>,
+) -> Result<Option<Uuid>, MemoryStoreError> {
+    let Some(active_id) = latest_digest_id_tx(&mut *conn, tenant, card_id, as_of).await? else {
+        return Ok(None);
+    };
+    let project_id = project_for_card_tx(&mut *conn, tenant, card_id).await?;
+    let now = Utc::now();
+    let body = format!("{DIGEST_HEADER_PREFIX}{card_id}");
+    let meta = json!({
+        "empty": true,
+        "row_ids": [],
+        "last_row_id": null,
+        "truncated": false,
+        "rows_offered": 0,
+        "rows_kept": 0,
+        "dropped_row_ids": [],
+        "content_hash": null,
+    });
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, consolidated_at, valid_from,
+              valid_until, supersedes_id, supersedes_reason, meta)
+         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $5, $6, 'no active memory', $7)
+         RETURNING id",
     )
     .bind(tenant.as_uuid())
+    .bind(project_id)
     .bind(card_id)
-    .fetch_optional(&mut *conn)
+    .bind(&body)
+    .bind(now)
+    .bind(active_id)
+    .bind(&meta)
+    .fetch_one(&mut *conn)
     .await?;
-    Ok(meta)
+    Ok(Some(id))
 }
 
 /// Write the derived digest row and stamp the rendered rows it covers, in one transaction.
@@ -1046,23 +1162,27 @@ pub async fn set_tenant_memory_store_tx(
     Ok(id)
 }
 
-/// The newest digest row id for a card, when one exists.
+/// The newest ACTIVE digest row id for a card, when one exists — the newest digest row overall
+/// must itself be active (an inactive newest digest returns `None`, never an older legacy
+/// digest).
 pub async fn latest_digest_id_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
+    as_of: DateTime<Utc>,
 ) -> Result<Option<Uuid>, MemoryStoreError> {
-    let id: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
-          ORDER BY created_at DESC, id DESC
-          LIMIT 1",
-    )
-    .bind(tenant.as_uuid())
-    .bind(card_id)
-    .fetch_optional(&mut *conn)
-    .await?;
+    let active = active_memory_predicate("$3");
+    let sql = format!(
+        "SELECT m.id
+           FROM {NEWEST_DIGEST_SUBQUERY} m
+          WHERE {active}"
+    );
+    let id: Option<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .bind(as_of)
+        .fetch_optional(&mut *conn)
+        .await?;
     Ok(id)
 }
 

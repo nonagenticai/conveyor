@@ -15,10 +15,12 @@
 //!    rendered rows in the same transaction,
 //! 6. commits, then prunes every older run of that source — best-effort, after the commit.
 //!
-//! Replay/idempotency: the active rows' `content_hash` is stored in the digest meta; when it
-//! matches the newest digest's hash there is nothing to do. The upstream call happens inside the
-//! caller's transaction, the same deliberate cost `documents.ingest` records — the client
-//! timeout bounds the hold.
+//! Replay/idempotency: the active rows' `content_hash` is stored in the digest meta; when the
+//! newest active digest also records the `source_id`/`source_run` of an ingest and its hash
+//! matches, there is nothing to do. A locally rebuilt digest (no `source_run`) is ingested on the
+//! next consolidation. When no active rows remain, the stale active digest is retired. The
+//! upstream call happens inside the caller's transaction, the same deliberate cost
+//! `documents.ingest` records — the client timeout bounds the hold.
 
 use chrono::Utc;
 use conveyor_actions::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
@@ -37,7 +39,8 @@ use crate::worker::JobFailure;
 ///
 /// The digest is CUMULATIVE: it covers every active non-digest row for the card (the canonical
 /// selector), not only rows not yet stamped. An unchanged active set hashes to the same
-/// `content_hash` as the newest digest and is a no-op (no document, no new row, no prune).
+/// `content_hash` as the newest active digest; only when that digest also records an ingest's
+/// `source_run` is the job a no-op (no document, no new row, no prune).
 pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(), JobFailure> {
     let card_id = payload
         .get("card_id")
@@ -71,7 +74,16 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
     if rows.is_empty() {
-        // Nothing active to consolidate (or a replay): the job's contract is a no-op.
+        // Nothing active to consolidate: retire any still-active digest so the prompt and cold
+        // recall cannot keep serving facts that are now excluded/expired/superseded.
+        let retired = store::memory::retire_active_digest_tx(&mut tx, tenant, card_id, as_of)
+            .await
+            .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+        if retired.is_some() {
+            tx.commit()
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+        }
         return Ok(());
     }
     let digest = digest(card_id, &rows).map_err(|error| {
@@ -79,11 +91,19 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
             "memory.consolidate: cannot build a digest: {error}"
         ))
     })?;
-    let previous_hash = store::memory::latest_digest_content_hash_tx(&mut tx, tenant, card_id)
+    let previous_meta = store::memory::latest_digest_meta_tx(&mut tx, tenant, card_id, as_of)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-    if previous_hash.as_deref() == Some(digest.content_hash.as_str()) {
-        // Unchanged active memory: the accumulated digest already covers it byte-for-byte.
+    if previous_meta
+        .as_ref()
+        .and_then(|meta| {
+            store::memory::ingested_digest_source_run(meta, card_id, &digest.content_hash)
+        })
+        .is_some()
+    {
+        // Unchanged active memory already ingested under a recorded source_run: the accumulated
+        // digest covers it byte-for-byte. A locally rebuilt digest (no source_run) is not
+        // ingested yet, so it falls through and is ingested now.
         return Ok(());
     }
     let context = store::memory::context_for_card_tx(&mut tx, tenant, card_id)

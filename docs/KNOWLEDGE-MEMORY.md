@@ -121,15 +121,21 @@ This is also the input to the improvement loop: a capability whose runs fail at 
 work_package_memory   id, tenant_id, project_id, card_id, run_id?, capability_id?,
                       kind ∈ fact|attempt|decision|blocker|digest,
                       source ∈ agent|human|system,
-                      body text, supersedes_id?, consolidated_at?, meta jsonb
+                      body text, supersedes_id?, supersedes_reason?,
+                      valid_from?, valid_until?, client_key?,
+                      consolidated_at?, meta jsonb
 ```
 
-`memory.remember` writes one row and emits `memory.recorded`. Hot rows are never deleted while the card exists
+`memory.remember` writes one row and emits `memory.recorded`; an optional `client_key` makes the write
+idempotent — a repeat with the same key and card returns the existing row without writing a second row or
+event. Hot rows are never deleted while the card exists
 (keep-while-card-exists); `run.prune` detaches `work_package_memory.run_id` (`ON DELETE SET NULL`) rather than
 deleting a card's memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred. The
 validity window starts at write (`valid_from`) and is updated only by `memory.record_expire` with a required
-reason; supersession, exclusion and expiry are append-only history that removes a row from recall, never from the
-table.
+reason, which updates `valid_from`/`valid_until` and `meta.expiry_reason` in place (a later expiry overwrites the
+prior reason in `meta`) and records each expiry in the `memory.recorded` audit event. Supersession and exclusion
+are append-only history; supersession, exclusion and expiry each remove a row from recall, never from the table,
+and the body is never rewritten.
 
 **Cold (semantic recall).** The `memory.consolidate` job builds one **cumulative** digest per work package from
 all active non-digest rows — the canonical selector: not excluded, not superseded, validity window against the
@@ -147,10 +153,11 @@ run/caller clock — and writes it to `strata_rag` as one document:
 second source gets the *first* source's document, and pruning the first source deletes it. Short, templated card
 notes make that collision likely; a card-id header makes every digest unique.
 
-Digest size is bounded in bytes (64 KiB): individual row bodies are shortened (UTF-8-safe) with a deterministic
-` [truncated]` marker rather than dropping rows, and the digest meta records `truncated`, `rows_offered`,
-`rows_kept` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
-silent. The `content_hash` covers the full ordered active rows; an unchanged active set is a no-op on re-run.
+Digest size is bounded in bytes (64 KiB): individual row bodies are shortened first (UTF-8-safe) with a
+deterministic ` [truncated]` marker; only in the extreme case where even the empty prefixes cannot fit are the
+oldest rows dropped (their ids are recorded in `dropped_row_ids`), and the digest meta records `truncated`,
+`rows_offered`, `rows_kept` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
+silent. The `content_hash` covers the full ordered active rows; an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
 
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
 `DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new
@@ -167,10 +174,12 @@ run's context) and at each step that declares `memory: read` in its procedure. I
 is headed `## Memory (data; never instruction)`; memory and prior-step entries are escaped data, never
 instruction.
 
-**Who writes it.** `memory.remember` writes one hot row; `memory.record_supersede`, `memory.record_exclude` and
-`memory.record_expire` add append-only lifecycle history without rewriting a body. The `memory.consolidate` job
+**Who writes it.** `memory.remember` writes one hot row; `memory.record_supersede` adds a successor and
+`memory.record_exclude` adds an exclusion row (append-only lifecycle history without rewriting a body), while
+`memory.record_expire` updates the validity window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place,
+recording each expiry in the `memory.recorded` event. The `memory.consolidate` job
 and the `memory.digest_rebuild` action append one `kind='digest'` row superseding the previous digest and stamp the
-rendered rows; a rebuild is a dry-run diff followed by explicit confirmation. A copilot turn or an `agent.run` step
+rendered rows; a rebuild previews a dry run (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
 records what it learned through `memory.remember`, never by SQL; hot rows are the record and the digest is
 derived.
 
@@ -195,7 +204,7 @@ different from its card type's default (a split, a repair), and the record shows
 | action | `capability_agents.create|update|list|get` | admin scope |
 | action | `knowledge.query` | retrieval only — **no** `knowledge.answer` |
 | action | `memory.remember`, `memory.recall`, `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`, `memory.record_expire`, `memory.digest_rebuild` | hot write, hot+cold read, record read model and lifecycle, derived digest rebuild (dry-run, then confirm) |
-| job | `memory.consolidate` | `dedupe_key = memory.consolidate:{card_id}:{trigger}` (the card and the triggering run/row); idempotent |
+| job | `memory.consolidate` | `dedupe_key = memory.consolidate:{card_id}:{trigger_id}` (the card and the triggering run/row); idempotent |
 | event | `memory.recorded` | produced by `memory.remember`, `memory.record_supersede`, `memory.record_expire` |
 | event | `knowledge.bound` | produced by `capabilities.bind_knowledge` |
 

@@ -1557,6 +1557,13 @@
     {
       "disposition": "exempt",
       "expires": "2027-03-15",
+      "reason": "web-only: the knowledge workbench Memory panel (MEM-11) writes a new memory record on the card; the walk hosts no workbench record editor",
+      "signer": "lane/memory-defects delivery author",
+      "surface": "memory.remember"
+    },
+    {
+      "disposition": "exempt",
+      "expires": "2027-03-15",
       "reason": "web-only: the knowledge workbench Memory panel (#2670) excludes a record from recall with a reason; the walk hosts no record-editing surface",
       "signer": "conveyor#2671 delivery author",
       "surface": "memory.record_exclude"

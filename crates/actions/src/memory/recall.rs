@@ -6,6 +6,7 @@
 //! optional: an unreachable strata degrades to hot rows plus a warning, never to an error and
 //! never to a silent empty answer.
 
+use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -96,7 +97,8 @@ async fn memory_recall(
         .into_iter()
         .map(MemoryOut::from)
         .collect();
-    let digest_meta = latest_digest_meta_tx(&mut *tx, ctx.tenant, input.card_id)
+    let as_of = Utc::now();
+    let digest_meta = latest_digest_meta_tx(&mut *tx, ctx.tenant, input.card_id, as_of)
         .await
         .map_err(memory_error)?;
     let truncated = digest_meta
@@ -117,10 +119,15 @@ async fn memory_recall(
     {
         match cold_hits(&mut *tx, &ctx, input.card_id, query, limit).await {
             Ok(hits) => {
-                let identity =
-                    cold_identity(&mut *tx, ctx.tenant, input.card_id, digest_meta.as_ref())
-                        .await
-                        .map_err(memory_error)?;
+                let identity = cold_identity(
+                    &mut *tx,
+                    ctx.tenant,
+                    input.card_id,
+                    digest_meta.as_ref(),
+                    as_of,
+                )
+                .await
+                .map_err(memory_error)?;
                 let before = hits.len();
                 cold = hits
                     .into_iter()
@@ -175,34 +182,26 @@ async fn cold_identity(
     tenant: TenantId,
     card_id: Uuid,
     digest_meta: Option<&Value>,
+    as_of: DateTime<Utc>,
 ) -> Result<Option<ColdIdentity>, MemoryStoreError> {
     let Some(meta) = digest_meta else {
         return Ok(None);
     };
-    let source_id = digest_source_id(card_id);
-    if meta.get("source_id").and_then(Value::as_str) != Some(source_id.as_str()) {
-        return Ok(None);
-    }
-    let Some(source_run) = meta
-        .get("source_run")
-        .and_then(Value::as_str)
-        .filter(|run| !run.is_empty())
-    else {
-        return Ok(None);
-    };
-    let rows = active_for_consolidation_tx(&mut *tx, tenant, card_id, chrono::Utc::now()).await?;
+    let rows = active_for_consolidation_tx(&mut *tx, tenant, card_id, as_of).await?;
     if rows.is_empty() {
         return Ok(None);
     }
     let Ok(digest) = digest(card_id, &rows) else {
         return Ok(None);
     };
-    if meta.get("content_hash").and_then(Value::as_str) != Some(digest.content_hash.as_str()) {
+    let Some(source_run) =
+        conveyor_store::memory::ingested_digest_source_run(meta, card_id, &digest.content_hash)
+    else {
         return Ok(None);
-    }
+    };
     Ok(Some(ColdIdentity {
-        source_id,
-        source_run: source_run.to_owned(),
+        source_id: digest_source_id(card_id),
+        source_run,
     }))
 }
 

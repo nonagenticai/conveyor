@@ -12,7 +12,9 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use conveyor_domain::memory::{MemoryKind, validate_remember};
-use conveyor_store::memory::{MemoryStoreError, NewMemory, insert_memory_with_outcome_tx};
+use conveyor_store::memory::{
+    MemoryStoreError, NewMemory, enqueue_consolidation_tx, insert_memory_with_outcome_tx,
+};
 use conveyor_store::parent::ParentError;
 
 use crate::board::events::{MEMORY_RECORDED, RawEvent, append_raw_event};
@@ -123,8 +125,9 @@ pub(crate) async fn remember_tx(
     .await
     .map_err(|error| memory_error(error, action))?;
 
+    let created = inserted.created;
     let out = MemoryOut::from(inserted.record);
-    if inserted.created {
+    if created {
         append_raw_event(
             &mut *tx,
             ctx,
@@ -145,6 +148,16 @@ pub(crate) async fn remember_tx(
             },
         )
         .await?;
+        if out.supersedes_id.is_some() {
+            // A superseding write changes the active set exactly as `memory.record_supersede`
+            // does: enqueue consolidation keyed by the trigger row so a digest is rebuilt.
+            enqueue_consolidation_tx(&mut *tx, ctx.tenant, out.card_id, out.id, out.run_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, action, "consolidation enqueue failed");
+                    ActionError::internal()
+                })?;
+        }
     }
 
     Ok(out)

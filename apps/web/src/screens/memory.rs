@@ -30,7 +30,7 @@ const RECORD_VIEWS: [(&str, &str); 3] = [
     ("derivation", "Derivation"),
 ];
 
-/// One line of the `memory.digest_rebuild` summary (a dry-run diff or a confirmed rebuild).
+/// One line of the `memory.digest_rebuild` summary (a dry run or a confirmed rebuild).
 fn digest_summary(body: &Value) -> String {
     let mut parts = Vec::new();
     if let Some(dry_run) = body.get("dry_run").and_then(Value::as_bool) {
@@ -40,13 +40,12 @@ fn digest_summary(body: &Value) -> String {
             "rebuilt".to_owned()
         });
     }
-    for key in [
-        "rows_offered",
-        "rows_kept",
-        "rows_dropped",
-        "rows_added",
-        "rows_removed",
-    ] {
+    for key in ["changed", "written"] {
+        if let Some(value) = body.get(key).and_then(Value::as_bool) {
+            parts.push(format!("{key} {value}"));
+        }
+    }
+    for key in ["rows_offered", "rows_kept"] {
         if let Some(value) = body.get(key).and_then(Value::as_u64) {
             parts.push(format!("{key} {value}"));
         }
@@ -54,12 +53,13 @@ fn digest_summary(body: &Value) -> String {
     if let Some(truncated) = body.get("truncated").and_then(Value::as_bool) {
         parts.push(format!("truncated {truncated}"));
     }
-    if let Some(changed) = body.get("changed").and_then(Value::as_bool) {
-        parts.push(format!("changed {changed}"));
-    }
     if let Some(hash) = body.get("content_hash").and_then(Value::as_str) {
         let short: String = hash.chars().take(12).collect();
         parts.push(format!("content hash {short}"));
+    }
+    if let Some(id) = body.get("digest_id").and_then(Value::as_str) {
+        let short: String = id.chars().take(12).collect();
+        parts.push(format!("digest {short}"));
     }
     if parts.is_empty() {
         body.to_string()
@@ -274,6 +274,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             return;
         }
         record_notice.set(None);
+        digest_notice.set(None);
+        digest_result.set(None);
+        digest_preview_card.set(None);
         selected_record.set(Some(id));
     };
 
@@ -443,13 +446,14 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             "dry_run": dry_run,
             "confirm": confirm,
         });
+        let record_at_call = selected_record.get_untracked();
         digest_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
                 .invoke("memory.digest_rebuild", input, InvokeOptions::default())
                 .await
             {
-                Ok(invocation) => {
+                Ok(invocation) if selected_record.get_untracked() == record_at_call => {
                     let output = invocation.output;
                     let summary = digest_summary(&output);
                     if dry_run {
@@ -457,12 +461,31 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                         digest_notice.set(Some(format!("Dry-run preview · {summary}")));
                     } else {
                         digest_preview_card.set(None);
-                        digest_notice.set(Some(format!("Digest rebuilt · {summary}")));
+                        let written = output
+                            .get("written")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false);
+                        let changed = output
+                            .get("changed")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false);
+                        let prefix = if written {
+                            "Digest rebuilt"
+                        } else if changed {
+                            "Digest changed; not written"
+                        } else {
+                            "Digest unchanged"
+                        };
+                        digest_notice.set(Some(format!("{prefix} · {summary}")));
                         record_refresh.update(|n| *n += 1);
                     }
                     digest_result.set(Some(output));
                 }
-                Err(error) => digest_notice.set(Some(format!("Refused · {error}"))),
+                Ok(_) => {}
+                Err(error) if selected_record.get_untracked() == record_at_call => {
+                    digest_notice.set(Some(format!("Refused · {error}")));
+                }
+                Err(_) => {}
             }
             digest_busy.set(false);
         });
@@ -806,6 +829,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                                                     <button class="btn small" type="button"
                                                                         on:click=move |_| {
                                                                             record_notice.set(None);
+                                                                            digest_notice.set(None);
+                                                                            digest_result.set(None);
+                                                                            digest_preview_card.set(None);
                                                                             selected_record.set(Some(id_for_click.clone()));
                                                                         }>
                                                                         "Inspect"
@@ -955,7 +981,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                         </div>
                                     }.into_any();
 
-                                    let derivation_note = "Cold digest · derived, never the record of truth. The hot rows are the record; a rebuild is a dry-run diff with explicit confirmation.".to_owned();
+                                    let derivation_note = "Cold digest · derived, never the record of truth. The hot rows are the record; a rebuild previews a dry run (counts and content hash) and requires explicit confirmation.".to_owned();
                                     let derivation_origin = format!("origin {origin_text} · card {card_id} · recorded {recorded_at}");
                                     let rebuild_preview_card = card_id.clone();
                                     let rebuild_confirm_card = card_id.clone();
@@ -972,7 +998,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             <div data-testid="memory-digest-rebuild">
                                                 <h4>"Rebuild the derived digest"</h4>
                                                 <p class="muted">
-                                                    "Preview the dry-run diff first, then confirm: the rebuild writes the new digest row and stamps the rendered rows; the hot rows stay the record."
+                                                    "Preview the dry run first (it returns counts, truncation, content hash and whether the digest changed, not a diff), then confirm: the rebuild writes the new digest row and stamps the rendered rows; the hot rows stay the record."
                                                 </p>
                                                 <div class="toolbar">
                                                     <button class="btn" type="button" data-testid="memory-digest-preview"
@@ -1007,7 +1033,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             <p class="muted">{derivation_origin}</p>
                                             {derivation_rebuild}
                                             <p class="muted">
-                                                "Included and omitted hot rows, conflicts and the rebuild dry-run diff belong beside the record; the Recall panel above reads the live hot rows and the cold digest."
+                                                "Included and omitted hot rows, conflicts and a rebuild preview belong beside the record; the Recall panel above reads the live hot rows and the cold digest."
                                             </p>
                                         </div>
                                     }.into_any();

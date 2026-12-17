@@ -654,8 +654,8 @@ async fn memory_record_expire(
         &mut *tx,
         ctx.tenant,
         input.record_id,
-        input.valid_until.clone(),
-        input.valid_from.clone(),
+        input.valid_until,
+        input.valid_from,
         &input.reason,
     )
     .await
