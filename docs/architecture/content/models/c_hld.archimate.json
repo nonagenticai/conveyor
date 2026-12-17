@@ -1,0 +1,1966 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "CONTENT",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "content-archimate-c-hld-v1",
+  "title": "CONTENT — Application, process and data (C / HLD)",
+  "description": "The content-production application communication graph, the content-production process and its eight functions realized by application components and services, and the ten content documents and plans with their data relationships and access edges.",
+  "elements": [
+    {
+      "key": "app-engine",
+      "kind": "application_component",
+      "name": "Conveyor engine",
+      "documentation": "Runs the seeded content workflow one node at a time, executes builtin actions and records the run ledger."
+    },
+    {
+      "key": "app-registry",
+      "kind": "application_component",
+      "name": "Builtin action registry",
+      "documentation": "Compiled ActionSpec registry and HTTP, OpenAPI, MCP and audit projections for the content.*, site.* and media.* actions."
+    },
+    {
+      "key": "app-content-core",
+      "kind": "application_component",
+      "name": "Content core",
+      "documentation": "Builtin content core actions: the page-spec /2 validation hook, evidence ingest and revise, benchmark and leaderboard records and deterministic checks."
+    },
+    {
+      "key": "app-docs",
+      "kind": "application_component",
+      "name": "Document store",
+      "documentation": "Tenant-scoped versioned document store carrying every content document format and its revisions."
+    },
+    {
+      "key": "app-workflow",
+      "kind": "application_component",
+      "name": "Content workflow and card type",
+      "documentation": "Seeded content_publication card type, content.publication workflow and the versioned prompt/checklist pack installed for fresh agent roles."
+    },
+    {
+      "key": "app-media-runner",
+      "kind": "application_component",
+      "name": "Media and render runner",
+      "documentation": "Media and render runner kinds: media.render_mermaid, media.render_html extensions, content.render_chart and content.figure_check."
+    },
+    {
+      "key": "app-browser-qa",
+      "kind": "application_component",
+      "name": "Browser QA runner",
+      "documentation": "Browser QA runner media.qa_page with one Chromium per pod (LaunchLock), a viewport matrix, click-through expectations and allow_network false by default."
+    },
+    {
+      "key": "app-build-verify",
+      "kind": "application_component",
+      "name": "Sandbox build/verify runner",
+      "documentation": "Sandboxed workspace build/verify runner limited to repository-admin configured profiles with read-only fetch, no write token, no egress default, non-root and caps."
+    },
+    {
+      "key": "app-git-lane",
+      "kind": "application_component",
+      "name": "Git delivery lane",
+      "documentation": "Git delivery lane: branch claim, bounded non-forcing commit retry, one non-draft PR, one bounded status read, never merges and supports governed approval and cleanup."
+    },
+    {
+      "key": "app-website-adapter",
+      "kind": "application_component",
+      "name": "Website adapter (homepage_manifest_v1)",
+      "documentation": "Versioned repo-native homepage_manifest_v1 adapter emitting manifest front-matter, a typed-block body, asset files and an optional index entry beside W1's unchanged site.publish_page seam."
+    },
+    {
+      "key": "app-newsletter-gate",
+      "kind": "application_component",
+      "name": "Newsletter gate",
+      "documentation": "Newsletter gate: per-issue distinct-reviewer approval, approved recipient set, tenant consent and suppression check, then existing email.send once per recipient."
+    },
+    {
+      "key": "app-video-handoff",
+      "kind": "application_component",
+      "name": "Video-input hand-off",
+      "documentation": "Video-input pack composition and hand-off of brief, script, storyboard, narration/VO, captions, music and M5V timeline references; exposes no render action."
+    },
+    {
+      "key": "as-evidence",
+      "kind": "application_service",
+      "name": "Evidence ingest and revise service",
+      "documentation": "Pinned path and commit ingest, benchmark normalisation, leaderboard snapshot and supersedes-based evidence revision into the tenant ledger."
+    },
+    {
+      "key": "as-render",
+      "kind": "application_service",
+      "name": "Figure and content render service",
+      "documentation": "Mermaid-to-SVG, chart-from-ledger, HTML extension and page render actions producing source and render sha256, dimensions and the channel file plan."
+    },
+    {
+      "key": "as-checks",
+      "kind": "application_service",
+      "name": "Deterministic checks service",
+      "documentation": "Public-safe copy, evidence/caveat, seo/a11y/i18n, figure provenance and public link checks returning findings with rule, block id, severity and pinned checklist_version."
+    },
+    {
+      "key": "as-qa",
+      "kind": "application_service",
+      "name": "Browser QA service",
+      "documentation": "media.qa_page runner and content.qa_record producing content.qa_report/1 bound to the page plan sha and source commit."
+    },
+    {
+      "key": "as-build-verify",
+      "kind": "application_service",
+      "name": "Sandbox build/verify service",
+      "documentation": "content.build_verify runs a repository-admin profile in the sandbox and returns a report plus changed build outputs."
+    },
+    {
+      "key": "as-delivery",
+      "kind": "application_service",
+      "name": "Git delivery service",
+      "documentation": "Branch claim, bounded commit retry, one non-draft PR, single bounded status read, never merges and supports governed approval and cleanup."
+    },
+    {
+      "key": "as-website-adapter",
+      "kind": "application_service",
+      "name": "Website file-plan service",
+      "documentation": "homepage_manifest_v1 adapter emitting manifest front-matter, typed-block body, assets and an optional index entry to the renderer repository."
+    },
+    {
+      "key": "as-newsletter",
+      "kind": "application_service",
+      "name": "Newsletter send service",
+      "documentation": "Preview/QA, distinct-reviewer approval for the issue version, approved recipient set, consent and suppression check, then existing email.send per recipient."
+    },
+    {
+      "key": "as-video-pack",
+      "kind": "application_service",
+      "name": "Video-input pack service",
+      "documentation": "Builds content.video_input_pack/1 with brief, script, storyboard, narration/VO, captions, music, asset manifest and M5V timeline hand-off; no render."
+    },
+    {
+      "key": "biz-content-production",
+      "kind": "business_process",
+      "name": "Content production",
+      "documentation": "The end-to-end content-production process: spec, evidence, figures, deterministic checks, browser QA, build/verify, delivery and orchestration."
+    },
+    {
+      "key": "fn-spec",
+      "kind": "business_function",
+      "name": "Content specification",
+      "documentation": "Compose the channel-neutral content spec at /2 with its brief, target binding and closed typed blocks."
+    },
+    {
+      "key": "fn-evidence",
+      "kind": "business_function",
+      "name": "Evidence and corrections",
+      "documentation": "Pin sources into the evidence ledger, normalise benchmarks and leaderboards, and record corrections that supersede earlier claims."
+    },
+    {
+      "key": "fn-figure",
+      "kind": "business_function",
+      "name": "Figures and assets",
+      "documentation": "Plan, render and check figures and assets with provenance, pinned renderers, alt/caption/dimensions and shared multimedia assets."
+    },
+    {
+      "key": "fn-check",
+      "kind": "business_function",
+      "name": "Deterministic checks",
+      "documentation": "Gate copy, evidence, seo/a11y/i18n, figure provenance and public links; deterministic findings always block."
+    },
+    {
+      "key": "fn-qa",
+      "kind": "business_function",
+      "name": "Browser QA",
+      "documentation": "Run the browser QA profile and record a content.qa_report/1 bound to the page plan sha and source commit."
+    },
+    {
+      "key": "fn-build-verify",
+      "kind": "business_function",
+      "name": "Build and verify",
+      "documentation": "Run the repository-admin build profile in a sandbox and return a build report and changed build outputs."
+    },
+    {
+      "key": "fn-deliver",
+      "kind": "business_function",
+      "name": "Delivery and channel hand-off",
+      "documentation": "Emit the website file plan, commit and open one non-draft PR, gate newsletter send on approval and hand off the video-input pack."
+    },
+    {
+      "key": "fn-orchestrate",
+      "kind": "business_function",
+      "name": "Orchestration and workbench",
+      "documentation": "Run the seeded content workflow and card type, install the versioned prompt/checklist pack and expose workbench status through actions only."
+    },
+    {
+      "key": "do-content-spec",
+      "kind": "data_object",
+      "name": "Content spec (site.page_spec/2)",
+      "documentation": "Channel-neutral content spec at site.page_spec/2 under documents.meta.page_spec: channel, locale, i18n, brief/evidence/figure refs, target binding, closed typed blocks, assets and links; no raw HTML."
+    },
+    {
+      "key": "do-content-brief",
+      "kind": "data_object",
+      "name": "Content brief (content.content_brief/1)",
+      "documentation": "Channel, audience, goals, claims/messages, caveats, i18n policy and target binding document."
+    },
+    {
+      "key": "do-evidence-ledger",
+      "kind": "data_object",
+      "name": "Evidence ledger (content.evidence_ledger/1)",
+      "documentation": "Tenant-scoped ledger of pinned sources (repo/ref/commit/path/sha256), claims with evidence quotes and supersedes, decisions, benchmarks, leaderboards and typed open questions."
+    },
+    {
+      "key": "do-architecture-audit",
+      "kind": "data_object",
+      "name": "Grounding audit (content.architecture_audit/1)",
+      "documentation": "Target commits, decisions, corrections (target claim, issue, corrected claim, evidence refs, severity) and open questions."
+    },
+    {
+      "key": "do-figure-plan",
+      "kind": "data_object",
+      "name": "Figure and asset plan (content.figure_plan/1)",
+      "documentation": "Per figure: id, kind, section, source and render sha256, render path, alt, caption, width/height, data refs, pinned renderer and provenance."
+    },
+    {
+      "key": "do-qa-report",
+      "kind": "data_object",
+      "name": "QA report (content.qa_report/1)",
+      "documentation": "page_plan_sha, source commit, profile, viewports, checks, status and sha256-recorded report.json and screenshots.zip artifacts."
+    },
+    {
+      "key": "do-video-input-pack",
+      "kind": "data_object",
+      "name": "Video-input pack (content.video_input_pack/1)",
+      "documentation": "Brief, script, storyboard, narration/VO, captions, music/audio refs, asset manifest source/render sha256 and M5V timeline hand-off; no render output."
+    },
+    {
+      "key": "do-newsletter-issue",
+      "kind": "data_object",
+      "name": "Newsletter issue spec and recipient set",
+      "documentation": "Newsletter channel content spec plus subject, audience/recipient rule, plain-text and optional HTML body, consent policy and caveats, versioned for approval."
+    },
+    {
+      "key": "do-delivery-record",
+      "kind": "data_object",
+      "name": "Delivery record (content_delivery, proposed only if measured)",
+      "documentation": "Optional proposed content_delivery row per delivery lane: tenant, repository, base/head branch, plan sha, commit sha, PR number/url, files and status; created only if measured."
+    },
+    {
+      "key": "do-page-plan",
+      "kind": "data_object",
+      "name": "Rendered content plan and channel file plan",
+      "documentation": "Deterministic {repo_path, sha256, bytes} file list with manifest, typed-block body, assets, optional index entry and page_plan_sha."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "c1",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "app-registry"
+    },
+    {
+      "key": "c2",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "app-workflow"
+    },
+    {
+      "key": "c3",
+      "kind": "serving",
+      "source": "app-workflow",
+      "target": "app-content-core"
+    },
+    {
+      "key": "c4",
+      "kind": "serving",
+      "source": "app-registry",
+      "target": "app-content-core"
+    },
+    {
+      "key": "c5",
+      "kind": "serving",
+      "source": "app-docs",
+      "target": "app-content-core"
+    },
+    {
+      "key": "c6",
+      "kind": "realization",
+      "source": "app-content-core",
+      "target": "as-evidence"
+    },
+    {
+      "key": "c7",
+      "kind": "realization",
+      "source": "app-content-core",
+      "target": "as-checks"
+    },
+    {
+      "key": "c8",
+      "kind": "realization",
+      "source": "app-media-runner",
+      "target": "as-render"
+    },
+    {
+      "key": "c9",
+      "kind": "realization",
+      "source": "app-browser-qa",
+      "target": "as-qa"
+    },
+    {
+      "key": "c10",
+      "kind": "realization",
+      "source": "app-build-verify",
+      "target": "as-build-verify"
+    },
+    {
+      "key": "c11",
+      "kind": "realization",
+      "source": "app-git-lane",
+      "target": "as-delivery"
+    },
+    {
+      "key": "c12",
+      "kind": "realization",
+      "source": "app-website-adapter",
+      "target": "as-website-adapter"
+    },
+    {
+      "key": "c13",
+      "kind": "realization",
+      "source": "app-newsletter-gate",
+      "target": "as-newsletter"
+    },
+    {
+      "key": "c14",
+      "kind": "realization",
+      "source": "app-video-handoff",
+      "target": "as-video-pack"
+    },
+    {
+      "key": "c15",
+      "kind": "serving",
+      "source": "as-evidence",
+      "target": "as-checks"
+    },
+    {
+      "key": "c16",
+      "kind": "serving",
+      "source": "as-render",
+      "target": "as-checks"
+    },
+    {
+      "key": "c17",
+      "kind": "serving",
+      "source": "as-checks",
+      "target": "as-delivery"
+    },
+    {
+      "key": "c18",
+      "kind": "serving",
+      "source": "as-qa",
+      "target": "as-delivery"
+    },
+    {
+      "key": "c19",
+      "kind": "serving",
+      "source": "as-build-verify",
+      "target": "as-delivery"
+    },
+    {
+      "key": "c20",
+      "kind": "serving",
+      "source": "as-website-adapter",
+      "target": "as-delivery"
+    },
+    {
+      "key": "c21",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-spec"
+    },
+    {
+      "key": "c22",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-evidence"
+    },
+    {
+      "key": "c23",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-figure"
+    },
+    {
+      "key": "c24",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-check"
+    },
+    {
+      "key": "c25",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-qa"
+    },
+    {
+      "key": "c26",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-build-verify"
+    },
+    {
+      "key": "c27",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-deliver"
+    },
+    {
+      "key": "c28",
+      "kind": "composition",
+      "source": "biz-content-production",
+      "target": "fn-orchestrate"
+    },
+    {
+      "key": "c29",
+      "kind": "serving",
+      "source": "app-engine",
+      "target": "biz-content-production"
+    },
+    {
+      "key": "c30",
+      "kind": "serving",
+      "source": "app-workflow",
+      "target": "biz-content-production"
+    },
+    {
+      "key": "c31",
+      "kind": "realization",
+      "source": "as-evidence",
+      "target": "fn-evidence"
+    },
+    {
+      "key": "c32",
+      "kind": "realization",
+      "source": "as-render",
+      "target": "fn-figure"
+    },
+    {
+      "key": "c33",
+      "kind": "realization",
+      "source": "as-checks",
+      "target": "fn-check"
+    },
+    {
+      "key": "c34",
+      "kind": "realization",
+      "source": "as-qa",
+      "target": "fn-qa"
+    },
+    {
+      "key": "c35",
+      "kind": "realization",
+      "source": "as-build-verify",
+      "target": "fn-build-verify"
+    },
+    {
+      "key": "c36",
+      "kind": "realization",
+      "source": "as-delivery",
+      "target": "fn-deliver"
+    },
+    {
+      "key": "c37",
+      "kind": "realization",
+      "source": "as-website-adapter",
+      "target": "fn-deliver"
+    },
+    {
+      "key": "c38",
+      "kind": "realization",
+      "source": "as-newsletter",
+      "target": "fn-deliver"
+    },
+    {
+      "key": "c39",
+      "kind": "realization",
+      "source": "as-video-pack",
+      "target": "fn-deliver"
+    },
+    {
+      "key": "c40",
+      "kind": "realization",
+      "source": "app-content-core",
+      "target": "fn-spec"
+    },
+    {
+      "key": "c41",
+      "kind": "realization",
+      "source": "app-workflow",
+      "target": "fn-orchestrate"
+    },
+    {
+      "key": "c42",
+      "kind": "realization",
+      "source": "app-engine",
+      "target": "fn-orchestrate"
+    },
+    {
+      "key": "c43",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-content-spec"
+    },
+    {
+      "key": "c44",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-content-brief"
+    },
+    {
+      "key": "c45",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c46",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-architecture-audit"
+    },
+    {
+      "key": "c47",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-figure-plan"
+    },
+    {
+      "key": "c48",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-qa-report"
+    },
+    {
+      "key": "c49",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-video-input-pack"
+    },
+    {
+      "key": "c50",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-newsletter-issue"
+    },
+    {
+      "key": "c51",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-delivery-record"
+    },
+    {
+      "key": "c52",
+      "kind": "access",
+      "source": "app-docs",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c53",
+      "kind": "access",
+      "source": "app-content-core",
+      "target": "do-content-spec"
+    },
+    {
+      "key": "c54",
+      "kind": "access",
+      "source": "app-content-core",
+      "target": "do-content-brief"
+    },
+    {
+      "key": "c55",
+      "kind": "access",
+      "source": "app-content-core",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c56",
+      "kind": "access",
+      "source": "app-content-core",
+      "target": "do-architecture-audit"
+    },
+    {
+      "key": "c57",
+      "kind": "access",
+      "source": "app-content-core",
+      "target": "do-figure-plan"
+    },
+    {
+      "key": "c58",
+      "kind": "access",
+      "source": "app-content-core",
+      "target": "do-newsletter-issue"
+    },
+    {
+      "key": "c59",
+      "kind": "access",
+      "source": "app-media-runner",
+      "target": "do-figure-plan"
+    },
+    {
+      "key": "c60",
+      "kind": "access",
+      "source": "app-media-runner",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c61",
+      "kind": "access",
+      "source": "app-browser-qa",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c62",
+      "kind": "access",
+      "source": "app-browser-qa",
+      "target": "do-qa-report"
+    },
+    {
+      "key": "c63",
+      "kind": "access",
+      "source": "app-build-verify",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c64",
+      "kind": "access",
+      "source": "app-git-lane",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c65",
+      "kind": "access",
+      "source": "app-git-lane",
+      "target": "do-delivery-record"
+    },
+    {
+      "key": "c66",
+      "kind": "access",
+      "source": "app-website-adapter",
+      "target": "do-content-spec"
+    },
+    {
+      "key": "c67",
+      "kind": "access",
+      "source": "app-website-adapter",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c68",
+      "kind": "access",
+      "source": "app-newsletter-gate",
+      "target": "do-newsletter-issue"
+    },
+    {
+      "key": "c69",
+      "kind": "access",
+      "source": "app-newsletter-gate",
+      "target": "do-qa-report"
+    },
+    {
+      "key": "c70",
+      "kind": "access",
+      "source": "app-video-handoff",
+      "target": "do-video-input-pack"
+    },
+    {
+      "key": "c71",
+      "kind": "access",
+      "source": "app-video-handoff",
+      "target": "do-content-brief"
+    },
+    {
+      "key": "c72",
+      "kind": "access",
+      "source": "as-evidence",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c73",
+      "kind": "access",
+      "source": "as-evidence",
+      "target": "do-architecture-audit"
+    },
+    {
+      "key": "c74",
+      "kind": "access",
+      "source": "as-render",
+      "target": "do-figure-plan"
+    },
+    {
+      "key": "c75",
+      "kind": "access",
+      "source": "as-render",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c76",
+      "kind": "access",
+      "source": "as-checks",
+      "target": "do-content-spec"
+    },
+    {
+      "key": "c77",
+      "kind": "access",
+      "source": "as-checks",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c78",
+      "kind": "access",
+      "source": "as-qa",
+      "target": "do-qa-report"
+    },
+    {
+      "key": "c79",
+      "kind": "access",
+      "source": "as-build-verify",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c80",
+      "kind": "access",
+      "source": "as-delivery",
+      "target": "do-delivery-record"
+    },
+    {
+      "key": "c81",
+      "kind": "access",
+      "source": "as-website-adapter",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c82",
+      "kind": "access",
+      "source": "as-newsletter",
+      "target": "do-newsletter-issue"
+    },
+    {
+      "key": "c83",
+      "kind": "access",
+      "source": "as-video-pack",
+      "target": "do-video-input-pack"
+    },
+    {
+      "key": "c84",
+      "kind": "composition",
+      "source": "do-content-spec",
+      "target": "do-content-brief"
+    },
+    {
+      "key": "c85",
+      "kind": "aggregation",
+      "source": "do-content-spec",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c86",
+      "kind": "aggregation",
+      "source": "do-content-spec",
+      "target": "do-figure-plan"
+    },
+    {
+      "key": "c87",
+      "kind": "association",
+      "source": "do-content-spec",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c88",
+      "kind": "association",
+      "source": "do-page-plan",
+      "target": "do-figure-plan"
+    },
+    {
+      "key": "c89",
+      "kind": "association",
+      "source": "do-qa-report",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c90",
+      "kind": "association",
+      "source": "do-delivery-record",
+      "target": "do-page-plan"
+    },
+    {
+      "key": "c91",
+      "kind": "association",
+      "source": "do-delivery-record",
+      "target": "do-qa-report"
+    },
+    {
+      "key": "c92",
+      "kind": "association",
+      "source": "do-architecture-audit",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c93",
+      "kind": "association",
+      "source": "do-figure-plan",
+      "target": "do-evidence-ledger"
+    },
+    {
+      "key": "c94",
+      "kind": "aggregation",
+      "source": "do-newsletter-issue",
+      "target": "do-content-spec"
+    },
+    {
+      "key": "c95",
+      "kind": "association",
+      "source": "do-newsletter-issue",
+      "target": "do-content-brief"
+    },
+    {
+      "key": "c96",
+      "kind": "aggregation",
+      "source": "do-video-input-pack",
+      "target": "do-content-spec"
+    },
+    {
+      "key": "c97",
+      "kind": "aggregation",
+      "source": "do-video-input-pack",
+      "target": "do-content-brief"
+    },
+    {
+      "key": "c98",
+      "kind": "aggregation",
+      "source": "do-video-input-pack",
+      "target": "do-figure-plan"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-app-communication",
+      "artifact_type_key": "application_communication",
+      "kind": "archimate_view",
+      "name": "CONTENT — Application, process and data (C / HLD) — view-app-communication",
+      "meta": {
+        "viewpoint": "Application Communication",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "app-registry",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "app-content-core",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "app-docs",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "app-workflow",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "app-media-runner",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "app-browser-qa",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "app-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "app-git-lane",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "app-website-adapter",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "app-newsletter-gate",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "app-video-handoff",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "as-evidence",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "as-render",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "as-checks",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "as-qa",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "as-build-verify",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "as-delivery",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "as-website-adapter",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "as-newsletter",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "as-video-pack",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "do-content-spec",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "do-content-brief",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
+        },
+        {
+          "element": "do-evidence-ledger",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 23
+        },
+        {
+          "element": "do-architecture-audit",
+          "bounds": {
+            "x": 1080,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 24
+        },
+        {
+          "element": "do-figure-plan",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 25
+        },
+        {
+          "element": "do-qa-report",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 26
+        },
+        {
+          "element": "do-video-input-pack",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 27
+        },
+        {
+          "element": "do-newsletter-issue",
+          "bounds": {
+            "x": 820,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 28
+        },
+        {
+          "element": "do-delivery-record",
+          "bounds": {
+            "x": 1080,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 29
+        },
+        {
+          "element": "do-page-plan",
+          "bounds": {
+            "x": 40,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 30
+        }
+      ],
+      "connections": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6",
+        "c7",
+        "c8",
+        "c9",
+        "c10",
+        "c11",
+        "c12",
+        "c13",
+        "c14",
+        "c15",
+        "c16",
+        "c17",
+        "c18",
+        "c19",
+        "c20",
+        "c43",
+        "c44",
+        "c45",
+        "c46",
+        "c47",
+        "c48",
+        "c49",
+        "c50",
+        "c51",
+        "c52",
+        "c53",
+        "c54",
+        "c55",
+        "c56",
+        "c57",
+        "c58",
+        "c59",
+        "c60",
+        "c61",
+        "c62",
+        "c63",
+        "c64",
+        "c65",
+        "c66",
+        "c67",
+        "c68",
+        "c69",
+        "c70",
+        "c71",
+        "c72",
+        "c73",
+        "c74",
+        "c75",
+        "c76",
+        "c77",
+        "c78",
+        "c79",
+        "c80",
+        "c81",
+        "c82",
+        "c83"
+      ]
+    },
+    {
+      "key": "view-process-realization",
+      "artifact_type_key": "process_application_realization",
+      "kind": "archimate_view",
+      "name": "CONTENT — Application, process and data (C / HLD) — view-process-realization",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Realization",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "biz-content-production",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "fn-spec",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "fn-evidence",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "fn-figure",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "fn-check",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "fn-qa",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "fn-build-verify",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "fn-deliver",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "fn-orchestrate",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "app-registry",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "app-content-core",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "app-docs",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "app-workflow",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "app-media-runner",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "app-browser-qa",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "app-build-verify",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "app-git-lane",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "app-website-adapter",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "app-newsletter-gate",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "app-video-handoff",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "as-evidence",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "as-render",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
+        },
+        {
+          "element": "as-checks",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 23
+        },
+        {
+          "element": "as-qa",
+          "bounds": {
+            "x": 1080,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 24
+        },
+        {
+          "element": "as-build-verify",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 25
+        },
+        {
+          "element": "as-delivery",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 26
+        },
+        {
+          "element": "as-website-adapter",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 27
+        },
+        {
+          "element": "as-newsletter",
+          "bounds": {
+            "x": 820,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 28
+        },
+        {
+          "element": "as-video-pack",
+          "bounds": {
+            "x": 1080,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 29
+        }
+      ],
+      "connections": [
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6",
+        "c7",
+        "c8",
+        "c9",
+        "c10",
+        "c11",
+        "c12",
+        "c13",
+        "c14",
+        "c15",
+        "c16",
+        "c17",
+        "c18",
+        "c19",
+        "c20",
+        "c21",
+        "c22",
+        "c23",
+        "c24",
+        "c25",
+        "c26",
+        "c27",
+        "c28",
+        "c29",
+        "c30",
+        "c31",
+        "c32",
+        "c33",
+        "c34",
+        "c35",
+        "c36",
+        "c37",
+        "c38",
+        "c39",
+        "c40",
+        "c41",
+        "c42"
+      ]
+    },
+    {
+      "key": "view-logical-data",
+      "artifact_type_key": "logical_data",
+      "kind": "archimate_view",
+      "name": "CONTENT — Application, process and data (C / HLD) — view-logical-data",
+      "meta": {
+        "viewpoint": "Data",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "do-content-spec",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "do-content-brief",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "do-evidence-ledger",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "do-architecture-audit",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "do-figure-plan",
+          "bounds": {
+            "x": 1080,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "do-qa-report",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "do-video-input-pack",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "do-newsletter-issue",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "do-delivery-record",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "do-page-plan",
+          "bounds": {
+            "x": 1080,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "app-engine",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "app-registry",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "app-content-core",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "app-docs",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "app-workflow",
+          "bounds": {
+            "x": 1080,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "app-media-runner",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "app-browser-qa",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "app-build-verify",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "app-git-lane",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "app-website-adapter",
+          "bounds": {
+            "x": 1080,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "app-newsletter-gate",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "app-video-handoff",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "as-evidence",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
+        },
+        {
+          "element": "as-render",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 23
+        },
+        {
+          "element": "as-checks",
+          "bounds": {
+            "x": 1080,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 24
+        },
+        {
+          "element": "as-qa",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 25
+        },
+        {
+          "element": "as-build-verify",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 26
+        },
+        {
+          "element": "as-delivery",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 27
+        },
+        {
+          "element": "as-website-adapter",
+          "bounds": {
+            "x": 820,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 28
+        },
+        {
+          "element": "as-newsletter",
+          "bounds": {
+            "x": 1080,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 29
+        },
+        {
+          "element": "as-video-pack",
+          "bounds": {
+            "x": 40,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 30
+        }
+      ],
+      "connections": [
+        "c43",
+        "c44",
+        "c45",
+        "c46",
+        "c47",
+        "c48",
+        "c49",
+        "c50",
+        "c51",
+        "c52",
+        "c53",
+        "c54",
+        "c55",
+        "c56",
+        "c57",
+        "c58",
+        "c59",
+        "c60",
+        "c61",
+        "c62",
+        "c63",
+        "c64",
+        "c65",
+        "c66",
+        "c67",
+        "c68",
+        "c69",
+        "c70",
+        "c71",
+        "c72",
+        "c73",
+        "c74",
+        "c75",
+        "c76",
+        "c77",
+        "c78",
+        "c79",
+        "c80",
+        "c81",
+        "c82",
+        "c83",
+        "c84",
+        "c85",
+        "c86",
+        "c87",
+        "c88",
+        "c89",
+        "c90",
+        "c91",
+        "c92",
+        "c93",
+        "c94",
+        "c95",
+        "c96",
+        "c97",
+        "c98"
+      ]
+    }
+  ]
+}

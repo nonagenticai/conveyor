@@ -467,8 +467,9 @@ async fn external_ref_is_untouched_without_a_run_or_on_failure() {
 }
 
 /// @verify=CW-1.2 — the create schema mirrors the coding job contract: the kinds the service
-/// accepts, the workspace source, the evaluate/repo_create/options/upgrade fields, the delivery
-/// options, and neither the dropped top-level workspace fields nor the rejected parity stubs.
+/// accepts (including parity_schema and parity_behaviour; parity_perf remains refused), the
+/// workspace source, the evaluate/repo_create/options/upgrade fields, the delivery options, and
+/// neither the dropped top-level workspace fields.
 #[test]
 fn the_create_schema_mirrors_the_coding_contract() {
     let registry = conveyor_actions::registry::registry();
@@ -506,18 +507,18 @@ fn the_create_schema_mirrors_the_coding_contract() {
         "repo_create",
         "sbom",
         "image_scan",
+        "parity_schema",
+        "parity_behaviour",
     ] {
         assert!(
             kinds.iter().any(|value| value == expected),
             "kind {expected} missing: {kinds:?}"
         );
     }
-    for rejected in ["parity_schema", "parity_behaviour", "parity_perf"] {
-        assert!(
-            !kinds.iter().any(|value| value == rejected),
-            "rejected kind {rejected} must not be offered: {kinds:?}"
-        );
-    }
+    assert!(
+        !kinds.iter().any(|value| value == "parity_perf"),
+        "rejected kind parity_perf must not be offered: {kinds:?}"
+    );
 
     let input = deref(&schema, &schema["properties"]["input"]);
     let input_props = input["properties"].as_object().expect("input properties");

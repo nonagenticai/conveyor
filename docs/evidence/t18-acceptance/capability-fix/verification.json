@@ -1,0 +1,56 @@
+{
+  "schema": "t18-capability-fix/v1",
+  "issue": 2898,
+  "part": "P1",
+  "scope": "capability half: apps/web specs and the Improve adoption approval wiring",
+  "before": {
+    "command": "python3 scripts/ci/tests/t18_capability.py",
+    "exit": 1,
+    "gaps": 12
+  },
+  "after": {
+    "command": "python3 scripts/ci/tests/t18_capability.py",
+    "exit": 0,
+    "gaps": 0
+  },
+  "checks": [
+    {
+      "command": "bash scripts/ci/tests/web_four_state.sh",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/ci/tests/web_no_fixture.sh",
+      "exit": 0
+    },
+    {
+      "command": "python3 scripts/build-v2-coverage.py --check",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/ci/tests/web_improve_depth.sh",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/ci/tests/web_plan_workspace.sh",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/ci/tests/web_operations_depth.sh",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/ci/tests/web_tools_depth.sh",
+      "exit": 0
+    },
+    {
+      "command": "bash scripts/ci/early-gate.sh",
+      "exit": 0
+    }
+  ],
+  "fixed": [
+    "four-state test-title convention on the nine destination specs that lacked it (portfolio, meetings, programme, adm, documents, plan, operations, tools, studio)",
+    "procedures.spec.ts: a real happy publish path through the Publish tab",
+    "improve.spec.ts + apps/web/src/screens/improve.rs: real measured kata, approved adoption gate read by the screen and passed as approval_id to kata.adopt",
+    "adm.spec.ts: a real successful phase advance with approved mandatory artefacts, plus the error and empty states"
+  ]
+}

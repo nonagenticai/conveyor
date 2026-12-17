@@ -4743,16 +4743,31 @@ pub struct PiMaterialisation {
 /// `planned → materialised` in the same transaction, so a second tick creates nothing. A tick
 /// with no free slot writes nothing and leaves the cadence un-materialised, so a later tick
 /// still drafts.
+///
+/// Concurrency: the cadence row is locked `FOR UPDATE` before anything is read, and the
+/// selected backlog rows are locked `FOR UPDATE OF n` in WSJF order, so two materialisations of
+/// one cadence — or two approved cadences over one programme — serialise; the loser re-reads
+/// the committed `materialised` state or re-checks the backlog predicate and drafts nothing.
+/// Each drafted deliverable is claimed (`card_id IS NULL AND planned_cadence_id IS NULL`)
+/// before its card is inserted, and the card carries the typed `wbs_node_id` link that the
+/// `card_tenant_wbs_node_unique_idx` partial unique index protects.
 pub async fn materialise_pi_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     cadence_id: Uuid,
 ) -> Result<PiMaterialisation, PlanStoreError> {
-    let cadence = get_cadence_tx(&mut *conn, tenant, cadence_id)
-        .await?
-        .ok_or(PlanStoreError::NotFound {
-            what: "cadence row",
-        })?;
+    let cadence: Option<CadenceRecord> = sqlx::query_as(AssertSqlSafe(format!(
+        "SELECT {CADENCE_COLUMNS} FROM programme_cadence
+          WHERE tenant_id = $1 AND id = $2
+          FOR UPDATE"
+    )))
+    .bind(tenant.as_uuid())
+    .bind(cadence_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let cadence = cadence.ok_or(PlanStoreError::NotFound {
+        what: "cadence row",
+    })?;
     if cadence.kind != "pi" {
         return Err(PlanStoreError::Illegal(PlanError::CadenceWrongKind {
             expected: "pi",
@@ -4857,7 +4872,8 @@ pub async fn materialise_pi_tx(
          ORDER BY ((n.business_value + n.time_criticality + n.risk_reduction)::numeric
                    / n.job_size) DESC,
                   n.position, n.id
-         LIMIT $3"
+         LIMIT $3
+         FOR UPDATE OF n"
         )))
         .bind(tenant.as_uuid())
         .bind(cadence.programme_id)
@@ -4922,10 +4938,26 @@ pub async fn materialise_pi_tx(
                 what: "intake lane",
             })?
         };
+        // Claim the deliverable before inserting its card: the predicate is the lock's
+        // re-check, so a row another transaction planned after our scan is never drafted twice.
+        let claimed: Option<Uuid> = sqlx::query_scalar(
+            "UPDATE wbs_node SET planned_cadence_id = $3
+              WHERE tenant_id = $1 AND id = $2
+                AND card_id IS NULL AND planned_cadence_id IS NULL
+             RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(*node_id)
+        .bind(cadence_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if claimed.is_none() {
+            continue;
+        }
         let card_id: Uuid = sqlx::query_scalar(
             "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
-                               position, meta)
-             SELECT $1, l.board_id, l.id, $3, $4, '', $5, $6
+                               position, meta, wbs_node_id)
+             SELECT $1, l.board_id, l.id, $3, $4, '', $5, $6, $7
                FROM list l
               WHERE l.tenant_id = $1 AND l.id = $2
              RETURNING id",
@@ -4939,19 +4971,26 @@ pub async fn materialise_pi_tx(
             "wbs_node_id": node_id,
             "cadence_id": cadence_id,
         }))
+        .bind(*node_id)
         .fetch_one(&mut *conn)
         .await?;
-        sqlx::query(
-            "UPDATE wbs_node SET card_id = $3, planned_cadence_id = $4,
-                                 version = version + 1, updated_at = now()
-              WHERE tenant_id = $1 AND id = $2",
+        let linked = sqlx::query(
+            "UPDATE wbs_node SET card_id = $3, version = version + 1, updated_at = now()
+              WHERE tenant_id = $1 AND id = $2 AND card_id IS NULL
+                AND planned_cadence_id = $4",
         )
         .bind(tenant.as_uuid())
-        .bind(node_id)
+        .bind(*node_id)
         .bind(card_id)
         .bind(cadence_id)
         .execute(&mut *conn)
-        .await?;
+        .await?
+        .rows_affected();
+        if linked != 1 {
+            return Err(PlanStoreError::Stale {
+                what: "deliverable",
+            });
+        }
         cards.push(card_id);
         if !projects.contains(node_project) {
             projects.push(*node_project);

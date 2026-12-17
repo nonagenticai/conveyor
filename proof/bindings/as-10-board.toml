@@ -10,8 +10,8 @@ pattern = "an authorised seat on a board in a tenant scope"
 kind = "precondition"
 name = "authorised_seat"
 [step.emit.args]
-role = "seat"
-scope = "board"
+role = "admin"
+scope = "cards:write"
 tenancy = "tenant"
 
 [[step]]

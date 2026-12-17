@@ -838,9 +838,13 @@ mod tests {
                 // chat channel, plus the coaching turn flags (0199_book_coaching.sql).
                 (199, "book coaching".to_owned()),
                 (200, "strategy capability".to_owned()),
-                // M4 Wave D D4: lead qualification snapshots and the one-per-card handover
-                // record (0201_lead_qualification_handover.sql).
-                (201, "lead qualification handover".to_owned()),
+                // conveyor#2689: the PI materialiser writes the typed `card.wbs_node_id` link and
+                // a partial unique index refuses a second card for the same deliverable
+                // (0201_card_wbs_node_unique.sql; renumbered from 0187 above main's
+                // 0187_capability_merge .. 0200_strategy_capability at this merge).
+                (201, "card wbs node unique".to_owned()),
+                // M4 Wave D D4: lead qualification snapshots and the one-per-card handover record
+                (202, "lead qualification handover".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
