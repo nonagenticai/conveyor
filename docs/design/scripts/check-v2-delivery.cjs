@@ -160,9 +160,15 @@ const claimsFixture = {
         try {
           await seen();
         } catch {
+          let shown = "";
+          try {
+            shown = (await page.evaluate(() => (document.querySelector("#main")?.innerText || "").slice(0, 300))).replace(/\s+/g, " ");
+          } catch {
+            shown = "(page text unreadable)";
+          }
           throw new Error(
             `timed out after ${timeout}ms (twice, once after a reload) waiting for ` +
-              `${JSON.stringify(text)}`);
+              `${JSON.stringify(text)}; #main=${JSON.stringify(shown)}; pageErrors=${JSON.stringify(errors)}`);
         }
       }
     };
@@ -1247,14 +1253,17 @@ const claimsFixture = {
       });
     }, { linked: UNIT_DETAIL, registryIssues, deliveryUnits });
     // #1129: a reload-time mutation of the served snapshot. The studio renders each route from a
-    // full load (no hash router), so the override rides sessionStorage — which survives the
-    // reload — into an init script registered AFTER the fixture's, before v2.js reads it.
+    // full load (no hash router), so the override rides the navigation query `qa-progress`
+    // (reload-stable, and independent of file:// sessionStorage) — sessionStorage remains a
+    // fallback — into an init script registered AFTER the fixture's, before v2.js reads it.
     // @verify=qa-override.1
     // The fixture defines CONVEYOR_SNAPSHOT as a getter returning a FRESH object, so a mutation
     // must wrap that getter: the override is applied to each instance just before v2.js reads it.
     await page.addInitScript(() => {
       try {
-        const mode = sessionStorage.getItem("qa-progress");
+        const mode =
+          new URLSearchParams(location.search).get("qa-progress") ||
+          sessionStorage.getItem("qa-progress");
         if (!mode) return;
         // The snapshot fixture installs its getter AFTER this init script runs, so a single read
         // here can find nothing and silently leave the progress unmoved — exactly the false red
@@ -1421,8 +1430,7 @@ const claimsFixture = {
     // #1129: the L1 completion reads the snapshot's derived portfolio entry; a mutation in the
     // read model moves the displayed total, and an empty level says "no work packages" with no
     // percentage, never 0% or 100%.
-    await page.evaluate(() => sessionStorage.setItem("qa-progress", "mutated"));
-    await nav("portfolio");
+    await nav("portfolio", "?qa-progress=mutated");
     await waitForText("3 / 5 work packages · 60%");
     const l1Mutated = await content();
     check(
@@ -1431,8 +1439,7 @@ const claimsFixture = {
       "PORTFOLIO.4 a change in the derived counts reaches the L1 headline (3 / 5 · 60%)",
     );
     check(l1Mutated.includes("3 / 5 work packages · 60%"), "PORTFOLIO.4 the mutated headline is rendered");
-    await page.evaluate(() => sessionStorage.setItem("qa-progress", "empty"));
-    await nav("portfolio");
+    await nav("portfolio", "?qa-progress=empty");
     await waitForText("no work packages");
     const l1Empty = await content();
     const emptyHeadline = (
@@ -1444,7 +1451,6 @@ const claimsFixture = {
         !(await page.locator('#main [data-pf="completion"]').innerText()).includes("%"),
       "PORTFOLIO.4 an empty progress level renders no percentage anywhere on L1",
     );
-    await page.evaluate(() => sessionStorage.removeItem("qa-progress"));
     await nav("portfolio");
     await waitForText("2 / 4 work packages");
 

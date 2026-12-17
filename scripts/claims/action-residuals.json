@@ -1,7 +1,7 @@
 {
   "schema": "action-residuals/v1",
   "policy_version": 1,
-  "remediation": "#2596",
+  "remediation": "#2997",
   "residuals": {
     "actions.available": {
       "class": "fixture",

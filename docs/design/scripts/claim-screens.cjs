@@ -163,8 +163,16 @@ async function exerciseControls(page) {
         break;
       }
       try {
+        // #2998: wait for the control's API response before ending the click observation. The
+        // fixed 700 ms window missed slower actions (architecture.contracts_list, programmes.list
+        // and others answered after the listener was removed, leaving a 2xx control recorded with
+        // no status). A response settles the click; a client-only control falls back after 5 s.
+        const responseWait = page
+          .waitForResponse((response) => response.url().includes("/api/"), { timeout: 5000 })
+          .catch(() => null);
         await element.click({ timeout: 3000 });
-        await page.waitForTimeout(700);
+        await responseWait;
+        await page.waitForTimeout(150);
         threw = null;
         break;
       } catch (error) {
@@ -209,14 +217,17 @@ async function exerciseControls(page) {
 async function signIn(page) {
   // `load`, then the console's own chip: the chip is inserted by console.js after it fetches
   // /config.json, so it is the one stable sign-in control (measured 2026-12-10).
-  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "load", timeout: 60000 });
-  await page.waitForSelector("#console-chip", { timeout: 30000 });
+  // #2998: studio.html loads data/snapshot.js (~21 MB) synchronously before `load`; measured
+  // 2026-12-17 at ~200 KB/s over the tailnet, the 60 s goto timed out and overwrote a good probe
+  // with a signed-out record. Allow the full snapshot download and the console chip to settle.
+  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "load", timeout: 180000 });
+  await page.waitForSelector("#console-chip", { timeout: 60000 });
   await page.click("#console-chip");
-  await page.waitForURL(/auth\.nonagentic\.ai/, { timeout: 20000 });
+  await page.waitForURL(/auth\.nonagentic\.ai/, { timeout: 30000 });
   await page.fill("#username", USERNAME);
   await page.fill("#password", password);
   await Promise.all([
-    page.waitForURL(/conveyor\.nonagentic\.ai\/design\//, { timeout: 30000 }),
+    page.waitForURL(/conveyor\.nonagentic\.ai\/design\//, { timeout: 60000 }),
     page.click("#kc-login"),
   ]);
   await page.waitForTimeout(3000);

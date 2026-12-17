@@ -8,6 +8,7 @@ Lean (Aeneas' Lean backend), Charon and Aeneas at one mutually-pinned set.
 
 | Component | Pin | Where it comes from |
 |---|---|---|
+| Ubuntu | `mirror.gcr.io/library/ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18` (2026-12-17) | base image; multi-arch OCI index digest (`crane digest`) |
 | Aeneas | `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` (2026-12-11) | chosen upstream commit |
 | Charon | `f981ec142c425fd41aa6b1087112af0cb55c9409` (2026-12-11) | that Aeneas commit's `charon-pin` |
 | Lean | `leanprover/lean4:v4.36.0` | that Aeneas commit's `backends/lean/lean-toolchain` |
