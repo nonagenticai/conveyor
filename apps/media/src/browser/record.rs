@@ -872,18 +872,19 @@ async fn record_screens(
                     );
                     // A failed navigation can detach the page target; rebuild one and capture
                     // the original page so the named screenshot still lands (#2961 RUP-SHORTCUT.5).
-                    if browser.recover().await.is_ok() && browser.navigate(page).await.is_ok() {
-                        if let Err(error) = browser.screenshot(&png).await {
-                            push_warning(
-                                &mut warnings,
-                                index,
-                                "screenshot",
-                                None,
-                                None,
-                                Some(id.as_str()),
-                                &error.to_string(),
-                            );
-                        }
+                    if browser.recover().await.is_ok()
+                        && browser.navigate(page).await.is_ok()
+                        && let Err(error) = browser.screenshot(&png).await
+                    {
+                        push_warning(
+                            &mut warnings,
+                            index,
+                            "screenshot",
+                            None,
+                            None,
+                            Some(id.as_str()),
+                            &error.to_string(),
+                        );
                     }
                 }
                 let captured = png.is_file();
