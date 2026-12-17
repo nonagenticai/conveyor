@@ -1423,6 +1423,13 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "registers.update",
+      "disposition": "plan",
+      "reason": "web-first: the /risks dashboard edits mitigation plans and appends linked cards through registers.update (#2965); the walk's risk destination adopts it when the risk page is ported",
+      "signer": "conveyor#2965 delivery author",
+      "expires": "2027-03-17"
+    },
+    {
       "surface": "review.dismiss",
       "disposition": "exempt",
       "reason": "web-only: dismissing a review item is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",

@@ -55,6 +55,7 @@ use crate::screens::prompt_audit::PromptAuditScreen;
 use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
 use crate::screens::review::ReviewScreen;
+use crate::screens::risks::RisksScreen;
 use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
 use crate::screens::runs::RunQueue;
@@ -284,6 +285,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/projects") view=ProjectsIndex/>
                             <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
                             <Route path=path!("/plan") view=PlanScreen/>
+                            <Route path=path!("/risks") view=RisksScreen/>
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
                             <Route path=path!("/validation") view=ValidationScreen/>
@@ -604,6 +606,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/halt", "Halt"),
         ("/spend", "Spend"),
         ("/plan", "Plan"),
+        ("/risks", "Risks"),
         ("/execution", "Execution room"),
         ("/operations", "Operations"),
         ("/platform", "Platform"),
