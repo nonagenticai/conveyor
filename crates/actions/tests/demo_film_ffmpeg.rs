@@ -508,6 +508,91 @@ async fn probe_bytes(dir: &Path, tag: &str, bytes: &[u8]) -> Value {
     serde_json::from_slice(&finished.stdout).expect("ffprobe emits JSON")
 }
 
+/// Measure a film's integrated loudness and true peak through ffmpeg's loudnorm meter.
+async fn measure_loudness(film: &Path) -> (f64, f64) {
+    let tool = tool_binary("ffmpeg");
+    let args = strings(&[
+        "-hide_banner",
+        "-nostats",
+        "-i",
+        &film.display().to_string(),
+        "-map",
+        "0:a:0",
+        "-af",
+        "loudnorm=I=-14:TP=-1:LRA=11:print_format=json",
+        "-f",
+        "null",
+        "-",
+    ]);
+    let finished = process::run(&tool, &args)
+        .await
+        .expect("ffmpeg loudness runs");
+    assert!(finished.ok(), "ffmpeg loudness: {}", finished.tail());
+    let stderr = finished.stderr.as_str();
+    let start = stderr.rfind('{').expect("loudnorm JSON block");
+    let end = stderr.rfind('}').expect("loudnorm JSON close");
+    let value: Value = serde_json::from_str(&stderr[start..=end]).expect("loudnorm JSON");
+    let number = |key: &str| -> f64 {
+        value
+            .get(key)
+            .and_then(|value| {
+                value
+                    .as_f64()
+                    .or_else(|| value.as_str().and_then(|text| text.parse().ok()))
+            })
+            .unwrap_or_else(|| panic!("{key} in {value}"))
+    };
+    (number("input_i"), number("input_tp"))
+}
+
+/// Decode one RGB frame at `at_seconds`.
+async fn frame_rgb(film: &Path, at_seconds: f64) -> Vec<u8> {
+    let tool = tool_binary("ffmpeg");
+    let at = format!("{at_seconds}");
+    let film_text = film.display().to_string();
+    let args = strings(&[
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-ss",
+        &at,
+        "-i",
+        &film_text,
+        "-frames:v",
+        "1",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-",
+    ]);
+    let finished = process::run(&tool, &args)
+        .await
+        .expect("ffmpeg frame extraction runs");
+    assert!(
+        finished.ok(),
+        "ffmpeg frame extraction: {}",
+        finished.tail()
+    );
+    finished.stdout
+}
+
+/// The pixels of a frame that differ from its top-left background pixel by more than a
+/// compression-noise threshold — the burned-in caption's pixels on a solid-colour fixture.
+fn non_background_pixels(rgb: &[u8]) -> usize {
+    let Some(background) = rgb.get(..3) else {
+        return 0;
+    };
+    rgb.chunks_exact(3)
+        .filter(|pixel| {
+            pixel
+                .iter()
+                .zip(background)
+                .any(|(channel, base)| channel.abs_diff(*base) > 30)
+        })
+        .count()
+}
+
 // @verify=DI-4.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn real_ffmpeg_demo_film_matches_acceptance_shape() {
@@ -680,6 +765,138 @@ async fn real_ffmpeg_demo_film_matches_acceptance_shape() {
         report["shape"]["subtitle_codec"],
         json!("mov_text"),
         "{report}"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// DI-5.4 real ffmpeg leg: `produce.demo_film` with burn-in captions and a custom loudness target
+/// renders captions into the picture through the timeline executor, produces no separate
+/// subtitle stream, and masters the audio to the requested contract. The tagged payload/plan
+/// test for DI-5.4 is `crates/actions/tests/demo_film.rs::caption_mode_and_loudness_contract`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn real_ffmpeg_demo_film_burn_in_and_custom_loudness() {
+    let _serial = SERIAL.lock().await;
+    let dir = scratch("burnin");
+    let clip_path = dir.join("clip.mp4");
+    let narration_path = dir.join("narration.wav");
+    make_clip(&clip_path).await;
+    make_narration(&narration_path).await;
+    let clip_bytes = std::fs::read(&clip_path).expect("read the clip fixture");
+    let narration_bytes = std::fs::read(&narration_path).expect("read the narration fixture");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let clip_id = upload(&running, "recorded clip", "video/mp4", &clip_bytes).await;
+    let narration_id = upload(&running, "narration", "audio/wav", &narration_bytes).await;
+
+    let worker = spawn_media_worker(&pg, seeded.tenant);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "slide",
+                        "source": "0",
+                        "seconds": 2.0,
+                        "narration": {"audio_document": narration_id},
+                        "captions": "Burned caption",
+                        "marks": [{"key": "intro", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 2.0,
+                        "narration": {"audio_document": narration_id},
+                        "captions": "Second caption",
+                        "marks": [{"key": "screen", "at_seconds": 1.0}],
+                    },
+                ],
+                "deck": {
+                    "title": "Burn-in deck",
+                    "slides": [{"layout": "title", "title": "Burn-in"}],
+                },
+                "output": {
+                    "width": 1920,
+                    "height": 1080,
+                    "fps": 30,
+                    "caption_mode": "burn_in",
+                    "loudness_lufs": -16.0,
+                    "true_peak_db": -2.0,
+                },
+            }),
+        ),
+    )
+    .await;
+    worker.abort();
+    let outcome = outcome.expect("produce.demo_film completes with burn-in captions");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let output = &outcome.body["output"];
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .unwrap_or_else(|| panic!("the film document id: {}", outcome.body));
+    let expected_duration = output["duration_s"]
+        .as_f64()
+        .unwrap_or_else(|| panic!("the film duration: {}", outcome.body));
+    assert!(
+        (expected_duration - 4.0).abs() < 0.01,
+        "the chapter sum is 4.0 s, got {expected_duration}: {}",
+        outcome.body
+    );
+    let film_bytes = document_bytes(&pg, seeded.tenant, film_id).await;
+    let probe = probe_bytes(&dir, "burnin", &film_bytes).await;
+    let streams = probe["streams"].as_array().expect("ffprobe streams");
+    let video = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("video"))
+        .unwrap_or_else(|| panic!("a video stream: {probe}"));
+    assert_eq!(video["codec_name"], json!("h264"), "{probe}");
+    assert_eq!(video["profile"], json!("High"), "{probe}");
+    assert_eq!(video["pix_fmt"], json!("yuv420p"), "{probe}");
+    assert_eq!(
+        (video["width"].as_u64(), video["height"].as_u64()),
+        (Some(1920), Some(1080)),
+        "{probe}"
+    );
+    let audio = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("audio"))
+        .unwrap_or_else(|| panic!("an audio stream: {probe}"));
+    assert_eq!(audio["codec_name"], json!("aac"), "{probe}");
+    assert_eq!(audio["sample_rate"], json!("48000"), "{probe}");
+    assert_eq!(audio["channels"], json!(2), "{probe}");
+    assert!(
+        !streams
+            .iter()
+            .any(|stream| stream["codec_type"] == json!("subtitle")),
+        "burn-in captions leave no separate subtitle stream: {probe}"
+    );
+
+    let film_path = dir.join("burnin-film.mp4");
+    std::fs::write(&film_path, &film_bytes).expect("write the film for frame decode");
+    let frame = frame_rgb(&film_path, 1.0).await;
+    assert_eq!(frame.len(), 1920 * 1080 * 3, "one full RGB frame");
+    let caption_pixels = non_background_pixels(&frame);
+    assert!(
+        caption_pixels > 500,
+        "burn-in captions draw text pixels into the picture: {caption_pixels} differing pixels"
+    );
+
+    let (integrated, true_peak) = measure_loudness(&film_path).await;
+    assert!(
+        (integrated - (-16.0)).abs() <= 0.5,
+        "the master measures {integrated} LUFS against the -16.0 LUFS target ±0.5"
+    );
+    assert!(
+        true_peak <= -2.0,
+        "the master's true peak {true_peak} dBTP stays at or below the -2.0 dBTP ceiling"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

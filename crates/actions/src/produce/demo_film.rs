@@ -579,18 +579,18 @@ fn validate_output(output: &OutputIn) -> Result<(), ActionError> {
             "must be a non-empty ASCII language tag (letters, digits, '-' or '_') of at most 64 characters",
         ));
     }
-    if !output.loudness_lufs.is_finite() || !(-70.0..=0.0).contains(&output.loudness_lufs) {
+    if !output.loudness_lufs.is_finite() || !(-70.0..=-5.0).contains(&output.loudness_lufs) {
         return Err(invalid(
             "output.loudness_lufs",
             "out_of_range",
-            "must be a finite loudness target in [-70, 0] LUFS",
+            "must be a finite loudness target in [-70, -5] LUFS",
         ));
     }
-    if !output.true_peak_db.is_finite() || output.true_peak_db > 0.0 {
+    if !output.true_peak_db.is_finite() || !(-9.0..=0.0).contains(&output.true_peak_db) {
         return Err(invalid(
             "output.true_peak_db",
             "out_of_range",
-            "must be a finite true-peak ceiling at most 0 dBTP",
+            "must be a finite true-peak ceiling in [-9, 0] dBTP",
         ));
     }
     if output.true_peak_db <= output.loudness_lufs {

@@ -488,16 +488,10 @@ async fn resolve_theme(
             )
             .await;
             let _ = tx.rollback().await;
-            let loaded = loaded.map_err(|error| {
-                invalid(
-                    "theme",
-                    "not_a_theme",
-                    format!(
-                        "the theme document `{}`: {}",
-                        reference.document_id, error.detail
-                    ),
-                )
-            })?;
+            // Match the standalone deck writer: a missing/inactive/unreadable document keeps
+            // its own refusal (404 not_found, object-store failure), and only a fetched document
+            // that is not a valid design-theme profile is `not_a_theme`.
+            let loaded = loaded?;
             if loaded.content_type != "application/json" {
                 return Err(invalid(
                     "theme",

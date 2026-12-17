@@ -174,21 +174,21 @@ async fn media_mux_video(
         }
     }
     if let Some(loudness_lufs) = input.loudness_lufs
-        && (!loudness_lufs.is_finite() || !(-70.0..=0.0).contains(&loudness_lufs))
+        && (!loudness_lufs.is_finite() || !(-70.0..=-5.0).contains(&loudness_lufs))
     {
         return Err(ActionError::invalid_input(vec![FieldError {
             field: "loudness_lufs".to_owned(),
             code: "invalid_value".to_owned(),
-            detail: "must be a finite loudness target in [-70, 0] LUFS".to_owned(),
+            detail: "must be a finite loudness target in [-70, -5] LUFS".to_owned(),
         }]));
     }
     if let Some(true_peak_db) = input.true_peak_db
-        && (!true_peak_db.is_finite() || true_peak_db > 0.0)
+        && (!true_peak_db.is_finite() || !(-9.0..=0.0).contains(&true_peak_db))
     {
         return Err(ActionError::invalid_input(vec![FieldError {
             field: "true_peak_db".to_owned(),
             code: "invalid_value".to_owned(),
-            detail: "must be a finite true-peak ceiling at most 0 dBTP".to_owned(),
+            detail: "must be a finite true-peak ceiling in [-9, 0] dBTP".to_owned(),
         }]));
     }
     if let (Some(loudness_lufs), Some(true_peak_db)) = (input.loudness_lufs, input.true_peak_db)

@@ -1687,6 +1687,44 @@ async fn caption_mode_and_loudness_contract() {
         mux_job.2
     );
 
+    // The loudness and true-peak bounds match the ffmpeg loudnorm/alimiter ranges the executors
+    // emit: values outside them are refused at the action, never enqueued to fail in ffmpeg.
+    for (overrides, field) in [
+        (json!({"loudness_lufs": -3.0}), "output.loudness_lufs"),
+        (json!({"true_peak_db": -10.0}), "output.true_peak_db"),
+    ] {
+        let mut output = json!({"width": 1280, "height": 720, "fps": 30});
+        for (key, value) in overrides.as_object().expect("output overrides") {
+            output[key] = value.clone();
+        }
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(
+                &seeded,
+                json!({
+                    "chapters": [{
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 1.0,
+                        "narration": {"audio_document": audio_id},
+                        "captions": "Soft caption",
+                    }],
+                    "output": output,
+                }),
+            ),
+        )
+        .await
+        .expect_err("an executor-unsupported loudness range is refused at the action");
+        assert_eq!(error.status, 422, "{overrides}: {error:?}");
+        assert_eq!(error.errors[0].field, field, "{overrides}: {error:?}");
+        assert_eq!(
+            error.errors[0].code, "out_of_range",
+            "{overrides}: {error:?}"
+        );
+    }
+
     // ── burn-in mode: captions ride on the segment EDL and render into the picture ──────────
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;

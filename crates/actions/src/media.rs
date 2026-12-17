@@ -3294,19 +3294,19 @@ impl TimelineSettingsIn {
             require_file_name("settings.name", name)?;
         }
         if let Some(master_lufs) = self.master_lufs
-            && (!master_lufs.is_finite() || !(-70.0..=0.0).contains(&master_lufs))
+            && (!master_lufs.is_finite() || !(-70.0..=-5.0).contains(&master_lufs))
         {
             return Err(invalid(
                 "settings.master_lufs",
-                "must be a finite loudness target in [-70, 0] LUFS",
+                "must be a finite loudness target in [-70, -5] LUFS",
             ));
         }
         if let Some(true_peak_db) = self.true_peak_db
-            && (!true_peak_db.is_finite() || true_peak_db > 0.0)
+            && (!true_peak_db.is_finite() || !(-9.0..=0.0).contains(&true_peak_db))
         {
             return Err(invalid(
                 "settings.true_peak_db",
-                "must be a finite true-peak ceiling at most 0 dBTP",
+                "must be a finite true-peak ceiling in [-9, 0] dBTP",
             ));
         }
         if let (Some(master_lufs), Some(true_peak_db)) = (self.master_lufs, self.true_peak_db)

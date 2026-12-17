@@ -288,6 +288,7 @@ async fn verify_recording_passes_clean_film_and_refuses_each_finding() {
             .as_bytes(),
     )
     .await;
+    let bad_deck_id = upload(&running, "not a pptx deck", PPTX, b"not-a-zip-package").await;
 
     let mut cases: Vec<(String, Value)> = Vec::new();
     let mut input = clean_input.clone();
@@ -309,6 +310,10 @@ async fn verify_recording_passes_clean_film_and_refuses_each_finding() {
     let mut input = clean_input.clone();
     input["deck_document"] = json!(Uuid::now_v7().to_string());
     cases.push(("missing_file".to_owned(), input));
+
+    let mut input = clean_input.clone();
+    input["deck_document"] = json!(bad_deck_id);
+    cases.push(("invalid_file".to_owned(), input));
 
     let mut input = clean_input.clone();
     input["expected_duration_seconds"] = json!(9.0);

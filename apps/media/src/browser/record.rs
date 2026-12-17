@@ -169,6 +169,9 @@ pub mod code {
 /// this at whatever Chrome it has.
 const CHROME_ENV: &str = "CHROME_BIN";
 const CHROME_DEFAULT: &str = "/usr/bin/chromium";
+/// The stock Google Chrome binary names on Linux.
+const CHROME_GOOGLE: &str = "/usr/bin/google-chrome";
+const CHROME_GOOGLE_STABLE: &str = "/usr/bin/google-chrome-stable";
 /// The developer fallback: a stock Chrome installation under the system Applications directory.
 const CHROME_DEVELOPER: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -3748,6 +3751,8 @@ pub(crate) fn chrome_binary() -> Option<PathBuf> {
         .into_iter()
         .chain([
             PathBuf::from(CHROME_DEFAULT),
+            PathBuf::from(CHROME_GOOGLE),
+            PathBuf::from(CHROME_GOOGLE_STABLE),
             PathBuf::from(CHROME_DEVELOPER),
         ])
         .find(|candidate| candidate.is_file())

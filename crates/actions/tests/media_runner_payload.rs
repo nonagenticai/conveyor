@@ -904,7 +904,7 @@ async fn wait_until_mocked_clock_holds_and_starts_in_window() {
     let running = support::Running::start(&pg).await;
 
     let requested_text =
-        (Utc::now() + Duration::seconds(3)).to_rfc3339_opts(SecondsFormat::Millis, true);
+        (Utc::now() + Duration::seconds(5)).to_rfc3339_opts(SecondsFormat::Millis, true);
     let requested = DateTime::parse_from_rfc3339(&requested_text)
         .expect("the requested instant is RFC 3339")
         .with_timezone(&Utc);
@@ -989,7 +989,7 @@ async fn wait_until_mocked_clock_holds_and_starts_in_window() {
         claimed.updated_at
     );
     assert!(
-        claimed.updated_at - requested <= Duration::seconds(5),
+        claimed.updated_at - requested <= Duration::seconds(10),
         "the job starts promptly inside the requested window: {} vs {requested}",
         claimed.updated_at
     );

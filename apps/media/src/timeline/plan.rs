@@ -154,14 +154,14 @@ impl Settings {
         if !(8_000..=192_000).contains(&self.sample_rate) {
             return Err(invalid("settings.sample_rate must be in [8000, 192000]"));
         }
-        if !self.master_lufs.is_finite() || !(-70.0..=0.0).contains(&self.master_lufs) {
+        if !self.master_lufs.is_finite() || !(-70.0..=-5.0).contains(&self.master_lufs) {
             return Err(invalid(
-                "settings.master_lufs must be a finite loudness target in [-70, 0] LUFS",
+                "settings.master_lufs must be a finite loudness target in [-70, -5] LUFS",
             ));
         }
-        if !self.true_peak_db.is_finite() || self.true_peak_db > 0.0 {
+        if !self.true_peak_db.is_finite() || !(-9.0..=0.0).contains(&self.true_peak_db) {
             return Err(invalid(
-                "settings.true_peak_db must be a finite true-peak ceiling at most 0 dBTP",
+                "settings.true_peak_db must be a finite true-peak ceiling in [-9, 0] dBTP",
             ));
         }
         if self.true_peak_db <= self.master_lufs {
@@ -805,6 +805,36 @@ mod tests {
         assert_eq!(one, same, "the same EDL and settings key identically");
         assert_ne!(one, changed, "a changed clip changes the key");
         assert_eq!(one.len(), 64);
+    }
+
+    /// The audio contract accepts exactly the ranges the ffmpeg filters the executors emit
+    /// support: loudnorm I in [-70, -5] and TP in [-9, 0], with the ceiling above the target.
+    #[test]
+    fn audio_contract_bounds_match_the_executor_filters() {
+        let mut settings = Settings::default();
+        assert!(
+            settings.validate().is_ok(),
+            "defaults are inside the ffmpeg ranges"
+        );
+        settings.master_lufs = -4.0;
+        assert!(
+            settings.validate().is_err(),
+            "loudnorm rejects an integrated target above -5 LUFS"
+        );
+        settings.master_lufs = -14.0;
+        settings.true_peak_db = -10.0;
+        assert!(
+            settings.validate().is_err(),
+            "loudnorm rejects a true-peak target below -9 dBTP"
+        );
+        settings.true_peak_db = 0.5;
+        assert!(
+            settings.validate().is_err(),
+            "a positive true-peak ceiling is refused"
+        );
+        settings.master_lufs = -70.0;
+        settings.true_peak_db = -9.0;
+        assert!(settings.validate().is_ok(), "the lower bounds are accepted");
     }
 
     /// The plan's segments must be indexed 0..n in order; a gap or a reordering is refused.

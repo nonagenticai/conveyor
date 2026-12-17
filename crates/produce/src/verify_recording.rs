@@ -1213,6 +1213,15 @@ mod tests {
         });
         assert_eq!(verify(&missing_file).findings[0].code, code::MISSING_FILE);
 
+        let mut invalid_file = clean_evidence();
+        invalid_file
+            .documents
+            .iter_mut()
+            .find(|document| document.role == "deck")
+            .expect("the clean evidence carries a deck")
+            .bytes = b"not-a-pdf-package".to_vec();
+        assert_eq!(verify(&invalid_file).findings[0].code, code::INVALID_FILE);
+
         let mut wrong_duration = clean_evidence();
         let mut probe = clean_probe();
         probe["format"]["duration"] = json!("9.000000");

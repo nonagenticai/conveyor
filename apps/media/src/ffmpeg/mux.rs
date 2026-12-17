@@ -215,18 +215,18 @@ impl Plan {
         }
         let loudness_lufs = optional_number(map, "loudness_lufs")?;
         if let Some(value) = loudness_lufs
-            && (!(-70.0..=0.0).contains(&value))
+            && (!(-70.0..=-5.0).contains(&value))
         {
             return Err(CapabilityError::Invalid(
-                "loudness_lufs must be in [-70, 0] LUFS".to_string(),
+                "loudness_lufs must be in [-70, -5] LUFS".to_string(),
             ));
         }
         let true_peak_db = optional_number(map, "true_peak_db")?;
         if let Some(value) = true_peak_db
-            && value > 0.0
+            && !(-9.0..=0.0).contains(&value)
         {
             return Err(CapabilityError::Invalid(
-                "true_peak_db must be at most 0 dBTP".to_string(),
+                "true_peak_db must be in [-9, 0] dBTP".to_string(),
             ));
         }
         if let (Some(loudness_lufs), Some(true_peak_db)) = (loudness_lufs, true_peak_db)

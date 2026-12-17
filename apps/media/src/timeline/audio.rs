@@ -112,7 +112,9 @@ fn gain_to_target_lufs(measured_lufs: f64, master_lufs: f64) -> f64 {
 /// The limiter's sample-peak ceiling for a given true-peak ceiling: half a dB below it so the
 /// AAC encode's inter-sample overshoot still lands at or under the contract ceiling.
 fn limiter_ceiling(true_peak_db: f64) -> f64 {
-    let ceiling_db = (true_peak_db - 0.5).max(-60.0);
+    // ffmpeg's alimiter accepts limit in [0.0625, 1]; a validated true-peak ceiling of at
+    // least -9 dBTP keeps the sample ceiling well above the filter's floor.
+    let ceiling_db = (true_peak_db - 0.5).max(-24.0);
     ((10f64.powf(ceiling_db / 20.0)) * 10_000.0).round() / 10_000.0
 }
 
@@ -283,5 +285,19 @@ mod tests {
             .map(|window| window[1].clone())
             .expect("the delivery pass carries an audio filter");
         assert_eq!(filter, "volume=-0.7dB,alimiter=limit=0.8414:level=false");
+    }
+
+    #[test]
+    fn the_limiter_ceiling_stays_inside_ffmpegs_alimiter_range() {
+        // ffmpeg's alimiter refuses limit < 0.0625; the validated ceiling is at least -9 dBTP
+        // and the internal floor is -24 dBFS (10^(-24/20) ≈ 0.0631).
+        for true_peak_db in [-9.0, -6.0, MASTER_TRUE_PEAK_DB, -0.5, 0.0] {
+            let ceiling = limiter_ceiling(true_peak_db);
+            assert!(
+                (0.0625..=1.0).contains(&ceiling),
+                "ceiling {ceiling} for {true_peak_db} dBTP is outside alimiter's range"
+            );
+        }
+        assert!(limiter_ceiling(-60.0) >= 0.0625);
     }
 }

@@ -777,14 +777,56 @@ async fn theme_profile_matches_standalone_deck() {
     assert_eq!(standalone.status, 200, "{}", standalone.body);
     assert_theme_xml(&standalone_theme_xml(&standalone.body));
 
-    // Named `conveyor`: the fixed palette and default font, overriding a deck-embedded theme.
-    let mut deck_with_theme = themed_deck();
-    deck_with_theme["theme"] = theme_profile();
+    // Named `conveyor`: the fixed palette and default font, clearing a deck-embedded theme.
+    // The embedded profile is deliberately invalid so only an implementation that really clears
+    // it before the deck model validates can succeed (the motion page never reads `deck.theme`).
+    let mut deck_with_invalid_theme = themed_deck();
+    deck_with_invalid_theme["theme"] = json!({"palette": {"background": "#101418"}});
+    let refused = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "deck": deck_with_invalid_theme,
+                "assemble": false,
+                "slide_durations_ms": [1000, 1000],
+            }),
+        ),
+    )
+    .await
+    .expect_err("without an action theme the deck's invalid embedded theme is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.errors[0].code, "invalid_theme", "{refused:?}");
+
+    let standalone_named = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request_for(
+            &seeded,
+            "decks.render",
+            json!({
+                "deck": deck_with_invalid_theme,
+                "format": "pptx",
+                "theme": "conveyor",
+            }),
+        ),
+    )
+    .await
+    .expect("the standalone deck writer clears the deck theme for a named theme");
+    assert_eq!(
+        standalone_named.status, 200,
+        "the standalone deck writer clears the deck theme for a named theme: {}",
+        standalone_named.body
+    );
+
     let pages = animate_pages(
         &pg,
         &seeded,
         json!({
-            "deck": deck_with_theme,
+            "deck": deck_with_invalid_theme,
             "theme": "conveyor",
             "assemble": false,
             "slide_durations_ms": [1000, 1000],
@@ -806,7 +848,7 @@ async fn theme_profile_matches_standalone_deck() {
         );
         assert!(
             !page.contains("#101418"),
-            "the named theme overrides the deck's embedded theme: {page}"
+            "the named theme clears the deck's embedded theme: {page}"
         );
     }
 
@@ -891,6 +933,79 @@ async fn theme_profile_matches_standalone_deck() {
     for page in &pages {
         assert_theme_page(page);
     }
+
+    // An action inline profile overrides a deck-embedded theme on every page.
+    let mut embedded = theme_profile();
+    embedded["palette"]["background"] = json!("#000000");
+    embedded["font_family"] = json!("Embedded Sans");
+    let mut deck_with_embedded = themed_deck();
+    deck_with_embedded["theme"] = embedded;
+    let pages = animate_pages(
+        &pg,
+        &seeded,
+        json!({
+            "deck": deck_with_embedded,
+            "theme": theme_profile(),
+            "assemble": false,
+            "slide_durations_ms": [1000, 1000],
+        }),
+    )
+    .await;
+    for page in &pages {
+        assert_theme_page(page);
+        assert!(
+            !page.contains("#000000") && !page.contains("Embedded Sans"),
+            "the action theme overrides the deck-embedded profile: {page}"
+        );
+    }
+
+    // Fetch failures for a stored theme document keep the standalone writer's refusal: a missing
+    // document is 404 `not_found`, never rewritten to 422 `not_a_theme`.
+    let missing_theme = uuid::Uuid::new_v4();
+    let standalone_missing = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request_for(
+            &seeded,
+            "decks.render",
+            json!({
+                "deck": themed_deck(),
+                "format": "pptx",
+                "theme": {"document_id": missing_theme},
+            }),
+        ),
+    )
+    .await
+    .expect_err("the standalone writer refuses a missing theme document");
+    let animate_missing = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "deck": themed_deck(),
+                "theme": {"document_id": missing_theme},
+                "assemble": false,
+            }),
+        ),
+    )
+    .await
+    .expect_err("decks.animate refuses a missing theme document like the standalone writer");
+    assert_eq!(
+        animate_missing.status, standalone_missing.status,
+        "the same fetch refusal status: animate {animate_missing:?}, standalone {standalone_missing:?}"
+    );
+    assert_eq!(
+        animate_missing.code, standalone_missing.code,
+        "the same fetch refusal code: animate {animate_missing:?}, standalone {standalone_missing:?}"
+    );
+    assert_eq!(
+        animate_missing.status, 404,
+        "a missing theme document is resource_not_found: {animate_missing:?}"
+    );
+    assert_eq!(animate_missing.code, "not_found", "{animate_missing:?}");
 
     // Refusals match the standalone theme resolution's field and codes.
     let bad_document = {

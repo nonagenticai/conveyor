@@ -52,6 +52,9 @@ Fixes landed in this pass for the report's P0/P1 gaps:
 
 Documented deviations / out of scope:
 
-- `demo_video` blueprint not edited: issue #2711's open-question default; the M5T flow units own
-  blueprints and seed.
-- #2748's assembly procedure is published by its test through `procedures.*` per #2748's scope.
+- Closed by #2935 (2026-12-17): the `demo_video` blueprint is rebound to the delivered demo-film
+  chain; `merqi.demo_package.assemble` is seeded as a procedure and process binding; the selector
+  corpus, browser pass and screenshots are stored tenant documents.
+- `seed/toolkits/media_production.json` is `draft` and its `media_producer` grant carries
+  `pending_live` until a dated live serve-route receipt exists after deployment; six
+  external-handler production actions stay in external toolkits.
