@@ -2275,7 +2275,7 @@ function runDetail(state, id) {
   };
 }
 
-function startServer({ config, state, snapshot, outputs, standards, rework }) {
+function startServer({ config, state, snapshot, outputs, standards, rework, publicIssues }) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
     const pathname = decodeURIComponent(url.pathname);
@@ -2284,8 +2284,32 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
       return json(res, 200, config);
     }
     if (pathname === "/data/issues.json") {
-      // A feedback issue the panel can intake into a project.
-      return json(res, 200, { issues: state.issues });
+      // A feedback issue the panel can intake into a project. The public registry body also
+      // carries its provenance and the open-PR queue, as the live `/design/data/issues.json`
+      // route does (crates/api/src/issues.rs). `publicIssues` overrides the body for fixtures
+      // that isolate the queue-unavailable path.
+      if (publicIssues) return json(res, 200, publicIssues);
+      return json(res, 200, {
+        schema: "issue-registry/v1",
+        provenance: {
+          tenant: "nonagentic",
+          source: "github:nonagenticai/conveyor",
+          generated_at: "2026-11-20T11:59:00Z",
+        },
+        issues: state.issues,
+        source: "github",
+        stale: false,
+        age_seconds: 1,
+        queue: state.queue || {
+          schema: "issue-queue/v1",
+          generated_at: "2026-11-20T11:59:00Z",
+          pulls: [],
+          claims: [],
+          stale: false,
+          age_seconds: 1,
+          error: null,
+        },
+      });
     }
     if (pathname.startsWith("/api/")) {
       state.requests.push({ method: req.method, path: `${pathname}${url.search}`, headers: req.headers });
@@ -3987,6 +4011,164 @@ function readBody(req, done) {
       ],
     },
   });
+  // #2966: a public-live portfolio fixture exercising every Action-item tier in order: blocked /
+  // needs-human issues (tier 1), broken PRs (tier 2), closure debt (tier 3), open rework
+  // packages (tier 4), a tranche review missing (tier 5), ready issues and a merge-now PR
+  // (tier 6), a paused project (tier 7) and stale standards provenance (tier 8).
+  const portfolioState = freshState();
+  portfolioState.issues = [
+    {
+      number: 101,
+      title: "A blocked unit",
+      state: "OPEN",
+      url: "https://github.com/nonagenticai/conveyor/issues/101",
+      updatedAt: "2026-12-10T00:00:00Z",
+      labels: [{ name: "unit" }, { name: "status:blocked" }],
+    },
+    {
+      number: 102,
+      title: "An owner decision",
+      state: "OPEN",
+      url: "https://github.com/nonagenticai/conveyor/issues/102",
+      updatedAt: "2026-12-11T00:00:00Z",
+      labels: [{ name: "unit" }, { name: "status:needs-human" }],
+    },
+    {
+      number: 103,
+      title: "A ready unit",
+      state: "OPEN",
+      url: "https://github.com/nonagenticai/conveyor/issues/103",
+      updatedAt: "2026-12-12T00:00:00Z",
+      labels: [{ name: "unit" }, { name: "status:ready" }],
+    },
+    {
+      number: 104,
+      title: "Another open unit",
+      state: "OPEN",
+      url: "https://github.com/nonagenticai/conveyor/issues/104",
+      updatedAt: "2026-12-12T00:00:00Z",
+      labels: [{ name: "unit" }],
+    },
+  ];
+  portfolioState.queue = {
+    schema: "issue-queue/v1",
+    generated_at: "2026-12-12T00:00:00Z",
+    pulls: [
+      {
+        number: 201,
+        title: "Broken PR",
+        url: "https://github.com/nonagenticai/conveyor/pull/201",
+        state: "OPEN",
+        isDraft: false,
+        mergeStateStatus: "DIRTY",
+        mergeable: "CONFLICTING",
+        armed: false,
+        checks: "FAILURE",
+        head: "issue/201-broken",
+        createdAt: "2026-12-01T00:00:00Z",
+        updatedAt: "2026-12-02T00:00:00Z",
+        issues: [],
+      },
+      {
+        number: 202,
+        title: "Blocked PR",
+        url: "https://github.com/nonagenticai/conveyor/pull/202",
+        state: "OPEN",
+        isDraft: false,
+        mergeStateStatus: "BLOCKED",
+        mergeable: "MERGEABLE",
+        armed: false,
+        checks: "PENDING",
+        head: "issue/202-blocked",
+        createdAt: "2026-12-02T00:00:00Z",
+        updatedAt: "2026-12-03T00:00:00Z",
+        issues: [],
+      },
+      {
+        number: 203,
+        title: "Ready PR",
+        url: "https://github.com/nonagenticai/conveyor/pull/203",
+        state: "OPEN",
+        isDraft: false,
+        mergeStateStatus: "CLEAN",
+        mergeable: "MERGEABLE",
+        armed: false,
+        checks: "SUCCESS",
+        head: "issue/203-ready",
+        createdAt: "2026-12-03T00:00:00Z",
+        updatedAt: "2026-12-04T00:00:00Z",
+        issues: [],
+      },
+    ],
+    claims: [],
+    stale: false,
+    age_seconds: 1,
+    error: null,
+  };
+  const portfolioSnapshot = JSON.parse(JSON.stringify(SNAPSHOT));
+  portfolioSnapshot.programme.projects.push(
+    {
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      key: "C9",
+      name: "Closed owes closure",
+      programme_id: "11111111-1111-7111-8111-111111111111",
+      status: "closed",
+      meta: {
+        tranche: 1,
+        issues: [],
+        depends_on: [],
+        expected_outputs: ["project-brief"],
+        closure_outputs: ["closure-review"],
+      },
+    },
+    {
+      id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      key: "PZ",
+      name: "Paused project",
+      programme_id: "11111111-1111-7111-8111-111111111111",
+      status: "paused",
+      meta: { tranche: 1, issues: [], depends_on: [] },
+    },
+  );
+  const portfolioOutputs = {
+    schema: "design-outputs/v1",
+    outputs: [
+      {
+        project_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        category: "project-brief",
+        title: "C9 brief",
+        publishable: true,
+      },
+    ],
+  };
+  const portfolioServer = await startServer({
+    config: null,
+    state: portfolioState,
+    snapshot: portfolioSnapshot,
+    outputs: portfolioOutputs,
+    standards: STANDARDS,
+  });
+  // A public registry body without a queue: the dashboard must name the queue unavailable and
+  // invent no pull request.
+  const queueNoneState = freshState();
+  queueNoneState.issues = [];
+  const queueNoneServer = await startServer({
+    config: null,
+    state: queueNoneState,
+    snapshot: SNAPSHOT,
+    publicIssues: {
+      schema: "issue-registry/v1",
+      provenance: {
+        tenant: "nonagentic",
+        source: "github:nonagenticai/conveyor",
+        generated_at: "2026-11-20T11:59:00Z",
+      },
+      issues: [],
+      source: "github",
+      stale: false,
+      age_seconds: 1,
+    },
+  });
   const consoleState = freshState();
   const signedIn = await startServer({
     config: {
@@ -4124,29 +4306,94 @@ function readBody(req, done) {
       await page.close();
     }
 
+    // @verify=PORTFOLIO.1 the public portfolio L1 is the dashboard only.
+    // @verify=PORTFOLIO.2 the dashboard keeps provenance, links and the feedback footer.
+    // @verify=PORTFOLIO.3 the public live dashboard states derived completion.
+    // @verify=PORTFOLIO.5 the public live dashboard states duration and activity coverage.
+    // @verify=PORTFOLIO.6 portfolio-level issues list real blockers with links.
+    // @verify=PORTFOLIO.7 action items are prioritised and link their targets.
     /* 1c — the public pack with a snapshot: real rows, zero API, contribute units. */
     {
       const page = await browser.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#portfolio`);
-      await page.waitForTimeout(600);
-      assert.deepEqual(errors, [], "no page error on the public live portfolio");
       await page.waitForSelector(".page");
-      await page.waitForTimeout(300);
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes("PR #1034"),
+      );
+      assert.deepEqual(errors, [], "no page error on the public live portfolio");
       const portfolioText = await page.locator("#main").innerText();
-      assert.match(portfolioText, /S02/, "the live portfolio renders the snapshot's project");
-      assert.match(portfolioText, /Skeleton/, "the real project name renders");
-      assert.match(portfolioText, /Programme queue/, "the public queue renders");
+      for (const key of ["duration", "completion", "issues", "actions"]) {
+        assert.equal(
+          await page.locator(`#main [data-pf="${key}"]`).count(),
+          1,
+          `PORTFOLIO.1 the public live portfolio carries the ${key} panel`,
+        );
+      }
+      assert.match(
+        portfolioText,
+        /2 \/ 4 work packages · 50%/,
+        "PORTFOLIO.3 the public live completion headline reads the derived total",
+      );
+      assert.match(
+        portfolioText,
+        /3 of 7 projects carry observed activity · 4 without \(4 active\)/,
+        "PORTFOLIO.5 the public live duration states activity coverage",
+      );
+      assert.match(portfolioText, /1 Nov 2026 → 20 Nov 2026 · 19 days/, "PORTFOLIO.5 the observed activity span renders");
+      assert.match(portfolioText, /Required-due 2\/4 evidenced \(1 partial, 1 absent\)/, "PORTFOLIO.3 the standards evidenced measure carries its denominators");
+      assert.match(portfolioText, /1 \/ 2 realised · 50%/, "PORTFOLIO.3 the benefits realisation measure renders");
+      assert.match(portfolioText, /1 \/ 3 declared closed/, "PORTFOLIO.3 the tranche state renders its denominator");
+      assert.match(portfolioText, /0 \/ 1 closed · 0%/, "PORTFOLIO.3 the issue closure measure reads the loaded registry");
+      assert.match(portfolioText, /1 open: 0 claimed, 0 ready, 0 blocked, 0 needs-human, 0 not-ready, 1 no status/, "PORTFOLIO.3 the issue closure measure names the open breakdown");
+      // Issues panel: rework register, standards gaps, tranche flag and stale provenance.
+      assert.match(portfolioText, /2 open rework package/, "PORTFOLIO.6 the rework group counts the open packages");
+      assert.match(portfolioText, /contract_missing:tranche-4/, "PORTFOLIO.6 the rework group names a package");
+      assert.match(portfolioText, /T1 planned · review_missing/, "PORTFOLIO.6 the integrity group names the T1 review_missing flag");
+      assert.match(portfolioText, /Standards record stale/, "PORTFOLIO.6 the provenance group names the stale standards record");
+      const standardsLinks = await page.evaluate(() =>
+        [...document.querySelectorAll('#main [data-pf-group="standards"] a')].map((a) =>
+          a.getAttribute("href"),
+        ),
+      );
+      assert.ok(
+        standardsLinks.includes("#standards/all/partial/all/all") &&
+          standardsLinks.includes("#standards/all/absent/scheduled/all"),
+        "PORTFOLIO.6 the standards gap links point at their filtered destinations",
+      );
+      // Action items: the registry queue's merge-now PR links its pull request; no invented queue.
+      assert.match(portfolioText, /merge now/, "PORTFOLIO.7 a mergeable open PR is an action item");
+      assert.match(portfolioText, /PR #1034 ↗/, "PORTFOLIO.7 the action item links the pull request");
       assert.doesNotMatch(
         portfolioText,
-        /\[object Object\]/,
-        "a typed dependency edge renders its project key, not an object",
+        /The queue is unavailable/,
+        "PORTFOLIO.7 a loaded queue is not reported unavailable",
       );
+      assert.ok(
+        (await page.locator('#main [data-pf="actions"] a[href="https://github.com/nonagenticai/conveyor/pull/1034"]').count()) >= 1,
+        "PORTFOLIO.7 the merge-now action link is the pull request URL",
+      );
+      assert.doesNotMatch(portfolioText, /\[object Object\]/, "no raw object renders in a value");
       assert.doesNotMatch(
         portfolioText,
         /Identity & access|Citizen services/,
         "no fixture project on the live portfolio",
+      );
+      // The noisy L1 sections are gone from the public live portfolio.
+      assert.equal(await page.locator("#main .gantt").count(), 0, "L1 draws no Gantt");
+      assert.equal(await page.locator("#main .delivery-scorecard").count(), 0, "L1 draws no scorecard");
+      assert.equal(await page.locator("#main .std-rail").count(), 0, "L1 draws no standards rail");
+      const liveHeadings = await page.locator("#main .pf-panel h2").allInnerTexts();
+      assert.deepEqual(
+        liveHeadings,
+        ["Duration", "Completion", "Portfolio-level issues", "Action items"],
+        "PORTFOLIO.1 the public live L1 carries only the four dashboard panels",
+      );
+      assert.doesNotMatch(
+        portfolioText,
+        /Delivery timeline · portfolio|Programme queue|WSJF backlog|Metering by project|Dependency edges/,
+        "PORTFOLIO.1 L1 omits the old timeline, queue, backlog, metering and dependency sections",
       );
       await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#projects`);
       await page.waitForSelector(".page");
@@ -4161,69 +4408,6 @@ function readBody(req, done) {
         publicProjectText,
         /present, private/,
         "no private draft is public",
-      );
-      // #528: the four delivery levels, on the same published snapshot.
-      await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#portfolio`);
-      await page.waitForSelector(".page");
-      await page.waitForTimeout(300);
-      const timeline = await page.locator("#main").innerText();
-      assert.match(timeline, /Delivery timeline · portfolio/, "L1 renders the portfolio timeline");
-      assert.match(timeline, /Delivery programme/, "a programme row renders at L1");
-      assert.match(timeline, /Standalone initiative/, "a standalone initiative renders at L1");
-      assert.match(timeline, /1\.5M tok/, "the programme's token total renders");
-      assert.match(timeline, /\$0\.42\*/, "the derived cost renders, marked unpriced");
-      assert.match(timeline, /unpriced/, "an unpriced call is marked, never priced as free");
-      // MSP at portfolio level: the programme row carries its tranche and benefit state.
-      assert.match(timeline, /T0 closed · T1–2 planned/, "the programme row carries its tranches");
-      assert.match(timeline, /1\/2 benefits measured/, "the programme row carries its benefits");
-      assert.match(timeline, /1 completed/, "completed work is counted at L1");
-      // #1129: the portfolio total is the snapshot’s derived entry, and the programme row names
-      // its unproven work packages — the L1 summary authors none of it.
-      assert.match(timeline, /2\/4 work packages/, "L1 carries the portfolio's derived total");
-      assert.match(timeline, /1 done_unproven/, "a programme row names its unproven work packages");
-      // #1231: the delivery standard's own measure, derived by the snapshot and rendered at L1.
-      assert.match(timeline, /2\/3 scenarios/, "L1 carries the portfolio's scenario measure");
-      assert.match(timeline, /2\/4 specs/, "L1 carries the portfolio's spec measure");
-      assert.ok(
-        (await page.locator("#main .gantt .gantt-row").count()) >= 3,
-        "L1 has a row per programme and standalone initiative",
-      );
-      assert.ok(
-        (await page.locator("#main .gantt-actual").count()) >= 2,
-        "the actual bars are drawn",
-      );
-      // An in-flight programme's bar reaches the snapshot clock; the 0.8 % sliver is the regression.
-      const barWidth = await page
-        .locator('#main .gantt-row[data-state="in_progress"] .gantt-actual')
-        .first()
-        .evaluate((el) => parseFloat(el.style.width));
-      assert.ok(barWidth > 20, `an in-flight programme bar spans its window (${barWidth}%)`);
-      // #528: L1's standards scorecard — the audit's own record per standard, with an open-package
-      // and findings count on each tile.
-      assert.ok(
-        (await page.locator("#main .delivery-scorecard").count()) >= 1,
-        "L1 carries the standards scorecard",
-      );
-      const scorecardText = await page.locator("#main .delivery-scorecard").innerText();
-      assert.match(scorecardText, /MSP/, "the scorecard scores MSP");
-      assert.match(scorecardText, /TOGAF/, "the scorecard scores TOGAF");
-      assert.match(scorecardText, /2 open · 1 findings/, "an open-package count renders");
-      // #528: the generated standards record at L1 — per-standard evidenced/partial/absent counts.
-      const standardsSummary = await page.locator("#main .std-rail").first().innerText();
-      assert.match(
-        standardsSummary,
-        /Required 2\/4 evidenced/,
-        "L1 leads with the required coverage",
-      );
-      assert.match(
-        standardsSummary,
-        /MSP 0\/1 required evidenced/,
-        "L1 counts the MSP artefacts",
-      );
-      assert.match(
-        standardsSummary,
-        /TOGAF 0\/1 required evidenced/,
-        "L1 counts the TOGAF artefacts",
       );
       // #1278: the #standards link opens the standards page, including the work-package-spec row.
       // The router map is what made the link dead: the v2 page exists but CONSOLE_PAGES did not
@@ -4257,8 +4441,9 @@ function readBody(req, done) {
       await page.evaluate((standards) => {
         window.CONVEYOR_STANDARDS = standards;
       }, STANDARDS);
-      assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
-      assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
+      const standardsSummary = await page.locator("#main .std-rail").first().innerText();
+      assert.match(standardsSummary, /4 · 2 evidenced · 1 partial · 1 absent/, "the standards page counts the whole record");
+      assert.match(standardsSummary, /Required · due only 2\/4 evidenced · 1 partial · 1 absent/, "the standards page leads with the required coverage");
       // #997: the record states its standard, scope and generation tree; a record generated
       // before the snapshot it is served in renders the stale chip (the fixture's record is
       // dated 2026-11-18, its snapshot 2026-11-19).
@@ -5102,42 +5287,152 @@ function readBody(req, done) {
       await page.close();
     }
 
-    /* 1d — #386: a closed project's unpublished at-closure output is debt. */
+    /* 1d — #386: a closed project's unpublished at-closure output is debt. On the dashboard the
+       debt is named in the Portfolio-level issues output group and as a Tier-3 action item. */
     {
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${closureServer.port}/studio.html#portfolio`);
       await page.waitForSelector(".page");
       await page.waitForFunction(() =>
-        document.querySelector("#main").innerText.includes("Programme queue"),
+        (document.querySelector("#main")?.innerText || "").includes("1 closure output owed"),
       );
-      const queue = page.locator("section.e-panel", { hasText: "Programme queue" });
-      const queueText = await queue.innerText();
+      const outputsGroup = page.locator('#main [data-pf-group="outputs"]');
+      const outputsText = await outputsGroup.innerText();
       assert.match(
-        queueText,
+        outputsText,
         /0 outputs due · 1 closure output owed/,
-        "the queue badge reports the closed project's closure debt",
+        "the output group reports the closed project's closure debt",
       );
-      const owedRow = await queue.locator("tr", { hasText: "C1" }).innerText();
+      const owedRow = await page.locator('#main [data-pf-closure-debt="C1"]').innerText();
       assert.match(owedRow, /missing: closure-review/, "the missing at-closure category is named");
       assert.doesNotMatch(
         owedRow,
         /missing: evidence/,
         "the published at-closure category is not called missing",
       );
-      assert.doesNotMatch(
-        await queue.locator("tr", { hasText: "C2" }).innerText(),
-        /missing:/,
+      assert.equal(
+        await page.locator('#main [data-pf-closure-debt="C1"] a[href="#projects/p-closed-owed"]').count(),
+        1,
+        "the closure debt row links the closed project",
+      );
+      assert.equal(
+        await page.locator('#main [data-pf-closure-debt="C2"]').count(),
+        0,
         "a closed project whose closure set is published has no debt",
       );
-      assert.doesNotMatch(
-        await queue.locator("tr", { hasText: "A1" }).innerText(),
-        /missing:/,
+      assert.equal(
+        await page.locator('#main [data-pf-closure-debt="A1"]').count(),
+        0,
         "an active project's missing at-closure output is not debt",
       );
+      assert.doesNotMatch(
+        outputsText,
+        /C2|A1/,
+        "neither the complete nor the active project appears as closure debt",
+      );
+      const debtAction = await page
+        .locator('#main [data-pf-action="project:p-closed-owed"]')
+        .innerText();
+      assert.match(
+        debtAction,
+        /publish closure outputs/,
+        "PORTFOLIO.7 the closure debt is a Tier-3 action item with its next action",
+      );
+      assert.match(debtAction, /missing: closure-review/, "the action item names the missing output");
       assert.equal(
         closureState.requests.length,
         0,
-        "the public queue reads the snapshot, not the API",
+        "the public dashboard reads the snapshot, not the API",
+      );
+      await page.close();
+    }
+
+    /* 1d-2. #2966 PORTFOLIO.6/PORTFOLIO.7: the served public portfolio with a registry queue,
+       blocked/needs-human issues, closure debt, rework packages, a review-missing tranche and a
+       paused project. Action items are ordered by tier and link their targets; a missing queue
+       is named, never invented. */
+    {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      await page.goto(`http://127.0.0.1:${portfolioServer.port}/studio.html#portfolio`);
+      await page.waitForSelector(".page");
+      await page.waitForFunction(() => {
+        const text = document.querySelector("#main")?.innerText || "";
+        return text.includes("A blocked unit") && text.includes("Broken PR");
+      });
+      const text = await page.locator("#main").innerText();
+      const blockersGroup = await page.locator('#main [data-pf-group="blockers"]').innerText();
+      assert.match(blockersGroup, /#101/, "PORTFOLIO.6 a blocked issue renders with its number");
+      assert.match(blockersGroup, /#102/, "PORTFOLIO.6 a needs-human issue renders with its number");
+      assert.match(blockersGroup, /A blocked unit/, "PORTFOLIO.6 the blocked title renders");
+      assert.match(blockersGroup, /1 blocked · 1 needs-human/, "PORTFOLIO.6 the blocked and needs-human counts render");
+      assert.equal(
+        await page.locator('#main [data-pf-group="blockers"] a[href="https://github.com/nonagenticai/conveyor/issues/101"]').count(),
+        1,
+        "PORTFOLIO.6 the blocker links its issue URL",
+      );
+      assert.match(text, /2 open rework package/, "PORTFOLIO.6 the rework count renders");
+      assert.match(text, /0 outputs due · 1 closure output owed/, "PORTFOLIO.6 the closure debt count renders");
+      assert.match(text, /T1 planned · review_missing/, "PORTFOLIO.6 the missing tranche review renders");
+      const tiers = await page.evaluate(() =>
+        [...document.querySelectorAll('#main [data-pf="actions"] tbody tr[data-pf-action]')].map(
+          (row) => Number(row.getAttribute("data-pf-action-tier")),
+        ),
+      );
+      assert.deepEqual(
+        tiers,
+        [1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8],
+        "PORTFOLIO.7 Action items are ordered by tier: " + JSON.stringify(tiers),
+      );
+      assert.equal(tiers.length, 12, "PORTFOLIO.7 the fixture yields its 12 action items");
+      const actionText = await page.locator('#main [data-pf="actions"]').innerText();
+      assert.match(actionText, /Decide \/ unblock/, "PORTFOLIO.7 blockers say Decide / unblock");
+      assert.match(actionText, /rebase/, "PORTFOLIO.7 a DIRTY PR says rebase");
+      assert.match(actionText, /fix checks \(PENDING\)/, "PORTFOLIO.7 a BLOCKED PR names its pending checks");
+      assert.match(actionText, /publish closure outputs/, "PORTFOLIO.7 closure debt names its next action");
+      assert.match(actionText, /close the rework package/, "PORTFOLIO.7 a rework package names its next action");
+      assert.match(actionText, /complete the tranche review/, "PORTFOLIO.7 a missing review names its next action");
+      assert.match(actionText, /claim and deliver/, "PORTFOLIO.7 a ready issue names its next action");
+      assert.match(actionText, /merge now/, "PORTFOLIO.7 a mergeable PR says merge now");
+      assert.match(actionText, /review or close/, "PORTFOLIO.7 a paused project names its next action");
+      assert.match(actionText, /12 action items/, "PORTFOLIO.7 the panel badge shows the total candidate count");
+      const actionLinks = await page.evaluate(() =>
+        [...document.querySelectorAll('#main [data-pf="actions"] tbody tr[data-pf-action] a')].map(
+          (a) => a.getAttribute("href") || "",
+        ),
+      );
+      for (const [label, predicate] of [
+        ["issue", (href) => /^https:\/\/github\.com\/nonagenticai\/conveyor\/issues\/\d+$/.test(href)],
+        ["pull request", (href) => /^https:\/\/github\.com\/nonagenticai\/conveyor\/pull\/\d+$/.test(href)],
+        ["project", (href) => href.startsWith("#projects/")],
+        ["programme", (href) => href.startsWith("#portfolio/")],
+        ["standards filter", (href) => href.startsWith("#standards/")],
+      ]) {
+        assert.ok(actionLinks.some(predicate), `PORTFOLIO.7 an action item links its ${label}`);
+      }
+      assert.deepEqual(errors, [], "no page error on the ordered portfolio fixture: " + errors.join("; "));
+      await page.close();
+    }
+    {
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${queueNoneServer.port}/studio.html#portfolio`);
+      await page.waitForSelector(".page");
+      await page.waitForFunction(() =>
+        (document.querySelector("#main")?.innerText || "").includes(
+          "The queue is unavailable; no state is invented.",
+        ),
+      );
+      const actionText = await page.locator('#main [data-pf="actions"]').innerText();
+      assert.match(
+        actionText,
+        /The queue is unavailable; no state is invented\./,
+        "PORTFOLIO.7 a missing queue is named with its unavailability sentence",
+      );
+      assert.doesNotMatch(
+        actionText,
+        /PR #\d+|merge now|rebase/,
+        "PORTFOLIO.7 no pull request or queue state is invented when the queue is unavailable",
       );
       await page.close();
     }
@@ -7741,7 +8036,7 @@ function readBody(req, done) {
     }
 
     console.log(
-      "check-console: 4 servers · homepage + signed-out + snapshot 0 API requests · signed-in cards," +
+      "check-console: 6 servers · homepage + signed-out + snapshot 0 API requests · signed-in cards," +
         " projects, outputs, feedback, publish, runs, gates, programme definition, plan spine, portfolio and architecture",
     );
     console.log("check-console: 412 and 401 paths rendered; 0 unhandled page errors");
@@ -7751,6 +8046,8 @@ function readBody(req, done) {
     signedOutServer.server.close();
     snapshotServer.server.close();
     closureServer.server.close();
+    portfolioServer.server.close();
+    queueNoneServer.server.close();
     signedIn.server.close();
   }
 })().catch((error) => {
