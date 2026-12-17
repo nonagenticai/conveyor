@@ -2126,6 +2126,7 @@ async fn compose(
                 "start_ticks": chapter.start_ticks,
                 "end_ticks": chapter.end_ticks,
                 "text": text.clone(),
+                "words": [],
             }));
         }
         let edl = json!({"tracks": tracks, "captions": edl_captions});

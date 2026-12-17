@@ -288,7 +288,15 @@ async fn verify_recording_passes_clean_film_and_refuses_each_finding() {
             .as_bytes(),
     )
     .await;
-    let bad_deck_id = upload(&running, "not a pptx deck", PPTX, b"not-a-zip-package").await;
+    // documents.create refuses bytes that are not a ZIP container for the pptx type, so the
+    // invalid_file arm is exercised with a stored document of the wrong declared type.
+    let bad_deck_id = upload(
+        &running,
+        "not a pptx deck",
+        "text/plain",
+        b"not-a-zip-package",
+    )
+    .await;
 
     let mut cases: Vec<(String, Value)> = Vec::new();
     let mut input = clean_input.clone();

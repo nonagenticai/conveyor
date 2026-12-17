@@ -519,7 +519,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
         passage_excluded,
     )
     .await;
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &strata);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
 
     let (job, release) = seed_job(&pg, &seeded, "knowledge_job", "knowledge_read@1").await;
     let binding = bind(&pg, &seeded, job, release, agent, capability).await;

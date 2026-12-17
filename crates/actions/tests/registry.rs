@@ -1539,19 +1539,23 @@ fn the_analysis_family_is_the_twelve_declared_verbs() {
             "analyse.app",
             "analyse.assess",
             "analyse.brand",
+            "analyse.brand_extract",
             "analyse.compare",
             "analyse.content",
             "analyse.design_tokens",
             "analyse.environment",
             "analyse.extract_frames",
             "analyse.fixes_rank",
+            "analyse.icp",
             "analyse.inspect",
+            "analyse.ocr",
             "analyse.report",
             "analyse.report_pdf",
             "analyse.site",
             "analyse.video",
+            "analyse.vision",
         ],
-        "SPEC_V2 §10.4's six verbs, the three S11 analysis actions, the three stored-analysis verbs (#2436), and the demo-film design-tokens and environment probes (#2711)"
+        "SPEC_V2 §10.4's six verbs, the S11 analysis actions, the stored-analysis verbs (#2436), the brand/ICP extraction verbs, and the demo-film design-tokens and environment probes (#2711)"
     );
 }
 
