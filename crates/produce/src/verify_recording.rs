@@ -1151,7 +1151,7 @@ mod tests {
             "file:host.md",
             "host.md",
             "text/markdown",
-            b"The database runs at postgres.internal:5432 for the demo",
+            b"The database runs at localhost:5432 for the demo",
         ));
         let report = verify(&evidence);
         assert!(

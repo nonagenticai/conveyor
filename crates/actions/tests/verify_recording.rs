@@ -283,7 +283,7 @@ async fn verify_recording_passes_clean_film_and_refuses_each_finding() {
         &running,
         "selector evidence with a private host",
         "application/json",
-        json!({"pages": [{"id": "home", "url": "http://postgres.internal:5432"}]})
+        json!({"pages": [{"id": "home", "url": "http://localhost:5432"}]})
             .to_string()
             .as_bytes(),
     )
