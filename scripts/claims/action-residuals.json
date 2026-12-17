@@ -567,6 +567,24 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "lead.handover_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.handover_list": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
+    "lead.qualification_get": {
+      "class": "unclassified",
+      "reason": "no probe recorded",
+      "owner": "operations",
+      "review_at": "2027-01-12"
+    },
     "meetings.type_get": {
       "class": "fixture",
       "reason": "input fixture absent (resource not found): the action answered 404 to the synthesised input (no meeting type in this tenant)",
