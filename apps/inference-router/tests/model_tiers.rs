@@ -280,7 +280,10 @@ async fn mt1_omitted_and_default_model_route_to_local_llm() {
     let (status, response, _) = post_completion(state.clone(), body, &[]).await;
     assert_eq!(status, StatusCode::OK, "{response}");
     assert_eq!(response["served_provider"], "pgx-local");
-    assert_eq!(pgx.seen.lock().expect("seen").as_slice(), ["local-llm"]);
+    assert_eq!(
+        *pgx.seen.lock().expect("seen"),
+        vec!["local-llm".to_owned()]
+    );
 
     // The older explicit sentinel.
     let (status, response, _) = post_completion(
@@ -361,14 +364,20 @@ async fn mt3_small_medium_large_route_to_their_providers() {
         small.response.expect("small").served_provider.as_deref(),
         Some("mini3-local")
     );
-    assert_eq!(mini3.seen.lock().expect("seen").as_slice(), ["mini3-model"]);
+    assert_eq!(
+        *mini3.seen.lock().expect("seen"),
+        vec!["mini3-model".to_owned()]
+    );
 
     let medium = router.complete(&request("medium"), None, None).await;
     assert_eq!(
         medium.response.expect("medium").served_provider.as_deref(),
         Some("pgx-local")
     );
-    assert_eq!(pgx.seen.lock().expect("seen").as_slice(), ["local-llm"]);
+    assert_eq!(
+        *pgx.seen.lock().expect("seen"),
+        vec!["local-llm".to_owned()]
+    );
 
     let large = router
         .complete_with_access(&request("large"), None, None, entitled)
@@ -378,8 +387,8 @@ async fn mt3_small_medium_large_route_to_their_providers() {
         Some("deepseek")
     );
     assert_eq!(
-        deepseek.seen.lock().expect("seen").as_slice(),
-        ["deepseek-v4-flash"]
+        *deepseek.seen.lock().expect("seen"),
+        vec!["deepseek-v4-flash".to_owned()]
     );
 }
 
@@ -700,7 +709,10 @@ default_chain: [pgx-local, deepseek]
         outcome.response.expect("served").served_provider.as_deref(),
         Some("pgx-local")
     );
-    assert_eq!(pgx.seen.lock().expect("seen").as_slice(), ["local-llm"]);
+    assert_eq!(
+        *pgx.seen.lock().expect("seen"),
+        vec!["local-llm".to_owned()]
+    );
     assert_eq!(deepseek.hits.load(Ordering::SeqCst), 0);
 }
 
