@@ -4,7 +4,8 @@
 -- licences, tokens and bundle memberships go, the `fr` tenant owner goes, and references that
 -- only ever granted FR powers go with it. Forward-only data migration; no DDL.
 --
--- LIVE STATE MEASURED 2026-12-17 before this migration:
+-- LIVE STATE MEASURED 2026-12-17 (before the operator applied this SQL live; the
+-- operator-run retirement and tenant erase then left the migration a no-op):
 --   app `fr` (12 active licences, 19 revoked) and `fr-frontend` (4 active, 6 revoked) = 41
 --   licences; 6 plans; 4 bundle_app rows; 45 app_issuer rows naming owner `fr` (the two FR apps
 --   plus 43 surviving apps where `fr` was a legacy co-issuer alongside the app's real issuer);
@@ -22,8 +23,10 @@
 --
 -- TENANTS: tenants still owned by `fr` move to `platform` (the owner of the fleet's shared
 -- tenants); the retired `claude` tenant is erased by the live operator run before deploy. The
--- partial unique index (owner_key, name) WHERE archived_at IS NULL admits the move because no
--- active platform tenant shares a name with an active fr tenant.
+-- two partial unique indexes over live tenants -- (owner_key, name) WHERE archived_at IS NULL
+-- and (owner_key, external_ref) WHERE external_ref IS NOT NULL AND archived_at IS NULL -- admit
+-- the move because no active platform tenant shares a name or external_ref with an active fr
+-- tenant; a future collision makes the migration fail loudly rather than dropping data.
 --
 -- FRESH DATABASE: every statement selects nothing and writes nothing, except the guarded
 -- `platform` owner insert. Re-running is a no-op: deletes are idempotent and the update matches
