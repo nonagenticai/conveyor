@@ -412,7 +412,7 @@ pub async fn raci_list_for_scope_tx(
             )
           ORDER BY r.created_at, r.id"
     );
-    Ok(sqlx::query_as(AssertSqlSafe(sql))
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(project_id)
         .bind(programme_id)

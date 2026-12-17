@@ -8,7 +8,7 @@ mod support;
 #[path = "../../api/tests/architecture_support/mod.rs"]
 mod arch;
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 /// `@verify=GOV.1` — renew a future date, refuse non-owner close, close with evidence by the
 /// owner (distinct from requester/reviewer), read closed state + evidence from `waivers_list`.
