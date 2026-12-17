@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "9542e53909482902a967deca5658a3d3521e4c9970849886c8c6635545bb7687",
+    "GET /api/actions": "0c441d800e5e3727de8f05d755669afaf966b0e56fe7290afc6b7a4a1598893d",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -322,6 +322,10 @@
     "POST /api/actions/comments.delete/invocations": "fdd354de480c7913428838b6f988f6b65f2174f515732d76fbb2edf96271edcc",
     "POST /api/actions/comments.update/invocations": "4766e0bad11c74b45ea31c21909b767c7b089d7ddfed83d599b825183023f808",
     "POST /api/actions/completions.create/invocations": "1e47eee757b6e988ada8e3e827338b5a941a5ba14076df2905b8939f3872f5ca",
+    "POST /api/actions/content.benchmark_record/invocations": "792fb190ad076ed5ae10041abdf7703f9022657c409e4f417569b7052e6cecaa",
+    "POST /api/actions/content.evidence_ingest/invocations": "370735024d976672007778ae47ea819f9aa583db8c250617e32bfe1025ac9037",
+    "POST /api/actions/content.evidence_revise/invocations": "4a2e9dffdb328a5106a8d7d00d44e439a1645356a8ec8247a6e9190c59ffc0c3",
+    "POST /api/actions/content.leaderboard_snapshot/invocations": "9adfc8fefc29418b8af9ae5ba86bc988389c3e3e48a3c91a4a6b1722cc7b9a10",
     "POST /api/actions/conversations.import_turns/invocations": "ecb7c7d66cd780e42f97d4e7ff98e59d54289653fa76d967c48002c5ba4adde2",
     "POST /api/actions/conversations.upsert/invocations": "3b46fc7a8ac126b6da68e89db6eb996020ff394a629ca5f4f3c4e72b7fce84b4",
     "POST /api/actions/custom_fields.clear_value/invocations": "a956b975818c03c149079de670bb071849998ebb483629411f9780e12417e6e4",
