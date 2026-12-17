@@ -54,6 +54,19 @@ from pathlib import Path
 
 TERMINAL = {"succeeded", "failed", "cancelled", "unsupported", "timed_out"}
 
+def redact_private(text: str) -> str:
+    """Redact private identifiers echoed in fixture patches using the repo's shared rules."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "private_refs", Path("scripts/private_refs.py")
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError("scripts/private_refs.py is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.redact_text(text)
+
 
 class Proof:
     def __init__(self, args: argparse.Namespace):
@@ -1189,7 +1202,9 @@ class Proof:
         path.parent.mkdir(parents=True, exist_ok=True)
         if not self.evidence.get("finished_at"):
             self.evidence["finished_at"] = datetime.now(UTC).isoformat()
-        path.write_text(json.dumps(self.evidence, indent=2) + "\n", encoding="utf-8")
+        path.write_text(
+            redact_private(json.dumps(self.evidence, indent=2)) + "\n", encoding="utf-8"
+        )
 
 
 def main() -> int:
