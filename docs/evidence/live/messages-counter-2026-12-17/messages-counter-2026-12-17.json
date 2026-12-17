@@ -1,7 +1,7 @@
 {
  "claim": "after the image is deployed, one real /v1/messages turn moves sum(increase(inference_router_tokens_total[10m]))",
  "commands": {
-  "identity": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 \"sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n inference-router get deploy inference-router-rust -o wide; kubectl -n inference-router get pods -o wide\"",
+  "identity": "kubectl -n inference-router get deploy inference-router-rust -o wide; kubectl -n inference-router get pods -o wide (run on the operator host; ssh host/key redacted)",
   "metrics_post": "curl -sS http://127.0.0.1:19150/metrics | grep '^inference_router_tokens_total'",
   "metrics_pre": "curl -sS http://127.0.0.1:19150/metrics | grep '^inference_router_tokens_total'",
   "turn": "curl -sS -X POST http://127.0.0.1:18150/v1/messages -H 'Authorization: Bearer <redacted>' -H 'Content-Type: application/json' -d '<request body in turn.request.body>'"
@@ -28,7 +28,7 @@
   "pod": {
    "image_id": "ghcr.io/nonagenticai/conveyor-inference-router@sha256:15ffd3fdf12cfc7bf6963cbc331e87fe5443932d1f82b1398d398fadd71af74b",
    "name": "inference-router-rust-6b8587678-66wf4",
-   "node": "hp1",
+   "node": "redacted",
    "phase": "Running",
    "uid": "393b4b88-4cc9-4d85-a441-91d496ac0d01"
   },
@@ -39,7 +39,7 @@
   }
  },
  "endpoint": {
-  "access": "ssh -i ~/.ssh/strato-vps admin@100.81.177.99 'sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n inference-router port-forward pod/inference-router-rust-6b8587678-66wf4 18150:8150 19150:9150' with ssh -L forwarding both ports",
+  "access": "kubectl -n inference-router port-forward pod/inference-router-rust-6b8587678-66wf4 18150:8150 19150:9150 with ssh -L forwarding both ports (run on the operator host; ssh host/key redacted)",
   "metrics_url": "http://127.0.0.1:19150/metrics",
   "request_url": "http://127.0.0.1:18150/v1/messages"
  },

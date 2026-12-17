@@ -6,8 +6,8 @@ is deployed, one real turn moves `sum(increase(inference_router_tokens_total[10m
 - **Deployed:** `inference-router-rust` 2/2, image
   `ghcr.io/nonagenticai/conveyor-inference-router:main-008448@sha256:15ffd3fdf12cfc7bf6963cbc331e87fe5443932d1f82b1398d398fadd71af74b`,
   deployment revision 141, config-revision `2026-12-16-provider-capabilities`; traffic pod
-  `inference-router-rust-6b8587678-66wf4` (node hp1).
-- **Access:** ssh port-forward to that pod `18150:8150` and `19150:9150` on strato; scraped
+  `inference-router-rust-6b8587678-66wf4` (compute node redacted).
+- **Access:** SSH port-forward to that pod `18150:8150` and `19150:9150` via the operator host; scraped
   `GET /metrics` before and after one real `POST /v1/messages` turn
   (`model=tier-medium`, `max_tokens=16`, one user message "Reply with the single word: ok").
 - **Credential:** 1-day `api` licence token minted via the documented licences API

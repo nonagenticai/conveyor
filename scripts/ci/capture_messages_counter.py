@@ -34,8 +34,8 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_HOST = "admin@100.81.177.99"
-DEFAULT_KEY = "~/.ssh/strato-vps"
+DEFAULT_HOST = ""
+DEFAULT_KEY = ""
 KUBECONFIG = "/etc/rancher/k3s/k3s.yaml"
 METRICS_PORT = 9150
 HTTP_PORT = 8150
@@ -95,7 +95,7 @@ def deployed_identity(host: str, key: str, namespace: str, deployment: str) -> d
             {
                 "name": name,
                 "phase": phase,
-                "node": node,
+                "node": "redacted",
                 "uid": uid,
                 "image_id": image_id,
             }
@@ -191,8 +191,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mint-file", required=True, help="0600 JSON file with a 'token' member")
     parser.add_argument("--out", required=True)
-    parser.add_argument("--host", default=DEFAULT_HOST)
-    parser.add_argument("--key", default=DEFAULT_KEY)
+    parser.add_argument("--host", default=os.environ.get("CONVEYOR_OPERATOR_HOST", DEFAULT_HOST))
+    parser.add_argument("--key", default=os.environ.get("CONVEYOR_OPERATOR_KEY", DEFAULT_KEY))
     parser.add_argument("--namespace", default="inference-router")
     parser.add_argument("--deployment", default="inference-router-rust")
     parser.add_argument("--tenant-id", required=True)
@@ -304,10 +304,9 @@ def main() -> int:
             "request_url": request_url,
             "metrics_url": metrics_url,
             "access": (
-                f"ssh -i {args.key} {args.host} "
-                f"'sudo KUBECONFIG={KUBECONFIG} kubectl -n {args.namespace} port-forward pod/{pod} "
-                f"{LOCAL_HTTP_PORT}:{HTTP_PORT} {LOCAL_METRICS_PORT}:{METRICS_PORT}' "
-                "with ssh -L forwarding both ports"
+                f"kubectl -n {args.namespace} port-forward pod/{pod} "
+                f"{LOCAL_HTTP_PORT}:{HTTP_PORT} {LOCAL_METRICS_PORT}:{METRICS_PORT} "
+                "with ssh -L forwarding both ports (run on the operator host; ssh host/key redacted)"
             ),
         },
         "credential": credential,
@@ -339,9 +338,9 @@ def main() -> int:
         },
         "commands": {
             "identity": (
-                f"ssh -i {args.key} {args.host} \"sudo KUBECONFIG={KUBECONFIG} kubectl -n "
-                f"{args.namespace} get deploy {args.deployment} -o wide; "
-                f"kubectl -n {args.namespace} get pods -o wide\""
+                f"kubectl -n {args.namespace} get deploy {args.deployment} -o wide; "
+                f"kubectl -n {args.namespace} get pods -o wide "
+                "(run on the operator host; ssh host/key redacted)"
             ),
             "metrics_pre": f"curl -sS http://127.0.0.1:{LOCAL_METRICS_PORT}/metrics "
             f"| grep '^inference_router_tokens_total'",
