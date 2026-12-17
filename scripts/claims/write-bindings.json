@@ -137,6 +137,14 @@
       "class": "write",
       "target": "crates/api/tests/architecture_capability.rs::a_skills_assessment_names_its_role"
     },
+    "architecture.waivers_close": {
+      "class": "write",
+      "target": "crates/actions/tests/governance_waiver.rs::waiver_owner_who_requested_the_contract_can_close_it"
+    },
+    "architecture.waivers_renew": {
+      "class": "write",
+      "target": "crates/actions/tests/governance_waiver.rs::waiver_renew_and_close_lifecycle_with_evidence"
+    },
     "audiobook.direction": {
       "class": "write",
       "target": "crates/actions/tests/narration.rs::direction_and_cast_pin_round_trip"
@@ -424,6 +432,70 @@
     "completions.create": {
       "class": "write",
       "target": "crates/api/tests/inference_capture_http.rs::http_and_mcp_calls_each_write_one_ledger_row"
+    },
+    "compliance.assessments_complete": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_assessment.rs::assessment_records_control_tests_with_an_honest_result_vocabulary"
+    },
+    "compliance.assessments_record_test": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_assessment.rs::assessment_records_control_tests_with_an_honest_result_vocabulary"
+    },
+    "compliance.assessments_start": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_assessment.rs::assessment_records_control_tests_with_an_honest_result_vocabulary"
+    },
+    "compliance.capa_create": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_dashboard.rs::compliance_dashboard_reports_coverage_findings_capa_and_exceptions"
+    },
+    "compliance.capa_update": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_findings.rs::capa_verification_requires_evidence_and_distinct_verifier"
+    },
+    "compliance.controls_create": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_assessment.rs::assessment_records_control_tests_with_an_honest_result_vocabulary"
+    },
+    "compliance.controls_link": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_assessment.rs::assessment_records_control_tests_with_an_honest_result_vocabulary"
+    },
+    "compliance.controls_update": {
+      "class": "write",
+      "target": "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
+    },
+    "compliance.exceptions_close": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_exceptions.rs::exception_requires_accepting_owner_expiry_and_approval"
+    },
+    "compliance.exceptions_renew": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_exceptions.rs::exception_requires_accepting_owner_expiry_and_approval"
+    },
+    "compliance.exceptions_request": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_dashboard.rs::compliance_dashboard_reports_coverage_findings_capa_and_exceptions"
+    },
+    "compliance.findings_create": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_dashboard.rs::compliance_dashboard_reports_coverage_findings_capa_and_exceptions"
+    },
+    "compliance.findings_update": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_findings.rs::finding_closes_only_with_independent_verified_evidence_and_capa"
+    },
+    "compliance.findings_verify_close": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_findings.rs::finding_closes_only_with_independent_verified_evidence_and_capa"
+    },
+    "compliance.obligations_create": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_assessment.rs::assessment_records_control_tests_with_an_honest_result_vocabulary"
+    },
+    "compliance.obligations_update": {
+      "class": "write",
+      "target": "crates/actions/tests/compliance_register.rs::obligations_and_controls_are_registered_and_mapped"
     },
     "conversations.import_turns": {
       "class": "write",
@@ -720,6 +792,14 @@
     "feedback.create": {
       "class": "write",
       "target": "crates/actions/tests/feedback.rs::a_member_submits_and_the_tenant_lists_only_its_own"
+    },
+    "governance.dashboard": {
+      "class": "write",
+      "target": "crates/actions/tests/governance_dashboard.rs::empty_governance_sources_are_unmeasured_not_zero"
+    },
+    "governance.policies_set_review": {
+      "class": "write",
+      "target": "crates/actions/tests/governance_waiver.rs::governance_policies_list_and_set_review"
     },
     "governed_assets.approve": {
       "class": "write",

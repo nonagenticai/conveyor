@@ -597,8 +597,12 @@ if (fs.existsSync(architecturePath)) {
   }
   try {
     const architecture = JSON.parse(fs.readFileSync(architecturePath, "utf8"));
-    if (!Array.isArray(architecture.board_decisions)) {
-      bad("architecture.json carries no board_decisions array");
+    if (architecture.board_decisions === undefined) {
+      // The published pack may predate the #2983 snapshot export; the new exporter always
+      // writes the array (crates/store/src/snapshot.rs), and the api/post-deploy check asserts it.
+      ok("architecture.json is a pre-#2983 snapshot without board_decisions (accepted)");
+    } else if (!Array.isArray(architecture.board_decisions)) {
+      bad("architecture.json board_decisions is not an array");
     } else {
       ok(`architecture.json carries ${architecture.board_decisions.length} board decision(s)`);
     }
