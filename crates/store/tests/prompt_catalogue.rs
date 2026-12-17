@@ -44,7 +44,10 @@ async fn the_builtin_catalogue_is_idempotent_and_a_pin_is_exact() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count prompts");
-    assert_eq!(count, 3, "copilot_system, prompt_audit and agent");
+    assert_eq!(
+        count, 4,
+        "copilot_system@1, prompt_audit@1, agent@1 and the agent@2 draft"
+    );
 
     let mut tx = begin_scoped(&db.super_pool, tenant(&seeded))
         .await
@@ -91,13 +94,23 @@ async fn the_builtin_catalogue_is_idempotent_and_a_pin_is_exact() {
         "project/card is optional"
     );
 
-    // A pin is exact: version 2 does not exist yet, and version 1 is not "the active one by
-    // accident" — it is the row the pin names.
+    // A pin is exact: version 1 resolves its own row and the seeded version 2 is a distinct
+    // draft — a pin resolves the version it names, never "the active one by accident".
+    assert_eq!(agent.definition.version, 1);
+    let draft = get_prompt_tx(&mut tx, tenant(&seeded), "agent", 2)
+        .await
+        .expect("read")
+        .expect("the seeded agent@2 draft exists");
+    assert_eq!(draft.status, "draft");
+    assert_eq!(draft.definition.version, 2);
+    assert_eq!(draft.definition.title, "Capability agent v2");
+    assert_eq!(draft.definition.budget_chars, Some(60_000));
     assert!(
-        get_prompt_tx(&mut tx, tenant(&seeded), "agent", 2)
+        get_prompt_tx(&mut tx, tenant(&seeded), "agent", 3)
             .await
             .expect("read")
-            .is_none()
+            .is_none(),
+        "a version the catalogue has never seeded resolves to nothing"
     );
     tx.commit().await.expect("commit");
 }
@@ -185,10 +198,11 @@ async fn one_active_version_per_key_is_a_database_rule() {
         .await
         .expect("seed");
 
-    // A second ACTIVE version collides with `uq_prompt_active`.
+    // Activating the seeded `agent@2` draft while `agent@1` is active collides with
+    // `uq_prompt_active`.
     let conflict = sqlx::query(
-        "INSERT INTO prompt (tenant_id, key, version, status, title)
-         VALUES ($1, 'agent', 2, 'active', 'Agent v2')",
+        "UPDATE prompt SET status = 'active'
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 2",
     )
     .bind(seeded.tenant)
     .execute(&db.super_pool)
@@ -202,14 +216,17 @@ async fn one_active_version_per_key_is_a_database_rule() {
     assert_eq!(constraint, "uq_prompt_active", "{conflict:?}");
 
     // Retiring v1 makes room, and v2 then coexists with the retired row.
-    sqlx::query("UPDATE prompt SET status = 'retired' WHERE tenant_id = $1 AND key = 'agent'")
-        .bind(seeded.tenant)
-        .execute(&db.super_pool)
-        .await
-        .expect("retire v1");
     sqlx::query(
-        "INSERT INTO prompt (tenant_id, key, version, status, title)
-         VALUES ($1, 'agent', 2, 'active', 'Agent v2')",
+        "UPDATE prompt SET status = 'retired'
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("retire v1");
+    sqlx::query(
+        "UPDATE prompt SET status = 'active'
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 2",
     )
     .bind(seeded.tenant)
     .execute(&db.super_pool)

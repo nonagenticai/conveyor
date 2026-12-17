@@ -6,9 +6,11 @@
 
 mod common;
 
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
 use axum::routing::{get, post};
 use conveyor_domain::TenantId;
 use conveyor_server::memory_consolidate;
@@ -20,10 +22,31 @@ const STORE: Uuid = Uuid::from_u128(0x5157_0000_0000_0000_0000_0000_0000_0001);
 type IngestLog = Arc<Mutex<Vec<Value>>>;
 type PruneLog = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 struct Stub {
     ingested: IngestLog,
+    attempts: IngestLog,
     pruned: PruneLog,
+    store_available: Arc<AtomicBool>,
+    create_calls: Arc<AtomicUsize>,
+    fail_next_ingest: Arc<AtomicBool>,
+    fail_prune: Arc<AtomicBool>,
+    bare_ingest_response: Arc<AtomicBool>,
+}
+
+impl Default for Stub {
+    fn default() -> Self {
+        Self {
+            ingested: Arc::new(Mutex::new(Vec::new())),
+            attempts: Arc::new(Mutex::new(Vec::new())),
+            pruned: Arc::new(Mutex::new(Vec::new())),
+            store_available: Arc::new(AtomicBool::new(true)),
+            create_calls: Arc::new(AtomicUsize::new(0)),
+            fail_next_ingest: Arc::new(AtomicBool::new(false)),
+            fail_prune: Arc::new(AtomicBool::new(false)),
+            bare_ingest_response: Arc::new(AtomicBool::new(false)),
+        }
+    }
 }
 
 fn set_kek() {
@@ -44,7 +67,14 @@ fn set_env(base: &str) {
 }
 
 async fn stub() -> (String, Stub) {
-    let state = Stub::default();
+    stub_with(false).await
+}
+
+async fn stub_with(empty_store: bool) -> (String, Stub) {
+    let state = Stub {
+        store_available: Arc::new(AtomicBool::new(!empty_store)),
+        ..Stub::default()
+    };
     let app = axum::Router::new()
         .route("/api/stores", get(stores).post(create_store))
         .route("/api/stores/{id}/documents", post(ingest))
@@ -63,13 +93,19 @@ async fn stub() -> (String, Stub) {
     (base, state)
 }
 
-async fn stores() -> axum::Json<Value> {
-    axum::Json(json!({"stores": [{
-        "id": STORE, "parent_id": null, "kind": "leaf", "name": "conveyor-memory", "description": ""
-    }]}))
+async fn stores(State(state): State<Stub>) -> axum::Json<Value> {
+    if state.store_available.load(Ordering::SeqCst) {
+        axum::Json(json!({"stores": [{
+            "id": STORE, "parent_id": null, "kind": "leaf", "name": "conveyor-memory", "description": ""
+        }]}))
+    } else {
+        axum::Json(json!({"stores": []}))
+    }
 }
 
-async fn create_store() -> axum::Json<Value> {
+async fn create_store(State(state): State<Stub>) -> axum::Json<Value> {
+    state.create_calls.fetch_add(1, Ordering::SeqCst);
+    state.store_available.store(true, Ordering::SeqCst);
     axum::Json(json!({"id": STORE, "parent_id": null, "kind": "leaf", "name": "conveyor-memory"}))
 }
 
@@ -77,22 +113,53 @@ async fn ingest(
     State(state): State<Stub>,
     Path(_id): Path<Uuid>,
     axum::Json(body): axum::Json<Value>,
-) -> axum::Json<Value> {
-    state.ingested.lock().expect("lock").push(body);
-    axum::Json(json!({"status": "created", "id": Uuid::now_v7()}))
+) -> (StatusCode, axum::Json<Value>) {
+    state.attempts.lock().expect("lock").push(body.clone());
+    if state.fail_next_ingest.swap(false, Ordering::SeqCst) {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(json!({"error": "transient ingest failure"})),
+        );
+    }
+    state.ingested.lock().expect("lock").push(body.clone());
+    if state.bare_ingest_response.load(Ordering::SeqCst) {
+        return (
+            StatusCode::CREATED,
+            axum::Json(json!({"status": "created"})),
+        );
+    }
+    (
+        StatusCode::CREATED,
+        axum::Json(json!({
+            "status": "created",
+            "id": Uuid::now_v7(),
+            "source_id": body["source_id"],
+            "source_run": body["source_run"],
+            "chunk_count": 1,
+        })),
+    )
 }
 
 async fn prune(
     State(state): State<Stub>,
     Path(source): Path<String>,
     Query(query): Query<std::collections::HashMap<String, String>>,
-) -> axum::Json<Value> {
+) -> (StatusCode, axum::Json<Value>) {
+    if state.fail_prune.swap(false, Ordering::SeqCst) {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(json!({"error": "prune failed"})),
+        );
+    }
     state
         .pruned
         .lock()
         .expect("lock")
         .push((source, query.get("except_run").cloned()));
-    axum::Json(json!({"deleted": 1, "kept": 1, "stores": [], "refused_stores": []}))
+    (
+        StatusCode::OK,
+        axum::Json(json!({"deleted": 1, "kept": 1, "stores": [], "refused_stores": []})),
+    )
 }
 
 /// One tenant with one card and two hot memory rows.
@@ -194,6 +261,43 @@ async fn seed(db: &common::TestDb) -> (TenantId, Uuid) {
     (TenantId::from_uuid(tenant).expect("non-nil"), card)
 }
 
+/// A second card on the same board with one memory row (same text as the first card's first
+/// row when `body` matches), for cross-card and concurrent-store proofs.
+async fn add_card(db: &common::TestDb, tenant: TenantId, body: &str) -> Uuid {
+    let (project, board, list, card_type): (Uuid, Uuid, Uuid, Uuid) = sqlx::query_as(
+        "SELECT b.project_id, c.board_id, c.list_id, c.card_type_id
+           FROM card c JOIN board b ON b.id = c.board_id
+          WHERE c.tenant_id = $1 LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the fixture card's parents");
+    let card: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+         VALUES ($1, $2, $3, $4, 'Second card', 2048) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("second card");
+    sqlx::query(
+        "INSERT INTO work_package_memory (tenant_id, project_id, card_id, kind, source, body)
+         VALUES ($1, $2, $3, 'fact', 'agent', $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .bind(card)
+    .bind(body)
+    .execute(&db.super_pool)
+    .await
+    .expect("second card memory");
+    card
+}
+
 #[tokio::test]
 async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
     set_kek();
@@ -248,4 +352,275 @@ async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
         .expect("replay");
     assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
     assert_eq!(stub.pruned.lock().expect("lock").len(), 1);
+}
+
+/// MEM-4: a second consolidation is cumulative over every active row (including rows already
+/// stamped) and its digest row supersedes the first digest; an unchanged replay is a no-op.
+#[tokio::test]
+async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("first consolidate");
+    assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
+
+    // New active memory arrives after the first consolidation.
+    sqlx::query(
+        "INSERT INTO work_package_memory (tenant_id, project_id, card_id, kind, source, body)
+         SELECT $1, m.project_id, $2, 'decision', 'human', 'learned later'
+           FROM work_package_memory m
+          WHERE m.tenant_id = $1 AND m.card_id = $2
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .execute(&db.super_pool)
+    .await
+    .expect("new active memory row");
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("second consolidate");
+
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(ingested.len(), 2, "one document per changed consolidation");
+    assert_ne!(
+        ingested[0]["source_run"], ingested[1]["source_run"],
+        "each consolidation writes a new source_run"
+    );
+    let second = &ingested[1];
+    let text = second["text"].as_str().expect("text");
+    assert!(text.contains("found the cause"), "cumulative: {text}");
+    assert!(text.contains("tried a fix"), "cumulative: {text}");
+    assert!(text.contains("learned later"), "new row included: {text}");
+    assert_eq!(second["metadata"]["rows_kept"], 3, "{second}");
+    assert_eq!(second["metadata"]["truncated"], false, "{second}");
+
+    let digests: Vec<(Uuid, Option<Uuid>, String)> = sqlx::query_as(
+        "SELECT id, supersedes_id, body FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(digests.len(), 2, "two digest rows kept as history");
+    assert_eq!(digests[0].1, None, "the first digest supersedes nothing");
+    assert_eq!(
+        digests[1].1,
+        Some(digests[0].0),
+        "the second digest supersedes the first"
+    );
+    assert!(digests[1].2.contains("found the cause"), "{}", digests[1].2);
+    assert!(digests[1].2.contains("tried a fix"), "{}", digests[1].2);
+    assert!(digests[1].2.contains("learned later"), "{}", digests[1].2);
+
+    // Replay with the same active memory: the content hash matches, so no third document.
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("replay");
+    assert_eq!(stub.ingested.lock().expect("lock").len(), 2);
+    assert_eq!(stub.pruned.lock().expect("lock").len(), 2);
+}
+
+/// MEM-5: a retry of the same job payload reuses the consolidation identity and its source_run;
+/// a transient ingest failure is retryable and writes nothing.
+#[tokio::test]
+async fn a_retry_reuses_the_payload_consolidation_identity() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.fail_next_ingest.store(true, Ordering::SeqCst);
+
+    let consolidation_id = Uuid::now_v7();
+    let expected_run = conveyor_domain::memory::digest_source_run(consolidation_id);
+    let payload = json!({
+        "card_id": card,
+        "consolidation_id": consolidation_id,
+        "source_run": expected_run,
+    });
+    let failure = memory_consolidate::run(&db.runtime, tenant, &payload)
+        .await
+        .expect_err("a 5xx ingest is a retryable failure");
+    assert!(
+        !failure.permanent,
+        "a 5xx ingest must be retried: {failure}"
+    );
+
+    memory_consolidate::run(&db.runtime, tenant, &payload)
+        .await
+        .expect("the retry succeeds");
+    let attempts = stub.attempts.lock().expect("lock").clone();
+    assert_eq!(attempts.len(), 2, "one failed attempt and one retry");
+    for attempt in &attempts {
+        assert_eq!(
+            attempt["source_run"].as_str(),
+            Some(expected_run.as_str()),
+            "the retry reuses the payload's source_run: {attempt}"
+        );
+    }
+    assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
+    let stored_run: Option<String> = sqlx::query_scalar(
+        "SELECT meta->>'source_run' FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest row");
+    assert_eq!(stored_run.as_deref(), Some(expected_run.as_str()));
+}
+
+/// MEM-5: identical text on two cards yields two distinct documents (the card header is
+/// load-bearing); the stored metadata names the documented provenance fields.
+#[tokio::test]
+async fn identical_card_text_yields_two_distinct_documents() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card_a) = seed(&db).await;
+    let card_b = add_card(&db, tenant, "found the cause").await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card_a}))
+        .await
+        .expect("card a");
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card_b}))
+        .await
+        .expect("card b");
+
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(ingested.len(), 2, "one document per card");
+    assert_ne!(ingested[0]["source_id"], ingested[1]["source_id"]);
+    let text_a = ingested[0]["text"].as_str().expect("text a");
+    let text_b = ingested[1]["text"].as_str().expect("text b");
+    assert!(
+        text_a.starts_with(&format!("work-package: {card_a}")),
+        "{text_a}"
+    );
+    assert!(
+        text_b.starts_with(&format!("work-package: {card_b}")),
+        "{text_b}"
+    );
+    for document in &ingested {
+        let metadata = &document["metadata"];
+        assert!(metadata["project_id"].is_string(), "{document}");
+        assert!(metadata["card_id"].is_string(), "{document}");
+        assert!(metadata["run_ids"].is_array(), "{document}");
+        assert!(metadata["capability_ids"].is_array(), "{document}");
+        assert!(metadata["consolidation_id"].is_string(), "{document}");
+        assert!(metadata["last_consolidated_at"].is_string(), "{document}");
+        assert!(metadata["rows_offered"].is_number(), "{document}");
+        assert!(metadata["truncated"].is_boolean(), "{document}");
+    }
+}
+
+/// MEM-5: a prune failure after the DB commit neither fails the job nor rolls back the digest.
+#[tokio::test]
+async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.fail_prune.store(true, Ordering::SeqCst);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("a prune failure is best-effort");
+    assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
+    assert!(stub.pruned.lock().expect("lock").is_empty());
+    let digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(
+        digest_rows, 1,
+        "the digest row is committed despite the prune failure"
+    );
+}
+
+/// MEM-5: an ingest response that names neither the document nor the source_run is refused
+/// before any prune; the transaction writes no digest row.
+#[tokio::test]
+async fn an_unconfirmed_ingest_response_is_not_pruned() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.bare_ingest_response.store(true, Ordering::SeqCst);
+
+    let failure = memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect_err("an unconfirmable ingest response is refused");
+    assert!(failure.permanent, "{failure}");
+    assert!(
+        stub.pruned.lock().expect("lock").is_empty(),
+        "no prune before verification"
+    );
+    let digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(digest_rows, 0, "no digest row is committed");
+}
+
+/// MEM-5: two concurrent consolidations of one tenant create exactly one memory store; the
+/// store id is cached in `tenant_memory_store` under the advisory lock.
+#[tokio::test]
+async fn concurrent_consolidations_create_one_tenant_store() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card_a) = seed(&db).await;
+    let card_b = add_card(&db, tenant, "another card").await;
+    let (base, stub) = stub_with(true).await;
+    set_env(&base);
+
+    let payload_a = json!({"card_id": card_a});
+    let payload_b = json!({"card_id": card_b});
+    let (result_a, result_b) = tokio::join!(
+        memory_consolidate::run(&db.runtime, tenant, &payload_a),
+        memory_consolidate::run(&db.runtime, tenant, &payload_b),
+    );
+    result_a.expect("card a consolidation");
+    result_b.expect("card b consolidation");
+
+    assert_eq!(
+        stub.create_calls.load(Ordering::SeqCst),
+        1,
+        "one root leaf is created, never two"
+    );
+    let stores: Vec<Uuid> =
+        sqlx::query_scalar("SELECT store_id FROM tenant_memory_store WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("tenant memory store rows");
+    assert_eq!(stores, vec![STORE], "exactly one cached store id");
+    assert_eq!(
+        stub.ingested.lock().expect("lock").len(),
+        2,
+        "both consolidations ingested once"
+    );
 }

@@ -16,6 +16,7 @@ use conveyor_domain::organisation::ReleaseAnatomy;
 use conveyor_domain::prompt::{
     CapabilityFacts, CardFacts, KnowledgeFacts, MemorySelector, ProcessFacts, ProjectFacts,
     PromptDefinition, PromptFacts, PromptSection, PromptSource, SelectorError, StepFacts,
+    cap_manifest_history, step_manifest_entries,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -147,8 +148,10 @@ pub struct PromptSelection {
     pub eligible_sources: Vec<Value>,
     /// The eligible memory selector policies.
     pub eligible_memory: Vec<Value>,
-    /// The per-entry memory manifest decisions.
+    /// The per-entry memory manifest decisions, history-capped.
     pub memory_entries: Vec<Value>,
+    /// The prior-step manifest entries (`kind: "step"`), including any `step_limit` truncation.
+    pub step_entries: Vec<Value>,
 }
 
 /// The facts a run-scoped compile draws from. An absent run yields empty facts (a required
@@ -213,7 +216,7 @@ pub async fn facts_for_run_with_selection_tx(
     if memory_selector.include_steps
         && let Some(step) = &facts.step
     {
-        facts.prior_steps = read_prior_steps(
+        let prior = read_prior_steps(
             conn,
             tenant,
             run_id,
@@ -222,6 +225,8 @@ pub async fn facts_for_run_with_selection_tx(
             memory_selector.step_limit,
         )
         .await?;
+        facts.prior_steps = prior.lines;
+        selection.step_entries = prior.entries;
     }
     facts.process = match process_id {
         Some(id) => read_process(conn, tenant, id).await?,
@@ -303,7 +308,10 @@ pub async fn facts_for_run_with_selection_tx(
         )
         .await?;
         facts.memory = memory.lines;
-        selection.memory_entries = memory.entries;
+        // A card accumulates history over its life; the manifest keeps the prompt's included rows
+        // and a bounded window of excluded/truncated history, collapsing the rest into one
+        // `history_cap` entry instead of one entry per historical row.
+        selection.memory_entries = cap_manifest_history(memory.entries, "memory");
         selection.eligible_memory.push(memory.eligible_memory);
     }
     Ok((facts, selection))
@@ -458,6 +466,14 @@ async fn read_step(
     }))
 }
 
+/// The prior steps read plus the manifest entries that record the selection.
+struct PriorStepsSelection {
+    /// The selected lines, oldest first.
+    lines: Vec<StepMemoryLine>,
+    /// The per-step manifest entries and any `step_limit` truncation entry.
+    entries: Vec<Value>,
+}
+
 /// The run's own earlier steps, oldest first — the Memory section's episodic class (S21 step 7).
 ///
 /// Same `run_id` only: a child run's trace is its own. Terminal statuses only — a `queued` or
@@ -465,8 +481,11 @@ async fn read_step(
 /// `(position, attempt)` is lexicographically before the current step's, so a retry sees its own
 /// earlier failed attempt as well as every earlier position. The newest `limit` qualify, then the
 /// selection is re-ordered oldest first. The body is the output's text when it carries one, else
-/// the compact output JSON; a failed attempt's body is its error. Nothing is truncated here: the
-/// section budget refuses with the measured size instead.
+/// the compact output JSON; a failed attempt's body is its error. A `{"text": null}` output is not
+/// a string body (`jsonb_typeof` keeps the compact JSON instead of decoding SQL NULL into
+/// `String`). Nothing is truncated here: the section budget refuses with the measured size
+/// instead. The selection also emits its manifest entries — ids, actions and statuses, never
+/// bodies — recording `step_limit` and the `selected` count.
 async fn read_prior_steps(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -474,18 +493,26 @@ async fn read_prior_steps(
     position: i32,
     attempt: i32,
     limit: u32,
-) -> Result<Vec<StepMemoryLine>, PromptStoreError> {
-    let rows: Vec<(i32, i32, String, String, String)> = sqlx::query_as(
-        "SELECT position, attempt, action, status,
-                CASE WHEN status = 'failed' THEN coalesce(error, '')
-                     WHEN output ? 'text' THEN output->>'text'
-                     ELSE output::text END
+) -> Result<PriorStepsSelection, PromptStoreError> {
+    let rows: Vec<(i32, i32, String, String, String, i64)> = sqlx::query_as(
+        "SELECT position, attempt, action, status, body, total
            FROM (
-                 SELECT position, attempt, action, status, output, error
-                   FROM run_step
-                  WHERE tenant_id = $1 AND run_id = $2
-                    AND status IN ('succeeded', 'failed')
-                    AND (position, attempt) < ($3, $4)
+                 SELECT position, attempt, action, status, body, total
+                   FROM (
+                         SELECT position, attempt, action, status, body,
+                                count(*) OVER () AS total
+                           FROM (
+                                 SELECT position, attempt, action, status,
+                                        CASE WHEN status = 'failed' THEN coalesce(error, '')
+                                             WHEN jsonb_typeof(output->'text') = 'string'
+                                                  THEN output->>'text'
+                                             ELSE coalesce(output::text, '') END AS body
+                                   FROM run_step
+                                  WHERE tenant_id = $1 AND run_id = $2
+                                    AND status IN ('succeeded', 'failed')
+                                    AND (position, attempt) < ($3, $4)
+                                ) qualifying
+                        ) counted
                   ORDER BY position DESC, attempt DESC
                   LIMIT $5
                 ) recent
@@ -498,15 +525,23 @@ async fn read_prior_steps(
     .bind(i64::from(limit))
     .fetch_all(&mut *conn)
     .await?;
-    Ok(rows
+    let qualifying = rows
+        .first()
+        .map(|row| usize::try_from(row.5).unwrap_or(usize::MAX))
+        .unwrap_or(0);
+    let lines: Vec<StepMemoryLine> = rows
         .into_iter()
-        .map(|(position, attempt, action, status, body)| StepMemoryLine {
-            id: format!("{position}.{attempt}"),
-            action,
-            status,
-            body,
-        })
-        .collect())
+        .map(
+            |(position, attempt, action, status, body, _)| StepMemoryLine {
+                id: format!("{position}.{attempt}"),
+                action,
+                status,
+                body,
+            },
+        )
+        .collect();
+    let entries = step_manifest_entries(&lines, limit, qualifying);
+    Ok(PriorStepsSelection { lines, entries })
 }
 
 async fn read_process(

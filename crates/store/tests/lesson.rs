@@ -90,3 +90,97 @@ async fn the_database_refuses_a_lesson_with_one_independent_ref() {
         .expect("count lessons");
     assert_eq!(count, 2, "only the two legal rows exist");
 }
+
+/// MEM-8 — the finding-key uniqueness is partial: only a non-null cadence with a non-blank key
+/// is unique. Blank keys in one cadence coexist; a duplicate non-blank key is refused by the
+/// partial index `uq_lesson_cadence_finding_key`.
+#[tokio::test]
+async fn blank_finding_keys_do_not_collide_and_non_blank_keys_are_unique() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Retro lessons') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the programme");
+    let cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         VALUES ($1, $2, 'retro', 'PI 1 retro', '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the cadence");
+
+    let old_constraint: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_constraint
+          WHERE conname = 'lesson_cadence_finding_key'
+            AND conrelid = 'lesson'::regclass",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("inspect the old constraint");
+    assert_eq!(
+        old_constraint, 0,
+        "the unconditional 0056 constraint is gone"
+    );
+    let partial_index: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_indexes
+          WHERE tablename = 'lesson' AND indexname = 'uq_lesson_cadence_finding_key'",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("inspect the partial index");
+    assert_eq!(partial_index, 1, "the partial unique index exists");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    for finding_key in ["", "   "] {
+        sqlx::query(
+            "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                                 evidence, independent_count, source)
+             VALUES ($1, $2, $3, $4, $5, '[]'::jsonb, 0, 'retro')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(cadence)
+        .bind(finding_key)
+        .bind(format!("blank key {finding_key:?}"))
+        .execute(&mut *tx)
+        .await
+        .expect("a blank finding key does not collide");
+    }
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                             evidence, independent_count, source)
+         VALUES ($1, $2, $3, 'F-1', 'a keyed lesson', '[]'::jsonb, 0, 'retro')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(cadence)
+    .execute(&mut *tx)
+    .await
+    .expect("the first keyed lesson");
+    let duplicate = sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
+                             evidence, independent_count, source)
+         VALUES ($1, $2, $3, 'F-1', 'a duplicate keyed lesson', '[]'::jsonb, 0, 'retro')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(cadence)
+    .execute(&mut *tx)
+    .await
+    .expect_err("a duplicate non-blank finding key is refused");
+    let database = duplicate
+        .as_database_error()
+        .unwrap_or_else(|| panic!("expected a unique violation, got {duplicate}"));
+    assert_eq!(
+        database.constraint(),
+        Some("uq_lesson_cadence_finding_key"),
+        "the refusal comes from the partial unique index: {database}"
+    );
+    tx.rollback().await.expect("roll back");
+}

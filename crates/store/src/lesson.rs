@@ -183,6 +183,28 @@ pub enum LessonStoreError {
         /// Its state.
         state: String,
     },
+    /// Another lesson in the same cadence already holds this finding key.
+    #[error("the cadence already has a lesson for finding key {finding_key:?}")]
+    FindingKeyTaken {
+        /// The cadence the duplicate belongs to, when the row carries one.
+        cadence_id: Option<Uuid>,
+        /// The non-blank key that collided.
+        finding_key: String,
+    },
+    /// The lesson is excluded from recall; it cannot be reviewed or promoted.
+    #[error("lesson {0} is excluded from recall")]
+    Excluded(Uuid),
+    /// An execution lesson can only be recorded for a terminal-failed run.
+    #[error("run {id} is {status}, not failed")]
+    RunNotFailed {
+        /// The run.
+        id: Uuid,
+        /// Its stored status.
+        status: String,
+    },
+    /// A child run's failure belongs to its root run's lesson.
+    #[error("run {0} is a child run; execution lessons are recorded for root runs")]
+    RunNotRoot(Uuid),
     /// The same statement was rejected and carries no new independent ref.
     #[error("lesson {0} was rejected; only a new independent evidence reference reopens it")]
     RejectedWithoutNewEvidence(Uuid),
@@ -213,38 +235,75 @@ pub enum LessonStoreError {
 /// The distinct independent anchors in a stored evidence array.
 ///
 /// `{"kind":"card","id":"…"}` (T8's shape), `{"card_id":"…"}` and `{"run_id":"…"}` (T10's retro
-/// shape) all resolve; an unrecognised item keeps its own positional identity so a legacy retro
-/// row still counts its refs.
+/// shape) all resolve. A string ref (the retro shape `["retro:note-1", …]`) is anchored by its
+/// trimmed value, and any other item by its canonical JSON, so two refs naming one object —
+/// wherever they came from — are one anchor. Unrecognised items still count once each.
 pub fn independent_anchors(evidence: &Value) -> Vec<String> {
     let mut anchors: Vec<String> = Vec::new();
     let items = evidence.as_array().map(Vec::as_slice).unwrap_or_default();
-    for (index, item) in items.iter().enumerate() {
-        let anchor = item
-            .as_object()
-            .and_then(|object| {
+    for item in items {
+        let anchor = match item.as_object() {
+            Some(object) => {
                 if let (Some(kind), Some(id)) = (
                     object.get("kind").and_then(Value::as_str),
                     object.get("id").and_then(Value::as_str),
                 ) {
-                    return Some(format!("{}:{}", kind.trim().to_ascii_lowercase(), id));
+                    format!("{}:{}", kind.trim().to_ascii_lowercase(), id)
+                } else {
+                    let named = ["card_id", "run_id", "incident_id"]
+                        .into_iter()
+                        .find_map(|key| {
+                            object.get(key).map(|value| {
+                                let rendered = value
+                                    .as_str()
+                                    .map(str::to_owned)
+                                    .unwrap_or_else(|| value.to_string());
+                                format!("{}:{rendered}", key.trim_end_matches("_id"))
+                            })
+                        });
+                    named.unwrap_or_else(|| format!("json:{}", item))
                 }
-                for key in ["card_id", "run_id", "incident_id"] {
-                    if let Some(value) = object.get(key) {
-                        let rendered = value
-                            .as_str()
-                            .map(str::to_owned)
-                            .unwrap_or_else(|| value.to_string());
-                        return Some(format!("{}:{rendered}", key.trim_end_matches("_id")));
-                    }
-                }
-                None
-            })
-            .unwrap_or_else(|| format!("raw:{index}"));
+            }
+            None => match item {
+                Value::String(text) => format!("ref:{}", text.trim()),
+                other => format!("value:{other}"),
+            },
+        };
         if !anchors.contains(&anchor) {
             anchors.push(anchor);
         }
     }
     anchors
+}
+
+/// The statement hash that identifies a lesson across the lifecycle (T8's fingerprint).
+///
+/// Kept in the store so the action layer, the retro spine and the execution recorder all
+/// compute the same `lesson:v1` digest for the same trimmed statement.
+pub fn statement_fingerprint(statement: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(format!("lesson:v1\0{}", statement.trim()).as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Whether a lesson has been excluded from recall through `memory_record_exclusion`.
+pub async fn is_excluded_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<bool, LessonStoreError> {
+    let excluded: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1
+               FROM memory_record_exclusion
+              WHERE tenant_id = $1 AND record_kind = 'lesson' AND record_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(excluded)
 }
 
 /// The independent count of a stored evidence array, capped at `i32::MAX`.
@@ -352,6 +411,9 @@ pub async fn get_tx(
 }
 
 /// One page of lessons, newest first, optionally filtered by state.
+///
+/// An excluded lesson is omitted: `memory_record_exclusion` keeps the history but takes the
+/// row out of the lesson reads exactly as it takes it out of recall.
 pub async fn list_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -364,6 +426,13 @@ pub async fn list_tx(
            FROM lesson
           WHERE tenant_id = $1
             AND ($2::text IS NULL OR state = $2)
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM memory_record_exclusion exclusion
+                 WHERE exclusion.tenant_id = lesson.tenant_id
+                   AND exclusion.record_kind = 'lesson'
+                   AND exclusion.record_id = lesson.id
+            )
             AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4))
           ORDER BY created_at DESC, id DESC
           LIMIT $5"
@@ -397,6 +466,32 @@ pub async fn find_by_fingerprint_tx(
     Ok(row)
 }
 
+/// The lesson carrying this statement hash, whatever its `source`.
+///
+/// The unique index `uq_lesson_fingerprint` spans every source; the execution recorder uses
+/// this read to return the existing row when a failed run repeats a statement.
+pub async fn find_any_by_fingerprint_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    fingerprint: &str,
+) -> Result<Option<LessonRow>, LessonStoreError> {
+    let sql = format!("SELECT {COLUMNS} FROM lesson WHERE tenant_id = $1 AND fingerprint = $2");
+    let row = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(fingerprint)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// The constraint (or standalone unique index) a database error named.
+fn constraint_of(error: &sqlx::Error) -> Option<String> {
+    error
+        .as_database_error()
+        .and_then(|database| database.constraint())
+        .map(str::to_owned)
+}
+
 /// Insert a proposal. The table's `independent_count <> 1` CHECK is the backstop: a caller that
 /// tries to store a single-ref lesson gets a database error, never a row.
 pub async fn insert_tx(
@@ -405,6 +500,9 @@ pub async fn insert_tx(
     new: NewLesson,
 ) -> Result<LessonRow, LessonStoreError> {
     let evidence = evidence_json(&new.evidence);
+    let finding_key = new.finding_key.trim().to_owned();
+    let cadence_id = new.cadence_id;
+    let fingerprint = new.fingerprint.clone();
     let sql = format!(
         "INSERT INTO lesson \
              (tenant_id, programme_id, cadence_id, finding_key, statement, evidence, \
@@ -412,21 +510,45 @@ pub async fn insert_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', $8, $9, $10, $11, $12) \
          RETURNING {COLUMNS}"
     );
-    let row = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
+    let inserted = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(new.programme_id)
-        .bind(new.cadence_id)
-        .bind(new.finding_key.trim())
+        .bind(cadence_id)
+        .bind(&finding_key)
         .bind(new.statement.trim())
         .bind(&evidence)
         .bind(new.independent_count)
         .bind(&new.source)
         .bind(&new.meta)
-        .bind(&new.fingerprint)
+        .bind(&fingerprint)
         .bind(new.proposer_id)
         .bind(&new.proposer_kind)
         .fetch_one(&mut *conn)
-        .await?;
+        .await;
+    let row = match inserted {
+        Ok(row) => row,
+        Err(error) => match constraint_of(&error).as_deref() {
+            Some("uq_lesson_cadence_finding_key") => {
+                return Err(LessonStoreError::FindingKeyTaken {
+                    cadence_id,
+                    finding_key,
+                });
+            }
+            Some("uq_lesson_fingerprint") => {
+                if let Some(fingerprint) = fingerprint.as_deref()
+                    && let Some(existing) =
+                        find_any_by_fingerprint_tx(&mut *conn, tenant, fingerprint).await?
+                {
+                    return Err(LessonStoreError::FingerprintTaken {
+                        id: existing.id,
+                        state: existing.state,
+                    });
+                }
+                return Err(LessonStoreError::Database(error));
+            }
+            _ => return Err(LessonStoreError::Database(error)),
+        },
+    };
     open_kata_candidate_tx(&mut *conn, tenant, row.id, &new.meta).await?;
     Ok(row)
 }
@@ -562,6 +684,9 @@ pub async fn review_tx(
     reviewer: Uuid,
     note: Option<&str>,
 ) -> Result<LessonRow, LessonStoreError> {
+    if is_excluded_tx(&mut *conn, tenant, id).await? {
+        return Err(LessonStoreError::Excluded(id));
+    }
     let state = match decision {
         "approved" | "approve" => "reviewed",
         "rejected" | "reject" => "rejected",
@@ -601,10 +726,14 @@ pub async fn review_tx(
     }
 }
 
-/// Promote a reviewed lesson to a `governed_asset(kind = 'lesson_source', status = 'draft')`.
+/// Promote a reviewed lesson to a `governed_asset(kind = 'lesson_source', status = 'draft')`
+/// and project it into the source read model.
 ///
-/// Idempotent on an already-promoted row. No `capability_knowledge` pin is written, nothing is
-/// published, and no model is called.
+/// In the same transaction as the asset and lesson update, the lesson becomes a
+/// `source(kind = 'lesson', key = 'lesson/{id}')` with one ordinal-0 enabled reviewed
+/// `source_passage` carrying the statement. Idempotent on an already-promoted row. No
+/// `source_pack`, no `capability_knowledge` pin, nothing is published, and no model is called:
+/// publication stays a separate gate.
 pub async fn promote_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -612,6 +741,9 @@ pub async fn promote_tx(
     reviewer: Option<Uuid>,
 ) -> Result<LessonRow, LessonStoreError> {
     let current = get_tx(&mut *conn, tenant, id).await?;
+    if is_excluded_tx(&mut *conn, tenant, id).await? {
+        return Err(LessonStoreError::Excluded(id));
+    }
     if current.state == "promoted" {
         return Ok(current);
     }
@@ -627,6 +759,7 @@ pub async fn promote_tx(
             current.independent_count,
         ));
     }
+    let reviewer = reviewer.or(current.reviewed_by);
     let key = format!("lesson/{id}");
     let title = asset_title(&current.statement);
     let asset_id: Uuid = sqlx::query_scalar(
@@ -639,7 +772,7 @@ pub async fn promote_tx(
     .bind(&key)
     .bind(&title)
     .bind(&current.statement)
-    .bind(reviewer.or(current.reviewed_by))
+    .bind(reviewer)
     .bind(json!({"lesson_id": id}))
     .bind(json!({
         "lesson_id": id,
@@ -647,6 +780,31 @@ pub async fn promote_tx(
         "independent_count": current.independent_count,
     }))
     .fetch_one(&mut *conn)
+    .await?;
+    crate::source::upsert_lesson_source_tx(
+        &mut *conn,
+        tenant,
+        &crate::source::LessonSourceDraft {
+            key: key.clone(),
+            title,
+            statement: current.statement.clone(),
+            origin: json!({
+                "lesson_id": id,
+                "governed_asset_id": asset_id,
+                "programme_id": current.programme_id,
+                "cadence_id": current.cadence_id,
+                "source": current.source,
+                "fingerprint": current.fingerprint,
+            }),
+            meta: json!({
+                "lesson_id": id,
+                "governed_asset_id": asset_id,
+                "independent_count": current.independent_count,
+                "evidence": current.evidence,
+            }),
+            reviewer,
+        },
+    )
     .await?;
     let sql = format!(
         "UPDATE lesson SET \
@@ -673,52 +831,117 @@ pub async fn promote_tx(
 
 /// Record a failed run's lesson as `proposed`.
 ///
-/// The run is provenance, not an independent reference: the row is stored with zero refs, so it
-/// can never be reviewed or promoted until a second, genuinely independent ref arrives. No
-/// execution path promotes a lesson, and no `capability_knowledge` pin is touched.
+/// Only a terminal-failed **root** run may record execution provenance: its child failures are
+/// part of the root's outcome, and a run that did not fail teaches no failure lesson. The run
+/// is provenance, not an independent reference: the row is stored with zero refs, so it can
+/// never be reviewed or promoted until two genuinely independent refs arrive. No execution path
+/// reviews or promotes a lesson, and no `capability_knowledge` pin is touched.
+///
+/// Parity with `lessons.propose`: the statement carries the `lesson:v1` fingerprint, a repeat
+/// (for this run or another) returns the existing row instead of failing on
+/// `uq_lesson_fingerprint`, and a systemic `meta.kata_candidate` opens its kata candidate
+/// through the one writer.
 pub async fn record_execution_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     new: NewExecutionLesson,
 ) -> Result<LessonRow, LessonStoreError> {
-    let run: Option<Uuid> =
-        sqlx::query_scalar("SELECT id FROM run WHERE tenant_id = $1 AND id = $2")
-            .bind(tenant.as_uuid())
-            .bind(new.run_id)
-            .fetch_optional(&mut *conn)
-            .await?;
-    if run.is_none() {
+    let run: Option<(
+        String,
+        Option<Uuid>,
+        Option<Uuid>,
+        Uuid,
+        Option<String>,
+        Option<String>,
+    )> = sqlx::query_as(
+        "SELECT status, parent_run_id, card_id, project_id, error_class, error_message
+               FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(new.run_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((status, parent_run_id, card_id, project_id, error_class, error_message)) = run else {
         return Err(LessonStoreError::EvidenceUnknown {
             kind: "run".to_owned(),
             id: new.run_id,
         });
+    };
+    if status != "failed" {
+        return Err(LessonStoreError::RunNotFailed {
+            id: new.run_id,
+            status,
+        });
     }
+    if parent_run_id.is_some() {
+        return Err(LessonStoreError::RunNotRoot(new.run_id));
+    }
+    let card_id = new.card_id.or(card_id);
+    let programme_id = match new.programme_id {
+        Some(programme_id) => Some(programme_id),
+        None => sqlx::query_scalar::<_, Option<Uuid>>(
+            "SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .flatten(),
+    };
     let mut meta = new.meta;
     if !meta.is_object() {
         meta = json!({});
     }
     if let Some(object) = meta.as_object_mut() {
         object.insert("run_id".to_owned(), json!(new.run_id));
-        if let Some(card_id) = new.card_id {
+        if let Some(card_id) = card_id {
             object.insert("card_id".to_owned(), json!(card_id));
         }
+        if let Some(error_class) = &error_class {
+            object.insert("error_class".to_owned(), json!(error_class));
+        }
+        if let Some(error_message) = &error_message {
+            object.insert("error_message".to_owned(), json!(error_message));
+        }
     }
+    let trimmed = new.statement.trim();
+    let statement = if trimmed.is_empty() {
+        format!(
+            "Run {} failed{}",
+            new.run_id,
+            error_class
+                .as_deref()
+                .map(|class| format!(" with {class}"))
+                .unwrap_or_default()
+        )
+    } else {
+        trimmed.to_owned()
+    };
+    let fingerprint = statement_fingerprint(&statement);
     let sql = format!(
         "INSERT INTO lesson \
              (tenant_id, programme_id, statement, evidence, independent_count, state, source, \
-              meta, proposer_id, proposer_kind) \
-         VALUES ($1, $2, $3, '[]'::jsonb, 0, 'proposed', 'execution', $4, $5, $6) \
+              meta, proposer_id, proposer_kind, fingerprint) \
+         VALUES ($1, $2, $3, '[]'::jsonb, 0, 'proposed', 'execution', $4, $5, $6, $7) \
+         ON CONFLICT (tenant_id, fingerprint) WHERE fingerprint IS NOT NULL DO NOTHING \
          RETURNING {COLUMNS}"
     );
-    let row = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
+    let inserted = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
-        .bind(new.programme_id)
-        .bind(new.statement.trim())
+        .bind(programme_id)
+        .bind(&statement)
         .bind(&meta)
         .bind(new.recorded_by)
         .bind(&new.proposer_kind)
-        .fetch_one(&mut *conn)
+        .bind(&fingerprint)
+        .fetch_optional(&mut *conn)
         .await?;
+    let Some(row) = inserted else {
+        return find_any_by_fingerprint_tx(&mut *conn, tenant, &fingerprint)
+            .await?
+            .ok_or_else(|| LessonStoreError::Database(sqlx::Error::RowNotFound));
+    };
+    open_kata_candidate_tx(&mut *conn, tenant, row.id, &meta).await?;
     Ok(row)
 }
 

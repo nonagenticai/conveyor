@@ -50,7 +50,7 @@ pub const ACTION_INVOCATION_RETENTION_DAYS: i64 = 30;
 /// `run` retention after a terminal status (data-architecture §6).
 ///
 /// A run is kept 180 days — long enough to explain a decision — and its `run_step` rows go with
-/// it: S11 declares `run_step.run_id ON DELETE CASCADE`, so this prune carries them for free.
+/// it: `0215` makes `run_step.run_id ON DELETE CASCADE`, so this prune carries them for free.
 pub const RUN_RETENTION_DAYS: i64 = 180;
 
 /// `delivery` retention after a terminal state (data-architecture §6).
@@ -333,7 +333,13 @@ pub async fn action_invocation_prune(
 ///   key. A run with an unanswered gate is therefore skipped, not pruned — and it stays visible.
 ///
 /// Approvals themselves are never pruned (data-arch §6): the pruned run detaches, the human's
-/// decision and its reason survive.
+/// decision and its reason survive. The same rule holds for the other evidence a run names:
+/// before deleting, surviving child runs are detached (`parent_run_id` and `workflow_step_id`
+/// cleared together so `run_parent_step_check` holds), and `work_package_memory.run_id`,
+/// `decision.run_id`/`run_step_id`, `run_annotation.run_id`/`run_step_id` and
+/// `coach_interruption.failed_run_id` are set to NULL rather than deleting the evidence. The
+/// run's own `run_step` rows cascade (`0215`). The return value stays the number of deleted
+/// runs; per-table counts are logged.
 pub async fn run_prune(
     pool: &PgPool,
     tenant: TenantId,
@@ -342,36 +348,182 @@ pub async fn run_prune(
 ) -> Result<u64, sqlx::Error> {
     let batch = batch.max(1);
     let mut total = 0u64;
+    let mut stepped = 0u64;
+    let mut detached_children = 0u64;
+    let mut detached_memory = 0u64;
+    let mut detached_decisions = 0u64;
+    let mut detached_annotations = 0u64;
+    let mut detached_interruptions = 0u64;
+
     loop {
         let mut tx = begin_scoped(pool, tenant).await?;
-        let deleted = sqlx::query(
-            "DELETE FROM run
-              WHERE id IN (
-                    SELECT r.id FROM run r
-                     WHERE r.tenant_id = $1
-                       AND r.status IN ('succeeded', 'failed', 'cancelled')
-                       AND r.finished_at < now() - make_interval(days => $2)
-                       AND NOT EXISTS (
-                             SELECT 1 FROM approval a
-                              WHERE a.tenant_id = r.tenant_id
-                                AND a.run_id = r.id
-                                AND a.status = 'pending')
-                     ORDER BY r.finished_at, r.id
-                     LIMIT $3)
-             RETURNING id",
+        let rows: Vec<(uuid::Uuid,)> = sqlx::query_as(
+            "SELECT r.id FROM run r
+              WHERE r.tenant_id = $1
+                AND r.status IN ('succeeded', 'failed', 'cancelled')
+                AND r.finished_at < now() - make_interval(days => $2)
+                AND NOT EXISTS (
+                      SELECT 1 FROM approval a
+                       WHERE a.tenant_id = r.tenant_id
+                         AND a.run_id = r.id
+                         AND a.status = 'pending')
+              ORDER BY r.finished_at, r.id
+              LIMIT $3
+              FOR UPDATE OF r SKIP LOCKED",
         )
         .bind(tenant.as_uuid())
         .bind(days as i32)
         .bind(batch)
+        .fetch_all(&mut *tx)
+        .await?;
+        let ids: Vec<uuid::Uuid> = rows.into_iter().map(|(id,)| id).collect();
+        if ids.is_empty() {
+            tx.commit().await?;
+            break;
+        }
+
+        // Surviving child runs are detached first, clearing both columns together so
+        // `run_parent_step_check` holds after the deleted parent's `run_step` rows cascade
+        // (`run_workflow_step_id` would otherwise be nulled while `parent_run_id` is still set).
+        detached_children += sqlx::query(
+            "UPDATE run r
+                SET parent_run_id = NULL,
+                    workflow_step_id = NULL
+              WHERE r.tenant_id = $1
+                AND r.id <> ALL($2)
+                AND (r.parent_run_id = ANY($2)
+                     OR (r.workflow_step_id IS NOT NULL
+                         AND EXISTS (
+                               SELECT 1 FROM run_step s
+                                WHERE s.tenant_id = $1
+                                  AND s.id = r.workflow_step_id
+                                  AND s.run_id = ANY($2))))",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        // Surviving evidence is detached, never deleted.
+        detached_memory += sqlx::query(
+            "UPDATE work_package_memory
+                SET run_id = NULL
+              WHERE tenant_id = $1
+                AND run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        detached_decisions += sqlx::query(
+            "UPDATE decision
+                SET run_id = NULL
+              WHERE tenant_id = $1
+                AND run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        detached_decisions += sqlx::query(
+            "UPDATE decision d
+                SET run_step_id = NULL
+               FROM run_step s
+              WHERE d.tenant_id = $1
+                AND s.tenant_id = $1
+                AND d.run_step_id = s.id
+                AND s.run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        detached_annotations += sqlx::query(
+            "UPDATE run_annotation a
+                SET run_id = CASE
+                        WHEN a.run_id = ANY($2) THEN NULL
+                        ELSE a.run_id
+                    END,
+                    run_step_id = CASE
+                        WHEN EXISTS (
+                            SELECT 1 FROM run_step s
+                             WHERE s.tenant_id = $1
+                               AND s.id = a.run_step_id
+                               AND s.run_id = ANY($2)) THEN NULL
+                        ELSE a.run_step_id
+                    END
+              WHERE a.tenant_id = $1
+                AND (a.run_id = ANY($2)
+                     OR EXISTS (
+                           SELECT 1 FROM run_step s
+                            WHERE s.tenant_id = $1
+                              AND s.id = a.run_step_id
+                              AND s.run_id = ANY($2)))",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        detached_interruptions += sqlx::query(
+            "UPDATE coach_interruption
+                SET failed_run_id = NULL
+              WHERE tenant_id = $1
+                AND failed_run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+        // Count the cascaded run_step rows for the report; the delete itself removes them.
+        let steps: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .fetch_one(&mut *tx)
+        .await?;
+        stepped += steps as u64;
+
+        let deleted = sqlx::query(
+            "DELETE FROM run
+              WHERE tenant_id = $1
+                AND id = ANY($2)
+             RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
         .fetch_all(&mut *tx)
         .await?
         .len() as u64;
         tx.commit().await?;
         total += deleted;
         if deleted < batch as u64 {
-            return Ok(total);
+            break;
         }
     }
+
+    tracing::info!(
+        tenant = %tenant,
+        deleted = total,
+        run_steps = stepped,
+        child_runs_detached = detached_children,
+        work_package_memory_detached = detached_memory,
+        decisions_detached = detached_decisions,
+        run_annotations_detached = detached_annotations,
+        coach_interruptions_detached = detached_interruptions,
+        "run.prune"
+    );
+    Ok(total)
 }
 
 /// Delete this tenant's deliveries that reached a terminal state more than `days` ago.

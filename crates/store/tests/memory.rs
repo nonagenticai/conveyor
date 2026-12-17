@@ -15,13 +15,21 @@
 #[path = "support/mod.rs"]
 mod support;
 
+use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
-use conveyor_domain::memory::{MemoryKind, MemorySource, digest};
+use conveyor_domain::memory::{
+    MAX_BODY_CHARS, MAX_DIGEST_BYTES, MemoryKind, MemorySource, TRUNCATION_MARKER, digest,
+};
 use conveyor_domain::prompt::MemorySelector;
 use conveyor_store::begin_scoped;
 use conveyor_store::memory::{
-    MemoryStoreError, NewMemory, context_for_card_tx, hot_for_card_tx, insert_memory_tx,
-    select_for_prompt_tx, unconsolidated_for_card_tx, write_digest_tx,
+    MemoryStoreError, NewMemory, active_for_consolidation_tx, context_for_card_tx, hot_for_card_tx,
+    insert_memory_tx, insert_memory_with_outcome_tx, latest_digest_content_hash_tx,
+    latest_digest_meta_tx, select_for_prompt_tx, select_for_prompt_with_manifest_tx,
+    unconsolidated_for_card_tx, write_digest_tx,
+};
+use conveyor_store::memory_records::{
+    MemoryRecordFilter, expire_record_tx, get_record_tx, list_records_tx,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -53,6 +61,7 @@ async fn remember(
             supersedes_id: supersedes,
             supersedes_reason: None,
             meta: json!({}),
+            client_key: None,
         },
     )
     .await
@@ -101,6 +110,7 @@ async fn a_memory_round_trips_its_structured_metadata() {
             supersedes_id: None,
             supersedes_reason: None,
             meta: meta.clone(),
+            client_key: None,
         },
     )
     .await
@@ -167,6 +177,7 @@ async fn memory_is_tenant_scoped_and_newest_first() {
             supersedes_id: None,
             supersedes_reason: None,
             meta: json!({}),
+            client_key: None,
         },
     )
     .await;
@@ -323,6 +334,7 @@ async fn a_supersede_must_be_on_the_same_card() {
             supersedes_id: Some(other_row),
             supersedes_reason: None,
             meta: json!({}),
+            client_key: None,
         },
     )
     .await;
@@ -432,6 +444,7 @@ async fn a_memory_write_shares_the_run_transaction() {
             supersedes_id: None,
             supersedes_reason: None,
             meta: json!({"run": run}),
+            client_key: None,
         },
     )
     .await
@@ -467,4 +480,805 @@ async fn a_memory_write_shares_the_run_transaction() {
         runs, 1,
         "the run row itself was seeded outside the transaction"
     );
+}
+
+/// MEM-1: a superseded row leaves hot recall, prompt selection and consolidation while the read
+/// model keeps it as history naming its successor.
+#[tokio::test]
+async fn superseded_rows_leave_hot_prompt_and_consolidation_while_history_keeps_them() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-1-supersede").await;
+    let original = remember(&db, &seed, seed.card, "the original fact", None).await;
+    let successor = {
+        let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+            .await
+            .expect("scope");
+        let record = insert_memory_tx(
+            &mut tx,
+            tenant(&seed),
+            &NewMemory {
+                card_id: seed.card,
+                run_id: None,
+                capability_id: None,
+                kind: MemoryKind::Fact,
+                source: MemorySource::Human,
+                body: "the corrected fact",
+                supersedes_id: Some(original),
+                supersedes_reason: Some("new evidence"),
+                meta: json!({}),
+                client_key: None,
+            },
+        )
+        .await
+        .expect("superseding row");
+        tx.commit().await.expect("commit");
+        record.id
+    };
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let hot = hot_for_card_tx(&mut tx, tenant(&seed), seed.card, 50)
+        .await
+        .expect("hot rows");
+    assert_eq!(
+        hot.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![successor],
+        "the superseded original is not hot"
+    );
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![successor]
+    );
+    let superseded_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(original))
+        .unwrap_or_else(|| {
+            panic!(
+                "no manifest entry for the superseded row: {:?}",
+                selection.entries
+            )
+        });
+    assert_eq!(superseded_entry["code"], "superseded");
+
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("canonical selector");
+    assert_eq!(
+        rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![successor],
+        "a superseded row never enters a new digest"
+    );
+
+    let history = get_record_tx(&mut tx, tenant(&seed), original)
+        .await
+        .expect("read original")
+        .expect("original retained");
+    assert_eq!(history.status, "superseded");
+    assert_eq!(history.superseded_by, Some(successor));
+    assert_eq!(history.body, "the original fact");
+    let listed = list_records_tx(
+        &mut tx,
+        tenant(&seed),
+        &MemoryRecordFilter {
+            card_id: Some(seed.card),
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+    )
+    .await
+    .expect("list records");
+    assert_eq!(listed.len(), 2, "history keeps both rows");
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-1: validity windows are written on insert and hide expired / not-yet-valid rows with
+/// their decision codes; the read model reports the same derived status.
+#[tokio::test]
+async fn expired_and_not_yet_valid_rows_are_hidden_with_their_codes() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-1-validity").await;
+    let expired = remember(&db, &seed, seed.card, "expired fact", None).await;
+    let future = remember(&db, &seed, seed.card, "future fact", None).await;
+    let active = remember(&db, &seed, seed.card, "active fact", None).await;
+
+    // The insert path writes valid_from (no longer a valueless column).
+    let stored_valid_from: Option<chrono::DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT valid_from FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(active)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("valid_from");
+    assert!(
+        stored_valid_from.is_some(),
+        "insert_memory_tx writes valid_from"
+    );
+
+    let now = Utc::now();
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let expired_row = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        expired,
+        now - Duration::hours(1),
+        None,
+        "no longer true",
+    )
+    .await
+    .expect("expire row");
+    assert_eq!(expired_row.status, "expired");
+    let future_row = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        future,
+        now + Duration::hours(2),
+        Some(now + Duration::hours(1)),
+        "scheduled later",
+    )
+    .await
+    .expect("future validity");
+    assert_eq!(future_row.status, "not_yet_valid");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let hot = hot_for_card_tx(&mut tx, tenant(&seed), seed.card, 50)
+        .await
+        .expect("hot rows");
+    assert_eq!(
+        hot.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![active],
+        "expired and not-yet-valid rows are not hot"
+    );
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("canonical selector");
+    assert_eq!(
+        rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![active]
+    );
+
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![active]
+    );
+    let expired_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(expired))
+        .expect("expired entry");
+    assert_eq!(expired_entry["code"], "expired");
+    let future_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(future))
+        .expect("not_yet_valid entry");
+    assert_eq!(future_entry["code"], "not_yet_valid");
+
+    let expired_read = get_record_tx(&mut tx, tenant(&seed), expired)
+        .await
+        .expect("get expired")
+        .expect("expired row");
+    assert_eq!(expired_read.status, "expired");
+    let read_until = expired_read.valid_until.expect("valid_until recorded");
+    assert!(
+        read_until < now,
+        "valid_until is in the past: {read_until:?}"
+    );
+    let future_read = get_record_tx(&mut tx, tenant(&seed), future)
+        .await
+        .expect("get future")
+        .expect("future row");
+    assert_eq!(future_read.status, "not_yet_valid");
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-4: two consecutive consolidations build a cumulative digest over ALL active memory, and
+/// the new digest supersedes the old one so only the newest is current.
+#[tokio::test]
+async fn two_consecutive_consolidations_produce_one_cumulative_digest() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-4-cumulative").await;
+    let alpha = remember(&db, &seed, seed.card, "alpha fact", None).await;
+    let beta = remember(&db, &seed, seed.card, "beta fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let first_rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("first rows");
+    assert_eq!(first_rows.len(), 2);
+    let first_digest = digest(seed.card, &first_rows).expect("first digest");
+    let first_digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &first_digest)
+        .await
+        .expect("write first digest");
+    tx.commit().await.expect("commit");
+
+    let gamma = remember(&db, &seed, seed.card, "gamma decision", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let second_rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("second rows");
+    assert_eq!(
+        second_rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![alpha, beta, gamma],
+        "the second consolidation reads previously stamped rows too"
+    );
+    let second_digest = digest(seed.card, &second_rows).expect("second digest");
+    assert_eq!(second_digest.rows_kept, 3);
+    assert_eq!(second_digest.rows_offered, 3);
+    assert!(second_digest.body.contains("alpha fact"));
+    assert!(second_digest.body.contains("beta fact"));
+    assert!(second_digest.body.contains("gamma decision"));
+    let second_digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &second_digest)
+        .await
+        .expect("write second digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let old = get_record_tx(&mut tx, tenant(&seed), first_digest_id)
+        .await
+        .expect("old digest")
+        .expect("old digest row");
+    assert_eq!(old.status, "superseded");
+    assert_eq!(old.superseded_by, Some(second_digest_id));
+    let new = get_record_tx(&mut tx, tenant(&seed), second_digest_id)
+        .await
+        .expect("new digest")
+        .expect("new digest row");
+    assert_eq!(new.status, "active");
+    let meta = new.meta.clone();
+    assert_eq!(meta["rows_offered"], 3);
+    assert_eq!(meta["rows_kept"], 3);
+    assert_eq!(meta["truncated"], false);
+    assert_eq!(meta["dropped_row_ids"], json!([]));
+
+    // Prompt selection sees only the newest digest (the old one is superseded) and no hot rows
+    // because every active row is consolidated.
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    let ids: Vec<Uuid> = selection.lines.iter().map(|line| line.id).collect();
+    assert_eq!(ids, vec![second_digest_id]);
+    let digest_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(second_digest_id))
+        .expect("digest entry");
+    assert_eq!(digest_entry["code"], "digest");
+    assert_eq!(digest_entry["truncated"], false);
+    assert_eq!(digest_entry["metadata"]["rows_kept"], 3);
+    assert!(
+        selection
+            .entries
+            .iter()
+            .all(|entry| entry["id"] != json!(first_digest_id)),
+        "the superseded digest is not offered"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // The newest digest's supersedes_id names the old digest, and its content hash is current.
+    let recorded_supersedes: Option<Uuid> = sqlx::query_scalar(
+        "SELECT supersedes_id FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(second_digest_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("supersedes link");
+    assert_eq!(recorded_supersedes, Some(first_digest_id));
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let latest_hash = latest_digest_content_hash_tx(&mut tx, tenant(&seed), seed.card)
+        .await
+        .expect("latest hash");
+    assert_eq!(
+        latest_hash.as_deref(),
+        Some(second_digest.content_hash.as_str())
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-4: 4-byte UTF-8 bodies truncate on character boundaries, every row is kept, and the
+/// truncation marker/meta are recorded instead of failing permanently.
+#[tokio::test]
+async fn multibyte_bodies_truncate_into_a_marked_digest_with_metadata() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-4-truncate").await;
+    let big = "😀".repeat(MAX_BODY_CHARS);
+    remember(&db, &seed, seed.card, &big, None).await;
+    remember(&db, &seed, seed.card, &big, None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("rows");
+    assert_eq!(rows.len(), 2);
+    let digest = digest(seed.card, &rows).expect("a 4-byte body must not fail the digest");
+    assert!(digest.truncated);
+    assert_eq!(digest.rows_offered, 2);
+    assert_eq!(digest.rows_kept, 2);
+    assert!(digest.dropped_row_ids.is_empty());
+    assert!(digest.body.len() <= MAX_DIGEST_BYTES);
+    assert!(digest.body.contains(TRUNCATION_MARKER));
+    assert_eq!(digest.body.matches(TRUNCATION_MARKER).count(), 2);
+    assert_eq!(digest.row_ids.len(), 2);
+
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &digest)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let meta = latest_digest_meta_tx(&mut tx, tenant(&seed), seed.card)
+        .await
+        .expect("digest meta")
+        .expect("a digest exists");
+    assert_eq!(meta["truncated"], true);
+    assert_eq!(meta["rows_offered"], 2);
+    assert_eq!(meta["rows_kept"], 2);
+    assert_eq!(meta["dropped_row_ids"], json!([]));
+    assert_eq!(meta["content_hash"], json!(digest.content_hash));
+    let stored: (String, Option<Uuid>) = sqlx::query_as(
+        "SELECT body, supersedes_id FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(digest_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("stored digest");
+    assert!(stored.0.len() <= MAX_DIGEST_BYTES);
+    assert!(stored.0.contains(TRUNCATION_MARKER));
+    assert_eq!(stored.1, None);
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-4: an unchanged active set hashes identically, so a rebuild is a no-op; a new row changes
+/// the hash.
+#[tokio::test]
+async fn unchanged_active_memory_hashes_identically_for_no_op_rebuild() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-4-hash").await;
+    remember(&db, &seed, seed.card, "one fact", None).await;
+    remember(&db, &seed, seed.card, "two facts", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    assert_eq!(
+        latest_digest_content_hash_tx(&mut tx, tenant(&seed), seed.card)
+            .await
+            .expect("hash before any digest"),
+        None
+    );
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("rows");
+    let first = digest(seed.card, &rows).expect("first");
+    let again = digest(seed.card, &rows).expect("again");
+    assert_eq!(first.content_hash, again.content_hash);
+    write_digest_tx(&mut tx, tenant(&seed), seed.card, &first)
+        .await
+        .expect("write");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let stored = latest_digest_content_hash_tx(&mut tx, tenant(&seed), seed.card)
+        .await
+        .expect("stored hash");
+    assert_eq!(stored.as_deref(), Some(first.content_hash.as_str()));
+    tx.rollback().await.expect("rollback");
+
+    remember(&db, &seed, seed.card, "three facts", None).await;
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("rows after new fact");
+    let changed = digest(seed.card, &rows).expect("changed");
+    assert_ne!(first.content_hash, changed.content_hash);
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-3: prompt selection is SQL-bounded and collapses history into one `history_cap` entry
+/// instead of one manifest entry per historical row.
+#[tokio::test]
+async fn prompt_selection_is_bounded_and_emits_one_history_cap() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-3-history-cap").await;
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta, created_at)
+         SELECT $1, $2, $3, 'fact', 'agent', 'historical fact ' || g, '{}'::jsonb,
+                now() - (g || ' seconds')::interval
+           FROM generate_series(1, 80) AS g",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed 80 rows");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: Vec::new(),
+            limit: 4,
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("bounded selection");
+    tx.rollback().await.expect("rollback");
+
+    assert_eq!(
+        selection.lines.len(),
+        4,
+        "the selector limit bounds the selection"
+    );
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.body.as_str())
+            .collect::<Vec<_>>(),
+        vec![
+            "historical fact 4",
+            "historical fact 3",
+            "historical fact 2",
+            "historical fact 1",
+        ],
+        "the newest four rows are selected, rendered oldest first"
+    );
+    assert!(
+        selection.entries.len() <= 10,
+        "the manifest is bounded, not one entry per historical row: {:?}",
+        selection.entries
+    );
+    let caps: Vec<&serde_json::Value> = selection
+        .entries
+        .iter()
+        .filter(|entry| entry["code"] == "history_cap")
+        .collect();
+    assert_eq!(
+        caps.len(),
+        1,
+        "exactly one history_cap entry: {:?}",
+        selection.entries
+    );
+    assert_eq!(caps[0]["omitted"], 75);
+}
+
+/// MEM-7: a caller-supplied `client_key` makes `memory.remember` idempotent — a retry returns
+/// the existing row of the same card instead of inserting a duplicate, across cards it is
+/// refused, and a blank key is refused.
+#[tokio::test]
+async fn a_client_key_makes_the_memory_write_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-7-client-key").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let first = insert_memory_with_outcome_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "the idempotent fact",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("remember-once-1"),
+        },
+    )
+    .await
+    .expect("first write");
+    assert!(first.created, "the first call creates the row");
+    let second = insert_memory_with_outcome_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "the idempotent fact (retry)",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("remember-once-1"),
+        },
+    )
+    .await
+    .expect("retry");
+    tx.commit().await.expect("commit");
+    assert!(!second.created, "a repeated client_key is not a new row");
+    assert_eq!(second.record.id, first.record.id);
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("row count");
+    assert_eq!(count, 1, "the retry inserted no duplicate");
+
+    // The same key on another card is refused rather than returning the first card's row.
+    let other_card = second_card(&db, &seed).await;
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let refused = insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: other_card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "stolen key",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("remember-once-1"),
+        },
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(MemoryStoreError::ClientKeyTaken(_))),
+        "a cross-card client_key collision is refused: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let blank = insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "blank key",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("   "),
+        },
+    )
+    .await;
+    assert!(
+        matches!(blank, Err(MemoryStoreError::ClientKeyBlank)),
+        "a blank client_key is refused: {blank:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-7: `run_id` provenance is validated against the tenant and the memory row's card and
+/// project — another card's run, a run from another project, and a foreign run are refused.
+#[tokio::test]
+async fn run_id_provenance_must_match_the_card_and_project() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-7-run-provenance").await;
+    let other_card = second_card(&db, &seed).await;
+    let other_run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(other_card)
+    .bind(seed.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("run on the other card");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let wrong_card = insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: Some(other_run),
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "another card's run",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            wrong_card,
+            Err(MemoryStoreError::RunOtherCard { run_id, .. }) if run_id == other_run
+        ),
+        "a run from another card is refused: {wrong_card:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // A run row that names the right card but another project is refused too.
+    let other_project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id, project_type_code, owner_user_id)
+         VALUES ($1, 'p2', 'Other project', $2, 'delivery', $3) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.programme)
+    .bind(seed.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("second project");
+    let wrong_project_run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status)
+         VALUES ($1, $2, $3, 'succeeded') RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .bind(other_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("run naming another project");
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let wrong_project = insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: Some(wrong_project_run),
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "another project's run",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            wrong_project,
+            Err(MemoryStoreError::RunOtherProject { run_id }) if run_id == wrong_project_run
+        ),
+        "a run from another project is refused: {wrong_project:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // A run of another tenant is invisible (RLS + the tenant predicate).
+    let foreign = support::seed_tenant(&db.super_pool, "mem-7-run-foreign").await;
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let cross_tenant = insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: Some(foreign.run),
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "another tenant's run",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await;
+    assert!(
+        matches!(
+            cross_tenant,
+            Err(MemoryStoreError::RunNotFound(run_id)) if run_id == foreign.run
+        ),
+        "a foreign run is not accepted: {cross_tenant:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // The same card's own run is accepted and recorded.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let accepted = insert_memory_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: Some(seed.run),
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "the card's own run",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await
+    .expect("the card's own run is valid provenance");
+    tx.commit().await.expect("commit");
+    assert_eq!(accepted.run_id, Some(seed.run));
 }

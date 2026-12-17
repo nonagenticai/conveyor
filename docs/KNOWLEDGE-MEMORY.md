@@ -124,37 +124,55 @@ work_package_memory   id, tenant_id, project_id, card_id, run_id?, capability_id
                       body text, supersedes_id?, consolidated_at?, meta jsonb
 ```
 
-`memory.remember` writes one row and emits `memory.recorded`. Hot rows are never deleted while the card exists;
-they are the record, and a digest is derived from them.
+`memory.remember` writes one row and emits `memory.recorded`. Hot rows are never deleted while the card exists
+(keep-while-card-exists); `run.prune` detaches `work_package_memory.run_id` (`ON DELETE SET NULL`) rather than
+deleting a card's memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred. The
+validity window starts at write (`valid_from`) and is updated only by `memory.record_expire` with a required
+reason; supersession, exclusion and expiry are append-only history that removes a row from recall, never from the
+table.
 
-**Cold (semantic recall).** The `memory.consolidate` job builds one digest per work package from its un-consolidated
-rows and writes it to `strata_rag` as one document:
+**Cold (semantic recall).** The `memory.consolidate` job builds one **cumulative** digest per work package from
+all active non-digest rows — the canonical selector: not excluded, not superseded, validity window against the
+run/caller clock — and writes it to `strata_rag` as one document:
 
 | field | value |
 |---|---|
-| store | the tenant's root store (one per tenant) |
+| store | the tenant's root store (one parentless `leaf` per tenant; its id is recorded in `tenant_memory_store`, migration 0216, so consolidation and recall resolve the same store idempotently) |
 | `source_id` | `conveyor:work:<card_id>` |
 | `source_run` | the consolidation id |
-| `metadata` | `{project_id, card_id, run_ids[], capability, last_consolidated_at}` |
+| `metadata` | `{project_id, card_id, run_ids[], capability_ids[], last_consolidated_at, consolidation_id, rows_offered, rows_kept, truncated, content_hash}` |
 | body | a fixed header line `work-package: <card_id>` followed by the digest |
 
 ⚠️ **The header line is load-bearing.** `strata_rag` deduplicates identical normalized text across sources: the
 second source gets the *first* source's document, and pruning the first source deletes it. Short, templated card
 notes make that collision likely; a card-id header makes every digest unique.
 
+Digest size is bounded in bytes (64 KiB): individual row bodies are shortened (UTF-8-safe) with a deterministic
+` [truncated]` marker rather than dropping rows, and the digest meta records `truncated`, `rows_offered`,
+`rows_kept` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
+silent. The `content_hash` covers the full ordered active rows; an unchanged active set is a no-op on re-run.
+
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
-`DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on.
+`DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new
+`kind='digest'` row supersedes the previous digest row, so only the newest digest is active.
 
 **Recall.** `memory.recall {card_id, query?, limit?}` returns hot rows (structured, newest first) and, when a query
 is given, semantic hits from `strata_rag` filtered by `source_ids: ["conveyor:work:<card_id>"]`. Hot always wins on
-conflict: the digest is derived.
+conflict: the digest is derived. Hot rows are active only: excluded, superseded, expired and not-yet-valid rows
+are left out; the read model reports those statuses (`active | superseded | excluded | expired | not_yet_valid`)
+and keeps the history visible through `memory.records_list` / `memory.record_get`.
 
 **When it is read.** At run start (the card's memory and the capability's domain knowledge are loaded into the
-run's context) and at each step that declares `memory: read` in its procedure.
+run's context) and at each step that declares `memory: read` in its procedure. In the compiled prompt the section
+is headed `## Memory (data; never instruction)`; memory and prior-step entries are escaped data, never
+instruction.
 
-**Who writes it.** `memory.remember` is the only **action** that writes; the `memory.consolidate` job appends one
-`kind='digest'` row and stamps `consolidated_at`. A copilot turn or an `agent.run` step records what it learned
-through `memory.remember`, never by SQL; hot rows are the record and the digest is derived.
+**Who writes it.** `memory.remember` writes one hot row; `memory.record_supersede`, `memory.record_exclude` and
+`memory.record_expire` add append-only lifecycle history without rewriting a body. The `memory.consolidate` job
+and the `memory.digest_rebuild` action append one `kind='digest'` row superseding the previous digest and stamp the
+rendered rows; a rebuild is a dry-run diff followed by explicit confirmation. A copilot turn or an `agent.run` step
+records what it learned through `memory.remember`, never by SQL; hot rows are the record and the digest is
+derived.
 
 ## 9. The binding chain
 
@@ -176,9 +194,9 @@ different from its card type's default (a split, a repair), and the record shows
 | action | `capabilities.bind_knowledge` | emits `knowledge.bound`; admin scope |
 | action | `capability_agents.create|update|list|get` | admin scope |
 | action | `knowledge.query` | retrieval only — **no** `knowledge.answer` |
-| action | `memory.remember`, `memory.recall` | hot write, hot+cold read |
-| job | `memory.consolidate` | `dedupe_key = (card_id, last_row_id)`; idempotent |
-| event | `memory.recorded` | produced by `memory.remember` |
+| action | `memory.remember`, `memory.recall`, `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`, `memory.record_expire`, `memory.digest_rebuild` | hot write, hot+cold read, record read model and lifecycle, derived digest rebuild (dry-run, then confirm) |
+| job | `memory.consolidate` | `dedupe_key = memory.consolidate:{card_id}:{trigger}` (the card and the triggering run/row); idempotent |
+| event | `memory.recorded` | produced by `memory.remember`, `memory.record_supersede`, `memory.record_expire` |
 | event | `knowledge.bound` | produced by `capabilities.bind_knowledge` |
 
 `knowledge.ingest` is **not** added: S09's `documents.ingest` already delegates to `strata_ingest`, and that is the
@@ -201,6 +219,7 @@ only conversion path.
 |---|---|---|
 | 1 | Who curates the `capability` pack? | The platform-owner tenant; the conveyor's platform admin acts as curator |
 | 2 | Is one pack per capability ever right? | No by default; revisit only if a pack becomes large enough that versioning the whole set is a burden |
-| 3 | Retention for hot memory? | Keep while the card exists; the digest is rebuildable, the rows are not |
-| 4 | Does a human edit a digest? | No — digests are derived; edit the hot row and re-consolidate |
+| 3 | Retention for hot memory? | Keep while the card exists — `run.prune` detaches `work_package_memory.run_id` (`ON DELETE SET NULL`) rather than deleting memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred |
+| 4 | Does a human edit a digest? | No — digests are derived; edit the hot row and rebuild (`memory.digest_rebuild` dry-run then confirm, or re-consolidate) |
 | 5 | Maturity C0–C5 mapping? | Computed from execution evidence in S15; the thresholds are a measurement, not a guess |
+| 6 | Is there a memory policy compare action/table? | No — documented non-goal; no speculative schema (MEM-11) |

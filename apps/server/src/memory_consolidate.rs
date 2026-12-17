@@ -1,21 +1,28 @@
 //! `memory.consolidate` — derive one work-package digest and write it to `strata_rag` (S15).
 //!
-//! Enqueued on **run completion only** (owner decision 2026-11-09): no nightly sweep. The job:
+//! Enqueued on **run completion** and on memory-record lifecycle changes (owner decision
+//! 2026-11-09; event-driven, no nightly sweep). The job:
 //!
-//! 1. reads the card's un-consolidated hot rows and builds the deterministic digest
-//!    (`work-package: <card_id>` header first — the header is what keeps strata's cross-source
-//!    dedupe from collapsing two cards' identical notes),
-//! 2. resolves the tenant's one memory store (a parentless **leaf**; a router cannot hold
-//!    documents) and creates it on first use,
-//! 3. ingests the digest under `source_id = conveyor:work:<card>` and a new `source_run`,
-//! 4. writes the derived `kind='digest'` row and stamps the covered rows in the same transaction,
-//! 5. prunes every older run of that source, keeping the one just written.
+//! 1. takes a per-`(tenant, card)` advisory lock so two consolidations of one card cannot race,
+//! 2. reads ALL active non-digest rows for the card (the canonical cumulative selector) and
+//!    builds the deterministic digest (`work-package: <card_id>` header first — the header is
+//!    what keeps strata's cross-source dedupe from collapsing two cards' identical notes),
+//! 3. resolves the tenant's one memory store through `tenant_memory_store` under the store
+//!    advisory lock (creating it on first use; never two root leaves),
+//! 4. ingests the digest under `source_id = conveyor:work:<card>` and the `source_run` carried
+//!    by the job payload (a retry reuses the same identity),
+//! 5. writes the derived `kind='digest'` row (superseding the previous digest) and stamps the
+//!    rendered rows in the same transaction,
+//! 6. commits, then prunes every older run of that source — best-effort, after the commit.
 //!
-//! Replay is idempotent: the covered rows are no longer un-consolidated, so a second run finds
-//! nothing and does nothing. The upstream call happens inside the caller's transaction, the same
-//! deliberate cost `documents.ingest` records — the client timeout bounds the hold.
+//! Replay/idempotency: the active rows' `content_hash` is stored in the digest meta; when it
+//! matches the newest digest's hash there is nothing to do. The upstream call happens inside the
+//! caller's transaction, the same deliberate cost `documents.ingest` records — the client
+//! timeout bounds the hold.
 
+use chrono::Utc;
 use conveyor_actions::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
+use conveyor_actions::memory::store::{MemoryStoreResolveError, resolve_memory_store};
 use conveyor_domain::TenantId;
 use conveyor_domain::memory::{digest, digest_source_id, digest_source_run};
 use conveyor_store as store;
@@ -27,22 +34,44 @@ use uuid::Uuid;
 use crate::worker::JobFailure;
 
 /// Run one `memory.consolidate` job.
+///
+/// The digest is CUMULATIVE: it covers every active non-digest row for the card (the canonical
+/// selector), not only rows not yet stamped. An unchanged active set hashes to the same
+/// `content_hash` as the newest digest and is a no-op (no document, no new row, no prune).
 pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(), JobFailure> {
     let card_id = payload
         .get("card_id")
         .and_then(Value::as_str)
         .and_then(|raw| Uuid::parse_str(raw).ok())
         .ok_or_else(|| JobFailure::permanent("memory.consolidate needs a card_id"))?;
+    // The consolidation identity is carried by the payload so a retry writes the same source_run.
+    // Payloads queued before the identity existed (and direct test calls) get a fresh one.
+    let consolidation_id = payload
+        .get("consolidation_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .or_else(|| {
+            payload
+                .get("source_run")
+                .and_then(Value::as_str)
+                .and_then(|raw| Uuid::parse_str(raw).ok())
+        })
+        .unwrap_or_else(Uuid::now_v7);
+    let source_run = digest_source_run(consolidation_id);
 
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    store::memory::lock_memory_consolidation_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
 
-    let rows = store::memory::unconsolidated_for_card_tx(&mut tx, tenant, card_id)
+    let as_of = Utc::now();
+    let rows = store::memory::active_for_consolidation_tx(&mut tx, tenant, card_id, as_of)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
     if rows.is_empty() {
-        // Nothing new since the last consolidation (or a replay): the job's contract is a no-op.
+        // Nothing active to consolidate (or a replay): the job's contract is a no-op.
         return Ok(());
     }
     let digest = digest(card_id, &rows).map_err(|error| {
@@ -50,6 +79,13 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
             "memory.consolidate: cannot build a digest: {error}"
         ))
     })?;
+    let previous_hash = store::memory::latest_digest_content_hash_tx(&mut tx, tenant, card_id)
+        .await
+        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+    if previous_hash.as_deref() == Some(digest.content_hash.as_str()) {
+        // Unchanged active memory: the accumulated digest already covers it byte-for-byte.
+        return Ok(());
+    }
     let context = store::memory::context_for_card_tx(&mut tx, tenant, card_id)
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
@@ -78,77 +114,148 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         )
     })?;
 
-    let store_id = memory_store(&client, &token, tenant).await?;
-    let consolidation_id = Uuid::now_v7();
+    let store_id = resolve_memory_store(&mut tx, &client, &token, tenant, true)
+        .await
+        .map_err(store_failure)?
+        .ok_or_else(|| {
+            JobFailure::permanent("memory.consolidate: the tenant memory store could not be made")
+        })?;
     let source_id = digest_source_id(card_id);
-    let source_run = digest_source_run(consolidation_id);
     let document = json!({
-        "text": digest.body,
+        "text": &digest.body,
         "source": "conveyor",
-        "source_id": source_id,
-        "source_run": source_run,
+        "source_id": &source_id,
+        "source_run": &source_run,
         "metadata": {
             "project_id": context.project_id,
             "card_id": card_id,
             "run_ids": context.run_ids,
             "capability_ids": context.capability_ids,
+            "last_consolidated_at": as_of,
+            "consolidation_id": consolidation_id,
             "rows_offered": digest.rows_offered,
+            "rows_kept": digest.rows_kept,
             "truncated": digest.truncated,
+            "content_hash": &digest.content_hash,
         },
     });
-    client
+    let response = client
         .ingest_document(&token, tenant, store_id, &document)
         .await
         .map_err(strata_failure)?;
+    verify_ingest_response(&response, &source_id, &source_run)?;
 
-    store::memory::write_digest_tx(&mut tx, tenant, card_id, &digest)
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
-
-    // Immutable documents: keep exactly the run just written, delete every older one. The ingest
-    // above is a precondition, not just an order: strata refuses a prune whose `except_run`
-    // carries no document (`empty_sync_run`, measured 2026-11-09) — ingesting first is what makes
-    // the guard pass, and what stops a failed ingest from deleting the last digest.
-    client
-        .prune_source(&token, tenant, &source_id, &source_run)
-        .await
-        .map_err(strata_failure)?;
+    store::memory::write_digest_with_provenance_tx(
+        &mut tx,
+        tenant,
+        card_id,
+        &digest,
+        Some(&source_id),
+        Some(&source_run),
+    )
+    .await
+    .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
 
     tx.commit()
         .await
         .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+
+    // Immutable documents: keep exactly the run just written, delete every older one. The DB
+    // digest row is already committed, so a prune failure is best-effort and never rolls back or
+    // fails the job: the next consolidation's ingest-then-prune will retire the older run. The
+    // ingest above is a precondition (strata refuses a prune whose `except_run` carries no
+    // document, `empty_sync_run` measured 2026-11-09).
+    if let Err(error) = client
+        .prune_source(&token, tenant, &source_id, &source_run)
+        .await
+    {
+        tracing::warn!(
+            %error,
+            %card_id,
+            "memory.consolidate: digest committed; best-effort prune of the older run failed"
+        );
+    }
     Ok(())
 }
 
-/// The tenant's single memory store, created on first use.
-///
-/// A parentless `leaf` is the only shape that can hold documents directly; the S15 owner decision
-/// is one store per tenant, so an existing parentless leaf is reused and never duplicated.
-async fn memory_store(client: &Strata, token: &str, tenant: TenantId) -> Result<Uuid, JobFailure> {
-    let stores = client.stores(token, tenant).await.map_err(strata_failure)?;
-    if let Some(store) = stores
-        .iter()
-        .find(|store| store.parent_id.is_none() && store.kind == "leaf")
+/// Check that the ingest response names the document or the `source_run` we just wrote, so the
+/// prune's `except_run` cannot be sent against a document the upstream did not confirm.
+fn verify_ingest_response(
+    response: &Value,
+    source_id: &str,
+    source_run: &str,
+) -> Result<(), JobFailure> {
+    let Some(object) = response.as_object() else {
+        return Err(JobFailure::permanent(
+            "memory.consolidate: the ingest response is not a JSON object",
+        ));
+    };
+    let nested = object.get("document").and_then(Value::as_object);
+    let field = |name: &str| response_field(object, nested, name);
+    if let Some(value) = field("source_run")
+        && value != source_run
     {
-        return Ok(store.id);
+        return Err(JobFailure::permanent(format!(
+            "memory.consolidate: the ingest response named source_run {value:?}, expected {source_run:?}"
+        )));
     }
-    client
-        .create_root_store(token, tenant, "conveyor-memory")
-        .await
-        .map_err(strata_failure)
+    if let Some(value) = field("source_id")
+        && value != source_id
+    {
+        return Err(JobFailure::permanent(format!(
+            "memory.consolidate: the ingest response named source_id {value:?}, expected {source_id:?}"
+        )));
+    }
+    let names_run = field("source_run") == Some(source_run);
+    let names_document = field("id").is_some_and(|value| !value.is_empty())
+        || field("document_id").is_some_and(|value| !value.is_empty());
+    if !names_run && !names_document {
+        return Err(JobFailure::permanent(
+            "memory.consolidate: the ingest response named neither the document nor its source_run",
+        ));
+    }
+    Ok(())
 }
 
-/// A strata error as a job failure: a credential/request refusal will not improve on retry; a
-/// transport or 5xx failure might.
+fn response_field<'a>(
+    object: &'a serde_json::Map<String, Value>,
+    nested: Option<&'a serde_json::Map<String, Value>>,
+    name: &str,
+) -> Option<&'a str> {
+    object.get(name).and_then(Value::as_str).or_else(|| {
+        nested
+            .and_then(|document| document.get(name))
+            .and_then(Value::as_str)
+    })
+}
+
+/// A store-resolution failure as a job failure.
+fn store_failure(error: MemoryStoreResolveError) -> JobFailure {
+    match error {
+        MemoryStoreResolveError::Memory(store::memory::MemoryStoreError::Database(error)) => {
+            JobFailure::retryable(format!("database: {error}"))
+        }
+        MemoryStoreResolveError::Memory(error) => {
+            JobFailure::permanent(format!("memory.consolidate: {error}"))
+        }
+        MemoryStoreResolveError::Strata(error) => strata_failure(error),
+    }
+}
+
+/// A strata error as a job failure: auth and protocol defects are permanent; transient transport,
+/// 5xx and refusals (the documented retryable class) are retried.
 fn strata_failure(error: StrataError) -> JobFailure {
     match error {
-        StrataError::Unauthorized | StrataError::Refused { .. } | StrataError::Protocol => {
+        StrataError::Unauthorized | StrataError::Protocol => {
             JobFailure::permanent(format!("memory.consolidate: {error}"))
         }
         StrataError::Unavailable => {
             JobFailure::permanent("memory.consolidate: strata_rag is not configured")
         }
-        StrataError::NotFound | StrataError::Server { .. } | StrataError::Transport(_) => {
+        StrataError::Refused { .. }
+        | StrataError::NotFound
+        | StrataError::Server { .. }
+        | StrataError::Transport(_) => {
             JobFailure::retryable(format!("memory.consolidate: {error}"))
         }
     }

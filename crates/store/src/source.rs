@@ -134,6 +134,89 @@ pub struct HitAdmission {
     pub passage_id: Option<Uuid>,
 }
 
+/// The lesson statement projected into the source read model on promotion.
+#[derive(Clone, Debug)]
+pub struct LessonSourceDraft {
+    /// Tenant-unique source key (`lesson/{lesson_id}`).
+    pub key: String,
+    /// Human title for the source.
+    pub title: String,
+    /// The lesson statement, kept verbatim as the passage content.
+    pub statement: String,
+    /// Provenance naming the lesson and the governed-asset draft.
+    pub origin: Value,
+    /// Structured detail carried on the source row.
+    pub meta: Value,
+    /// The reviewing person, when known.
+    pub reviewer: Option<Uuid>,
+}
+
+/// Upsert the `source(kind = 'lesson')` row and its one ordinal-0 enabled reviewed passage.
+///
+/// Runs in the caller's transaction so the source, passage, governed asset and lesson state
+/// commit together. Re-promoting the same lesson updates the existing source and passage in
+/// place; no pack or capability pin is written here — publication stays a separate gate.
+pub async fn upsert_lesson_source_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    draft: &LessonSourceDraft,
+) -> Result<(Uuid, Uuid), sqlx::Error> {
+    let source_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO source AS s
+             (tenant_id, key, title, kind, origin, imported_at, imported_by,
+              extracted_at, extraction_state, reviewed_at, reviewed_by, meta)
+         VALUES ($1, $2, $3, 'lesson', $4, now(), $5, now(), 'extracted', now(), $5, $6)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET
+             title = EXCLUDED.title,
+             kind = 'lesson',
+             origin = EXCLUDED.origin,
+             imported_at = COALESCE(s.imported_at, EXCLUDED.imported_at),
+             imported_by = COALESCE(s.imported_by, EXCLUDED.imported_by),
+             extracted_at = COALESCE(s.extracted_at, EXCLUDED.extracted_at),
+             extraction_state = 'extracted',
+             extraction_error = NULL,
+             reviewed_at = COALESCE(s.reviewed_at, EXCLUDED.reviewed_at),
+             reviewed_by = COALESCE(s.reviewed_by, EXCLUDED.reviewed_by),
+             meta = EXCLUDED.meta,
+             version = s.version + 1,
+             updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&draft.key)
+    .bind(&draft.title)
+    .bind(&draft.origin)
+    .bind(draft.reviewer)
+    .bind(&draft.meta)
+    .fetch_one(&mut *conn)
+    .await?;
+    let passage_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO source_passage AS p
+             (tenant_id, source_id, ordinal, locator, content, extract_state, review_state,
+              reviewed_by, reviewed_at, enabled, meta)
+         VALUES ($1, $2, 0, 'statement', $3, 'extracted', 'reviewed', $4, now(), true, $5)
+         ON CONFLICT (source_id, ordinal) DO UPDATE SET
+             locator = EXCLUDED.locator,
+             content = EXCLUDED.content,
+             extract_state = 'extracted',
+             review_state = 'reviewed',
+             reviewed_by = COALESCE(EXCLUDED.reviewed_by, p.reviewed_by),
+             reviewed_at = COALESCE(p.reviewed_at, EXCLUDED.reviewed_at),
+             enabled = true,
+             meta = EXCLUDED.meta,
+             updated_at = now()
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_id)
+    .bind(&draft.statement)
+    .bind(draft.reviewer)
+    .bind(&draft.meta)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok((source_id, passage_id))
+}
+
 const SOURCE_COLUMNS: &str = "id, key, title, kind, media_type, origin, licence, verifier, \
      next_review_at, imported_at, imported_by, extracted_at, extraction_state, extraction_error, \
      reviewed_at, reviewed_by, meta, version, created_at, updated_at";

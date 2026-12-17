@@ -889,10 +889,10 @@ pub async fn transition_run_tx(
 /// `store::memory::insert_memory_tx` in the caller's transaction: the row and the terminal status
 /// commit together or not at all. A child run shares its parent's card and is part of the parent's
 /// attempt (writing one row per child would crowd the card's hot rows); a card-less run has no
-/// work package. The consolidation job is still one per card: the dedupe key is deliberately the
-/// card, not `(card, run)` — two runs that finish together collapse into one consolidation, which
-/// reads every un-consolidated row anyway. The job is idempotent, so a replay after a crash writes
-/// no second document.
+/// work package. A failed root run also records its proposed execution lesson in the same
+/// transaction. The consolidation job is keyed by the card and the triggering run
+/// (`memory.consolidate:{card_id}:{run_id}`) with the consolidation identity in its payload, so
+/// a new trigger arriving mid-flight is not swallowed and a retry reuses the same source_run.
 async fn record_run_memory(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -902,19 +902,51 @@ async fn record_run_memory(
     if !run.status.is_terminal() {
         return Ok(());
     }
+    if is_root && run.status == RunStatus::Failed {
+        crate::lesson::record_execution_tx(
+            conn,
+            tenant,
+            crate::lesson::NewExecutionLesson {
+                run_id: run.id,
+                card_id: run.card_id,
+                programme_id: None,
+                statement: String::new(),
+                recorded_by: None,
+                proposer_kind: Some("service".to_owned()),
+                meta: serde_json::json!({
+                    "trigger": "failed_run",
+                    "run_id": run.id,
+                    "status": run.status.as_str(),
+                    "error_class": run.error_class,
+                }),
+            },
+        )
+        .await
+        .map_err(|error| match error {
+            crate::lesson::LessonStoreError::Database(error) => RunStoreError::Database(error),
+            other => RunStoreError::Database(sqlx::Error::Protocol(other.to_string())),
+        })?;
+    }
     let Some(card_id) = run.card_id else {
         // A project-scoped run has no work package.
         return Ok(());
     };
     if is_root {
         let body = run_memory_body(run);
+        let capability_id: Option<Uuid> =
+            sqlx::query_scalar("SELECT capability_id FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(run.id)
+                .fetch_optional(&mut *conn)
+                .await?
+                .flatten();
         crate::memory::insert_memory_tx(
             conn,
             tenant,
             &crate::memory::NewMemory {
                 card_id,
                 run_id: Some(run.id),
-                capability_id: None,
+                capability_id,
                 kind: conveyor_domain::memory::MemoryKind::Attempt,
                 source: conveyor_domain::memory::MemorySource::System,
                 body: &body,
@@ -925,20 +957,12 @@ async fn record_run_memory(
                     "status": run.status.as_str(),
                     "error_class": run.error_class,
                 }),
+                client_key: None,
             },
         )
         .await?;
     }
-    crate::jobs::enqueue_tx(
-        conn,
-        tenant,
-        "memory.consolidate",
-        &format!("memory.consolidate:{card_id}"),
-        serde_json::json!({"card_id": card_id, "run_id": run.id}),
-        None,
-        1,
-    )
-    .await?;
+    crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id)).await?;
     Ok(())
 }
 

@@ -362,13 +362,15 @@ pub async fn compile_for_run_with_manifest(
         "sections": section_budgets,
         "memory_limit": memory_selector.limit,
         "memory_step_limit": memory_selector.step_limit,
+        "memory_steps_selected": facts.prior_steps.len(),
         "knowledge_top_k": knowledge_top_k,
     });
 
     let prompt = compile(record, facts, reference)?;
     budget["rendered_chars"] = json!(prompt.text.chars().count());
 
-    let mut entries: Vec<Value> = selection.memory_entries;
+    let mut entries: Vec<Value> = selection.step_entries;
+    entries.extend(selection.memory_entries);
     entries.extend(knowledge_entries);
     let reconstructable = missing.is_empty();
     let manifest = CompiledContextManifest {

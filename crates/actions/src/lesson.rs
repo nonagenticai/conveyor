@@ -212,6 +212,39 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
             "lesson_exists",
             format!("{action}: lesson {id} already holds this statement in state {state}"),
         ),
+        LessonStoreError::FindingKeyTaken {
+            cadence_id,
+            finding_key,
+        } => ActionError::new(
+            409,
+            "conflict",
+            match cadence_id {
+                Some(cadence_id) => format!(
+                    "{action}: the cadence {cadence_id} already has a lesson for finding key \
+                     {finding_key:?}"
+                ),
+                None => format!(
+                    "{action}: a lesson already holds finding key {finding_key:?} in this cadence"
+                ),
+            },
+        ),
+        LessonStoreError::Excluded(id) => ActionError::new(
+            409,
+            "lesson_excluded",
+            format!(
+                "{action}: lesson {id} is excluded from recall and cannot be reviewed or promoted"
+            ),
+        ),
+        LessonStoreError::RunNotFailed { id, status } => ActionError::new(
+            409,
+            "lesson_run_not_failed",
+            format!("{action}: run {id} is {status}, not failed"),
+        ),
+        LessonStoreError::RunNotRoot(id) => ActionError::new(
+            409,
+            "lesson_run_not_root",
+            format!("{action}: run {id} is a child run; execution lessons record root runs"),
+        ),
         LessonStoreError::RejectedWithoutNewEvidence(id) => ActionError::new(
             409,
             "lesson_rejected",
@@ -251,7 +284,7 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
 /// The statement hash that identifies a re-proposal. Only the statement is hashed: new evidence
 /// must find the rejected row it belongs to, not create a second one.
 fn statement_fingerprint(statement: &str) -> String {
-    crate::spec::sha256_hex(format!("lesson:v1\0{}", statement.trim()).as_bytes())
+    store::lesson::statement_fingerprint(statement)
 }
 
 fn meta_object(meta: Option<Value>) -> Value {
@@ -435,6 +468,15 @@ async fn lessons_review(
     let lesson = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
         .await
         .map_err(|error| lesson_error(error, "lessons.review"))?;
+    if store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, lesson.id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.review"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::Excluded(lesson.id),
+            "lessons.review",
+        ));
+    }
     if lesson.proposer_id == Some(ctx.actor_id) {
         return Err(ActionError::new(
             409,
@@ -499,6 +541,15 @@ async fn lessons_promote(
     let lesson = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
         .await
         .map_err(|error| lesson_error(error, "lessons.promote"))?;
+    if store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, lesson.id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.promote"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::Excluded(lesson.id),
+            "lessons.promote",
+        ));
+    }
     if lesson.state != "reviewed" && lesson.state != "promoted" {
         return Err(ActionError::new(
             409,
@@ -601,5 +652,14 @@ async fn lessons_get(
     let row = store::lesson::get_tx(&mut *tx, ctx.tenant, input.lesson_id)
         .await
         .map_err(|error| lesson_error(error, "lessons.get"))?;
+    if store::lesson::is_excluded_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| lesson_error(error, "lessons.get"))?
+    {
+        return Err(lesson_error(
+            LessonStoreError::NotFound(row.id),
+            "lessons.get",
+        ));
+    }
     Ok(HandlerOutput::ok(view(row)))
 }

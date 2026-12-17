@@ -4,8 +4,10 @@
 //!
 //! Records come from both `work_package_memory` (hot work-package rows) and `lesson`
 //! (organisational memory). The read exposes the taxonomy, status, origin, validity and
-//! supersession; a correction adds a successor (the original stays) and an exclusion is an
-//! append-only row with a required reason (the original stays and is kept out of recall).
+//! supersession; a correction adds a successor (the original stays), an exclusion is an
+//! append-only row with a required reason (the original stays and is kept out of recall), and a
+//! validity update (`memory.record_expire`) may set `valid_until`/`valid_from` while never
+//! rewriting the body or the supersession chain.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -208,8 +210,59 @@ impl RecordSqlRow {
     }
 }
 
-const RECORDS_CTE: &str = "WITH records AS (
-    SELECT
+/// The two shared CTEs and the opening of the combined `records` CTE: the latest exclusion per
+/// `(record_kind, record_id)` (`memory_record_exclusion_record_idx` supplies that order) and
+/// the latest successor per `superseded_id` (`work_package_memory_supersedes_idx`).
+const RECORDS_CTE_PREFIX: &str = "WITH
+record_exclusions AS (
+    SELECT DISTINCT ON (e.record_kind, e.record_id)
+           e.record_kind, e.record_id, e.id, e.reason, e.excluded_at, e.excluded_by
+      FROM memory_record_exclusion e
+     WHERE e.tenant_id = $1
+     ORDER BY e.record_kind, e.record_id, e.excluded_at DESC, e.id DESC
+),
+latest_successors AS (
+    SELECT DISTINCT ON (s.supersedes_id)
+           s.supersedes_id, s.id AS successor_id
+      FROM work_package_memory s
+     WHERE s.tenant_id = $1
+       AND s.supersedes_id IS NOT NULL
+     ORDER BY s.supersedes_id, s.created_at DESC, s.id DESC
+),
+records AS (";
+
+const MEMORY_TAXONOMY_SQL: &str = "CASE m.kind
+            WHEN 'attempt' THEN 'observation'
+            WHEN 'fact' THEN 'claim'
+            WHEN 'decision' THEN 'decision'
+            WHEN 'blocker' THEN 'blocker'
+            WHEN 'digest' THEN 'summary'
+            ELSE 'claim'
+        END";
+
+/// A lesson names its taxonomy in `meta.taxonomy` when it matches one of the seven known
+/// taxonomies; anything else (including no key, or a non-object `meta`) stays
+/// `lesson_candidate`. This keeps `verdict` and the other taxonomies reachable from lessons.
+const LESSON_TAXONOMY_SQL: &str = "CASE
+            WHEN l.meta->>'taxonomy' IN ('observation', 'claim', 'verdict',
+                                         'decision', 'blocker', 'summary', 'lesson_candidate')
+                THEN l.meta->>'taxonomy'
+            ELSE 'lesson_candidate'
+        END";
+
+const MEMORY_STATUS_SQL: &str = "CASE
+            WHEN ex.id IS NOT NULL THEN 'excluded'
+            WHEN succ.successor_id IS NOT NULL THEN 'superseded'
+            WHEN m.valid_until IS NOT NULL AND m.valid_until <= $2 THEN 'expired'
+            WHEN m.valid_from IS NOT NULL AND m.valid_from > $2 THEN 'not_yet_valid'
+            ELSE 'active'
+        END";
+
+/// An excluded lesson reports `excluded`, never its lifecycle state, so a status filter for
+/// `excluded` matches it.
+const LESSON_STATUS_SQL: &str = "CASE WHEN ex.id IS NOT NULL THEN 'excluded' ELSE l.state END";
+
+const MEMORY_ARM_TEMPLATE: &str = "SELECT
         'work_package_memory'::text AS record_kind,
         m.id,
         m.card_id,
@@ -228,44 +281,22 @@ const RECORDS_CTE: &str = "WITH records AS (
         m.created_at AS updated_at,
         NULL::jsonb AS evidence,
         NULL::bigint AS version,
-        CASE m.kind
-            WHEN 'attempt' THEN 'observation'
-            WHEN 'fact' THEN 'claim'
-            WHEN 'decision' THEN 'decision'
-            WHEN 'blocker' THEN 'blocker'
-            WHEN 'digest' THEN 'summary'
-            ELSE 'claim'
-        END AS taxonomy,
+        __TAXONOMY__ AS taxonomy,
         ex.id AS exclusion_id,
         ex.reason AS exclusion_reason,
         ex.excluded_at,
         ex.excluded_by,
-        (SELECT s.id
-           FROM work_package_memory s
-          WHERE s.tenant_id = m.tenant_id AND s.supersedes_id = m.id
-          ORDER BY s.created_at DESC, s.id DESC
-          LIMIT 1) AS superseded_by,
-        CASE
-            WHEN ex.id IS NOT NULL THEN 'excluded'
-            WHEN EXISTS (
-                SELECT 1 FROM work_package_memory s
-                 WHERE s.tenant_id = m.tenant_id AND s.supersedes_id = m.id
-            ) THEN 'superseded'
-            ELSE 'active'
-        END AS status
+        succ.successor_id AS superseded_by,
+        __STATUS__ AS status
       FROM work_package_memory m
-      LEFT JOIN LATERAL (
-          SELECT e.id, e.reason, e.excluded_at, e.excluded_by
-            FROM memory_record_exclusion e
-           WHERE e.tenant_id = m.tenant_id
-             AND e.record_kind = 'work_package_memory'
-             AND e.record_id = m.id
-           ORDER BY e.excluded_at DESC, e.id DESC
-           LIMIT 1
-      ) ex ON true
+      LEFT JOIN record_exclusions ex
+        ON ex.record_kind = 'work_package_memory' AND ex.record_id = m.id
+      LEFT JOIN latest_successors succ
+        ON succ.supersedes_id = m.id
      WHERE m.tenant_id = $1
-    UNION ALL
-    SELECT
+       __FILTER__";
+
+const LESSON_ARM_TEMPLATE: &str = "SELECT
         'lesson'::text AS record_kind,
         l.id,
         NULL::uuid AS card_id,
@@ -284,32 +315,115 @@ const RECORDS_CTE: &str = "WITH records AS (
         l.updated_at,
         l.evidence,
         l.version,
-        'lesson_candidate'::text AS taxonomy,
+        __TAXONOMY__ AS taxonomy,
         ex.id AS exclusion_id,
         ex.reason AS exclusion_reason,
         ex.excluded_at,
         ex.excluded_by,
         NULL::uuid AS superseded_by,
-        l.state AS status
+        __STATUS__ AS status
       FROM lesson l
-      LEFT JOIN LATERAL (
-          SELECT e.id, e.reason, e.excluded_at, e.excluded_by
-            FROM memory_record_exclusion e
-           WHERE e.tenant_id = l.tenant_id
-             AND e.record_kind = 'lesson'
-             AND e.record_id = l.id
-           ORDER BY e.excluded_at DESC, e.id DESC
-           LIMIT 1
-      ) ex ON true
+      LEFT JOIN record_exclusions ex
+        ON ex.record_kind = 'lesson' AND ex.record_id = l.id
      WHERE l.tenant_id = $1
-)";
+       __FILTER__";
+
+fn memory_arm(filter: &str) -> String {
+    MEMORY_ARM_TEMPLATE
+        .replace("__TAXONOMY__", MEMORY_TAXONOMY_SQL)
+        .replace("__STATUS__", MEMORY_STATUS_SQL)
+        .replace("__FILTER__", filter)
+}
+
+fn lesson_arm(filter: &str) -> String {
+    LESSON_ARM_TEMPLATE
+        .replace("__TAXONOMY__", LESSON_TAXONOMY_SQL)
+        .replace("__STATUS__", LESSON_STATUS_SQL)
+        .replace("__FILTER__", filter)
+}
+
+/// The exact `memory.records_list` statement. Exposed for the EXPLAIN parity test so the plan
+/// assertion runs the production SQL rather than a copy of it.
+///
+/// Every filter is applied inside its own UNION arm before the per-arm `ORDER BY ... LIMIT $10`;
+/// the per-arm top-N is a subset of the full order so the outer `ORDER BY ... LIMIT $10` returns
+/// the same page, while each arm can walk its `(tenant_id, created_at DESC, id DESC)` index
+/// instead of sorting the union. Tenant/card/kind/cursor predicates are pushed into both arms.
+#[doc(hidden)]
+pub fn list_records_sql() -> String {
+    let memory = memory_arm(
+        "AND ($3::uuid IS NULL OR m.card_id = $3)
+       AND ($4::text IS NULL OR $4 = 'work_package_memory')
+       AND ($7::boolean OR ex.id IS NULL)
+       AND ($8::timestamptz IS NULL OR (m.created_at, m.id) < ($8, $9))",
+    );
+    let lesson = lesson_arm(
+        "AND $3::uuid IS NULL
+       AND ($4::text IS NULL OR $4 = 'lesson')
+       AND ($7::boolean OR ex.id IS NULL)
+       AND ($8::timestamptz IS NULL OR (l.created_at, l.id) < ($8, $9))",
+    );
+    format!(
+        "{RECORDS_CTE_PREFIX}
+    (SELECT * FROM (
+{memory}
+    ) m_records
+    WHERE ($5::text IS NULL OR taxonomy = $5)
+      AND ($6::text IS NULL OR status = $6)
+    ORDER BY created_at DESC, id DESC
+    LIMIT $10)
+    UNION ALL
+    (SELECT * FROM (
+{lesson}
+    ) l_records
+    WHERE ($5::text IS NULL OR taxonomy = $5)
+      AND ($6::text IS NULL OR status = $6)
+    ORDER BY created_at DESC, id DESC
+    LIMIT $10)
+)
+{RECORD_SELECT}
+ ORDER BY created_at DESC, id DESC
+ LIMIT $10"
+    )
+}
+
+/// The exact `memory.record_get` statement (see [`list_records_sql`]).
+#[doc(hidden)]
+pub fn get_record_sql() -> String {
+    let memory = memory_arm("AND m.id = $3");
+    let lesson = lesson_arm("AND l.id = $3");
+    format!(
+        "{RECORDS_CTE_PREFIX}
+    {memory}
+    UNION ALL
+    {lesson}
+)
+{RECORD_SELECT}"
+    )
+}
+
+/// The exact direct-successors statement (see [`list_records_sql`]).
+#[doc(hidden)]
+pub fn successors_sql() -> String {
+    let memory = memory_arm("AND m.supersedes_id = $3");
+    let lesson = lesson_arm("AND false");
+    format!(
+        "{RECORDS_CTE_PREFIX}
+    {memory}
+    UNION ALL
+    {lesson}
+)
+{RECORD_SELECT}
+ ORDER BY created_at DESC, id DESC"
+    )
+}
 
 const RECORD_SELECT: &str = "SELECT record_kind, id, card_id, project_id, run_id, capability_id, \
     kind, source, body, meta, supersedes_id, supersedes_reason, valid_from, valid_until, \
     created_at, updated_at, evidence, version, taxonomy, status, exclusion_id, \
     exclusion_reason, excluded_at, excluded_by, superseded_by FROM records";
 
-/// One page of records, newest first.
+/// One page of records, newest first, with status derived as of the caller's clock.
 pub async fn list_records_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -317,20 +431,23 @@ pub async fn list_records_tx(
     cursor: Option<(DateTime<Utc>, Uuid)>,
     limit: i64,
 ) -> Result<Vec<MemoryRecordRow>, sqlx::Error> {
-    let sql = format!(
-        "{RECORDS_CTE}
-         {RECORD_SELECT}
-          WHERE ($2::uuid IS NULL OR card_id = $2)
-            AND ($3::text IS NULL OR record_kind = $3)
-            AND ($4::text IS NULL OR taxonomy = $4)
-            AND ($5::text IS NULL OR status = $5)
-            AND ($6::boolean OR exclusion_id IS NULL)
-            AND ($7::timestamptz IS NULL OR (created_at, id) < ($7, $8))
-          ORDER BY created_at DESC, id DESC
-          LIMIT $9"
-    );
+    list_records_as_of_tx(conn, tenant, filter, cursor, limit, Utc::now()).await
+}
+
+/// One page of records as of an explicit timestamp (status: active, superseded, excluded,
+/// expired, not_yet_valid).
+pub async fn list_records_as_of_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &MemoryRecordFilter,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+    as_of: DateTime<Utc>,
+) -> Result<Vec<MemoryRecordRow>, sqlx::Error> {
+    let sql = list_records_sql();
     let rows: Vec<RecordSqlRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .bind(as_of)
         .bind(filter.card_id)
         .bind(filter.record_kind.as_deref())
         .bind(filter.taxonomy.as_deref())
@@ -344,15 +461,26 @@ pub async fn list_records_tx(
     Ok(rows.into_iter().map(RecordSqlRow::into_record).collect())
 }
 
-/// One record by id, from either memory table.
+/// One record by id, from either memory table, with status derived as of the caller's clock.
 pub async fn get_record_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
 ) -> Result<Option<MemoryRecordRow>, sqlx::Error> {
-    let sql = format!("{RECORDS_CTE} {RECORD_SELECT} WHERE id = $2");
+    get_record_as_of_tx(conn, tenant, id, Utc::now()).await
+}
+
+/// One record by id as of an explicit timestamp.
+pub async fn get_record_as_of_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    as_of: DateTime<Utc>,
+) -> Result<Option<MemoryRecordRow>, sqlx::Error> {
+    let sql = get_record_sql();
     let row: Option<RecordSqlRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
+        .bind(as_of)
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?;
@@ -365,22 +493,14 @@ pub async fn successors_of_tx(
     tenant: TenantId,
     id: Uuid,
 ) -> Result<Vec<MemoryRecordRow>, sqlx::Error> {
-    let ids: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM work_package_memory
-          WHERE tenant_id = $1 AND supersedes_id = $2
-          ORDER BY created_at DESC, id DESC",
-    )
-    .bind(tenant.as_uuid())
-    .bind(id)
-    .fetch_all(&mut *conn)
-    .await?;
-    let mut out = Vec::with_capacity(ids.len());
-    for child_id in ids {
-        if let Some(record) = get_record_tx(&mut *conn, tenant, child_id).await? {
-            out.push(record);
-        }
-    }
-    Ok(out)
+    let sql = successors_sql();
+    let rows: Vec<RecordSqlRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(Utc::now())
+        .bind(id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(RecordSqlRow::into_record).collect())
 }
 
 /// Record an exclusion with its required reason; the original row is left untouched.
@@ -439,5 +559,58 @@ pub async fn work_package_record_tx(
     if record.record_kind != "work_package_memory" {
         return Err(MemoryRecordError::NotAWorkPackageRecord(id));
     }
+    Ok(record)
+}
+
+/// Update a work-package memory row's validity window (`valid_until`, and `valid_from` when
+/// supplied). Updating validity is allowed under the append-only body/supersession rules: the
+/// body, kind, source and supersession chain are never rewritten. The required reason is kept in
+/// `meta.expiry_reason` and returned in the caller's audit event.
+pub async fn expire_record_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record_id: Uuid,
+    valid_until: DateTime<Utc>,
+    valid_from: Option<DateTime<Utc>>,
+    reason: &str,
+) -> Result<MemoryRecordRow, MemoryRecordError> {
+    let memory: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM work_package_memory WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(record_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if memory.is_none() {
+        let lesson: Option<Uuid> =
+            sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(record_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if lesson.is_some() {
+            return Err(MemoryRecordError::NotAWorkPackageRecord(record_id));
+        }
+        return Err(MemoryRecordError::NotFound(record_id));
+    }
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET valid_until = $3,
+                valid_from = COALESCE($4::timestamptz, valid_from),
+                meta = CASE WHEN jsonb_typeof(meta) = 'object'
+                            THEN meta || jsonb_build_object('expiry_reason', $5::text)
+                            ELSE jsonb_build_object('expiry_reason', $5::text)
+                       END
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(record_id)
+    .bind(valid_until)
+    .bind(valid_from)
+    .bind(reason.trim())
+    .execute(&mut *conn)
+    .await?;
+    let record = get_record_as_of_tx(&mut *conn, tenant, record_id, Utc::now())
+        .await?
+        .ok_or(MemoryRecordError::NotFound(record_id))?;
     Ok(record)
 }

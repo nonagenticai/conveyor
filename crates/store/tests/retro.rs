@@ -12,6 +12,7 @@ mod support;
 use conveyor_domain::TenantId;
 use conveyor_domain::spine::PlanError;
 use conveyor_store::begin_scoped;
+use conveyor_store::lesson::statement_fingerprint;
 use conveyor_store::spine::{self, PlanStoreError};
 use serde_json::json;
 use uuid::Uuid;
@@ -252,4 +253,174 @@ async fn a_lesson_needs_evidence() {
         .await
         .expect("count the lessons");
     assert_eq!(rows, 0, "the refusal wrote nothing");
+}
+
+/// MEM-8 — retro evidence counts distinct anchors: two refs to one card are one reference, not
+/// two; distinct anchors store the count the close measured.
+#[tokio::test]
+async fn close_retro_counts_distinct_evidence_anchors() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let same = Uuid::now_v7();
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F1",
+            "statement": "the same card is cited twice",
+            "evidence": [{"card_id": same}, {"card_id": same}],
+        }]),
+    )
+    .await;
+    let refused = close(&db, &f).await;
+    assert!(
+        matches!(refused, Err(PlanStoreError::Conflict { .. })),
+        "one distinct anchor is not a lesson: {refused:?}"
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1")
+        .bind(f.tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count the lessons");
+    assert_eq!(rows, 0, "a refused close stores no lesson");
+
+    // The same rule holds for string refs: a duplicate note is one referenced object.
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F1",
+            "statement": "the same note is cited twice",
+            "evidence": ["retro:note-1", "retro:note-1"],
+        }]),
+    )
+    .await;
+    let refused = close(&db, &f).await;
+    assert!(
+        matches!(refused, Err(PlanStoreError::Conflict { .. })),
+        "a duplicate string ref is one anchor: {refused:?}"
+    );
+
+    // Two distinct anchors store the measured count of two.
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F1",
+            "statement": "two distinct anchors are evidence",
+            "evidence": ["retro:note-1", "retro:note-2"],
+        }]),
+    )
+    .await;
+    close(&db, &f).await.expect("two distinct anchors close");
+    let independent_count: i32 = sqlx::query_scalar(
+        "SELECT independent_count FROM lesson
+          WHERE tenant_id = $1 AND cadence_id = $2 AND finding_key = 'F1'",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the closed lesson's independent count");
+    assert_eq!(independent_count, 2);
+}
+
+/// MEM-8 — a blank retro finding key falls back to the statement fingerprint, and a non-blank
+/// duplicate key under one cadence is a conflict rather than a database error.
+#[tokio::test]
+async fn retro_proposals_use_the_statement_fingerprint_for_a_blank_finding_key() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let evidence = json!([
+        {"card_id": Uuid::now_v7()},
+        {"run_id": Uuid::now_v7()},
+    ]);
+
+    for statement in ["first keyless statement", "second keyless statement"] {
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        spine::propose_lesson_tx(
+            &mut tx,
+            f.tenant,
+            f.programme,
+            Some(f.cadence),
+            "",
+            statement,
+            &evidence,
+            &json!({}),
+        )
+        .await
+        .expect("a keyless retro proposal");
+        tx.commit().await.expect("commit");
+    }
+    let keys: Vec<String> = sqlx::query_scalar(
+        "SELECT finding_key FROM lesson WHERE tenant_id = $1 AND cadence_id = $2
+          ORDER BY created_at, id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the keyless lessons");
+    assert_eq!(
+        keys,
+        vec![
+            statement_fingerprint("first keyless statement"),
+            statement_fingerprint("second keyless statement"),
+        ],
+        "blank finding keys are derived from the statement, so they never collide on ''"
+    );
+
+    // Repeating the same keyless statement collides on its derived key and is a conflict.
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let repeated = spine::propose_lesson_tx(
+        &mut tx,
+        f.tenant,
+        f.programme,
+        Some(f.cadence),
+        "   ",
+        "first keyless statement",
+        &evidence,
+        &json!({}),
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(repeated, Err(PlanStoreError::Conflict { .. })),
+        "the same statement under one cadence is one lesson: {repeated:?}"
+    );
+
+    // A non-blank finding key remains unique per cadence.
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    spine::propose_lesson_tx(
+        &mut tx,
+        f.tenant,
+        f.programme,
+        Some(f.cadence),
+        "F-1",
+        "the first lesson for F-1",
+        &evidence,
+        &json!({}),
+    )
+    .await
+    .expect("the first F-1 lesson");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let duplicate = spine::propose_lesson_tx(
+        &mut tx,
+        f.tenant,
+        f.programme,
+        Some(f.cadence),
+        "F-1",
+        "a second lesson for F-1",
+        &evidence,
+        &json!({}),
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(duplicate, Err(PlanStoreError::Conflict { .. })),
+        "a duplicate non-blank finding key is a conflict: {duplicate:?}"
+    );
 }

@@ -887,6 +887,15 @@ mod tests {
                 // (0213_music_library_lifecycle.sql; renumbered from 0187 at the 2026-12-17
                 // batch merge, after the 0210-0212 data-governance migrations).
                 (213, "music library lifecycle".to_owned()),
+                // Memory-system defect fixes: active-record supersession index (0214),
+                // prune FK safety (0215), tenant memory store (0216), memory provenance
+                // (0217), lesson integrity (0218), read-model indexes (0219).
+                (214, "active memory".to_owned()),
+                (215, "prune fk safety".to_owned()),
+                (216, "tenant memory store".to_owned()),
+                (217, "memory provenance".to_owned()),
+                (218, "lesson integrity".to_owned()),
+                (219, "read model indexes".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

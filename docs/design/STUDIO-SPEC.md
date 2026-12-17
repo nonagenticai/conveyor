@@ -722,7 +722,7 @@ only daily checks derived from real answers.
 | Capability → procedure → step, pack pins, retrieval, hot/cold work-package memory, lessons, evals, benchmarks, hillclimb, prompt audit | **V1 · implemented** (S15–S21) |
 | Effective job-release configuration over industry/department/job, `department_conflict`, job-layer resolution, dependents | **V2 · proposed** (T0/T3); no V2 code |
 | Seven-state source transformation, passage inspector, correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension**; no committed table or action |
-| Memory taxonomy, Current/History/Derivation, successor/exclude/digest-rebuild/policy-compare actions | **V1 hot rows and consolidation + proposed curation views** |
+| Memory taxonomy, Current/History/Derivation, successor/exclude/expire/digest-rebuild actions | **V1 hot rows and consolidation + curation actions implemented; memory policy compare stays a documented non-goal (no table/action)** |
 | Procedure workspace, source review, PDDL steps, knowledge-pack pairing and publication gates | **V2 · implemented** (T16, #448) |
 | Explain-context manifest | V1 records `prompt_sha256`; the detailed manifest is proposed under SPEC_V2 §7.7 |
 | Review queue and change-set lifecycle | **proposed**; the existing approval rows are the seed |

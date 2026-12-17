@@ -857,3 +857,845 @@ async fn imported_source_is_not_reviewed_or_published() {
         "{body}"
     );
 }
+
+/// MEM-1: `memory.record_expire` updates validity, the record becomes expired, recall hides it
+/// and the history keeps it; a blank reason is refused.
+#[tokio::test]
+async fn record_expire_hides_the_record_with_expired_status() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the time-bound claim", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+
+    // A blank reason is refused.
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_until": (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339(),
+                "reason": "   "
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+
+    let valid_until = chrono::Utc::now() - chrono::Duration::hours(1);
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": record_id,
+                "valid_until": valid_until.to_rfc3339(),
+                "reason": "the claim no longer holds"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["id"], record_id.to_string(), "{body}");
+    assert_eq!(output(&body)["status"], "expired", "{body}");
+    assert!(
+        output(&body)["validity"]["valid_until"].is_string(),
+        "the validity window is returned: {body}"
+    );
+
+    // Recall hides the expired row.
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let hot = output(&body)["hot"].as_array().expect("hot rows");
+    assert!(
+        hot.iter().all(|row| row["id"] != record_id.to_string()),
+        "the expired row must not be recalled: {body}"
+    );
+
+    // The read model keeps the row and reports the derived status.
+    let (status, body) = running
+        .invoke(
+            "memory.record_get",
+            TOKEN,
+            json!({"record_id": record_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["record"]["status"], "expired", "{body}");
+    assert_eq!(
+        output(&body)["record"]["body"],
+        "the time-bound claim",
+        "the body is untouched"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "memory.records_list",
+            TOKEN,
+            json!({"card_id": card, "status": "expired"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = output(&body)["items"].as_array().expect("items");
+    assert!(
+        items
+            .iter()
+            .any(|item| item["id"] == record_id.to_string() && item["status"] == "expired"),
+        "the expired record is listed as history: {body}"
+    );
+}
+
+/// MEM-1: a superseded record is reported as `superseded` with `superseded_by` in the read model,
+/// while `records_list` keeps both rows and `record_get` returns the successor.
+#[tokio::test]
+async fn supersession_status_and_history_in_records_list() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the first claim", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let original = Uuid::parse_str(&text(output(&body), "id")).expect("original id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({
+                "record_id": original,
+                "body": "the second claim",
+                "reason": "new evidence"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let successor = Uuid::parse_str(&text(output(&body), "id")).expect("successor id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.records_list",
+            TOKEN,
+            json!({"card_id": card, "taxonomy": "claim"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = output(&body)["items"].as_array().expect("items");
+    assert_eq!(items.len(), 2, "history keeps both rows: {body}");
+    let original_row = items
+        .iter()
+        .find(|item| item["id"] == original.to_string())
+        .unwrap_or_else(|| panic!("the original is listed: {body}"));
+    assert_eq!(original_row["status"], "superseded", "{original_row}");
+    assert_eq!(
+        original_row["supersession"]["superseded_by"],
+        successor.to_string(),
+        "{original_row}"
+    );
+    assert_eq!(original_row["body"], "the first claim", "{original_row}");
+    let successor_row = items
+        .iter()
+        .find(|item| item["id"] == successor.to_string())
+        .unwrap_or_else(|| panic!("the successor is listed: {body}"));
+    assert_eq!(successor_row["status"], "active", "{successor_row}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_get",
+            TOKEN,
+            json!({"record_id": original}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["record"]["status"], "superseded", "{body}");
+    assert_eq!(
+        output(&body)["record"]["supersession"]["superseded_by"],
+        successor.to_string(),
+        "{body}"
+    );
+    assert_eq!(
+        output(&body)["successor"]["id"],
+        successor.to_string(),
+        "{body}"
+    );
+}
+
+/// MEM-6: cold recall validates a hit against the current digest row and the live active rows;
+/// a hit from an older `source_run` (or after the live memory changed) is dropped with a
+/// `digest_stale` diagnostic rather than served.
+#[tokio::test]
+async fn recall_drops_stale_cold_hits_with_a_digest_stale_diagnostic() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    let source_id = conveyor_domain::memory::digest_source_id(card_uuid);
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let rows = conveyor_store::memory::active_for_consolidation_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("active rows");
+        let built = conveyor_domain::memory::digest(card_uuid, &rows).expect("digest");
+        conveyor_store::memory::write_digest_with_provenance_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            &built,
+            Some(&source_id),
+            Some("current-run"),
+        )
+        .await
+        .expect("write digest");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+
+    let results = json!([
+        {
+            "id": "hit-current",
+            "text": "the live fact",
+            "source_id": source_id,
+            "source_run": "current-run"
+        },
+        {
+            "id": "hit-old-run",
+            "text": "an older digest",
+            "source_id": source_id,
+            "source_run": "older-run"
+        }
+    ]);
+    let strata = recall_query_stub(results).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert_eq!(cold.len(), 1, "only the current-run hit survives: {body}");
+    assert_eq!(cold[0]["id"], "hit-current");
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "the stale hit is reported with digest_stale: {body}"
+    );
+
+    // A new live row changes the active digest hash: even the current-run hit is now stale.
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a fact learned later", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert!(
+        cold.is_empty(),
+        "the digest no longer matches live memory: {body}"
+    );
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "the dropped hit is reported with digest_stale: {body}"
+    );
+}
+
+async fn recall_query_stub(results: Value) -> String {
+    let app = axum::Router::new().route(
+        "/api/query",
+        axum::routing::post(move || {
+            let results = results.clone();
+            async move { Json(json!({"results": results})) }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind recall stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// MEM-6: exclude, supersede and expire each enqueue a digest rebuild keyed by card + trigger,
+/// with the consolidation identity in the payload and retries enabled.
+#[tokio::test]
+async fn memory_record_lifecycle_enqueues_a_digest_rebuild_per_trigger() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the original fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let original = Uuid::parse_str(&text(output(&body), "id")).expect("original id");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the excluded fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let excluded = Uuid::parse_str(&text(output(&body), "id")).expect("excluded id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({"record_id": original, "body": "the corrected fact", "reason": "new evidence"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let successor = Uuid::parse_str(&text(output(&body), "id")).expect("successor id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_exclude",
+            TOKEN,
+            json!({"record_id": excluded, "reason": "no longer true"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": successor,
+                "valid_until": (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339(),
+                "reason": "expired by a newer decision"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: Vec<(String, Value, i32)> = sqlx::query_as(
+        "SELECT dedupe_key, payload, max_attempts FROM job
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate'
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_all(&mut *tx)
+    .await
+    .expect("rebuild jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        jobs.len(),
+        3,
+        "supersede, exclude and expire each enqueue a rebuild: {jobs:?}"
+    );
+    let prefix = format!("memory.consolidate:{card}:");
+    let mut keys = std::collections::BTreeSet::new();
+    for (key, payload, max_attempts) in &jobs {
+        assert!(
+            key.starts_with(&prefix),
+            "{key} does not start with {prefix}"
+        );
+        assert!(keys.insert(key.clone()), "duplicate dedupe key {key}");
+        assert_eq!(*max_attempts, 5);
+        assert_eq!(payload["card_id"], json!(card));
+        let consolidation = Uuid::parse_str(
+            payload["consolidation_id"]
+                .as_str()
+                .expect("consolidation_id"),
+        )
+        .expect("uuid");
+        let expected = conveyor_domain::memory::digest_source_run(consolidation);
+        assert_eq!(payload["source_run"].as_str(), Some(expected.as_str()));
+    }
+}
+
+/// MEM-11: `memory.digest_rebuild` is a dry run by default, requires confirm to write, writes
+/// one digest row atomically, and a second write is a content-hash no-op.
+#[tokio::test]
+async fn digest_rebuild_dry_run_then_confirmed_write_and_no_op() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    for body in ["first fact", "second fact"] {
+        let (status, response) = running
+            .invoke(
+                "memory.remember",
+                TOKEN,
+                json!({"card_id": card, "body": body, "kind": "fact"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{response}");
+    }
+
+    // Default is a dry run: a full summary, no write.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let summary = output(&body);
+    assert_eq!(summary["dry_run"], true, "{summary}");
+    assert_eq!(summary["changed"], true, "{summary}");
+    assert_eq!(summary["written"], false, "{summary}");
+    assert_eq!(summary["rows_offered"], 2, "{summary}");
+    assert_eq!(summary["rows_kept"], 2, "{summary}");
+    assert_eq!(summary["truncated"], false, "{summary}");
+    assert_eq!(
+        summary["content_hash"].as_str().map(str::len),
+        Some(64),
+        "{summary}"
+    );
+    assert!(summary["digest_id"].is_null(), "{summary}");
+
+    // Writing without the explicit confirm is refused and writes nothing.
+    for input in [
+        json!({"card_id": card, "dry_run": false}),
+        json!({"card_id": card, "dry_run": false, "confirm": false}),
+    ] {
+        let (status, body) = running
+            .invoke("memory.digest_rebuild", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 422, "{body}");
+    }
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 0);
+
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let written = output(&body);
+    assert_eq!(written["dry_run"], false, "{written}");
+    assert_eq!(written["changed"], true, "{written}");
+    assert_eq!(written["written"], true, "{written}");
+    let first_digest = Uuid::parse_str(
+        written["digest_id"]
+            .as_str()
+            .expect("a written digest has an id"),
+    )
+    .expect("uuid");
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+
+    // Same active rows: content hash unchanged, so a second write is a no-op.
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let again = output(&body);
+    assert_eq!(again["changed"], false, "{again}");
+    assert_eq!(again["written"], false, "{again}");
+    assert_eq!(again["digest_id"], json!(first_digest));
+    assert_eq!(
+        digest_row_count(&pg, seeded.tenant, card_uuid).await,
+        1,
+        "the unchanged rebuild wrote no second digest row"
+    );
+}
+
+/// MEM-6: `documents.ingest` refuses a caller-supplied `conveyor:`-prefixed source_id while the
+/// server-side default path is unaffected.
+#[tokio::test]
+async fn documents_ingest_rejects_reserved_conveyor_source_id() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            TOKEN,
+            json!({
+                "title": "Reserved source document",
+                "content_type": "text/plain",
+                "content_base64": "aGVsbG8="
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let document_id = text(output(&created), "id");
+
+    let (status, body) = running
+        .invoke(
+            "documents.ingest",
+            TOKEN,
+            json!({
+                "id": document_id,
+                "store_id": LEAF,
+                "source_id": "conveyor:work:forged-card"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("conveyor:")),
+        "{body}"
+    );
+
+    // The absent caller source_id keeps the server-side default: it proceeds past validation
+    // and fails only on the missing tenant token.
+    let (status, body) = running
+        .invoke(
+            "documents.ingest",
+            TOKEN,
+            json!({"id": document_id, "store_id": LEAF}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_ne!(
+        body["type"], "invalid_input",
+        "the default source_id was not rejected: {body}"
+    );
+}
+
+/// MEM-7: `memory.remember` accepts an optional client_key (a retry returns the same row and
+/// writes one event), refuses non-object meta with 422, and refuses a foreign-card run_id.
+#[tokio::test]
+async fn remember_is_idempotent_by_client_key_and_validates_meta_and_run() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let first = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "body": "idempotent memory",
+                "kind": "fact",
+                "client_key": "remember-key-1"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(first.0, 201, "{}", first.1);
+    let row_id = text(output(&first.1), "id");
+    let retry = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "body": "idempotent memory",
+                "kind": "fact",
+                "client_key": "remember-key-1"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(retry.0, 201, "{}", retry.1);
+    assert_eq!(
+        text(output(&retry.1), "id"),
+        row_id,
+        "the retry returns the existing row"
+    );
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&card).expect("card uuid"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("memory rows");
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'memory.recorded'
+            AND payload->>'memory_id' = $2",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(&row_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("memory events");
+    tx.commit().await.expect("commit");
+    assert_eq!(rows, 1, "the retry inserted no duplicate row");
+    assert_eq!(
+        events, 1,
+        "the retry emitted no duplicate memory.recorded event"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "bad meta", "meta": ["not", "an", "object"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+
+    // A run on another card is refused as invalid provenance (422).
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": card_board(&pg, seeded.tenant, &card).await,
+                "list_id": card_lane(&pg, seeded.tenant, &card).await,
+                "name": "Another card",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let other_card = Uuid::parse_str(&text(output(&created), "id")).expect("other card id");
+    let project = Uuid::parse_str(&card_project(&pg, seeded.tenant, &card).await).expect("project");
+    let foreign_run: Uuid = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run (tenant_id, card_id, project_id) VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(other_card)
+        .bind(project)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("foreign run");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "wrong run", "run_id": foreign_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+}
+
+async fn card_board(pg: &support::Pg, tenant: TenantId, card: &str) -> String {
+    let card = Uuid::parse_str(card).expect("card uuid");
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let board: Uuid =
+        sqlx::query_scalar("SELECT board_id FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(card)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("board");
+    tx.commit().await.expect("commit");
+    board.to_string()
+}
+
+async fn card_lane(pg: &support::Pg, tenant: TenantId, card: &str) -> String {
+    let card = Uuid::parse_str(card).expect("card uuid");
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let list: Uuid =
+        sqlx::query_scalar("SELECT list_id FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(card)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("list");
+    tx.commit().await.expect("commit");
+    list.to_string()
+}
+
+async fn card_project(pg: &support::Pg, tenant: TenantId, card: &str) -> String {
+    let card = Uuid::parse_str(card).expect("card uuid");
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let project: Uuid = sqlx::query_scalar(
+        "SELECT b.project_id FROM card c JOIN board b ON b.id = c.board_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("project");
+    tx.commit().await.expect("commit");
+    project.to_string()
+}
+
+async fn digest_row_count(pg: &support::Pg, tenant: TenantId, card: Uuid) -> i64 {
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("digest count");
+    tx.commit().await.expect("commit");
+    count
+}

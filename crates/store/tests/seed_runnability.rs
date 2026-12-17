@@ -46,22 +46,24 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
         .await
         .expect("the catalogue seeds");
 
-    // SPEC D27's built-in catalogue: the copilot's system prompt, the prompt-audit instruction
-    // and the capability agent's `agent@1` pin.
-    let prompts: Vec<(String, i32, String)> =
-        sqlx::query_as("SELECT key, version, status FROM prompt WHERE tenant_id = $1 ORDER BY key")
-            .bind(tenant)
-            .fetch_all(&db.super_pool)
-            .await
-            .expect("read the prompt catalogue");
+    // SPEC D27's built-in catalogue: the copilot's system prompt, the prompt-audit instruction,
+    // the capability agent's `agent@1` pin and the proposed `agent@2` draft.
+    let prompts: Vec<(String, i32, String)> = sqlx::query_as(
+        "SELECT key, version, status FROM prompt WHERE tenant_id = $1 ORDER BY key, version",
+    )
+    .bind(tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the prompt catalogue");
     assert_eq!(
         prompts,
         vec![
             ("agent".to_owned(), 1, "active".to_owned()),
+            ("agent".to_owned(), 2, "draft".to_owned()),
             ("copilot_system".to_owned(), 1, "active".to_owned()),
             ("prompt_audit".to_owned(), 1, "active".to_owned()),
         ],
-        "every process agent pins `agent@1`; it must exist and be active"
+        "every process agent pins `agent@1`; it must exist and be active, with agent@2 a draft"
     );
 
     // The pin a catalogue agent carries resolves against this row — the readiness check's own
@@ -85,7 +87,7 @@ async fn the_catalogue_seed_installs_the_built_in_prompt_catalogue() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count prompts after the second run");
-    assert_eq!(after, 3, "the prompt seed never rewrites or duplicates");
+    assert_eq!(after, 4, "the prompt seed never rewrites or duplicates");
 }
 
 /// The second defect: a project inserted by the seed had no board, and no action can give it one.

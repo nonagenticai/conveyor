@@ -1,0 +1,743 @@
+//! MEM-10 — the memory-records read model: as-of semantics and index-backed plans.
+//!
+//! The read model spans `work_package_memory` and `lesson`. The tests here prove:
+//!
+//! 1. Status precedence and as-of derivation are preserved: `excluded` wins over `superseded`,
+//!    which wins over `expired` / `not_yet_valid`, otherwise `active`; `superseded_by` names the
+//!    latest successor and history retains both rows.
+//! 2. Lesson rows report `excluded` when a `memory_record_exclusion` row exists (so a status
+//!    filter for `excluded` matches them) and derive their taxonomy from `meta.taxonomy` when it
+//!    names one of the seven known taxonomies (`verdict` is reachable), else `lesson_candidate`.
+//! 3. `successors_of_tx` returns every direct successor newest-first from one statement.
+//! 4. The EXPLAIN plan of the production SQL has no `SubPlan` nodes and uses the new
+//!    `(tenant_id, created_at DESC, id DESC)` indexes (list), the primary keys (get), and the
+//!    supersession index (successors).
+//!
+//! `cargo test -p conveyor-store --test memory_records_plan`.
+
+#[path = "support/mod.rs"]
+mod support;
+
+use chrono::{DateTime, Duration, Utc};
+use conveyor_domain::TenantId;
+use conveyor_domain::memory::{MemoryKind, MemorySource};
+use conveyor_store::begin_scoped;
+use conveyor_store::memory::{NewMemory, insert_memory_tx};
+use conveyor_store::memory_records::{
+    MemoryRecordFilter, MemoryRecordRow, exclude_record_tx, expire_record_tx, get_record_as_of_tx,
+    get_record_sql, list_records_as_of_tx, list_records_sql, successors_of_tx, successors_sql,
+};
+use serde_json::{Value, json};
+use sqlx::AssertSqlSafe;
+use uuid::Uuid;
+
+fn tenant(seed: &support::Seeded) -> TenantId {
+    TenantId::from_uuid(seed.tenant).expect("non-nil tenant")
+}
+
+async fn remember(
+    db: &support::TestDb,
+    seed: &support::Seeded,
+    body: &str,
+    kind: MemoryKind,
+) -> Uuid {
+    remember_superseding(db, seed, body, kind, None, None).await
+}
+
+async fn remember_superseding(
+    db: &support::TestDb,
+    seed: &support::Seeded,
+    body: &str,
+    kind: MemoryKind,
+    supersedes: Option<Uuid>,
+    reason: Option<&str>,
+) -> Uuid {
+    let mut tx = begin_scoped(&db.runtime, tenant(seed))
+        .await
+        .expect("scope");
+    let record = insert_memory_tx(
+        &mut tx,
+        tenant(seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind,
+            source: MemorySource::Agent,
+            body,
+            supersedes_id: supersedes,
+            supersedes_reason: reason,
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await
+    .expect("insert memory");
+    tx.commit().await.expect("commit");
+    record.id
+}
+
+async fn set_created_at(
+    db: &support::TestDb,
+    seed: &support::Seeded,
+    id: Uuid,
+    when: DateTime<Utc>,
+) {
+    sqlx::query("UPDATE work_package_memory SET created_at = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seed.tenant)
+        .bind(id)
+        .bind(when)
+        .execute(&db.super_pool)
+        .await
+        .expect("set created_at");
+}
+
+async fn insert_lesson(
+    db: &support::TestDb,
+    seed: &support::Seeded,
+    statement: &str,
+    state: &str,
+    meta: Value,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, state, source, meta)
+         VALUES ($1, $2, $3, 'propose', $4) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(statement)
+    .bind(state)
+    .bind(meta)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert lesson")
+}
+
+/// MEM-10: statuses, `superseded_by`, history and keyset pages are derived identically by
+/// `list_records_as_of_tx` and `get_record_as_of_tx`.
+#[tokio::test]
+async fn as_of_reads_derive_statuses_supersession_and_keep_history() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-as-of").await;
+    let tenant = tenant(&seed);
+
+    let active = remember(&db, &seed, "active claim", MemoryKind::Fact).await;
+    let original = remember(&db, &seed, "original claim", MemoryKind::Fact).await;
+    let successor_old = remember_superseding(
+        &db,
+        &seed,
+        "older correction",
+        MemoryKind::Fact,
+        Some(original),
+        Some("first correction"),
+    )
+    .await;
+    let successor_new = remember_superseding(
+        &db,
+        &seed,
+        "newer correction",
+        MemoryKind::Fact,
+        Some(original),
+        Some("second correction"),
+    )
+    .await;
+    let excluded = remember(&db, &seed, "excluded claim", MemoryKind::Fact).await;
+    let replacement = remember_superseding(
+        &db,
+        &seed,
+        "replacement for excluded",
+        MemoryKind::Fact,
+        Some(excluded),
+        Some("replacement"),
+    )
+    .await;
+    let expired = remember(&db, &seed, "expired claim", MemoryKind::Fact).await;
+    let not_yet_valid = remember(&db, &seed, "future claim", MemoryKind::Fact).await;
+
+    let base = Utc::now();
+    let as_of = base + Duration::seconds(1);
+
+    // Deterministic created_at order for both the list page and latest-successor selection.
+    set_created_at(&db, &seed, active, base - Duration::minutes(8)).await;
+    set_created_at(&db, &seed, original, base - Duration::minutes(7)).await;
+    set_created_at(&db, &seed, successor_old, base - Duration::minutes(6)).await;
+    set_created_at(&db, &seed, successor_new, base - Duration::minutes(5)).await;
+    set_created_at(&db, &seed, excluded, base - Duration::minutes(4)).await;
+    set_created_at(&db, &seed, replacement, base - Duration::minutes(3)).await;
+    set_created_at(&db, &seed, expired, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, not_yet_valid, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let expired_row = expire_record_tx(
+        &mut tx,
+        tenant,
+        expired,
+        base - Duration::hours(1),
+        None,
+        "no longer true",
+    )
+    .await
+    .expect("expire");
+    assert_eq!(expired_row.status, "expired");
+    let future_row = expire_record_tx(
+        &mut tx,
+        tenant,
+        not_yet_valid,
+        as_of + Duration::hours(2),
+        Some(as_of + Duration::hours(1)),
+        "becomes valid later",
+    )
+    .await
+    .expect("future validity");
+    assert_eq!(future_row.status, "not_yet_valid");
+    let exclusion = exclude_record_tx(&mut tx, tenant, excluded, "stale claim", None)
+        .await
+        .expect("exclude");
+    assert_eq!(exclusion.record_kind, "work_package_memory");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    // Newest first, both rows of the history chain retained.
+    let all = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        100,
+        as_of,
+    )
+    .await
+    .expect("list records");
+    assert_eq!(
+        all.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![
+            not_yet_valid,
+            expired,
+            replacement,
+            excluded,
+            successor_new,
+            successor_old,
+            original,
+            active,
+        ],
+        "history keeps every row, newest first"
+    );
+
+    let status_of = |id: Uuid| {
+        all.iter()
+            .find(|row| row.id == id)
+            .unwrap_or_else(|| panic!("record {id} is listed"))
+            .status
+            .clone()
+    };
+    assert_eq!(status_of(active), "active");
+    assert_eq!(status_of(original), "superseded");
+    assert_eq!(status_of(successor_old), "active");
+    assert_eq!(status_of(successor_new), "active");
+    assert_eq!(status_of(excluded), "excluded");
+    assert_eq!(status_of(replacement), "active");
+    assert_eq!(status_of(expired), "expired");
+    assert_eq!(status_of(not_yet_valid), "not_yet_valid");
+
+    let original_row = all
+        .iter()
+        .find(|row| row.id == original)
+        .expect("original listed");
+    assert_eq!(
+        original_row.superseded_by,
+        Some(successor_new),
+        "superseded_by names the LATEST successor"
+    );
+    let excluded_row = all
+        .iter()
+        .find(|row| row.id == excluded)
+        .expect("excluded listed");
+    assert_eq!(
+        excluded_row.status, "excluded",
+        "excluded wins over superseded"
+    );
+    assert_eq!(excluded_row.superseded_by, Some(replacement));
+    assert_eq!(
+        excluded_row
+            .exclusion
+            .as_ref()
+            .map(|item| item.reason.as_str()),
+        Some("stale claim")
+    );
+
+    // get_record_as_of_tx agrees with the list row for every record.
+    for listed in &all {
+        let got = get_record_as_of_tx(&mut tx, tenant, listed.id, as_of)
+            .await
+            .expect("get record")
+            .unwrap_or_else(|| panic!("record {} is readable", listed.id));
+        assert_eq!(got.status, listed.status, "status for {}", listed.body);
+        assert_eq!(
+            got.superseded_by, listed.superseded_by,
+            "superseded_by for {}",
+            listed.body
+        );
+    }
+
+    // The include-excluded switch and the derived status filter behave the same as before.
+    let visible = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter::default(),
+        None,
+        100,
+        as_of,
+    )
+    .await
+    .expect("list without excluded");
+    assert_eq!(visible.len(), 7, "the excluded row is hidden");
+    assert!(visible.iter().all(|row| row.id != excluded));
+
+    for (status, expected) in [
+        (
+            "active",
+            vec![active, successor_old, successor_new, replacement],
+        ),
+        ("superseded", vec![original]),
+        ("excluded", vec![excluded]),
+        ("expired", vec![expired]),
+        ("not_yet_valid", vec![not_yet_valid]),
+    ] {
+        let filtered = list_records_as_of_tx(
+            &mut tx,
+            tenant,
+            &MemoryRecordFilter {
+                status: Some(status.to_owned()),
+                include_excluded: true,
+                ..MemoryRecordFilter::default()
+            },
+            None,
+            100,
+            as_of,
+        )
+        .await
+        .expect("filter by status");
+        let mut ids: Vec<Uuid> = filtered.iter().map(|row| row.id).collect();
+        ids.sort();
+        let mut expected = expected;
+        expected.sort();
+        assert_eq!(ids, expected, "status filter {status}");
+    }
+    let excluded_hidden = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            status: Some("excluded".to_owned()),
+            include_excluded: false,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        100,
+        as_of,
+    )
+    .await
+    .expect("excluded filter without include_excluded");
+    assert!(
+        excluded_hidden.is_empty(),
+        "excluded rows cannot be returned when include_excluded is false"
+    );
+
+    // Keyset paging across the per-arm top-N is exact: no skips, no repeats.
+    let page1 = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        3,
+        as_of,
+    )
+    .await
+    .expect("page 1");
+    assert_eq!(
+        page1.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![not_yet_valid, expired, replacement]
+    );
+    let cursor = page1.last().map(|row| (row.created_at, row.id));
+    let page2 = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        cursor,
+        3,
+        as_of,
+    )
+    .await
+    .expect("page 2");
+    assert_eq!(
+        page2.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![excluded, successor_new, successor_old]
+    );
+    let cursor = page2.last().map(|row| (row.created_at, row.id));
+    let page3 = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        cursor,
+        3,
+        as_of,
+    )
+    .await
+    .expect("page 3");
+    assert_eq!(
+        page3.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![original, active]
+    );
+
+    // One statement returns every direct successor, newest first.
+    let successors = successors_of_tx(&mut tx, tenant, original)
+        .await
+        .expect("successors");
+    assert_eq!(
+        successors.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![successor_new, successor_old]
+    );
+    assert!(
+        successors
+            .iter()
+            .all(|row| row.record_kind == "work_package_memory")
+    );
+    assert_eq!(successors[0].supersedes_id, Some(original));
+    assert_eq!(
+        successors[0].supersedes_reason.as_deref(),
+        Some("second correction")
+    );
+    assert_eq!(successors[0].status, "active");
+    let no_successors = successors_of_tx(&mut tx, tenant, active)
+        .await
+        .expect("no successors");
+    assert!(no_successors.is_empty());
+
+    tx.rollback().await.expect("rollback");
+}
+
+/// MEM-10: an excluded lesson reports `excluded` (not its lifecycle state), the status filter
+/// finds it, and a lesson's taxonomy is derived from `meta.taxonomy` when it is one of the seven
+/// known taxonomies — otherwise it stays `lesson_candidate`.
+#[tokio::test]
+async fn lesson_status_reports_excluded_and_taxonomy_comes_from_meta() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-lessons").await;
+    let tenant = tenant(&seed);
+
+    let normal = insert_lesson(&db, &seed, "normal lesson", "proposed", json!({})).await;
+    let verdict = insert_lesson(
+        &db,
+        &seed,
+        "verdict lesson",
+        "proposed",
+        json!({"taxonomy": "verdict"}),
+    )
+    .await;
+    let unknown = insert_lesson(
+        &db,
+        &seed,
+        "unknown taxonomy lesson",
+        "proposed",
+        json!({"taxonomy": "not_a_taxonomy"}),
+    )
+    .await;
+    let excluded = insert_lesson(&db, &seed, "excluded lesson", "proposed", json!({})).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let exclusion = exclude_record_tx(&mut tx, tenant, excluded, "not trusted", None)
+        .await
+        .expect("exclude lesson");
+    assert_eq!(exclusion.record_kind, "lesson");
+    tx.commit().await.expect("commit");
+
+    let as_of = Utc::now();
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let lessons = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            record_kind: Some("lesson".to_owned()),
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+        as_of,
+    )
+    .await
+    .expect("list lessons");
+    assert_eq!(lessons.len(), 4, "all four lessons are listed");
+
+    fn row(lessons: &[MemoryRecordRow], id: Uuid) -> &MemoryRecordRow {
+        lessons
+            .iter()
+            .find(|row| row.id == id)
+            .unwrap_or_else(|| panic!("lesson {id} is listed"))
+    }
+    assert_eq!(row(&lessons, normal).status, "proposed");
+    assert_eq!(row(&lessons, normal).taxonomy, "lesson_candidate");
+    assert_eq!(row(&lessons, verdict).status, "proposed");
+    assert_eq!(row(&lessons, verdict).taxonomy, "verdict");
+    assert_eq!(row(&lessons, unknown).taxonomy, "lesson_candidate");
+    assert_eq!(
+        row(&lessons, excluded).status,
+        "excluded",
+        "an excluded lesson reports excluded, not its lifecycle state"
+    );
+    assert_eq!(
+        row(&lessons, excluded)
+            .exclusion
+            .as_ref()
+            .map(|item| item.reason.as_str()),
+        Some("not trusted")
+    );
+
+    // The regression: a status filter for `excluded` finds the excluded lesson.
+    let excluded_only = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            record_kind: Some("lesson".to_owned()),
+            status: Some("excluded".to_owned()),
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+        as_of,
+    )
+    .await
+    .expect("filter excluded lessons");
+    assert_eq!(
+        excluded_only.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![excluded]
+    );
+
+    let verdict_only = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            record_kind: Some("lesson".to_owned()),
+            taxonomy: Some("verdict".to_owned()),
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+        as_of,
+    )
+    .await
+    .expect("filter verdict lessons");
+    assert_eq!(
+        verdict_only.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![verdict]
+    );
+
+    let hidden = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            record_kind: Some("lesson".to_owned()),
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+        as_of,
+    )
+    .await
+    .expect("list lessons without excluded");
+    assert_eq!(hidden.len(), 3, "the excluded lesson is hidden");
+
+    let got_excluded = get_record_as_of_tx(&mut tx, tenant, excluded, as_of)
+        .await
+        .expect("get excluded lesson")
+        .expect("lesson exists");
+    assert_eq!(got_excluded.status, "excluded");
+    let got_verdict = get_record_as_of_tx(&mut tx, tenant, verdict, as_of)
+        .await
+        .expect("get verdict lesson")
+        .expect("lesson exists");
+    assert_eq!(got_verdict.taxonomy, "verdict");
+    tx.rollback().await.expect("rollback");
+}
+
+/// Every `Node Type` / `Index Name` value in an `EXPLAIN (FORMAT JSON)` plan tree.
+fn plan_values<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
+    match value {
+        Value::Object(map) => {
+            if let Some(found) = map.get(key).and_then(Value::as_str) {
+                out.push(found);
+            }
+            for child in map.values() {
+                plan_values(child, key, out);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                plan_values(item, key, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn assert_no_subplan(plan: &Value, rendered: &str) {
+    let mut node_types = Vec::new();
+    plan_values(plan, "Node Type", &mut node_types);
+    assert!(
+        node_types.iter().all(|kind| *kind != "SubPlan"),
+        "the read model must not plan a correlated SubPlan: {rendered}"
+    );
+}
+
+async fn seed_plan_rows(db: &support::TestDb, seed: &support::Seeded) -> (Uuid, Uuid) {
+    let original = remember(db, seed, "plan original", MemoryKind::Fact).await;
+    let _successor = remember_superseding(
+        db,
+        seed,
+        "plan successor",
+        MemoryKind::Fact,
+        Some(original),
+        Some("plan reason"),
+    )
+    .await;
+    let lesson = insert_lesson(db, seed, "plan lesson", "proposed", json!({})).await;
+    let mut tx = begin_scoped(&db.runtime, tenant(seed))
+        .await
+        .expect("scope");
+    exclude_record_tx(&mut tx, tenant(seed), lesson, "plan exclusion", None)
+        .await
+        .expect("exclude plan lesson");
+    tx.commit().await.expect("commit");
+    for table in ["work_package_memory", "lesson", "memory_record_exclusion"] {
+        sqlx::query(AssertSqlSafe(format!("ANALYZE {table}")))
+            .execute(&db.super_pool)
+            .await
+            .expect("analyze plan tables");
+    }
+    (original, lesson)
+}
+
+/// MEM-10: the list statement has no `SubPlan` node and pages by the two new
+/// `(tenant_id, created_at DESC, id DESC)` indexes.
+#[tokio::test]
+async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-plan-list").await;
+    let (_original, _lesson) = seed_plan_rows(&db, &seed).await;
+
+    let sql = format!("EXPLAIN (FORMAT JSON) {}", list_records_sql());
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .expect("disable sequential scans for the plan probe");
+    let plan: Value = sqlx::query_scalar(AssertSqlSafe(sql))
+        .bind(seed.tenant)
+        .bind(Utc::now())
+        .bind(None::<Uuid>)
+        .bind(None::<&str>)
+        .bind(None::<&str>)
+        .bind(None::<&str>)
+        .bind(true)
+        .bind(None::<DateTime<Utc>>)
+        .bind(None::<Uuid>)
+        .bind(50_i64)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("EXPLAIN list_records");
+    tx.rollback().await.expect("rollback");
+
+    let rendered = plan.to_string();
+    assert_no_subplan(&plan, &rendered);
+    let mut indexes = Vec::new();
+    plan_values(&plan, "Index Name", &mut indexes);
+    assert!(
+        indexes.contains(&"work_package_memory_tenant_created_idx"),
+        "the work-package arm must scan its tenant/created index: {rendered}"
+    );
+    assert!(
+        indexes.contains(&"lesson_tenant_created_idx"),
+        "the lesson arm must scan its tenant/created index: {rendered}"
+    );
+    assert!(
+        indexes.contains(&"memory_record_exclusion_record_idx"),
+        "the exclusion CTE must scan memory_record_exclusion_record_idx: {rendered}"
+    );
+    assert!(
+        indexes.contains(&"work_package_memory_supersedes_idx"),
+        "the latest-successor CTE must scan work_package_memory_supersedes_idx: {rendered}"
+    );
+}
+
+/// MEM-10: the get and successors statements have no `SubPlan` nodes; get reads by primary key
+/// and successors reads by the supersession index.
+#[tokio::test]
+async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_subplans() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-plan-get").await;
+    let (original, _lesson) = seed_plan_rows(&db, &seed).await;
+    let as_of = Utc::now();
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .expect("disable sequential scans for the plan probe");
+
+    let get_sql = format!("EXPLAIN (FORMAT JSON) {}", get_record_sql());
+    let get_plan: Value = sqlx::query_scalar(AssertSqlSafe(get_sql))
+        .bind(seed.tenant)
+        .bind(as_of)
+        .bind(original)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("EXPLAIN get_record");
+    let rendered_get = get_plan.to_string();
+    assert_no_subplan(&get_plan, &rendered_get);
+    let mut get_indexes = Vec::new();
+    plan_values(&get_plan, "Index Name", &mut get_indexes);
+    assert!(
+        get_indexes.contains(&"work_package_memory_pkey"),
+        "get reads memory by primary key: {rendered_get}"
+    );
+    assert!(
+        get_indexes.contains(&"lesson_pkey"),
+        "get reads lessons by primary key: {rendered_get}"
+    );
+
+    let succ_sql = format!("EXPLAIN (FORMAT JSON) {}", successors_sql());
+    let succ_plan: Value = sqlx::query_scalar(AssertSqlSafe(succ_sql))
+        .bind(seed.tenant)
+        .bind(as_of)
+        .bind(original)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("EXPLAIN successors");
+    tx.rollback().await.expect("rollback");
+
+    let rendered_succ = succ_plan.to_string();
+    assert_no_subplan(&succ_plan, &rendered_succ);
+    let mut succ_indexes = Vec::new();
+    plan_values(&succ_plan, "Index Name", &mut succ_indexes);
+    assert!(
+        succ_indexes.contains(&"work_package_memory_supersedes_idx"),
+        "successors reads by the supersession index: {rendered_succ}"
+    );
+}

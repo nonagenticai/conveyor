@@ -14,9 +14,11 @@ use chrono::{DateTime, Utc};
 use conveyor_domain::memory::{MemoryKind, MemorySource};
 use conveyor_store::memory::MemoryRecord;
 
+pub mod digest_rebuild;
 pub mod recall;
 pub mod records;
 pub mod remember;
+pub mod store;
 
 /// One memory row as an action returns it. Never carries a digest body: that is read from strata.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -98,10 +100,12 @@ pub fn parse_source(value: Option<&str>) -> Result<Option<MemorySource>, String>
         .transpose()
 }
 
-/// A free-form metadata object, or `{}`.
-pub fn meta_or_empty(meta: Option<Value>) -> Value {
+/// A free-form metadata object, or `{}`. A non-object value (an array, string, number, bool or
+/// null) is refused rather than silently dropped.
+pub fn meta_or_empty(meta: Option<Value>) -> Result<Value, String> {
     match meta {
-        Some(value) if value.is_object() => value,
-        _ => Value::Object(serde_json::Map::new()),
+        None => Ok(Value::Object(serde_json::Map::new())),
+        Some(value) if value.is_object() => Ok(value),
+        Some(_) => Err("meta must be a JSON object".to_owned()),
     }
 }

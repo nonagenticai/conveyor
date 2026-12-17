@@ -5101,6 +5101,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
         plain("memory.record_exclude", json!({}), None),
+        plain("memory.record_expire", json!({}), None),
         plain("memory.record_get", json!({}), None),
         plain("memory.record_supersede", json!({}), None),
         plain("memory.records_list", json!({}), None),
@@ -8187,6 +8188,14 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.deterministic = true;
             sample.input = Box::new(|ctx: &Ctx| json!({"card_id": ctx.anchor_card, "limit": 10}));
             sample
+        },
+        {
+            // Dry run by default: the summary is computed and nothing is written, so the body is
+            // identical across the two independent executions.
+            let mut sample = plain("memory.digest_rebuild", json!({}), None);
+            sample.deterministic = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"card_id": ctx.anchor_card}));
+            expecting(sample, 200)
         },
         // ── S15 step 5: the capability aggregate's seven actions ───────────────────────────
         {

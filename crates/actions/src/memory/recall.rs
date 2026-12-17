@@ -12,15 +12,19 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use conveyor_domain::memory::digest_source_id;
+use conveyor_domain::TenantId;
+use conveyor_domain::memory::{digest, digest_source_id};
 use conveyor_store::parent::{Parent, ParentError, ensure_parent_tx};
 use conveyor_store::secret::{SecretError, open_named_tx};
 
-use conveyor_store::memory::{MemoryStoreError, hot_for_card_tx};
+use conveyor_store::memory::{
+    MemoryStoreError, active_for_consolidation_tx, hot_for_card_tx, latest_digest_meta_tx,
+};
 
 use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::memory::MemoryOut;
+use crate::memory::store::{MemoryStoreResolveError, resolve_memory_store};
 use crate::spec::HandlerOutput;
 
 /// Rows returned when the caller names no limit.
@@ -50,6 +54,9 @@ pub struct MemoryRecallOut {
     pub hot: Vec<MemoryOut>,
     /// Semantic hits from the card's digest, unchanged from strata.
     pub cold: Vec<Value>,
+    /// True when the card's current digest had to shorten or drop rows to fit its byte cap.
+    #[serde(default)]
+    pub truncated: bool,
     /// True when the semantic half could not be searched.
     pub degraded: bool,
     /// Why the semantic half was skipped or empty.
@@ -89,6 +96,14 @@ async fn memory_recall(
         .into_iter()
         .map(MemoryOut::from)
         .collect();
+    let digest_meta = latest_digest_meta_tx(&mut *tx, ctx.tenant, input.card_id)
+        .await
+        .map_err(memory_error)?;
+    let truncated = digest_meta
+        .as_ref()
+        .and_then(|meta| meta.get("truncated"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
 
     let mut cold = Vec::new();
     let mut warnings = Vec::new();
@@ -101,7 +116,24 @@ async fn memory_recall(
         .filter(|q| !q.is_empty())
     {
         match cold_hits(&mut *tx, &ctx, input.card_id, query, limit).await {
-            Ok(hits) => cold = hits,
+            Ok(hits) => {
+                let identity =
+                    cold_identity(&mut *tx, ctx.tenant, input.card_id, digest_meta.as_ref())
+                        .await
+                        .map_err(memory_error)?;
+                let before = hits.len();
+                cold = hits
+                    .into_iter()
+                    .filter(|hit| identity.as_ref().is_some_and(|id| hit_is_current(hit, id)))
+                    .collect();
+                let dropped = before - cold.len();
+                if dropped > 0 {
+                    warnings.push(format!(
+                        "digest_stale: dropped {dropped} stale cold hit(s); the digest does not \
+                         match the current live memory"
+                    ));
+                }
+            }
             Err(ColdError::Unauthorized(detail)) => {
                 return Err(ActionError::new(
                     502,
@@ -120,9 +152,73 @@ async fn memory_recall(
         card_id: input.card_id,
         hot,
         cold,
+        truncated,
         degraded,
         warnings,
     }))
+}
+
+/// The live digest a cold hit must match: the card's canonical `source_id` and the
+/// `source_run` recorded on the newest digest row.
+struct ColdIdentity {
+    source_id: String,
+    source_run: String,
+}
+
+/// Validate cold hits against the current digest row and the live hot-row state.
+///
+/// `None` means there is no current digest that reflects the live active rows: every cold hit
+/// is stale. A digest matches the live state only when its metadata carries the card's
+/// canonical `source_id`, a `source_run`, and the `content_hash` of the active rows now.
+async fn cold_identity(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    digest_meta: Option<&Value>,
+) -> Result<Option<ColdIdentity>, MemoryStoreError> {
+    let Some(meta) = digest_meta else {
+        return Ok(None);
+    };
+    let source_id = digest_source_id(card_id);
+    if meta.get("source_id").and_then(Value::as_str) != Some(source_id.as_str()) {
+        return Ok(None);
+    }
+    let Some(source_run) = meta
+        .get("source_run")
+        .and_then(Value::as_str)
+        .filter(|run| !run.is_empty())
+    else {
+        return Ok(None);
+    };
+    let rows = active_for_consolidation_tx(&mut *tx, tenant, card_id, chrono::Utc::now()).await?;
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    let Ok(digest) = digest(card_id, &rows) else {
+        return Ok(None);
+    };
+    if meta.get("content_hash").and_then(Value::as_str) != Some(digest.content_hash.as_str()) {
+        return Ok(None);
+    }
+    Ok(Some(ColdIdentity {
+        source_id,
+        source_run: source_run.to_owned(),
+    }))
+}
+
+fn hit_is_current(hit: &Value, identity: &ColdIdentity) -> bool {
+    let source_id = hit.get("source_id").and_then(Value::as_str).or_else(|| {
+        hit.get("metadata")
+            .and_then(|metadata| metadata.get("source_id"))
+            .and_then(Value::as_str)
+    });
+    let source_run = hit.get("source_run").and_then(Value::as_str).or_else(|| {
+        hit.get("metadata")
+            .and_then(|metadata| metadata.get("source_run"))
+            .and_then(Value::as_str)
+    });
+    source_id == Some(identity.source_id.as_str())
+        && source_run == Some(identity.source_run.as_str())
 }
 
 enum ColdError {
@@ -162,15 +258,15 @@ async fn cold_hits(
     let client = Strata::from_env()
         .ok_or_else(|| ColdError::Unavailable("strata_rag is not configured".to_owned()))?;
 
-    let stores = client
-        .stores(&token, ctx.tenant)
+    let store_id = resolve_memory_store(&mut *tx, &client, &token, ctx.tenant, false)
         .await
-        .map_err(map_strata)?;
-    let memory_store = stores
-        .iter()
-        .find(|store| store.parent_id.is_none() && store.kind == "leaf")
-        .map(|store| store.id);
-    let Some(store_id) = memory_store else {
+        .map_err(|error| match error {
+            MemoryStoreResolveError::Memory(error) => ColdError::Unavailable(format!(
+                "the tenant memory store could not be resolved: {error}"
+            )),
+            MemoryStoreResolveError::Strata(error) => map_strata(error),
+        })?;
+    let Some(store_id) = store_id else {
         return Err(ColdError::Unavailable(
             "this tenant has no memory store yet; nothing has been consolidated".to_owned(),
         ));
