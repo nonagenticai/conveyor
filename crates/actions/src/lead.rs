@@ -75,9 +75,6 @@ pub struct LeadCaptureIn {
     /// The lane the lead card is born in; defaults to the board's `intake` lane.
     #[serde(default)]
     pub list_id: Option<Uuid>,
-    /// Whether the lead consented to be contacted; defaults to false.
-    #[serde(default)]
-    pub consent_to_contact: bool,
     /// Additional JSON metadata; must be an object and the merged card meta is capped at 16 KiB.
     #[serde(default)]
     pub meta: Option<Value>,
@@ -107,7 +104,7 @@ pub struct LeadCaptureOut {
     pub created_at: DateTime<Utc>,
 }
 
-pub(crate) fn normalize_address(raw: &str) -> Result<String, ActionError> {
+fn normalize_address(raw: &str) -> Result<String, ActionError> {
     let trimmed = raw.trim();
     let lower = trimmed.to_lowercase();
     if lower.is_empty()
@@ -404,10 +401,6 @@ async fn lead_capture(
     let mut meta_map = serde_json::Map::new();
     meta_map.insert("address".to_owned(), Value::String(address.clone()));
     meta_map.insert("source".to_owned(), Value::String(source.clone()));
-    meta_map.insert(
-        "consent_to_contact".to_owned(),
-        Value::Bool(input.consent_to_contact),
-    );
     if let Some(site) = input
         .site
         .as_deref()
@@ -441,7 +434,7 @@ async fn lead_capture(
         for (key, value) in object {
             if matches!(
                 key.as_str(),
-                "address" | "source" | "site" | "locale" | "utm" | "consent_to_contact"
+                "address" | "source" | "site" | "locale" | "utm"
             ) {
                 continue;
             }

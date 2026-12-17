@@ -137,7 +137,7 @@ BEGIN
     FOREACH append_only_table IN ARRAY ARRAY[
         'email_send', 'email_suppression', 'lead_capture',
         'book_coaching_conversation', 'book_email_log',
-        'strategy_brand_fact', 'lead_qualification', 'lead_handover'
+        'strategy_brand_fact'
     ] LOOP
         IF to_regclass(format('public.%I', append_only_table)) IS NOT NULL THEN
             EXECUTE format(

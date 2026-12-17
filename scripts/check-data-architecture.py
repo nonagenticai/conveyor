@@ -132,7 +132,7 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     # the lead-capture ledger and the site publish ledger are work records; the M365 sender,
     # suppression list and send ledger are delivery facts alongside `message`/`delivery`.
     (r"^book_", "work"),
-    (r"^lead_(capture|qualification|handover)$", "work"),
+    (r"^lead_capture$", "work"),
     (r"^site_publish$", "knowledge"),
     (r"^email_", "spine"),
     # The M8 strategy + brand capability's sets, claims, brand facts and brand identity are
