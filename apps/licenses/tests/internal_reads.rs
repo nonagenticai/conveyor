@@ -440,6 +440,7 @@ fn active_licence_json() -> Value {
             "rate_limit_burst": 10,
             "quota_monthly": 1000,
             "token_budget_monthly": 50000000,
+            "entitlements": [],
         },
     })
 }

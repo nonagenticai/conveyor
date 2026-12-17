@@ -209,6 +209,7 @@ pub async fn seed_pool(pool: &PgPool) -> Result<Summary, sqlx::Error> {
                     rate_limit_burst: Some(spec.plan.rate_limit_burst),
                     quota_monthly: Some(spec.plan.quota_monthly),
                     token_budget_monthly: Some(spec.plan.token_budget_monthly),
+                    entitlements: Vec::new(),
                 },
             )
             .await?;

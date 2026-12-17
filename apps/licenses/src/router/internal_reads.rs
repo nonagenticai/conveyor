@@ -307,6 +307,7 @@ fn license_response(row: InternalLicenseRow, now: DateTime<Utc>) -> InternalLice
             rate_limit_burst: burst,
             quota_monthly: quota,
             token_budget_monthly: budget,
+            entitlements: row.plan_entitlements.unwrap_or_default(),
         }),
         _ => None,
     };

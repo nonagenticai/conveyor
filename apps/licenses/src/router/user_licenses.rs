@@ -54,6 +54,7 @@ pub struct PlanInfo {
     pub rate_limit_burst: Option<i32>,
     pub quota_monthly: Option<i32>,
     pub token_budget_monthly: Option<i32>,
+    pub entitlements: Vec<String>,
 }
 
 /// License response
@@ -188,6 +189,7 @@ fn enriched_response(row: LicenseRow, now: DateTime<Utc>) -> LicenseResponse {
             rate_limit_burst: row.plan_rate_limit_burst,
             quota_monthly: row.plan_quota_monthly,
             token_budget_monthly: row.plan_token_budget_monthly,
+            entitlements: row.plan_entitlements.unwrap_or_default(),
         }),
         _ => None,
     };
