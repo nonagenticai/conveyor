@@ -1,0 +1,16 @@
+{
+  "contract_id": "01a27f92-dd32-7827-9e2b-fd56f4cc884f",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "evidence": {
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "fix": "920a1dcbfa6427b59aada92a63b6c29eb6bdcde6",
+    "manifest": "acceptance/programme/T2.toml",
+    "sha": "e55b92e050555c6acd2eefa9272a3721657d7de5",
+    "snapshot": "full-fidelity copy of the live database, 2026-11-22",
+    "test": "crates/actions/tests/documents_compose_gate.rs"
+  },
+  "findings": "Compliant with recorded deviations at the head that fixes v1-t2-1 (P0, 920a1dcb + documents_compose_gate.rs). Deviations, none P0: v1-w1c-3 L1 never invokes laya; v1-w1c-4 options and questions are inline text, not authored rows; v1-p101-1 a per-step judge verdict is a second decision store; v1-t2-5 the budget refusal code differs from the spec; v1-w1c-5 fail_policy is stored but not applied; v1-p102-1 laya\u2019s 3s budget is enforced as 30s. Artefact deviations: project-brief missing the Plan section; architecture-artifact missing Metadata, Entries and Document (both P2 partials).",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
+}

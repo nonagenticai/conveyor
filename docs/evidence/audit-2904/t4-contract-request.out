@@ -1,0 +1,74 @@
+== write: architecture.contracts_request ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance": "SPEC_V2 \u00a712's gate, executable in scripts/check-t4-coach-gate.py and proved by the twelve tests in crates/actions/tests/coach.rs: one interruption yields one coach card, one triage and one remedy; a repeat signature escalates and an escalated signature is not retried; no coach card about a coach card, because a failed coach run never opens one, a nested run is refused, the public card path refuses card_type coach, and the chain settles at one card; a systemic class opens one measured kata, a systemic class without a pinned instrument escalates, and a transient class opens no kata. The manifest is acceptance/programme/T4.toml. The gate is red at the 2026-11-24 snapshot, so this contract records the acceptance terms and does not certify them.",
+    "approval": "This re-issued delivery contract supersedes 01a23ac8-acc3-794f-b18a-bc34fc57e874 and is board-approved under the published re-authored standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The prior contract 01a23ac8-acc3-794f-b18a-bc34fc57e874 was board-approved by decision 01a23ac8-d0fb-73f3-b9f7-887c13d263e7, and its Phase-G review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 was recorded by conveyor-approver at level consistent under the then-published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, which the re-authoring later superseded and unpublished. The review is re-recorded on this live contract with the same level, findings and outcome and the published delegation as its cited authority.",
+    "capacity": "T4 delivers the kanban coach as one write path over the board and the action spine. coach.interrupt opens exactly one coach card and one coach_interruption row keyed by (tenant, card, signature); coach.triage records one class from the closed five-term triage set; coach.remedy applies at most one class from the closed six-term remedy set (retry, move, repull, block, ask, note). The window is the coach.window policy (24 hours by default), the confidence floor is 0.7 (below it the remedy is ask and the coach.ask gate opens the ask_fr process), and a repeat signature inside the window is handled by coach.escalation rather than a second card. A systemic class (conveyor_defect by default) opens one measured kata through kata.open; the kata lifecycle after open belongs to T5 (issue #77).",
+    "commitments": "T4 commits to the kanban coach as one write path over the board and the action spine: one interruption yields one coach card, one triage from the closed five-term set and at most one remedy from the closed six-term set; a repeat signature inside the coach.window policy escalates instead of opening a second card; a systemic class opens one measured kata; and no coach card is ever opened about a coach card.",
+    "compliance": "The live contract's Phase-G review (level consistent, findings carried from review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3) cites the published re-authored standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The historical retrospective findings recorded by review 01a2028e-a1be-779d-a762-8d118fc2ec0b (non_conformant for contract 01a2028d-942b-759a-ad59-ab9c38629977 with no active waiver) remain the history of the earlier rework; the current acceptance record is measured in docs/evidence/rework/T4.json.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "The evidence route is docs/evidence/rework/T4.json (the 2026-11-24 project acceptance run at 2026-11-24T21:07:28Z), docs/evidence/rework/T4-coach-gate.json (the sha-bound run file the instrument writes), the twelve named tests in crates/actions/tests/coach.rs, and the published evidence output 01a1f2c9-b705-7665-b4e9-1b0ea03e5c95. The existing project-brief publication is 01a2028e-0490-74e9-8334-3deb68d10593 (2026-11-22T09:19:58Z); the retrospective's change record is . The snapshot contains no green coach-gate run, and this contract claims none.",
+    "manifest": "acceptance/programme/T4.toml",
+    "reissue_reason": "The 2026-12 re-authoring superseded and unpublished the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 cited by the prior live delivery contract and its Phase-G review. The engine records one compliance review per (project, contract) and refuses a second, so the retrospective delivery contract is re-issued under the published re-authored standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b and its Phase-G review is recorded on the live contract citing that delegation (issue #2904).",
+    "reissued_at": "2026-12-16",
+    "reissued_from": "01a23ac8-acc3-794f-b18a-bc34fc57e874",
+    "retrospective": true
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27f93-aea3-7463-805f-035177b2359d",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23ac8-acc3-794f-b18a-bc34fc57e874",
+  "title": "Delivery contract \u2014 T4 Kanban coach (re-issued under the re-authored standing delegation, 2026-12-16)",
+  "version": 1
+}
+== read-back: architecture.contracts_get ==
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "acceptance": "SPEC_V2 \u00a712's gate, executable in scripts/check-t4-coach-gate.py and proved by the twelve tests in crates/actions/tests/coach.rs: one interruption yields one coach card, one triage and one remedy; a repeat signature escalates and an escalated signature is not retried; no coach card about a coach card, because a failed coach run never opens one, a nested run is refused, the public card path refuses card_type coach, and the chain settles at one card; a systemic class opens one measured kata, a systemic class without a pinned instrument escalates, and a transient class opens no kata. The manifest is acceptance/programme/T4.toml. The gate is red at the 2026-11-24 snapshot, so this contract records the acceptance terms and does not certify them.",
+    "approval": "This re-issued delivery contract supersedes 01a23ac8-acc3-794f-b18a-bc34fc57e874 and is board-approved under the published re-authored standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The prior contract 01a23ac8-acc3-794f-b18a-bc34fc57e874 was board-approved by decision 01a23ac8-d0fb-73f3-b9f7-887c13d263e7, and its Phase-G review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 was recorded by conveyor-approver at level consistent under the then-published delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, which the re-authoring later superseded and unpublished. The review is re-recorded on this live contract with the same level, findings and outcome and the published delegation as its cited authority.",
+    "capacity": "T4 delivers the kanban coach as one write path over the board and the action spine. coach.interrupt opens exactly one coach card and one coach_interruption row keyed by (tenant, card, signature); coach.triage records one class from the closed five-term triage set; coach.remedy applies at most one class from the closed six-term remedy set (retry, move, repull, block, ask, note). The window is the coach.window policy (24 hours by default), the confidence floor is 0.7 (below it the remedy is ask and the coach.ask gate opens the ask_fr process), and a repeat signature inside the window is handled by coach.escalation rather than a second card. A systemic class (conveyor_defect by default) opens one measured kata through kata.open; the kata lifecycle after open belongs to T5 (issue #77).",
+    "commitments": "T4 commits to the kanban coach as one write path over the board and the action spine: one interruption yields one coach card, one triage from the closed five-term set and at most one remedy from the closed six-term set; a repeat signature inside the coach.window policy escalates instead of opening a second card; a systemic class opens one measured kata; and no coach card is ever opened about a coach card.",
+    "compliance": "The live contract's Phase-G review (level consistent, findings carried from review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3) cites the published re-authored standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b. The historical retrospective findings recorded by review 01a2028e-a1be-779d-a762-8d118fc2ec0b (non_conformant for contract 01a2028d-942b-759a-ad59-ab9c38629977 with no active waiver) remain the history of the earlier rework; the current acceptance record is measured in docs/evidence/rework/T4.json.",
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "enacting_actions": [
+      "architecture.reviews_record"
+    ],
+    "evidence": "The evidence route is docs/evidence/rework/T4.json (the 2026-11-24 project acceptance run at 2026-11-24T21:07:28Z), docs/evidence/rework/T4-coach-gate.json (the sha-bound run file the instrument writes), the twelve named tests in crates/actions/tests/coach.rs, and the published evidence output 01a1f2c9-b705-7665-b4e9-1b0ea03e5c95. The existing project-brief publication is 01a2028e-0490-74e9-8334-3deb68d10593 (2026-11-22T09:19:58Z); the retrospective's change record is . The snapshot contains no green coach-gate run, and this contract claims none.",
+    "manifest": "acceptance/programme/T4.toml",
+    "reissue_reason": "The 2026-12 re-authoring superseded and unpublished the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 cited by the prior live delivery contract and its Phase-G review. The engine records one compliance review per (project, contract) and refuses a second, so the retrospective delivery contract is re-issued under the published re-authored standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b and its Phase-G review is recorded on the live contract citing that delegation (issue #2904).",
+    "reissued_at": "2026-12-16",
+    "reissued_from": "01a23ac8-acc3-794f-b18a-bc34fc57e874",
+    "retrospective": true
+  },
+  "enacting_actions": [
+    "architecture.reviews_record"
+  ],
+  "id": "01a27f93-aea3-7463-805f-035177b2359d",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d33-7e7e-890e-b437b0c78db9",
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requester_unknown": false,
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": "01a23ac8-acc3-794f-b18a-bc34fc57e874",
+  "title": "Delivery contract \u2014 T4 Kanban coach (re-issued under the re-authored standing delegation, 2026-12-16)",
+  "version": 1
+}

@@ -1,0 +1,53 @@
+{
+  "document": {
+    "card_id": null,
+    "category": "epic",
+    "created_at": "2026-12-16T17:08:49.499737+00:00",
+    "id": "01a27fd3-ff39-747c-874b-47912450a826",
+    "kind": "document",
+    "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+    "publishable": true,
+    "published_at": "2026-12-16T17:09:23.445177+00:00",
+    "title": "Epic \u2014 T16 SOP, RDF/OWL and process-document ingestion",
+    "unit": "T16",
+    "updated_at": "2026-12-16T17:09:23.445177+00:00"
+  },
+  "approval": {
+    "card_id": null,
+    "created_at": "2026-12-16T17:08:59.075756+00:00",
+    "expires_at": null,
+    "gate": "documents.publish",
+    "id": "01a27fd4-265f-7375-87e7-bce3b461058f",
+    "kind": "document.publish",
+    "meta": {
+      "description": "Publish the T16 SAFe epic output 01a27fd3-ff39-747c-874b-47912450a826 composed from the live record for issue #2896 (std-safe-epic-t16:T16).",
+      "proposed_input": {
+        "id": "01a27fd3-ff39-747c-874b-47912450a826",
+        "publish": true
+      },
+      "target": "document/01a27fd3-ff39-747c-874b-47912450a826"
+    },
+    "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+    "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    "required_decisions": 1,
+    "run_id": null,
+    "status": "approved",
+    "updated_at": "2026-12-16T17:09:10.075334+00:00",
+    "version": 2
+  },
+  "decisions": [
+    {
+      "approval_id": "01a27fd4-265f-7375-87e7-bce3b461058f",
+      "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "approver_name": "conveyor-approver",
+      "created_at": "2026-12-16T17:09:10.075334+00:00",
+      "decided_by_kind": "rule",
+      "decision": "approve",
+      "id": "01a27fd4-5191-72d4-a259-d1ce978baa52",
+      "via": {
+        "channel": "internal",
+        "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+      }
+    }
+  ]
+}
