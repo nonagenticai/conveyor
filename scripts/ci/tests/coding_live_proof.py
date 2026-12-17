@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @verify=LIVE.2 — the multi-repository rewrite scenario through coding actions and tools.call.
 """conveyor#2785 LIVE.2 — the multi-repository rewrite scenario runs through the broker.
 
 Drives the deployed conveyor through its operator action path only (no shell, no bash, no
@@ -53,6 +54,19 @@ from pathlib import Path
 
 TERMINAL = {"succeeded", "failed", "cancelled", "unsupported", "timed_out"}
 
+def redact_private(text: str) -> str:
+    """Redact private identifiers echoed in fixture patches using the repo's shared rules."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "private_refs", Path("scripts/private_refs.py")
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError("scripts/private_refs.py is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.redact_text(text)
+
 
 class Proof:
     def __init__(self, args: argparse.Namespace):
@@ -99,17 +113,32 @@ class Proof:
             cmd += ["--actor-id", self.actor]
         if idempotency_key:
             cmd += ["--idempotency-key", idempotency_key]
+        # The admin CLI unwraps a top-level "input" key as its `{input: …}` envelope, which
+        # would silently strip `tools.call`'s own `input` field; always send the envelope.
         proc = subprocess.run(
-            cmd, input=json.dumps(payload), text=True, capture_output=True, timeout=180
+            cmd,
+            input=json.dumps({"input": payload}),
+            text=True,
+            capture_output=True,
+            timeout=180,
         )
         stdout = proc.stdout.strip()
+        # Tracing log lines (single-line JSON starting with a timestamp) can share stdout with
+        # the action result; strip them before parsing, but keep them in `raw` because an
+        # upstream refusal's body (e.g. `path_protected`) is logged there, never echoed in the
+        # error detail.
+        result_text = "\n".join(
+            line for line in stdout.splitlines() if not line.startswith('{"timestamp"')
+        ).strip()
         parsed = None
-        if stdout:
+        if result_text:
             try:
-                parsed = json.loads(stdout)
+                parsed = json.loads(result_text)
             except json.JSONDecodeError:
                 parsed = None
-        return proc.returncode == 0, parsed, (proc.stderr or "").strip() or stdout
+        stderr = (proc.stderr or "").strip()
+        raw = "\n".join(part for part in (stderr, stdout) if part)
+        return proc.returncode == 0, parsed, raw
 
     def ok(self, action: str, payload: dict, idempotency_key: str | None = None):
         ok, body, raw = self.invoke(action, payload, idempotency_key)
@@ -129,8 +158,11 @@ class Proof:
         return value if len(text) <= 1500 else {"truncated": True, "preview": text[:1500]}
 
     def db_scalar(self, sql: str) -> str:
+        # ssh joins its arguments with spaces and hands them to the remote shell, so the SQL
+        # must arrive as one shell-quoted remote command rather than as bare argv tokens.
+        remote = "sudo -u postgres psql -d conveyor -Atc " + shlex.quote(sql)
         proc = subprocess.run(
-            [*self.ssh, "sudo", "-u", "postgres", "psql", "-d", "conveyor", "-Atc", sql],
+            [*self.ssh, remote],
             text=True,
             capture_output=True,
             timeout=60,
@@ -238,19 +270,6 @@ class Proof:
         if missing_tools:
             raise RuntimeError(f"published coding toolkit lacks tools: {missing_tools}")
         self.evidence["tools"] = {"expected": len(expected_tools), "published": len(coding_tools)}
-
-        # 1b. Round-4 capabilities document: every toolchain profile is advertised.
-        caps_body, _ = self.tool("capabilities_get", "capabilities_get", {})
-        caps = self.unwrap(caps_body)
-        caps_text = json.dumps(caps)
-        profiles = ("rust", "python", "js", "go", "c", "java", "csharp")
-        for profile in profiles:
-            if profile not in caps_text:
-                raise RuntimeError(
-                    f"coding capabilities omit profile {profile}: {caps_text[:400]}"
-                )
-        self.record("capabilities_get", "tools.call coding.capabilities_get", {}, caps_body)
-        self.evidence["capabilities"] = {"profiles": list(profiles)}
 
         # 2. Resolve the probe project and an authorised tranche.
         programmes = self.ok("programmes.list", {"limit": 50}).get("items", [])
@@ -375,6 +394,21 @@ class Proof:
             "toolkit_key": "coding",
             "ceiling": coding_binding.get("effect_ceiling"),
         }
+
+        # 1b. Round-4 capabilities document: every toolchain profile is advertised. This runs
+        # after the run exists because the broker's `tools.call` needs a run whose capability
+        # agent carries the coding binding.
+        caps_body, _ = self.tool("capabilities_get", "capabilities_get", {})
+        caps = self.unwrap(caps_body)
+        caps_text = json.dumps(caps)
+        profiles = ("rust", "python", "js", "go", "c", "java", "csharp")
+        for profile in profiles:
+            if profile not in caps_text:
+                raise RuntimeError(
+                    f"coding capabilities omit profile {profile}: {caps_text[:400]}"
+                )
+        self.record("capabilities_get", "tools.call coding.capabilities_get", {}, caps_body)
+        self.evidence["capabilities"] = {"profiles": list(profiles)}
 
         # 4. Workspace: Rust target + two protected Python sources.
         ws_body, _ = self.tool(
@@ -530,10 +564,14 @@ class Proof:
                 "workspace_checkpoint",
                 "workspace_checkpoint",
                 {"id": ws_id, "revision": revision, "label": f"proof-{self.run_token}"},
+                f"broker-proof-{self.run_token}-ws-checkpoint",
             )[0]
         )
         if checkpoint.get("label") != f"proof-{self.run_token}":
             raise RuntimeError(f"workspace_checkpoint returned the wrong label: {checkpoint}")
+        checkpoint_revision = checkpoint.get("revision")
+        if not isinstance(checkpoint_revision, int):
+            raise RuntimeError(f"workspace_checkpoint returned no revision: {checkpoint}")
         self.record("workspace_checkpoint", "tools.call coding.workspace_checkpoint", {}, checkpoint)
 
         # 7. Edit target, evaluate (multi-slice), create repo, deliver, PR feedback.
@@ -1013,8 +1051,21 @@ class Proof:
             )[0]
         )
 
-        # 8. Static job operations and workspace history/cleanup.
-        jobs_page = self.unwrap(self.tool("jobs_list", "jobs_list", {"limit": 200})[0])
+        # 8. Static job operations and workspace history/cleanup. `jobs.list` is cursor-paged
+        # (oldest first), and a busy tenant carries more than one 200-job page.
+        jobs_page = None
+        cursor = None
+        for _ in range(50):
+            page_payload = {"limit": 200}
+            if cursor:
+                page_payload["after"] = cursor
+            page = self.unwrap(self.tool("jobs_list", "jobs_list", page_payload)[0])
+            jobs_page = page
+            if deliver["id"] in json.dumps(page.get("jobs", [])):
+                break
+            cursor = page.get("next")
+            if not cursor:
+                break
         if deliver["id"] not in json.dumps(jobs_page):
             raise RuntimeError(f"jobs_list omitted the delivery job: {json.dumps(jobs_page)[:400]}")
         self.record("jobs_list", "tools.call coding.jobs_list", {}, jobs_page)
@@ -1038,7 +1089,12 @@ class Proof:
         self.record("jobs_files", "tools.call coding.jobs_files", {}, job_files)
 
         cancelled = self.unwrap(
-            self.tool("jobs_cancel", "jobs_cancel", {"id": evaluate_job_id})[0]
+            self.tool(
+                "jobs_cancel",
+                "jobs_cancel",
+                {"id": evaluate_job_id},
+                f"broker-proof-{self.run_token}-jobs-cancel",
+            )[0]
         )
         if cancelled.get("id") != evaluate_job_id:
             raise RuntimeError(f"jobs_cancel returned another job: {cancelled}")
@@ -1048,7 +1104,11 @@ class Proof:
             self.tool(
                 "workspace_restore",
                 "workspace_restore",
-                {"id": ws_id, "expected_revision": revision, "revision": 0},
+                {
+                    "id": ws_id,
+                    "expected_revision": revision,
+                    "revision": checkpoint_revision,
+                },
                 f"broker-proof-{self.run_token}-ws-restore",
             )[0]
         )
@@ -1142,7 +1202,9 @@ class Proof:
         path.parent.mkdir(parents=True, exist_ok=True)
         if not self.evidence.get("finished_at"):
             self.evidence["finished_at"] = datetime.now(UTC).isoformat()
-        path.write_text(json.dumps(self.evidence, indent=2) + "\n", encoding="utf-8")
+        path.write_text(
+            redact_private(json.dumps(self.evidence, indent=2)) + "\n", encoding="utf-8"
+        )
 
 
 def main() -> int:

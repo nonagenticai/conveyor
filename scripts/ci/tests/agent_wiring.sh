@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @verify=LIVE.1 — the committed live wiring receipts (#2785) agree with the declarations.
 # conveyor#1921 P4 — the committed live receipts for the agent layer's wiring.
 #
 # @verify=AGWIRE.3.2 (the live run's tool call lands on the agent's own run, asserted from the
