@@ -1365,7 +1365,9 @@ pub async fn execute_scripted(
     }
     if options.fill_duration {
         // Stop a little before the ceiling so the last tick never crosses the deadline check.
-        let end = deadline.saturating_sub(Duration::from_millis(50));
+        let end = deadline
+            .checked_sub(Duration::from_millis(50))
+            .unwrap_or(deadline);
         while Instant::now() < end {
             capture.tick(session, deadline).await?;
             let remaining = end.saturating_duration_since(Instant::now());
