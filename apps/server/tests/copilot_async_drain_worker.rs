@@ -30,6 +30,12 @@ fn completion_stub() -> (String, std::thread::JoinHandle<()>) {
         loop {
             match listener.accept() {
                 Ok((mut stream, _)) => {
+                    // The listener is non-blocking, and an accepted stream inherits that mode.
+                    // Go blocking with a bound so the read waits for the request bytes instead of
+                    // returning WouldBlock and answering/closing before the client has sent.
+                    let _ = stream.set_nonblocking(false);
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
                     let mut buffer = [0u8; 16 * 1024];
                     let _ = stream.read(&mut buffer);
                     let body = json!({
