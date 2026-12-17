@@ -548,6 +548,10 @@ test("eval destructive controls open the typed-evidence dialog and carry the wai
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_cases.delete").length)
     .toBe(1);
+  // Wait for the delete's refetch to land before arming the next control: the screen
+  // re-renders on every data update and unmounts an open dialog, detaching evidence-confirm
+  // mid-click (measured in CI 2026-12-17: the retire confirm timed out on a detached button).
+  await expect(caseRow).toHaveCount(0);
 
   const metricRow = page.locator("tr", { hasText: metricKey });
   await expect(metricRow).toBeVisible();
@@ -560,6 +564,7 @@ test("eval destructive controls open the typed-evidence dialog and carry the wai
   await expect
     .poll(() => gates.filter((gate) => gate.input.action === "eval_metrics.delete").length)
     .toBe(1);
+  await expect(metricRow).toHaveCount(0);
 
   await expect(async () => {
     if ((await page.getByRole("button", { name: "Confirm retire" }).count()) === 0) {
