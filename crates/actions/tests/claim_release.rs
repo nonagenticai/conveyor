@@ -98,6 +98,12 @@ fn request(user_id: Uuid, key: &str) -> InvokeRequest {
     }
 }
 
+/// Register the tenant's image_gen row at the stub and seal its required bearer.
+async fn seed_image_tenant(pg: &support::Pg, seeded: &support::Seeded, base: &str) {
+    support::register_service_endpoint(pg, seeded.tenant, "image_gen", base, None).await;
+    support::seal_tenant_secret(pg, seeded.tenant, "image_gen.token", "image-token-claim").await;
+}
+
 /// How many rows the tenant still holds for one key.
 async fn rows_for(pg: &support::Pg, key: &str) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM idempotency_key WHERE key = $1")
@@ -113,7 +119,7 @@ async fn a_cancelled_call_releases_its_claim() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = hanging_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let key = "cancelled-call";
 
     // The claim is an INSERT inside the future under test, so an observer proves it existed
@@ -183,7 +189,7 @@ async fn a_successful_call_still_replays() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = answering_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let key = "completed-call";
 
     let first = conveyor_actions::invoke(

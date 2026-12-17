@@ -2338,6 +2338,53 @@ pub fn init_s09_env() {
     }
 }
 
+/// Register a tenant service destination row pointing at a test stub.
+///
+/// The registry table's CHECK requires an `https` destination for writes made through the API,
+/// while a local stub speaks plain HTTP on loopback; the disposable test database drops the
+/// shape constraint for these fixture rows only. The property under test is that the tenant row
+/// is the destination the engine dials.
+pub async fn register_service_endpoint(
+    pg: &Pg,
+    tenant: TenantId,
+    service: &str,
+    destination: &str,
+    settings: Option<Value>,
+) {
+    sqlx::query(
+        "ALTER TABLE tenant_service_endpoint
+         DROP CONSTRAINT IF EXISTS tenant_service_endpoint_url_shape",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("drop the https-only shape for a loopback stub row");
+    sqlx::query(
+        "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url, settings)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, service) DO UPDATE
+            SET destination_url = excluded.destination_url,
+                settings = COALESCE(excluded.settings, tenant_service_endpoint.settings)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(service)
+    .bind(destination)
+    .bind(settings)
+    .execute(&pg.super_pool)
+    .await
+    .expect("register the tenant service endpoint");
+}
+
+/// Seal one tenant secret directly, the way `service_endpoint.set` or the admin mint writes it.
+pub async fn seal_tenant_secret(pg: &Pg, tenant: TenantId, name: &str, value: &str) {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the secret write");
+    conveyor_store::secret::create_secret_tx(&mut tx, tenant, name, value.as_bytes(), "tenant")
+        .await
+        .expect("seal the tenant credential");
+    tx.commit().await.expect("commit the secret write");
+}
+
 /// Set an environment variable for THIS test process.
 ///
 /// Edition 2024 made `set_var` unsafe (other threads may read the environment). The test

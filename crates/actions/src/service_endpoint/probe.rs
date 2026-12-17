@@ -113,10 +113,10 @@ async fn test_endpoint(
             http_status: None,
             status_class: None,
             latency_ms: None,
-            detail: Some(format!(
-                "no tenant row and CONVEYOR_EXTERNAL_{}_URL is not set",
-                found.key.to_ascii_uppercase()
-            )),
+            detail: Some(match found.env_var {
+                Some(env_var) => format!("no tenant row and {env_var} is not set"),
+                None => format!("no tenant row is registered for {:?}", found.key),
+            }),
         });
     };
 

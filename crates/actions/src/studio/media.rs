@@ -497,19 +497,18 @@ async fn studio_media_generate(
             }
             let prompt = require_prompt(input.prompt.as_deref())?;
             let params: ImageParams = parse_params(input.params, "image")?;
-            let size = params.size;
             let generated = super::providers::generate_image(
                 &mut *tx,
                 &ctx,
                 GenerateImageIn {
                     prompt,
-                    size,
+                    size: params.size,
                     seed: params.seed,
                     steps: params.steps,
                 },
             )
             .await?;
-            let (width, height) = image_dimensions(size);
+            let (width, height) = image_dimensions(generated.image_size);
             let studio = studio_meta(
                 "image_gen",
                 json!({"width": width, "height": height, "duration_ms": generated.duration_ms}),
