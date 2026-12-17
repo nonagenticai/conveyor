@@ -1461,7 +1461,6 @@ pub async fn reconcile_agent_models(
 
 /// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
 /// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
-
 pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, ProcessSeedError> {
     let catalogue = catalogue()?;
     let mut state = State {
