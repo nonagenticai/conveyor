@@ -14,8 +14,9 @@
 #     authenticates against the estate inference-router's Anthropic Messages endpoint (no
 #     Anthropic API key), model `local-llm`.
 #
-# The reusable workflow and its configure script are pinned together to the tested ci-workflows
-# commit from PR #31 (lane head b51e372); repin both when ci-workflows moves.
+# The reusable workflow and its configure script are pinned together to the merged ci-workflows
+# main commit 8d68e24 (coding-mcp: hand off binaries via artifact, configure in the consumer job
+# (#31)); repin both when ci-workflows moves.
 name: coding-claude-ci
 
 on:
@@ -35,7 +36,7 @@ permissions:
 
 jobs:
   coding-mcp:
-    uses: nonagenticai/ci-workflows/.github/workflows/coding-mcp.yml@b51e37281e3acace839d31563691dfd3f48a6e3a
+    uses: nonagenticai/ci-workflows/.github/workflows/coding-mcp.yml@8d68e24a405d5f4f2b62ca7a44c9d4d7dc83266f
     with:
       # Pin the nonagenticai/coding commit the deployed coding service runs.
       client_ref: 45db1807a53ed0d2c7ba3f38c232b51566e23e17
@@ -64,7 +65,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: nonagenticai/ci-workflows
-          ref: b51e37281e3acace839d31563691dfd3f48a6e3a
+          ref: 8d68e24a405d5f4f2b62ca7a44c9d4d7dc83266f
           path: .ci-workflows
           persist-credentials: false
 
