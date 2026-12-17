@@ -34,6 +34,8 @@ pub struct VoiceOut {
     pub name: String,
     /// The language group, e.g. `English`.
     pub language: String,
+    /// The BCP-47 language code, e.g. `en-US`.
+    pub language_code: String,
     /// `F` or `M`.
     pub gender: String,
     /// Whether this is the one default narrator voice.
@@ -47,6 +49,8 @@ pub struct VoicesOut {
     pub voices: Vec<VoiceOut>,
     /// The one default voice id (`aiden`).
     pub default: String,
+    /// Every BCP-47 language code the catalogue speaks, sorted (e.g. `en-US`, `ja-JP`, `ko-KR`, `zh-CN`).
+    pub languages: Vec<String>,
 }
 
 impl From<pure::Voice> for VoiceOut {
@@ -55,6 +59,7 @@ impl From<pure::Voice> for VoiceOut {
             id: voice.id,
             name: voice.name,
             language: voice.language,
+            language_code: voice.language_code,
             gender: voice.gender,
             default: voice.default,
         }
@@ -66,6 +71,10 @@ fn catalogue() -> VoicesOut {
     VoicesOut {
         voices: pure::catalogue().into_iter().map(Into::into).collect(),
         default: pure::DEFAULT_VOICE.to_owned(),
+        languages: pure::language_codes()
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
     }
 }
 

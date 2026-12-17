@@ -227,6 +227,11 @@ redis = { version = "1.8.1", features = ["tokio-comp", "streams"] }
 # cucumber-rs parser is the one grammar for it. `parser` is named explicitly with defaults off
 # so a future default feature (juniper/serde) cannot widen what this crate links.
 gherkin = { version = "0.16.0", default-features = false, features = ["parser"] }
+# #2744: `media.prepare_image` decodes and re-encodes stored PNG/JPEG screenshots in the server
+# process. `image 0.25.10` is already in the lock through `bevy_image` (walk-game) with exactly
+# these two codecs (`png` + `jpeg`), so this adds no package to the resolved graph and no new
+# decoder family.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
 
 # ─────────────────────────────────────────────────────────────────────────────
 # dev profile: line-tables-only debug info.

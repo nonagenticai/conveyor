@@ -31,10 +31,11 @@
 //! 4. invoke the registered `media.compile_video` action with that clip as its one `documents`
 //!    entry and poll the same way;
 //! 5. derive the compiled `video/mp4` document;
-//! 6. when `narration` is present, invoke the registered `produce.speech` action with that text,
-//!    then invoke the registered `media.mux_video` action with the compiled video and the spoken
-//!    audio as its two documents, and poll the mux job the same way — the muxed document replaces
-//!    the compiled one as the deliverable;
+//! 6. when `narration` is present, either invoke the registered `produce.speech` action with its
+//!    text or use the caller's supplied `audio_document` (no synthesis), then invoke the
+//!    registered `media.mux_video` action with the compiled video and the narration audio as its
+//!    two documents, and poll the mux job the same way — the muxed document replaces the compiled
+//!    one as the deliverable;
 //! 7. when `publish` is present, invoke the registered `youtube.upload` action through the engine
 //!    — the one upload path, with its own validation and dedupe — and return its job id.
 //!
@@ -175,8 +176,11 @@ pub struct WalkthroughIn {
     #[serde(default, skip_serializing)]
     #[schemars(extend("x-secret" = true))]
     pub login: Option<Value>,
-    /// The parent the one-time-code gate hangs on. Required when `login.otp` declares a challenge:
-    /// the invocation context carries no `run_id`, so the gate binds to a project or a card.
+    /// The parent the one-time-code gate hangs on. Required when `login.otp` declares a
+    /// human-answered challenge (no `totp_secret`): the invocation context carries no `run_id`,
+    /// so the gate binds to a project or a card. Optional — and not opened — when the OTP block
+    /// declares a Base32 `totp_secret`, because the executor generates the RFC 6238 code itself
+    /// and no person answers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate: Option<GateParent>,
     /// The recording's shape. Every member is optional; the defaults mirror the executor's.
@@ -237,18 +241,28 @@ pub struct RecordIn {
     pub height: Option<u32>,
 }
 
-/// The narration leg's knobs — `produce.speech`'s own fields.
+/// The narration leg's knobs — `produce.speech`'s own fields, or a supplied WAV document.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NarrationIn {
-    /// What the narration says. The speech route caps it at 10 000 characters.
-    pub text: String,
+    /// What the narration says. The speech route caps it at 10 000 characters. Pass exactly one
+    /// of `text` and `audio_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// A stored `audio/wav` document to mux as the narration instead of synthesising speech.
+    /// Pass exactly one of `text` and `audio_document`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_document: Option<Uuid>,
     /// A voice pack of the served checkpoint; absent means the service's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub voice: Option<String>,
     /// Speaking rate in `[0.5, 2.0]`; absent means the service's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f64>,
+    /// The language to speak as a BCP-47 tag (e.g. `en-US`, `nl-NL`); absent means the voice's
+    /// own language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 /// The publish leg's metadata — `youtube.upload`'s own fields.
@@ -308,11 +322,13 @@ struct OtpGate {
     parent: GateParent,
 }
 
-/// The validated narration request.
+/// The validated narration request: either text to synthesise or a supplied audio document.
 struct Narration {
-    text: String,
+    text: Option<String>,
+    audio_document: Option<Uuid>,
     voice: Option<String>,
     speed: Option<f64>,
+    language: Option<String>,
 }
 
 /// The validated publish request.
@@ -385,6 +401,7 @@ impl Plan {
             ));
         }
         let declares_otp = login_declares_otp(input.login.as_ref());
+        let declares_totp = login_declares_totp(input.login.as_ref());
         if input.gate.is_some() && !declares_otp {
             return Err(invalid(
                 "gate",
@@ -392,7 +409,14 @@ impl Plan {
                 "only an OTP login opens a gate; none is declared",
             ));
         }
-        let otp = if declares_otp {
+        if declares_totp && input.gate.is_some() {
+            return Err(invalid(
+                "gate",
+                "invalid_value",
+                "a TOTP login generates its own code and opens no approval gate; omit gate",
+            ));
+        }
+        let otp = if declares_otp && !declares_totp {
             let login = input
                 .login
                 .as_ref()
@@ -441,6 +465,37 @@ impl Plan {
                 wait_ms,
                 parent: parent.clone(),
             })
+        } else if declares_totp {
+            let otp = input
+                .login
+                .as_ref()
+                .and_then(|login| login.get("otp"))
+                .expect("declares_totp implies the otp block");
+            if let Some(wait) = otp.get("wait_ms").filter(|value| !value.is_null()) {
+                let valid = wait
+                    .as_u64()
+                    .is_some_and(|wait| (1..=OTP_WAIT_MAX_MS).contains(&wait));
+                if !valid {
+                    return Err(invalid(
+                        "login",
+                        "invalid_value",
+                        format!("otp.wait_ms must be an integer in [1, {OTP_WAIT_MAX_MS}]"),
+                    ));
+                }
+            }
+            if !otp
+                .get("totp_secret")
+                .and_then(Value::as_str)
+                .is_some_and(totp_base32_shape_ok)
+            {
+                return Err(invalid(
+                    "login.otp.totp_secret",
+                    "invalid_value",
+                    "login.otp.totp_secret must be a non-empty RFC 4648 base32 secret (A-Z, 2-7)",
+                ));
+            }
+            // No approval gate: the executor generates the RFC 6238 code at submit time.
+            None
         } else {
             None
         };
@@ -477,41 +532,66 @@ impl Plan {
 
         let narration = match input.narration {
             None => None,
-            Some(narration) => {
-                let text = narration.text.trim();
-                if text.is_empty() {
+            Some(narration) => match (narration.text.as_deref(), narration.audio_document) {
+                (Some(text), None) => {
+                    let text = text.trim();
+                    if text.is_empty() {
+                        return Err(invalid(
+                            "narration.text",
+                            "too_short",
+                            "a narration needs at least 1 character",
+                        ));
+                    }
+                    if text.chars().count() > NARRATION_MAX_CHARS {
+                        return Err(invalid(
+                            "narration.text",
+                            "too_long",
+                            format!("a narration is capped at {NARRATION_MAX_CHARS} characters"),
+                        ));
+                    }
+                    if let Some(speed) = narration.speed
+                        && !SPEECH_SPEEDS.contains(&speed)
+                    {
+                        return Err(invalid(
+                            "narration.speed",
+                            "invalid_value",
+                            format!(
+                                "must be in [{}, {}]",
+                                SPEECH_SPEEDS.start(),
+                                SPEECH_SPEEDS.end()
+                            ),
+                        ));
+                    }
+                    Some(Narration {
+                        text: Some(text.to_owned()),
+                        audio_document: None,
+                        voice: narration.voice,
+                        speed: narration.speed,
+                        language: narration.language,
+                    })
+                }
+                (None, Some(audio_document)) => Some(Narration {
+                    text: None,
+                    audio_document: Some(audio_document),
+                    voice: None,
+                    speed: None,
+                    language: None,
+                }),
+                (Some(_), Some(_)) => {
+                    return Err(invalid(
+                        "narration.audio_document",
+                        "one_of",
+                        "pass exactly one of narration.text or narration.audio_document, not both",
+                    ));
+                }
+                (None, None) => {
                     return Err(invalid(
                         "narration.text",
-                        "too_short",
-                        "a narration needs at least 1 character",
+                        "one_of",
+                        "pass exactly one of narration.text or narration.audio_document",
                     ));
                 }
-                if text.chars().count() > NARRATION_MAX_CHARS {
-                    return Err(invalid(
-                        "narration.text",
-                        "too_long",
-                        format!("a narration is capped at {NARRATION_MAX_CHARS} characters"),
-                    ));
-                }
-                if let Some(speed) = narration.speed
-                    && !SPEECH_SPEEDS.contains(&speed)
-                {
-                    return Err(invalid(
-                        "narration.speed",
-                        "invalid_value",
-                        format!(
-                            "must be in [{}, {}]",
-                            SPEECH_SPEEDS.start(),
-                            SPEECH_SPEEDS.end()
-                        ),
-                    ));
-                }
-                Some(Narration {
-                    text: text.to_owned(),
-                    voice: narration.voice,
-                    speed: narration.speed,
-                })
-            }
+            },
         };
 
         let publish = match input.publish {
@@ -583,6 +663,43 @@ fn login_declares_otp(login: Option<&Value>) -> bool {
         .is_some_and(|otp| !otp.is_null())
 }
 
+/// Whether a login's `otp` block declares a Base32 `totp_secret`: the executor generates the
+/// RFC 6238 code itself and no person answers, so no approval gate is needed or opened.
+fn login_declares_totp(login: Option<&Value>) -> bool {
+    login
+        .and_then(|login| login.get("otp"))
+        .and_then(Value::as_object)
+        .and_then(|otp| otp.get("totp_secret"))
+        .is_some_and(|secret| !secret.is_null())
+}
+
+/// Whether `input` is a non-empty RFC 4648 Base32 secret (optional padding, ignored whitespace
+/// and hyphens). The value is never echoed in a refusal.
+fn totp_base32_shape_ok(input: &str) -> bool {
+    let mut data = 0usize;
+    let mut padding = false;
+    for ch in input.chars() {
+        if ch.is_ascii_whitespace() || ch == '-' {
+            if padding {
+                return false;
+            }
+            continue;
+        }
+        if ch == '=' {
+            padding = true;
+            continue;
+        }
+        if padding {
+            return false;
+        }
+        if !(ch.is_ascii_uppercase() || ch.is_ascii_lowercase() || ('2'..='7').contains(&ch)) {
+            return false;
+        }
+        data += 1;
+    }
+    data >= 2
+}
+
 // ── the handler ──────────────────────────────────────────────────────────────────────────
 
 fn walkthrough_handler(pool: &PgPool, ctx: HandlerCtx, input: Value) -> DetachedFuture<'_> {
@@ -633,8 +750,13 @@ async fn compose(
     let video = match &plan.narration {
         None => video,
         Some(narration) => {
-            let narration_deadline = step_deadline(deadline, NARRATION_BUDGET_MS);
-            let audio = enqueue_narration(pool, ctx, narration, narration_deadline).await?;
+            let audio = match narration.audio_document {
+                Some(audio_document) => audio_document,
+                None => {
+                    let narration_deadline = step_deadline(deadline, NARRATION_BUDGET_MS);
+                    enqueue_narration(pool, ctx, narration, narration_deadline).await?
+                }
+            };
             let mux_job = enqueue_mux(pool, ctx, &video, audio).await?;
             let mux_deadline = step_deadline(deadline, MUX_BUDGET_MS);
             wait_for(
@@ -762,12 +884,18 @@ async fn enqueue_narration(
     deadline: Instant,
 ) -> Result<Uuid, ActionError> {
     let mut input = serde_json::Map::new();
-    input.insert("text".to_owned(), json!(narration.text));
+    input.insert(
+        "text".to_owned(),
+        json!(narration.text.as_deref().unwrap_or_default()),
+    );
     if let Some(voice) = &narration.voice {
         input.insert("voice".to_owned(), json!(voice));
     }
     if let Some(speed) = narration.speed {
         input.insert("speed".to_owned(), json!(speed));
+    }
+    if let Some(language) = &narration.language {
+        input.insert("language".to_owned(), json!(language));
     }
     let output = invoke_step_before(
         pool,
@@ -1480,5 +1608,93 @@ mod tests {
         assert!(!re_emitted.contains("\"login\""), "{re_emitted}");
         // The gate is not a secret; it stays visible so the run names its parent.
         assert!(re_emitted.contains("\"gate\""), "{re_emitted}");
+    }
+
+    fn walkthrough_with(otp: Value, gate: Option<Value>) -> Value {
+        let mut raw = json!({
+            "html": "<p>a page</p>",
+            "login": {
+                "url": "https://app.example.test/login",
+                "username": "alice",
+                "password": "login-secret-value",
+                "username_selector": "#email",
+                "password_selector": "#password",
+                "submit_selector": "#submit",
+                "otp": otp,
+            },
+        });
+        if let Some(gate) = gate {
+            raw["gate"] = gate;
+        }
+        raw
+    }
+
+    /// A TOTP login opens no approval gate: `gate` is optional and omitted, and a supplied gate
+    /// is refused by field. A human-answer OTP still requires its gate parent.
+    #[test]
+    fn a_totp_login_needs_no_gate_and_a_human_otp_still_does() {
+        let totp = json!({
+            "otp_selector": "#code",
+            "submit_selector": "#verify",
+            "totp_secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+        });
+        let raw = walkthrough_with(totp.clone(), None);
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a TOTP walkthrough input deserialises");
+        let plan = Plan::parse(input).expect("a TOTP login needs no gate");
+        assert!(plan.otp.is_none(), "no approval gate is planned");
+
+        let raw = walkthrough_with(totp.clone(), Some(json!({"project_id": Uuid::now_v7()})));
+        let input: WalkthroughIn = serde_json::from_value(raw).expect("the gate deserialises");
+        let Err(error) = Plan::parse(input) else {
+            panic!("a TOTP login opens no gate");
+        };
+        assert_eq!(error.status, 422);
+        assert!(
+            error.errors.iter().any(|field| field.field == "gate"),
+            "{:?}",
+            error.errors
+        );
+
+        // A malformed secret is refused by field without echoing it.
+        let bad = json!({"otp_selector": "#code", "totp_secret": "NOT-BASE32-SECRET-VALUE!!"});
+        let raw = walkthrough_with(bad, None);
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("the walkthrough input deserialises");
+        let Err(error) = Plan::parse(input) else {
+            panic!("a malformed secret is refused");
+        };
+        assert_eq!(error.status, 422);
+        assert!(
+            error
+                .errors
+                .iter()
+                .all(|field| !field.detail.contains("NOT-BASE32-SECRET-VALUE!!")),
+            "{:?}",
+            error.errors
+        );
+
+        // A human-answer OTP still requires the gate parent.
+        let human = json!({"otp_selector": "#code", "wait_ms": 30_000});
+        let raw = walkthrough_with(human.clone(), None);
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a human OTP input deserialises");
+        let Err(error) = Plan::parse(input) else {
+            panic!("a human OTP needs a gate");
+        };
+        assert_eq!(error.status, 422);
+        assert!(
+            error
+                .errors
+                .iter()
+                .any(|field| field.field == "gate" && field.code == "missing"),
+            "{:?}",
+            error.errors
+        );
+        let raw = walkthrough_with(human, Some(json!({"project_id": Uuid::now_v7()})));
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a gated human OTP input deserialises");
+        let plan = Plan::parse(input).expect("a human OTP with a gate is valid");
+        assert!(plan.otp.is_some(), "the human OTP schedules the gate");
     }
 }

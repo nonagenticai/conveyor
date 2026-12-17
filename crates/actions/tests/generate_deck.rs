@@ -91,6 +91,31 @@ async fn only_document(pg: &support::Pg) -> DocumentRow {
     rows.into_iter().next().expect("the one row")
 }
 
+async fn all_documents(pg: &support::Pg) -> Vec<DocumentRow> {
+    sqlx::query_as("SELECT id, kind, title, object_key, content_hash, meta FROM document")
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("the document rows")
+}
+
+/// A valid 1x1 PNG (the fixture other tests in the workspace share).
+const PNG_1X1: &str =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+fn png_bytes() -> Vec<u8> {
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode(PNG_1X1)
+        .expect("the 1x1 PNG fixture decodes")
+}
+
+/// A PDF page count: `svg2pdf` writes one `/Type /Page` per page and one `/Type /Pages`
+/// dictionary for the tree.
+fn pdf_pages(pdf: &[u8]) -> usize {
+    let text = String::from_utf8_lossy(pdf);
+    text.matches("/Type /Page").count() - text.matches("/Type /Pages").count()
+}
+
 /// Walk an archive's local headers: the stored entries, in order. `conveyor-deck` writes a
 /// stored ZIP, so the local header carries the sizes and no data descriptor intervenes.
 fn entries(bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
@@ -371,4 +396,401 @@ async fn pptx_is_an_allowed_document_type_and_the_magic_is_checked() {
     .expect_err("a non-ZIP body is not a presentation");
     assert_eq!(refused.status, 415, "{}", refused.detail);
     assert_eq!(refused.code, "unsupported_media_type");
+}
+
+/// P3 — recorded PNG screenshot documents become image slides with titles, captions and speaker
+/// notes; the stored pptx embeds each image, carries the notes and preserves the animation
+/// entries and transitions, and the PDF is stored beside it.
+// @verify=DF-U3.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn image_slides_embed_documents_and_notes() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let uploaded = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "documents.create",
+            seeded.user_id,
+            json!({
+                "title": "Captured dashboard",
+                "content_type": "image/png",
+                "content_base64": PNG_1X1,
+            }),
+        ),
+    )
+    .await
+    .expect("the screenshot upload");
+    assert_eq!(uploaded.status, 201, "{}", uploaded.body);
+    let screenshot_id = uploaded.body["output"]["id"]
+        .as_str()
+        .expect("the screenshot document id")
+        .to_owned();
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.generate_deck",
+            seeded.user_id,
+            json!({
+                "title": "Demo Film",
+                "name": "Demo Film Deck",
+                "formats": ["pptx", "pdf"],
+                "animation": {
+                    "animations": {
+                        "slide_2": [
+                            {
+                                "shape": "picture",
+                                "type": "fade",
+                                "trigger": "on_click",
+                                "duration_ms": 500,
+                                "order": 1
+                            },
+                            {
+                                "shape": "caption",
+                                "type": "rise",
+                                "trigger": "after_previous",
+                                "duration_ms": 400,
+                                "order": 2
+                            }
+                        ]
+                    },
+                    "transitions": {
+                        "slide_1": {"type": "fade", "duration_ms": 500},
+                        "slide_2": {"type": "wipe", "duration_ms": 400, "direction": "right"}
+                    }
+                },
+                "slides": [
+                    {"layout": "title", "title": "Opening Slide"},
+                    {
+                        "layout": "image",
+                        "title": "Dashboard",
+                        "image_document": screenshot_id,
+                        "caption": "Main screen",
+                        "notes": "Point at the chart\nSay the metric"
+                    },
+                    {
+                        "layout": "image",
+                        "title": "Settings",
+                        "image_base64": PNG_1X1,
+                        "caption": "Settings view",
+                        "notes": "Show the toggle"
+                    }
+                ]
+            }),
+        ),
+    )
+    .await
+    .expect("the deck is generated");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    assert_eq!(output["content_type"], PPTX);
+    assert_eq!(output["slide_count"], 3, "every input slide is one slide");
+    let pptx_id: Uuid = output["pptx_document_id"]
+        .as_str()
+        .expect("a pptx document id")
+        .parse()
+        .expect("a uuid");
+    assert_eq!(
+        output["document_id"]
+            .as_str()
+            .and_then(|id| Uuid::parse_str(id).ok()),
+        Some(pptx_id),
+        "the primary document is the pptx"
+    );
+    let pdf_id: Uuid = output["pdf_document_id"]
+        .as_str()
+        .expect("a pdf document id")
+        .parse()
+        .expect("a uuid");
+    let pptx_size = output["pptx_size_bytes"].as_u64().expect("pptx size") as usize;
+    let pdf_size = output["pdf_size_bytes"].as_u64().expect("pdf size") as usize;
+    assert!(pptx_size > 0, "the pptx has bytes");
+    assert!(pdf_size > 0, "the pdf has bytes");
+
+    let rows = all_documents(&pg).await;
+    assert_eq!(rows.len(), 3, "the screenshot, the pptx and the pdf");
+    let pptx_row = rows
+        .iter()
+        .find(|row| row.id == pptx_id)
+        .expect("the pptx row");
+    assert_eq!(pptx_row.kind, "document");
+    assert_eq!(pptx_row.title, "Demo Film Deck");
+    assert_eq!(pptx_row.meta["content_type"].as_str(), Some(PPTX));
+    assert_eq!(pptx_row.meta["size_bytes"].as_u64(), Some(pptx_size as u64));
+    let pdf_row = rows
+        .iter()
+        .find(|row| row.id == pdf_id)
+        .expect("the pdf row");
+    assert_eq!(pdf_row.kind, "document");
+    assert_eq!(
+        pdf_row.meta["content_type"].as_str(),
+        Some("application/pdf")
+    );
+    assert_eq!(pdf_row.meta["size_bytes"].as_u64(), Some(pdf_size as u64));
+
+    let objects = Objects::from_env().expect("the test object backend");
+    let pptx = objects
+        .get(pptx_row.object_key.as_deref().expect("pptx bytes"))
+        .await
+        .expect("the stored pptx");
+    assert_eq!(pptx.len(), pptx_size);
+    assert!(pptx.starts_with(b"PK\x03\x04"), "a pptx is a ZIP");
+    let pdf = objects
+        .get(pdf_row.object_key.as_deref().expect("pdf bytes"))
+        .await
+        .expect("the stored pdf");
+    assert_eq!(pdf.len(), pdf_size);
+    assert!(pdf.starts_with(b"%PDF-"), "the PDF header");
+    assert!(
+        pdf.ends_with(b"%%EOF\n") || pdf.ends_with(b"%%EOF"),
+        "the PDF trailer"
+    );
+    assert_eq!(pdf_pages(&pdf), 3, "one PDF page per slide");
+
+    let parts = entries(&pptx);
+    let embedded: Vec<(String, Vec<u8>)> = parts
+        .iter()
+        .filter(|(name, _)| name.starts_with("ppt/media/"))
+        .cloned()
+        .collect();
+    assert_eq!(embedded.len(), 2, "both screenshots are embedded");
+    let expected_png = png_bytes();
+    for (name, data) in &embedded {
+        assert_eq!(
+            data, &expected_png,
+            "{name} holds the uploaded bytes verbatim"
+        );
+    }
+
+    let first = part(&parts, "ppt/slides/slide1.xml");
+    assert!(first.contains("<p:fade/>"), "the fade transition: {first}");
+    assert!(first.contains("p14:dur=\"500\""), "{first}");
+
+    let second = part(&parts, "ppt/slides/slide2.xml");
+    assert!(second.contains("Dashboard"), "{second}");
+    assert!(second.contains("Main screen"), "{second}");
+    assert!(
+        second.contains("<p:pic>"),
+        "the picture is on the slide: {second}"
+    );
+    assert!(
+        second.contains("<p:timing>"),
+        "the animation tree is written: {second}"
+    );
+    assert!(
+        second.contains("presetID=\"10\""),
+        "the fade entry: {second}"
+    );
+    assert!(
+        second.contains("presetID=\"26\""),
+        "the rise entry: {second}"
+    );
+    assert!(second.contains("nodeType=\"clickEffect\""), "{second}");
+    assert!(second.contains("nodeType=\"afterEffect\""), "{second}");
+    assert!(
+        second.contains("<p:wipe dir=\"r\"/>"),
+        "the wipe transition: {second}"
+    );
+    assert!(second.contains("p14:dur=\"400\""), "{second}");
+
+    let third = part(&parts, "ppt/slides/slide3.xml");
+    assert!(third.contains("Settings"), "{third}");
+    assert!(third.contains("Settings view"), "{third}");
+
+    let slide2_rels = part(&parts, "ppt/slides/_rels/slide2.xml.rels");
+    assert!(
+        slide2_rels.contains("../notesSlides/notesSlide1.xml"),
+        "{slide2_rels}"
+    );
+    let slide3_rels = part(&parts, "ppt/slides/_rels/slide3.xml.rels");
+    assert!(
+        slide3_rels.contains("../notesSlides/notesSlide2.xml"),
+        "{slide3_rels}"
+    );
+    let notes1 = part(&parts, "ppt/notesSlides/notesSlide1.xml");
+    assert!(notes1.contains("Point at the chart"), "{notes1}");
+    assert!(notes1.contains("Say the metric"), "{notes1}");
+    let notes2 = part(&parts, "ppt/notesSlides/notesSlide2.xml");
+    assert!(notes2.contains("Show the toggle"), "{notes2}");
+}
+
+/// P3 — the new image and format fields are refused by field and typed code, and a refused
+/// deck stores no pptx or pdf document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn image_slide_inputs_are_validated_by_field() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let cases: Vec<(Value, &str, &str)> = vec![
+        (
+            json!({
+                "title": "Missing source",
+                "slides": [{"layout": "image", "title": "Slide"}]
+            }),
+            "slides[0].image_document",
+            "required",
+        ),
+        (
+            json!({
+                "title": "Both sources",
+                "slides": [{
+                    "layout": "image",
+                    "title": "Slide",
+                    "image_document": Uuid::now_v7().to_string(),
+                    "image_base64": PNG_1X1
+                }]
+            }),
+            "slides[0].image_document",
+            "invalid_value",
+        ),
+        (
+            json!({
+                "title": "Bad base64",
+                "slides": [{"layout": "image", "title": "Slide", "image_base64": "not base64!"}]
+            }),
+            "slides[0].image_base64",
+            "invalid_base64",
+        ),
+        (
+            json!({
+                "title": "Bullets caption",
+                "slides": [{
+                    "layout": "bullets",
+                    "title": "Slide",
+                    "bullets": ["one"],
+                    "caption": "not an image"
+                }]
+            }),
+            "slides[0].caption",
+            "invalid_value",
+        ),
+        (
+            json!({
+                "title": "Image bullets",
+                "slides": [{
+                    "layout": "image",
+                    "title": "Slide",
+                    "image_base64": PNG_1X1,
+                    "bullets": ["not allowed"]
+                }]
+            }),
+            "slides[0].bullets",
+            "invalid_value",
+        ),
+        (
+            json!({
+                "title": "No formats",
+                "formats": [],
+                "slides": [{"layout": "title", "title": "One"}]
+            }),
+            "formats",
+            "required",
+        ),
+        (
+            json!({
+                "title": "Repeated format",
+                "formats": ["pptx", "pptx"],
+                "slides": [{"layout": "title", "title": "One"}]
+            }),
+            "formats",
+            "invalid_value",
+        ),
+        (
+            json!({
+                "title": "Bad animation",
+                "slides": [{
+                    "layout": "image",
+                    "title": "Slide",
+                    "image_base64": PNG_1X1
+                }],
+                "animation": {
+                    "animations": {
+                        "slide_1": [{
+                            "shape": "caption",
+                            "type": "fade",
+                            "trigger": "on_click",
+                            "duration_ms": 500,
+                            "order": 1
+                        }]
+                    }
+                }
+            }),
+            "animation",
+            "animation_role_absent",
+        ),
+    ];
+
+    for (input, field, code) in cases {
+        let error = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request("media.generate_deck", seeded.user_id, input),
+        )
+        .await
+        .expect_err("the input is refused");
+        assert_eq!(error.status, 422, "{}", error.detail);
+        assert_eq!(error.errors[0].field, field, "{}", error.detail);
+        assert_eq!(error.errors[0].code, code, "{}", error.detail);
+    }
+
+    // A non-image document is refused on the image_document field.
+    let text = base64(b"plain text, not a screenshot");
+    let uploaded = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "documents.create",
+            seeded.user_id,
+            json!({
+                "title": "Not an image",
+                "content_type": "text/plain",
+                "content_base64": text,
+            }),
+        ),
+    )
+    .await
+    .expect("the text upload");
+    assert_eq!(uploaded.status, 201, "{}", uploaded.body);
+    let text_id = uploaded.body["output"]["id"]
+        .as_str()
+        .expect("the document id")
+        .to_owned();
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.generate_deck",
+            seeded.user_id,
+            json!({
+                "title": "Wrong type",
+                "slides": [{
+                    "layout": "image",
+                    "title": "Slide",
+                    "image_document": text_id
+                }]
+            }),
+        ),
+    )
+    .await
+    .expect_err("a non-image document is refused");
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.errors[0].field, "slides[0].image_document");
+    assert_eq!(error.errors[0].code, "image_unsupported");
+
+    let decks: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE meta->>'content_type' IN ($1, $2)")
+            .bind(PPTX)
+            .bind("application/pdf")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the deck document count");
+    assert_eq!(decks, 0, "a refused deck stores no pptx or pdf");
 }

@@ -30,6 +30,7 @@ conveyor-domain = { path = "../../crates/domain" }
 conveyor-zipstore = { path = "../../crates/zipstore" }
 clap = { workspace = true }
 futures-util = { workspace = true }
+image = { workspace = true }
 object_store = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }
