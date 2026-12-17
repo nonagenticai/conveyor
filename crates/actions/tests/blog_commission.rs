@@ -370,7 +370,7 @@ async fn merged_pr_and_mainline_commits_do_not_block() {
         .commit(second, format!("revise {SLUG} article"))
         .set_compare(PINNED_SHA, first, "behind")
         .set_compare(PINNED_SHA, second, "identical")
-        .path(format!("blog/unrelated-article.html"));
+        .path("blog/unrelated-article.html");
 
     let check = call(&fixture, "blog.commission_check", check_input(ROW, SLUG))
         .await
