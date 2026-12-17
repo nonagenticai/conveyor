@@ -73,6 +73,6 @@ fn the_transport_and_catalogue_name_one_variable() {
     let declared = service::lookup("strata_rag")
         .expect("strata_rag is declared in the service catalogue")
         .env_var;
-    assert_eq!(declared, RAG_URL_ENV);
-    assert_eq!(declared, "CONVEYOR_EXTERNAL_STRATA_RAG_URL");
+    assert_eq!(declared, Some(RAG_URL_ENV));
+    assert_eq!(declared, Some("CONVEYOR_EXTERNAL_STRATA_RAG_URL"));
 }

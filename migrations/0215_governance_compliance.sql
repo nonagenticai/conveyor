@@ -1,4 +1,4 @@
--- 0203_governance_compliance.sql — governance & compliance domain (#2983).
+-- 0215_governance_compliance.sql — governance & compliance domain (#2983).
 --
 -- Forward only: never edited after this slice closes (CONTRACT §2).
 --

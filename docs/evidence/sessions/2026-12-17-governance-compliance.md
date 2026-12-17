@@ -19,7 +19,7 @@ Two lanes were worked by independent fresh slices:
 |---|---|---|
 | claude-fleet `lane/governance-compliance` | A1 skills | seven skills: `skills/governance-management` (+ `references/method.md`), `skills/governance-policies`, `skills/compliance-obligations-controls`, `skills/compliance-assessment`, `skills/compliance-findings-capa`, `skills/compliance-exceptions-waivers`, `skills/compliance-dashboard` (+ `references/dashboard-metrics.md`) |
 | claude-fleet `lane/governance-compliance` | A2 agents + test | `agents/governance-manager.md`, `agents/compliance-officer.md`, `tests/test-governance-skills.sh` |
-| conveyor `issue/2983-governance-compliance` | B1 compliance domain + validator fixes | `migrations/0203_governance_compliance.sql`, `crates/store/src/compliance.rs`, `crates/store/src/raci.rs`, `crates/store/src/lib.rs`, `crates/store/src/migrate.rs`, `crates/store/src/architecture.rs`, `crates/actions/src/compliance.rs`, `crates/actions/src/architecture.rs`, `crates/actions/src/control/policies.rs`, `crates/actions/src/lib.rs`, `crates/actions/tests/compliance_*.rs`, `crates/actions/tests/governance_*.rs`, `crates/actions/tests/parity_http_mcp.rs`, `crates/actions/tests/registry.rs`, `crates/api/src/lib.rs`, `docs/design/data/actions.json` |
+| conveyor `issue/2983-governance-compliance` | B1 compliance domain + validator fixes | `migrations/0215_governance_compliance.sql`, `crates/store/src/compliance.rs`, `crates/store/src/raci.rs`, `crates/store/src/lib.rs`, `crates/store/src/migrate.rs`, `crates/store/src/architecture.rs`, `crates/actions/src/compliance.rs`, `crates/actions/src/architecture.rs`, `crates/actions/src/control/policies.rs`, `crates/actions/src/lib.rs`, `crates/actions/tests/compliance_*.rs`, `crates/actions/tests/governance_*.rs`, `crates/actions/tests/parity_http_mcp.rs`, `crates/actions/tests/registry.rs`, `crates/api/src/lib.rs`, `docs/design/data/actions.json` |
 | conveyor `issue/2983-governance-compliance` | B2 dashboards + snapshot | `crates/store/src/snapshot.rs`, `crates/pack/src/snapshot.rs`, `crates/store/tests/snapshot_compliance.rs`, `apps/server/src/publish.rs`, `docs/design/scripts/check-data.cjs` |
 | conveyor `issue/2983-governance-compliance` | B3 web `/governance` | `apps/web/src/screens/governance.rs` (and `screens/mod.rs`), `apps/web/src/app.rs`, `apps/web/src/status.rs`, `apps/web/e2e/governance.spec.ts` |
 | conveyor `issue/2983-governance-compliance` | B4 studio page, adm wiring, session record (this slice) | `docs/design/v2.js`, `docs/design/studio.js`, `scripts/build-coverage.py`, `docs/design/scripts/check-v2.cjs`, `docs/design/scripts/check-v2-portfolio.cjs`, `docs/design/scripts/check-v2-delivery.cjs`, `docs/design/scripts/check-v2-revisions.cjs`, `docs/design/scripts/check-studio.cjs`, `docs/design/scripts/check-console.cjs`, `docs/design/STUDIO-SPEC.md`, `docs/design/README.md`, `docs/evidence/sessions/2026-12-17-governance-compliance.md` |
@@ -97,8 +97,8 @@ After the first validator read, the B1/B2 backend was corrected as follows:
   decisions, approval counts/pending gates and RACI scope to the requested project/programme;
   exception approvals carry the exception's `project_id` so project views never include another
   project's or tenant-wide rows.
-- **Migration collision:** the migration is `0203_governance_compliance.sql` (0203 avoids PR
-  #2988's 0202 at the 2026-12-17 merge), with the ledger in `crates/store/src/migrate.rs`
+- **Migration collision:** the migration is `0215_governance_compliance.sql` (renumbered from 0203 over
+  the 2026-12-17 wave-2 merge), with the ledger in `crates/store/src/migrate.rs`
   updated.
 
 ## Verification commands and results

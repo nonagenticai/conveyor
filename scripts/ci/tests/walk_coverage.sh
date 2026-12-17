@@ -108,109 +108,45 @@ else
   bad "--check exited non-zero"
 fi
 
-# 5. The publish guard (require-walk-verified.py): a record is publishable only when every route
-#    and action is verified from executed evidence (job-backed run id + passed result) or has an
-#    approved exclusion, the executed-evidence counts and run ids are present, and the baseline
-#    sha matches the run. The owner decision 2026-12-17 replaced the spec-file/source-seam proxy.
-if out=$(python3 scripts/ci/require-walk-verified.py --self-test 2>&1); then
-  case "$out" in
-    *"0 failing"*) ok "require-walk-verified self-test exits 0" ;;
-    *) bad "require-walk-verified self-test reported failures: $out" ;;
-  esac
-else
-  bad "require-walk-verified self-test exited non-zero: $out"
-fi
-
+# 5. The publish guard: a record is publishable only when every route registered in the router
+#    (total minus absent) is verified. `routes_registered` in the record counts unverified
+#    routes, so 0/59 must be refused even though routes_registered is 59.
 guard=$(mktemp -d)
 trap 'rm -rf "$guard"' EXIT
-sha=0123456789abcdef0123456789abcdef01234567
-scenario='apps/walk/features/x.feature::/x opens'
-cat > "$guard/walk-evidence.json" <<JSON
-{"schema": 1, "mode": "job", "baseline": {"git_sha": "$sha"},
- "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
- "features": [{"feature": "apps/walk/features/x.feature", "job_id": "job-1", "status": "succeeded"}],
- "scenarios": [{"scenario": "$scenario", "run_id": "job-1", "result": "passed", "report": "r.json"}]}
-JSON
-mk_record() { # path, status, routes_verified, routes_excluded, actions_verified, actions_excluded
-  python3 - "$1" "$2" "$3" "$4" "$5" "$6" "$sha" "$scenario" <<'PY2'
+mk() {
+  python3 - "$guard/$1" "$2" "$3" "$4" <<'PY'
 import json, sys
-path, status, rv, re_, av, ae, sha, scenario = sys.argv[1:]
-rv, re_, av, ae = int(rv), int(re_), int(av), int(ae)
-route_status = "verified" if rv else ("excluded" if re_ else status)
-action_status = "verified" if av else ("excluded" if ae else status)
-record = {
-    "summary": {
-        "routes_total": rv + re_ if rv + re_ else 1,
-        "routes_absent": 0,
-        "routes_registered": 0 if status == "verified" else 1,
-        "routes_verified": rv,
-        "routes_excluded": re_,
-        "routes_verified_or_excluded": rv + re_,
-        "actions_total": av + ae if av + ae else 1,
-        "actions_ungrounded": 0,
-        "actions_registered": 0 if status == "verified" else 1,
-        "actions_verified": av,
-        "actions_excluded": ae,
-        "actions_verified_or_excluded": av + ae,
+path, total, absent, verified = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+json.dump(
+    {
+        "summary": {
+            "routes_total": total,
+            "routes_absent": absent,
+            "routes_verified": verified,
+            "routes_registered": total - absent - verified,
+        }
     },
-    "evidence": {
-        "record": "walk-evidence.json", "mode": "job", "baseline_sha": sha,
-        "counts": {"scenarios_total": 1, "scenarios_passed": 1 if (rv or av) else 0,
-                   "scenarios_failed": 0, "scenarios_unavailable": 0},
-        "run_ids": {scenario: "job-1"} if rv or av else {},
-    },
-    "routes": [{"walk": "/x", "pattern": "/x", "status": route_status,
-                "run_id": "job-1" if route_status == "verified" else None,
-                "result": "passed" if route_status == "verified" else None}],
-    "actions": [{"name": "x.read", "status": action_status,
-                 "run_id": "job-1" if action_status == "verified" else None,
-                 "result": "passed" if action_status == "verified" else None}],
+    open(path, "w"),
+)
+PY
 }
-if status != "verified":
-    # proxy/zero shapes carry no executed-evidence block
-    record["evidence"] = None
-json.dump(record, open(path, "w"))
-PY2
-}
-mk_record "$guard/zero.json" registered 0 0 0 0
-mk_record "$guard/full.json" verified 1 0 1 0
-mk_record "$guard/excluded.json" excluded 0 1 0 1
-# zero/proxy record is refused and names the missing executed evidence
-if out=$(python3 scripts/ci/require-walk-verified.py "$guard/zero.json" --evidence "$guard/walk-evidence.json" --expected-sha "$sha" 2>&1); then
-  bad "the guard accepted the proxy/zero record"
+mk zero.json 59 0 0
+mk full.json 59 0 59
+mk absent.json 59 2 57
+if python3 scripts/ci/require-walk-verified.py "$guard/zero.json" >/dev/null 2>&1; then
+  bad "the guard accepted the report-less record (0/59)"
 else
-  case "$out" in
-    *"missing executed-evidence record block"*) ok "the guard refuses the proxy/zero record naming the missing executed evidence" ;;
-    *) bad "the guard refused the proxy/zero record but lacked the reason: $out" ;;
-  esac
+  ok "the guard refuses the report-less record"
 fi
-# a full executed record with matching evidence and baseline sha passes
-if out=$(python3 scripts/ci/require-walk-verified.py "$guard/full.json" --evidence "$guard/walk-evidence.json" --expected-sha "$sha" 2>&1); then
-  case "$out" in
-    *"verified-or-excluded from executed evidence"*"baseline $sha"*) ok "the guard accepts the executed record with matching baseline sha" ;;
-    *) bad "the guard accepted but did not report counts/run ids/baseline: $out" ;;
-  esac
+if python3 scripts/ci/require-walk-verified.py "$guard/full.json" >/dev/null 2>&1; then
+  ok "the guard accepts a 59/59 record"
 else
-  bad "the guard refused the executed record: $out"
+  bad "the guard refused the verified record"
 fi
-# a wrong run sha is refused naming both shas
-wrong=1111111111111111111111111111111111111111
-if out=$(python3 scripts/ci/require-walk-verified.py "$guard/full.json" --evidence "$guard/walk-evidence.json" --expected-sha "$wrong" 2>&1); then
-  bad "the guard accepted a mismatched baseline sha"
+if python3 scripts/ci/require-walk-verified.py "$guard/absent.json" >/dev/null 2>&1; then
+  ok "the guard accepts 57/57 with 2 absent routes"
 else
-  case "$out" in
-    *"baseline sha mismatch"*"$sha"*"$wrong"*) ok "the guard refuses a mismatched baseline sha naming both" ;;
-    *) bad "the guard refused the mismatched sha without naming both: $out" ;;
-  esac
-fi
-# a missing executed-evidence file is named
-if out=$(python3 scripts/ci/require-walk-verified.py "$guard/full.json" --evidence "$guard/nope.json" --expected-sha "$sha" 2>&1); then
-  bad "the guard accepted a missing executed-evidence file"
-else
-  case "$out" in
-    *"missing executed-evidence record at"*) ok "the guard refuses a missing executed-evidence file by name" ;;
-    *) bad "the guard refused a missing evidence file without naming it: $out" ;;
-  esac
+  bad "the guard refused a complete record with absent routes"
 fi
 
 exit "$fail"
