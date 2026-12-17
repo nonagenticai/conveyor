@@ -1633,7 +1633,7 @@ async fn byo_provider_cache_clears_on_policy_epoch_and_cross_tenant_dispatch_fai
     loop {
         let (status, _, _) = post_chat(state.clone(), TOKEN, body.clone()).await;
         assert_eq!(status, StatusCode::OK);
-        if second_stub.hits.lock().expect("hits").len() >= 1 {
+        if !second_stub.hits.lock().expect("hits").is_empty() {
             break;
         }
         assert!(

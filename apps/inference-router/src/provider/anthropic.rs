@@ -446,10 +446,10 @@ fn translate_tool_choice(choice: &Value) -> Option<Value> {
                     .and_then(|function| function.get("name"))
                     .and_then(Value::as_str)?;
                 Some(json!({"type": "tool", "name": name}))
-            } else if let Some(kind) = map.get("type").and_then(Value::as_str) {
-                Some(json!({"type": kind}))
             } else {
-                None
+                map.get("type")
+                    .and_then(Value::as_str)
+                    .map(|kind| json!({"type": kind}))
             }
         }
         _ => None,
