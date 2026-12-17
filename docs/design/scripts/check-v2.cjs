@@ -876,92 +876,51 @@ const bandAssessment = {
       await riskContext.close();
     }
 
-    // 3f. #2388: the studio landing states the build's measured state. Without an assessment
-    // (the file:// pack carries none) the band is NOT MEASURED; with the assessment and the
-    // manifest served, the band states the measured numbers and the coverage provenance.
+    // 3f. #2966: the public portfolio L1 is the focused portfolio dashboard. The state-of-build
+    // band is no longer rendered on L1 (its pure renderer stays covered by check-delivery.cjs);
+    // the landing carries the four dashboard panels, compact provenance and the data footer, and
+    // none of the old noisy L1 sections.
     const bandContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
     try {
       const bandPage = await bandContext.newPage();
       await bandPage.goto(`${base}#portfolio`);
       await bandPage.waitForSelector("h1");
-      const band = bandPage.locator("#main .build-state");
-      check((await band.count()) === 1, "the landing carries the state band");
-      const emptyBand = (await band.first().innerText()).replace(/\s+/g, " ");
+      for (const [key, label] of [
+        ["duration", "Duration"],
+        ["completion", "Completion"],
+        ["issues", "Portfolio-level issues"],
+        ["actions", "Action items"],
+      ]) {
+        check(
+          (await bandPage.locator(`#main [data-pf="${key}"]`).count()) === 1,
+          `PORTFOLIO.1 the landing carries the ${label} panel`,
+        );
+      }
+      const landingText = (await bandPage.locator("#main").innerText()).replace(/\s+/g, " ");
       check(
-        /NOT MEASURED/.test(emptyBand) && /assessment is not loaded/.test(emptyBand),
-        "an absent assessment is NOT MEASURED on the landing",
-      );
-      await bandPage.addInitScript((fixtures) => {
-        const realFetch = window.fetch;
-        const json = (body) =>
-          Promise.resolve(
-            new Response(JSON.stringify(body), {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            }),
-          );
-        window.fetch = (url, options) => {
-          const name = String(url);
-          if (name.includes("data/assessment.json")) return json(fixtures.assessment);
-          if (name.includes("data/manifest.json")) {
-            // The pack's own index names its pages; the fixture manifest lists its first 2,131
-            // so the band reports coverage, never a fabricated dead link.
-            const outputs = ((window.CONVEYOR_OUTPUTS || {}).outputs || [])
-              .slice(0, 2131)
-              .map((row) => ({ path: row && row.path }));
-            return json({
-              schema: "design-snapshot/v1",
-              generated_at: "2026-12-11T21:03:38Z",
-              files: outputs,
-            });
-          }
-          return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
-        };
-      }, { assessment: bandAssessment });
-      await bandPage.reload();
-      // The refresh resolves after the first paint; wait for the measured verdict, not presence.
-      await bandPage.waitForFunction(
-        () =>
-          /1,054 closed unit issues/.test(
-            (document.querySelector("#main .build-state") || {}).innerText || "",
-          ),
-        null,
-        { timeout: 15000 },
-      );
-      const measuredBand = (await bandPage.locator("#main .build-state").first().innerText()).replace(
-        /\s+/g,
-        " ",
-      );
-      check(/1,054 closed unit issues/.test(measuredBand), "BUILDSTATE.1 the landing states the closed-unit total");
-      check(
-        /118 of 120 sampled link a merged PR/.test(measuredBand) && /2 unproven/.test(measuredBand),
-        "BUILDSTATE.1 the landing states the sample and the unproven count",
+        (await bandPage.locator("#main .build-state").count()) === 0,
+        "PORTFOLIO.1 the landing no longer draws the state-of-build band",
       );
       check(
-        /NOT MEASURED/.test(measuredBand) && /delivery\.units is empty/.test(measuredBand),
-        "BUILDSTATE.1 verified is NOT MEASURED with its reason",
-      );
-      // #2570: the served index grows between packs (2,180 when the fixture was written, 2,248
-      // from bundle 27a9ea13). The listed slice stays exact; the denominator is the index's own
-      // row count, so a grown pack cannot turn this red — and neither number is a snapshot claim.
-      const indexedOutputs = await bandPage.evaluate(() => {
-        const norm = (value) =>
-          String(value == null ? "" : value)
-            .replace(/\\/g, "/")
-            .replace(/^(\.\.\/|\.\/)+/, "");
-        return ((window.CONVEYOR_OUTPUTS || {}).outputs || [])
-          .map((row) => norm(row && row.path))
-          .filter(Boolean).length;
-      });
-      check(
-        indexedOutputs > 2131 &&
-          new RegExp(`lists 2,131 of ${indexedOutputs.toLocaleString("en-US")}`).test(measuredBand) &&
-          !/name no page/.test(measuredBand),
-        "BUILDSTATE.4 manifest coverage is provenance, not a dead-link claim",
+        (await bandPage.locator("#main .gantt").count()) === 0 &&
+          !landingText.includes("Delivery timeline · portfolio") &&
+          !landingText.includes("Programme queue") &&
+          !landingText.includes("WSJF backlog") &&
+          !landingText.includes("Metering by project") &&
+          !landingText.includes("Dependency edges"),
+        "PORTFOLIO.1 L1 omits the timeline, queue, backlog, cadence, capacity, metering and dependency sections",
       );
       check(
-        measuredBand.includes("All 2,281 artefacts"),
-        "BUILDSTATE.1 the band links the artefact record",
+        /Snapshot generated/.test(landingText) &&
+          /Issues:/.test(landingText) &&
+          /Queue:/.test(landingText) &&
+          (await bandPage.locator("#main .std-stamp").count()) >= 1,
+        "PORTFOLIO.2 the landing carries compact snapshot, registry, queue and standards provenance",
+      );
+      check(
+        landingText.includes("Live data & feedback") &&
+          (await bandPage.locator('#main a[href*="/issues/new?labels=feedback"]').count()) === 1,
+        "PORTFOLIO.2 the landing keeps the data and feedback footer",
       );
     } finally {
       await bandContext.close();
