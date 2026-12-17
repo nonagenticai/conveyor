@@ -112,7 +112,7 @@ Feature: the capability has one design the build can be held to
 ```
 
 Verify: `docs/plans/merqi/M2/architecture-design.md` — To contain: the contract version and its approval, the flows, aggregates, actions, modules, integrations, tools, licence-gate and per-programme-budget sections, and the input-only confirmation; an empty file fails — M2.1
-Verify: `python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model` — M2.2
+Verify: `python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2/architecture-design.md --require-model` — M2.2
 Verify: `docs/plans/merqi/M2/client-surface-map.md` — To contain: one row per capability screen, each naming an existing `apps/web` or walk destination, and no new walk room; an empty file fails — M2.3
 Verify: `docs/plans/merqi/M2/dependency-decisions.md` — To contain: the input-only confirmation for each of the four repositories and a recorded reopen decision for any measured M1 case; an empty file fails — M2.4
 Verify: `docs/plans/merqi/M2/design-validation.md` — To contain: the independent verifier's verdict, its evidence and the owner's implementation decision; an empty file fails — M2.5

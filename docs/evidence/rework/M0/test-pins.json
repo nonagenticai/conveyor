@@ -1,0 +1,8 @@
+{
+  "files": {
+    "scripts/ci/tests/merqi_m0_registration.sh": "7e1083cd85340222d2f722ba7b2f5201f619681f44554fbd830a5dbdf423ea17"
+  },
+  "project": "M0",
+  "schema": "test-pins/v1",
+  "why": "The M0 registration acceptance script carries the ten named scenarios; the gate check re-executes its offline assertions itself and pins the script by sha256 so a gutted scenario is refused; any change to the pinned script must update the pin in the same change."
+}

@@ -1,0 +1,12 @@
+{
+  "files": {
+    "crates/actions/tests/closure_gate.rs": "5970eace46c4c4ac45fceff3c93b25c4a0131ea2c1e1aaf762857e8ec07021b2",
+    "crates/actions/tests/spine_gates.rs": "a9261574f6a2f2d5525cb69495e46f4664160efa77e70ab65669bd160b3d1a6c",
+    "crates/store/tests/seed_programme_definition.rs": "191b476b583f897ec3abc9ed1f8758fdf3f316727d4e3d4ad16c58627fe08c97",
+    "scripts/ci/tests/check-p0-live-evidence.sh": "75abe57bd097fff2afdfb83face75c9331544cf8537db2ca4e9e5853cfd783cd",
+    "scripts/ci/tests/msp_definition_set.sh": "64fec54d1eaf640a44cc93d48b6287356c59041e21ab74d3893ef1234cf2f50f"
+  },
+  "project": "P0",
+  "schema": "test-pins/v1",
+  "why": "These five named test files prove P0's declared gate clauses; the gate check re-executes the offline scenarios itself, pins the files by sha256 so a gutted or ignored test is refused, and any change to a pinned file must update the pin in the same change."
+}
