@@ -142,7 +142,35 @@
         "T14",
         "T15",
         "T16",
-        "T17"
+        "T17",
+        "T18",
+        "A1",
+        "CODING-DRILL",
+        "DESIGN-PUBLISH",
+        "GEMBA-WALK",
+        "PLATFORM",
+        "SPEC-V2",
+        "S00",
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S06a",
+        "S06b",
+        "S06c",
+        "S06d",
+        "S07",
+        "S08",
+        "S09",
+        "S10",
+        "S11",
+        "S12",
+        "S13",
+        "S14",
+        "S15",
+        "S16"
       ]
     },
     {
@@ -154,7 +182,8 @@
         "M3",
         "M4",
         "M6",
-        "M7"
+        "M7",
+        "M8"
       ]
     },
     {
@@ -167,7 +196,9 @@
         "M5V",
         "W1",
         "BLOG-PROGRAMME",
-        "ASSET"
+        "ASSET",
+        "CONTENT",
+        "WEBSITE-PROSPECTS"
       ]
     },
     {
@@ -179,7 +210,8 @@
         "S19",
         "S20",
         "S21",
-        "C1"
+        "C1",
+        "C2"
       ]
     }
   ],
@@ -206,7 +238,7 @@
     }
   ],
   "non_goals": [
-    "Video and render production stay deferred (D84); the content scope is text/documents, stills, audio and website content.",
+    "D84's deferral of video and render production is superseded for the M5V video-editing studio (D10, D11); M5V is a registered project and the production vehicle for video deliverables.",
     "The agent platform is not absorbed — a separate product and MCP consumer (D81, D59).",
     "Customer care remains the agent platform's product (D48).",
     "Tenant provisioning stays with the estate's provisioning automation."

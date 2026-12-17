@@ -69,16 +69,16 @@ handover** is carried as its own row (ruling 26).
 
 | merqi.nl motion stage | conveyor home (measured actions) | state 2026-12-15 | owning row |
 |---|---|---|---|
-| **Strategy** — positioning, ICP, personas, claims, messaging; evidence-backed, claims approved | **none** (G8 gate) | **absent — first new build (M8, next unit)** | **M8 (new project row)** |
-| **Brand** — name, voice, visuals, narrative (Perceived Value Index candidate identity) | `analyse.brand` (#2435 OPEN), `analyse.assess`, `webdesign.*` | partial — brand identity documents are in M8's first delivery (ruling 32) | **M8** + M5B |
-| **Prospecting** — ICP → ranked evidenced accounts; discovery only | `webscraper.*`, `research.*`, `analyse.*`; M4 campaign programmes (#2454 merged) | partial | M4 + M5B |
+| **Strategy** — positioning, ICP, personas, claims, messaging; evidence-backed, claims approved | `strategy.set_create`, `strategy.set_get`, `strategy.claim_add`, `strategy.claim_use`, `strategy.brand_identity_set` (migration 0200, PR #2849) | **shipped — #2779 CLOSED, PR #2849 MERGED; acceptance receipt pending** | **M8** |
+| **Brand** — name, voice, visuals, narrative (Perceived Value Index candidate identity) | `analyse.brand` (#2435 CLOSED), `analyse.assess`, `webdesign.*` | **shipped — strategy + brand set on #2849 (ruling 32); acceptance receipt pending** | **M8** + M5B |
+| **Prospecting** — ICP → ranked evidenced accounts; discovery only | `webscraper.*`, `research.*`, `analyse.*`; M4 campaign programmes (#2454 CLOSED) | partial — #2454 CLOSED | M4 + M5B |
 | **Reconnaissance** — dossier from public signals; robots.txt; no scraping/bought lists | `research.*` (`web_capture`, `media_search`/transcript, `papers_search`, `repo_read`/snapshot, `book_query`), `webscraper.*`, `analyse.site`/`analyse.content` | partial | M5B |
-| **Creative & content plan** — text, stills, audio; editorial/placement plan; policy-checked | `produce.*` (brief, script, storyboard, still, qc, render, run, blueprints, deliver, deck), `decks.*`, `media.*` (20), `storyboards.*`, `narration.*`, `music.*`, `captions.*`, `blog.*` (33) | built / in flight: M5T #1725 CLOSED, M5V #1749 CLOSED; flow units #2477–#2484 (PRs #2760, #2763); blog phase 4 #2574 claimed | M5A, BLOG-PROGRAMME, M5T/M5V |
+| **Creative & content plan** — text, stills, audio; editorial/placement plan; policy-checked | `produce.*` (brief, script, storyboard, still, qc, render, run, blueprints, deliver, deck), `decks.*`, `media.*` (20), `storyboards.*`, `narration.*`, `music.*`, `captions.*`, `blog.*` (33) | delivered: M5T #1725 CLOSED, M5V #1749 CLOSED; flow units #2477–#2484 CLOSED; blog phase 4 #2574 CLOSED (acceptance receipts pending) | M5A, BLOG-PROGRAMME, M5T/M5V |
 | **Placement** — adapt to surface, time to cadence, place where they pay attention | `site.plan`/`site.publish`/`site.verify` (main's #2383/#2577 family, adopted by #2377 at `2104926af8`), `blog.publish` pipeline, `youtube.*` (credential-gated), `channels.*` | converging; the `site.*` collision was resolved on the lane | W1, BLOG-PROGRAMME |
 | **Demand generation** — owned content, newsletter, lead magnets, nurture, landing pages; consent, caps, unsubscribe | `site.plan`/`site.publish` (landing), `lead.capture`, `email.send` + `email_suppression`, `conversations.*` (#2572 merged) | capture + email on the #2377 branch; landing pages via W1; newsletter/nurture procedures absent | W1, M4, BLOG-PROGRAMME |
 | **Lead qualification + handover** (ruling 26) | `lead.capture` card + scoring procedure + handover record | absent — V1 build | M4 |
 | **Conversational SDR** | agent site channel/webchat (agent #128/#131/#132 merged — website actions, conversation export, CSP-safe widget), `conversations.*` (#2572 merged) | **deferred (ruling 26)** | — (deferred) |
-| **Sales** — discovery→close, proposals, pricing, contracts | M3 lead cards (#2453 merged); #2719 sales surfaces ready | **deferred (ruling 26)** | M3 (seed row, deferred) |
+| **Sales** — discovery→close, proposals, pricing, contracts | M3 lead cards (#2453 CLOSED); #2719 sales surfaces CLOSED | **deferred (ruling 26); closure deferred to tranche 15** | M3 (seed row, deferred) |
 | **Diagnostics & optimization** — grade own surfaces, name the highest-ROI fix | `analyse.site`/`analyse.content`/`analyse.app`/`analyse.assess`/`analyse.report`/`analyse.brand`, `media.analyze_video`/`media.analyze_audio`, `media.ocr`; M5C review; C1 #2458 | partial | M5B, M5C, C1 |
 
 **Row ownership (rulings 25, 31):** the strategy capability is its own new row **M8**; no umbrella
@@ -99,8 +99,8 @@ rerendered in the studio's Plan & WBS tab from `wbs_nodes`.
   rows: **M6** (autonomy substrate and console), **W1** (`site.*`), **M4** (`lead.capture` /
   `email.send` / campaigns). The `book.*` code ships with #2460 but is a **separate product**
   (ruling 29), not a merqi v2 wave.
-- **Wave M8 — Strategy capability + studio roadmap (this lane, NEXT):** issue **#2779** — the
-  combined lane (ruling 34): this roadmap document and the published roadmap output, the extended
+- **Wave M8 — Strategy capability + studio roadmap (DELIVERED — #2779 CLOSED, PR #2849
+  MERGED):** the combined lane (ruling 34): this roadmap document and the published roadmap output, the extended
   existing rows plus the new **M8** row, and the **strategy + brand set** (positioning, ICP,
   personas, evidence-backed claims, messaging and brand identity) as governed documents/actions
   with person approval; first subject conveyor (tenant A), then commonpractice. Owning rows:
@@ -146,23 +146,25 @@ commonpractice through the same actions. The design is in
 | D5 | One diagnostics measurement (`analyse.*`) tied to the campaign, closing publish → proof. |
 | D6 | Every step an `action_invocation` row visible in the console audit. |
 
-## Standing queue (measured 2026-12-15)
+## Standing queue (measured 2026-12-17)
 
 The live join of issues to rows is the studio Boards tab; this table is the dated record the plan
-was baselined on. Never claim an item without re-measuring its state first.
+was baselined on. Never claim an item without re-measuring its state first. Measured 2026-12-17
+against GitHub: #2779 and PR #2849 are merged/closed; the queue below is the open work only.
 
-| Owning row | Open issues / PRs | measured state 2026-12-15 | link |
+| Owning row | Open issues / PRs | measured state 2026-12-17 | link |
 |---|---|---|---|
-| W1 | #2652; PR #2707 | PR #2707 (`issue/2652-w1-web-presence` @ `4b3a500c42`, +2728/-584) is BLOCKED; closes #2652 | [web presence plan](../web-presence.md) |
-| BLOG-PROGRAMME | #2574 claimed; #2573 rollup; #2716 claimed | phases 1–3 delivered; phase 4 (article pipeline), branch `issue/2574-blog-article-pipeline`, in flight | [blog programme index](../blog/00-INDEX.md) |
-| M4 | #2454; #2719 `status:ready` T1 | #2454 (campaign programmes, content governance, measurement) MERGED; #2719 (campaign/lead, sales and contract-metadata acceptance surfaces) ready | [M4 marketing capability brief](M0/briefs/M4-marketing-capability.md) |
-| M3 | #2453 | #2453 (lead cards, tenant isolation, procedure run) MERGED; row marked deferred (ruling 26) | [M3 sales brief](M0/briefs/M3-sales-capability.md) |
-| M5A | #2433, #2435, #2436, #2438, #2439, #2711, #2738–#2748, #2117, #2118 | units open | [M5A content creation brief](M0/briefs/M5A-content-creation.md) |
-| M5B | #2435, #2436, #2119, #2121 | units open; `analyse.brand` (#2435) is M8's brand input | [M5B content analysis brief](M0/briefs/M5B-content-analysis.md) |
-| M5C | #2409, #2120 | units open | [M5C website review brief](M0/briefs/M5C-website-review-redesign.md) |
-| M5T | #1725 CLOSED; #2477–#2484 (PRs #2760, #2763 open), #2492, #2441, #2648; #2435 | tool estate delivered; flow units #2477–#2484, spec v2 #2492, vlm/ocr #2484, GPU registrations #2441 and image_gen licence #2648 open | [M5T content tool estate brief](M0/briefs/M5T-content-tool-estate.md) |
-| M5V | #1749 CLOSED; #2418 | video editing studio delivered; remaining units in flight | [M5V video editing studio brief](M0/briefs/M5V-video-editing-studio.md) |
-| M6 | #2455 | seed row, status paused; autonomy substrate and console delivered on #2377/PR #2460 | [M6 growth and Twenty brief](M0/briefs/M6-growth-and-twenty.md) |
-| M7 | #2456 | seed row, status draft; w2v retirement after the content projects | [M7 cutover and decommission brief](M0/briefs/M7-cutover-decommission.md) |
-| C1 | #2458 | measurement and improvement unit open | [C1 measurement plan](../maturity/C1-measurement-and-improvement.md) |
-| M8 | #2779 | this combined lane — roadmap + M8 plan/row + strategy + brand capability (rulings 33–36) | [M8 strategy capability](M8/strategy-capability.md) |
+| W1 | none — #2652 CLOSED; PR #2707 MERGED | delivered (acceptance receipt pending) | [web presence plan](../web-presence.md) |
+| BLOG-PROGRAMME | none — #2574 CLOSED; #2573 CLOSED; #2716 CLOSED | phase 4 article pipeline delivered | [blog programme index](../blog/00-INDEX.md) |
+| M4 | none — #2454 CLOSED; #2719 CLOSED | campaign/lead, sales and contract-metadata surfaces delivered | [M4 marketing capability brief](M0/briefs/M4-marketing-capability.md) |
+| M3 | none — #2453 CLOSED | **deferred (ruling 26)**; closure deferred to tranche 15 | [M3 sales brief](M0/briefs/M3-sales-capability.md) |
+| M5A | none — #2433, #2435, #2436, #2438, #2439, #2711, #2738–#2748, #2117, #2118 CLOSED | units delivered; acceptance receipt pending | [M5A content creation brief](M0/briefs/M5A-content-creation.md) |
+| M5B | none — #2435, #2436, #2119, #2121 CLOSED | units delivered; acceptance receipt pending | [M5B content analysis brief](M0/briefs/M5B-content-analysis.md) |
+| M5C | none — #2409, #2120 CLOSED | units delivered; acceptance receipt pending | [M5C website review brief](M0/briefs/M5C-website-review-redesign.md) |
+| M5T | #2441 `connections: TENANT-PROVISIONING chunk` OPEN | tool estate delivered (#1725 CLOSED; #2476–#2484, #2492, #2648 CLOSED); #2441 open | [M5T content tool estate brief](M0/briefs/M5T-content-tool-estate.md) |
+| M5V | none — #1749 CLOSED; #2418 CLOSED | video editing studio delivered; acceptance receipt pending | [M5V video editing studio brief](M0/briefs/M5V-video-editing-studio.md) |
+| M6 | none — #2455 CLOSED | autonomy substrate and console delivered; seed row paused | [M6 growth and Twenty brief](M0/briefs/M6-growth-and-twenty.md) |
+| M7 | none — #2456 CLOSED | seed row draft; w2v retirement after the content projects | [M7 cutover and decommission brief](M0/briefs/M7-cutover-decommission.md) |
+| C1 | none — #2458 CLOSED | measurement and improvement unit delivered | [C1 measurement plan](../maturity/C1-measurement-and-improvement.md) |
+| M8 | none — #2779 CLOSED (PR #2849 MERGED); #2435 CLOSED | **shipped** — strategy + brand capability (`strategy.*`, migration 0200); acceptance receipt pending | [M8 strategy capability](M8/strategy-capability.md) |
+
