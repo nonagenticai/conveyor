@@ -2951,6 +2951,7 @@ async fn undeclared_agent_step_records_no_keys() {
         "p1-1",
         None,
         Some(step_id),
+        None,
     )
     .await
     .expect("the evidence read");

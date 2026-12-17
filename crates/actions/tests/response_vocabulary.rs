@@ -60,8 +60,8 @@ const GATE_RESPONSE_ALLOWED: [(&str, usize, &str); 2] = [
     ),
     (
         "control/approvals.rs",
-        1,
-        "ApprovalOut.gate is the gate name, which by the approval contract is the action's name; the approvals screen renders it as the action (#285)",
+        2,
+        "ApprovalOut.gate is the gate name, which by the approval contract is the action's name; two response sites carry it (approvals.decide/list and the card_done request) and the approvals screen renders it as the action (#285)",
     ),
 ];
 

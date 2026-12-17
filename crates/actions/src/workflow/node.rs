@@ -509,6 +509,8 @@ fn handler_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         // The executor is a machine admin; a tenant's Member/Viewer overrides do not apply to it.
         policy: Default::default(),
         channel: None,
+        surface: None,
+        pool: None,
         request_id: None,
         depth: 0,
         version: None,

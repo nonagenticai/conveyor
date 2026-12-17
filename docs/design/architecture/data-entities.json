@@ -912,6 +912,12 @@
       "steward": "conveyor-data-steward"
     },
     {
+      "term": "blocker",
+      "definition": "The reason recorded when a task is blocked.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
       "term": "blog_artefact",
       "definition": "The `blog_artefact` table stores Blog artefact records in the knowledge bounded context.",
       "owner": "conveyor-knowledge-data-owner",
@@ -4906,6 +4912,12 @@
       "definition": "Identifier of the Owner job associated with a row.",
       "owner": "conveyor-data-owner",
       "steward": "conveyor-data-steward"
+    },
+    {
+      "term": "owner_position_id",
+      "definition": "The position_id of the active seat that owns a work item.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     },
     {
       "term": "owner_user_id",
@@ -40827,7 +40839,8 @@
           "default": "uuidv7()",
           "constraints": [
             "check: (parent_position_id IS DISTINCT FROM id)",
-            "primary key"
+            "primary key",
+            "unique (tenant_id, id)"
           ],
           "definition": "Primary identifier of the Position row.",
           "glossary_term": "id",
@@ -40841,7 +40854,8 @@
           "nullable": false,
           "default": "app_current_tenant()",
           "constraints": [
-            "references tenant(id)"
+            "references tenant(id)",
+            "unique (tenant_id, id)"
           ],
           "definition": "Tenant that owns the Position row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
@@ -55359,6 +55373,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
           "to": "task_list",
           "kind": "foreign_key"
         }
@@ -55383,7 +55401,9 @@
           "type": "uuid",
           "nullable": false,
           "default": "app_current_tenant()",
-          "constraints": [],
+          "constraints": [
+            "references position(tenant_id, id)"
+          ],
           "definition": "Tenant that owns the Task row; defaults to the caller's tenant scope.",
           "glossary_term": "tenant_id",
           "owner": "conveyor-work-data-owner",
@@ -55421,7 +55441,9 @@
           "type": "boolean",
           "nullable": false,
           "default": "false",
-          "constraints": [],
+          "constraints": [
+            "check: (status IN ('todo', 'in_progress', 'blocked', 'done'))"
+          ],
           "definition": "Boolean flag Done on the Task row.",
           "glossary_term": "done",
           "owner": "conveyor-work-data-owner",
@@ -55472,6 +55494,49 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Task row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "owner_position_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references position(tenant_id, id)"
+          ],
+          "definition": "Active seat that owns the Task row, scoped to the card's project or linked work package.",
+          "glossary_term": "owner_position_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'todo'",
+          "constraints": [
+            "check: (status <> 'blocked' OR (blocker IS NOT NULL AND btrim(blocker) <> ''))",
+            "check: (status IN ('todo', 'in_progress', 'blocked', 'done'))"
+          ],
+          "definition": "Workflow status of the Task row: todo, in_progress, blocked or done.",
+          "glossary_term": "status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "blocker",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (status <> 'blocked' OR (blocker IS NOT NULL AND btrim(blocker) <> ''))"
+          ],
+          "definition": "Reason the Task row is blocked; required when status is blocked.",
+          "glossary_term": "blocker",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

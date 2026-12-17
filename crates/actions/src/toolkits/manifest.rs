@@ -73,6 +73,12 @@ const RAW: &[(&str, &str)] = &[
         "discovery",
         include_str!("../../../../seed/toolkits/discovery.json"),
     ),
+    // #2679: the coding service's typed GitHub gateway as role-agent tools. Draft until the
+    // gateway deploys and a dated live probe/call receipt exists (the T14 publication gate).
+    (
+        "github",
+        include_str!("../../../../seed/toolkits/github.json"),
+    ),
     // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.

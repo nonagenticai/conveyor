@@ -870,6 +870,9 @@ mod tests {
                 // (0208_card_wbs_node_unique.sql; renumbered from 0201 above Batch E's
                 // 0201_storyboard_authoring .. 0207_campaign_lead_sales at the 2026-12-16 merge).
                 (208, "card wbs node unique".to_owned()),
+                // conveyor#2679: task ownership, workflow status and blocker text
+                // (0209_task_owner_status_blocker.sql; gapless after the batch-E 0201..0208 set).
+                (209, "task owner status blocker".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

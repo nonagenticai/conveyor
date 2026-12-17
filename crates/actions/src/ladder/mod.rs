@@ -1844,7 +1844,28 @@ async fn ladder_evaluate(
     let outcome = evaluate(parsed.confidence, threshold, fail_action)
         .map_err(|error| ladder_error(error.into(), ctx.action))?;
     let hash = match input.input_hash.clone() {
-        Some(hash) => hash,
+        Some(hash) => {
+            if kind == crate::board::CARD_DONE_GATE {
+                if input.card_id.is_none() {
+                    return Err(invalid(
+                        "card_id",
+                        "missing",
+                        "a card_done decision must name its card",
+                    ));
+                }
+                let facts_hash = conveyor_domain::compare::content_hash(
+                    input.input.as_ref().unwrap_or(&Value::Null),
+                );
+                if hash != facts_hash {
+                    return Err(invalid(
+                        "input_hash",
+                        "input_hash_mismatch",
+                        "a card_done input_hash must be the canonical digest of its input facts",
+                    ));
+                }
+            }
+            hash
+        }
         None => input_hash_of(
             kind,
             gate.as_deref(),

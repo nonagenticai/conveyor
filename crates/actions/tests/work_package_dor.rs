@@ -239,6 +239,7 @@ async fn an_unnamed_plan_does_not_default_to_every_scenario() {
         "the-first-part",
         Some(run_id),
         None,
+        None,
     )
     .await
     .expect("the evidence read");
@@ -306,6 +307,7 @@ async fn an_unnamed_plan_does_not_default_to_every_scenario() {
         "the-first-part",
         None,
         Some(step_id),
+        None,
     )
     .await
     .expect("the evidence read");

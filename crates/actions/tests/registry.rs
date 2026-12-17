@@ -208,10 +208,11 @@ use serde_json::{Value, json};
 /// `analyse.brand_extract` / `analyse.icp` actions at the 2026-12-16 merge (with #2439's project lifecycle, #2417's runs lineage, #2671's
 /// knowledge read models, #2784's master data, #2783's data lineage and #2719's
 /// campaign/lead/sales actions, plus main's #2460 book/coaching/lead capture/email actions and
-/// #2781's metadata catalogue/glossary reads and #2779's strategy/brand actions):
-/// **1047 actions, 998 internal + 49 external**.
+/// #2781's metadata catalogue/glossary reads and #2779's strategy/brand actions), folded with
+/// #2679's 37 external `github.*` toolkit actions:
+/// **1101 actions, 998 internal + 103 external**.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1064] = [
+const EXPECTED: [&str; 1101] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -639,6 +640,43 @@ const EXPECTED: [&str; 1064] = [
     "fixtures.slow",
     "fixtures.timeout",
     "gate_kinds.list",
+    "github.actions_runs_cancel",
+    "github.actions_runs_get",
+    "github.actions_runs_list",
+    "github.actions_runs_logs",
+    "github.actions_runs_rerun",
+    "github.branches_create",
+    "github.branches_delete",
+    "github.branches_get",
+    "github.branches_list",
+    "github.commits_compare",
+    "github.commits_create_file_changes",
+    "github.commits_get",
+    "github.issues_assignees_add",
+    "github.issues_assignees_remove",
+    "github.issues_close",
+    "github.issues_comment",
+    "github.issues_create",
+    "github.issues_get",
+    "github.issues_labels_add",
+    "github.issues_labels_remove",
+    "github.issues_list",
+    "github.issues_milestones_create",
+    "github.issues_milestones_list",
+    "github.issues_update",
+    "github.pulls_checks",
+    "github.pulls_comment",
+    "github.pulls_create",
+    "github.pulls_get",
+    "github.pulls_list",
+    "github.pulls_list_files",
+    "github.pulls_merge",
+    "github.pulls_review",
+    "github.pulls_update",
+    "github.workflows_disable",
+    "github.workflows_dispatch",
+    "github.workflows_enable",
+    "github.workflows_list",
     "governed_assets.approve",
     "governed_assets.bind_benefit",
     "governed_assets.compose",
@@ -1450,9 +1488,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // `analyse.icp` actions, #2439's project lifecycle actions, #2417's runs lineage actions and
     // #2671's knowledge read-model actions, #2784's master-data actions, #2783's data lineage
     // action, #2719's campaign/lead/sales actions and main's #2460 book/coaching/lead
-    // capture/email actions at the 2026-12-16 merge:
-    // 998 internal + 49 external = 1047.
-    assert_eq!((internal, external), (998, 66));
+    // capture/email actions at the 2026-12-16 merge, folded with #2679's 37 external
+    // `github.*` toolkit actions at the 2026-12-17 batch fold:
+    // 998 internal + 103 external = 1101.
+    assert_eq!((internal, external), (998, 103));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -300,6 +300,66 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                  different principal"
             ),
         ),
+        store::ApprovalStoreError::CardDoneLayaNotAccepted { outcome } => {
+            let code = if outcome == "refused" {
+                "card_done_laya_refused"
+            } else {
+                "card_done_laya_not_accepted"
+            };
+            ActionError::new(
+                422,
+                code,
+                format!(
+                    "{action:?}: the work package's laya gate has not accepted this close \
+                     (outcome {outcome}); a human approval cannot override a laya refusal"
+                ),
+            )
+        }
+        store::ApprovalStoreError::CardDoneReviewerRequired => ActionError::new(
+            422,
+            "card_done_reviewer_missing",
+            format!(
+                "{action:?}: a work package card_done gate needs at least one independent \
+                 reviewer agent's approve decision before a human can close it"
+            ),
+        ),
+        store::ApprovalStoreError::CardDoneReviewerNotIndependent => ActionError::new(
+            403,
+            "card_done_reviewer_not_independent",
+            format!(
+                "{action:?}: only an independent reviewer agent (not the requester, builder, \
+                 PM, developer or QA) may record a card_done recommendation"
+            ),
+        ),
+        store::ApprovalStoreError::CardDoneBuilderCannotDecide => ActionError::new(
+            403,
+            "card_done_builder_cannot_decide",
+            format!(
+                "{action:?}: the card's builder (its assignee or creator) cannot decide its \
+                 card_done gate"
+            ),
+        ),
+        store::ApprovalStoreError::CardDoneHumanRequired => ActionError::new(
+            403,
+            "card_done_human_required",
+            format!("{action:?}: a card_done gate must be decided by a human principal"),
+        ),
+        store::ApprovalStoreError::CardDoneRoleExcluded => ActionError::new(
+            403,
+            "card_done_role_excluded",
+            format!(
+                "{action:?}: a human holding an excluded work-package role (PM, developer, QA, \
+                 …) cannot decide a card_done gate"
+            ),
+        ),
+        store::ApprovalStoreError::WorkPackageGateMeetingUnsupported => ActionError::new(
+            422,
+            "work_package_card_done_gate",
+            format!(
+                "{action:?}: a work-package card_done gate is decided through its close chain \
+                 (laya, reviewer agent, human), not a meeting"
+            ),
+        ),
         store::ApprovalStoreError::Database(error) => store_error(error, action),
     }
 }

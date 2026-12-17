@@ -26,6 +26,9 @@ use crate::parent::{Parent, ParentError, ensure_optional_parent_tx};
 use crate::run::{RunStoreError, transition_run_tx};
 use crate::version_of;
 
+/// The approval gate name a work package's close uses (SPEC_V2 §5.4, §5.8).
+pub const CARD_DONE_GATE: &str = "card_done";
+
 /// An approval to create.
 #[derive(Clone, Debug)]
 pub struct NewApproval {
@@ -131,6 +134,33 @@ pub enum ApprovalStoreError {
     /// A gate marked `requires_answer` was decided with no note: an empty answer is no answer.
     #[error("this gate requires an answer; a decision with no note answers nothing")]
     AnswerMissing,
+    /// A work package's `card_done` gate requires the laya gate to have accepted first. A human
+    /// approval can never override a laya refusal.
+    #[error("the work package's laya gate has not accepted this close (outcome: {outcome})")]
+    CardDoneLayaNotAccepted {
+        /// `missing`, `refused`, `pending` or the stored outcome spelling.
+        outcome: String,
+    },
+    /// A work package's `card_done` gate requires at least one independent reviewer agent's
+    /// approve decision before a human can close it.
+    #[error("a work package card_done gate needs an independent reviewer agent's approve decision")]
+    CardDoneReviewerRequired,
+    /// The acting agent is not an independent reviewer agent for this gate.
+    #[error("only an independent reviewer agent may recommend a card_done gate")]
+    CardDoneReviewerNotIndependent,
+    /// The card's builder (assignee or creator) tried to decide its own close gate.
+    #[error("the card's builder cannot decide its card_done gate")]
+    CardDoneBuilderCannotDecide,
+    /// A `card_done` gate was offered a decision not recorded by a human principal.
+    #[error("a card_done gate must be decided by a human principal")]
+    CardDoneHumanRequired,
+    /// A human holding an excluded work-package role (PM, developer, QA, …) tried to decide a
+    /// `card_done` gate.
+    #[error("a human holding an excluded work-package role cannot decide this card_done gate")]
+    CardDoneRoleExcluded,
+    /// A meeting tried to resolve a work-package `card_done` gate.
+    #[error("a work-package card_done gate is decided through its close chain, not a meeting")]
+    WorkPackageGateMeetingUnsupported,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -858,7 +888,8 @@ pub async fn list_approvals_tx(
                 COALESCE(NULLIF(BTRIM(u.display_name), ''), u.email) AS requested_by_label,
                 (SELECT count(*) FROM approval_decision d
                   WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
-                    AND d.decision = 'approve') AS approvals
+                    AND d.decision = 'approve'
+                    AND (a.gate <> 'card_done' OR d.decided_by_kind = 'human')) AS approvals
            FROM approval a
            LEFT JOIN app_user u ON u.id = a.requested_by
           WHERE a.tenant_id = $1
@@ -904,7 +935,8 @@ pub async fn get_approval_tx(
                 COALESCE(NULLIF(BTRIM(u.display_name), ''), u.email) AS requested_by_label,
                 (SELECT count(*) FROM approval_decision d
                   WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
-                    AND d.decision = 'approve') AS approvals
+                    AND d.decision = 'approve'
+                    AND (a.gate <> 'card_done' OR d.decided_by_kind = 'human')) AS approvals
            FROM approval a
            LEFT JOIN app_user u ON u.id = a.requested_by
           WHERE a.tenant_id = $1 AND a.id = $2",
@@ -934,7 +966,8 @@ pub async fn find_demo_approval_tx(
                 COALESCE(NULLIF(BTRIM(u.display_name), ''), u.email) AS requested_by_label,
                 (SELECT count(*) FROM approval_decision d
                   WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
-                    AND d.decision = 'approve') AS approvals
+                    AND d.decision = 'approve'
+                    AND (a.gate <> 'card_done' OR d.decided_by_kind = 'human')) AS approvals
            FROM approval a
            LEFT JOIN app_user u ON u.id = a.requested_by
           WHERE a.tenant_id = $1
@@ -968,7 +1001,8 @@ pub async fn list_demo_approvals_tx(
                 COALESCE(NULLIF(BTRIM(u.display_name), ''), u.email) AS requested_by_label,
                 (SELECT count(*) FROM approval_decision d
                   WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
-                    AND d.decision = 'approve') AS approvals
+                    AND d.decision = 'approve'
+                    AND (a.gate <> 'card_done' OR d.decided_by_kind = 'human')) AS approvals
            FROM approval a
            LEFT JOIN app_user u ON u.id = a.requested_by
           WHERE a.tenant_id = $1
@@ -1023,6 +1057,546 @@ pub async fn approved_card_gate_meta_tx(
     .bind(tenant.as_uuid())
     .bind(card_id)
     .bind(gate)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+/// The latest approved gate named `gate` on `card`, with the identity and quorum the work-package
+/// `card_done` chain reads.
+#[derive(Clone, Debug)]
+pub struct ApprovedCardGate {
+    /// The approval row's id.
+    pub id: Uuid,
+    /// The quorum the gate resolved under.
+    pub required_decisions: u16,
+    /// The gate's stored `meta`.
+    pub meta: Value,
+}
+
+/// Read the latest approved gate named `gate` on `card` (the `card_done` gate's own record).
+pub async fn approved_card_gate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    gate: &str,
+) -> Result<Option<ApprovedCardGate>, sqlx::Error> {
+    let row: Option<(Uuid, i32, Value)> = sqlx::query_as(
+        "SELECT id, required_decisions, meta FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND gate = $3 AND status = 'approved'
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(gate)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(|(id, required_decisions, meta)| ApprovedCardGate {
+        id,
+        required_decisions: u16::try_from(required_decisions).unwrap_or(u16::MAX),
+        meta,
+    }))
+}
+
+/// The digest-bound inputs a work package's `card_done` gate is judged on: its stored BDD spec
+/// and the gate's evidence document. The laya decision must carry the same digest.
+#[derive(Clone, Debug)]
+pub struct CardDoneLayaBasis {
+    /// The card the gate belongs to.
+    pub card_id: Uuid,
+    /// Canonical SHA-256 of `facts`.
+    pub digest: String,
+    /// The canonical facts document (spec + evidence + gate identity).
+    pub facts: Value,
+}
+
+/// Build the canonical `card_done` facts document and its digest for one gate.
+///
+/// `None` when the approval is not a `card_done` gate, has no card, or the card has no stored
+/// work-package spec: a missing spec is the DoD gate's own refusal, not a digest input.
+pub async fn card_done_laya_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Option<CardDoneLayaBasis>, sqlx::Error> {
+    let row: Option<(Option<Uuid>, String, String, Value)> = sqlx::query_as(
+        "SELECT card_id, gate, kind, meta FROM approval
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((Some(card_id), gate, kind, meta)) = row else {
+        return Ok(None);
+    };
+    if gate != CARD_DONE_GATE {
+        return Ok(None);
+    }
+    let spec: Option<(i64, String, String, String, String, Value)> = sqlx::query_as(
+        "SELECT version, story_persona, story_action, story_benefit, feature, dor
+           FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((version, story_persona, story_action, story_benefit, feature, dor)) = spec else {
+        return Ok(None);
+    };
+    let evidence = meta
+        .get("evidence")
+        .cloned()
+        .unwrap_or_else(|| Value::Array(Vec::new()));
+    let facts = serde_json::json!({
+        "gate": CARD_DONE_GATE,
+        "approval_id": approval_id,
+        "card_id": card_id,
+        "kind": kind,
+        "spec": {
+            "version": version,
+            "story_persona": story_persona,
+            "story_action": story_action,
+            "story_benefit": story_benefit,
+            "feature": feature,
+            "dor": dor,
+        },
+        "evidence": evidence,
+        "evidence_source": meta.get("evidence_source").cloned().unwrap_or(Value::Null),
+        "evidence_waiver": meta.get("evidence_waiver").cloned().unwrap_or(Value::Null),
+    });
+    let digest = conveyor_domain::compare::content_hash(&facts);
+    Ok(Some(CardDoneLayaBasis {
+        card_id,
+        digest,
+        facts,
+    }))
+}
+
+/// Whether a digest-bound `card_done` laya decision row already exists for this gate (any
+/// outcome). Used to avoid re-asking laya once the gate has a verified decision.
+pub async fn card_done_laya_decided_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let Some(basis) = card_done_laya_basis_tx(&mut *conn, tenant, approval_id).await? else {
+        return Ok(false);
+    };
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM decision
+              WHERE tenant_id = $1 AND card_id = $2 AND kind = $3 AND rung = 'laya'
+                AND input_hash = $4
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(basis.card_id)
+    .bind(CARD_DONE_GATE)
+    .bind(&basis.digest)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// What the work package's laya gate decided for this card, from the latest laya decision
+/// bound to this gate's spec/evidence digest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LayaGate {
+    /// The laya gate accepted.
+    Accepted,
+    /// The laya gate refused. A human approval cannot override it.
+    Refused,
+    /// No bound laya decision exists for this gate.
+    Missing,
+    /// The latest bound laya decision reached another outcome (for example an escalation or a
+    /// null outcome while it is pending).
+    NotAccepted(String),
+}
+
+impl LayaGate {
+    /// The word the refusal and the caller's problem use.
+    pub fn label(&self) -> String {
+        match self {
+            Self::Accepted => "accepted".to_owned(),
+            Self::Refused => "refused".to_owned(),
+            Self::Missing => "missing".to_owned(),
+            Self::NotAccepted(other) => other.clone(),
+        }
+    }
+}
+
+/// The latest laya decision for `approval`'s work-package `card_done` gate: it must have
+/// `kind = 'card_done'`, the same card, and the approval/spec-evidence digest in `input_hash`.
+/// Any other laya decision (other kind, other digest, missing) answers `Missing`.
+pub async fn laya_gate_for_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    approval_id: Uuid,
+) -> Result<LayaGate, sqlx::Error> {
+    let Some(basis) = card_done_laya_basis_tx(&mut *conn, tenant, approval_id).await? else {
+        return Ok(LayaGate::Missing);
+    };
+    if basis.card_id != card_id {
+        return Ok(LayaGate::Missing);
+    }
+    let outcome: Option<Option<String>> = sqlx::query_scalar(
+        "SELECT outcome FROM decision
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = $3 AND rung = 'laya'
+            AND input_hash = $4
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(CARD_DONE_GATE)
+    .bind(&basis.digest)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(match outcome {
+        None => LayaGate::Missing,
+        Some(Some(outcome)) if outcome.eq_ignore_ascii_case("accepted") => LayaGate::Accepted,
+        Some(Some(outcome)) if outcome.eq_ignore_ascii_case("refused") => LayaGate::Refused,
+        Some(Some(outcome)) => LayaGate::NotAccepted(outcome),
+        Some(None) => LayaGate::NotAccepted("pending".to_owned()),
+    })
+}
+
+/// One principal recorded on a gate decision, with the app-user fields independence reads.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct CardGateDecision {
+    /// The deciding `app_user.id`.
+    pub approver_id: Uuid,
+    /// `approve` or `reject`.
+    pub decision: String,
+    /// `approval_decision.decided_by_kind`.
+    pub decided_by_kind: String,
+    /// `app_user.kind` (`human`, `agent`, `service`).
+    pub principal_kind: String,
+    /// The agent's deterministic `agent:<tenant>:<key>` subject, or a person's subject.
+    pub oidc_subject: Option<String>,
+    /// The principal's display name (an agent key is the display name).
+    pub display_name: String,
+    /// Whether the principal row is active.
+    pub principal_active: bool,
+}
+
+/// The card/requester fields a `card_done` gate's independence rule excludes.
+#[derive(Clone, Debug, sqlx::FromRow)]
+struct CardGateContext {
+    requested_by: Option<Uuid>,
+    assignee_id: Option<Uuid>,
+    created_by: Option<Uuid>,
+}
+
+async fn card_gate_context_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Option<CardGateContext>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT a.requested_by, c.assignee_id, c.created_by
+           FROM approval a
+           LEFT JOIN card c ON c.tenant_id = a.tenant_id AND c.id = a.card_id
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await
+}
+
+async fn card_gate_decisions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Vec<CardGateDecision>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT d.approver_id, d.decision, d.decided_by_kind,
+                u.kind AS principal_kind, u.oidc_subject, u.display_name,
+                (u.status = 'active') AS principal_active
+           FROM approval_decision d
+           JOIN app_user u ON u.id = d.approver_id
+          WHERE d.tenant_id = $1 AND d.approval_id = $2
+          ORDER BY d.created_at, d.id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The authoritative role-agent key that may recommend a work-package `card_done` gate.
+const REVIEWER_ROLE_KEYS: [&str; 1] = ["reviewer"];
+
+/// The work-package role keys that may not decide a close they helped build or govern.
+const EXCLUDED_ROLE_KEYS: [&str; 12] = [
+    "project_manager",
+    "pm",
+    "product_owner",
+    "architect",
+    "backend_engineer",
+    "developer",
+    "qa_engineer",
+    "qa",
+    "builder",
+    "builders",
+    "tech_lead",
+    "platform_engineer",
+];
+
+/// The agent key out of a principal's deterministic subject (`agent:<tenant>:<key>`).
+fn agent_key_for(tenant: TenantId, oidc_subject: Option<&str>) -> Option<&str> {
+    let prefix = format!("agent:{}:", tenant.as_uuid());
+    let subject = oidc_subject?;
+    let key = subject.strip_prefix(&prefix)?;
+    (!key.trim().is_empty()).then_some(key)
+}
+
+/// Whether `user_id` holds an active work-package role whose job key is excluded from deciding
+/// a `card_done` gate (PM, developer, QA, …). The role comes from the authoritative position
+/// graph's `job_catalogue.job_key`, never from a display name.
+pub async fn human_holds_excluded_role_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let excluded: Vec<String> = EXCLUDED_ROLE_KEYS
+        .iter()
+        .map(|key| (*key).to_owned())
+        .collect();
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM position p
+               LEFT JOIN job_catalogue j ON j.tenant_id = p.tenant_id AND j.id = p.job_id
+               LEFT JOIN job_binding b ON b.tenant_id = p.tenant_id AND b.id = p.binding_id
+               LEFT JOIN job_catalogue bj ON bj.tenant_id = b.tenant_id AND bj.id = b.job_id
+               LEFT JOIN capability_agent ca
+                      ON ca.tenant_id = b.tenant_id AND ca.id = b.capability_agent_id
+              WHERE p.tenant_id = $1 AND p.holder_user_id = $2
+                AND p.status IN ('open', 'active')
+                AND (j.job_key = ANY($3::text[]) OR bj.job_key = ANY($3::text[]) OR ca.key = ANY($3::text[]))
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(user_id)
+    .bind(&excluded)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// Whether an agent principal is the tenant's active reviewer agent in the authoritative
+/// `capability_agent`/`capability` catalogue (the role declaration applied to the tenant).
+async fn is_catalogue_reviewer_agent_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    oidc_subject: Option<&str>,
+) -> Result<bool, sqlx::Error> {
+    let Some(key) = agent_key_for(tenant, oidc_subject) else {
+        return Ok(false);
+    };
+    if !REVIEWER_ROLE_KEYS.contains(&key) {
+        return Ok(false);
+    }
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM capability_agent a
+               JOIN capability c ON c.tenant_id = a.tenant_id AND c.id = a.capability_id
+              WHERE a.tenant_id = $1 AND a.key = $2
+                AND a.status = 'active' AND c.status <> 'retired'
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// Whether `approver` holds an active reviewer seat bound to the card's work package (its
+/// `position.job_id` is the reviewer job, or its bound agent is the reviewer role agent).
+async fn holds_reviewer_work_package_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    approver_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM position p
+               JOIN wbs_node w ON w.tenant_id = p.tenant_id AND w.id = p.work_package_id
+               LEFT JOIN job_catalogue j ON j.tenant_id = p.tenant_id AND j.id = p.job_id
+               LEFT JOIN job_binding b ON b.tenant_id = p.tenant_id AND b.id = p.binding_id
+               LEFT JOIN job_catalogue bj ON bj.tenant_id = b.tenant_id AND bj.id = b.job_id
+               LEFT JOIN capability_agent ca
+                      ON ca.tenant_id = p.tenant_id AND ca.id = b.capability_agent_id
+              WHERE p.tenant_id = $1 AND w.card_id = $2
+                AND p.holder_user_id = $3 AND p.status IN ('open', 'active')
+                AND (j.job_key = 'reviewer' OR bj.job_key = 'reviewer' OR ca.key = 'reviewer')
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(approver_id)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// Whether an agent principal is an independent reviewer for this card: active, catalogued as
+/// the reviewer role agent (or seated as the work package's reviewer), and holding no excluded
+/// PM/developer/QA/builder role.
+async fn agent_is_independent_reviewer_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Option<Uuid>,
+    principal: &AppUserPrincipal,
+    approver_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    if !principal.active || principal.kind != "agent" {
+        return Ok(false);
+    }
+    if human_holds_excluded_role_tx(&mut *conn, tenant, approver_id).await? {
+        return Ok(false);
+    }
+    if is_catalogue_reviewer_agent_tx(&mut *conn, tenant, principal.oidc_subject.as_deref()).await?
+    {
+        return Ok(true);
+    }
+    match card_id {
+        Some(card_id) => {
+            holds_reviewer_work_package_seat_tx(&mut *conn, tenant, card_id, approver_id).await
+        }
+        None => Ok(false),
+    }
+}
+
+/// Whether a human principal may contribute an approve decision to a work-package `card_done`
+/// gate: not the requester, not the card's assignee/creator, not active in an excluded role.
+pub async fn card_done_human_eligible_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    user_id: Uuid,
+    requested_by: Option<Uuid>,
+) -> Result<bool, sqlx::Error> {
+    if requested_by == Some(user_id) {
+        return Ok(false);
+    }
+    let card: Option<(Option<Uuid>, Option<Uuid>)> =
+        sqlx::query_as("SELECT assignee_id, created_by FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(card_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if let Some((assignee_id, created_by)) = card
+        && (assignee_id == Some(user_id) || created_by == Some(user_id))
+    {
+        return Ok(false);
+    }
+    Ok(!human_holds_excluded_role_tx(&mut *conn, tenant, user_id).await?)
+}
+
+/// The work-package `card_done` chain's recorded state for one gate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardDoneChain {
+    /// The latest digest-bound laya decision for the gate.
+    pub laya: LayaGate,
+    /// Whether at least one independent reviewer agent approved.
+    pub reviewer_approved: bool,
+    /// The count of independent human approve decisions.
+    pub human_approvals: u16,
+    /// The gate's quorum (applies to the human approvals).
+    pub required_human: u16,
+}
+
+/// Evaluate the work-package `card_done` chain from existing `decision` and
+/// `approval_decision` rows — no second store: laya is the `decision` table's laya rung bound
+/// to the gate digest, reviewer recommendations and human approvals are `approval_decision`
+/// rows on the gate.
+pub async fn card_done_chain_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Option<Uuid>,
+    approval_id: Uuid,
+    required_decisions: u16,
+) -> Result<CardDoneChain, sqlx::Error> {
+    let laya = match card_id {
+        Some(card_id) => laya_gate_for_card_tx(&mut *conn, tenant, card_id, approval_id).await?,
+        None => LayaGate::Missing,
+    };
+    let context = card_gate_context_tx(&mut *conn, tenant, approval_id).await?;
+    let decisions = card_gate_decisions_tx(&mut *conn, tenant, approval_id).await?;
+    let mut reviewer_approved = false;
+    let mut human_approvals: u16 = 0;
+    if let Some(context) = context {
+        for decision in decisions {
+            if decision.decision != "approve" || !decision.principal_active {
+                continue;
+            }
+            let approver = Some(decision.approver_id);
+            if approver == context.requested_by
+                || approver == context.assignee_id
+                || approver == context.created_by
+            {
+                continue;
+            }
+            if decision.decided_by_kind == "agent" && decision.principal_kind == "agent" {
+                let principal = AppUserPrincipal {
+                    kind: decision.principal_kind.clone(),
+                    oidc_subject: decision.oidc_subject.clone(),
+                    display_name: decision.display_name.clone(),
+                    active: decision.principal_active,
+                };
+                if agent_is_independent_reviewer_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &principal,
+                    decision.approver_id,
+                )
+                .await?
+                {
+                    reviewer_approved = true;
+                }
+            }
+            if decision.decided_by_kind == "human"
+                && decision.principal_kind == "human"
+                && !human_holds_excluded_role_tx(&mut *conn, tenant, decision.approver_id).await?
+            {
+                human_approvals = human_approvals.saturating_add(1);
+            }
+        }
+    }
+    Ok(CardDoneChain {
+        laya,
+        reviewer_approved,
+        human_approvals,
+        required_human: required_decisions,
+    })
+}
+
+/// One `app_user` row's fields the `card_done` decision path verifies.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct AppUserPrincipal {
+    /// `human | agent | service`.
+    pub kind: String,
+    /// The deterministic subject (`agent:<tenant>:<key>`, `dev:<login>`, …).
+    pub oidc_subject: Option<String>,
+    /// The display name.
+    pub display_name: String,
+    /// Whether the principal is active.
+    pub active: bool,
+}
+
+/// Read one principal's kind/subject for the `card_done` decision checks.
+pub async fn app_user_principal_tx(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<Option<AppUserPrincipal>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT kind, oidc_subject, display_name, (status = 'active') AS active
+           FROM app_user WHERE id = $1",
+    )
+    .bind(user_id)
     .fetch_optional(&mut *conn)
     .await
 }
@@ -1176,6 +1750,23 @@ pub async fn record_decision_tx(
         .fetch_optional(&mut *conn)
         .await?;
     let row = row.ok_or(ApprovalStoreError::NotFound)?;
+    let card_id = row.card_id;
+    // The close chain applies to a work-package card_done gate. A plain card type's card_done
+    // Definition-of-Done gate keeps the single human approval it always had.
+    let is_card_done_chain = row.gate == CARD_DONE_GATE
+        && match card_id {
+            Some(card_id) => {
+                crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                    .await?
+            }
+            None => false,
+        };
+    let required_row = u16::try_from(row.required_decisions).unwrap_or(1);
+    let card_done_context = if is_card_done_chain {
+        card_gate_context_tx(&mut *conn, tenant, approval_id).await?
+    } else {
+        None
+    };
     // D77 (owner decision 2026-12-01): a tenant with exactly one active human member may record
     // self-approval on a governed gate, and that human may then decide it. The policy row names
     // the gate — the same key the project, development and publication gates already use. An
@@ -1189,8 +1780,26 @@ pub async fn record_decision_tx(
             }
             Err(_) => None,
         };
-    let sole_holder_waiver =
-        decision.decided_by_kind == DeciderKind::Human && sole_holder == Some(decision.approver_id);
+    let sole_holder_waiver = !is_card_done_chain
+        && decision.decided_by_kind == DeciderKind::Human
+        && sole_holder == Some(decision.approver_id);
+    // The work package's close gate rejects its builder (the card's assignee or creator) even
+    // when a human: the gate judges the work that principal built.
+    if is_card_done_chain
+        && let Some(context) = &card_done_context
+        && (Some(decision.approver_id) == context.assignee_id
+            || Some(decision.approver_id) == context.created_by)
+    {
+        return Err(ApprovalStoreError::CardDoneBuilderCannotDecide);
+    }
+    // A human holding a PM, developer, QA or other excluded work-package role may not decide
+    // the close; the role comes from the authoritative position graph, not a name.
+    if is_card_done_chain
+        && decision.decided_by_kind == DeciderKind::Human
+        && human_holds_excluded_role_tx(&mut *conn, tenant, decision.approver_id).await?
+    {
+        return Err(ApprovalStoreError::CardDoneRoleExcluded);
+    }
     // T6 (SPEC_V2 §5.4, §9.3): a development project's implementing principal can never decide
     // the review, merge or deploy gate that judges its own work — unless it is the tenant's only
     // human and the gate's stored policy carries the sole-holder waiver (D77). The gate is
@@ -1241,19 +1850,98 @@ pub async fn record_decision_tx(
     if row.kind == "executor" && decision.decided_by_kind != DeciderKind::Human {
         return Err(ApprovalStoreError::ExecutorGateHumanOnly);
     }
-    // The gate's own state is the primary conflict. A decision on a non-pending gate is
-    // `NotPending` — for a human or a machine — before the approver-kind policy is consulted: a
-    // caller told "already decided" has nothing to fix, while a policy refusal would send it to
-    // a gate that cannot accept any decision. Validated before the insert, so a refused attempt
-    // leaves no `approval_decision` row.
-    let prior: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM approval_decision
-          WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'",
-    )
-    .bind(tenant.as_uuid())
-    .bind(approval_id)
-    .fetch_one(&mut *conn)
-    .await?;
+    // The gate's own state is the primary conflict: a resolved gate accepts no decision,
+    // whoever asks. Checked before the card_done chain so an already-decided gate answers
+    // "not pending" rather than a policy or chain refusal.
+    let current_status = ApprovalStatus::from_str(&row.status)
+        .map_err(|_| vocabulary("approval.status", row.status.clone()))?;
+    if current_status != ApprovalStatus::Pending {
+        return Err(ApprovalError::NotPending {
+            status: current_status,
+        }
+        .into());
+    }
+    // The work-package close chain (owner decision 2026-12-15): BDD/Lean code -> laya gate
+    // (accepted) -> at least one independent reviewer agent's approve -> a human approve.
+    // Reviewer recommendations are recorded as agent decisions on this same gate and never
+    // satisfy the human quorum; a human approval cannot override a laya refusal.
+    let card_done_advisory = is_card_done_chain && decision.decided_by_kind == DeciderKind::Agent;
+    if is_card_done_chain {
+        let principal = app_user_principal_tx(&mut *conn, decision.approver_id)
+            .await?
+            .ok_or(ApprovalStoreError::CardDoneHumanRequired)?;
+        match decision.decided_by_kind {
+            DeciderKind::Human => {
+                if !principal.active || principal.kind != "human" {
+                    return Err(ApprovalStoreError::CardDoneHumanRequired);
+                }
+                if decision.kind.as_str() == "approve" {
+                    let chain =
+                        card_done_chain_tx(&mut *conn, tenant, card_id, approval_id, required_row)
+                            .await?;
+                    if chain.laya != LayaGate::Accepted {
+                        return Err(ApprovalStoreError::CardDoneLayaNotAccepted {
+                            outcome: chain.laya.label(),
+                        });
+                    }
+                    if !chain.reviewer_approved {
+                        return Err(ApprovalStoreError::CardDoneReviewerRequired);
+                    }
+                }
+            }
+            DeciderKind::Agent => {
+                if !agent_is_independent_reviewer_tx(
+                    &mut *conn,
+                    tenant,
+                    card_id,
+                    &principal,
+                    decision.approver_id,
+                )
+                .await?
+                {
+                    return Err(ApprovalStoreError::CardDoneReviewerNotIndependent);
+                }
+                let laya = match card_id {
+                    Some(card_id) => {
+                        laya_gate_for_card_tx(&mut *conn, tenant, card_id, approval_id).await?
+                    }
+                    None => LayaGate::Missing,
+                };
+                if laya != LayaGate::Accepted {
+                    return Err(ApprovalStoreError::CardDoneLayaNotAccepted {
+                        outcome: laya.label(),
+                    });
+                }
+            }
+            _ => {
+                return Err(ApprovalStoreError::HumanOnlyGate {
+                    gate: row.gate.clone(),
+                });
+            }
+        }
+    }
+    // The gate's state was checked above; a decision on a non-pending gate was refused as
+    // `NotPending` before the chain so an already-decided gate has nothing to fix.
+    let prior: i64 = if is_card_done_chain {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM approval_decision
+              WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'
+                AND decided_by_kind = 'human'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(approval_id)
+        .fetch_one(&mut *conn)
+        .await?
+    } else {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM approval_decision
+              WHERE tenant_id = $1 AND approval_id = $2 AND decision = 'approve'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(approval_id)
+        .fetch_one(&mut *conn)
+        .await?
+    };
     let prior = u16::try_from(prior).unwrap_or(u16::MAX);
     let gate = row.gate.clone();
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
@@ -1267,7 +1955,15 @@ pub async fn record_decision_tx(
     }
     let approval = row.into_approval(prior)?;
     let required = approval.required_decisions;
-    let next = approval.decide(decision.clone(), required)?;
+    let next = if card_done_advisory {
+        // A reviewer agent's decision (approve or reject) is advisory: it never advances the
+        // human quorum or resolves the gate. Its row is recorded beside the human decisions.
+        let mut pending = approval.clone();
+        pending.version = pending.version.next();
+        pending
+    } else {
+        approval.decide(decision.clone(), required)?
+    };
     // SPEC_V2 §5.4: a human approver is the DEFAULT for every gate, not only an eval gate. A
     // tenant may authorise a non-human approver (job/agent/service/rule) only for a gate it
     // explicitly declares non-governance — by naming that approver kind in its gate-policy row.
@@ -1281,7 +1977,7 @@ pub async fn record_decision_tx(
     // one writer re-checks the document here, so no other path can forge the reference. This is
     // the operating model the programme records under: `approval_policies.set` is a destructive
     // action's policy, and a charter/baseline/change/closure gate has no such action to declare.
-    if decision.decided_by_kind != DeciderKind::Human {
+    if decision.decided_by_kind != DeciderKind::Human && !is_card_done_chain {
         let delegated = match decision
             .via
             .as_ref()
@@ -1431,6 +2127,12 @@ pub async fn record_meeting_decisions_tx(
     let row = row.ok_or(ApprovalStoreError::NotFound)?;
     if row.status != "pending" {
         return Err(ApprovalStoreError::AlreadyDecided);
+    }
+    if row.gate == CARD_DONE_GATE
+        && let Some(card_id) = row.card_id
+        && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id).await?
+    {
+        return Err(ApprovalStoreError::WorkPackageGateMeetingUnsupported);
     }
     for seat in rows {
         sqlx::query(
