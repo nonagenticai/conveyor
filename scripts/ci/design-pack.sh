@@ -429,6 +429,12 @@ DATA=(
   "python3 scripts/check-standards-served.py"
   "node docs/design/scripts/check-outputs.cjs --self-test"
   "node docs/design/scripts/check-outputs.cjs"
+  # #2857/#2918: the data-only precheck snapshot still carries commit: null until the published
+  # ref is republished; --allow-unrecorded-commit keeps the gate check while the built pack
+  # (normalized from the manifest by build-design-pack.sh) is held to the strict default above.
+  "node docs/design/scripts/check-outputs.cjs --allow-unrecorded-commit"
+  "python3 -I scripts/normalize-outputs-provenance.py --self-test"
+  "bash scripts/ci/tests/output_provenance.sh"
   # #2492: the M5T tool-estate spec catalogue mirrors the 325-row register, the BYO surface
   # names the seven live services and video_gen NOT-RUN, the M5V design carries the final
   # overlay/still/caption contract, and the fixture harness proves both negative arms.
@@ -477,7 +483,8 @@ PRECHECK=(
   "python3 -I scripts/claims/action-residuals.py --check"
   "python3 scripts/check-data-architecture.py --check"
   "node docs/design/scripts/check-delivery.cjs"
-  "node docs/design/scripts/check-outputs.cjs"
+  "node docs/design/scripts/check-outputs.cjs --allow-unrecorded-commit"
+  "bash scripts/ci/tests/output_provenance.sh"
   "node docs/design/scripts/check-vocabulary.cjs"
 )
 

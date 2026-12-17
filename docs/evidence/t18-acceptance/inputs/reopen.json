@@ -1,0 +1,7 @@
+{
+  "id": "01a20c80-b734-748a-b299-879ea19be681",
+  "reason": "the closure was a re-certification shortcut: the declared T18 gate is not discharged by executable evidence \u2014 T18-coverage only checks route+spec presence, 9 of 13 destination specs do not carry the empty/error/happy/refusal case convention, procedures has no happy publish path from the app, improve route-stubs kata.adopt, and adm.spec asserts only the phase-advance refusal",
+  "decision_ref": "01a2757e-5905-778d-bf46-25155d50a106",
+  "cost": "remaining acceptance work: four-state cases for the 9 destination specs without them, a real app-driven procedures publish path, a real app-driven kata adoption path, and a happy ADM phase-advance assertion",
+  "scope": "T18 acceptance only: acceptance/programme/T18.toml and the apps/web/e2e destination specs; no production code, cluster or other-project change"
+}
