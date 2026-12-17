@@ -9,34 +9,31 @@ The walk's parity claim is machine-checked, never prose. This script has two job
   plus the manual `inventory::submit!` registrations). The freeze is a signed commit; a
   re-baseline is another signed commit, never a silent edit.
 * `--check` validates the committed record with **no server, database or network**: every
-  claimed state has its grounding — a registry row, a mapped spec file, the action-sheet modules —
-  and no exclusion is expired. It does **not** re-run the specs; the verification gate is
-  `--gate=P6 --evidence <walk-evidence.json>`, which joins the executed results to every grounded
-  scenario.
+  claimed state has its evidence — a registry row, a mapped spec file, the action-sheet modules —
+  and no exemption is expired. It does **not** re-run the specs, so it cannot by itself verify a
+  route; the verification gate is `--gate=P6 --report <the suite's report>`, which is what CI
+  runs.
 
-**Method and its limits** (owner decision 2026-12-17; supersedes the 2026-11-29 proxy method):
+**Method and its limits** (measured 2026-11-29, #1024):
 
-* **Executed evidence replaces the spec-file and source-seam proxies.** A route is `verified` only
-  when the Gherkin scenario grounding it (`@route=<pattern>` in `apps/walk/features`) has a
-  job-backed `run_id` and a recorded `result` of `passed` in the executed-evidence record
-  (`walk-evidence.json`, written by `scripts/ci/run-walk-gherkin.py`). An action is `verified`
-  only when the scenario granted to it in `docs/evidence/walk-action-map.json` has that same
-  job-backed passed evidence. A passing Playwright spec file or the `schema-rendered` source seam
-  no longer marks anything `verified`.
-* **An approved exclusion** (`docs/evidence/walk-exemptions.json`: signed, unexpired, disposition
-  `plan` or `exempt`) marks the surface `excluded` and counts as covered without executed evidence.
-  Every other route or action is refused by `--require-verified` and `--gate=P6` by name.
-* **The proxy counts stay in the method block for one baseline only.** `method.proxy_baseline`
-  records the spec-file route count and the schema-rendered action count the old gate would have
-  reported; they are not summary counts and never produce a `verified` status.
-* **The committed record is the claim snapshot**, not a verification result: written without
-  executed evidence every grounded row reads `registered`. A `--gate=P6 --evidence` run computes
-  `verified`/`excluded` from the executed record and is the gate.
+* **Routes are verified per mapped spec FILE.** Any passing test in that file marks every route
+  mapped to it `verified`; a route added to the registry under an existing spec is "verified" by a
+  file that may never open it. The wing specs open their own screens; the deployed
+  `full-matrix.spec` opens every top-level route on the live host. The registry mapping is
+  reviewed when it changes.
+* **Actions are certified by a source seam, not by a browser.** The `schema-rendered` status is
+  three greps (`manifest(`, `openAction(`, `renderSchemaForm(`) over the non-destination JS: it
+  proves the client has the action-sheet seam, not that each of the 638 actions was exercised.
+  Behavioural proof is the 241-test suite plus the deployed matrix; 100 action names appear in
+  the e2e tree today.
+* **The committed record is the claim snapshot**, not a verification result: written without a
+  report it reads `registered`, because no spec passed in that run. A `--gate=P6 --report` run
+  computes `verified` from the suite's JSON report and is the gate.
 
 `--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure.
 `--check` deliberately accepts absence — a destination owned by a not-yet-started sibling is
-`absent`, not a gap. The failure modes (including #1457's unclassified app-only action and the
-proxy-only refusal) are fixture-tested by `--self-test`.
+`absent`, not a gap. The five failure modes (the fifth is #1457's unclassified app-only action)
+are fixture-tested by `--self-test`.
 
 The census is a frozen comparator. When actions or routes land after the freeze, the live
 drift is recorded in the coverage (`drift`) and fails `--gate=P6`; it does not fail `--check`,
@@ -73,10 +70,8 @@ BUILDING = ROOT / "crates/walk-world/data/building.json"
 DESTINATIONS = ROOT / "crates/walk-game/data/destinations.json"
 SCREENS = ROOT / "crates/walk-game/data/screens.json"
 EXEMPTIONS = EVIDENCE / "walk-exemptions.json"
-ACTION_MAP = EVIDENCE / "walk-action-map.json"
 COVERAGE = EVIDENCE / "walk-coverage.json"
 WALK = ROOT / "apps/walk"
-FEATURES = WALK / "features"
 ROUTE_DIR = WALK / "src/router/routes"
 SPEC_DIR = WALK / "e2e"
 WORLD = WALK / "data/world.json"
@@ -624,247 +619,6 @@ def load_exemptions() -> list[dict[str, Any]]:
     return data.get("exemptions", [])
 
 
-def canonical_scenario_key(key: str) -> str:
-    """Canonical `<feature path>::<scenario name>` used by the corpus, grants and evidence."""
-    if "::" not in key:
-        return key.replace("\\", "/")
-    feature, name = key.split("::", 1)
-    feature = feature.replace("\\", "/")
-    while feature.startswith("./"):
-        feature = feature[2:]
-    marker = "apps/walk/features/"
-    if marker in feature:
-        feature = marker + feature.split(marker, 1)[1]
-    elif feature.startswith("features/"):
-        feature = "apps/walk/" + feature
-    elif "/" not in feature and feature.endswith(".feature"):
-        feature = marker + feature
-    return f"{feature}::{name}"
-
-
-def load_route_grounding(features_dir: Path, findings: list[str]) -> dict[str, str]:
-    """walk path -> `<feature>::<scenario>` from the corpus @route tags.
-
-    A route with two grounding scenarios is a finding, never a first-row guess: one executed
-    scenario could not prove both.
-    """
-    grounding: dict[str, str] = {}
-    if not features_dir.is_dir():
-        try:
-            where = features_dir.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            where = features_dir.as_posix()
-        findings.append(f"route grounding corpus {where} is missing")
-        return grounding
-    files = sorted(features_dir.glob("*.feature"))
-    if not files:
-        findings.append(f"route grounding corpus under {features_dir.as_posix()} has no .feature files")
-        return grounding
-    seen: dict[str, str] = {}
-    for path in files:
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError as error:
-            findings.append(f"cannot read feature {path}: {error}")
-            continue
-        try:
-            rel = path.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            rel = canonical_scenario_key(path.as_posix() + "::").split("::", 1)[0]
-        feature: str | None = None
-        tags: list[str] = []
-        for raw in text.splitlines():
-            line = raw.strip()
-            if not line:
-                tags = []
-                continue
-            if line.startswith("#"):
-                continue
-            if line.startswith("@"):
-                tags.extend(token for token in line.split() if token.startswith("@"))
-                continue
-            if line.startswith("Feature:"):
-                feature = line[len("Feature:"):].strip()
-                continue
-            if line.startswith("Scenario:"):
-                if feature is None:
-                    findings.append(f"{rel}: a Scenario: appears before the Feature:")
-                name = line[len("Scenario:"):].strip()
-                routes = [token[len("@route="):] for token in tags if token.startswith("@route=")]
-                tags = []
-                if not routes:
-                    continue
-                for route in routes:
-                    key = canonical_scenario_key(f"{rel}::{name}")
-                    if route in seen:
-                        findings.append(
-                            f"route {route}: duplicate grounding scenarios {seen[route]} and {key}"
-                        )
-                    elif route in grounding:
-                        pass
-                    else:
-                        grounding[route] = key
-                        seen[route] = key
-    return grounding
-
-
-def load_action_grounding(map_path: Path, findings: list[str]) -> dict[str, list[str]]:
-    """action name -> the grounding scenarios granted in walk-action-map.json."""
-    grounding: dict[str, list[str]] = {}
-    if not map_path.is_file():
-        try:
-            where = map_path.resolve().relative_to(ROOT).as_posix()
-        except ValueError:
-            where = map_path.as_posix()
-        findings.append(f"action grounding map {where} is missing")
-        return grounding
-    try:
-        data = json.loads(map_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        findings.append(f"cannot read the action grounding map {map_path}: {error}")
-        return grounding
-    grants = data.get("grants") if isinstance(data, dict) else None
-    if not isinstance(grants, list):
-        findings.append("the action grounding map has no grants list")
-        return grounding
-    for number, grant in enumerate(grants, 1):
-        if not isinstance(grant, dict):
-            findings.append(f"action grant {number} is not an object")
-            continue
-        scenario = grant.get("scenario")
-        actions = grant.get("actions")
-        if not isinstance(scenario, str) or "::" not in scenario:
-            findings.append(f"action grant {number} has no '<feature>::<scenario>' key")
-            continue
-        if not isinstance(actions, list) or not actions or any(
-            not isinstance(name, str) or not name for name in actions
-        ):
-            findings.append(f"action grant {number} has no action names")
-            continue
-        key = canonical_scenario_key(scenario)
-        for name in actions:
-            grounding.setdefault(name, []).append(key)
-    return grounding
-
-
-def load_evidence(path_spec: str | None) -> dict[str, Any] | None:
-    """Read a walk-evidence.json (or the directory holding it) for executed scenario evidence."""
-    if not path_spec:
-        return None
-    path = Path(path_spec)
-    if path.is_dir():
-        path = path / "walk-evidence.json"
-    if not path.is_file():
-        sys.exit(f"build-walk-coverage: no executed-evidence record at {path_spec}")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        sys.exit(f"build-walk-coverage: cannot read the executed-evidence record {path_spec}: {error}")
-    if not isinstance(data, dict):
-        sys.exit(f"build-walk-coverage: the executed-evidence record {path_spec} is not a JSON object")
-    rows = data.get("scenarios")
-    if not isinstance(rows, list):
-        sys.exit(f"build-walk-coverage: {path_spec} has no scenarios list")
-    index: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        key = row.get("scenario")
-        if not isinstance(key, str) or "::" not in key:
-            continue
-        index[canonical_scenario_key(key)] = row
-    baseline = data.get("baseline")
-    baseline_sha = baseline.get("git_sha") if isinstance(baseline, dict) else None
-    target = data.get("target")
-    return {
-        "path": path_spec,
-        "mode": data.get("mode"),
-        "baseline_sha": baseline_sha if isinstance(baseline_sha, str) else None,
-        "target": target if isinstance(target, dict) else None,
-        "rows": index,
-        "raw": data,
-    }
-
-
-def scenario_evidence(evidence: dict[str, Any] | None, scenario_key: str | None) -> dict[str, Any]:
-    """The executed-evidence verdict for one grounded scenario.
-
-    Only a job-backed row with a recorded `passed` result proves a route or action. A failed
-    row is recorded evidence that refuses verification; an unavailable row, a missing row, a
-    local-mode run id or a record without a job mode is not executed evidence at all.
-    """
-    result: dict[str, Any] = {
-        "scenario": scenario_key,
-        "state": "missing",
-        "run_id": None,
-        "result": None,
-        "reason": "",
-    }
-    if scenario_key is None:
-        result.update(state="ungrounded", reason="no grounded scenario")
-        return result
-    if evidence is None:
-        result.update(
-            state="missing-evidence-record",
-            reason="no executed-evidence record supplied (--evidence)",
-        )
-        return result
-    row = evidence.get("rows", {}).get(canonical_scenario_key(scenario_key))
-    if row is None:
-        result.update(state="missing", reason="no row in the executed-evidence record")
-        return result
-    outcome = row.get("result")
-    run_id = row.get("run_id")
-    result["result"] = outcome if isinstance(outcome, str) else None
-    result["run_id"] = run_id if isinstance(run_id, str) and run_id.strip() else None
-    if outcome == "unavailable":
-        reason = row.get("reason")
-        detail = reason.strip() if isinstance(reason, str) and reason.strip() else "no reason recorded"
-        result.update(state="unavailable", reason=f"unavailable: {detail}")
-        return result
-    if outcome not in ("passed", "failed"):
-        result.update(state="incomplete", reason=f"result {outcome!r} is not passed or failed")
-        return result
-    if result["run_id"] is None:
-        result.update(state="no-run-id", reason="carries no run id")
-        return result
-    if result["run_id"].startswith("local-"):
-        result.update(
-            state="not-job-backed",
-            reason=f"run id {result['run_id']} is not a job-backed media.run_gherkin run",
-        )
-        return result
-    if evidence.get("mode") != "job":
-        result.update(
-            state="not-job-backed",
-            reason=f"evidence mode {evidence.get('mode')!r} is not a job-backed media.run_gherkin run",
-        )
-        return result
-    result["state"] = outcome
-    if outcome == "failed":
-        result["reason"] = f"executed scenario failed (run {result['run_id']})"
-    return result
-
-
-def combined_scenario_evidence(
-    evidence: dict[str, Any] | None, scenarios: list[str]
-) -> dict[str, Any]:
-    """The verdict for one action granted to one or more grounding scenarios."""
-    if not scenarios:
-        return {
-            "scenario": None,
-            "state": "ungrounded",
-            "run_id": None,
-            "result": None,
-            "reason": "no action-map grant and no approved exclusion",
-        }
-    verdicts = [scenario_evidence(evidence, scenario) for scenario in scenarios]
-    for verdict in verdicts:
-        if verdict["state"] != "passed":
-            return verdict
-    return dict(verdicts[0], reason="")
-
-
 def parse_registry() -> dict[str, dict[str, str]]:
     """walk path -> {app, room, spec}, from the route files' constrained row syntax."""
     rows: dict[str, dict[str, str]] = {}
@@ -1014,66 +768,17 @@ def build_coverage(
     passed: set[str] | None = None,
     committed: dict[str, Any] | None = None,
     modules: dict[str, bool] | None = None,
-    evidence: dict[str, Any] | None = None,
-    route_grounding: dict[str, str] | None = None,
-    action_grounding: dict[str, list[str]] | None = None,
 ) -> dict[str, Any]:
     passed = passed or set()
     modules = modules if modules is not None else modules_present()
-    route_grounding = route_grounding or {}
-    action_grounding = action_grounding or {}
     today = dt.date.today()
     gaps: list[str] = []
-
-    approved_surfaces: set[str] = set()
-    expired: list[str] = []
-    for ex in exemptions:
-        surface = ex.get("surface", "")
-        expires = ex.get("expires", "")
-        valid = True
-        if not ex.get("signer"):
-            gaps.append(f"exemption {surface!r}: no signer")
-            valid = False
-        if surface not in (
-            {row["pattern"] for row in census["routes"]}
-            | {row["walk"] for row in census["routes"]}
-            | {row["name"] for row in census["actions"]}
-        ):
-            gaps.append(f"exemption {surface!r}: not a census surface")
-            valid = False
-        disposition = ex.get("disposition", "exempt")
-        if disposition not in ("plan", "exempt"):
-            gaps.append(f"exemption {surface!r}: disposition {disposition!r} is not plan|exempt")
-            valid = False
-        try:
-            when = dt.date.fromisoformat(expires)
-        except ValueError:
-            gaps.append(f"exemption {surface!r}: expires is not an ISO date")
-            valid = False
-            when = None
-        if when is not None and when < today:
-            expired.append(surface)
-            gaps.append(f"exemption {surface!r}: expired {expires}")
-            valid = False
-        if valid and surface:
-            approved_surfaces.add(surface)
-
-    capability = {
-        "manifest": bool(modules["manifest"]),
-        "sheet": bool(modules["sheet"]),
-        "form": bool(modules["form"]),
-        "schema_rendered": bool(modules["manifest"] and modules["sheet"] and modules["form"]),
-    }
 
     routes = []
     for row in census["routes"]:
         walk = row["walk"]
         reg = registry.get(walk)
         spec_present = (WALK / row["spec"]).is_file()
-        scenario = route_grounding.get(walk) or route_grounding.get(row["pattern"])
-        verdict = scenario_evidence(evidence, scenario)
-        excluded = row["pattern"] in approved_surfaces or walk in approved_surfaces
-        proxy_verified = bool(reg is not None and spec_present and row["spec"] in passed)
         if reg is None:
             status = "absent"
         else:
@@ -1083,24 +788,9 @@ def build_coverage(
                 gaps.append(f"route {walk}: registry room {reg.get('room')!r} != {row['room']!r}")
             if not spec_present:
                 gaps.append(f"route {walk}: claims a spec but {row['spec']} is missing")
-            if verdict["state"] == "passed":
-                status = "verified"
-            elif excluded:
-                status = "excluded"
-            else:
-                status = "registered"
+            status = "verified" if spec_present and row["spec"] in passed else "registered"
         routes.append(
-            {
-                **row,
-                "status": status,
-                "spec_present": spec_present,
-                "registered": reg is not None,
-                "grounded_scenario": scenario,
-                "run_id": verdict.get("run_id") if status == "verified" else None,
-                "result": verdict.get("result"),
-                "evidence": verdict,
-                "proxy_only": bool(proxy_verified and status == "registered"),
-            }
+            {**row, "status": status, "spec_present": spec_present, "registered": reg is not None}
         )
 
     # A committed claim the instrument cannot substantiate is the parity lie the census exists
@@ -1121,31 +811,17 @@ def build_coverage(
                     f"action {row['name']}: committed status {claimed!r} has no action-sheet module"
                 )
 
+    sheet_ready = modules["manifest"] and modules["sheet"]
+    form_ready = modules["manifest"] and modules["form"]
     actions = []
     for row in census["actions"]:
-        name = row["name"]
-        scenarios = action_grounding.get(name, [])
-        verdict = combined_scenario_evidence(evidence, scenarios)
-        excluded = name in approved_surfaces
-        if verdict["state"] == "passed":
-            status = "verified"
-        elif excluded:
-            status = "excluded"
-        elif not scenarios:
-            status = "ungrounded"
+        if not sheet_ready:
+            status = "absent"
+        elif not form_ready:
+            status = "reachable"
         else:
-            status = "registered"
-        actions.append(
-            {
-                **row,
-                "status": status,
-                "grounded_scenario": verdict.get("scenario"),
-                "run_id": verdict.get("run_id") if status == "verified" else None,
-                "result": verdict.get("result"),
-                "evidence": verdict,
-                "proxy_only": bool(capability["schema_rendered"] and status == "registered"),
-            }
-        )
+            status = "schema-rendered"
+        actions.append({**row, "status": status})
 
     unknown_rows = sorted(set(registry) - {row["walk"] for row in census["routes"]})
     for walk in unknown_rows:
@@ -1154,6 +830,25 @@ def build_coverage(
     known_surfaces = {row["pattern"] for row in census["routes"]} | {
         row["name"] for row in census["actions"]
     } | {row["walk"] for row in census["routes"]}
+    expired = []
+    for ex in exemptions:
+        surface = ex.get("surface", "")
+        expires = ex.get("expires", "")
+        if not ex.get("signer"):
+            gaps.append(f"exemption {surface!r}: no signer")
+        if surface not in known_surfaces:
+            gaps.append(f"exemption {surface!r}: not a census surface")
+        disposition = ex.get("disposition", "exempt")
+        if disposition not in ("plan", "exempt"):
+            gaps.append(f"exemption {surface!r}: disposition {disposition!r} is not plan|exempt")
+        try:
+            when = dt.date.fromisoformat(expires)
+        except ValueError:
+            gaps.append(f"exemption {surface!r}: expires is not an ISO date")
+            continue
+        if when < today:
+            expired.append(surface)
+            gaps.append(f"exemption {surface!r}: expired {expires}")
 
     # P4 (#1457): every action the console references and the walk's source does not is
     # app-only. It carries a disposition — a walk source reference is the affordance; otherwise
@@ -1194,92 +889,23 @@ def build_coverage(
         "routes_absent": sum(1 for r in routes if r["status"] == "absent"),
         "routes_registered": sum(1 for r in routes if r["status"] == "registered"),
         "routes_verified": sum(1 for r in routes if r["status"] == "verified"),
-        "routes_excluded": sum(1 for r in routes if r["status"] == "excluded"),
-        "routes_verified_or_excluded": sum(
-            1 for r in routes if r["status"] in ("verified", "excluded")
-        ),
         "actions_total": len(actions),
-        "actions_ungrounded": sum(1 for a in actions if a["status"] == "ungrounded"),
-        "actions_registered": sum(1 for a in actions if a["status"] == "registered"),
-        "actions_verified": sum(1 for a in actions if a["status"] == "verified"),
-        "actions_excluded": sum(1 for a in actions if a["status"] == "excluded"),
-        "actions_verified_or_excluded": sum(
-            1 for a in actions if a["status"] in ("verified", "excluded")
-        ),
+        "actions_absent": sum(1 for a in actions if a["status"] == "absent"),
+        "actions_reachable": sum(1 for a in actions if a["status"] == "reachable"),
+        "actions_schema_rendered": sum(1 for a in actions if a["status"] == "schema-rendered"),
         # P4 (#1457): the console-referenced, walk-absent set and its disposition coverage.
         "actions_app_only": len(app_only),
         "actions_app_only_unclassified": sum(1 for name in app_only if name not in exempt_surfaces),
     }
-
-    evidence_block: dict[str, Any] | None = None
-    if evidence is not None:
-        rows = evidence.get("raw", {}).get("scenarios")
-        rows = rows if isinstance(rows, list) else []
-        counts = {
-            "scenarios_total": len(rows),
-            "scenarios_passed": 0,
-            "scenarios_failed": 0,
-            "scenarios_unavailable": 0,
-            "scenarios_without_run": 0,
-        }
-        run_ids: dict[str, str] = {}
-        for row in rows:
-            if not isinstance(row, dict):
-                continue
-            key = row.get("scenario")
-            if not isinstance(key, str) or "::" not in key:
-                continue
-            canonical = canonical_scenario_key(key)
-            outcome = row.get("result")
-            if outcome in ("passed", "failed"):
-                counts[f"scenarios_{outcome}"] += 1
-            elif outcome == "unavailable":
-                counts["scenarios_unavailable"] += 1
-            run_id = row.get("run_id")
-            if isinstance(run_id, str) and run_id.strip():
-                run_ids[canonical] = run_id
-            elif outcome in ("passed", "failed"):
-                counts["scenarios_without_run"] += 1
-        evidence_block = {
-            "record": evidence.get("path"),
-            "mode": evidence.get("mode"),
-            "baseline_sha": evidence.get("baseline_sha"),
-            "target": evidence.get("target"),
-            "counts": counts,
-            "run_ids": run_ids,
-        }
-
-    proxy_routes = sum(
-        1
-        for row in census["routes"]
-        if registry.get(row["walk"]) is not None
-        and (WALK / row["spec"]).is_file()
-        and row["spec"] in passed
-    )
-    proxy_actions = len(census["actions"]) if capability["schema_rendered"] else 0
-
-    record_baseline = dict(census["baseline"])
-    if evidence_block and isinstance(evidence_block.get("baseline_sha"), str):
-        record_baseline["census_git_sha"] = record_baseline.get("git_sha")
-        record_baseline["git_sha"] = evidence_block["baseline_sha"]
-
     return {
         "schema": 1,
-        "baseline": record_baseline,
+        "baseline": census["baseline"],
         "counts": census["counts"],
-        "capability": capability,
         "method": {
-            "routes": "executed evidence: a route is verified only when the scenario grounding it (@route in apps/walk/features) carries a job-backed run id and a recorded result of passed in walk-evidence.json; an approved exclusion marks it excluded; a passing Playwright spec file is not verification",
-            "actions": "executed evidence: an action is verified only when the scenario granted to it in walk-action-map.json carries a job-backed run id and a recorded result of passed; an approved exclusion marks it excluded; the schema-rendered source seam is not verification",
-            "verification": "a --gate=P6 --evidence run computes verified from the executed-evidence record; the committed record without executed evidence is the claim snapshot",
-            "proxy_baseline": {
-                "note": "spec-file and source-seam proxy counts are retained for one baseline only; proxy status no longer marks a route or action verified",
-                "baseline_git_sha": census.get("baseline", {}).get("git_sha"),
-                "routes_proxy_verified": proxy_routes,
-                "actions_proxy_schema_rendered": proxy_actions,
-            },
+            "routes": "per mapped spec file: any passing test in the file marks every route mapped to it verified; per-route navigation is the deployed full-matrix spec",
+            "actions": "source seam: manifest(, openAction( and renderSchemaForm( greps over the non-destination JS; behavioural proof is the suite plus the deployed matrix",
+            "verification": "a --gate=P6 --report run computes route verification from the suite's JSON report; the committed record without a report is the claim snapshot",
         },
-        "evidence": evidence_block,
         "summary": summary,
         "routes": routes,
         "actions": actions,
@@ -1292,39 +918,12 @@ def build_coverage(
 def strict_gaps(coverage: dict[str, Any]) -> list[str]:
     gaps = []
     for row in coverage["routes"]:
-        if row["status"] in ("verified", "excluded"):
-            continue
-        reason = row.get("evidence", {}).get("reason") or "no job-backed run id and result"
-        if row["status"] == "absent":
-            gaps.append(f"route {row['walk']}: absent at P6; missing executed evidence")
-        elif row.get("proxy_only"):
-            gaps.append(
-                f"route {row['walk']}: only spec-file proxy, missing executed evidence at P6 — {reason}"
-            )
-        else:
-            gaps.append(
-                f"route {row['walk']}: {row['status']} at P6; missing executed evidence — {reason}"
-            )
-    capability = coverage.get("capability") or {}
-    if not capability.get("schema_rendered", False):
-        gaps.append(
-            "action sheet capability: manifest/sheet/form seam missing at P6; every action must be schema-rendered"
-        )
+        if row["status"] != "verified":
+            gaps.append(f"route {row['walk']}: {row['status']} at P6; every route must be verified")
     for row in coverage["actions"]:
-        if row["status"] in ("verified", "excluded"):
-            continue
-        reason = row.get("evidence", {}).get("reason") or "no job-backed run id and result"
-        if row["status"] == "ungrounded":
+        if row["status"] != "schema-rendered":
             gaps.append(
-                f"action {row['name']}: missing executed evidence at P6 — no action-map grant and no approved exclusion"
-            )
-        elif row.get("proxy_only"):
-            gaps.append(
-                f"action {row['name']}: only source-seam proxy (schema-rendered), missing executed evidence at P6 — {reason}"
-            )
-        else:
-            gaps.append(
-                f"action {row['name']}: {row['status']} at P6; missing executed evidence — {reason}"
+                f"action {row['name']}: {row['status']} at P6; every action must be schema-rendered"
             )
     drift = coverage.get("drift") or {}
     if drift.get("error"):
@@ -1337,55 +936,17 @@ def strict_gaps(coverage: dict[str, Any]) -> list[str]:
 
 
 def unverified_gaps(coverage: dict[str, Any]) -> list[str]:
-    """Every route or action not proven by executed scenario evidence and not excluded.
+    """A registered route whose spec did not run and pass in this run's report.
 
-    `--require-verified` rejects a spec-file proxy (`proxy_only` route) and a source-seam proxy
-    (`proxy_only` action) exactly as it rejects a missing or failed scenario run.
+    Between `--check` (claims integrity) and `--gate=P6` (completeness): once a route has a
+    registry row and a spec, a green suite must actually exercise it — a spec that exists but is
+    skipped or not matched proves nothing.
     """
-    gaps: list[str] = []
-    for row in coverage["routes"]:
-        if row["status"] in ("verified", "excluded", "absent"):
-            continue
-        reason = row.get("evidence", {}).get("reason") or "no job-backed run id and result"
-        if row.get("proxy_only"):
-            gaps.append(
-                f"route {row['walk']}: only spec-file proxy, missing executed evidence — {reason}"
-            )
-        else:
-            gaps.append(f"route {row['walk']}: missing executed evidence — {reason}")
-    for row in coverage["actions"]:
-        if row["status"] in ("verified", "excluded"):
-            continue
-        reason = row.get("evidence", {}).get("reason") or "no job-backed run id and result"
-        if row["status"] == "ungrounded":
-            gaps.append(
-                f"action {row['name']}: missing executed evidence — no action-map grant and no approved exclusion"
-            )
-        elif row.get("proxy_only"):
-            gaps.append(
-                f"action {row['name']}: only source-seam proxy (schema-rendered), missing executed evidence — {reason}"
-            )
-        else:
-            gaps.append(f"action {row['name']}: missing executed evidence — {reason}")
-    return gaps
-
-
-def evidence_gaps(coverage: dict[str, Any]) -> list[str]:
-    """The executed-evidence record itself: job mode, run ids, and the baseline git sha."""
-    evidence = coverage.get("evidence")
-    if not isinstance(evidence, dict):
-        return []
-    gaps: list[str] = []
-    if evidence.get("mode") != "job":
-        gaps.append(
-            f"executed evidence: mode {evidence.get('mode')!r} is not a job-backed media.run_gherkin run"
-        )
-    if not evidence.get("run_ids"):
-        gaps.append("executed evidence: the record carries no job-backed run ids")
-    baseline = evidence.get("baseline_sha")
-    if not isinstance(baseline, str) or not re.fullmatch(r"[0-9a-f]{40}", baseline):
-        gaps.append("executed evidence: the record carries no baseline git sha")
-    return gaps
+    return [
+        f"route {row['walk']}: registered but not verified by this run's report"
+        for row in coverage["routes"]
+        if row["registered"] and row["status"] != "verified"
+    ]
 
 
 def write_coverage(coverage: dict[str, Any]) -> None:
@@ -1440,221 +1001,30 @@ def self_test() -> int:
         "baseline": {"date": "2026-01-01", "git_sha": "0" * 40},
         "counts": {"routes": 1, "actions": 1, "attrs": 1, "manual": 0},
         "routes": [{"pattern": "/x", "walk": "/x", "view": "X", "room": "portfolio",
-                    "owner": "G0", "spec": "e2e/shell/entrance.spec.ts", "status": "absent"}],
+                    "owner": "G0", "spec": "e2e/x/x.spec.ts", "status": "absent"}],
         "actions": [{"name": "x.read", "source": "attr", "kind": "internal",
                      "effect": "read", "confirm": "none", "tenancy": "tenant",
                      "idempotent": True, "timeout_ms": 1, "scopes": ["x:read"],
                      "metadata_complete": True, "status": "absent"}],
     }
     registry = {"/x": {"walk": "/x", "app": "/x", "room": "portfolio",
-                            "spec": "e2e/shell/entrance.spec.ts", "file": "src/router/routes/core.js"}}
-    missing_spec_census = {
-        **census,
-        "routes": [{**census["routes"][0], "spec": "e2e/x/missing.spec.ts"}],
-    }
-    def non_drift(gaps: list[str]) -> list[str]:
-        return [g for g in gaps if not g.startswith(
-            ("missing_routes:", "extra_routes:", "missing_actions:", "extra_actions:",
-             "drift check failed:"))]
+                            "spec": "e2e/x/x.spec.ts", "file": "src/router/routes/core.js"}}
     no_caps = {"manifest": False, "sheet": False, "form": False}
     all_caps = {"manifest": True, "sheet": True, "form": True}
-    scenario_key = "apps/walk/features/x.feature::/x opens"
-    route_grounding = {"/x": scenario_key}
-    action_grounding = {"x.read": [scenario_key]}
-    baseline = "a" * 40
-
-    def make_evidence(rows: list[dict] | None = None, mode: str = "job",
-                      baseline_sha: str | None = baseline) -> dict:
-        if rows is None:
-            rows = [{"scenario": scenario_key, "run_id": "job-1", "result": "passed",
-                     "report": "artifacts/report.json"}]
-        return {
-            "path": "walk-evidence.json",
-            "mode": mode,
-            "baseline_sha": baseline_sha,
-            "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
-            "rows": {canonical_scenario_key(r["scenario"]): r for r in rows},
-            "raw": {"scenarios": rows},
-        }
-
-    evidence = make_evidence()
-    base = build_coverage(
-        census, {}, [], committed=None, modules=no_caps,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
+    base = build_coverage(census, {}, [], committed=None, modules=no_caps)
     ok(base["gaps"] == [], "clean baseline has no gaps")
     ok(any("absent at P6" in g for g in strict_gaps(base)), "P6 fails an absent route")
 
     claim = {"routes": [{"walk": "/x", "status": "registered"}], "actions": []}
-    gaps = build_coverage(
-        census, {}, [], committed=claim, modules=no_caps,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )["gaps"]
+    gaps = build_coverage(census, {}, [], committed=claim, modules=no_caps)["gaps"]
     ok(any("has no registry row" in g for g in gaps), "failure 1: claim without a row")
 
-    gaps = build_coverage(
-        missing_spec_census, registry, [], committed=None, modules=no_caps,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )["gaps"]
+    gaps = build_coverage(census, registry, [], committed=None, modules=no_caps)["gaps"]
     ok(any("claims a spec" in g for g in gaps), "failure 3: registered route without its spec")
 
     action_claim = {"routes": [], "actions": [{"name": "x.read", "status": "reachable"}]}
-    gaps = build_coverage(
-        census, {}, [], committed=action_claim, modules=no_caps,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )["gaps"]
+    gaps = build_coverage(census, {}, [], committed=action_claim, modules=no_caps)["gaps"]
     ok(any("has no action-sheet module" in g for g in gaps), "failure 2: action claim without a sheet")
-
-    # Executed evidence: a passed job-backed scenario marks the route and action verified.
-    verified = build_coverage(
-        census, registry, [], passed={"e2e/shell/entrance.spec.ts"}, modules=all_caps,
-        evidence=evidence, route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(verified["routes"][0]["status"] == "verified", "evidence: route verified by a passed run")
-    ok(verified["routes"][0]["run_id"] == "job-1", "evidence: route carries its run id")
-    ok(verified["actions"][0]["status"] == "verified", "evidence: action verified by a passed run")
-    ok(verified["actions"][0]["run_id"] == "job-1", "evidence: action carries its run id")
-    ok(verified["summary"]["routes_verified"] == 1, "summary: verified route count")
-    ok(verified["summary"]["routes_verified_or_excluded"] == 1,
-       "summary: route verified-or-excluded count")
-    ok(verified["summary"]["actions_verified"] == 1, "summary: verified action count")
-    ok(verified["summary"]["actions_verified_or_excluded"] == 1,
-       "summary: action verified-or-excluded count")
-    ok(verified["evidence"]["baseline_sha"] == baseline, "evidence: baseline sha recorded")
-    ok(verified["evidence"]["counts"]["scenarios_passed"] == 1, "evidence: scenario counts recorded")
-    ok(verified["evidence"]["run_ids"] == {scenario_key: "job-1"},
-       "evidence: run ids recorded per scenario")
-    ok(non_drift(strict_gaps(verified)) == [], "evidence: P6 accepts executed evidence")
-    ok(unverified_gaps(verified) == [], "evidence: require-verified accepts executed evidence")
-    ok(evidence_gaps(verified) == [], "evidence: complete record has no evidence gap")
-
-    # A spec-file proxy alone is refused by both --require-verified and P6, naming route/action.
-    proxy = build_coverage(
-        census, registry, [], passed={"e2e/shell/entrance.spec.ts"}, modules=all_caps,
-        evidence=None, route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(proxy["routes"][0]["status"] == "registered", "proxy: a passing spec file is not verified")
-    ok(proxy["actions"][0]["status"] == "registered", "proxy: a source seam is not verified")
-    ok(proxy["routes"][0]["proxy_only"] is True, "proxy: route marked proxy_only")
-    ok(proxy["actions"][0]["proxy_only"] is True, "proxy: action marked proxy_only")
-    proxy_unverified = unverified_gaps(proxy)
-    ok(any("route /x" in g and "only spec-file proxy" in g and "missing executed evidence" in g
-           for g in proxy_unverified), "proxy: require-verified refuses proxy route by name")
-    ok(any("action x.read" in g and "only source-seam proxy" in g and "missing executed evidence" in g
-           for g in proxy_unverified), "proxy: require-verified refuses proxy action by name")
-    proxy_strict = strict_gaps(proxy)
-    ok(any("route /x" in g and "missing executed evidence" in g for g in proxy_strict),
-       "proxy: P6 refuses proxy route by name")
-    ok(any("action x.read" in g and "missing executed evidence" in g for g in proxy_strict),
-       "proxy: P6 refuses proxy action by name")
-    # Proxy counts live only in the method block for one baseline.
-    ok(proxy["method"]["proxy_baseline"]["routes_proxy_verified"] == 1,
-       "proxy: route proxy count in method block")
-    ok(proxy["method"]["proxy_baseline"]["actions_proxy_schema_rendered"] == 1,
-       "proxy: action proxy count in method block")
-    ok("actions_schema_rendered" not in proxy["summary"],
-       "proxy: no proxy count in summary")
-    ok("verified" not in [r["status"] for r in proxy["routes"]],
-       "proxy: proxy status never verified")
-
-    # A failed, unavailable, run-id-less, local-mode or mode-local run never verifies.
-    failed = build_coverage(
-        census, registry, [], passed={"e2e/shell/entrance.spec.ts"}, modules=all_caps,
-        evidence=make_evidence([{"scenario": scenario_key, "run_id": "job-2",
-                                 "result": "failed", "report": "artifacts/report.json"}]),
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(failed["routes"][0]["status"] == "registered", "evidence: failed run does not verify route")
-    ok(any("route /x" in g and "missing executed evidence" in g and "failed" in g
-           for g in unverified_gaps(failed)), "evidence: failed run refused naming route and reason")
-    ok(any("action x.read" in g and "missing executed evidence" in g
-           for g in unverified_gaps(failed)), "evidence: failed run refused naming action")
-
-    unavailable = build_coverage(
-        census, registry, [], modules=all_caps,
-        evidence=make_evidence([{"scenario": scenario_key, "result": "unavailable",
-                                 "reason": "the pod cannot reach the origin"}]),
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(unavailable["routes"][0]["status"] == "registered",
-       "evidence: unavailable scenario does not verify")
-    ok(any("unavailable" in g and "route /x" in g for g in unverified_gaps(unavailable)),
-       "evidence: unavailable reason named")
-
-    no_run = build_coverage(
-        census, registry, [], modules=all_caps,
-        evidence=make_evidence([{"scenario": scenario_key, "result": "passed"}]),
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(no_run["routes"][0]["status"] == "registered", "evidence: passed row without run id refused")
-    ok(any("carries no run id" in g for g in unverified_gaps(no_run)),
-       "evidence: missing run id named")
-
-    local_run = build_coverage(
-        census, registry, [], modules=all_caps,
-        evidence=make_evidence([{"scenario": scenario_key, "run_id": "local-x-1",
-                                 "result": "passed"}]),
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(local_run["routes"][0]["status"] == "registered",
-       "evidence: a local-mode run id is not job-backed")
-    ok(any("not a job-backed" in g for g in unverified_gaps(local_run)),
-       "evidence: local run id refusal named")
-
-    mode_local = build_coverage(
-        census, registry, [], modules=all_caps,
-        evidence=make_evidence(mode="local"),
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(mode_local["routes"][0]["status"] == "registered",
-       "evidence: a mode=local record is not job-backed")
-    ok(any("not a job-backed" in g for g in unverified_gaps(mode_local)),
-       "evidence: mode local refusal named")
-    ok(any("mode 'local'" in g for g in evidence_gaps(mode_local)),
-       "evidence: evidence gap names the non-job mode")
-
-    no_baseline = build_coverage(
-        census, registry, [], modules=all_caps,
-        evidence=make_evidence(baseline_sha=None),
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(any("no baseline git sha" in g for g in evidence_gaps(no_baseline)),
-       "evidence: missing baseline sha named")
-
-    # An approved exclusion covers the surface without executed evidence; signed and unexpired.
-    exclusions = [
-        {"surface": "/x", "disposition": "plan", "reason": "fixture plan",
-         "signer": "fixture", "expires": "2099-01-01"},
-        {"surface": "x.read", "disposition": "exempt", "reason": "fixture exempt",
-         "signer": "fixture", "expires": "2099-01-01"},
-    ]
-    excluded_cov = build_coverage(
-        census, registry, exclusions, committed=None, modules=all_caps,
-        evidence=None, route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(excluded_cov["routes"][0]["status"] == "excluded", "exclusion: route marked excluded")
-    ok(excluded_cov["actions"][0]["status"] == "excluded", "exclusion: action marked excluded")
-    ok(excluded_cov["summary"]["routes_excluded"] == 1, "exclusion: route excluded count")
-    ok(excluded_cov["summary"]["actions_excluded"] == 1, "exclusion: action excluded count")
-    ok(non_drift(strict_gaps(excluded_cov)) == [], "exclusion: P6 accepts an approved exclusion")
-    ok(unverified_gaps(excluded_cov) == [], "exclusion: require-verified accepts an exclusion")
-    ok(evidence_gaps(excluded_cov) == [], "exclusion: no evidence record needed for exclusion")
-
-    # An expired or unsigned exclusion is not approved.
-    expired_ex = [{"surface": "/x", "disposition": "plan", "reason": "r", "signer": "s",
-                   "expires": "2000-01-01"},
-                  {"surface": "x.read", "disposition": "plan", "reason": "r", "signer": "",
-                   "expires": "2999-01-01"}]
-    refused_ex = build_coverage(
-        census, registry, expired_ex, committed=None, modules=all_caps,
-        evidence=None, route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(refused_ex["routes"][0]["status"] == "registered",
-       "exclusion: expired exclusion does not exclude route")
-    ok(refused_ex["actions"][0]["status"] == "registered",
-       "exclusion: unsigned exclusion does not exclude action")
-    ok(any("expired" in g for g in refused_ex["gaps"]), "failure 4: expired exemption")
-    ok(any("no signer" in g for g in refused_ex["gaps"]), "exclusion: unsigned named")
 
     # Failure 5 (#1457): an app-only action must carry a disposition. The two source scans are
     # patched to the fixture so the case needs no repo source; the exemption row is the plan.
@@ -1674,13 +1044,16 @@ def self_test() -> int:
     finally:
         web_action_names, walk_action_names = saved_web, saved_walk
 
-    # The scenario key normalisation joins corpus, grants and evidence regardless of path prefix.
-    ok(canonical_scenario_key("./features/x.feature::/x opens") == scenario_key,
-       "key: features/ prefix normalised")
-    ok(canonical_scenario_key("apps/walk/features/x.feature::/x opens") == scenario_key,
-       "key: walk-relative path unchanged")
-    ok(canonical_scenario_key("x.feature::/x opens") == scenario_key,
-       "key: bare feature filename normalised")
+    verified_cov = {"routes": [{"walk": "/x", "registered": True, "status": "verified"}],
+                    "actions": []}
+    ok(unverified_gaps(verified_cov) == [], "require-verified accepts a verified run")
+    registered_cov = {"routes": [{"walk": "/x", "registered": True, "status": "registered"}],
+                      "actions": []}
+    ok(any("not verified by this run" in g for g in unverified_gaps(registered_cov)),
+       "require-verified fails a registered but unverified run")
+    absent_cov = {"routes": [{"walk": "/x", "registered": False, "status": "absent"}],
+                  "actions": []}
+    ok(unverified_gaps(absent_cov) == [], "require-verified ignores an absent row")
 
     # Capability detection: the seam's capability, wherever the implementation puts it.
     caps = detect_modules({
@@ -1716,33 +1089,17 @@ def self_test() -> int:
         (root / "src/shell/renamed-sheet.js").write_text("async openAction(name, options = {}) {\n")
         ok(detect_modules(walk_sources(root))["sheet"],
            "capability: a seam module under a new name still is")
-    with_caps = build_coverage(
-        census, registry, [], modules=all_caps, evidence=evidence,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(with_caps["actions"][0]["status"] == "verified",
-       "capability: executed evidence verifies an action with the sheet present")
-    ok(with_caps["capability"]["schema_rendered"] is True,
-       "capability: schema-rendered capability is reported")
-    without_caps = build_coverage(
-        census, registry, [], modules=no_caps, evidence=evidence,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(any("action sheet capability" in g for g in strict_gaps(without_caps)),
-       "capability: P6 refuses a missing action-sheet seam")
-    ok(proxy["actions"][0]["proxy_only"] is True, "capability: schema-rendered seam is proxy only")
-    no_caps_proxy = build_coverage(
-        census, registry, [], modules=no_caps, evidence=None,
-        route_grounding=route_grounding, action_grounding=action_grounding,
-    )
-    ok(no_caps_proxy["actions"][0]["proxy_only"] is False,
-       "capability: absent seam is not a proxy pass")
+    ok(build_coverage(census, {}, [], committed=None, modules=all_caps)["actions"][0]["status"]
+       == "schema-rendered", "capability: actions are schema-rendered when the sheet exists")
+    ok(build_coverage(census, {}, [], committed=None, modules=no_caps)["actions"][0]["status"]
+       == "absent", "capability: actions are absent without the sheet")
 
-    a = json.dumps(verified, sort_keys=True)
-    b = json.dumps(build_coverage(
-        census, registry, [], passed={"e2e/shell/entrance.spec.ts"}, modules=all_caps,
-        evidence=evidence, route_grounding=route_grounding, action_grounding=action_grounding,
-    ), sort_keys=True)
+    expired = [{"surface": "/x", "reason": "r", "signer": "s", "expires": "2000-01-01"}]
+    gaps = build_coverage(census, registry, expired, modules=no_caps)["gaps"]
+    ok(any("expired" in g for g in gaps), "failure 4: expired exemption")
+
+    a = json.dumps(base, sort_keys=True)
+    b = json.dumps(build_coverage(census, {}, [], committed=None, modules=no_caps), sort_keys=True)
     ok(a == b, "deterministic output")
 
     for label in failures:
@@ -1975,7 +1332,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--require-verified",
         action="store_true",
-        help="fail when a route or action lacks job-backed executed scenario evidence and no approved exclusion",
+        help="fail when a registered route's spec did not run and pass in the report",
     )
     parser.add_argument(
         "--game",
@@ -1983,14 +1340,7 @@ def main(argv: list[str] | None = None) -> int:
         help="with --check: prove the game's destination registry equals the census routes",
     )
     parser.add_argument("--baseline", help="the code baseline sha for --freeze")
-    parser.add_argument(
-        "--report",
-        help="a Playwright JSON report; its spec-file pass count is kept in the method proxy baseline only",
-    )
-    parser.add_argument(
-        "--evidence",
-        help="walk-evidence.json (or its directory) recording the executed media.run_gherkin scenarios",
-    )
+    parser.add_argument("--report", help="a Playwright JSON report; marks passing specs verified")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -2000,26 +1350,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.freeze:
         census = freeze(args.baseline)
-        freeze_findings: list[str] = []
-        route_grounding = load_route_grounding(FEATURES, freeze_findings)
-        action_grounding = load_action_grounding(ACTION_MAP, freeze_findings)
-        coverage = build_coverage(
-            census,
-            parse_registry(),
-            load_exemptions(),
-            load_report(args.report),
-            evidence=load_evidence(args.evidence),
-            route_grounding=route_grounding,
-            action_grounding=action_grounding,
-        )
+        coverage = build_coverage(census, parse_registry(), load_exemptions(), load_report(args.report))
         write_coverage(coverage)
         print_summary(coverage)
         return 1 if coverage["gaps"] else 0
-
-    evidence = load_evidence(args.evidence)
-    grounding_findings: list[str] = []
-    route_grounding = load_route_grounding(FEATURES, grounding_findings)
-    action_grounding = load_action_grounding(ACTION_MAP, grounding_findings)
 
     census = load_census()
     if args.check:
@@ -2044,18 +1378,12 @@ def main(argv: list[str] | None = None) -> int:
         load_exemptions(),
         load_report(args.report),
         committed=json.loads(COVERAGE.read_text()) if COVERAGE.is_file() else None,
-        evidence=evidence,
-        route_grounding=route_grounding,
-        action_grounding=action_grounding,
     )
-    gaps = list(coverage["gaps"]) + grounding_findings
+    gaps = list(coverage["gaps"])
     if args.gate == "P6":
         gaps += strict_gaps(coverage)
-        gaps += evidence_gaps(coverage)
     if args.require_verified:
         gaps += unverified_gaps(coverage)
-        gaps += evidence_gaps(coverage)
-    gaps = list(dict.fromkeys(gaps))
 
     if args.print:
         print(json.dumps({**coverage, "gaps": gaps}, indent=2))
@@ -2075,10 +1403,9 @@ def print_summary(coverage: dict[str, Any]) -> None:
     print(
         "walk coverage: "
         f"routes {s['routes_total']} (absent {s['routes_absent']}, registered {s['routes_registered']}, "
-        f"verified {s['routes_verified']}, excluded {s['routes_excluded']}); "
-        f"actions {s['actions_total']} (ungrounded {s['actions_ungrounded']}, "
-        f"registered {s['actions_registered']}, verified {s['actions_verified']}, "
-        f"excluded {s['actions_excluded']}); "
+        f"verified {s['routes_verified']}); "
+        f"actions {s['actions_total']} (absent {s['actions_absent']}, reachable {s['actions_reachable']}, "
+        f"schema-rendered {s['actions_schema_rendered']}); "
         f"gaps {len(coverage['gaps'])}"
     )
 

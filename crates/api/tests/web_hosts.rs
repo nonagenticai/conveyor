@@ -8,47 +8,13 @@
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
 
-use std::sync::OnceLock;
-
 use support::{Pg, Running};
-
-const WALK_HOST: &str = "conveyor.conveyor.svc.cluster.local";
-const GAME_HOST: &str = "game.nonagentic.ai";
-const OPERATOR_HOST: &str = "conveyor.nonagentic.ai";
-
-/// A baked site tree (`CONVEYOR_WEB_ROOT`) shared by this test binary: the operator index and
-/// asset, the Bevy game tree, and the walk SPA under `walk/`. Set once before any request.
-fn static_root() -> &'static std::path::PathBuf {
-    static ROOT: OnceLock<std::path::PathBuf> = OnceLock::new();
-    ROOT.get_or_init(|| {
-        let root = std::env::temp_dir().join(format!("conveyor-web-hosts-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        for (relative, body) in [
-            ("index.html", "<!doctype html><title>operator</title>"),
-            ("src/operator.js", "console.log('operator');"),
-            ("game/index.html", "<!doctype html><title>game</title>"),
-            ("game/platform.js", "console.log('game');"),
-            ("walk/index.html", "<!doctype html><title>walk</title>"),
-            ("walk/style.css", "body{}"),
-            ("walk/src/main.js", "console.log('walk');"),
-            ("walk/data/world.json", "{\"rooms\":[]}"),
-        ] {
-            let path = root.join(relative);
-            std::fs::create_dir_all(path.parent().expect("a parent")).expect("site dir");
-            std::fs::write(path, body).expect("site file");
-        }
-        // SAFETY: set once, before any request in this test binary reads the root; the tree is
-        // immutable afterwards.
-        unsafe { std::env::set_var("CONVEYOR_WEB_ROOT", &root) };
-        root
-    })
-}
 
 fn game_config(pg: &Pg) -> conveyor_api::config::Config {
     let mut config = support::config(pg);
     // The production operator client, so the per-host assertion is meaningful.
     config.auth.oidc_client_id = "conveyor-web".to_owned();
-    config.game_hosts = vec![GAME_HOST.to_owned()];
+    config.game_hosts = vec!["game.nonagentic.ai".to_owned()];
     config.auth.oidc_game_client_id = Some("conveyor-game".to_owned());
     config.game_public_url = Some("https://game.nonagentic.ai".to_owned());
     config
@@ -57,53 +23,8 @@ fn game_config(pg: &Pg) -> conveyor_api::config::Config {
     config
 }
 
-/// The deployed shape plus the cluster-reachable walk origin: the operator and walk clients
-/// stay distinct, and dev auth is off so `/config.json` carries the deployed Keycloak issuer.
-fn walk_config(pg: &Pg) -> conveyor_api::config::Config {
-    let mut config = game_config(pg);
-    config.walk_hosts = vec![WALK_HOST.to_owned()];
-    config.auth.dev_auth = false;
-    config.auth.oidc_issuer = Some("https://auth.nonagentic.ai/realms/conveyor".to_owned());
-    config
-        .validate_auth()
-        .expect("a walk host beside the game host with the shared walk client id");
-    config
-}
-
-struct RawResponse {
-    status: u16,
-    content_type: String,
-    body: String,
-}
-
-/// One request with an explicit `Host` and no redirect following, so the host dispatch and a
-/// 308 are observed directly instead of being hidden by a client.
-async fn raw(running: &Running, method: reqwest::Method, path: &str, host: &str) -> RawResponse {
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .expect("a no-redirect client");
-    let response = client
-        .request(method, format!("{}{}", running.base(), path))
-        .header("host", host)
-        .send()
-        .await
-        .expect("the request");
-    RawResponse {
-        status: response.status().as_u16(),
-        content_type: response
-            .headers()
-            .get("content-type")
-            .and_then(|value| value.to_str().ok())
-            .unwrap_or("")
-            .to_owned(),
-        body: response.text().await.expect("the body"),
-    }
-}
-
 #[tokio::test]
 async fn the_game_host_refuses_operator_surfaces_and_answers_its_own_client() {
-    let _ = static_root();
     let pg = Pg::fresh().await;
     let running = Running::start_with_config(game_config(&pg)).await;
     let game = [("host", "game.nonagentic.ai")];
@@ -152,160 +73,6 @@ async fn the_game_host_refuses_operator_surfaces_and_answers_its_own_client() {
         location.as_deref(),
         Some("https://game.nonagentic.ai/portfolio")
     );
-}
-
-#[tokio::test]
-async fn the_walk_host_serves_the_walk_spa_and_answers_the_walk_client() {
-    let _ = static_root();
-    let pg = Pg::fresh().await;
-    let running = Running::start_with_config(walk_config(&pg)).await;
-    let host = [("host", WALK_HOST)];
-
-    // Deep links, including the walk's own /design/* routes, serve the walk entry document.
-    for path in ["/", "/portfolio", "/design/adm", "/boards"] {
-        let response = raw(&running, reqwest::Method::GET, path, WALK_HOST).await;
-        assert_eq!(response.status, 200, "{path}");
-        assert!(
-            response.content_type.starts_with("text/html"),
-            "{path}: {}",
-            response.content_type
-        );
-        assert!(
-            response.body.contains("<title>walk</title>"),
-            "{path} must serve the walk SPA, not the operator or Bevy tree: {}",
-            response.body
-        );
-    }
-
-    for (path, content_type, body) in [
-        ("/style.css", "text/css; charset=utf-8", "body{}"),
-        (
-            "/src/main.js",
-            "text/javascript; charset=utf-8",
-            "console.log('walk');",
-        ),
-        (
-            "/data/world.json",
-            "application/json; charset=utf-8",
-            "{\"rooms\":[]}",
-        ),
-    ] {
-        let response = raw(&running, reqwest::Method::GET, path, WALK_HOST).await;
-        assert_eq!(response.status, 200, "{path}");
-        assert_eq!(response.content_type, content_type, "{path}");
-        assert_eq!(response.body, body, "{path}");
-    }
-
-    // A missing walk asset is a 404, never the SPA entry.
-    let missing = raw(&running, reqwest::Method::GET, "/src/missing.js", WALK_HOST).await;
-    assert_eq!(missing.status, 404, "a missing walk asset is a 404");
-    assert!(
-        !missing.body.contains("<title>walk</title>"),
-        "a missing asset must not fall back to the walk index"
-    );
-
-    // `/config.json` names the deployed issuer and the walk's own public client.
-    let (status, body) = running
-        .http(reqwest::Method::GET, "/config.json", None, &host, None)
-        .await;
-    assert_eq!(status, 200);
-    assert_eq!(body["client_id"], "conveyor-game", "{body}");
-    assert_eq!(
-        body["issuer"], "https://auth.nonagentic.ai/realms/conveyor",
-        "{body}"
-    );
-    assert_eq!(body["dev_auth"], false, "{body}");
-}
-
-#[tokio::test]
-async fn the_walk_host_keeps_health_and_api_and_refuses_mcp() {
-    let _ = static_root();
-    let pg = Pg::fresh().await;
-    let running = Running::start_with_config(walk_config(&pg)).await;
-
-    // Health and API routes are unaffected by the walk host's static tree.
-    let health = raw(&running, reqwest::Method::GET, "/health", WALK_HOST).await;
-    assert_eq!(health.status, 200, "/health on the walk host");
-    assert!(
-        health.content_type.starts_with("application/json"),
-        "/health stays JSON: {}",
-        health.content_type
-    );
-    assert!(!health.body.contains("<title>walk</title>"));
-
-    let api = raw(&running, reqwest::Method::GET, "/api/nope", WALK_HOST).await;
-    assert_eq!(
-        api.status, 404,
-        "an unknown API route stays a problem document"
-    );
-    assert!(
-        api.content_type.starts_with("application/problem+json"),
-        "{}",
-        api.content_type
-    );
-    assert!(!api.body.contains("<title>walk</title>"));
-
-    let me = raw(&running, reqwest::Method::GET, "/api/me", WALK_HOST).await;
-    assert_eq!(me.status, 401, "/api/me without a token is 401");
-
-    let mcp = raw(&running, reqwest::Method::POST, "/mcp", WALK_HOST).await;
-    assert_eq!(mcp.status, 404, "the walk host must not answer /mcp");
-}
-
-#[tokio::test]
-async fn the_operator_redirect_and_game_host_are_unchanged_with_a_walk_host() {
-    let _ = static_root();
-    let pg = Pg::fresh().await;
-    let running = Running::start_with_config(walk_config(&pg)).await;
-
-    // The operator host keeps the operator tree and the operator client, and its /walk/* 308
-    // still points at the configured game origin.
-    let operator_index = raw(&running, reqwest::Method::GET, "/", OPERATOR_HOST).await;
-    assert_eq!(operator_index.status, 200);
-    assert!(
-        operator_index.body.contains("<title>operator</title>"),
-        "{}",
-        operator_index.body
-    );
-    let operator = [("host", OPERATOR_HOST)];
-    let (status, body) = running
-        .http(reqwest::Method::GET, "/config.json", None, &operator, None)
-        .await;
-    assert_eq!(status, 200);
-    assert_eq!(body["client_id"], "conveyor-web", "{body}");
-    let (status, location) = redirect(&running, "/walk/portfolio?x=1", OPERATOR_HOST).await;
-    assert_eq!(status, 308);
-    assert_eq!(
-        location.as_deref(),
-        Some("https://game.nonagentic.ai/portfolio?x=1")
-    );
-
-    // The game host still serves the Bevy game tree and its own client and refuses /design/*.
-    let game_index = raw(&running, reqwest::Method::GET, "/", GAME_HOST).await;
-    assert_eq!(game_index.status, 200);
-    assert!(
-        game_index.body.contains("<title>game</title>"),
-        "{}",
-        game_index.body
-    );
-    let platform = raw(&running, reqwest::Method::GET, "/platform.js", GAME_HOST).await;
-    assert_eq!(platform.status, 200);
-    assert_eq!(platform.body, "console.log('game');");
-    let (status, body) = running
-        .http(
-            reqwest::Method::GET,
-            "/config.json",
-            None,
-            &[("host", GAME_HOST)],
-            None,
-        )
-        .await;
-    assert_eq!(status, 200);
-    assert_eq!(body["client_id"], "conveyor-game", "{body}");
-    let design = raw(&running, reqwest::Method::GET, "/design/adm", GAME_HOST).await;
-    assert_eq!(design.status, 404, "the game host keeps refusing /design");
-    let mcp = raw(&running, reqwest::Method::POST, "/mcp", GAME_HOST).await;
-    assert_eq!(mcp.status, 404, "the game host keeps refusing /mcp");
 }
 
 /// The status and `Location` of a request whose redirects are NOT followed.

@@ -109,18 +109,12 @@ pub struct Config {
     /// `CONVEYOR_*`.
     pub auth: AuthConfig,
     /// `CONVEYOR_GAME_HOSTS` — the normalised game host(s). A request on one of these is
-    /// served the Bevy game tree only; empty means the game host is not configured.
+    /// served the walk tree only; empty means the game host is not configured.
     pub game_hosts: Vec<String>,
     /// `CONVEYOR_GAME_PUBLIC_URL` — the canonical game origin the operator `/walk/*` 308
     /// points at. Derived as `https://<first game host>` when unset; never read from the
     /// request `Host`, so the redirect cannot be pointed at another origin.
     pub game_public_url: Option<String>,
-    /// `CONVEYOR_WALK_HOSTS` — the normalised cluster-reachable walk origin host(s). A request
-    /// on one of these serves the baked walk SPA (`<root>/walk`) at the root and answers
-    /// `/config.json` with the walk client (`CONVEYOR_GAME_OIDC_CLIENT_ID`), so a job pod can
-    /// drive the walk against the deployed app without the public game host. Empty means the
-    /// walk origin is off (fail-closed); a host may not be both a game host and a walk host.
-    pub walk_hosts: Vec<String>,
     /// `LICENCES_BASE_URL` (S02b's licence.sync).
     pub licences_base_url: Option<String>,
     /// `APP_KEY`; the licence is looked up for this application.
@@ -336,8 +330,7 @@ impl Config {
             database_listen_url: get("DATABASE_LISTEN_URL")
                 .unwrap_or_else(|| DEFAULT_LISTEN_URL.into()),
             auth: AuthConfig::from_lookup(get)?,
-            game_hosts: parse_hosts(get("CONVEYOR_GAME_HOSTS")),
-            walk_hosts: parse_hosts(get("CONVEYOR_WALK_HOSTS")),
+            game_hosts: parse_game_hosts(get("CONVEYOR_GAME_HOSTS")),
             game_public_url: game_public_url(
                 get("CONVEYOR_GAME_PUBLIC_URL"),
                 get("CONVEYOR_GAME_HOSTS"),
@@ -557,41 +550,27 @@ impl Config {
         self.auth
             .validate(&self.app_env)
             .map_err(ConfigError::from)?;
-        // The game and walk host surfaces and their client are one feature: a host without a
-        // client id would serve a walk whose /config.json cannot start a sign-in, and a client
-        // id without a host would silently widen the azp allowlist for no deployed surface.
-        // Fail closed.
-        let any_walk_host = !self.game_hosts.is_empty() || !self.walk_hosts.is_empty();
-        match (any_walk_host, self.auth.oidc_game_client_id.is_some()) {
-            (true, false) => {
+        // The game host and its client are one feature: a host without a client id would
+        // serve a walk whose /config.json cannot start a sign-in, and a client id without a
+        // host would silently widen the azp allowlist for no deployed surface. Fail closed.
+        match (
+            self.game_hosts.is_empty(),
+            self.auth.oidc_game_client_id.is_some(),
+        ) {
+            (false, false) => {
                 return Err(ConfigError::Invalid {
                     name: "CONVEYOR_GAME_OIDC_CLIENT_ID",
-                    reason: "CONVEYOR_GAME_HOSTS/CONVEYOR_WALK_HOSTS is set but no game client \
-                             id is configured"
-                        .into(),
+                    reason: "CONVEYOR_GAME_HOSTS is set but no game client id is configured".into(),
                 });
             }
-            (false, true) => {
+            (true, true) => {
                 return Err(ConfigError::Invalid {
                     name: "CONVEYOR_GAME_HOSTS",
-                    reason: "CONVEYOR_GAME_OIDC_CLIENT_ID is set but no game or walk host is \
-                             configured"
+                    reason: "CONVEYOR_GAME_OIDC_CLIENT_ID is set but no game host is configured"
                         .into(),
                 });
             }
             _ => {}
-        }
-        // One host cannot be two applications: the game tree and the walk SPA are distinct, so
-        // the dispatch would be ambiguous. Fail closed rather than pick one silently.
-        if let Some(host) = self
-            .walk_hosts
-            .iter()
-            .find(|host| self.game_hosts.contains(host))
-        {
-            return Err(ConfigError::Invalid {
-                name: "CONVEYOR_WALK_HOSTS",
-                reason: format!("{host} is both a game host and a walk host"),
-            });
         }
         Ok(())
     }
@@ -602,13 +581,7 @@ impl Config {
         !host.is_empty() && self.game_hosts.iter().any(|configured| configured == &host)
     }
 
-    /// True when `host` (a `Host` header or a configured value) is one of the walk hosts.
-    pub fn is_walk_host(&self, host: &str) -> bool {
-        let host = normalize_host(host);
-        !host.is_empty() && self.walk_hosts.iter().any(|configured| configured == &host)
-    }
-
-    /// The game/walk client id `/config.json` answers on the game and walk hosts.
+    /// The game client id `/config.json` answers on the game host.
     pub fn game_client_id(&self) -> Option<&str> {
         self.auth.oidc_game_client_id.as_deref()
     }
@@ -645,9 +618,8 @@ pub(crate) fn normalize_host(raw: &str) -> String {
     host.trim_end_matches('.').to_owned()
 }
 
-/// A comma-separated host list (`CONVEYOR_GAME_HOSTS`, `CONVEYOR_WALK_HOSTS`), normalised,
-/// de-duplicated, order preserved.
-fn parse_hosts(raw: Option<String>) -> Vec<String> {
+/// `CONVEYOR_GAME_HOSTS`: comma-separated, normalised, de-duplicated, order preserved.
+fn parse_game_hosts(raw: Option<String>) -> Vec<String> {
     let Some(raw) = raw else {
         return Vec::new();
     };
@@ -670,7 +642,7 @@ fn game_public_url(raw: Option<String>, hosts: Option<String>) -> Option<String>
             return Some(url.to_owned());
         }
     }
-    parse_hosts(hosts)
+    parse_game_hosts(hosts)
         .first()
         .map(|host| format!("https://{host}"))
 }
@@ -943,74 +915,6 @@ mod tests {
         neither
             .validate_auth()
             .expect("no game host is the operator-only shape");
-    }
-
-    /// The walk origin is its own configured host surface: off by default, normalised, paired
-    /// with the walk (game) client id, and refused when it overlaps the game host.
-    #[test]
-    fn the_walk_host_is_fail_closed_and_shares_the_walk_client() {
-        let off = cfg(&[("CONVEYOR_DEV_AUTH", "1")]).unwrap();
-        assert!(
-            off.walk_hosts.is_empty(),
-            "the walk origin is off by default"
-        );
-        assert!(!off.is_walk_host("conveyor.conveyor.svc.cluster.local"));
-
-        let hosts_only = cfg(&[
-            ("CONVEYOR_DEV_AUTH", "1"),
-            ("CONVEYOR_WALK_HOSTS", "conveyor.conveyor.svc.cluster.local"),
-        ])
-        .unwrap();
-        assert!(
-            matches!(
-                hosts_only.validate_auth().unwrap_err(),
-                ConfigError::Invalid {
-                    name: "CONVEYOR_GAME_OIDC_CLIENT_ID",
-                    ..
-                }
-            ),
-            "a walk host without the walk client must fail closed"
-        );
-
-        let walk = cfg(&[
-            ("CONVEYOR_DEV_AUTH", "1"),
-            (
-                "CONVEYOR_WALK_HOSTS",
-                " Conveyor.Conveyor.Svc.Cluster.Local:8930 , walk.example.com ",
-            ),
-            ("CONVEYOR_GAME_OIDC_CLIENT_ID", "conveyor-game"),
-        ])
-        .unwrap();
-        walk.validate_auth()
-            .expect("a walk host and the walk client are valid without a game host");
-        assert_eq!(
-            walk.walk_hosts,
-            vec![
-                "conveyor.conveyor.svc.cluster.local".to_owned(),
-                "walk.example.com".to_owned(),
-            ]
-        );
-        assert!(walk.is_walk_host("conveyor.conveyor.svc.cluster.local:8930"));
-        assert!(!walk.is_walk_host("game.nonagentic.ai"));
-        assert_eq!(walk.game_client_id(), Some("conveyor-game"));
-
-        let overlap = cfg(&[
-            ("CONVEYOR_DEV_AUTH", "1"),
-            ("CONVEYOR_GAME_HOSTS", "walk.nonagentic.ai"),
-            ("CONVEYOR_WALK_HOSTS", "walk.nonagentic.ai"),
-            ("CONVEYOR_GAME_OIDC_CLIENT_ID", "conveyor-game"),
-        ])
-        .unwrap();
-        assert!(
-            matches!(
-                overlap.validate_auth().unwrap_err(),
-                ConfigError::Invalid {
-                    name: "CONVEYOR_WALK_HOSTS",
-                    ..
-                }
-            ),
-            "one host cannot serve both the game tree and the walk SPA"
-        );
     }
 
     #[test]

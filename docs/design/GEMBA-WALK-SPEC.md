@@ -443,14 +443,6 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
 - **Host.** The game is served at `https://game.nonagentic.ai/`, at the root; the same image and
   service as the API. `conveyor.nonagentic.ai/walk` and `/walk/*` return a 308 to the game host with
   the prefix stripped. The `/walk/` sub-site remains only as the no-host dev/CI shape.
-- **Cluster walk origin.** `CONVEYOR_WALK_HOSTS` (comma-separated, normalised hosts) names the
-  cluster-reachable walk origin(s), e.g. `conveyor.conveyor.svc.cluster.local`, so a job pod can
-  drive the walk without the public game host. A request on a walk host serves the baked walk SPA
-  (`<root>/walk`) at the root and answers `/config.json` with the deployed `issuer`, the walk
-  client id (`CONVEYOR_GAME_OIDC_CLIENT_ID`) and the `dev_auth` flag; the client derives its
-  redirect URI as `<origin>/`. Empty is off (fail-closed); a host configured as both a game host
-  and a walk host is refused at startup; the operator `/walk/*` 308 and the game host are
-  unchanged.
 - **Static tree.** `apps/walk`'s files (the entry, `src/`, `data/`, the wasm `pkg/`) are copied to
   `/out/site/walk` in the image. On the game host the static handler maps a request path into that
   tree at the root; a missing asset is a 404, never the SPA entry. The same tree is base-relative,

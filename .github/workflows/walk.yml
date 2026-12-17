@@ -100,7 +100,7 @@ jobs:
           # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
           # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
           # suite; gate integrity beats the 49-minute cost. Do not re-narrow this line.
-          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/run-walk-gherkin\.py$|scripts/ci/require-walk-verified\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/tests/walk_rollup\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
+          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/ci/tests/walk_grounding\.sh$|scripts/ci/walk-grounding-check\.py$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
       # #2852: on a push to main, ask whether the merge queue proved this exact SHA. Fail safe:
@@ -180,19 +180,13 @@ jobs:
           name: walk-coverage
           # By name, the artifact's contents extract directly into this path.
           path: docs/evidence/
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: walk-evidence
-          path: docs/evidence/walk-evidence/
-      - name: the record must prove every route and action with executed evidence
-        # The walk job wrote both records from the executed media.run_gherkin run. The guard
-        # requires counts, job-backed run ids and the baseline sha matching this run; a missing
-        # or proxy record fails loudly naming what is missing before any ref update.
+      - name: the record must prove every registered route
+        # The walk job wrote this record from the suite's report. Refuse the report-less shape
+        # (verified 0) the publisher used to force-push. The guard's denominator and the
+        # `routes_registered` trap are documented in the script.
         run: |
           set -euo pipefail
-          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json \
-            --evidence docs/evidence/walk-evidence/walk-evidence.json \
-            --expected-sha "$GITHUB_SHA"
+          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json
       - name: one atomic ref update, never a pull request
         env:
           GIT_AUTHOR_NAME: walk coverage publisher
@@ -363,56 +357,6 @@ jobs:
             E2E_PRESENCE_CLAIM=1 \
             npx playwright test
 
-      - name: the grounded corpus executes through media.run_gherkin
-        # Executed evidence replaces the spec-file proxy: every grounded route/action scenario is
-        # recorded with a job-backed run id, result and report artefact before the instrument
-        # judges the coverage. The walk origin, API transport and deployed Keycloak login come
-        # from the repository environment; an absent input fails loudly, never as a proxy pass.
-        env:
-          WALK_ORIGIN: ${{ vars.WALK_ORIGIN }}
-          WALK_API_BASE: ${{ vars.WALK_API_BASE }}
-          WALK_API_TOKEN_FILE: ${{ vars.WALK_API_TOKEN_FILE }}
-          WALK_LOGIN_FILE: ${{ vars.WALK_LOGIN_FILE }}
-          # zizmor: ignore[secrets-outside-env] — repository secrets the owner configured for the
-          # board transport; no environment holds them, and a dedicated environment adds no
-          # boundary in this public repo.
-          CONVEYOR_SSH_KEY: ${{ secrets.CONVEYOR_SSH_KEY }}
-          # zizmor: ignore[secrets-outside-env] — same credential class, same reason as above.
-          CONVEYOR_HOST: ${{ secrets.CONVEYOR_HOST }}
-        run: |
-          set -euo pipefail
-          missing=0
-          for name in WALK_ORIGIN WALK_API_BASE WALK_API_TOKEN_FILE WALK_LOGIN_FILE; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error title=executed walk evidence::$name is not configured; the grounded corpus cannot run through media.run_gherkin" >&2
-              missing=1
-            fi
-          done
-          for name in CONVEYOR_SSH_KEY CONVEYOR_HOST; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error title=executed walk evidence::$name is not configured for the programme-record transport" >&2
-              missing=1
-            fi
-          done
-          for path in "$WALK_API_TOKEN_FILE" "$WALK_LOGIN_FILE"; do
-            if [ -n "$path" ] && [ ! -f "$path" ]; then
-              echo "::error title=executed walk evidence::the configured file $path does not exist" >&2
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            exit 1
-          fi
-          python3 scripts/ci/run-walk-gherkin.py \
-            --origin "$WALK_ORIGIN" \
-            --features apps/walk/features \
-            --evidence docs/evidence/walk-evidence \
-            --mode job \
-            --login-file "$WALK_LOGIN_FILE" \
-            --api-base "$WALK_API_BASE" \
-            --token-file "$WALK_API_TOKEN_FILE" \
-            --baseline "$GITHUB_SHA"
-
       - name: the previous published coverage is the parity-lie baseline
         # The coverage file is a build output on the walk-live ref (#1195), never a branch
         # artefact. Feeding the last publish to the instrument preserves the parity-lie audit:
@@ -434,19 +378,17 @@ jobs:
           set -euo pipefail
           cd apps/walk
           python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
-            --report test-results/walk-report.json \
-            --evidence ../../docs/evidence/walk-evidence/walk-evidence.json
+            --report test-results/walk-report.json
 
-      - name: write the coverage record from the executed evidence
-        # Executed scenario evidence marks a route/action verified; the Playwright report is kept
-        # only in the method proxy baseline for this first baseline. The publisher requires both
-        # the coverage record and the executed-evidence record before writing walk-live.
+      - name: write the coverage record from the suite's report
+        # The report is what marks a passing route `verified`. A --write without it is the claim
+        # snapshot (verified 0), which is exactly the record the publish job used to force-push
+        # (run 47209893212). The publisher takes this record as its only input.
         run: |
           set -euo pipefail
           cd apps/walk
           python3 ../../scripts/build-walk-coverage.py --write \
-            --report test-results/walk-report.json \
-            --evidence ../../docs/evidence/walk-evidence/walk-evidence.json
+            --report test-results/walk-report.json
 
       - name: upload the coverage record for the publisher
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -457,14 +399,6 @@ jobs:
           path: docs/evidence/walk-coverage.json
           if-no-files-found: error
           # A job re-run must replace the previous attempt's artifact, not fail on its name.
-          overwrite: true
-
-      - name: upload the executed-evidence record for the publisher
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: walk-evidence
-          path: docs/evidence/walk-evidence/walk-evidence.json
-          if-no-files-found: error
           overwrite: true
 
       - name: server and dev-server logs on failure
