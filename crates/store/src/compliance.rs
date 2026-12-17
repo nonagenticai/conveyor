@@ -2156,6 +2156,7 @@ pub async fn list_policies_tx(
 }
 
 /// Set a policy row's review metadata under `If-Match`, advancing its version.
+#[allow(clippy::too_many_arguments)]
 pub async fn set_policy_review_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

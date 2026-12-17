@@ -272,18 +272,17 @@ async fn load_scope_options(ctx: AppCtx) -> Result<ScopeOptions, ApiError> {
     let client = ctx.client();
     let projects = load_projects(&client).await?;
     let mut programmes = Vec::new();
-    if ctx.has_action("programmes.list") {
-        if let Ok(invocation) = client
+    if ctx.has_action("programmes.list")
+        && let Ok(invocation) = client
             .invoke(
                 "programmes.list",
                 json!({ "limit": 200 }),
                 InvokeOptions::default(),
             )
             .await
-            && let Ok(page) = serde_json::from_value::<Page<ProgrammeOut>>(invocation.output)
-        {
-            programmes = page.items;
-        }
+        && let Ok(page) = serde_json::from_value::<Page<ProgrammeOut>>(invocation.output)
+    {
+        programmes = page.items;
     }
     Ok(ScopeOptions {
         programmes,
