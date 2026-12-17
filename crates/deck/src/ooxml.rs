@@ -13,6 +13,7 @@
 
 use std::borrow::Cow;
 
+use crate::theme::ResolvedTheme;
 use crate::{
     AnimationEntry, AnimationTrigger, Deck, Direction, EntranceEffect, PreparedImage, ShapeRole,
     Slide, Transition, TransitionType, entry_starts,
@@ -127,6 +128,13 @@ pub(crate) fn package(deck: &Deck, images: &[Option<PreparedImage>]) -> Result<V
         .iter()
         .filter(|slide| matches!(slide, Slide::Notes { .. }))
         .count();
+    let resolved_theme = deck
+        .theme()
+        .map(|theme| theme.resolved().expect("prepare validates the deck theme"));
+    let theme_xml = match &resolved_theme {
+        Some(theme) => theme.xml(),
+        None => theme(),
+    };
     let mut parts: Vec<Part<'_>> = vec![
         Part::owned(
             "[Content_Types].xml",
@@ -138,7 +146,10 @@ pub(crate) fn package(deck: &Deck, images: &[Option<PreparedImage>]) -> Result<V
             "ppt/_rels/presentation.xml.rels",
             presentation_relationships(deck.slides.len()),
         ),
-        Part::owned("ppt/slideMasters/slideMaster1.xml", slide_master()),
+        Part::owned(
+            "ppt/slideMasters/slideMaster1.xml",
+            slide_master(resolved_theme.is_some()),
+        ),
         Part::owned(
             "ppt/slideMasters/_rels/slideMaster1.xml.rels",
             master_relationships(),
@@ -148,7 +159,7 @@ pub(crate) fn package(deck: &Deck, images: &[Option<PreparedImage>]) -> Result<V
             "ppt/slideLayouts/_rels/slideLayout1.xml.rels",
             layout_relationships(),
         ),
-        Part::owned("ppt/theme/theme1.xml", theme()),
+        Part::owned("ppt/theme/theme1.xml", theme_xml),
     ];
 
     let mut plans = Vec::with_capacity(deck.slides.len());
@@ -179,7 +190,7 @@ pub(crate) fn package(deck: &Deck, images: &[Option<PreparedImage>]) -> Result<V
 
     for (index, plan) in plans.iter().enumerate() {
         let number = index + 1;
-        let (xml, relationships) = slide_part(plan, deck, number);
+        let (xml, relationships) = slide_part(plan, deck, number, resolved_theme.as_ref());
         parts.push(Part::owned(format!("ppt/slides/slide{number}.xml"), xml));
         parts.push(Part::owned(
             format!("ppt/slides/_rels/slide{number}.xml.rels"),
@@ -194,7 +205,7 @@ pub(crate) fn package(deck: &Deck, images: &[Option<PreparedImage>]) -> Result<V
         if let Some(notes_number) = plan.notes_number {
             parts.push(Part::owned(
                 format!("ppt/notesSlides/notesSlide{notes_number}.xml"),
-                notes_slide(plan.slide),
+                notes_slide(plan.slide, resolved_theme.as_ref()),
             ));
             parts.push(Part::owned(
                 format!("ppt/notesSlides/_rels/notesSlide{notes_number}.xml.rels"),
@@ -292,10 +303,18 @@ fn presentation_relationships(slides: usize) -> String {
 
 /// The master's shape tree is empty: every slide carries its own shapes, so the master exists to
 /// give the package its theme and layout, not a second source of geometry.
-fn slide_master() -> String {
+///
+/// A themed deck adds the master background from the theme's `lt1` (the palette background);
+/// an unthemed deck keeps the exact bytes it emitted before themes existed.
+fn slide_master(themed: bool) -> String {
+    let background = if themed {
+        "<p:bg><p:bgPr><a:solidFill><a:schemeClr val=\"lt1\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>"
+    } else {
+        ""
+    };
     format!(
         "{XML_DECL}<p:sldMaster xmlns:a=\"{NS_A}\" xmlns:r=\"{NS_R}\" xmlns:p=\"{NS_P}\">\
-         <p:cSld><p:spTree>{}</p:spTree></p:cSld>\
+         <p:cSld>{background}<p:spTree>{}</p:spTree></p:cSld>\
          <p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" \
          accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" \
          accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/>\
@@ -326,6 +345,12 @@ fn layout_relationships() -> String {
         REL_SLIDE_MASTER,
         "../slideMasters/slideMaster1.xml",
     ))
+}
+
+/// The default conveyor theme part, exposed so a `.thmx` export without a custom theme carries
+/// the same bytes as the deck package's own `ppt/theme/theme1.xml`.
+pub(crate) fn default_theme_xml() -> String {
+    theme()
 }
 
 /// The theme the master references. The v1 template set does not theme individual runs, so this
@@ -387,7 +412,12 @@ fn theme() -> String {
 /// After the colour map, in schema order, the slide carries its transition (when the deck sets
 /// one) and its timing tree (when it animates any shape). A plain deck emits neither, so its
 /// bytes are exactly the pre-animation writer's.
-fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, String) {
+fn slide_part(
+    plan: &SlidePlan<'_>,
+    deck: &Deck,
+    number: usize,
+    theme: Option<&ResolvedTheme>,
+) -> (String, String) {
     let mut relationships =
         relationship("rId1", REL_SLIDE_LAYOUT, "../slideLayouts/slideLayout1.xml");
     let mut shapes = String::new();
@@ -396,6 +426,7 @@ fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, Stri
     match plan.slide {
         Slide::Title { title, subtitle } => {
             push_text(
+                theme,
                 &mut shapes,
                 &mut next_shape,
                 "Title",
@@ -404,6 +435,7 @@ fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, Stri
             );
             if let Some(subtitle) = subtitle {
                 push_text(
+                    theme,
                     &mut shapes,
                     &mut next_shape,
                     "Subtitle",
@@ -415,6 +447,7 @@ fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, Stri
         Slide::Bullets { title, bullets } => {
             if let Some(title) = title {
                 push_text(
+                    theme,
                     &mut shapes,
                     &mut next_shape,
                     "Title",
@@ -426,11 +459,19 @@ fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, Stri
                 .iter()
                 .map(|bullet| Paragraph::Bullet(bullet))
                 .collect();
-            push_text(&mut shapes, &mut next_shape, "Body", BODY_RECT, &paragraphs);
+            push_text(
+                theme,
+                &mut shapes,
+                &mut next_shape,
+                "Body",
+                BODY_RECT,
+                &paragraphs,
+            );
         }
         Slide::Image { title, caption, .. } => {
             if let Some(title) = title {
                 push_text(
+                    theme,
                     &mut shapes,
                     &mut next_shape,
                     "Title",
@@ -447,10 +488,11 @@ fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, Stri
                 REL_IMAGE,
                 &format!("../media/image{image_number}.{}", image.extension),
             ));
-            shapes.push_str(&picture_shape(next_shape, "rId2"));
+            shapes.push_str(&picture_shape(theme, next_shape, "rId2"));
             next_shape += 1;
             if let Some(caption) = caption {
                 push_text(
+                    theme,
                     &mut shapes,
                     &mut next_shape,
                     "Caption",
@@ -461,6 +503,7 @@ fn slide_part(plan: &SlidePlan<'_>, deck: &Deck, number: usize) -> (String, Stri
         }
         Slide::Notes { title, .. } => {
             push_text(
+                theme,
                 &mut shapes,
                 &mut next_shape,
                 "Title",
@@ -776,45 +819,121 @@ enum Paragraph<'a> {
 }
 
 fn push_text(
+    theme: Option<&ResolvedTheme>,
     shapes: &mut String,
     next_shape: &mut usize,
     label: &str,
     rect: Rect,
     paragraphs: &[Paragraph<'_>],
 ) {
-    shapes.push_str(&text_shape(*next_shape, label, rect, paragraphs));
+    shapes.push_str(&text_shape(theme, *next_shape, label, rect, paragraphs));
     *next_shape += 1;
 }
 
-fn text_shape(id: usize, label: &str, rect: Rect, paragraphs: &[Paragraph<'_>]) -> String {
-    format!(
-        "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{label} {id}\"/>\
-         <p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr>\
-         <p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
-         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>\
-         <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"/><a:lstStyle/>{body}</p:txBody></p:sp>",
-        x = rect.x,
-        y = rect.y,
-        cx = rect.cx,
-        cy = rect.cy,
-        body = paragraphs_xml(paragraphs)
-    )
+fn role_colour<'a>(theme: &'a ResolvedTheme, label: &str) -> &'a str {
+    match label {
+        "Subtitle" | "Caption" => &theme.muted,
+        _ => &theme.text,
+    }
 }
 
-fn paragraphs_xml(paragraphs: &[Paragraph<'_>]) -> String {
+fn text_shape(
+    theme: Option<&ResolvedTheme>,
+    id: usize,
+    label: &str,
+    rect: Rect,
+    paragraphs: &[Paragraph<'_>],
+) -> String {
+    match theme {
+        None => format!(
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{label} {id}\"/>\
+             <p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr>\
+             <p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
+             <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>\
+             <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"/><a:lstStyle/>{body}</p:txBody></p:sp>",
+            x = rect.x,
+            y = rect.y,
+            cx = rect.cx,
+            cy = rect.cy,
+            body = paragraphs_xml(None, "", paragraphs)
+        ),
+        Some(theme) => {
+            let geometry = if theme.radius == 0 {
+                "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>".to_owned()
+            } else {
+                let min_side = rect.cx.min(rect.cy).max(1);
+                let adjustment = (i64::from(theme.radius) * 9525 * 100_000 / min_side).min(50_000);
+                format!(
+                    "<a:prstGeom prst=\"roundRect\"><a:avLst>\
+                     <a:gd name=\"adj\" fmla=\"val {adjustment}\"/></a:avLst></a:prstGeom>"
+                )
+            };
+            format!(
+                "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{label} {id}\"/>\
+                 <p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr>\
+                 <p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
+                 {geometry}<a:solidFill><a:srgbClr val=\"{surface}\"/></a:solidFill>\
+                 <a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"{border}\"/></a:solidFill></a:ln>\
+                 </p:spPr>\
+                 <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"/><a:lstStyle/>{body}</p:txBody></p:sp>",
+                x = rect.x,
+                y = rect.y,
+                cx = rect.cx,
+                cy = rect.cy,
+                surface = theme.surface,
+                border = theme.border,
+                body = paragraphs_xml(Some(theme), role_colour(theme, label), paragraphs)
+            )
+        }
+    }
+}
+
+fn paragraphs_xml(
+    theme: Option<&ResolvedTheme>,
+    colour: &str,
+    paragraphs: &[Paragraph<'_>],
+) -> String {
     let mut body = String::new();
     for paragraph in paragraphs {
         match paragraph {
-            Paragraph::Plain(text) => body.push_str(&format!(
-                "<a:p><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/><a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
-                escape(text)
-            )),
-            Paragraph::Bullet(text) => body.push_str(&format!(
-                "<a:p><a:pPr marL=\"342900\" indent=\"-342900\"><a:buFont typeface=\"Arial\"/>\
-                 <a:buChar char=\"&#8226;\"/></a:pPr><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/>\
-                 <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
-                escape(text)
-            )),
+            Paragraph::Plain(text) => match theme {
+                None => body.push_str(&format!(
+                    "<a:p><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/><a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+                    escape(text)
+                )),
+                Some(theme) => {
+                    let font = escape(&theme.font_family);
+                    body.push_str(&format!(
+                        "<a:p><a:r><a:rPr lang=\"en-US\" dirty=\"0\">\
+                         <a:solidFill><a:srgbClr val=\"{colour}\"/></a:solidFill>\
+                         <a:latin typeface=\"{font}\"/></a:rPr>\
+                         <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+                        escape(text)
+                    ));
+                }
+            },
+            Paragraph::Bullet(text) => match theme {
+                None => body.push_str(&format!(
+                    "<a:p><a:pPr marL=\"342900\" indent=\"-342900\"><a:buFont typeface=\"Arial\"/>\
+                     <a:buChar char=\"&#8226;\"/></a:pPr><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/>\
+                     <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+                    escape(text)
+                )),
+                Some(theme) => {
+                    let font = escape(&theme.font_family);
+                    body.push_str(&format!(
+                        "<a:p><a:pPr marL=\"342900\" indent=\"-342900\">\
+                         <a:buClr><a:srgbClr val=\"{accent}\"/></a:buClr>\
+                         <a:buFont typeface=\"{font}\"/><a:buChar char=\"&#8226;\"/></a:pPr>\
+                         <a:r><a:rPr lang=\"en-US\" dirty=\"0\">\
+                         <a:solidFill><a:srgbClr val=\"{colour}\"/></a:solidFill>\
+                         <a:latin typeface=\"{font}\"/></a:rPr>\
+                         <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
+                        escape(text),
+                        accent = theme.accent
+                    ));
+                }
+            },
         }
     }
     if body.is_empty() {
@@ -823,18 +942,25 @@ fn paragraphs_xml(paragraphs: &[Paragraph<'_>]) -> String {
     body
 }
 
-fn picture_shape(id: usize, relationship_id: &str) -> String {
+fn picture_shape(theme: Option<&ResolvedTheme>, id: usize, relationship_id: &str) -> String {
+    let outline = match theme {
+        Some(theme) => format!(
+            "<a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill></a:ln>",
+            theme.border
+        ),
+        None => String::new(),
+    };
     format!(
         "<p:pic><p:nvPicPr><p:cNvPr id=\"{id}\" name=\"Picture {id}\"/>\
          <p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>\
          <p:blipFill><a:blip r:embed=\"{relationship_id}\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>\
          <p:spPr><a:xfrm><a:off x=\"1524000\" y=\"1200000\"/><a:ext cx=\"9144000\" cy=\"4800000\"/></a:xfrm>\
-         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:pic>"
+         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>{outline}</p:spPr></p:pic>"
     )
 }
 
 /// `ppt/notesSlides/notesSlideN.xml`: one body placeholder carrying the notes paragraphs.
-fn notes_slide(slide: &Slide) -> String {
+fn notes_slide(slide: &Slide, theme: Option<&ResolvedTheme>) -> String {
     let Slide::Notes { notes, .. } = slide else {
         unreachable!("notes_slide is called only for the notes layout");
     };
@@ -851,7 +977,11 @@ fn notes_slide(slide: &Slide) -> String {
          <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr>\
          <p:txBody><a:bodyPr/><a:lstStyle/>{body}</p:txBody></p:sp></p:spTree></p:cSld>\
          <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>",
-        body = paragraphs_xml(&paragraphs)
+        body = paragraphs_xml(
+            theme,
+            theme.map(|theme| theme.muted.as_str()).unwrap_or(""),
+            &paragraphs
+        )
     )
 }
 

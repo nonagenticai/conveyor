@@ -822,3 +822,141 @@ fn the_same_deck_writes_identical_animated_packages() {
         "the package contains a UUID-shaped id"
     );
 }
+
+/// @verify=DF-U3.2 — image slides carry their entrance animations, transitions and notes into
+/// the pptx and pdf, and the JSON model round-trips with the animation metadata intact.
+#[test]
+fn image_slides_keep_animation_metadata() {
+    use conveyor_deck::{
+        DeckNotes, check_animation, to_pdf_with_notes, to_pptx_in, to_pptx_in_with_notes,
+        validate_with_notes,
+    };
+    const PNG_1X1_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    let image = format!("data:image/png;base64,{PNG_1X1_BASE64}");
+    let mut animation = AnimationMetadata::default();
+    animation.animations.insert(
+        AnimationMetadata::slide_key(1),
+        vec![
+            AnimationEntry {
+                shape: ShapeRole::Picture,
+                effect: EntranceEffect::Fade,
+                trigger: AnimationTrigger::OnClick,
+                duration_ms: 500,
+                delay_ms: 0,
+                order: 1,
+                direction: None,
+            },
+            AnimationEntry {
+                shape: ShapeRole::Caption,
+                effect: EntranceEffect::Rise,
+                trigger: AnimationTrigger::AfterPrevious,
+                duration_ms: 400,
+                delay_ms: 0,
+                order: 2,
+                direction: None,
+            },
+        ],
+    );
+    animation.animations.insert(
+        AnimationMetadata::slide_key(2),
+        vec![AnimationEntry {
+            shape: ShapeRole::Picture,
+            effect: EntranceEffect::Wipe,
+            trigger: AnimationTrigger::OnClick,
+            duration_ms: 600,
+            delay_ms: 0,
+            order: 1,
+            direction: Some(Direction::Left),
+        }],
+    );
+    animation.transitions.insert(
+        AnimationMetadata::slide_key(1),
+        Transition {
+            kind: TransitionType::Fade,
+            duration_ms: 500,
+            direction: None,
+        },
+    );
+    animation.transitions.insert(
+        AnimationMetadata::slide_key(2),
+        Transition {
+            kind: TransitionType::Push,
+            duration_ms: 300,
+            direction: Some(Direction::Left),
+        },
+    );
+    let deck = Deck {
+        title: "Animated screenshots".to_string(),
+        slides: vec![
+            Slide::Image {
+                title: Some("Dashboard".to_string()),
+                image: image.clone(),
+                caption: Some("Main screen".to_string()),
+            },
+            Slide::Image {
+                title: None,
+                image,
+                caption: None,
+            },
+        ],
+        animation: animation.clone(),
+    };
+    let mut notes = DeckNotes::default();
+    notes.insert(
+        1,
+        vec![
+            "Point at the chart".to_string(),
+            "Say the metric".to_string(),
+        ],
+    );
+
+    validate_with_notes(&deck, Path::new("."), &notes).expect("the image slides validate");
+    assert_eq!(check_animation(&deck), Ok(()));
+    let json = serde_json::to_string(&deck).expect("the deck serialises");
+    let parsed: Deck = serde_json::from_str(&json).expect("the deck parses");
+    assert_eq!(
+        parsed.animation, animation,
+        "animation metadata round-trips"
+    );
+
+    let pptx = to_pptx_in_with_notes(&deck, Path::new("."), &notes).expect("the pptx writes");
+    assert_eq!(
+        pptx,
+        to_pptx_in_with_notes(&deck, Path::new("."), &notes).expect("the pptx writes twice"),
+        "the package is deterministic"
+    );
+    let archive = entries(&pptx);
+    assert!(
+        archive.contains_key("ppt/media/image1.png"),
+        "the first image is embedded"
+    );
+    assert!(
+        archive.contains_key("ppt/media/image2.png"),
+        "the second image is embedded"
+    );
+    let first = part(&archive, "ppt/slides/slide1.xml");
+    assert!(first.contains("<p:pic>"), "{first}");
+    assert!(first.contains("<p:timing>"), "{first}");
+    assert!(first.contains("presetID=\"10\""), "the fade entry: {first}");
+    assert!(first.contains("presetID=\"26\""), "the rise entry: {first}");
+    assert!(first.contains("<p:fade/>"), "the fade transition: {first}");
+    let second = part(&archive, "ppt/slides/slide2.xml");
+    assert!(
+        second.contains("presetID=\"22\""),
+        "the wipe entry: {second}"
+    );
+    assert!(
+        second.contains("<p:push dir=\"l\"/>"),
+        "the push transition: {second}"
+    );
+    let notes_xml = part(&archive, "ppt/notesSlides/notesSlide1.xml");
+    assert!(notes_xml.contains("Point at the chart"), "{notes_xml}");
+
+    let pdf = to_pdf_with_notes(&deck, Path::new("."), &notes).expect("the pdf renders");
+    assert!(pdf.starts_with(b"%PDF-"), "the PDF header");
+    let text = String::from_utf8_lossy(&pdf);
+    let pages = text.matches("/Type /Page").count() - text.matches("/Type /Pages").count();
+    assert_eq!(pages, 2, "one page per slide");
+    let plain = to_pptx_in(&deck, Path::new(".")).expect("the deck still writes without notes");
+    assert!(entries(&plain).contains_key("ppt/slides/slide1.xml"));
+}
