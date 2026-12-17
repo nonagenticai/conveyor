@@ -172,6 +172,8 @@ const CHROME_DEFAULT: &str = "/usr/bin/chromium";
 /// The stock Google Chrome binary names on Linux.
 const CHROME_GOOGLE: &str = "/usr/bin/google-chrome";
 const CHROME_GOOGLE_STABLE: &str = "/usr/bin/google-chrome-stable";
+/// The stock Google Chrome install path on some Linux distributions.
+const CHROME_GOOGLE_OPT: &str = "/opt/google/chrome/google-chrome";
 /// The developer fallback: a stock Chrome installation under the system Applications directory.
 const CHROME_DEVELOPER: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
@@ -3791,16 +3793,24 @@ fn strings(values: &[&str]) -> Vec<String> {
 /// to the candidates rather than failing the launch. `None` is the "no browser is installed"
 /// refusal.
 pub(crate) fn chrome_binary() -> Option<PathBuf> {
-    std::env::var_os(CHROME_ENV)
-        .map(PathBuf::from)
+    let configured = std::env::var_os(CHROME_ENV);
+    chrome_candidates(configured.as_deref())
         .into_iter()
-        .chain([
-            PathBuf::from(CHROME_DEFAULT),
-            PathBuf::from(CHROME_GOOGLE),
-            PathBuf::from(CHROME_GOOGLE_STABLE),
-            PathBuf::from(CHROME_DEVELOPER),
-        ])
         .find(|candidate| candidate.is_file())
+}
+
+/// The browser candidates in resolution order: a configured `CHROME_BIN`, then the image's
+/// Chromium, the stock Google Chrome paths, and the macOS developer fallback.
+fn chrome_candidates(configured: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
+    let mut candidates: Vec<PathBuf> = configured.map(PathBuf::from).into_iter().collect();
+    candidates.extend([
+        PathBuf::from(CHROME_DEFAULT),
+        PathBuf::from(CHROME_GOOGLE),
+        PathBuf::from(CHROME_GOOGLE_STABLE),
+        PathBuf::from(CHROME_GOOGLE_OPT),
+        PathBuf::from(CHROME_DEVELOPER),
+    ]);
+    candidates
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -5127,5 +5137,37 @@ mod tests {
             error.to_string().contains("hide_css_not_supported"),
             "{error}"
         );
+    }
+
+    // @verify=RES-1.3
+    #[test]
+    fn chrome_candidates_include_the_opt_google_install() {
+        let candidates = chrome_candidates(None);
+        let opt_google = PathBuf::from("/opt/google/chrome/google-chrome");
+        assert!(candidates.contains(&PathBuf::from("/usr/bin/chromium")));
+        assert!(candidates.contains(&opt_google));
+        assert!(candidates.contains(&PathBuf::from(CHROME_DEVELOPER)));
+        let opt_index = candidates
+            .iter()
+            .position(|candidate| candidate == &opt_google)
+            .expect("the opt Google Chrome candidate is listed");
+        let stable_index = candidates
+            .iter()
+            .position(|candidate| candidate == &PathBuf::from(CHROME_GOOGLE_STABLE))
+            .expect("the google-chrome-stable candidate is listed");
+        let developer_index = candidates
+            .iter()
+            .position(|candidate| candidate == &PathBuf::from(CHROME_DEVELOPER))
+            .expect("the developer fallback candidate is listed");
+        assert!(stable_index < opt_index && opt_index < developer_index);
+
+        let configured = chrome_candidates(Some(std::ffi::OsStr::new("/nonexistent/chrome-bin")));
+        assert_eq!(
+            configured.first().map(PathBuf::as_path),
+            Some(Path::new("/nonexistent/chrome-bin"))
+        );
+        assert!(configured.contains(&opt_google));
+        assert!(configured.contains(&PathBuf::from("/usr/bin/chromium")));
+        assert!(configured.contains(&PathBuf::from(CHROME_DEVELOPER)));
     }
 }

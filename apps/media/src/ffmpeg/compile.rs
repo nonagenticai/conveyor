@@ -1428,6 +1428,15 @@ impl Plan {
         };
         plan.overlaps = vec![0.0; plan.shots.len()];
         plan.finish_chain = plan.build_finish_chain()?;
+        // ffmpeg's loudnorm requires the true-peak ceiling to sit above the integrated target.
+        if let Some(target) = plan.master_target() {
+            let peak = plan.mastering.true_peak.unwrap_or(DEFAULT_TRUE_PEAK);
+            if peak <= target {
+                return Err(CapabilityError::Invalid(format!(
+                    "mastering.true_peak ({peak}) must be above the loudness target ({target})"
+                )));
+            }
+        }
         Ok(plan)
     }
 
@@ -4907,5 +4916,55 @@ mod tests {
             Some("out.mp4"),
             "the output path stays last"
         );
+    }
+
+    // @verify=RES-1.1
+    #[test]
+    fn mastering_true_peak_must_be_above_the_loudness_target() {
+        let config = scratch("true-peak");
+
+        let refused = Plan::parse(
+            &json!({
+                "shots": [{"id": "s1", "seconds": 1.0}],
+                "mastering": {"loudness_target": -6.0, "true_peak": -8.0}
+            }),
+            &config.work_dir,
+        );
+        match refused {
+            Ok(_) => panic!("a true peak below the loudness target must be refused"),
+            Err(error) => {
+                let message = error.to_string();
+                assert!(message.contains("true_peak"), "{message}");
+            }
+        }
+
+        let refused = Plan::parse(
+            &json!({
+                "shots": [{"id": "s1", "seconds": 1.0}],
+                "master_lufs": -5.0,
+                "mastering": {"true_peak": -6.0}
+            }),
+            &config.work_dir,
+        );
+        match refused {
+            Ok(_) => panic!("an explicit master_lufs at the true peak must be refused"),
+            Err(error) => {
+                let message = error.to_string();
+                assert!(message.contains("true_peak"), "{message}");
+            }
+        }
+
+        let accepted = Plan::parse(
+            &json!({
+                "shots": [{"id": "s1", "seconds": 1.0}],
+                "mastering": {"loudness_target": -14.0, "true_peak": -2.0}
+            }),
+            &config.work_dir,
+        );
+        let plan = match accepted {
+            Ok(plan) => plan,
+            Err(error) => panic!("a true peak above the loudness target must be accepted: {error}"),
+        };
+        assert_eq!(plan.master_target(), Some(-14.0));
     }
 }
