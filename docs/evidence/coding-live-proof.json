@@ -2,23 +2,23 @@
   "unit": "conveyor#2785",
   "verify": "LIVE.2",
   "tenant": "nonagentic",
-  "started_at": "2026-12-17T03:21:09.338661+00:00",
+  "started_at": "2026-12-17T15:00:23.345564+00:00",
   "steps": [
     {
       "name": "run_create",
       "action": "process_runs.start",
       "response": {
         "attempt": 1,
-        "card_id": "01a28204-c6e5-73a3-949c-ab04f27c17ef",
-        "created_at": "2026-12-17T03:21:22.773090Z",
+        "card_id": "01a28485-0d4f-7b07-bf43-dc7b7d1a03af",
+        "created_at": "2026-12-17T15:00:44.496865Z",
         "error_class": null,
         "error_message": null,
         "finished_at": null,
-        "id": "01a28204-d64a-7e88-83cc-f15506f0ba94",
+        "id": "01a28485-373c-76ec-8f00-1c84a11da27c",
         "output": null,
         "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
         "scenario_keys": [],
-        "started_at": "2026-12-17T03:21:22.773090Z",
+        "started_at": "2026-12-17T15:00:44.496865Z",
         "status": "running",
         "version": 2
       }
@@ -40,10 +40,10 @@
         "base_ref": "main",
         "base_repo": "conveyor-coding/py2rs-fixture-svc-rs",
         "bytes": 211885,
-        "created_at": "2026-12-17T03:21:38Z",
+        "created_at": "2026-12-17T15:01:07Z",
         "files": 33,
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
-        "name": "broker-no-bash-proof-20261217032109",
+        "id": "17410016-894a-4eab-8924-5be4b81ee220",
+        "name": "broker-no-bash-proof-20261217150023",
         "revision": 1,
         "roots": [
           {
@@ -55,7 +55,7 @@
             "root": ""
           }
         ],
-        "updated_at": "2026-12-17T03:21:38Z"
+        "updated_at": "2026-12-17T15:01:07Z"
       }
     },
     {
@@ -65,7 +65,7 @@
         "bytes": 329868,
         "existing_skipped": 0,
         "files": 55,
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "id": "17410016-894a-4eab-8924-5be4b81ee220",
         "imported": 22,
         "replaced": 0,
         "revision": 2,
@@ -79,7 +79,7 @@
         "bytes": 386106,
         "existing_skipped": 0,
         "files": 64,
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "id": "17410016-894a-4eab-8924-5be4b81ee220",
         "imported": 9,
         "replaced": 0,
         "revision": 3,
@@ -106,7 +106,7 @@
       "action": "tools.call coding.workspace_list",
       "response": {
         "truncated": true,
-        "preview": "{\"workspaces\": [{\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386106, \"created_at\": \"2026-12-17T02:12:10Z\", \"files\": 64, \"id\": \"221eae74-db57-4bc8-9921-32cef4caef19\", \"name\": \"broker-no-bash-proof-20261217021141\", \"revision\": 3, \"updated_at\": \"2026-12-17T02:12:23Z\"}, {\"base_commit\": \"7f2bcb4ad1e73d9fa4d600b6b5caf0683996dfef\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"nonagenticai/template-rust-service\", \"bytes\": 145802, \"created_at\": \"2026-12-15T16:52:51Z\", \"files\": 37, \"id\": \"4152533f-93d6-43e8-bc35-d0298e89f0a1\", \"name\": \"ladder-r4-20261215\", \"revision\": 2, \"updated_at\": \"2026-12-15T16:54:05Z\"}, {\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386169, \"created_at\": \"2026-12-17T03:10:56Z\", \"files\": 65, \"id\": \"4a3af268-c650-4b59-abc5-8992dc068fa4\", \"name\": \"broker-no-bash-proof-20261217031027\", \"revision\": 4, \"updated_at\": \"2026-12-17T03:19:38Z\"}, {\"base_commit\": \"9aad7395aa98dfba444039b6c1c2d10dd9fdaa9f\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc\", \"bytes\": 117983, \"created_at\": \"2026-12-17T03:06:59Z\", \"files\": 22, \"id\": \"53281c71-4092-4d49-8826-825f657a1b49\", \"name\": \"broker-proof-python-20261217025336\", \"revision\": 1, \"updated_at\": \"2026-12-17T03:07:28Z\"}, {\"base_commit\": \"bdea47ca07e84349c1"
+        "preview": "{\"workspaces\": [{\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386106, \"created_at\": \"2026-12-17T15:01:07Z\", \"files\": 64, \"id\": \"17410016-894a-4eab-8924-5be4b81ee220\", \"name\": \"broker-no-bash-proof-20261217150023\", \"revision\": 3, \"updated_at\": \"2026-12-17T15:01:21Z\"}, {\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386106, \"created_at\": \"2026-12-17T02:12:10Z\", \"files\": 64, \"id\": \"221eae74-db57-4bc8-9921-32cef4caef19\", \"name\": \"broker-no-bash-proof-20261217021141\", \"revision\": 3, \"updated_at\": \"2026-12-17T02:12:23Z\"}, {\"base_commit\": \"7f2bcb4ad1e73d9fa4d600b6b5caf0683996dfef\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"nonagenticai/template-rust-service\", \"bytes\": 145802, \"created_at\": \"2026-12-15T16:52:51Z\", \"files\": 37, \"id\": \"4152533f-93d6-43e8-bc35-d0298e89f0a1\", \"name\": \"ladder-r4-20261215\", \"revision\": 2, \"updated_at\": \"2026-12-15T16:54:05Z\"}, {\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386169, \"created_at\": \"2026-12-17T03:10:56Z\", \"files\": 65, \"id\": \"4a3af268-c650-4b59-abc5-8992dc068fa4\", \"name\": \"broker-no-bash-proof-20261217031027\", \"revision\": 4, \"updated_at\": \"2026-12-17T03:19:38Z\"}, {\"base_commit\": \"9aad7395aa98df"
       }
     },
     {
@@ -140,28 +140,28 @@
           {
             "bytes": 211885,
             "cause": "base",
-            "created_at": "2026-12-17T03:21:38Z",
+            "created_at": "2026-12-17T15:01:07Z",
             "files": 33,
             "revision": 0
           },
           {
             "bytes": 211885,
             "cause": "create",
-            "created_at": "2026-12-17T03:21:38Z",
+            "created_at": "2026-12-17T15:01:07Z",
             "files": 33,
             "revision": 1
           },
           {
             "bytes": 329868,
             "cause": "import",
-            "created_at": "2026-12-17T03:21:48Z",
+            "created_at": "2026-12-17T15:01:15Z",
             "files": 55,
             "revision": 2
           },
           {
             "bytes": 386106,
             "cause": "import",
-            "created_at": "2026-12-17T03:21:54Z",
+            "created_at": "2026-12-17T15:01:21Z",
             "files": 64,
             "revision": 3
           }
@@ -173,9 +173,9 @@
       "action": "tools.call coding.workspace_checkpoint",
       "response": {
         "cause": "import",
-        "created_at": "2026-12-17T03:21:54Z",
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
-        "label": "proof-20261217032109",
+        "created_at": "2026-12-17T15:01:21Z",
+        "id": "17410016-894a-4eab-8924-5be4b81ee220",
+        "label": "proof-20261217150023",
         "revision": 3
       }
     },
@@ -183,7 +183,7 @@
       "name": "apply_target_edit",
       "action": "tools.call coding.workspace_apply",
       "response": {
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "id": "17410016-894a-4eab-8924-5be4b81ee220",
         "results": [
           {
             "bytes": 63,
@@ -324,7 +324,7 @@
         "status": "succeeded",
         "workspaces": [
           {
-            "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+            "id": "17410016-894a-4eab-8924-5be4b81ee220",
             "revision": 4
           }
         ]
@@ -360,7 +360,7 @@
       "response": {
         "checks": [
           {
-            "duration_ms": 65297,
+            "duration_ms": 68512,
             "exit_code": 0,
             "name": "cargo nextest list",
             "status": "passed"
@@ -398,7 +398,7 @@
         "summary": "discovered 14 test names",
         "workspaces": [
           {
-            "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+            "id": "17410016-894a-4eab-8924-5be4b81ee220",
             "revision": 4
           }
         ]
@@ -409,7 +409,7 @@
       "action": "jobs_create test options.coverage",
       "response": {
         "truncated": true,
-        "preview": "{\"cache\": {\"errors\": 0, \"hits\": 261, \"misses\": 0}, \"checks\": [{\"duration_ms\": 66991, \"exit_code\": 0, \"name\": \"cargo llvm-cov\", \"status\": \"passed\"}], \"coverage\": {\"computed\": true, \"files\": [{\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 0, \"percent\": 0.0, \"total\": 6}, \"lines\": {\"covered\": 0, \"percent\": 0.0, \"total\": 23}, \"path\": \"/tmp/src/src/config.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 2, \"percent\": 50.0, \"total\": 4}, \"lines\": {\"covered\": 4, \"percent\": 33.33, \"total\": 12}, \"path\": \"/tmp/src/src/db.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 1, \"percent\": 33.33, \"total\": 3}, \"lines\": {\"covered\": 4, \"percent\": 23.53, \"total\": 17}, \"path\": \"/tmp/src/src/error.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 3, \"percent\": 100.0, \"total\": 3}, \"lines\": {\"covered\": 19, \"percent\": 100.0, \"total\": 19}, \"path\": \"/tmp/src/src/lib.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 0, \"percent\": 0.0, \"total\": 8}, \"lines\": {\"covered\": 0, \"percent\": 0.0, \"total\": 56}, \"path\": \"/tmp/src/src/main.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 7, \"percent\": 53.85, \"total\": 13}, \"lines\": {\"covered\": 71, \"percent\": 49.65, \"total\": 143}, \"path\": \"/tmp/src/src/pyjson.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"cove"
+        "preview": "{\"cache\": {\"errors\": 0, \"hits\": 261, \"misses\": 0}, \"checks\": [{\"duration_ms\": 66932, \"exit_code\": 0, \"name\": \"cargo llvm-cov\", \"status\": \"passed\"}], \"coverage\": {\"computed\": true, \"files\": [{\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 0, \"percent\": 0.0, \"total\": 6}, \"lines\": {\"covered\": 0, \"percent\": 0.0, \"total\": 23}, \"path\": \"/tmp/src/src/config.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 2, \"percent\": 50.0, \"total\": 4}, \"lines\": {\"covered\": 4, \"percent\": 33.33, \"total\": 12}, \"path\": \"/tmp/src/src/db.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 1, \"percent\": 33.33, \"total\": 3}, \"lines\": {\"covered\": 4, \"percent\": 23.53, \"total\": 17}, \"path\": \"/tmp/src/src/error.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 3, \"percent\": 100.0, \"total\": 3}, \"lines\": {\"covered\": 19, \"percent\": 100.0, \"total\": 19}, \"path\": \"/tmp/src/src/lib.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 0, \"percent\": 0.0, \"total\": 8}, \"lines\": {\"covered\": 0, \"percent\": 0.0, \"total\": 56}, \"path\": \"/tmp/src/src/main.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 7, \"percent\": 53.85, \"total\": 13}, \"lines\": {\"covered\": 71, \"percent\": 49.65, \"total\": 143}, \"path\": \"/tmp/src/src/pyjson.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"cove"
       }
     },
     {
@@ -421,10 +421,10 @@
         "base_ref": "main",
         "base_repo": "conveyor-coding/py2rs-fixture-svc",
         "bytes": 117983,
-        "created_at": "2026-12-17T03:28:14Z",
+        "created_at": "2026-12-17T15:07:56Z",
         "files": 22,
-        "id": "444719b6-c4cd-45fd-a8fa-363c78607612",
-        "name": "broker-proof-python-20261217032109",
+        "id": "b96aacdf-7e89-4a5f-90dd-b5ef8efceb44",
+        "name": "broker-proof-python-20261217150023",
         "revision": 1,
         "roots": [
           {
@@ -436,7 +436,7 @@
             "root": ""
           }
         ],
-        "updated_at": "2026-12-17T03:28:14Z"
+        "updated_at": "2026-12-17T15:07:56Z"
       }
     },
     {
@@ -444,7 +444,7 @@
       "action": "jobs_create test options.list_tests",
       "response": {
         "truncated": true,
-        "preview": "{\"checks\": [{\"duration_ms\": 7101, \"exit_code\": 0, \"name\": \"uv sync\", \"status\": \"passed\"}, {\"duration_ms\": 2705, \"exit_code\": 0, \"name\": \"pytest --collect-only\", \"status\": \"passed\"}], \"list_tests\": {\"check\": \"pytest --collect-only\", \"count\": 24, \"names\": [\"tests/test_api.py::test_create_duplicate_id_conflicts\", \"tests/test_api.py::test_create_generates_uuid4_when_id_omitted\", \"tests/test_api.py::test_create_rejects_overlong_tenant\", \"tests/test_api.py::test_create_requires_tenant\", \"tests/test_api.py::test_create_returns_201_without_created_at\", \"tests/test_api.py::test_create_validation_errors_are_flat\", \"tests/test_api.py::test_delete_note\", \"tests/test_api.py::test_enrich_maps_upstream_and_sends_fixed_body\", \"tests/test_api.py::test_enrich_missing_note_and_tenant_make_no_upstream_call\", \"tests/test_api.py::test_enrich_non_json_upstream_is_502\", \"tests/test_api.py::test_enrich_upstream_failures_map_to_502\", \"tests/test_api.py::test_enrich_without_upstream_url_is_502\", \"tests/test_api.py::test_get_note\", \"tests/test_api.py::test_get_note_errors\", \"tests/test_api.py::test_get_note_is_tenant_scoped\", \"tests/test_api.py::test_health\", \"tests/test_api.py::test_list_notes_errors\", \"tests/test_api.py::test_list_notes_stable_order_and_tag_filter\", \"tests/test_api.py::test_tag_reused_per_tenant_and_isolated_across_tenants\", \"tests/test_parity_replay.py::test_parity_file_covers_every_operation\", \"tests/test_parity_replay.py::test_replay_requests_jsonl\", \"tests/test_schema.py::test_mig"
+        "preview": "{\"checks\": [{\"duration_ms\": 7897, \"exit_code\": 0, \"name\": \"uv sync\", \"status\": \"passed\"}, {\"duration_ms\": 2639, \"exit_code\": 0, \"name\": \"pytest --collect-only\", \"status\": \"passed\"}], \"list_tests\": {\"check\": \"pytest --collect-only\", \"count\": 24, \"names\": [\"tests/test_api.py::test_create_duplicate_id_conflicts\", \"tests/test_api.py::test_create_generates_uuid4_when_id_omitted\", \"tests/test_api.py::test_create_rejects_overlong_tenant\", \"tests/test_api.py::test_create_requires_tenant\", \"tests/test_api.py::test_create_returns_201_without_created_at\", \"tests/test_api.py::test_create_validation_errors_are_flat\", \"tests/test_api.py::test_delete_note\", \"tests/test_api.py::test_enrich_maps_upstream_and_sends_fixed_body\", \"tests/test_api.py::test_enrich_missing_note_and_tenant_make_no_upstream_call\", \"tests/test_api.py::test_enrich_non_json_upstream_is_502\", \"tests/test_api.py::test_enrich_upstream_failures_map_to_502\", \"tests/test_api.py::test_enrich_without_upstream_url_is_502\", \"tests/test_api.py::test_get_note\", \"tests/test_api.py::test_get_note_errors\", \"tests/test_api.py::test_get_note_is_tenant_scoped\", \"tests/test_api.py::test_health\", \"tests/test_api.py::test_list_notes_errors\", \"tests/test_api.py::test_list_notes_stable_order_and_tag_filter\", \"tests/test_api.py::test_tag_reused_per_tenant_and_isolated_across_tenants\", \"tests/test_parity_replay.py::test_parity_file_covers_every_operation\", \"tests/test_parity_replay.py::test_replay_requests_jsonl\", \"tests/test_schema.py::test_mig"
       }
     },
     {
@@ -452,7 +452,7 @@
       "action": "jobs_create test options.coverage",
       "response": {
         "truncated": true,
-        "preview": "{\"cache\": {\"errors\": 0, \"hits\": 0, \"misses\": 0}, \"checks\": [{\"duration_ms\": 10838, \"exit_code\": 0, \"name\": \"uv sync\", \"status\": \"passed\"}, {\"duration_ms\": 6380, \"exit_code\": 0, \"name\": \"pytest\", \"status\": \"passed\"}], \"coverage\": {\"computed\": true, \"files\": [{\"lines\": {\"covered\": 14, \"percent\": 77.78, \"total\": 18}, \"path\": \"migrations/env.py\"}, {\"lines\": {\"covered\": 10, \"percent\": 100.0, \"total\": 10}, \"path\": \"migrations/versions/0001_create_tags.py\"}, {\"lines\": {\"covered\": 12, \"percent\": 100.0, \"total\": 12}, \"path\": \"migrations/versions/0002_create_notes.py\"}, {\"lines\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"path\": \"src/py2rs_fixture_svc/__init__.py\"}, {\"lines\": {\"covered\": 39, \"percent\": 95.12, \"total\": 41}, \"path\": \"src/py2rs_fixture_svc/db.py\"}, {\"lines\": {\"covered\": 116, \"percent\": 98.31, \"total\": 118}, \"path\": \"src/py2rs_fixture_svc/main.py\"}, {\"lines\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"path\": \"tests/__init__.py\"}, {\"lines\": {\"covered\": 73, \"percent\": 75.26, \"total\": 97}, \"path\": \"tests/conftest.py\"}, {\"lines\": {\"covered\": 123, \"percent\": 100.0, \"total\": 123}, \"path\": \"tests/test_api.py\"}, {\"lines\": {\"covered\": 29, \"percent\": 93.55, \"total\": 31}, \"path\": \"tests/test_parity_replay.py\"}, {\"lines\": {\"covered\": 33, \"percent\": 100.0, \"total\": 33}, \"path\": \"tests/test_schema.py\"}], \"files_clipped\": false, \"totals\": {\"lines\": {\"covered\": 449, \"percent\": 92.96, \"total\": 483}}}, \"log\": {\"truncated\": false}, \"source\": {\"files\": 22, \"kind\": \"upload\"}, \"status\": \""
+        "preview": "{\"cache\": {\"errors\": 0, \"hits\": 0, \"misses\": 0}, \"checks\": [{\"duration_ms\": 8896, \"exit_code\": 0, \"name\": \"uv sync\", \"status\": \"passed\"}, {\"duration_ms\": 5993, \"exit_code\": 0, \"name\": \"pytest\", \"status\": \"passed\"}], \"coverage\": {\"computed\": true, \"files\": [{\"lines\": {\"covered\": 14, \"percent\": 77.78, \"total\": 18}, \"path\": \"migrations/env.py\"}, {\"lines\": {\"covered\": 10, \"percent\": 100.0, \"total\": 10}, \"path\": \"migrations/versions/0001_create_tags.py\"}, {\"lines\": {\"covered\": 12, \"percent\": 100.0, \"total\": 12}, \"path\": \"migrations/versions/0002_create_notes.py\"}, {\"lines\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"path\": \"src/py2rs_fixture_svc/__init__.py\"}, {\"lines\": {\"covered\": 39, \"percent\": 95.12, \"total\": 41}, \"path\": \"src/py2rs_fixture_svc/db.py\"}, {\"lines\": {\"covered\": 116, \"percent\": 98.31, \"total\": 118}, \"path\": \"src/py2rs_fixture_svc/main.py\"}, {\"lines\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"path\": \"tests/__init__.py\"}, {\"lines\": {\"covered\": 73, \"percent\": 75.26, \"total\": 97}, \"path\": \"tests/conftest.py\"}, {\"lines\": {\"covered\": 123, \"percent\": 100.0, \"total\": 123}, \"path\": \"tests/test_api.py\"}, {\"lines\": {\"covered\": 29, \"percent\": 93.55, \"total\": 31}, \"path\": \"tests/test_parity_replay.py\"}, {\"lines\": {\"covered\": 33, \"percent\": 100.0, \"total\": 33}, \"path\": \"tests/test_schema.py\"}], \"files_clipped\": false, \"totals\": {\"lines\": {\"covered\": 449, \"percent\": 92.96, \"total\": 483}}}, \"log\": {\"truncated\": false}, \"source\": {\"files\": 22, \"kind\": \"upload\"}, \"status\": \"s"
       }
     },
     {
@@ -461,13 +461,13 @@
       "response": {
         "checks": [
           {
-            "duration_ms": 10818,
+            "duration_ms": 10739,
             "exit_code": 0,
             "name": "schema snapshots",
             "status": "passed"
           },
           {
-            "duration_ms": 10818,
+            "duration_ms": 10739,
             "exit_code": 0,
             "name": "schema diff",
             "status": "passed"
@@ -612,7 +612,7 @@
       "action": "tools.call coding.github_call",
       "response": {
         "truncated": true,
-        "preview": "{\"ahead_by\": 1, \"base\": \"main\", \"behind_by\": 0, \"commits\": [{\"author\": \"nonagenticai[bot]\", \"author_login\": \"nonagenticai[bot]\", \"date\": \"2026-12-17T03:30:32Z\", \"html_url\": \"https://github.com/conveyor-coding/broker-proof-20261217032109/commit/4a558ad08584e094ec1a220ffc2d7ecb2a31cde3\", \"message\": \"proof: broker no-bash slice (20261217032109)\", \"parents\": [\"1b333911cb56c3d62c7b69fb748d7cb766b3b686\"], \"sha\": \"4a558ad08584e094ec1a220ffc2d7ecb2a31cde3\"}], \"files\": [{\"additions\": 15, \"changes\": 15, \"deletions\": 0, \"filename\": \".dockerignore\", \"patch\": \"@@ -0,0 +1,15 @@\\n+# Build outputs and other checkouts.\\n+target/\\n+.worktrees/\\n+.git/\\n+.github/\\n+# Secrets and local env files never enter the build context.\\n+.env\\n+*.env\\n+# Not part of the build.\\n+parity/\\n+parity.toml\\n+scripts/\\n+README.md\\n+Dockerfile\\n+.dockerignore\", \"patch_truncated\": false, \"previous_filename\": null, \"status\": \"added\"}, {\"additions\": 124, \"changes\": 124, \"deletions\": 0, \"filename\": \".github/workflows/ci.yml\", \"patch\": \"@@ -0,0 +1,124 @@\\n+---\\n+# Fixture CI: SELF-CONTAINED, on GitHub-hosted runners (same pattern as the other\\n+# conveyor-coding fixtures, e.g. aa-bugfix-capstone-fixture).\\n+#\\n+# Why this does not call gitops-production rust-service.yml@main like the\\n+# template does: gitops-production is PRIVATE with actions access_level=organization, which\\n+# admits callers in the nonagenticai org only. From this org the call cannot resolve; the\\n+# first push died at startup (\\\"workf"
+        "preview": "{\"ahead_by\": 1, \"base\": \"main\", \"behind_by\": 0, \"commits\": [{\"author\": \"nonagenticai[bot]\", \"author_login\": \"nonagenticai[bot]\", \"date\": \"2026-12-17T15:10:04Z\", \"html_url\": \"https://github.com/conveyor-coding/broker-proof-20261217150023/commit/3e0bc903857100e719e7ec98f3ddae159a3740cc\", \"message\": \"proof: broker no-bash slice (20261217150023)\", \"parents\": [\"b040334161dc3b58cde63a0ad72f29857efd46ed\"], \"sha\": \"3e0bc903857100e719e7ec98f3ddae159a3740cc\"}], \"files\": [{\"additions\": 15, \"changes\": 15, \"deletions\": 0, \"filename\": \".dockerignore\", \"patch\": \"@@ -0,0 +1,15 @@\\n+# Build outputs and other checkouts.\\n+target/\\n+.worktrees/\\n+.git/\\n+.github/\\n+# Secrets and local env files never enter the build context.\\n+.env\\n+*.env\\n+# Not part of the build.\\n+parity/\\n+parity.toml\\n+scripts/\\n+README.md\\n+Dockerfile\\n+.dockerignore\", \"patch_truncated\": false, \"previous_filename\": null, \"status\": \"added\"}, {\"additions\": 124, \"changes\": 124, \"deletions\": 0, \"filename\": \".github/workflows/ci.yml\", \"patch\": \"@@ -0,0 +1,124 @@\\n+---\\n+# Fixture CI: SELF-CONTAINED, on GitHub-hosted runners (same pattern as the other\\n+# conveyor-coding fixtures, e.g. aa-bugfix-capstone-fixture).\\n+#\\n+# Why this does not call gitops-production rust-service.yml@main like the\\n+# template does: gitops-production is PRIVATE with actions access_level=organization, which\\n+# admits callers in the nonagenticai org only. From this org the call cannot resolve; the\\n+# first push died at startup (\\\"workf"
       }
     },
     {
@@ -623,20 +623,20 @@
           {
             "author": "nonagenticai[bot]",
             "author_login": "nonagenticai[bot]",
-            "date": "2026-12-17T03:30:32Z",
-            "html_url": "https://github.com/conveyor-coding/broker-proof-20261217032109/commit/4a558ad08584e094ec1a220ffc2d7ecb2a31cde3",
-            "message": "proof: broker no-bash slice (20261217032109)",
+            "date": "2026-12-17T15:10:04Z",
+            "html_url": "https://github.com/conveyor-coding/broker-proof-20261217150023/commit/3e0bc903857100e719e7ec98f3ddae159a3740cc",
+            "message": "proof: broker no-bash slice (20261217150023)",
             "parents": [
-              "1b333911cb56c3d62c7b69fb748d7cb766b3b686"
+              "b040334161dc3b58cde63a0ad72f29857efd46ed"
             ],
-            "sha": "4a558ad08584e094ec1a220ffc2d7ecb2a31cde3"
+            "sha": "3e0bc903857100e719e7ec98f3ddae159a3740cc"
           }
         ],
         "next": null,
         "page": 1,
         "per_page": 100,
         "pull_number": 1,
-        "repo": "conveyor-coding/broker-proof-20261217032109",
+        "repo": "conveyor-coding/broker-proof-20261217150023",
         "truncated": false
       }
     },
@@ -645,15 +645,34 @@
       "action": "tools.call coding.jobs_list",
       "response": {
         "truncated": true,
-        "preview": "{\"jobs\": [{\"id\": \"311574ad-477f-4e30-b2c5-b1a2e865e22f\", \"kind\": \"lint\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 879, \"misses\": 9}, \"checks\": [{\"duration_ms\": 6780, \"exit_code\": 0, \"name\": \"cargo fmt\", \"status\": \"passed\"}, {\"duration_ms\": 691545, \"exit_code\": 0, \"name\": \"cargo clippy\", \"status\": \"passed\"}], \"log\": {\"truncated\": false}, \"source\": {\"files\": 1728, \"kind\": \"upload\"}, \"status\": \"succeeded\", \"summary\": \"2 of 2 checks passed\"}, \"status\": \"succeeded\", \"timings\": {\"duration_ms\": 708728, \"finished_at\": \"2026-11-30T20:24:28Z\", \"queued_at\": \"2026-11-30T20:12:39Z\", \"started_at\": \"2026-11-30T20:12:40Z\"}}, {\"error\": {\"code\": \"sandbox_error\", \"message\": \"kubernetes API returned 403: {\\\"kind\\\":\\\"Status\\\",\\\"apiVersion\\\":\\\"v1\\\",\\\"metadata\\\":{},\\\"status\\\":\\\"Failure\\\",\\\"message\\\":\\\"pods \\\\\\\"coding-run-3116fe4d-fa30-4e3c-9b93-835325e78e4e\\\\\\\" is forbidden: exceeded quota: coding-runs, requested: limits.memory=10Gi,requests.cpu=1, used: limits.memory=80Gi,requests.cpu=8, limited: limits.memory=80Gi,requests.cpu=8\\\",\\\"reason\\\":\\\"Forbidden\\\",\\\"details\\\":{\\\"name\\\":\\\"coding-run-3116fe4d-fa30-4e3c-9b93-835325e78e4e\\\",\\\"kind\\\":\\\"pods\\\"},\\\"code\\\":403}\\n\", \"retryable\": true}, \"id\": \"3116fe4d-fa30-4e3c-9b93-835325e78e4e\", \"kind\": \"check\", \"status\": \"failed\", \"timings\": {\"duration_ms\": 364, \"finished_at\": \"2026-12-15T13:02:45Z\", \"queued_at\": \"2026-12-15T12:57:57Z\", \"started_at\": \"2026-12-15T13:02:45Z\"}}, {\"id\": \"3153c81a-4e10-4567-b4dd-3ab1c9ae5747\", \"kind\": \"check\", \"result\": {\"cache\": {\""
+        "preview": "{\"jobs\": [{\"cancel_requested\": false, \"id\": \"5dd4c5e8-ae68-4a9c-9a7a-6802b4872bd4\", \"kind\": \"lint\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 888, \"misses\": 0}, \"checks\": [{\"duration_ms\": 6931, \"exit_code\": 0, \"name\": \"cargo fmt\", \"status\": \"passed\"}, {\"duration_ms\": 633389, \"exit_code\": 0, \"name\": \"cargo clippy\", \"status\": \"passed\"}], \"log\": {\"truncated\": false}, \"source\": {\"files\": 1761, \"kind\": \"upload\"}, \"status\": \"succeeded\", \"summary\": \"2 of 2 checks passed\"}, \"status\": \"succeeded\", \"timings\": {\"duration_ms\": 655760, \"finished_at\": \"2026-12-01T12:00:53Z\", \"queued_at\": \"2026-12-01T11:49:56Z\", \"started_at\": \"2026-12-01T11:49:57Z\"}}, {\"cancel_requested\": false, \"id\": \"5dfda05c-7c56-461d-afdc-0b95c5e7a61a\", \"kind\": \"lint\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 977, \"misses\": 0}, \"checks\": [{\"duration_ms\": 1117, \"exit_code\": 0, \"name\": \"cargo fmt\", \"status\": \"passed\"}, {\"duration_ms\": 517703, \"exit_code\": 0, \"name\": \"cargo clippy\", \"status\": \"passed\"}], \"log\": {\"truncated\": false}, \"source\": {\"files\": 341, \"kind\": \"upload\"}, \"status\": \"succeeded\", \"summary\": \"2 of 2 checks passed\"}, \"status\": \"succeeded\", \"timings\": {\"duration_ms\": 530084, \"finished_at\": \"2026-11-20T02:35:34Z\", \"queued_at\": \"2026-11-20T02:26:43Z\", \"started_at\": \"2026-11-20T02:26:44Z\"}}, {\"cancel_requested\": false, \"id\": \"5e2fda75-dd77-45e1-bb45-6fa42bf9ebd8\", \"kind\": \"lint\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 848, \"misses\": 0}, \"checks\": [{\"duration_ms\": 537, \"exit_code\": 0, \"name\": \"cargo fmt\", \""
       }
     },
     {
       "name": "jobs_events",
       "action": "tools.call coding.jobs_events",
       "response": {
-        "events": [],
-        "next": 0
+        "events": [
+          {
+            "at": "2026-12-17T15:02:32Z",
+            "kind": "started",
+            "payload": {
+              "attempt": 1,
+              "lease_owner": "coding-worker-84b8797b74-lwl5c/6e291fc2-60b5-4f8e-8842-e6b9f8e17c27",
+              "worker_id": "coding-worker-84b8797b74-lwl5c"
+            },
+            "seq": 1
+          },
+          {
+            "at": "2026-12-17T15:04:09Z",
+            "kind": "finished",
+            "payload": {
+              "status": "succeeded"
+            },
+            "seq": 2
+          }
+        ],
+        "next": 2
       }
     },
     {
@@ -669,7 +688,7 @@
       "action": "tools.call coding.jobs_cancel",
       "response": {
         "truncated": true,
-        "preview": "{\"id\": \"89e27786-a3ed-4ba3-84a9-784272d7e66f\", \"kind\": \"evaluate\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 261, \"misses\": 0}, \"changes\": [{\"bytes\": 57, \"op\": \"write\", \"path\": \"tests/proof_broker_eval.rs\", \"sha256\": \"48e755524aa20003074acf4b130fac715cbef74cbf99e99b1289566165b9c325\"}], \"checks\": [{\"duration_ms\": 56030, \"exit_code\": 0, \"name\": \"cargo test --doc\", \"source\": \"target\", \"status\": \"passed\"}, {\"duration_ms\": 6941, \"exit_code\": 0, \"name\": \"cargo nextest\", \"source\": \"target\", \"status\": \"passed\"}, {\"duration_ms\": 6737, \"exit_code\": 0, \"name\": \"uv sync\", \"source\": \"source-a\", \"status\": \"passed\"}, {\"duration_ms\": 4340, \"exit_code\": 0, \"name\": \"pytest\", \"source\": \"source-a\", \"status\": \"passed\"}, {\"duration_ms\": 4553, \"exit_code\": 0, \"name\": \"uv sync\", \"source\": \"source-b\", \"status\": \"passed\"}, {\"duration_ms\": 685, \"exit_code\": 0, \"name\": \"pytest\", \"source\": \"source-b\", \"status\": \"passed\"}], \"diff\": {\"added\": [\"tests/proof_broker_eval.rs\"], \"deletions\": 0, \"diff\": \"--- a/tests/proof_broker_eval.rs\\n+++ b/tests/proof_broker_eval.rs\\n@@ -0,0 +1,4 @@\\n+#[test]\\n+fn proof_broker_eval_ok() {\\n+    assert!(true);\\n+}\\n\", \"files_changed\": 1, \"insertions\": 4, \"modified\": [], \"removed\": [], \"truncated\": false}, \"log\": {\"truncated\": false}, \"sources\": [{\"files\": 66, \"kind\": \"upload\", \"name\": \"target\"}, {\"files\": 66, \"kind\": \"upload\", \"name\": \"source-a\"}, {\"files\": 66, \"kind\": \"upload\", \"name\": \"source-b\"}], \"status\": \"succeeded\", \"summary\": \"6 of 6 checks passed\", \"tests\": [{\"check\""
+        "preview": "{\"cancel_requested\": false, \"id\": \"8cf329b2-9cda-44c4-8c77-0af92989ee11\", \"kind\": \"evaluate\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 261, \"misses\": 0}, \"changes\": [{\"bytes\": 57, \"op\": \"write\", \"path\": \"tests/proof_broker_eval.rs\", \"sha256\": \"48e755524aa20003074acf4b130fac715cbef74cbf99e99b1289566165b9c325\"}], \"checks\": [{\"duration_ms\": 57757, \"exit_code\": 0, \"name\": \"cargo test --doc\", \"source\": \"target\", \"status\": \"passed\"}, {\"duration_ms\": 7020, \"exit_code\": 0, \"name\": \"cargo nextest\", \"source\": \"target\", \"status\": \"passed\"}, {\"duration_ms\": 8681, \"exit_code\": 0, \"name\": \"uv sync\", \"source\": \"source-a\", \"status\": \"passed\"}, {\"duration_ms\": 4177, \"exit_code\": 0, \"name\": \"pytest\", \"source\": \"source-a\", \"status\": \"passed\"}, {\"duration_ms\": 4543, \"exit_code\": 0, \"name\": \"uv sync\", \"source\": \"source-b\", \"status\": \"passed\"}, {\"duration_ms\": 685, \"exit_code\": 0, \"name\": \"pytest\", \"source\": \"source-b\", \"status\": \"passed\"}], \"diff\": {\"added\": [\"tests/proof_broker_eval.rs\"], \"deletions\": 0, \"diff\": \"--- a/tests/proof_broker_eval.rs\\n+++ b/tests/proof_broker_eval.rs\\n@@ -0,0 +1,4 @@\\n+#[test]\\n+fn proof_broker_eval_ok() {\\n+    assert!(true);\\n+}\\n\", \"files_changed\": 1, \"insertions\": 4, \"modified\": [], \"removed\": [], \"truncated\": false}, \"log\": {\"truncated\": false}, \"sources\": [{\"files\": 66, \"kind\": \"upload\", \"name\": \"target\"}, {\"files\": 66, \"kind\": \"upload\", \"name\": \"source-a\"}, {\"files\": 66, \"kind\": \"upload\", \"name\": \"source-b\"}], \"status\": \"succeeded\", \"summary\": \"6 of 6 checks "
       }
     },
     {
@@ -678,7 +697,7 @@
       "response": {
         "changed": true,
         "deleted": 1,
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "id": "17410016-894a-4eab-8924-5be4b81ee220",
         "restored": 0,
         "revision": 5
       }
@@ -688,7 +707,7 @@
       "action": "tools.call coding.workspace_delete",
       "response": {
         "deleted": true,
-        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0"
+        "id": "17410016-894a-4eab-8924-5be4b81ee220"
       }
     },
     {
@@ -696,7 +715,7 @@
       "action": "tools.call coding.workspace_delete",
       "response": {
         "deleted": true,
-        "id": "444719b6-c4cd-45fd-a8fa-363c78607612"
+        "id": "b96aacdf-7e89-4a5f-90dd-b5ef8efceb44"
       }
     },
     {
@@ -900,6 +919,11 @@
       "ok": true
     },
     {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
       "name": "job_diagram",
       "tool": "coding.jobs_create",
       "ok": true
@@ -995,8 +1019,18 @@
       "ok": true
     },
     {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
       "name": "rust_coverage",
       "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
       "ok": true
     },
     {
@@ -1110,11 +1144,6 @@
       "ok": true
     },
     {
-      "name": "job_status",
-      "tool": "coding.jobs_get",
-      "ok": true
-    },
-    {
       "name": "parity_schema",
       "tool": "coding.jobs_create",
       "ok": true
@@ -1180,6 +1209,11 @@
       "ok": true
     },
     {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
       "name": "gateway_pulls_get",
       "tool": "coding.github_call",
       "ok": true
@@ -1212,6 +1246,11 @@
     {
       "name": "gateway_pulls_comment",
       "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "jobs_list",
+      "tool": "coding.jobs_list",
       "ok": true
     },
     {
@@ -1270,8 +1309,8 @@
     "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
     "tranche_state": "authorised"
   },
-  "run_id": "01a28204-d64a-7e88-83cc-f15506f0ba94",
-  "card_id": "01a28204-c6e5-73a3-949c-ab04f27c17ef",
+  "run_id": "01a28485-373c-76ec-8f00-1c84a11da27c",
+  "card_id": "01a28485-0d4f-7b07-bf43-dc7b7d1a03af",
   "process_key": "rewrite_slice.DOING",
   "capability_agent_id": "01a1d3ea-3513-7cc3-9b68-d08060c045f5",
   "binding": {
@@ -1290,81 +1329,81 @@
       "csharp"
     ]
   },
-  "workspace_id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+  "workspace_id": "17410016-894a-4eab-8924-5be4b81ee220",
   "jobs": [
     {
       "name": "job_graph",
-      "id": "89526a2a-19b4-4589-802f-105c83b793fb",
+      "id": "85f5c82e-29b9-4030-b7e4-dde7bd4b28a8",
       "kind": "graph",
       "status": "succeeded"
     },
     {
       "name": "job_diagram",
-      "id": "28fe0a60-44b7-4ff6-a2f5-a5e7eb6123e0",
+      "id": "6f4ebefc-f13c-476d-8f5a-1f16ebfd239c",
       "kind": "diagram",
       "status": "succeeded"
     },
     {
       "name": "job_architecture",
-      "id": "74c12355-eb7e-4481-bd5b-f621c0e21a43",
+      "id": "60785900-94af-446c-bcc6-65de2b48cc32",
       "kind": "architecture",
       "status": "succeeded"
     },
     {
       "name": "job_traceability",
-      "id": "106665f0-416a-4610-86c6-f6e196161594",
+      "id": "80afe172-4d92-402d-9918-2ba8463880b1",
       "kind": "traceability",
       "status": "succeeded"
     },
     {
       "name": "job_impact",
-      "id": "821ff4a5-12df-464e-932c-d7c999e35848",
+      "id": "aa4e473b-412c-47d8-9fd2-4d1da6481d40",
       "kind": "impact",
       "status": "succeeded"
     },
     {
       "name": "rust_list_tests",
-      "id": "a5a3da18-ed0b-479d-ae62-bb57ea79890e",
+      "id": "e88c73f3-d731-4873-be0f-d14e99c1667c",
       "kind": "test",
       "status": "succeeded"
     },
     {
       "name": "rust_coverage",
-      "id": "4e15e418-663f-4b59-ac8d-6c7d7d4bc585",
+      "id": "959cb8b3-1655-4f9e-891a-8977510adca0",
       "kind": "test",
       "status": "succeeded"
     },
     {
       "name": "python_list_tests",
-      "id": "74641463-f1c9-40c9-a289-03bb31188db1",
+      "id": "e5f5885d-2d9e-43e4-a2a5-d087533d5dd1",
       "kind": "test",
       "status": "succeeded"
     },
     {
       "name": "python_coverage",
-      "id": "29ec0d31-7527-4e36-8b70-13792fd3338b",
+      "id": "2b9bd8af-1b92-4c05-a414-9b907e5425f4",
       "kind": "test",
       "status": "succeeded"
     },
     {
       "name": "parity_schema",
-      "id": "bd2e2b53-a6b8-4fb3-98f8-6268c025bea5",
+      "id": "c26caba0-d0c3-4665-b35f-9876da2484de",
       "kind": "parity_schema",
       "status": "succeeded"
     },
     {
       "name": "parity_behaviour",
-      "id": "914be763-2ae2-4580-8d76-c81f40ad4713",
+      "id": "55b3f0d4-7c6c-4cff-8b89-2a7064679c75",
       "kind": "parity_behaviour",
       "status": "succeeded"
     }
   ],
   "workspace_revision": 4,
-  "evaluate_job_id": "89e27786-a3ed-4ba3-84a9-784272d7e66f",
-  "repo": "conveyor-coding/broker-proof-20261217032109",
+  "evaluate_job_id": "8cf329b2-9cda-44c4-8c77-0af92989ee11",
+  "repo": "conveyor-coding/broker-proof-20261217150023",
   "pr": {
     "number": 1,
-    "url": "https://github.com/conveyor-coding/broker-proof-20261217032109/pull/1",
+    "url": "https://github.com/conveyor-coding/broker-proof-20261217150023/pull/1",
     "files": [
       ".dockerignore",
       ".github/workflows/ci.yml",
@@ -1403,11 +1442,11 @@
     ]
   },
   "comment": {
-    "id": 7794047431,
-    "url": "https://github.com/conveyor-coding/broker-proof-20261217032109/pull/1#issuecomment-7794047431"
+    "id": 7810420761,
+    "url": "https://github.com/conveyor-coding/broker-proof-20261217150023/pull/1#issuecomment-7810420761"
   },
-  "external_ref": "51c0c8ca-6d95-440a-bb9e-5578037ae1d5",
-  "tool_call_rows": 110,
+  "external_ref": "8ee7a383-e3d7-4b1a-b947-e2a62941ed4f",
+  "tool_call_rows": 114,
   "kinds": [
     "evaluate",
     "repo_create",
@@ -1422,6 +1461,6 @@
     "parity_behaviour"
   ],
   "no_command_job": true,
-  "finished_at": "2026-12-17T03:31:49.770088+00:00",
+  "finished_at": "2026-12-17T15:11:31.878628+00:00",
   "passed": true
 }

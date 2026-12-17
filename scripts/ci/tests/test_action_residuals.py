@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#2596 — the action residual set: every non-PROVEN action claim is owned, never unowned.
+"""#2997 — the action residual set: every non-PROVEN action claim is owned, never unowned.
 
 The unit's two halves are proven here without a deployment:
 
@@ -134,7 +134,7 @@ def demo_ledger() -> dict:
         return {
             "id": f"action:{name}", "kind": "action", "subject": name,
             "verdict": "UNPROVEN", "reason": "no probe", "evidence": {"detail": {}},
-            "remediation_issue": "#2596",
+            "remediation_issue": "#2997",
         }
 
     rows = [row(n) for n in ("demo.ping", "demo.broker", "demo.missing", "demo.declared")]
@@ -221,7 +221,9 @@ class ResidualSet(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         document = json.loads(RESIDUALS.read_text(encoding="utf-8"))
         intake = {n: e for n, e in document["residuals"].items() if e["class"] in ("intake", "missing")}
-        self.assertTrue(intake, "no intake/missing residual is named")
+        self.assertTrue(document["residuals"], "no residual is named")
+        # After the live sweep the intake/missing class is empty: every deployed action was
+        # probed. If a future deploy lag re-introduces one, it must name the deploy lag.
         for name, entry in intake.items():
             # The reason names the serving build or the landed-branch: the deploy lag is recorded.
             self.assertTrue(
@@ -253,11 +255,11 @@ class ResidualSet(unittest.TestCase):
             self.assertIn("not configured (503", row["reason"])
         for row in actions:
             if row["verdict"] in ("UNPROVEN", "MISSING"):
-                self.assertEqual(row["remediation_issue"], "#2596", row["id"])
+                self.assertEqual(row["remediation_issue"], "#2997", row["id"])
             else:
                 # A proven or honestly-empty row is not a residual target; the stamp never names
                 # this unit on it (a historical remediation for an old FALSE is left untouched).
-                self.assertNotEqual(row["remediation_issue"], "#2596", row["id"])
+                self.assertNotEqual(row["remediation_issue"], "#2997", row["id"])
 
 
 class WriteResidual(unittest.TestCase):

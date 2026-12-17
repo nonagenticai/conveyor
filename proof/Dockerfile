@@ -16,7 +16,7 @@
 # Build from the repo root:
 #   docker build -t conveyor-proof:local -f proof/Dockerfile .
 
-FROM mirror.gcr.io/library/ubuntu:24.04
+FROM mirror.gcr.io/library/ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG AENEAS_COMMIT=b89ab1eb38812ae8d668fae9974bbb92ca3eb37f

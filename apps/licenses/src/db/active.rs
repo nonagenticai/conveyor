@@ -44,6 +44,7 @@ struct CandidateRow {
     plan_token_budget_monthly: Option<i32>,
     plan_revoked: Option<bool>,
     plan_created_at: Option<DateTime<Utc>>,
+    plan_entitlements: Option<Vec<String>>,
     keycloak_sub: Option<String>,
 }
 
@@ -105,6 +106,7 @@ pub async fn candidates(
                 p.token_budget_monthly AS plan_token_budget_monthly,
                 p.revoked AS plan_revoked,
                 p.created_at AS plan_created_at,
+                p.entitlements AS plan_entitlements,
                 s.keycloak_sub
            FROM license l
            JOIN app a ON a.id = l.app_id
@@ -162,6 +164,7 @@ pub async fn candidates(
                     "quota_monthly": row.plan_quota_monthly,
                     "token_budget_monthly": row.plan_token_budget_monthly,
                     "revoked": row.plan_revoked,
+                    "entitlements": row.plan_entitlements.unwrap_or_default(),
                     "created_at": row.plan_created_at.map(crate::db::tokens::py_iso),
                 }),
                 keycloak_sub: row.keycloak_sub,

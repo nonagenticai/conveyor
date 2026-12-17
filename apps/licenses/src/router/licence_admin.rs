@@ -170,6 +170,7 @@ pub(crate) fn response(row: LicenceRow, now: DateTime<Utc>) -> LicenseResponse {
             rate_limit_burst: row.plan_rate_limit_burst,
             quota_monthly: row.plan_quota_monthly,
             token_budget_monthly: row.plan_token_budget_monthly,
+            entitlements: row.plan_entitlements.unwrap_or_default(),
         }),
         _ => None,
     };

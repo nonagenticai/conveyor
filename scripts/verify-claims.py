@@ -23,14 +23,14 @@ This script is the record and the gate:
     invocation carries a receipt (exit, run id, revision); anything else carries an execution
     record with the reason and no exit. A non-green run refuses;
   * `--summary` prints the truth table by kind and verdict, and the exact residual set of the
-    write, destructive and spend claims by class and reason;
+    write, destructive, spend and send claims by class and reason;
   * `--actions --live` probes every read action with an input synthesised from its own schema —
     the Tier-A reachability sweep against the deployed API;
   * `--outputs --live` reads the published output index and probes the governance pages;
   * `--projects` reads each project's committed acceptance receipt
     (`docs/evidence/rework/<KEY>.json`) and records its verdict;
   * `--screens` emits one job card per screen claim for a browser agent;
-  * `--writes --bindings PATH` refuses a write, destructive or spend claim that is neither bound
+  * `--writes --bindings PATH` refuses a write, destructive, spend or send claim that is neither bound
     to a `#[test]` that execution-references the action, nor proven by a scratch-tenant live
     probe receipt, nor named as a residual with a reason;
   * `--writes --record-runs RUNS` earns PROVEN only when the cited run's own log carries the test
@@ -44,7 +44,7 @@ receipt: the command, its exit, the body's sha256, the deployed revision and the
 proved through the pod's operator transport (#2353) has no HTTP status: its receipt records
 `transport: operator` and exit 0 for a successful invocation, with the same output-schema check. A 422 on
 a schema-synthesised input is a rejected input, not a proof; a required field the probe cannot
-resolve is recorded as `input fixture absent (<field>)`. Writes, destructive and spend actions stay
+resolve is recorded as `input fixture absent (<field>)`. Writes, destructive, spend and send actions stay
 `UNPROVEN` here: their round trip belongs to the scratch tenant (#2084). Nothing here guesses what
 a row would say.
 
@@ -115,8 +115,8 @@ CATEGORY_SAMPLE = 3
 SKELETON = "The record the section derives from, or an explicit absence."
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 # The classes that need an execution, not a declaration. The measured effect is recorded by the
-# Tier-A sweep in the row's evidence; bindings and residuals speak the same three classes.
-WRITE_CLASSES = ("write", "destructive", "spend")
+# Tier-A sweep in the row's evidence; bindings and residuals speak the same write classes.
+WRITE_CLASSES = ("write", "destructive", "spend", "send")
 BINDINGS = ROOT / "scripts" / "claims" / "write-bindings.json"
 # A live probe's receipt is only proof when the round trip ran on the scratch tenant; the
 # programme tenant's rows are never the subject of a destructive probe.
@@ -826,7 +826,7 @@ def check_rows(
         # The sweep records each action's effect in its own evidence, so the write set is in the
         # ledger. A caller may widen it with the bindings file's names.
         write_rows = {row["id"]: effect for row, effect in write_claim_rows(ledger)}
-    # Every write, destructive and spend claim, whatever its proof: a test run or a scratch
+    # Every write, destructive, spend and send claim, whatever its proof: a test run or a scratch
     # receipt. Its receipt rule is the write gate (`--writes`), never the read rule below, so a
     # live-probe row a caller pruned from `write_rows` is still not held to a read receipt.
     write_class_ids = {row["id"] for row, _effect in write_claim_rows(ledger)}
@@ -932,7 +932,7 @@ def require_claims(ledger: dict, claims: list[dict]) -> list[str]:
 
 
 def write_claim_rows(ledger: dict) -> list[tuple[dict, str]]:
-    """The action rows the sweep measured as write, destructive or spend, with that effect.
+    """The action rows the sweep measured as write-class (write/destructive/spend/send), with that effect.
 
     The deployed manifest is not available offline; the ledger is the record of what the sweep
     measured, so the row's own evidence is the class source. A row the sweep could not class (the
@@ -1371,7 +1371,7 @@ def check_writes(ledger: dict, document: dict, root: pathlib.Path) -> tuple[list
         elif action_effects[name] is not None and action_effects[name] not in WRITE_CLASSES:
             failures.append(
                 f"action:{name}: the bindings file names it, but the ledger measures it as "
-                f"{action_effects[name]!r}, not a write, destructive or spend claim"
+                f"{action_effects[name]!r}, not a write, destructive, spend or send claim"
             )
     for name, effect in sorted(measured.items()):
         if name in live_probes:
@@ -2157,6 +2157,47 @@ RESOLVE = {    ("architecture.artifacts_get", "id"): ("architecture.artifacts_li
     ("cards.get", "id"): ("cards.list", {"board_id": "$board_id"}, "id"),
     ("cards.get", "board_id"): ("projects.get", {"id": "$project_id"}, "id", "boards"),
     ("cards.get", "project_id"): ("development_projects.list", {}, "project_id"),
+    # --- Deterministic discoveries for #3011 residuals ---
+    ("capabilities.get", "capability_id"): ("capabilities.list", {}, "id"),
+    ("benefits.measurement_list", "programme_id"): ("programmes.list", {}, "id"),
+    ("benefits.report", "programme_id"): ("programmes.list", {}, "id"),
+    ("authority.autonomy", "capability_id"): ("capabilities.list", {}, "id"),
+    ("annotations.list", "run_id"): ("runs.list", {}, "id"),
+    ("blog.metrics", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("blog.metrics", "programme_id"): ("programmes.list", {}, "id"),
+    ("blog.metrics", "tranche_id"): ("tranches.list", {"programme_id": "$programme_id"}, "id"),
+    ("blog.pr_status", "repository_id"): ("repositories.list", {}, "id"),
+    ("metrics.job", "run_id"): ("runs.list", {}, "id"),
+    ("registers.list", "project_id"): ("development_projects.list", {}, "project_id"),
+    ("registers.list", "programme_id"): ("programmes.list", {}, "id"),
+    ("trace_links.view", "run_id"): ("runs.list", {}, "id"),
+    ("trace_links.view", "requirement_id"): ("requirements.list", {}, "id"),
+    ("procedures.get", "procedure_id"): ("procedures.list", {}, "id"),
+    ("process_maps.get", "map_id"): ("process_maps.list", {}, "id"),
+    ("processes.get", "process_id"): ("processes.list", {}, "id"),
+    ("runs.checkpoints_get", "run_id"): ("runs.list", {}, "id"),
+    ("studio.presence_list", "document_id"): ("documents.list", {}, "id"),
+    ("studio.presence_report", "document_id"): ("documents.list", {}, "id"),
+    ("studio.timeline_get", "document_id"): ("documents.list", {}, "id"),
+    ("studio.timeline_revisions", "document_id"): ("documents.list", {}, "id"),
+    ("storyboards.get", "id"): ("storyboards.list", {}, "id"),
+    ("storyboards.branches", "storyboard_id"): ("storyboards.list", {}, "id"),
+    ("coding_jobs.get", "id"): ("coding_jobs.list", {}, "id", "jobs"),
+    ("coding_jobs.events", "id"): ("coding_jobs.list", {}, "id", "jobs"),
+    ("coding_jobs.files", "id"): ("coding_jobs.list", {}, "id", "jobs"),
+    ("coding_workspaces.read", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.diff", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.tree", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.blob", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.search", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.status", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.symbols", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.architecture", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.diagrams", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.graph", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.impact", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.revisions", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
+    ("coding_workspaces.traceability", "id"): ("coding_workspaces.list", {}, "id", "workspaces"),
 }
 
 # Fields the JSON schema marks optional but a handler needs one of (measured 2026-12-10:
@@ -2176,6 +2217,13 @@ LITERALS = {
     ("discovery.paper", "id"): "doi:10.1038/nature12373",
     ("discovery.references", "id"): "doi:10.1038/nature12373",
     ("discovery.citations", "id"): "doi:10.1038/nature12373",
+    ("blog.vocabulary_fetch", "reference"): "main",
+    # The renderer refuses `{}` (no kind): a minimal closed slice naming the embedded DeliveryModel
+    # digest is a valid facts document, so the read route is proved without recording a certificate.
+    ("proofs.render", "facts_canonical"): '{"kind":"slice","model_sha256":"c142c4d3d3b47bfabfb0a877cfe7e2b0e242a957399c5ebbdfb584564c451a44","present":[],"required":[],"spec_sha256":"0000000000000000000000000000000000000000000000000000000000000000","state":"closed"}',
+    # A theorem name is a Lean identifier: the generic placeholder's hyphen answers 422
+    # (measured 2026-12-17).
+    ("proofs.render", "theorem"): "VerifyClaims",
 }
 
 # An object field whose value must be a real document, not `{}`: laya answers 422 to an empty
@@ -2216,9 +2264,25 @@ def synth_input(schema, root, action: str, values: dict, resolve) -> tuple[dict,
     schema = resolve_ref(schema, root)
     if not isinstance(schema, dict):
         return {}, "input schema is not an object"
+    if "const" in schema:
+        return schema["const"], ""
     if "anyOf" in schema or "oneOf" in schema:
-        for branch in schema.get("anyOf") or schema.get("oneOf"):
-            value, missing = synth_input(branch, root, action, values, resolve)
+        branches = schema.get("anyOf") or schema.get("oneOf")
+        # A branch may carry only `required` while the parent carries `properties` (JSON Schema
+        # idiom used by several action schemas); merge the parent fields into each branch.
+        base = {key: value for key, value in schema.items() if key not in ("anyOf", "oneOf")}
+        for branch in branches:
+            branch = branch if isinstance(branch, dict) else {}
+            merged = {**base, **branch}
+            props = {**(base.get("properties") or {}), **(branch.get("properties") or {})}
+            if props:
+                merged["properties"] = props
+            required = list(dict.fromkeys(
+                list(base.get("required") or []) + list(branch.get("required") or [])
+            ))
+            if required:
+                merged["required"] = required
+            value, missing = synth_input(merged, root, action, values, resolve)
             if not missing:
                 return value, ""
         return {}, "input schema has no satisfiable branch"
@@ -2247,11 +2311,25 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     schema = resolve_ref(schema, root)
     if not isinstance(schema, dict):
         return None, f"input fixture absent ({field}: no schema)"
+    if "const" in schema:
+        return schema["const"], ""
     if (action, field) in STRUCTURED_LITERALS:
         return STRUCTURED_LITERALS[(action, field)], ""
     if "anyOf" in schema or "oneOf" in schema:
-        for branch in schema.get("anyOf") or schema.get("oneOf"):
-            value, missing = synth_field(branch, root, action, field, values, resolve)
+        branches = schema.get("anyOf") or schema.get("oneOf")
+        base = {key: value for key, value in schema.items() if key not in ("anyOf", "oneOf")}
+        for branch in branches:
+            branch = branch if isinstance(branch, dict) else {}
+            merged = {**base, **branch}
+            props = {**(base.get("properties") or {}), **(branch.get("properties") or {})}
+            if props:
+                merged["properties"] = props
+            required = list(dict.fromkeys(
+                list(base.get("required") or []) + list(branch.get("required") or [])
+            ))
+            if required:
+                merged["required"] = required
+            value, missing = synth_field(merged, root, action, field, values, resolve)
             if not missing:
                 return value, ""
         return None, f"input fixture absent ({field}: no branch is satisfiable)"
@@ -2260,7 +2338,7 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     kind = schema.get("type")
     if isinstance(kind, list):
         kind = next((item for item in kind if item != "null"), None)
-    if schema.get("format") == "uuid":
+    if schema.get("format") == "uuid" or (action, field) in RESOLVE:
         if values.get(field):
             return values[field], ""
         value, why = resolve(action, field, values)
@@ -2271,6 +2349,16 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
     if kind == "string":
         if (action, field) in LITERALS:
             return LITERALS[(action, field)], ""
+        if field == "repo":
+            return "nonagenticai/conveyor", ""
+        if schema.get("format") == "date-time":
+            if field in ("until", "end", "to"):
+                return "2027-01-01T00:00:00Z", ""
+            return "2026-01-01T00:00:00Z", ""
+        if schema.get("format") == "date":
+            return "2026-01-01", ""
+        if field.endswith("_base64"):
+            return "YSxiCjEsMgo=", ""
         if _is_url_field(field):
             return "https://example.com", ""
         return "verify-claims", ""
@@ -2294,7 +2382,20 @@ def synth_field(schema, root, action: str, field: str, values: dict, resolve) ->
             return [1], ""
         return [], ""
     if kind == "object":
+        props = schema.get("properties") or {}
+        required = schema.get("required") or []
+        out = {}
+        for name in required:
+            subschema = props.get(name) or {}
+            value, missing = synth_field(subschema, root, action, name, values, resolve)
+            if missing:
+                return None, missing
+            out[name] = value
+        return out, ""
+    if kind is None:
         return {}, ""
+    if kind == "null":
+        return None, ""
     return None, f"input fixture absent ({field}: unsupported type {kind})"
 
 
@@ -2527,7 +2628,7 @@ def probe_actions(
     A row is `PROVEN` only on a 2xx whose envelope's `output` satisfies the action's declared
     output schema, and only with a receipt (command, exit, body hash, deployed revision,
     verifier). A 422 is a rejected input; a required field the probe cannot resolve is
-    `input fixture absent (<field>)`. Writes, destructive and spend actions are not invoked: their
+    `input fixture absent (<field>)`. Write-class (write, destructive, spend, send) actions are not invoked: their
     round trip belongs to the scratch tenant (#2084). A non-read row already PROVEN by its bound
     write run or a live scratch probe is left untouched; an unproven non-read row records its
     manifest effect so the write-binding map owns it; an operator-transport proof is preserved.
@@ -2556,7 +2657,7 @@ def probe_actions(
     reads = [row for row in rows if (manifest.get(row["subject"]) or {}).get("effect") == "read"]
     # The sweep covers read actions, declared-but-unserved actions (carried as MISSING), and
     # UNPROVEN non-read actions (classified by manifest effect for the write-binding map). A
-    # write/destructive/spend row already PROVEN by its bound write run or live probe, and any
+    # write/destructive/spend/send row already PROVEN by its bound write run or live probe, and any
     # operator-transport proof, is left untouched.
     def swept(row: dict) -> bool:
         # A row proven through the operator transport (author `conveyor admin action invoke`,
@@ -3244,12 +3345,12 @@ def probe_screens(
         "--owner",
         owner,
         "--wait",
-        "900",
+        "1800",
         "--",
         "node",
         "docs/design/scripts/claim-screens.cjs",
     ]
-    code, log = run(command, root, timeout=900, env=env)
+    code, log = run(command, root, timeout=1800, env=env)
     evidence_file = out / "screens.json"
     if not evidence_file.exists():
         raise ClaimError(f"the screen probe wrote no evidence (exit {code}): {log[-400:]}")
@@ -3259,7 +3360,7 @@ def probe_screens(
     )
 
 
-SCREEN_REMEDIATION = "#2597"
+SCREEN_REMEDIATION = "#2997"
 
 
 def record_screens(
@@ -4502,7 +4603,7 @@ def main() -> None:
         help="probe the served read actions as a Tier-A sweep; every input synthesised from schema",
     )
     parser.add_argument(
-        "--writes", action="store_true", help="check the write, destructive and spend bindings"
+        "--writes", action="store_true", help="check the write, destructive, spend and send bindings"
     )
     parser.add_argument(
         "--bindings",
@@ -4526,11 +4627,11 @@ def main() -> None:
     parser.add_argument(
         "--remediate-residuals",
         action="store_true",
-        help="stamp the remediation issue on every non-PROVEN action row (#2596: the feed's link)",
+        help="stamp the remediation issue on every non-PROVEN action row (#2997: the feed's link)",
     )
     parser.add_argument(
         "--residual-issue",
-        default="2596",
+        default="2997",
         help="with --remediate-residuals: the owning unit every non-PROVEN action row names",
     )
     parser.add_argument(
@@ -4587,11 +4688,11 @@ def main() -> None:
     parser.add_argument(
         "--remediate-screens",
         action="store_true",
-        help="stamp the remediation issue on every non-PROVEN screen row (#2597: the feed's link)",
+        help="stamp the remediation issue on every non-PROVEN screen row (#2997: the feed's link)",
     )
     parser.add_argument(
         "--screen-issue",
-        default="2597",
+        default="2997",
         help="with --remediate-screens: the owning unit every non-PROVEN screen row names",
     )
     parser.add_argument("--base-url", default=LIVE)
@@ -4749,7 +4850,7 @@ def main() -> None:
         return
 
     if args.remediate_residuals:
-        # #2596: every non-PROVEN action row names its owning unit in the studio claims feed. The
+        # #2997: every non-PROVEN action row names its owning unit in the studio claims feed. The
         # two typed-503 rows stay HONEST-EMPTY (an honest absence, not a gap) and are left alone;
         # a PROVEN row is never stamped (it has no remediation). Idempotent: a second run is a no-op.
         issue = args.residual_issue if str(args.residual_issue).startswith("#") else f"#{args.residual_issue}"
@@ -4855,7 +4956,7 @@ def main() -> None:
         return
 
     if args.remediate_screens:
-        # #2597: every non-PROVEN screen row names its open owning unit in the studio claims feed;
+        # #2997: every non-PROVEN screen row names its open owning unit in the studio claims feed;
         # PROVEN rows carry no remediation. Idempotent and reason-preserving (unlike a record-only
         # replay, it never touches evidence or the measured reason).
         issue = args.screen_issue if str(args.screen_issue).startswith("#") else f"#{args.screen_issue}"

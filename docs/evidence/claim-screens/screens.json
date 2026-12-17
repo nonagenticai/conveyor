@@ -1,14 +1,14 @@
 {
   "base": "https://conveyor.nonagentic.ai",
   "username": "conveyor-approver",
-  "lease_owner": "claim-screens-1793",
+  "lease_owner": "claim-screens-36013",
   "signed_in": true,
-  "probed_at": "2026-12-13T17:26:53.611Z",
+  "probed_at": "2026-12-17T14:50:45.647Z",
   "screens": [
     {
       "key": "adm",
-      "api_calls": 23,
-      "api_ok": 22,
+      "api_calls": 27,
+      "api_ok": 27,
       "api_statuses": [
         200,
         200,
@@ -17,7 +17,11 @@
         200,
         200,
         200,
-        400,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -39,13 +43,25 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 5,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "architecture.contracts_list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -53,121 +69,6 @@
     },
     {
       "key": "agents",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/agents.png"
-    },
-    {
-      "key": "architecture",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/architecture.png"
-    },
-    {
-      "key": "authoring",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 0,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 5,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/authoring.png"
-    },
-    {
-      "key": "constraints",
-      "api_calls": 4,
-      "api_ok": 4,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200
-      ],
-      "rows": 0,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/constraints.png"
-    },
-    {
-      "key": "contribute",
-      "api_calls": 0,
-      "api_ok": 0,
-      "api_statuses": [],
-      "rows": 7,
-      "ribbon": "none",
-      "snapshot_present": true,
-      "snapshot_declared": true,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/contribute.png"
-    },
-    {
-      "key": "control",
       "api_calls": 3,
       "api_ok": 3,
       "api_statuses": [
@@ -176,24 +77,182 @@
         200
       ],
       "rows": 0,
-      "ribbon": "live",
+      "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "capability_agents.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/control.png"
+      "screenshot": "docs/evidence/claim-screens/agents.png"
     },
     {
-      "key": "delivery",
+      "key": "architecture",
+      "api_calls": 3,
+      "api_ok": 3,
+      "api_statuses": [
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "architecture.contracts_list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/architecture.png"
+    },
+    {
+      "key": "authoring",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 0,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "tools.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/authoring.png"
+    },
+    {
+      "key": "constraints",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 0,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "architecture.contracts_list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/constraints.png"
+    },
+    {
+      "key": "contribute",
+      "api_calls": 1,
+      "api_ok": 1,
+      "api_statuses": [
+        200
+      ],
+      "rows": 44,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": true,
+      "snapshot_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/contribute.png"
+    },
+    {
+      "key": "control",
       "api_calls": 4,
       "api_ok": 4,
       "api_statuses": [
@@ -207,13 +266,70 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "workers.leases"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/control.png"
+    },
+    {
+      "key": "delivery",
+      "api_calls": 8,
+      "api_ok": 8,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 0,
+      "ribbon": "live",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "development_projects.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -221,9 +337,11 @@
     },
     {
       "key": "documents",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -234,14 +352,26 @@
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": true,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "snapshot_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "documents.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -249,11 +379,9 @@
     },
     {
       "key": "execution",
-      "api_calls": 21,
-      "api_ok": 21,
+      "api_calls": 19,
+      "api_ok": 19,
       "api_statuses": [
-        200,
-        200,
         200,
         200,
         200,
@@ -279,31 +407,30 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 57,
+        "present": 58,
         "count": 8,
-        "api_calls": 17,
-        "api_ok": 17,
+        "api_calls": 14,
+        "api_ok": 14,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "runs.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
           {
             "control": "run-refresh",
             "label": "Refresh",
             "actions": [
-              "runs.get",
-              "runs.list"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a2704e",
-            "actions": [
-              "runs.get"
+              "runs.list",
+              "wbs.list"
             ],
             "api_statuses": [
               200,
@@ -314,69 +441,152 @@
           },
           {
             "control": "run-open",
-            "label": "01a26c5f",
+            "label": "01a2826f",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
+          {
+            "control": "run-open",
+            "label": "01a28204",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
+          {
+            "control": "run-open",
+            "label": "01a281fb",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
+          {
+            "control": "run-open",
+            "label": "01a281eb",
+            "actions": [
+              "runs.get",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
+          },
+          {
+            "control": "run-open",
+            "label": "01a281c8",
+            "actions": [
+              "runs.get"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          },
+          {
+            "control": "run-open",
+            "label": "01a281c7",
             "actions": [
               "runs.get"
             ],
             "api_statuses": [
               200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a26c5e",
-            "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
               200,
               200
             ],
-            "api_ok": 2
-          },
+            "api_ok": 3
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/execution.png"
+    },
+    {
+      "key": "improve",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 3,
+      "ribbon": "proposed",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 9,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
           {
-            "control": "run-open",
-            "label": "01a26c5d",
+            "control": "page-read",
+            "label": "Read check",
             "actions": [
-              "runs.get"
+              "lessons.list"
             ],
             "api_statuses": [
-              200,
               200
             ],
-            "api_ok": 2
-          },
+            "api_ok": 1
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/improve.png"
+    },
+    {
+      "key": "improvement",
+      "api_calls": 7,
+      "api_ok": 7,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 5,
+      "ribbon": "v1",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
           {
-            "control": "run-open",
-            "label": "01a26c59",
+            "control": "page-read",
+            "label": "Read check",
             "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a266e9",
-            "actions": [
-              "runs.get"
-            ],
-            "api_statuses": [
-              200,
-              200
-            ],
-            "api_ok": 2
-          },
-          {
-            "control": "run-open",
-            "label": "01a266e7",
-            "actions": [
-              "runs.get"
+              "lessons.list",
+              "wbs.list"
             ],
             "api_statuses": [
               200,
@@ -388,66 +598,16 @@
         "failures": []
       },
       "errors": [],
-      "screenshot": "docs/evidence/claim-screens/execution.png"
-    },
-    {
-      "key": "improve",
-      "api_calls": 4,
-      "api_ok": 4,
-      "api_statuses": [
-        200,
-        200,
-        200,
-        200
-      ],
-      "rows": 3,
-      "ribbon": "proposed",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 8,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
-      "screenshot": "docs/evidence/claim-screens/improve.png"
-    },
-    {
-      "key": "improvement",
-      "api_calls": 3,
-      "api_ok": 3,
-      "api_statuses": [
-        200,
-        200,
-        200
-      ],
-      "rows": 5,
-      "ribbon": "v1",
-      "snapshot_present": true,
-      "snapshot_declared": false,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-      "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
-        "failures": []
-      },
-      "errors": [],
       "screenshot": "docs/evidence/claim-screens/improvement.png"
     },
     {
       "key": "jobs",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -458,13 +618,26 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 39,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 40,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "jobs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -472,9 +645,10 @@
     },
     {
       "key": "jobtypes",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
         200,
         200,
         200,
@@ -485,13 +659,25 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "job_catalogue.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -499,9 +685,10 @@
     },
     {
       "key": "knowledge",
-      "api_calls": 3,
-      "api_ok": 3,
+      "api_calls": 4,
+      "api_ok": 4,
       "api_statuses": [
+        200,
         200,
         200,
         200
@@ -511,13 +698,25 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "catalogues.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -525,9 +724,11 @@
     },
     {
       "key": "meetings",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 7,
+      "api_ok": 7,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -539,13 +740,25 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 6,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 7,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "meetings.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -553,14 +766,17 @@
     },
     {
       "key": "metering",
-      "api_calls": 8,
-      "api_ok": 7,
+      "api_calls": 11,
+      "api_ok": 10,
       "api_statuses": [
         200,
         200,
         200,
         200,
+        200,
         503,
+        200,
+        200,
         200,
         200,
         200
@@ -570,13 +786,27 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "inference_calls.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -584,26 +814,42 @@
     },
     {
       "key": "operations",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 8,
+      "api_ok": 8,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 6,
+      "rows": 7,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 11,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 13,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "incidents.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -611,9 +857,11 @@
     },
     {
       "key": "organisation",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 6,
+      "api_ok": 6,
       "api_statuses": [
+        200,
+        200,
         200,
         200,
         200,
@@ -624,13 +872,25 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 5,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 6,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "organisation_layers.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -638,9 +898,16 @@
     },
     {
       "key": "outputs",
-      "api_calls": 13,
-      "api_ok": 13,
+      "api_calls": 20,
+      "api_ok": 20,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -660,13 +927,26 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 566,
-        "count": 3,
-        "api_calls": 7,
-        "api_ok": 7,
+        "present": 575,
+        "count": 4,
+        "api_calls": 14,
+        "api_ok": 14,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "documents.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
           {
             "control": "request-read",
             "label": "Read",
@@ -687,25 +967,21 @@
             ],
             "api_statuses": [
               200,
-              200,
-              200
-            ],
-            "api_ok": 3
-          },
-          {
-            "control": "outputs-more",
-            "label": "Load more",
-            "actions": [
-              "documents.list"
-            ],
-            "api_statuses": [
-              200,
               200
             ],
             "api_ok": 2
           }
         ],
-        "failures": []
+        "failures": [
+          {
+            "control": "outputs-more",
+            "label": "Load more",
+            "actions": [
+              "wbs.list"
+            ],
+            "error": "elementHandle.click: Element is not attached to the DOM\nCall log:\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div class=\"dialog-foot\">…</div> from <dialog open=\"\" id=\"dialog\" aria-labelledby=\"dialog-title\">…</dialog> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <dialog open=\"\" id=\"dialog\" aria-labelledby=\"dialog-title\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"dialog-foot\">…</div> from <dialog open=\"\" id=\"dialog\" aria-labelledby=\"dialog-title\">…</dialog> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div class=\"dialog-foot\">…</div> from <dialog open=\"\" id=\"dialog\" aria-labelledby=\"dialog-title\">…</dialog> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <dialog open=\"\" id=\"dialog\" aria-labelledby=\"dialog-title\">…</dialog> intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m    - element is visible, enabled and stable\u001b[22m\n\u001b[2m    - scrolling into view if needed\u001b[22m\n\u001b[2m    - done scrolling\u001b[22m\n\u001b[2m    - <div class=\"dialog-foot\">…</div> from <dialog open=\"\" id=\"dialog\" aria-labelledby=\"dialog-title\">…</dialog> subtree intercepts pointer events\u001b[22m\n\u001b[2m  - retrying click action\u001b[22m\n\u001b[2m    - waiting 500ms\u001b[22m\n\u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m\n"
+          }
+        ]
       },
       "errors": [],
       "screenshot": "docs/evidence/claim-screens/outputs.png"
@@ -721,18 +997,30 @@
         200,
         200
       ],
-      "rows": 59,
+      "rows": 74,
       "ribbon": "v1",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "programmes.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -740,27 +1028,43 @@
     },
     {
       "key": "plan",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 8,
+      "api_ok": 8,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200,
         200
       ],
-      "rows": 0,
+      "rows": 2,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 7,
-        "count": 1,
-        "api_calls": 2,
-        "api_ok": 2,
+        "present": 9,
+        "count": 2,
+        "api_calls": 3,
+        "api_ok": 3,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "programmes.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
           {
             "control": "console-reload",
             "label": "Reload board",
@@ -770,10 +1074,9 @@
               "runs.list"
             ],
             "api_statuses": [
-              200,
               200
             ],
-            "api_ok": 2
+            "api_ok": 1
           }
         ],
         "failures": []
@@ -783,28 +1086,39 @@
     },
     {
       "key": "portfolio",
-      "api_calls": 6,
-      "api_ok": 6,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
-        200,
         200,
         200,
         200,
         200,
         200
       ],
-      "rows": 250,
+      "rows": 235,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 6,
-        "count": 1,
-        "api_calls": 1,
-        "api_ok": 1,
+        "present": 7,
+        "count": 2,
+        "api_calls": 3,
+        "api_ok": 3,
         "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "development_projects.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          },
           {
             "control": "programme-load-boards",
             "label": "Load all boards",
@@ -824,9 +1138,13 @@
     },
     {
       "key": "procedures",
-      "api_calls": 5,
-      "api_ok": 5,
+      "api_calls": 9,
+      "api_ok": 9,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
@@ -838,13 +1156,26 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 57,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 58,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "procedures.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -852,26 +1183,39 @@
     },
     {
       "key": "programme",
-      "api_calls": 4,
-      "api_ok": 4,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 51,
+      "rows": 47,
       "ribbon": "live",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 8,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 10,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "programmes.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -879,9 +1223,10 @@
     },
     {
       "key": "projects",
-      "api_calls": 17,
-      "api_ok": 17,
+      "api_calls": 18,
+      "api_ok": 18,
       "api_statuses": [
+        200,
         200,
         200,
         200,
@@ -900,34 +1245,45 @@
         200,
         200
       ],
-      "rows": 95,
+      "rows": 90,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 274,
-        "count": 1,
+        "present": 306,
+        "count": 2,
         "api_calls": 7,
         "api_ok": 7,
         "exercised": [
           {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "development_projects.list"
+            ],
+            "api_statuses": [
+              200,
+              200,
+              200
+            ],
+            "api_ok": 3
+          },
+          {
             "control": "output-read",
             "label": "Read",
             "actions": [
-              "documents.get"
+              "documents.get",
+              "wbs.list"
             ],
             "api_statuses": [
               200,
               200,
               200,
-              200,
-              200,
-              200,
               200
             ],
-            "api_ok": 7
+            "api_ok": 4
           }
         ],
         "failures": []
@@ -936,27 +1292,87 @@
       "screenshot": "docs/evidence/claim-screens/projects.png"
     },
     {
-      "key": "standards",
-      "api_calls": 4,
-      "api_ok": 4,
+      "key": "scope",
+      "api_calls": 10,
+      "api_ok": 10,
       "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
         200,
         200,
         200,
         200
       ],
-      "rows": 2303,
+      "rows": 98,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "capabilities.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
+        "failures": []
+      },
+      "errors": [],
+      "screenshot": "docs/evidence/claim-screens/scope.png"
+    },
+    {
+      "key": "standards",
+      "api_calls": 5,
+      "api_ok": 5,
+      "api_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "rows": 2649,
+      "ribbon": "none",
+      "snapshot_present": true,
+      "snapshot_declared": false,
+      "snapshot_revision": "",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "controls_exercised": {
+        "present": 1,
+        "count": 1,
+        "api_calls": 2,
+        "api_ok": 2,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "catalogues.list"
+            ],
+            "api_statuses": [
+              200,
+              200
+            ],
+            "api_ok": 2
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -976,13 +1392,26 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 18,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 19,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "toolkits.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -990,9 +1419,12 @@
     },
     {
       "key": "tools",
-      "api_calls": 2,
-      "api_ok": 2,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200
       ],
@@ -1001,13 +1433,26 @@
       "snapshot_present": true,
       "snapshot_declared": false,
       "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 0,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 1,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "tools.list",
+              "wbs.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
@@ -1015,24 +1460,39 @@
     },
     {
       "key": "validation",
-      "api_calls": 2,
-      "api_ok": 2,
+      "api_calls": 5,
+      "api_ok": 5,
       "api_statuses": [
+        200,
+        200,
+        200,
         200,
         200
       ],
-      "rows": 71,
+      "rows": 96,
       "ribbon": "none",
       "snapshot_present": true,
       "snapshot_declared": true,
-      "snapshot_revision": "",
-      "served_revision": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
+      "snapshot_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
+      "served_revision": "62564aa6791f4d6e2a24c5997024303907b466b4",
       "controls_exercised": {
-        "present": 3,
-        "count": 0,
-        "api_calls": 0,
-        "api_ok": 0,
-        "exercised": [],
+        "present": 5,
+        "count": 1,
+        "api_calls": 1,
+        "api_ok": 1,
+        "exercised": [
+          {
+            "control": "page-read",
+            "label": "Read check",
+            "actions": [
+              "actions.list"
+            ],
+            "api_statuses": [
+              200
+            ],
+            "api_ok": 1
+          }
+        ],
         "failures": []
       },
       "errors": [],
