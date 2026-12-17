@@ -210,8 +210,10 @@ jobs:
       CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
       CONVEYOR_S3_BACKEND: memory
       CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
-      PG_IMAGE: postgres:19
-      REDIS_IMAGE: library/redis:8.10.1-alpine
+      # Pulled through mirror.gcr.io (#2449/#2451): Docker Hub's anonymous pull limit is shared
+      # across the runner pool's IP and refuses bursts with 429/unauthorized.
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
       DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
       DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
@@ -253,6 +255,7 @@ jobs:
       - name: start Postgres and Redis
         run: |
           set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
           docker run -d --rm --name walk-pg \
             -e POSTGRES_PASSWORD=postgres \
             --shm-size=1g \

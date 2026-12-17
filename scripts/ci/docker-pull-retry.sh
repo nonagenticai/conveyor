@@ -26,9 +26,9 @@ if [ "$#" -lt 1 ]; then
   exit 2
 fi
 
-attempts="${DOCKER_PULL_ATTEMPTS:-5}"
+attempts="${DOCKER_PULL_ATTEMPTS:-8}"
 delay="${DOCKER_PULL_BASE_DELAY:-2}"
-max_delay="${DOCKER_PULL_MAX_DELAY:-30}"
+max_delay="${DOCKER_PULL_MAX_DELAY:-45}"
 docker_bin="${DOCKER:-docker}"
 
 for image in "$@"; do

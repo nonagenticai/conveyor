@@ -1,3 +1,4 @@
+// @verify=CNB-P1.3 — the coding toolkit catalogue carries the extended tool set.
 //! T14 — the estate import wave, its probe and the zero-use report (SPEC_V2 §11.2, §11.8, §11.9;
 //! issue #83).
 //!
@@ -733,6 +734,11 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
         .find(|manifest| manifest.key == "coding")
         .expect("coding toolkit");
     let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
+    assert_eq!(
+        keys.len(),
+        28,
+        "coding toolkit declares exactly 28 tools: {keys:?}"
+    );
     for expected in [
         "jobs_create",
         "jobs_get",
@@ -745,6 +751,68 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
         "workspace_import",
         "workspace_diff",
         "workspace_symbols",
+        "jobs_cancel",
+        "jobs_events",
+        "workspace_list",
+        "workspace_delete",
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint",
+    ] {
+        assert!(
+            keys.contains(&expected),
+            "coding toolkit lacks {expected}: {keys:?}"
+        );
+    }
+    let actions = conveyor_actions::registry::registry();
+    for tool in &coding.tools {
+        let spec = actions
+            .get(tool.action.as_str())
+            .expect("tool action registered");
+        if spec.effect == conveyor_actions::spec::Effect::Write {
+            assert_eq!(
+                tool.idempotency.as_deref(),
+                Some("required"),
+                "{}",
+                tool.key
+            );
+            assert!(tool.verify.is_some(), "{} declares verification", tool.key);
+        }
+    }
+}
+
+/// @verify=CONV.COD.2 — the coding toolkit exposes every coding action, including the
+/// workspace intelligence routes, capabilities and the github gateway op.
+/// @verify=CR3-P2.1 — the coding toolkit publishes the round-3 action set and validates.
+#[test]
+fn coding_toolkit_round3() {
+    let manifests = conveyor_actions::toolkits::manifest::manifests().expect("manifests validate");
+    let coding = manifests
+        .iter()
+        .find(|manifest| manifest.key == "coding")
+        .expect("coding toolkit");
+    let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
+    assert_eq!(
+        keys.len(),
+        28,
+        "coding toolkit declares exactly 28 tools: {keys:?}"
+    );
+    for expected in [
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint",
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact",
     ] {
         assert!(
             keys.contains(&expected),
