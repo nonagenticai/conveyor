@@ -94,6 +94,7 @@ impl ActivePolicy {
         match self.doc.setup.as_str() {
             "owner_commercial" => 2,
             "byo" => 3,
+            "local" if self.doc.byo_mode == "byo_required" => 3,
             _ => 1,
         }
     }
@@ -185,10 +186,10 @@ pub fn resolve(
     // `byo` never use BYO.
     let byo_only = doc.setup == "byo" || doc.byo_mode == "byo_required";
     let byo_forbidden = doc.byo_mode == "platform_only";
-    if byo_only {
-        hops.retain(|hop| hop.target.kind == "byo");
-    } else if byo_forbidden {
+    if byo_forbidden {
         hops.retain(|hop| hop.target.kind != "byo");
+    } else if byo_only {
+        hops.retain(|hop| hop.target.kind == "byo");
     }
     if let Some(pinned) = pinned_provider
         .map(str::trim)

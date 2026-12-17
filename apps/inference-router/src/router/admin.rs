@@ -148,9 +148,10 @@ fn internal(error: sqlx::Error) -> Response {
     responses((status = 200, body = inline(AnyObject)))
 )]
 pub async fn get_catalog(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(refusal) = require_admin(&state, &headers).await {
-        return refusal.into_response();
-    }
+    let principal = match require_admin(&state, &headers).await {
+        Ok(principal) => principal,
+        Err(refusal) => return refusal.into_response(),
+    };
     let catalog = state.router().catalog();
     let mut names: Vec<&str> = catalog
         .providers
@@ -159,9 +160,33 @@ pub async fn get_catalog(State(state): State<AppState>, headers: HeaderMap) -> R
         .map(|provider| provider.name.as_str())
         .collect();
     names.sort_unstable();
+    // A tenant_admin may only see its own tenant's registrations; a super_admin sees all.
+    let scope_tenant = match principal.kind {
+        crate::admin_auth::AdminKind::SuperAdmin => None,
+        crate::admin_auth::AdminKind::TenantAdmin => match principal
+            .tenant_id
+            .as_deref()
+            .and_then(|raw| Uuid::parse_str(raw.trim()).ok())
+        {
+            Some(tenant) => Some(tenant),
+            None => {
+                return Json(json!({
+                    "platform": names
+                        .into_iter()
+                        .map(|name| json!({"provider": name, "models": [PLATFORM_MODEL]}))
+                        .collect::<Vec<_>>(),
+                    "owner": [],
+                    "byo_providers": [],
+                    "byo": [],
+                    "routing": state.router().status_json(),
+                }))
+                .into_response();
+            }
+        },
+    };
     // BYO providers/models come from the database registrations, never a hardcoded list.
     let byo = match state.deps().ledger.as_ref() {
-        Some(pool) => match tenant_provider::catalog_summary(pool).await {
+        Some(pool) => match tenant_provider::catalog_summary_for(pool, scope_tenant).await {
             Ok(rows) => rows,
             Err(error) => {
                 tracing::warn!(%error, "byo catalog summary failed");

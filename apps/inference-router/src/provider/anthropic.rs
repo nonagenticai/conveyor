@@ -63,7 +63,10 @@ impl AnthropicProvider {
             endpoint,
             model_id,
             api_key,
-            client: reqwest::Client::new(),
+            client: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
             timeout,
             slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots.max(1)))),
             slot_wait,
@@ -171,9 +174,10 @@ impl AnthropicProvider {
         if !system.is_empty() {
             body.insert("system".to_owned(), json!(system.join("\n\n")));
         }
-        if request.temperature != 0.0 {
-            body.insert("temperature".to_owned(), json!(request.temperature));
-        }
+        body.insert(
+            "temperature".to_owned(),
+            json!(request.temperature.clamp(0.0, 1.0)),
+        );
         if let Some(top_p) = request.top_p {
             body.insert("top_p".to_owned(), json!(top_p));
         }
@@ -627,6 +631,9 @@ where
         output_tokens: 0,
         stop_reason: None,
         pending: std::collections::VecDeque::new(),
+        tool_indices: std::collections::BTreeMap::new(),
+        next_tool_index: 0,
+        failure: None,
         _permit: permit,
     };
     Box::pin(futures_util::stream::unfold(
@@ -682,6 +689,9 @@ struct AnthropicSseState {
     output_tokens: i64,
     stop_reason: Option<String>,
     pending: std::collections::VecDeque<ChatCompletionChunk>,
+    tool_indices: std::collections::BTreeMap<i64, i32>,
+    next_tool_index: i32,
+    failure: Option<UpstreamError>,
     _permit: Option<OwnedSemaphorePermit>,
 }
 
@@ -761,7 +771,8 @@ impl AnthropicSseState {
                             .and_then(Value::as_str)
                             .unwrap_or("")
                             .to_owned();
-                        let index = value.get("index").and_then(Value::as_i64).unwrap_or(0) as i32;
+                        let block_index = value.get("index").and_then(Value::as_i64).unwrap_or(0);
+                        let index = *self.tool_indices.get(&block_index).unwrap_or(&0);
                         chunks.push(self.chunk(
                             ChunkDelta {
                                 tool_calls: Some(vec![ToolCallDelta {
@@ -783,7 +794,10 @@ impl AnthropicSseState {
                 if let Some(block) = value.get("content_block")
                     && block.get("type").and_then(Value::as_str) == Some("tool_use")
                 {
-                    let index = value.get("index").and_then(Value::as_i64).unwrap_or(0) as i32;
+                    let block_index = value.get("index").and_then(Value::as_i64).unwrap_or(0);
+                    let index = self.next_tool_index;
+                    self.tool_indices.insert(block_index, index);
+                    self.next_tool_index += 1;
                     let id = block.get("id").and_then(Value::as_str).map(str::to_owned);
                     let name = block.get("name").and_then(Value::as_str).unwrap_or("");
                     chunks.push(self.chunk(
@@ -824,6 +838,15 @@ impl AnthropicSseState {
                 self.done = true;
             }
             "error" => {
+                let message = value
+                    .pointer("/error/message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("upstream stream error")
+                    .to_owned();
+                self.failure = Some(UpstreamError::Transport {
+                    provider: self.provider.clone(),
+                    message,
+                });
                 self.done = true;
             }
             _ => {}

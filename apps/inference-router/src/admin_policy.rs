@@ -843,6 +843,7 @@ struct CallRow {
     policy_version: Option<i32>,
     llm_setup: Option<i16>,
     key_owner: Option<String>,
+    credential_id: Option<Uuid>,
     hop_index: Option<i16>,
     hop_reason: Option<String>,
     status: String,
@@ -856,7 +857,7 @@ pub async fn tenant_calls(
 ) -> Result<Vec<Value>, sqlx::Error> {
     let rows: Vec<CallRow> = sqlx::query_as(
         "SELECT request_id, served_provider, served_model, served_model_root, policy_version, \
-                llm_setup, key_owner, hop_index, hop_reason, status \
+                llm_setup, key_owner, credential_id, hop_index, hop_reason, status \
            FROM inference_call WHERE tenant_id = $1 AND correlation_id = $2 \
           ORDER BY created_at DESC LIMIT 50",
     )
@@ -875,6 +876,7 @@ pub async fn tenant_calls(
                 "policy_version": row.policy_version,
                 "llm_setup": row.llm_setup,
                 "key_owner": row.key_owner,
+                "credential_id": row.credential_id.map(|id| id.to_string()),
                 "hop_index": row.hop_index,
                 "hop_reason": row.hop_reason,
                 "status": row.status,

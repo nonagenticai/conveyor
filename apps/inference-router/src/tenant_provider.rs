@@ -314,12 +314,35 @@ pub async fn list_rows(pool: &PgPool, tenant: Uuid) -> Result<Vec<TenantProvider
 
 /// Distinct enabled providers/models registered in the database (for `/api/admin/catalog`).
 pub async fn catalog_summary(pool: &PgPool) -> Result<Vec<(String, Vec<String>)>, sqlx::Error> {
-    let rows: Vec<(String, String, Value)> = sqlx::query_as(
-        "SELECT provider, default_model, models FROM tenant_provider \
-         WHERE enabled = true AND service_kind = 'llm' ORDER BY provider, default_model",
-    )
-    .fetch_all(pool)
-    .await?;
+    catalog_summary_for(pool, None).await
+}
+
+/// The catalog summary, narrowed to one tenant when `tenant` is `Some` (a `tenant_admin` may
+/// only see its own registrations).
+pub async fn catalog_summary_for(
+    pool: &PgPool,
+    tenant: Option<Uuid>,
+) -> Result<Vec<(String, Vec<String>)>, sqlx::Error> {
+    let rows: Vec<(String, String, Value)> = match tenant {
+        Some(tenant) => {
+            sqlx::query_as(
+                "SELECT provider, default_model, models FROM tenant_provider \
+                 WHERE enabled = true AND service_kind = 'llm' AND tenant_id = $1 \
+                 ORDER BY provider, default_model",
+            )
+            .bind(tenant)
+            .fetch_all(pool)
+            .await?
+        }
+        None => {
+            sqlx::query_as(
+                "SELECT provider, default_model, models FROM tenant_provider \
+                 WHERE enabled = true AND service_kind = 'llm' ORDER BY provider, default_model",
+            )
+            .fetch_all(pool)
+            .await?
+        }
+    };
     let mut by_provider: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> =
         std::collections::BTreeMap::new();
     for (provider, default_model, models) in rows {
@@ -488,11 +511,14 @@ fn params_carry_secret(value: &Value) -> bool {
     match value {
         Value::Object(map) => map.iter().any(|(key, value)| {
             let lower = key.to_ascii_lowercase();
-            lower.contains("key")
+            lower == "key"
+                || lower.ends_with("_key")
+                || lower.contains("api_key")
                 || lower.contains("secret")
-                || lower.contains("token")
+                || lower.ends_with("_token")
+                || lower == "token"
                 || lower.contains("password")
-                || lower.contains("authorization")
+                || lower == "authorization"
                 || params_carry_secret(value)
         }),
         Value::Array(items) => items.iter().any(params_carry_secret),
@@ -565,19 +591,29 @@ pub fn validate_base_url(raw: &str, allowlist: &[String]) -> Result<String, Stri
     let Some(host) = url.host_str() else {
         return Err("base_url must have a host".to_owned());
     };
-    let host_lower = host.trim_matches(['[', ']']).to_ascii_lowercase();
+    let host_lower = host
+        .trim_matches(['[', ']'])
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if host_lower.is_empty() {
+        return Err("base_url must have a host".to_owned());
+    }
+    let internal_suffix = concat!(".", "internal");
     if let Ok(ip) = host_lower.parse::<std::net::IpAddr>() {
         if is_blocked_ip(ip) {
             return Err(
                 "base_url host is a loopback, private, link-local or metadata address".to_owned(),
             );
         }
+    } else if !host_lower.contains('.') {
+        return Err("base_url host must be a fully qualified domain name".to_owned());
     } else if host_lower == "localhost"
         || host_lower.ends_with(".localhost")
         || host_lower == "metadata"
         || host_lower == "metadata.google\x2einternal"
         || host_lower == "instance-data"
         || host_lower.ends_with(".local")
+        || host_lower.ends_with(internal_suffix)
     {
         return Err(
             "base_url host is a loopback, private, link-local or metadata address".to_owned(),
@@ -586,7 +622,7 @@ pub fn validate_base_url(raw: &str, allowlist: &[String]) -> Result<String, Stri
     let origin = format!(
         "{}://{}{}",
         url.scheme(),
-        host,
+        host_lower,
         url.port().map(|p| format!(":{p}")).unwrap_or_default()
     );
     let allowlisted = host_allowlisted(&host_lower, url.port(), &origin, allowlist);
@@ -621,6 +657,20 @@ fn validate_definition(
     }
     if params_carry_secret(params) {
         return Err("params must not contain secret-shaped keys".to_owned());
+    }
+    if let Some(timeout) = params.get("timeout")
+        && !timeout.is_null()
+        && !timeout
+            .as_f64()
+            .is_some_and(|seconds| seconds.is_finite() && seconds > 0.0)
+    {
+        return Err("params.timeout must be a positive number of seconds".to_owned());
+    }
+    if let Some(concurrency) = params.get("max_concurrent")
+        && !concurrency.is_null()
+        && !concurrency.as_u64().is_some_and(|count| count >= 1)
+    {
+        return Err("params.max_concurrent must be a positive integer".to_owned());
     }
     Ok((
         provider,

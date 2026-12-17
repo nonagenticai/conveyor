@@ -703,13 +703,13 @@ fn render_usage_extra(
         }
     }
     if let Some(version) = context.policy_version {
-        let key_owner = context.key_owner.clone().unwrap_or_else(|| {
-            if attempt.credential_id.is_some() {
-                "tenant".to_owned()
-            } else {
-                "platform".to_owned()
-            }
-        });
+        let key_owner = if attempt.credential_id.is_some() {
+            "tenant".to_owned()
+        } else if context.key_owner.as_deref() == Some("owner") {
+            "owner".to_owned()
+        } else {
+            "platform".to_owned()
+        };
         map.insert(
             "setup".to_owned(),
             serde_json::json!(context.llm_setup.unwrap_or(1)),

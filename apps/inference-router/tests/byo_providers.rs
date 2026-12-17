@@ -900,6 +900,66 @@ async fn the_admin_catalog_lists_database_registered_byo_providers_and_models() 
     );
 }
 
+/// @verify=P2.3
+#[tokio::test]
+async fn tenant_admin_catalog_is_scoped_to_its_own_tenant() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrate");
+    seed_provider(
+        &db.pool,
+        TENANT_A,
+        "mine",
+        "openai",
+        "openai",
+        "https://api.example.com/v1",
+        "gpt-4.1",
+        &["gpt-4.1"],
+        Some("sk-a"),
+        true,
+    )
+    .await;
+    seed_provider(
+        &db.pool,
+        TENANT_B,
+        "theirs",
+        "anthropic",
+        "anthropic",
+        "https://api.anthropic.com",
+        "claude-sonnet-4",
+        &["claude-sonnet-4"],
+        Some("sk-b"),
+        true,
+    )
+    .await;
+    let state = admin_state(db.pool);
+    let (status, own) = admin_send(
+        state.clone(),
+        Method::GET,
+        "/api/admin/catalog",
+        &admin_headers(&["tenant_admin"], Some(TENANT_A)),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{own}");
+    assert_eq!(own["byo_providers"], json!(["openai"]));
+    assert_eq!(
+        own["byo"],
+        json!([{"provider": "openai", "models": ["gpt-4.1"]}])
+    );
+    let (status, all) = admin_send(
+        state,
+        Method::GET,
+        "/api/admin/catalog",
+        &admin_headers(&["super_admin"], None),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{all}");
+    assert_eq!(all["byo_providers"], json!(["anthropic", "openai"]));
+}
+
 // ── P3: runtime dispatch ────────────────────────────────────────────────────────────────────
 
 /// @verify=P3.1
@@ -1075,7 +1135,8 @@ async fn anthropic_byo_dispatch_translates_headers_request_and_response() {
                 {"role": "system", "content": "be brief"},
                 {"role": "user", "content": "hello"}
             ],
-            "max_tokens": 16
+            "max_tokens": 16,
+            "temperature": 0.0
         }),
     )
     .await;
@@ -1101,6 +1162,7 @@ async fn anthropic_byo_dispatch_translates_headers_request_and_response() {
     assert_eq!(hit["model"], "claude-byo");
     assert_eq!(hit["system"], "be brief");
     assert_eq!(hit["max_tokens"], 16);
+    assert_eq!(hit["temperature"], 0.0);
     assert_eq!(hit["messages"][0]["role"], "user");
 
     // Streaming Anthropic events translate to OpenAI chunks.
@@ -1419,6 +1481,50 @@ async fn unsafe_urls_authorization_and_provider_test_are_enforced() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    // Non-secret params such as max_tokens are accepted; secret-shaped keys and invalid knobs
+    // are refused at PUT.
+    let params_path = format!("/api/admin/tenants/{TENANT_A}/providers/paramscheck");
+    let (status, body) = admin_send(
+        state.clone(),
+        Method::PUT,
+        &params_path,
+        &headers,
+        Some(json!({
+            "provider": "openai",
+            "protocol": "openai",
+            "base_url": "https://api.example.com/v1",
+            "default_model": "m",
+            "params": {"max_tokens": 512, "timeout": 5, "max_concurrent": 1},
+            "api_key": "sk-params"
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    for bad_params in [
+        json!({"api_key": "x"}),
+        json!({"timeout": 0}),
+        json!({"max_concurrent": 0}),
+    ] {
+        let (status, body) = admin_send(
+            state.clone(),
+            Method::PUT,
+            &params_path,
+            &headers,
+            Some(json!({
+                "provider": "openai",
+                "protocol": "openai",
+                "base_url": "https://api.example.com/v1",
+                "default_model": "m",
+                "params": bad_params
+            })),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{bad_params}: {body}"
+        );
+    }
     let (addr, stub) = spawn_openai_stub(None, false).await;
     seed_provider(
         &db.pool,
@@ -1454,6 +1560,174 @@ async fn unsafe_urls_authorization_and_provider_test_are_enforced() {
     .await
     .expect("audit count");
     assert_eq!(audits, 1);
+}
+
+/// @verify=P3.1
+#[tokio::test]
+async fn byo_provider_cache_clears_on_policy_epoch_and_cross_tenant_dispatch_fails() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrate");
+    let (first_addr, first_stub) = spawn_openai_stub(None, false).await;
+    let (second_addr, second_stub) = spawn_openai_stub(None, false).await;
+    let cid = seed_provider(
+        &db.pool,
+        TENANT_A,
+        "rotating",
+        "openai",
+        "openai",
+        &format!("http://{first_addr}/v1"),
+        "byo-model",
+        &["byo-model"],
+        Some("sk-rotate"),
+        true,
+    )
+    .await;
+    seed_policy(&db.pool, TENANT_A, byo_doc(cid, "openai", "byo-model")).await;
+    let licence = licence_stub(TENANT_A.to_owned()).await;
+    let config = config_with(Some(&format!("http://{licence}/license/introspect")));
+    let catalog = Catalog::from_yaml(EMPTY_CATALOG).expect("catalog");
+    let policies = Arc::new(PolicyStore::new(
+        Some(db.pool.clone()),
+        Duration::from_secs(15),
+    ));
+    let store = Arc::new(TenantProviderStore::new(
+        Some(db.pool.clone()),
+        Some(sealer()),
+        Duration::from_secs(300),
+        Duration::from_secs(1),
+    ));
+    tokio::spawn(Arc::clone(&store).run_epoch_poller(Duration::from_millis(30)));
+    let router = RouterService::new(catalog, Duration::from_secs(1))
+        .expect("router")
+        .with_tenant_providers(Arc::clone(&store));
+    let state = AppState::with_deps(
+        config,
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            policy: policies,
+            ..AppDeps::default()
+        },
+    );
+    let body = json!({"model": "tier-medium", "messages": [{"role": "user", "content": "hi"}]});
+    let (status, _, _) = post_chat(state.clone(), TOKEN, body.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(first_stub.hits.lock().expect("hits").len(), 1);
+    assert_eq!(second_stub.hits.lock().expect("hits").len(), 0);
+    // Update the base URL and bump the shared epoch; the poller must clear the cached provider.
+    sqlx::query("UPDATE tenant_provider SET base_url = $1 WHERE id = $2")
+        .bind(format!("http://{second_addr}/v1"))
+        .bind(cid)
+        .execute(&db.pool)
+        .await
+        .expect("update base_url");
+    sqlx::query("UPDATE policy_epoch SET epoch = epoch + 1 WHERE id = 1")
+        .execute(&db.pool)
+        .await
+        .expect("bump epoch");
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+    loop {
+        let (status, _, _) = post_chat(state.clone(), TOKEN, body.clone()).await;
+        assert_eq!(status, StatusCode::OK);
+        if second_stub.hits.lock().expect("hits").len() >= 1 {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the epoch poller did not clear the cached BYO provider"
+        );
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+
+    // A credential owned by another tenant is refused at dispatch (stored document bypassing
+    // admin validation cannot use it).
+    let (foreign_addr, foreign_stub) = spawn_openai_stub(None, false).await;
+    let foreign_id = seed_provider(
+        &db.pool,
+        TENANT_B,
+        "foreign",
+        "openai",
+        "openai",
+        &format!("http://{foreign_addr}/v1"),
+        "byo-model",
+        &["byo-model"],
+        Some("sk-foreign"),
+        true,
+    )
+    .await;
+    seed_policy(
+        &db.pool,
+        TENANT_A,
+        byo_doc(foreign_id, "openai", "byo-model"),
+    )
+    .await;
+    let policies = Arc::new(PolicyStore::new(
+        Some(db.pool.clone()),
+        Duration::from_secs(15),
+    ));
+    let router = RouterService::new(
+        Catalog::from_yaml(EMPTY_CATALOG).expect("catalog"),
+        Duration::from_secs(1),
+    )
+    .expect("router")
+    .with_tenant_providers(Arc::new(TenantProviderStore::new(
+        Some(db.pool.clone()),
+        Some(sealer()),
+        Duration::from_secs(15),
+        Duration::from_secs(1),
+    )));
+    let state = AppState::with_deps(
+        config_with(Some(&format!("http://{licence}/license/introspect"))),
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            policy: policies,
+            ..AppDeps::default()
+        },
+    );
+    let (status, refusal, _) = post_chat(state, TOKEN, body).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{refusal}");
+    assert!(
+        refusal.to_string().contains("not found for this tenant"),
+        "{refusal}"
+    );
+    assert_eq!(foreign_stub.hits.lock().expect("hits").len(), 0);
+
+    // Runtime platform_only drops a BYO hop even for a stored document that bypassed validation.
+    seed_policy(
+        &db.pool,
+        TENANT_A,
+        json!({
+            "schema": 1,
+            "setup": "local",
+            "byo_mode": "platform_only",
+            "tiers": {"medium": [{
+                "target": {"kind": "byo", "provider": "openai", "credential_id": foreign_id},
+                "model": "byo-model"
+            }]}
+        }),
+    )
+    .await;
+    let state = dispatch_state(
+        db.pool.clone(),
+        EMPTY_CATALOG,
+        Some(format!("http://{licence}/license/introspect")),
+        Arc::new(Recorder::default()),
+    );
+    let (status, refusal, _) = post_chat(
+        state,
+        TOKEN,
+        json!({"model": "tier-medium", "messages": [{"role": "user", "content": "hi"}]}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refusal}");
+    assert_eq!(foreign_stub.hits.lock().expect("hits").len(), 0);
 }
 
 // ── P5: ledger, metering and contract ───────────────────────────────────────────────────────
