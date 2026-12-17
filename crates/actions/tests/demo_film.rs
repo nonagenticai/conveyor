@@ -1967,3 +1967,316 @@ async fn deck_theme_accepts_documents_and_inline_profiles() {
         assert_eq!(error.errors[0].code.as_str(), code, "{theme}: {error:?}");
     }
 }
+
+/// FILM-X.1 — cross-segment transitions overlap consecutive chapters in the stored render plan:
+/// fade and wipe emit `transition_in` with 45 000 ticks (500 ms), cut starts at the previous end,
+/// the film duration shrinks by the overlaps, marks follow the shifted chapter starts and a
+/// caption cue ends where the next transition begins.
+// @verify=FILM-X.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn transitions_emit_segment_overlaps_in_the_plan() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "captions": "First chapter",
+                        "marks": [{"key": "first", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "captions": "Second chapter",
+                        "marks": [{"key": "second", "at_seconds": 0.5}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id.clone(),
+                        "seconds": 2.0,
+                        "transition": "wipe",
+                        "captions": "Third chapter",
+                        "marks": [{"key": "third", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": clip_id,
+                        "seconds": 2.0,
+                        "transition": "cut",
+                        "captions": "Fourth chapter",
+                        "marks": [{"key": "fourth", "at_seconds": 0.5}],
+                    },
+                ],
+                "output": {"width": 1280, "height": 720, "fps": 30},
+            }),
+        ),
+    )
+    .await
+    .expect("the transitioned composer succeeds");
+    worker.abort();
+
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    // Four 2.0 s chapters with two 0.5 s overlaps: 8.0 - 1.0 = 7.0 s.
+    assert_close(
+        output["duration_s"].as_f64().expect("duration_s"),
+        7.0,
+        "total duration",
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 4, "{plan}");
+    let expected_bounds = [
+        (0_u64, 180_000_u64),
+        (135_000, 315_000),
+        (270_000, 450_000),
+        (450_000, 630_000),
+    ];
+    for (index, (start, end)) in expected_bounds.iter().enumerate() {
+        assert_eq!(segments[index]["start_ticks"], json!(start), "{plan}");
+        assert_eq!(segments[index]["end_ticks"], json!(end), "{plan}");
+    }
+    assert!(segments[0].get("transition_in").is_none(), "{plan}");
+    assert_eq!(
+        segments[1]["transition_in"],
+        json!({"kind": "fade", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert_eq!(
+        segments[2]["transition_in"],
+        json!({"kind": "wipeleft", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert!(
+        segments[3].get("transition_in").is_none(),
+        "a cut is not emitted as a transition_in: {plan}"
+    );
+
+    let chapters = output["chapters"].as_array().expect("chapters");
+    let expected_starts = [0.0_f64, 1.5, 3.0, 5.0];
+    for (index, expected_start) in expected_starts.iter().enumerate() {
+        assert_close(
+            chapters[index]["start_s"].as_f64().unwrap(),
+            *expected_start,
+            "chapter start",
+        );
+        assert_close(
+            chapters[index]["duration_s"].as_f64().unwrap(),
+            2.0,
+            "chapter own duration",
+        );
+    }
+
+    // Marks follow their chapter's overlapped start: chapter 1 starts at 1.5 s, so its +0.5 s
+    // mark lands at 2.0 s instead of 2.5 s.
+    let marks = output["marks"].as_array().expect("marks");
+    let expected_marks = [
+        (0_u64, "first", 1.0_f64),
+        (1, "second", 2.0),
+        (2, "third", 4.0),
+        (3, "fourth", 5.5),
+    ];
+    assert_eq!(marks.len(), expected_marks.len(), "{marks:?}");
+    for (index, (chapter, key, at)) in expected_marks.iter().enumerate() {
+        assert_eq!(marks[index]["chapter"], json!(chapter));
+        assert_eq!(marks[index]["key"], json!(*key));
+        assert_close(marks[index]["at_seconds"].as_f64().unwrap(), *at, key);
+    }
+
+    // Caption cue 1 ends where chapter 1's fade transition begins (135 000 ticks = 1.5 s).
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let caption_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == CAPTIONS_KIND)
+        .expect("the caption export job");
+    let cues = caption_job.2["params"]["cues"]
+        .as_array()
+        .expect("caption cues");
+    let expected_cues = [
+        (0_u64, 135_000_u64, "First chapter"),
+        (135_000, 270_000, "Second chapter"),
+        (270_000, 450_000, "Third chapter"),
+        (450_000, 630_000, "Fourth chapter"),
+    ];
+    assert_eq!(cues.len(), expected_cues.len(), "{cues:?}");
+    for (index, (start, end, text)) in expected_cues.iter().enumerate() {
+        assert_eq!(cues[index]["start_ticks"], json!(start));
+        assert_eq!(cues[index]["end_ticks"], json!(end));
+        assert_eq!(cues[index]["text"], json!(text));
+    }
+}
+
+/// FILM-X.2 — unsupported transition vocabulary, a transition on chapter 0 and adjacent chapters
+/// shorter than 1.0 s are field-scoped 422 refusals with no side effects; dissolve is accepted
+/// and emitted as `transition_in.kind = "dissolve"`.
+// @verify=FILM-X.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unsupported_transitions_are_field_scoped_refusals() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let some_uuid = Uuid::now_v7();
+
+    let clip_pair = |transition: &str| {
+        json!({
+            "chapters": [
+                {"kind": "clip", "source": some_uuid, "seconds": 2.0},
+                {
+                    "kind": "clip",
+                    "source": some_uuid,
+                    "seconds": 2.0,
+                    "transition": transition,
+                },
+            ],
+        })
+    };
+    let unsupported =
+        "not supported as a cross-segment video transition; supported: cut, fade, wipe, dissolve";
+    let cases: Vec<(Value, &str, &str)> = vec![
+        (clip_pair("push"), "chapters.1.transition", unsupported),
+        (clip_pair("cover"), "chapters.1.transition", unsupported),
+        (clip_pair("uncover"), "chapters.1.transition", unsupported),
+        (
+            clip_pair("zoom"),
+            "chapters.1.transition",
+            "must be one of cut, fade, wipe, push, cover, uncover, dissolve",
+        ),
+        (
+            json!({
+                "chapters": [
+                    {
+                        "kind": "clip",
+                        "source": some_uuid,
+                        "seconds": 2.0,
+                        "transition": "fade",
+                    },
+                    {"kind": "clip", "source": some_uuid, "seconds": 2.0},
+                ],
+            }),
+            "chapters.0.transition",
+            "no previous chapter",
+        ),
+        (
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 0.4},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "fade",
+                    },
+                ],
+                "deck": {
+                    "title": "Short chapters",
+                    "slides": [
+                        {"layout": "title", "title": "A"},
+                        {"layout": "title", "title": "B"},
+                    ],
+                },
+            }),
+            "chapters.1.transition",
+            "1.0 s",
+        ),
+    ];
+    for (input, field, detail_fragment) in cases {
+        let error = conveyor_actions::invoke(
+            &pg.runtime,
+            conveyor_actions::registry(),
+            seeded.tenant,
+            request(&seeded, input.clone()),
+        )
+        .await
+        .expect_err("the transition input is refused");
+        assert_eq!(error.status, 422, "{input}: {error:?}");
+        let first = error
+            .errors
+            .first()
+            .unwrap_or_else(|| panic!("the refusal is field-scoped: {input}: {error:?}"));
+        assert_eq!(first.field.as_str(), field, "{input}: {error:?}");
+        assert_eq!(first.code.as_str(), "invalid_value", "{input}: {error:?}");
+        assert!(
+            first.detail.contains(detail_fragment),
+            "{input}: expected {detail_fragment:?} in {error:?}"
+        );
+    }
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the jobs");
+    assert_eq!(jobs, 0, "a refused input enqueues no job");
+    let documents: i64 = sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the documents");
+    assert_eq!(documents, 0, "a refused input stores no document");
+
+    // Dissolve is accepted and overlaps the two slide chapters by 500 ms.
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "dissolve",
+                    },
+                ],
+                "deck": {
+                    "title": "Dissolve deck",
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {"layout": "title", "title": "Closing"},
+                    ],
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24},
+            }),
+        ),
+    )
+    .await
+    .expect("the dissolve composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_close(
+        outcome.body["output"]["duration_s"]
+            .as_f64()
+            .expect("duration_s"),
+        3.5,
+        "dissolve shortens the film by the overlap",
+    );
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("segments");
+    assert_eq!(segments.len(), 2, "{plan}");
+    assert_eq!(
+        segments[1]["transition_in"],
+        json!({"kind": "dissolve", "duration_ticks": 45_000}),
+        "{plan}"
+    );
+    assert_eq!(segments[1]["start_ticks"], json!(135_000_u64), "{plan}");
+    assert_eq!(segments[1]["end_ticks"], json!(315_000_u64), "{plan}");
+}

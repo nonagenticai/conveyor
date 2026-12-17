@@ -47,8 +47,13 @@
 //!   an idle-span removal between two of the chapter's marks (`from_mark` / `to_mark`). Mark
 //!   trim removes the span from the rendered clip, shortens the chapter by its duration and
 //!   shifts later marks, captions and chapters on the final timeline by the removed duration.
-//! - Per-chapter `transition` is carried into the slide's animation metadata; cross-segment video
-//!   transitions are not implemented yet.
+//! - Per-chapter `transition` drives the cross-segment video transition into the chapter:
+//!   `cut` (no overlap), `fade`, `wipe` (ffmpeg `wipeleft`) and `dissolve` overlap consecutive
+//!   segments by a fixed 500 ms (45 000 ticks at 90 000/s), shortening the film by the overlap;
+//!   `push`, `cover` and `uncover` are refused for video (`chapters.N.transition`,
+//!   `invalid_value`), and a non-cut transition on chapter 0 has no previous chapter to enter
+//!   from. Slide chapters still carry the supported transition into their slide animation
+//!   metadata (`transitions["slide_1"]`, 500 ms for non-cut).
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -99,6 +104,11 @@ const GENERATE_DECK: &str = "media.generate_deck";
 
 /// The timeline executor's one timebase (90 000 ticks per second).
 const TICKS_PER_SECOND: f64 = 90_000.0;
+/// The fixed overlap of a cross-segment video transition: 500 ms at 90 000 ticks/s.
+const TRANSITION_OVERLAP_TICKS: u64 = 45_000;
+/// The shortest adjacent chapter a 500 ms transition can overlap without taking more than half of
+/// either side (2 × 45 000 ticks = 90 000 ticks = 1.0 s).
+const MIN_TRANSITION_CHAPTER_SECONDS: f64 = 1.0;
 /// The timeline renderer's audio contract.
 const SAMPLE_RATE: u32 = 48_000;
 /// The default integrated loudness target (LUFS) of the timeline audio contract.
@@ -168,8 +178,10 @@ pub struct ChapterIn {
     /// The slide's entrance animation/transition metadata (slide chapters only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation: Option<conveyor_deck::AnimationMetadata>,
-    /// A slide transition (`cut`, `fade`, `wipe`, `push`, `cover`, `uncover`, `dissolve`); carried
-    /// into the slide's animation metadata (slide chapters only).
+    /// The cross-segment transition into this chapter: `cut`, `fade`, `wipe` or `dissolve`. A
+    /// non-cut transition overlaps the previous chapter by 500 ms; chapter 0 cannot carry one.
+    /// `push`, `cover` and `uncover` are refused for video. On a slide chapter the supported
+    /// transition is also carried into the slide's animation metadata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transition: Option<String>,
     /// The caption cue text for this chapter; absent means the chapter carries no cue.
@@ -465,6 +477,26 @@ impl ChapterKind {
     }
 }
 
+/// A cross-segment video transition supported by the film composer: `fade`, `wipe` (ffmpeg
+/// `wipeleft`) or `dissolve`. A `cut` or absent transition is `None`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ChapterTransition {
+    Fade,
+    WipeLeft,
+    Dissolve,
+}
+
+impl ChapterTransition {
+    /// The `studio.render-plan/1` `transition_in.kind` value.
+    fn plan_kind(self) -> &'static str {
+        match self {
+            Self::Fade => "fade",
+            Self::WipeLeft => "wipeleft",
+            Self::Dissolve => "dissolve",
+        }
+    }
+}
+
 enum PlannedNarration {
     /// The already-planned `produce.speech` request body: the validated canonical language and
     /// the voice selected against the static catalogue or the tenant's speech provider.
@@ -484,6 +516,7 @@ struct PlannedChapter {
     declared_seconds: f64,
     narration: Option<PlannedNarration>,
     animation: Option<conveyor_deck::AnimationMetadata>,
+    transition: Option<ChapterTransition>,
     captions: Option<String>,
     marks: Vec<MarkIn>,
     trim: Option<TrimIn>,
@@ -865,21 +898,12 @@ impl Plan {
                     "must name the chapter's source",
                 ));
             }
-            if kind != ChapterKind::Slide {
-                if animation.is_some() {
-                    return Err(invalid(
-                        &format!("{at}.animation"),
-                        "invalid_value",
-                        "animation applies to a slide chapter",
-                    ));
-                }
-                if transition.is_some() {
-                    return Err(invalid(
-                        &format!("{at}.transition"),
-                        "invalid_value",
-                        "transition applies to a slide chapter",
-                    ));
-                }
+            if kind != ChapterKind::Slide && animation.is_some() {
+                return Err(invalid(
+                    &format!("{at}.animation"),
+                    "invalid_value",
+                    "animation applies to a slide chapter",
+                ));
             }
             let trim = match trim {
                 Some(trim) => {
@@ -1208,32 +1232,69 @@ impl Plan {
                 }
             };
             let mut animation = animation;
-            if let Some(transition) = transition {
-                let trimmed = transition.trim();
-                let kind: conveyor_deck::TransitionType = serde_json::from_value(json!(trimmed))
-                    .map_err(|_| {
-                        invalid(
+            let transition = match transition {
+                Some(raw) => {
+                    let trimmed = raw.trim();
+                    let (video, slide_kind) = match trimmed {
+                        "cut" => (None, conveyor_deck::TransitionType::Cut),
+                        "fade" => (
+                            Some(ChapterTransition::Fade),
+                            conveyor_deck::TransitionType::Fade,
+                        ),
+                        "wipe" => (
+                            Some(ChapterTransition::WipeLeft),
+                            conveyor_deck::TransitionType::Wipe,
+                        ),
+                        "dissolve" => (
+                            Some(ChapterTransition::Dissolve),
+                            conveyor_deck::TransitionType::Dissolve,
+                        ),
+                        "push" | "cover" | "uncover" => {
+                            return Err(invalid(
+                                &format!("{at}.transition"),
+                                "invalid_value",
+                                format!(
+                                    "transition \"{trimmed}\" is not supported as a cross-segment video transition; supported: cut, fade, wipe, dissolve"
+                                ),
+                            ));
+                        }
+                        _ => {
+                            return Err(invalid(
+                                &format!("{at}.transition"),
+                                "invalid_value",
+                                "must be one of cut, fade, wipe, push, cover, uncover, dissolve",
+                            ));
+                        }
+                    };
+                    if video.is_some() && index == 0 {
+                        return Err(invalid(
                             &format!("{at}.transition"),
                             "invalid_value",
-                            "must be one of cut, fade, wipe, push, cover, uncover, dissolve",
-                        )
-                    })?;
-                let duration_ms = if matches!(kind, conveyor_deck::TransitionType::Cut) {
-                    0
-                } else {
-                    500
-                };
-                let metadata =
-                    animation.get_or_insert_with(conveyor_deck::AnimationMetadata::default);
-                metadata.transitions.insert(
-                    "slide_1".to_owned(),
-                    conveyor_deck::Transition {
-                        kind,
-                        duration_ms,
-                        direction: None,
-                    },
-                );
-            }
+                            "the first chapter has no previous chapter to transition from",
+                        ));
+                    }
+                    if kind == ChapterKind::Slide {
+                        let duration_ms =
+                            if matches!(slide_kind, conveyor_deck::TransitionType::Cut) {
+                                0
+                            } else {
+                                500
+                            };
+                        let metadata =
+                            animation.get_or_insert_with(conveyor_deck::AnimationMetadata::default);
+                        metadata.transitions.insert(
+                            "slide_1".to_owned(),
+                            conveyor_deck::Transition {
+                                kind: slide_kind,
+                                duration_ms,
+                                direction: None,
+                            },
+                        );
+                    }
+                    video
+                }
+                None => None,
+            };
             chapters.push(PlannedChapter {
                 kind,
                 source,
@@ -1242,6 +1303,7 @@ impl Plan {
                 declared_seconds,
                 narration,
                 animation,
+                transition,
                 captions,
                 marks,
                 trim,
@@ -1653,6 +1715,7 @@ struct ChapterRuntime {
     slide_index: Option<usize>,
     source_document: Option<Uuid>,
     animation: Option<conveyor_deck::AnimationMetadata>,
+    transition: Option<ChapterTransition>,
     captions: Option<String>,
     marks: Vec<MarkIn>,
     trim: Option<TrimIn>,
@@ -1688,6 +1751,7 @@ impl ChapterRuntime {
             slide_index: planned.slide_index,
             source_document: planned.source_document,
             animation: planned.animation,
+            transition: planned.transition,
             captions: planned.captions,
             marks: planned.marks,
             trim: planned.trim,
@@ -1859,7 +1923,7 @@ async fn compose(
             chapter.narration_duration = duration;
         }
     }
-    let mut cursor_ticks: u64 = 0;
+    let mut duration_ticks_by_chapter: Vec<u64> = Vec::with_capacity(chapters.len());
     for (index, chapter) in chapters.iter_mut().enumerate() {
         let declared = chapter.declared_seconds;
         // A mark trim removes an idle span from the chapter's declared timeline before the
@@ -1897,10 +1961,7 @@ async fn compose(
                 "the chapter must run at most 3600 seconds",
             ));
         }
-        let duration_ticks = seconds_to_ticks(final_seconds).max(1);
-        chapter.start_ticks = cursor_ticks;
-        chapter.end_ticks = cursor_ticks.saturating_add(duration_ticks);
-        cursor_ticks = chapter.end_ticks;
+        duration_ticks_by_chapter.push(seconds_to_ticks(final_seconds).max(1));
         chapter.duration_seconds = final_seconds;
         chapter.stretch = if base_seconds > 0.0 {
             final_seconds / base_seconds
@@ -1909,7 +1970,43 @@ async fn compose(
         };
         chapter.stretched = stretched;
     }
-    let total_ticks = cursor_ticks;
+    // Place each chapter on the final timeline: a cross-segment transition overlaps the previous
+    // chapter by the fixed 500 ms, so this chapter starts 45 000 ticks before the previous
+    // chapter's end. A cut (or no transition) starts exactly at the previous end.
+    let mut previous_end: u64 = 0;
+    let mut previous_duration: u64 = 0;
+    for (index, chapter) in chapters.iter_mut().enumerate() {
+        let duration_ticks = duration_ticks_by_chapter[index];
+        let overlap_ticks = match chapter.transition {
+            Some(_) => {
+                let shorter = previous_duration.min(duration_ticks);
+                if u128::from(TRANSITION_OVERLAP_TICKS) * 2 > u128::from(shorter) {
+                    return Err(invalid(
+                        &format!("chapters.{index}.transition"),
+                        "invalid_value",
+                        format!(
+                            "a transition needs both adjacent chapters to run at least {:.1} s; the shorter adjacent chapter runs {:.3} s",
+                            MIN_TRANSITION_CHAPTER_SECONDS,
+                            shorter as f64 / TICKS_PER_SECOND
+                        ),
+                    ));
+                }
+                TRANSITION_OVERLAP_TICKS
+            }
+            None => 0,
+        };
+        let start_ticks = if index == 0 {
+            0
+        } else {
+            previous_end.saturating_sub(overlap_ticks)
+        };
+        let end_ticks = start_ticks.saturating_add(duration_ticks);
+        chapter.start_ticks = start_ticks;
+        chapter.end_ticks = end_ticks;
+        previous_end = end_ticks;
+        previous_duration = duration_ticks;
+    }
+    let total_ticks = previous_end;
 
     // 4. Render every slide chapter through `decks.animate` (one motion clip per chapter).
     for (index, chapter) in chapters.iter_mut().enumerate() {
@@ -2115,6 +2212,12 @@ async fn compose(
                 "clips": [audio_clip],
             }));
         }
+        // A chapter's caption cue ends where the next chapter's transition begins, so the cue
+        // does not outlive the chapter's own picture into the overlap.
+        let cue_end_ticks = chapters
+            .get(index + 1)
+            .map(|next| chapter.end_ticks.min(next.start_ticks))
+            .unwrap_or(chapter.end_ticks);
         // Burn-in captions ride on the segment's own EDL captions (absolute timeline ticks; the
         // executor clips them to the segment window); soft captions stay out of the picture and
         // are muxed as a `mov_text` subtitle stream instead.
@@ -2124,7 +2227,7 @@ async fn compose(
         {
             edl_captions.push(json!({
                 "start_ticks": chapter.start_ticks,
-                "end_ticks": chapter.end_ticks,
+                "end_ticks": cue_end_ticks,
                 "text": text.clone(),
                 // The plan's Cue always serialises `words` (defaulted empty), so the segment
                 // cache key must carry it too or the executor's canonical key will disagree.
@@ -2133,17 +2236,24 @@ async fn compose(
         }
         let edl = json!({"tracks": tracks, "captions": edl_captions});
         let key = segment_key(&settings_key, &edl)?;
-        segments.push(json!({
+        let mut segment = json!({
             "index": index as u32,
             "start_ticks": chapter.start_ticks,
             "end_ticks": chapter.end_ticks,
             "key": key,
             "edl": edl,
-        }));
+        });
+        if let Some(transition) = chapter.transition {
+            segment["transition_in"] = json!({
+                "kind": transition.plan_kind(),
+                "duration_ticks": TRANSITION_OVERLAP_TICKS,
+            });
+        }
+        segments.push(segment);
         if let Some(text) = &chapter.captions {
             cues.push(json!({
                 "start_ticks": chapter.start_ticks,
-                "end_ticks": chapter.end_ticks,
+                "end_ticks": cue_end_ticks,
                 "text": text.clone(),
             }));
         }
