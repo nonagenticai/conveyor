@@ -583,11 +583,13 @@ fn non_background_pixels(rgb: &[u8]) -> usize {
     let Some(background) = rgb.get(..3) else {
         return 0;
     };
-    rgb.chunks_exact(3)
+    rgb.as_chunks::<3>()
+        .0
+        .iter()
         .filter(|pixel| {
             pixel
                 .iter()
-                .zip(background)
+                .zip(background.iter())
                 .any(|(channel, base)| channel.abs_diff(*base) > 30)
         })
         .count()
