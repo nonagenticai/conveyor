@@ -1,4 +1,4 @@
--- 0202_project_lifecycle.sql — ordered child projects and project deliverables
+-- 0209_project_lifecycle.sql — ordered child projects and project deliverables
 -- (conveyor#2439).
 --
 -- Expand-only (migrations/README.md): `project.parent_project_id` already exists (0161);

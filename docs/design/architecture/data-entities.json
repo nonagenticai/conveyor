@@ -44522,7 +44522,7 @@
     {
       "table": "project_deliverable",
       "context": "delivery",
-      "created_in": "0202_project_lifecycle.sql",
+      "created_in": "0209_project_lifecycle.sql",
       "tenancy": "force",
       "lifecycle_class": "mutable",
       "definition": "The `project_deliverable` table stores project deliverable records in the delivery bounded context.",

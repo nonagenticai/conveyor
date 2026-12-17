@@ -844,9 +844,6 @@ mod tests {
                 // named snapshots and the panel/scene event feed (0201_storyboard_authoring.sql;
                 // renumbered above main's 0186–0200 at the 2026-12-16 merge).
                 (201, "storyboard authoring".to_owned()),
-                // conveyor#2439: child-project ordering and project deliverables
-                // (0202_project_lifecycle.sql).
-                (202, "project lifecycle".to_owned()),
                 // conveyor#2417: the run trace's checkpoint version — `runs.checkpoints.edit`
                 // addresses a `run_step` row's recorded output with `If-Match`
                 // (0203_run_step_version.sql).
@@ -870,6 +867,9 @@ mod tests {
                 // (0208_card_wbs_node_unique.sql; renumbered from 0201 above Batch E's
                 // 0201_storyboard_authoring .. 0207_campaign_lead_sales at the 2026-12-16 merge).
                 (208, "card wbs node unique".to_owned()),
+                // conveyor#2439: child-project ordering and project deliverables
+                // (0209_project_lifecycle.sql; renumbered from 0202 to leave 0202 to #2771).
+                (209, "project lifecycle".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
