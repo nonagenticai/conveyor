@@ -19,6 +19,8 @@ pub mod assess;
 pub mod brand;
 pub mod content;
 pub mod critique;
+pub mod design_tokens;
+pub mod environment;
 pub mod frames;
 pub mod inspect;
 pub mod report;

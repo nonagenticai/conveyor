@@ -2970,6 +2970,51 @@ fn css_url(path: &Path) -> String {
     file_url(path).replace('\'', "%27").replace('"', "%22")
 }
 
+/// A local logo image embedded as a data URL so the headless capture paints it without waiting
+/// on a file request (a file:// `<img>` raced the screenshot under `--virtual-time-budget`).
+fn logo_data_url(path: &Path) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    let mime = match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("jpg") | Some("jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
+        _ => "application/octet-stream",
+    };
+    Some(format!("data:{mime};base64,{}", base64_encode(&bytes)))
+}
+
+/// Minimal base64 encoder for embedding card assets.
+fn base64_encode(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
+        let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(n & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
 /// The position CSS for a logo placed at a named corner.
 fn logo_position_css(position: &str) -> &'static str {
     match position {
@@ -3039,10 +3084,8 @@ fn card_html(card: &Card, width: u32, height: u32) -> String {
     let logo = match &card.theme.logo_path {
         Some(path) => {
             let logo_width = ((width as f64) * card.theme.logo_scale).round().max(8.0) as u32;
-            format!(
-                "<img class=\"logo\" src=\"{}\" style=\"width: {logo_width}px;\" alt=\"\">",
-                css_url(path)
-            )
+            let src = logo_data_url(path).unwrap_or_else(|| css_url(path));
+            format!("<img class=\"logo\" src=\"{src}\" style=\"width: {logo_width}px;\" alt=\"\">",)
         }
         None => String::new(),
     };
@@ -3052,7 +3095,7 @@ fn card_html(card: &Card, width: u32, height: u32) -> String {
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <style>\n\
          {font_faces}\
-         html, body {{ margin: 0; width: 100%; height: 100%; }}\n\
+         html, body {{ margin: 0; width: {width}px; height: {height}px; }}\n\
          body {{ background: {background}; display: flex; align-items: center; justify-content: center; \
          font-family: {body_font}; position: relative; overflow: hidden; }}\n\
          .card {{ width: 80%; text-align: center; will-change: transform, opacity; }}\n\
@@ -3740,7 +3783,7 @@ fn animation_output_name(
             for suffix in [".mp4", ".webm", ".gif"] {
                 if lowered.ends_with(suffix) {
                     return Ok((
-                        format!("{}{}", &name[..name.len() - suffix.len()], format),
+                        format!("{}.{}", &name[..name.len() - suffix.len()], format),
                         match format {
                             "webm" => "video/webm",
                             "gif" => "image/gif",
