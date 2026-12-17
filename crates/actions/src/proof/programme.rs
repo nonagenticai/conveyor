@@ -69,8 +69,11 @@ use super::render;
 /// the Java/CSharp profiles, `coverage`/`list_tests`/`race` options,
 /// `parity_schema`/`parity_behaviour`, the `graph`/`diagram`/`architecture`/`traceability`/
 /// `impact` batch kinds, the five workspace intelligence routes and `coding_capabilities.get`;
-/// the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "5aed56b2d4a96f602051e7a66e2b4555c4168956e2b6e972f8c88521f3c68fdd";
+/// the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3031:
+/// §11.3 now names the coding service's `input.analyze` contract (`duplication`, `scope`,
+/// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
+/// model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "d5e6368e8744a0f311105ece2ea11d3e277aa62716204e01938f7e2b046636c2";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
