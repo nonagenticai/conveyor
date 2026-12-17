@@ -33,6 +33,51 @@ fn scratch(tag: &str) -> Config {
     }
 }
 
+fn strings(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
+}
+
+async fn run(args: Vec<String>) {
+    let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
+    assert!(finished.ok(), "ffmpeg: {}", finished.tail());
+}
+
+/// A one-second colour clip carrying a 1 kHz tone, so the master has a real integrated
+/// loudness to land on.
+async fn narrated_clip(directory: &Path, name: &str) {
+    run(strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=red:s=320x180:d=1:r=30",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=1000:duration=1:sample_rate=48000",
+        "-af",
+        "volume=6dB",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-shortest",
+        &directory.join(name).display().to_string(),
+    ]))
+    .await;
+}
+
 // @verify=RES-1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn mastering_true_peak_must_be_above_the_loudness_target() {
@@ -75,10 +120,11 @@ async fn mastering_true_peak_must_be_above_the_loudness_target() {
         eprintln!("ffmpeg not installed; skipping the accepted compile case");
         return;
     }
+    narrated_clip(&config.work_dir, "one.mp4").await;
     let accepted = compile(
         &json!({
             "name": "mastered.mp4",
-            "shots": [{"id": "s1", "seconds": 1.0}],
+            "shots": [{"id": "s1", "seconds": 1.0, "video_url": "one.mp4"}],
             "mastering": {"loudness_target": -14.0, "true_peak": -2.0}
         }),
         &config,
