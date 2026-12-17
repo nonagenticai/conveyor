@@ -1654,11 +1654,68 @@ async fn the_projected_tool_describes_the_arguments() {
         "the generic literal is replaced"
     );
     assert!(description.contains("input document"), "{description}");
-    assert!(description.contains("no wrapper"), "{description}");
+    assert!(
+        description.contains("Preserve every nested object"),
+        "{description}"
+    );
     assert!(description.contains("Example:"), "{description}");
     assert!(
         description.contains("\"message\""),
         "the example shows the schema's members: {description}"
+    );
+}
+
+/// @verify=AGENT.6 — a schema's explicit example is rendered with its nested objects intact.
+#[tokio::test]
+async fn the_projected_tool_description_uses_the_schema_example() {
+    let _guard = STUBS.lock().await;
+    let schema = json!({
+        "type": "object",
+        "examples": [{
+            "message": "hello",
+            "payload": {
+                "source": {
+                    "kind": "git",
+                    "url": "https://github.com/owner/repo",
+                    "ref": "main"
+                }
+            }
+        }],
+        "properties": {
+            "message": {"type": "string"},
+            "payload": {"type": "object"}
+        },
+        "required": ["message", "payload"],
+        "additionalProperties": false
+    });
+    let (_pg, _seeded, _run, bodies) = run_one_tool_call_with(
+        schema,
+        "{\"message\":\"hello\",\"payload\":{\"source\":{\"kind\":\"git\",\"url\":\"https://github.com/owner/repo\",\"ref\":\"main\"}}}",
+    )
+    .await;
+    let bodies = bodies.lock().expect("bodies");
+    let tools = bodies[0]["tools"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the bound tool is offered: {}", bodies[0]));
+    let description = tools[0]["function"]["description"]
+        .as_str()
+        .expect("a description");
+
+    assert!(
+        description.contains("\"payload\":{\"source\":{\"kind\":\"git\""),
+        "the example carries the schema's nested object: {description}"
+    );
+    assert!(
+        description.contains("Preserve every nested object"),
+        "the description tells the model not to flatten nested objects: {description}"
+    );
+    assert!(
+        description.contains("do not send it as a JSON string"),
+        "the description tells the model to send an object, not a JSON string: {description}"
+    );
+    assert!(
+        !description.contains("no wrapper"),
+        "the ambiguous wrapper phrase is gone: {description}"
     );
 }
 
