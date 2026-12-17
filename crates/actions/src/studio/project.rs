@@ -151,11 +151,14 @@ impl ProjectSettings {
         if self.sample_rate == 0 {
             return Err("sample_rate must be positive".to_owned());
         }
-        if !self.loudness_lufs.is_finite() || !(-70.0..=0.0).contains(&self.loudness_lufs) {
-            return Err("loudness_lufs must be finite and within -70..=0".to_owned());
+        if !self.loudness_lufs.is_finite() || !(-70.0..=-5.0).contains(&self.loudness_lufs) {
+            return Err("loudness_lufs must be finite and within -70..=-5".to_owned());
         }
-        if !self.true_peak_db.is_finite() || self.true_peak_db > 0.0 {
-            return Err("true_peak_db must be finite and at most 0".to_owned());
+        if !self.true_peak_db.is_finite() || !(-9.0..=0.0).contains(&self.true_peak_db) {
+            return Err("true_peak_db must be finite and within -9..=0".to_owned());
+        }
+        if self.true_peak_db <= self.loudness_lufs {
+            return Err("true_peak_db must be above loudness_lufs".to_owned());
         }
         if self.default_transition.trim().is_empty() {
             return Err("default_transition must not be empty".to_owned());

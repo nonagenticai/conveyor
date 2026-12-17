@@ -1426,6 +1426,17 @@ impl Plan {
             tags,
             overlaps: Vec::new(),
         };
+        // loudnorm rejects a true-peak ceiling at or below the integrated target. Validate the
+        // effective pair (explicit mastering profile, explicit master_lufs, tag fallback and the
+        // default peak) before any pass can build `loudnorm=I=..:TP=..` from it.
+        if let Some(target) = plan.master_target() {
+            let peak = plan.mastering.true_peak.unwrap_or(DEFAULT_TRUE_PEAK);
+            if peak <= target {
+                return Err(CapabilityError::Invalid(format!(
+                    "mastering.true_peak ({peak}) must be above the loudness target ({target})"
+                )));
+            }
+        }
         plan.overlaps = vec![0.0; plan.shots.len()];
         plan.finish_chain = plan.build_finish_chain()?;
         Ok(plan)
@@ -4505,6 +4516,35 @@ mod tests {
         assert!(config.out_dir.join("golden.mp4").is_file());
         assert_eq!(result["duration_seconds"], json!(2.0));
         assert_eq!(result["shot_timeline"], Value::Null);
+    }
+
+    #[test]
+    fn mastering_true_peak_must_be_above_the_loudness_target() {
+        let config = scratch("mastering-pair");
+        let refused = json!({
+            "shots": [{"id": "s1", "seconds": 1.0}],
+            "mastering": {"loudness_target": -6.0, "true_peak": -8.0}
+        });
+        let error = match Plan::parse(&refused, &config.work_dir) {
+            Ok(_) => panic!("loudnorm rejects a true-peak ceiling at or below the target"),
+            Err(error) => error,
+        };
+        assert!(error.to_string().contains("true_peak"), "{error}");
+        let explicit = json!({
+            "shots": [{"id": "s1", "seconds": 1.0}],
+            "master_lufs": -5.0,
+            "mastering": {"true_peak": -6.0}
+        });
+        let error = match Plan::parse(&explicit, &config.work_dir) {
+            Ok(_) => panic!("the explicit master_lufs pairs with the profile's true peak"),
+            Err(error) => error,
+        };
+        assert!(error.to_string().contains("true_peak"), "{error}");
+        let accepted = json!({
+            "shots": [{"id": "s1", "seconds": 1.0}],
+            "mastering": {"loudness_target": -14.0, "true_peak": -2.0}
+        });
+        assert!(Plan::parse(&accepted, &config.work_dir).is_ok());
     }
 
     // @verify=MC.P2.3
