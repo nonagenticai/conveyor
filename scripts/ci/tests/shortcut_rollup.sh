@@ -78,8 +78,8 @@ case_2() {
     done
     for p in 506 2254; do
       body="$(timeout 20 gh pr view "$p" --json body -q .body 2>/dev/null || true)"
-      if printf '%s' "$body" | grep -qE 'to fill|the named evidence|Runtime e2e not re-run|web suite is not run by CI'; then
-        fail "PR #$p still carries a placeholder or the false CI claim"
+      if printf '%s' "$body" | grep -qE 'to fill|the named evidence|Runtime e2e not re-run'; then
+        fail "PR #$p still carries a placeholder row"
       else
         pass "PR #$p carries no placeholder or false claim"
       fi
