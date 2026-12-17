@@ -11,8 +11,9 @@
 //! `inputs/<name>` first), so `video_url` and `audio_url` name paths inside
 //! [`Config::work_dir`], never URLs. The picture is stream-copied — it was already encoded by
 //! `media.compile_video`, and re-encoding it would only lose a generation — while the narration
-//! is encoded to AAC. `-shortest` makes the narration, not the picture, decide when the
-//! deliverable ends.
+//! is encoded to AAC after a two-pass loudness master to -14 LUFS / <= -1 dBTP (the same
+//! contract the compile leg enforces, U4.P3.2). `-shortest` makes the narration, not the picture,
+//! decide when the deliverable ends.
 //!
 //! An optional `subtitle_url` adds a soft `mov_text` subtitle stream (`-map <n>:s:0 -c:s
 //! mov_text`). When it is supplied without `audio_url` the video's own audio track is copied, so
@@ -42,11 +43,21 @@ use sha2::{Digest, Sha256};
 
 use crate::common::{CapabilityError, Config, process};
 
+use super::compile;
+
 /// The kind slug this module implements.
 pub const KIND: &str = "media.mux_video";
 
 /// The output file name when the request does not name one.
 const DEFAULT_NAME: &str = "muxed.mp4";
+
+/// The narration master's loudness target (integrated LUFS), the compile leg's U4.P3.2 target.
+const NARRATION_MASTER_LUFS: f64 = -14.0;
+/// The loudnorm true-peak ceiling: -1.5 dBTP leaves the AAC encoder its headroom so the delivered
+/// track measures at or below -1 dBTP, matching the compile master's default.
+const NARRATION_TRUE_PEAK: f64 = -1.5;
+/// The master's loudness range, matching `compile.rs`'s `DEFAULT_LRA`.
+const NARRATION_LRA: f64 = 11.0;
 
 /// Mux one stored video with its narration.
 pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityError> {
@@ -107,6 +118,19 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         args.push(format!("{audio_index}:a:0"));
         args.push("-c:v".to_owned());
         args.push("copy".to_owned());
+        let audio_path = plan
+            .audio
+            .as_ref()
+            .expect("audio_input is Some only when the plan names an audio input");
+        let filter = compile::master_filter(
+            audio_path,
+            NARRATION_MASTER_LUFS,
+            NARRATION_TRUE_PEAK,
+            NARRATION_LRA,
+        )
+        .await?;
+        args.push("-af".to_owned());
+        args.push(filter);
         args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
         args.push("-shortest".to_owned());
     } else {
@@ -152,13 +176,26 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
             "ffmpeg wrote an empty video".to_string(),
         ));
     }
-    Ok(json!({
+    let mastered_lufs = if plan.audio.is_some() {
+        Some(compile::measure_lufs(&output).await?.ok_or_else(|| {
+            CapabilityError::Failed(
+                "the narration master ran but the delivered file could not be measured".to_string(),
+            )
+        })?)
+    } else {
+        None
+    };
+    let mut document = json!({
         "status": "completed",
         "output": plan.name,
         "content_type": "video/mp4",
         "bytes": bytes.len() as u64,
         "sha256": hex(&Sha256::digest(&bytes)),
-    }))
+    });
+    if let Some(lufs) = mastered_lufs {
+        document["mastered_lufs"] = json!(lufs);
+    }
+    Ok(document)
 }
 
 /// One parsed request.
@@ -589,6 +626,122 @@ mod tests {
         assert!(
             (measured - 1.0).abs() < 0.2,
             "the mux is {measured}s, expected ~1.0s"
+        );
+    }
+
+    /// A one-second 1 kHz tone at `volume` (an ffmpeg volume filter argument such as "-30dB").
+    async fn narration_wav_at_volume(directory: &Path, name: &str, volume: &str) {
+        let output = directory.join(name);
+        let args = strings(&[
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=1000:duration=1",
+            "-af",
+            volume,
+            &output.display().to_string(),
+        ]);
+        let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
+        assert!(finished.ok(), "generating {name}: {}", finished.tail());
+    }
+
+    /// The delivered file's integrated loudness and true peak, through the compile leg's
+    /// loudnorm measurement.
+    async fn measured_loudness(path: &Path) -> (f64, f64) {
+        let measured = compile::measure_loudness(path)
+            .await
+            .expect("ffmpeg measures the output")
+            .expect("the output carries measurable audio");
+        (
+            measured
+                .input_i
+                .parse::<f64>()
+                .expect("input_i is a number"),
+            measured
+                .input_tp
+                .parse::<f64>()
+                .expect("input_tp is a number"),
+        )
+    }
+
+    /// @verify=MED.MUX.1 — a quiet narration is lifted to minus fourteen LUFS.
+    #[tokio::test]
+    async fn mux_lifts_quiet_narration_to_minus_fourteen_lufs() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let config = scratch("mux-quiet");
+        let inputs = config.work_dir.join("inputs");
+        colour_clip(&inputs, "film.mp4").await;
+        narration_wav_at_volume(&inputs, "voice.wav", "-30dB").await;
+
+        let result = mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "name": "quiet.mp4",
+            }),
+            &config,
+        )
+        .await
+        .expect("the quiet narration muxes");
+
+        let output = config.out_dir.join("quiet.mp4");
+        let (integrated, true_peak) = measured_loudness(&output).await;
+        assert!(
+            (integrated - -14.0).abs() <= 0.5,
+            "the delivered narration must measure -14 LUFS within 0.5 LU, measured {integrated:.2}"
+        );
+        assert!(
+            true_peak <= -1.0,
+            "the delivered narration's true peak must be at most -1 dBTP, measured {true_peak:.2}"
+        );
+        let recorded = result["mastered_lufs"]
+            .as_f64()
+            .expect("the mux result records mastered_lufs");
+        assert!(
+            (recorded - integrated).abs() <= 0.5,
+            "the recorded mastered_lufs ({recorded}) must agree with the delivered measurement ({integrated:.2})"
+        );
+    }
+
+    /// @verify=MED.MUX.2 — a loud narration is attenuated to minus fourteen LUFS.
+    #[tokio::test]
+    async fn mux_attenuates_loud_narration_to_minus_fourteen_lufs() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
+        let config = scratch("mux-loud");
+        let inputs = config.work_dir.join("inputs");
+        colour_clip(&inputs, "film.mp4").await;
+        narration_wav_at_volume(&inputs, "voice.wav", "8dB").await;
+
+        mux(
+            &json!({
+                "video_url": "inputs/film.mp4",
+                "audio_url": "inputs/voice.wav",
+                "name": "loud.mp4",
+            }),
+            &config,
+        )
+        .await
+        .expect("the loud narration muxes");
+
+        let output = config.out_dir.join("loud.mp4");
+        let (integrated, true_peak) = measured_loudness(&output).await;
+        assert!(
+            (integrated - -14.0).abs() <= 0.5,
+            "the delivered narration must measure -14 LUFS within 0.5 LU, measured {integrated:.2}"
+        );
+        assert!(
+            true_peak <= -1.0,
+            "the delivered narration's true peak must be at most -1 dBTP, measured {true_peak:.2}"
         );
     }
 }

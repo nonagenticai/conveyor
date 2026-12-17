@@ -3502,6 +3502,35 @@ fn finish_args(plan: &Plan, input: &Path, output: &Path, chain: &str) -> Vec<Str
     args
 }
 
+/// The second-pass `loudnorm` filter for one measured input, shared by the compile master
+/// (`master_args`) and the narration mux (`mux.rs`).
+fn loudnorm_filter(target: f64, true_peak: f64, lra: f64, measured: &Loudness) -> String {
+    format!(
+        "loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={input_i}:\
+         measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:\
+         offset={offset}:linear=true:print_format=summary",
+        input_i = measured.input_i,
+        input_tp = measured.input_tp,
+        input_lra = measured.input_lra,
+        input_thresh = measured.input_thresh,
+        offset = measured.target_offset,
+    )
+}
+
+/// Measure `input` and return the second-pass `loudnorm` filter for the requested master. Used by
+/// the narration mux, which needs the filter on its narration input rather than a standalone pass.
+pub(crate) async fn master_filter(
+    input: &Path,
+    target: f64,
+    true_peak: f64,
+    lra: f64,
+) -> Result<String, CapabilityError> {
+    let measured = measure_loudness(input).await?.ok_or_else(|| {
+        CapabilityError::Failed("the loudness master could not measure its input".to_string())
+    })?;
+    Ok(loudnorm_filter(target, true_peak, lra, &measured))
+}
+
 /// The two-pass loudness master: the second pass applies the first pass's measurements with a
 /// linear gain so the delivered integrated loudness lands on the target.
 fn master_args(
@@ -3511,17 +3540,7 @@ fn master_args(
     true_peak: f64,
     measured: &Loudness,
 ) -> Vec<String> {
-    let filter = format!(
-        "loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={input_i}:\
-         measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:\
-         offset={offset}:linear=true:print_format=summary",
-        lra = DEFAULT_LRA,
-        input_i = measured.input_i,
-        input_tp = measured.input_tp,
-        input_lra = measured.input_lra,
-        input_thresh = measured.input_thresh,
-        offset = measured.target_offset,
-    );
+    let filter = loudnorm_filter(target, true_peak, DEFAULT_LRA, measured);
     strings(&[
         "-y",
         "-hide_banner",
@@ -3555,16 +3574,16 @@ fn master_args(
 
 /// One measured loudness report (`loudnorm`'s JSON), keeping the values as the textual numbers
 /// ffmpeg accepts back in the second pass.
-struct Loudness {
-    input_i: String,
-    input_tp: String,
-    input_lra: String,
-    input_thresh: String,
-    target_offset: String,
+pub(crate) struct Loudness {
+    pub(crate) input_i: String,
+    pub(crate) input_tp: String,
+    pub(crate) input_lra: String,
+    pub(crate) input_thresh: String,
+    pub(crate) target_offset: String,
 }
 
 /// Measure a file's integrated loudness with the same `loudnorm` filter the master applies.
-async fn measure_loudness(path: &Path) -> Result<Option<Loudness>, CapabilityError> {
+pub(crate) async fn measure_loudness(path: &Path) -> Result<Option<Loudness>, CapabilityError> {
     let args = strings(&[
         "-hide_banner",
         "-nostats",
@@ -3589,7 +3608,7 @@ async fn measure_loudness(path: &Path) -> Result<Option<Loudness>, CapabilityErr
 }
 
 /// The measured integrated loudness, `None` when the file has no usable audio.
-async fn measure_lufs(path: &Path) -> Result<Option<f64>, CapabilityError> {
+pub(crate) async fn measure_lufs(path: &Path) -> Result<Option<f64>, CapabilityError> {
     Ok(measure_loudness(path).await?.and_then(|measured| {
         measured
             .input_i

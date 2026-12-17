@@ -47,7 +47,7 @@
 //! | `url` | a `file://` document, or an `http(s)` URL with `allow_network: true` |
 //! | `part_id` | the captured part identifier; also the output name (pattern `^[a-zA-Z0-9_\-\.]+$`) |
 //! | `name` | the output base name (`name` wins when both are given) |
-//! | `duration_ms` / `duration_seconds` | the clip's length (100–120000 ms; exactly one) |
+//! | `duration_ms` / `duration_seconds` | the clip's length (100–600000 ms; exactly one) |
 //! | `fps` | 1–60; defaults to 25, the reference's own measured recording cadence |
 //! | `session` | a work-directory file holding a Playwright `storageState` JSON; its cookies are applied before the first frame and the file is deleted after the read |
 //! | `login` | a work-directory file holding `{url, username, password, selectors, otp?}`; the executor drives the form over CDP before the first frame and deletes the file after the read |
@@ -179,7 +179,7 @@ const DEFAULT_FPS: u32 = 25;
 /// The captured ranges: `RecordAnimationRequest.duration_ms` / `.fps`, and
 /// `RecordingConfigInput.viewport_{width,height}`.
 const DURATION_MIN_MS: u64 = 100;
-const DURATION_MAX_MS: u64 = 120_000;
+const DURATION_MAX_MS: u64 = 600_000;
 const MIN_FPS: u32 = 1;
 const MAX_FPS: u32 = 60;
 const WIDTH_MIN: u32 = 320;
@@ -4985,5 +4985,26 @@ mod tests {
                 "no refusal may echo the secret: {message}"
             );
         }
+    }
+
+    #[test]
+    fn record_duration_ceiling_accepts_ten_minutes() {
+        let map = json!({"duration_ms": 600_000})
+            .as_object()
+            .expect("object")
+            .clone();
+        assert_eq!(duration_ms(&map).expect("600000 ms accepted"), 600_000);
+    }
+
+    #[test]
+    fn record_duration_ceiling_refuses_past_ten_minutes() {
+        let map = json!({"duration_ms": 600_001})
+            .as_object()
+            .expect("object")
+            .clone();
+        let error = duration_ms(&map)
+            .expect_err("600001 ms refused")
+            .to_string();
+        assert!(error.contains("100") && error.contains("600000"), "{error}");
     }
 }

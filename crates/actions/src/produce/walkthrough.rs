@@ -124,7 +124,7 @@ const SPEECH_SPEEDS: std::ops::RangeInclusive<f64> = 0.5..=2.0;
 
 /// The recording executor's duration range (`apps/media/src/browser/record.rs`).
 const MIN_DURATION_MS: u64 = 100;
-const MAX_DURATION_MS: u64 = 120_000;
+const MAX_DURATION_MS: u64 = 600_000;
 /// The recording defaults when the caller names none. The executor pins no viewport default, so
 /// the composer must pick one; 1280×720 is the media group's own capture size.
 const DEFAULT_DURATION_MS: u64 = 10_000;
@@ -227,7 +227,7 @@ pub struct GateParent {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RecordIn {
-    /// The clip's length in milliseconds, within `[100, 120000]`. Defaults to 10 000.
+    /// The clip's length in milliseconds, within `[100, 600000]`. Defaults to 10 000.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_ms: Option<u64>,
     /// The capture cadence; defaults to 25.
@@ -1696,5 +1696,41 @@ mod tests {
             serde_json::from_value(raw).expect("a gated human OTP input deserialises");
         let plan = Plan::parse(input).expect("a human OTP with a gate is valid");
         assert!(plan.otp.is_some(), "the human OTP schedules the gate");
+    }
+
+    #[test]
+    fn walkthrough_accepts_180_seconds() {
+        let raw = json!({
+            "html": "<p>a page</p>",
+            "record": {"duration_ms": 180_000},
+        });
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a walkthrough input deserialises");
+        let plan = Plan::parse(input).expect("180 s is within the ten-minute ceiling");
+        assert_eq!(plan.duration_ms, 180_000);
+    }
+
+    #[test]
+    fn walkthrough_refuses_past_600_seconds() {
+        let raw = json!({
+            "html": "<p>a page</p>",
+            "record": {"duration_ms": 600_001},
+        });
+        let input: WalkthroughIn =
+            serde_json::from_value(raw).expect("a walkthrough input deserialises");
+        let Err(error) = Plan::parse(input) else {
+            panic!("600001 ms must be refused");
+        };
+        assert_eq!(error.status, 422);
+        assert!(
+            error
+                .errors
+                .iter()
+                .any(|field| field.field == "record.duration_ms"
+                    && field.detail.contains("100")
+                    && field.detail.contains("600000")),
+            "{:?}",
+            error.errors
+        );
     }
 }
