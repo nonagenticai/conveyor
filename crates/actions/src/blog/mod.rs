@@ -815,16 +815,15 @@ async fn blog_dossier_merge(
                         });
                     if let (Some(supplied), Some(stored)) =
                         (url.as_deref(), document_url.as_deref())
+                        && supplied != stored
                     {
-                        if supplied != stored {
-                            return Err(bad(
-                                "capture_url_mismatch",
-                                format!(
-                                    "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
-                                    reference.source_id
-                                ),
-                            ));
-                        }
+                        return Err(bad(
+                            "capture_url_mismatch",
+                            format!(
+                                "research source '{}' names url {supplied:?}, but capture document {document_id} records {stored:?}",
+                                reference.source_id
+                            ),
+                        ));
                     }
                     if url.is_none() {
                         url = document_url;

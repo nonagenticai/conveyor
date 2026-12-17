@@ -1509,17 +1509,17 @@ async fn blog_publish(
                     .filter(|value| !value.is_empty())
                     .map(str::to_owned)
             });
-        if let Some(stored) = stored_url.as_deref() {
-            if stored != url {
-                return Err(invalid(
-                    &format!("captures[{index}].url"),
-                    "capture_url_mismatch",
-                    format!(
-                        "capture document {} records url {stored:?}, not the supplied {url:?}",
-                        capture.document_id
-                    ),
-                ));
-            }
+        if let Some(stored) = stored_url.as_deref()
+            && stored != url
+        {
+            return Err(invalid(
+                &format!("captures[{index}].url"),
+                "capture_url_mismatch",
+                format!(
+                    "capture document {} records url {stored:?}, not the supplied {url:?}",
+                    capture.document_id
+                ),
+            ));
         }
         let bytes = load_plan_document(&mut *tx, ctx.tenant, capture.document_id, action).await?;
         if bytes.is_empty() {
