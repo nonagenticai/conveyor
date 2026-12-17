@@ -114,7 +114,7 @@ pub(crate) async fn read_pr_status(
             "the repository URL is not a GitHub repository",
         )
     })?;
-    let github = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
+    let github = crate::blog::repository_read_client(&mut *tx, ctx, &repository, action).await?;
 
     let pull = github
         .get_pull(&repo, input.pr_number)

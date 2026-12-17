@@ -393,7 +393,7 @@ pub(crate) async fn verify_retrieval_core(
             "the repository URL is not a GitHub repository",
         )
     })?;
-    let github = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
+    let github = crate::blog::repository_read_client(&mut *tx, ctx, &repository, action).await?;
 
     // The PR must be merged, and verification is pinned to the merge commit GitHub reports.
     let pull = github

@@ -212,6 +212,7 @@ async fn plan(pg: &support::Pg, seeded: &support::Seeded, repository_id: Uuid) -
     })
 }
 
+/// @verify=GA.8 — a PAT credential keeps the existing `/user` DCO identity and one-PR path.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_pr_no_merge() {
     let pg = support::Pg::fresh().await;
