@@ -98271,19 +98271,19 @@
         "detail": {
           "checks": 16,
           "schema": "project-acceptance/v1",
-          "snapshot_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+          "snapshot_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02"
         },
         "file": "docs/evidence/rework/S18.json",
         "probe_id": "projects",
-        "recorded_at": "2026-12-14T20:37:43.570954+00:00",
-        "sha256": "a34f8404952d5c62385e6e1447048b4ff383ffab2392066d184731603eceff39"
+        "recorded_at": "2026-12-17T07:16:16.148515+00:00",
+        "sha256": "70e66add80c6bf1ee3184d8da1bd3fa1051e7934603ad2ef21b4f7be26b53929"
       },
       "id": "project:S18",
       "kind": "project",
       "manifest": "acceptance/programme/S18.toml",
       "plan": "docs/plans/slices/S18-kata-improvement.md",
       "probe": "acceptance/programme/S18.toml gate_checks: S18-project, S18-baseline, S18-charter, S18-contract, S18-review, S18-waivers, S18-pi-cadence, S18-pi-plan, S18-pi-objectives, S18-lessons, S18-wsjf, S18-demo-credits, S18-product, S18-artefact-standard, S18-rework",
-      "reason": "acceptance receipt green: 16 checks passed; probed 2026-12-14T20:37:43.570954+00:00",
+      "reason": "acceptance receipt green: 16 checks passed; probed 2026-12-17T07:16:16.148515+00:00",
       "remediation_issue": null,
       "source": "seed/programme.json",
       "subject": "S18",
