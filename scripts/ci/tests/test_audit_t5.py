@@ -35,6 +35,34 @@ FORBIDDEN_OWNERS = {"FR Test", "conveyor-e2e"}
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|FIXME|PLACEHOLDER|COMING SOON)\b", re.IGNORECASE)
 
 
+def ensure_design_pack() -> None:
+    """Materialise the published design-pack bundle in a clean checkout.
+
+    The scenario-attest job checks out only the head commit; docs/design/data and
+    docs/design/docs are build outputs and absent there. Install the published
+    design-pack-data bundle so the provenance assertions read the real index and
+    pages instead of failing on a missing build artefact.
+    """
+    if OUTPUTS_JS.is_file() and (PACK / "data" / "manifest.json").is_file():
+        return
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    completed = subprocess.run(
+        ["bash", str(installer), "refs/heads/design-pack-data"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            "materialise the design pack failed (exit %s): %s"
+            % (completed.returncode, (completed.stderr or completed.stdout)[-800:])
+        )
+
+
+def setUpModule() -> None:
+    ensure_design_pack()
+
+
 def load_by_path(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -55,7 +83,7 @@ def parse_outputs_index(text: str) -> dict | None:
 
 
 def visible_text(html: str) -> str:
-    text = re.sub(r"<script\b[^>]*>.*?</script\s*>|<style\b[^>]*>.*?</style\s*>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"<script\b[^>]*>.*?</script[^>]*>|<style\b[^>]*>.*?</style[^>]*>", " ", html, flags=re.S | re.I)
     text = re.sub(r"<[^>]+>", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
