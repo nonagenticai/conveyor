@@ -7,6 +7,7 @@ use conveyor_licenses::commands::seed_apps;
 use conveyor_licenses::db;
 
 /// @verify=seed-apps-creates-key
+/// @verify=FRRET.1.1
 #[tokio::test]
 async fn a_fresh_database_gets_the_conveyor_app() {
     let database = common::fresh().await;
@@ -40,7 +41,16 @@ async fn a_fresh_database_gets_the_conveyor_app() {
             .fetch_all(&database.pool)
             .await
             .expect("read the issuers");
-    assert_eq!(issuers, vec!["fr"], "fr issues the conveyor app's licences");
+    assert_eq!(
+        issuers,
+        vec!["agent"],
+        "agent issues the conveyor app's licences"
+    );
+    let fr_owner: i64 = sqlx::query_scalar("SELECT count(*) FROM tenant_owner WHERE key = 'fr'")
+        .fetch_one(&database.pool)
+        .await
+        .expect("count the fr owner");
+    assert_eq!(fr_owner, 0, "the retired fr owner is not seeded");
 
     let plan: Option<String> =
         sqlx::query_scalar("SELECT code FROM plan WHERE app_id = $1 AND region_id IS NULL")
@@ -56,6 +66,7 @@ async fn a_fresh_database_gets_the_conveyor_app() {
 }
 
 /// @verify=seed-apps-idempotent
+/// @verify=FRRET.1.2
 #[tokio::test]
 async fn a_second_run_writes_nothing_and_keeps_the_same_app() {
     let database = common::fresh().await;
@@ -78,4 +89,15 @@ async fn a_second_run_writes_nothing_and_keeps_the_same_app() {
         .await
         .expect("count the conveyor rows");
     assert_eq!(apps, 1, "the unique key is not duplicated by a re-run");
+    let conveyor_id: uuid::Uuid = sqlx::query_scalar("SELECT id FROM app WHERE key = 'conveyor'")
+        .fetch_one(&database.pool)
+        .await
+        .expect("read the conveyor id");
+    let issuers: Vec<String> =
+        sqlx::query_scalar("SELECT owner_key FROM app_issuer WHERE app_id = $1 ORDER BY owner_key")
+            .bind(conveyor_id)
+            .fetch_all(&database.pool)
+            .await
+            .expect("read the issuers");
+    assert_eq!(issuers, vec!["agent"], "a re-run keeps the agent issuer");
 }
