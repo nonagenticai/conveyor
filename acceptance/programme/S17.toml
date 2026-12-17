@@ -2,13 +2,13 @@
 key = "S17"
 name = "Native benchmark harness"
 gate = "`conveyor-bench` is absorbed: the conveyor becomes the whole measurement loop — seed the SWE-bench subset, produce a patch per instance for an arm, run the graded test in a sandbox, parse the log with a ported swebench parser, resolve it, store the verdict, and compare runs."
-gate_checks = ["S17-project", "S17-baseline", "S17-charter", "S17-contract", "S17-review", "S17-waivers", "S17-pi-cadence", "S17-pi-plan", "S17-pi-objectives", "S17-wsjf", "S17-demo-credits", "S17-lessons", "S17-product", "S17-artefact-standard", "S17-rework"]
+gate_checks = ["S17-project", "S17-baseline", "S17-charter", "S17-contract", "S17-review", "S17-waivers", "S17-pi-cadence", "S17-pi-plan", "S17-pi-objectives", "S17-wsjf", "S17-demo-credits", "S17-lessons", "S17-product", "S17-artefact-standard", "S17-rework", "S17-benchmark-gate"]
 [[check]]
 id = "S17-project"
 check = "project"
 status = "active"
 severity = "P0"
-description = "S17 is active"
+description = "S17's live project row is recorded; it is closed only when the measured acceptance is green"
 
 [[check]]
 id = "S17-baseline"
@@ -104,3 +104,10 @@ id = "S17-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S17-benchmark-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests and anchors exercise the declared gate clause by clause: conveyor-bench is absorbed; the conveyor becomes the whole measurement loop; it seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with a ported swebench parser, resolves it, stores the verdict, and compares runs."
+command = "python3 -I scripts/check-s17-benchmark-gate.py --self-test"

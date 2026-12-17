@@ -185,10 +185,23 @@ DATA=(
   # the `delivery-governance` job; this list is the one local/design-pack command list).
   "python3 scripts/check-data-architecture.py --self-test"
   "python3 scripts/check-data-architecture.py --check"
+  # conveyor#2784 (C2/H2): the master entity register, source-of-truth matrix and identity
+  # crosswalk — one system of record per entity, deterministic lookup, no copied row or merge.
+  "bash scripts/ci/tests/master_data.sh"
   "bash scripts/ci/tests/data_architecture_review.sh"
   # #2781: metadata management — the column dictionary, glossary, declared lifecycle classes and
   # external-store inventory; the fixture harness proves every @verify scenario.
   "bash scripts/ci/tests/data_metadata_management.sh"
+  # #2782 P2: data quality rules, read-time measures and data incidents (DATA-GOV.3/4; DA-R10);
+  # the offline checker verifies the migration/catalogue set adds no metric table (D37).
+  "python3 -I scripts/check-data-quality.py --self-test"
+  "python3 -I scripts/check-data-quality.py --check"
+  # #2782: data governance — ownership, classification and retention rows, the coverage read
+  # model and the refusal of a retention policy with no enforcing path; the fixture harness
+  # proves the @verify scenarios.
+  "python3 scripts/check-data-governance.py --self-test"
+  "python3 scripts/check-data-governance.py --check"
+  "bash scripts/ci/tests/data_governance.sh"
   "python3 scripts/check-output-standard.py --self-test"
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
@@ -276,6 +289,10 @@ DATA=(
   "bash scripts/ci/tests/check_study_freshness.sh"
   # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
   "bash scripts/ci/tests/study_remeasure.sh"
+  # #2841: the public programme progress record — the dossier, the V2 Progress tab and the
+  # corrected benefits/programme/architecture corpus (PROGDOC.1–11; browser check when the full
+  # pack and playwright are present).
+  "bash scripts/ci/tests/programme_progress_docs.sh all"
   # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
   "bash scripts/ci/tests/serde_json_audit.sh"
   # #1871: the acceptance live probes retry a transient roll-window failure.
@@ -310,6 +327,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # conveyor#2783: the end-to-end lineage read model — the data.lineage_query scenarios and
+  # the committed gap register, the served operation mirrors and the read-model source bindings.
+  "bash scripts/ci/tests/data_lineage.sh"
   # #2285: the database-derived data bundle — verified install, refusals, the no-input carry and
   # the --data-only producer — plus the PACK_DATA_REF materialisation order.
   "bash scripts/ci/tests/design_pack_data.sh"
@@ -463,6 +483,13 @@ DATA=(
   "bash scripts/ci/tests/portfolio_board.sh"
   # conveyor#2505: the slice prose caps stay met and the registers name the delivered CCR.
   "python3 -I scripts/ci/tests/slice_prose_caps.py"
+  # conveyor#2796 (C2-D5): the Data governance destination — four views, the four states, the
+  # served data.* operations, the UI map/BDD tags and the C2 typed architecture record.
+  "bash scripts/ci/tests/data_app_surface.sh"
+  # conveyor#2796: the C2 data-governance chunk roll-up (governance, quality, lineage, master, registration, surface).
+  "bash scripts/ci/tests/c2_data_rollup.sh"
+  # conveyor#2935: the MEDIA-STUDIO chunk roll-up (demo-film chain, verify-recording, folded studio suites).
+  "bash scripts/ci/tests/studio_rollup.sh"
 )
 
 # PRECHECK — the admission-control subset (#2657). `checks-shard` needs `design-precheck`
@@ -478,6 +505,10 @@ PRECHECK=(
   "python3 -I scripts/verify-claims.py --check"
   "python3 -I scripts/claims/action-residuals.py --check"
   "python3 scripts/check-data-architecture.py --check"
+  "bash scripts/ci/tests/master_data.sh"
+  # conveyor#2782: the governance coverage gate and its fixture harness (cheap, offline).
+  "python3 scripts/check-data-governance.py --check"
+  "bash scripts/ci/tests/data_governance.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-outputs.cjs --allow-unrecorded-commit"
   "bash scripts/ci/tests/output_provenance.sh"
@@ -494,6 +525,8 @@ SURFACES=(
   "node docs/design/scripts/check-v2-delivery.cjs"
   "node docs/design/scripts/check-v2-portfolio.cjs"
   "node docs/design/scripts/check-v2-revisions.cjs"
+  # #2841: the programme Progress tab, P0 definition set, benefits/realisation and tranches.
+  "node docs/design/scripts/check-v2-progress.cjs"
   "node docs/design/scripts/check-studio.cjs"
   "node docs/design/scripts/check-learning.cjs"
   "node docs/design/scripts/check-workbench.cjs"

@@ -1,0 +1,133 @@
+== check: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-5ebd-7d67-a249-07b992604c44",
+      "name": "Board",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06c-mcp-tasks.md",
+    "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+    "key": "S06c",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 7 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "decision_record": {
+        "alternatives": [
+          "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 7 (#526)",
+          "viability verdict \u2014 rework"
+        ],
+        "close_reason": "the retrospective rework of tranche 7 (#526)",
+        "evidence": [
+          {
+            "approved_at": "2026-12-03T17:37:03.299712+00:00",
+            "contract_kind": "statement_of_architecture_work",
+            "id": "01a23cfb-0962-7ba1-8cb1-68d5dc5e236d",
+            "kind": "contract",
+            "status": "live",
+            "title": "Statement of Architecture Work \u2014 S06c MCP Tasks (retrospective, Phase A)"
+          },
+          {
+            "approved_at": "2026-12-04T05:42:42.40845+00:00",
+            "contract_kind": "statement_of_intent",
+            "id": "01a23f93-7483-79ff-9793-b057b57554bc",
+            "kind": "contract",
+            "status": "live",
+            "title": "Statement of Intent \u2014 S06c"
+          },
+          {
+            "approved_at": "2026-12-03T17:36:43.514147+00:00",
+            "contract_kind": "delivery_contract",
+            "id": "01a23cfa-b9d0-753c-9d99-8ae8559b2a0d",
+            "kind": "contract",
+            "status": "live",
+            "title": "Delivery Contract \u2014 S06c MCP Tasks (Phase F, retrospective)"
+          },
+          {
+            "id": "01a2290d-e824-78d5-852d-5a99e17bcaff",
+            "kind": "compliance_review",
+            "level": "compliant",
+            "outcome": null,
+            "reviewed_at": "2026-11-29T20:45:06.964893+00:00"
+          },
+          {
+            "category": "evidence",
+            "id": "01a1e687-2b66-7012-b943-250c421078dc",
+            "kind": "document",
+            "title": "Evidence \u2014 S06c MCP tasks \u2014 a long-running project asks for input"
+          }
+        ],
+        "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 7 (#526)",
+        "schema": "project-decision-record/1",
+        "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+        "summary": "S06c (MCP tasks \u2014 a long-running project asks for input) is closed. The recorded close reason: the retrospective rework of tranche 7 (#526) The delivery was contracted in `01a23cfb-0962-7ba1-8cb1-68d5dc5e236d`, `01a23f93-7483-79ff-9793-b057b57554bc`, `01a23cfa-b9d0-753c-9d99-8ae8559b2a0d`; Phase-G review(s): `01a2290d-e824-78d5-852d-5a99e17bcaff` (compliant).",
+        "viability": "rework"
+      },
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence",
+        "inception-analysis",
+        "architecture-analysis",
+        "architecture-design",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06c-mcp-tasks.md",
+      "plan_status": "built 2026-11-09",
+      "reopen_cost": "one acceptance repair unit (#2870); no scope or delivery change",
+      "reopen_decision_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+      "reopen_reason": "P2 output provenance is unrecorded and the fresh acceptance receipt is red: 34/34 S06c outputs carry provenance.commit=null (pages render unrecorded; shared fix #2918 / batch commit d2427cfadf), and the live delivery contract's Phase-G review 01a2420e-1fbf-76f4-b25b-c0720e505efe cites the unpublished delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3 (published replacement 01a2757d-d272-74c5-ba5e-0c063c799f5b). The new executable capability check S06c-mcp-tasks-gate passes.",
+      "reopen_scope": "S06c acceptance only: the S06c-mcp-tasks-gate capability check stands and passes; P2 output provenance (shared #2918) and the Phase-G review delegation reference remain open",
+      "reopened_at": "2026-12-16T16:46:07.271959+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "MCP tasks \u2014 a long-running project asks for input",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 14
+  }
+}

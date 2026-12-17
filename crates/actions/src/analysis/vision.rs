@@ -1,0 +1,153 @@
+#![forbid(unsafe_code)]
+//! `analyse.vision` — a vision/language model answer over a stored image document (#2484).
+//!
+//! **Declared, not implemented.** The engine's `invoke_external` owns the destination
+//! resolution (the tenant's `vlm` row → `CONVEYOR_EXTERNAL_VLM_URL` → a typed `unconfigured`
+//! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
+//! sealed `vlm.token`, then the action's declared `auth`), the timeout, the breaker, the audit
+//! row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
+//! `crates/api/tests/externals_declared.rs`.
+//!
+//! **The destination is the tenant's own provider.** No platform host is verified for `vlm`
+//! (the tool-estate spec §2 records the gateway catch-all and `/vlm/health` 404), so a tenant
+//! registers its endpoint through `service_endpoint.set` and seals `vlm.token`. The request
+//! body is the action's input unchanged — `{document_id, prompt}` — and the provider's answer
+//! is returned unchanged, as the passthrough document `analyse.inspect` returns.
+//!
+//! **The path is the OpenAI-compatible chat route.** `POST {base}/v1/chat/completions` is the
+//! generic vision-language contract the estate's providers advertise; a provider with another
+//! dialect is configured through its own destination URL.
+
+use std::borrow::Cow;
+
+use crate::registry::ActionRegistration;
+use crate::spec::{
+    ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, HandlerRef, Schema, SchemaRef,
+    Scope, Tenancy,
+};
+
+/// The service key: the tenant's `vlm` row and the sealed `vlm.token`.
+pub const SERVICE: &str = "vlm";
+
+/// The vision provider's answer document, returned unchanged.
+fn passthrough_output() -> Schema {
+    schemars::json_schema!({
+        "type": "object",
+        "description": "The vision provider's answer document, passed through unchanged.",
+        "additionalProperties": true
+    })
+}
+
+/// The request: a stored image document and the prompt to ask about it.
+fn vision_input() -> Schema {
+    schemars::json_schema!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["document_id", "prompt"],
+        "properties": {
+            "document_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The stored image document the model should examine."
+            },
+            "prompt": {
+                "type": "string",
+                "description": "The question or instruction for the vision model."
+            }
+        }
+    })
+}
+
+/// `analyse.vision` — a named vision action over the tenant's `vlm` registration.
+fn vision() -> ActionSpec {
+    ActionSpec {
+        name: Cow::Borrowed("analyse.vision"),
+        version: 1,
+        kind: ActionKind::External,
+        input: SchemaRef::Compiled(vision_input),
+        output: SchemaRef::Compiled(passthrough_output),
+        scopes: Cow::Borrowed(&[Scope::DocumentsRead, Scope::ModelWrite]),
+        idempotent: false,
+        timeout_ms: 120_000,
+        effect: Effect::Spend,
+        confirm: Confirm::None,
+        tenancy: Tenancy::Tenant,
+        agent: AgentHints {
+            tier: AgentTier::None,
+            proposal_required: false,
+        },
+        task_capable: false,
+        captures_usage: true,
+        artefact: None,
+        approval_target: None,
+        handler: HandlerRef::External {
+            service: Cow::Borrowed(SERVICE),
+            method: Cow::Borrowed("POST"),
+            path: Cow::Borrowed("/v1/chat/completions"),
+            auth: None,
+            auth_optional: false,
+            upload: None,
+        },
+    }
+}
+
+inventory::submit! { ActionRegistration::new(vision) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vision_is_an_external_spend_on_the_tenant_vlm() {
+        let spec = vision();
+        assert_eq!(spec.name, "analyse.vision");
+        assert_eq!(spec.version, 1);
+        assert_eq!(spec.kind, ActionKind::External);
+        assert_eq!(spec.effect, Effect::Spend);
+        assert_eq!(spec.tenancy, Tenancy::Tenant);
+        assert_eq!(spec.timeout_ms, 120_000);
+        match &spec.handler {
+            HandlerRef::External {
+                service,
+                method,
+                path,
+                auth,
+                auth_optional,
+                upload,
+            } => {
+                assert_eq!(service.as_ref(), "vlm");
+                assert_eq!(method.as_ref(), "POST");
+                assert_eq!(path.as_ref(), "/v1/chat/completions");
+                assert!(auth.is_none());
+                assert!(!auth_optional);
+                assert!(upload.is_none());
+            }
+            _ => panic!("analyse.vision must dispatch to the tenant's vlm service"),
+        }
+    }
+
+    #[test]
+    fn vision_requires_a_document_and_a_prompt() {
+        let input = vision().input.json();
+        assert_eq!(input["additionalProperties"], serde_json::json!(false));
+        assert_eq!(
+            input["required"],
+            serde_json::json!(["document_id", "prompt"])
+        );
+        assert!(
+            crate::spec::validate_input(
+                &input,
+                &serde_json::json!({"document_id": "0192f5b0-0000-7000-8000-000000000000", "prompt": "what is this?"})
+            )
+            .is_empty()
+        );
+        assert!(
+            !crate::spec::validate_input(
+                &input,
+                &serde_json::json!({"document_id": "0192f5b0-0000-7000-8000-000000000000"})
+            )
+            .is_empty(),
+            "a prompt is required"
+        );
+    }
+}

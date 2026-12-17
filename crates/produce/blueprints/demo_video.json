@@ -82,6 +82,26 @@
       "procedure_key": "merqi.demo_video.retention_plan"
     },
     {
+      "id": "film_storyboard",
+      "action": "produce.film_storyboard",
+      "params": {
+        "brief": "{{ run.inputs.phases.film_storyboard.brief }}",
+        "target_duration_ms": "{{ run.inputs.phases.film_storyboard.target_duration_ms }}",
+        "scenes": "{{ run.inputs.phases.film_storyboard.scenes }}"
+      }
+    },
+    {
+      "id": "film_timeline",
+      "action": "produce.film_timeline",
+      "params": {
+        "storyboard_document": "{{ steps.6.output.document_id }}",
+        "slides": "{{ run.inputs.phases.film_timeline.slides }}",
+        "takes": "{{ run.inputs.phases.film_timeline.takes }}",
+        "stills": "{{ run.inputs.phases.film_timeline.stills }}",
+        "chapters": "{{ run.inputs.phases.film_timeline.chapters }}"
+      }
+    },
+    {
       "id": "screen_capture",
       "action": "media.record_browser",
       "params": {
@@ -92,6 +112,20 @@
         "width": "{{ run.inputs.phases.screen_capture.width }}",
         "height": "{{ run.inputs.phases.screen_capture.height }}",
         "allow_network": true
+      }
+    },
+    {
+      "id": "static_insert",
+      "action": "media.capture_static_insert",
+      "params": {
+        "html": "{{ run.inputs.phases.static_insert.html }}",
+        "document": "{{ run.inputs.phases.static_insert.document }}",
+        "source_message_id": "{{ run.inputs.phases.static_insert.source_message_id }}",
+        "captured_at": "{{ run.inputs.phases.static_insert.captured_at }}",
+        "run_address": "{{ run.inputs.phases.static_insert.run_address }}",
+        "deployed_sha": "{{ run.inputs.phases.static_insert.deployed_sha }}",
+        "title": "{{ run.inputs.phases.static_insert.title }}",
+        "origin": "{{ run.inputs.phases.static_insert.origin }}"
       }
     },
     {
@@ -142,6 +176,17 @@
       }
     },
     {
+      "id": "vo_pack",
+      "action": "produce.vo_pack",
+      "params": {
+        "film": "{{ run.inputs.phases.vo_pack.film }}",
+        "scenes": "{{ run.inputs.phases.vo_pack.scenes }}",
+        "tolerance_seconds": "{{ run.inputs.phases.vo_pack.tolerance_seconds }}",
+        "max_words_per_second": "{{ run.inputs.phases.vo_pack.max_words_per_second }}",
+        "storyboard": "{{ steps.7.output.document_id }}"
+      }
+    },
+    {
       "id": "slides",
       "action": "decks.render",
       "params": {
@@ -171,6 +216,14 @@
       }
     },
     {
+      "id": "demo_film",
+      "action": "produce.demo_film",
+      "params": {
+        "timeline_document": "{{ steps.7.output.document_id }}",
+        "output": "{{ run.inputs.phases.demo_film.output }}"
+      }
+    },
+    {
       "id": "growth_bundle",
       "action": "documents.compose",
       "params": {
@@ -196,6 +249,54 @@
             "category"
           ]
         }
+      }
+    },
+    {
+      "id": "package",
+      "action": "produce.package",
+      "params": {
+        "name": "{{ run.inputs.phases.package.name }}",
+        "version": "{{ run.inputs.phases.package.version }}",
+        "date": "{{ run.inputs.phases.package.date }}",
+        "target_duration_seconds": "{{ run.inputs.phases.package.target_duration_seconds }}",
+        "live_url": "{{ run.inputs.phases.package.live_url }}",
+        "deployed_sha": "{{ run.inputs.phases.package.deployed_sha }}",
+        "selector_totals": "{{ run.inputs.phases.package.selector_totals }}",
+        "selector_corpus_document": "{{ run.inputs.phases.package.selector_corpus_document }}",
+        "films": "{{ run.inputs.phases.package.films }}",
+        "file_map": [
+          {
+            "path": "film/storyboard.json",
+            "document_id": "{{ steps.6.output.document_id }}"
+          },
+          {
+            "path": "film/timeline.json",
+            "document_id": "{{ steps.7.output.document_id }}"
+          },
+          {
+            "path": "capture/static-insert.html",
+            "document_id": "{{ steps.9.output.document.id }}"
+          },
+          {
+            "path": "vo/timing.json",
+            "document_id": "{{ steps.14.output.timing_document_id }}"
+          },
+          {
+            "path": "film/marks.json",
+            "document_id": "{{ steps.17.output.marks_document_id }}"
+          },
+          {
+            "path": "film/demo-film.mp4",
+            "document_id": "{{ steps.17.output.film_document_id }}"
+          }
+        ],
+        "shared_files": "{{ run.inputs.phases.package.shared_files }}",
+        "gaps": "{{ run.inputs.phases.package.gaps }}",
+        "owner_actions": "{{ run.inputs.phases.package.owner_actions }}",
+        "consumer_order": "{{ run.inputs.phases.package.consumer_order }}",
+        "readiness": "{{ run.inputs.phases.package.readiness }}",
+        "e2e": "{{ run.inputs.phases.package.e2e }}",
+        "next_version": "{{ run.inputs.phases.package.next_version }}"
       }
     },
     {

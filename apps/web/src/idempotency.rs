@@ -64,7 +64,7 @@ mod tests {
                 idempotent: true,
             },
             IdempotencyEntry {
-                name: "meetings.schedule".to_owned(),
+                name: "widgets.create".to_owned(),
                 idempotent: false,
             },
         ]

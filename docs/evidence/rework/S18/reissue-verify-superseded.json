@@ -1,0 +1,27 @@
+== check: architecture.contracts_get ==
+{
+  "approval_id": "01a23d03-308a-704a-9940-419a7673b914",
+  "approved_at": "2026-12-03T17:45:55.341594Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "2026-11-28",
+    "approval": "The contract is approved under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The approving role is the Architecture Board and the accepting role is the SRO; the session that authored this pack is neither, so the record must carry the approver's own decision rather than an inference from silence. The project stays active, and this contract does not close it.",
+    "commitments": "S18 delivers the kata loop's measuring instrument on the conveyor's public surface: the `conveyor` arm producer that starts one conveyor run per benchmark instance through the action a person uses, waits for the terminal state and takes the patch from the run's output; version pinning on the run through `subject_kind` and the `capability_agent` or `procedure` id; `benchmark_runs.trend` behind `benchmarks:read`; the improvement job `benchmark.improvement.run`; the baseline and regression semantics; and screen 14's data contract declared for S12. It commits to one measurement path through S17's actions, no new table or event, an explicit promote per suite, and a regression flag that records rather than reverts.",
+    "compliance": "Compliance is demonstrated by the manifest `acceptance/programme/S18.toml` and the plan's \u00a77 gate: `benchmark_arm` for the producer and its three failure classes, `benchmark_trend` for the exact McNemar delta between two versions of one subject, `benchmark_improvement` for the job performing the same calls a person does, `--print-openapi --check-lock` for the served surface, the workspace suite and clippy. The plan records these commands in their historical rbuild form; the compile and lint verdict comes from the GitHub-hosted preflight and the PR's CI, and a filtered test is listed by exact name before it is run.",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "manifest": "`acceptance/programme/S18.toml` is the manifest of record for the project's acceptance. This pack records it as the acceptance reference and does not claim it has been re-run for the record set the pack supplies; because the project stays active, no closure is claimed and no closure check is implied.",
+    "retrospective": "This contract is authored retrospectively for the tranche-9 viability rework. The build carried no contemporaneous contract in the snapshot, so the commitments are read from the slice plan and the record at the 2026-11-28 snapshot and are not presented as an agreement made before the build."
+  },
+  "enacting_actions": [],
+  "id": "01a23d03-271b-7424-9b7e-27c87ae9e65b",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "superseded",
+  "superseded_by_id": "01a28012-152f-769d-a596-01be59460570",
+  "supersedes_id": null,
+  "title": "Delivery Contract \u2014 S18 Kata Continuous Improvement (retrospective, 2026-11-28)",
+  "version": 3
+}

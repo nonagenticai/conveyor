@@ -1,0 +1,37 @@
+{
+  "schema": "data-lineage-gaps/v1",
+  "gaps": [
+    {
+      "code": "record_page_to_document",
+      "status": "closed",
+      "owner": "record",
+      "relation": "record_page_to_document",
+      "detail": "record_page.(version,path,sha256) resolves through record_snapshot.json artefacts[].document.{path,sha256} and sources[kind=documents].items[].id to document.content_hash; the lineage query exposes the path as record_snapshot->artefact->record_page and document->artefact edges with the recorded JSON pointers.",
+      "evidence": "record_page.version = record_snapshot.version; record_page.path = record_snapshot.json#/artefacts[].document.path; record_page.sha256 = record_snapshot.json#/artefacts[].document.sha256; record_snapshot.json#/artefacts[].sections[].sources[kind=documents].items[].id = document.id; document.content_hash"
+    },
+    {
+      "code": "output_page_to_source_rows",
+      "status": "closed",
+      "owner": "documents",
+      "relation": "output_page_to_document",
+      "detail": "docs/output-<document.id>.html resolves by document.id and the document.content_hash provenance hash; document.card_id, document.project_id and document.parent_document_id resolve its source rows.",
+      "evidence": "document.id encoded in docs/output-<id>.html (crates/pack/src/outputs.rs:318-379); document.content_hash = provenance.hash; document.card_id; document.project_id; document.parent_document_id"
+    },
+    {
+      "code": "loose_ledger_references",
+      "status": "open",
+      "owner": "platform",
+      "relation": "loose_ledger_reference",
+      "detail": "loose references without foreign keys remain a schema gap owned by platform: event.aggregate_id, audit_event.resource_id, action_invocation.trace_id, inference_call.run_id, eval_trace.eval_run_id, runner_artefact.object_key, document.external_ref, knowledge_retrieval.capability_id/run_id and development_* evidence. The read model resolves each reference when the target row exists and names a nested open gap when it does not.",
+      "evidence": null
+    },
+    {
+      "code": "fetched_not_persisted_leaf_ids",
+      "status": "open",
+      "owner": "capabilities",
+      "relation": "knowledge_retrieval_leaf_ids",
+      "detail": "knowledge.query fetches leaf_ids live from strata_rag and never persists them; knowledge_retrieval records only pack and hit counts. The lineage read model stops at the knowledge_retrieval row and names this gap with its owner.",
+      "evidence": null
+    }
+  ]
+}

@@ -203,6 +203,7 @@ async fn published_agent_workflow_with(
     workflow_id
 }
 
+/// @verify=AGENT.7 — a direct allowed action is projected with its contract, example and schema.
 #[tokio::test]
 async fn the_run_declares_its_executor_and_the_step_resolves_the_config() {
     let (pg, seeded, running) = fixture().await;
@@ -307,8 +308,25 @@ async fn the_run_declares_its_executor_and_the_step_resolves_the_config() {
     assert_eq!(bodies.len(), 1, "one model call");
     assert_eq!(
         bodies[0]["tools"][0]["function"]["name"], "workflows.list",
-        "a tool-bearing executor sends its tool surface unchanged: {}",
+        "a tool-bearing executor sends its allowed action: {}",
         bodies[0]
+    );
+    let function = &bodies[0]["tools"][0]["function"];
+    let description = function["description"]
+        .as_str()
+        .expect("a direct allowed action carries a description");
+    assert!(description.starts_with("workflows.list."), "{description}");
+    assert!(
+        description.contains("Preserve every nested object"),
+        "the direct action states the nested-object contract: {description}"
+    );
+    assert!(
+        description.contains("Example:"),
+        "the direct action carries an example: {description}"
+    );
+    assert!(
+        function["parameters"].is_object(),
+        "the direct action schema is a JSON schema object: {function}"
     );
 }
 

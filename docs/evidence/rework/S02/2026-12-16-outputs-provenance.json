@@ -1,0 +1,726 @@
+{
+  "counts": {
+    "total": 35,
+    "with_gate": 35,
+    "with_commit": 35,
+    "placeholders": 0,
+    "test_identity_owners": 0,
+    "thin": 1,
+    "retrospective": 12
+  },
+  "measured_at": "2026-12-16T20:04:28.986968+00:00",
+  "outputs": [
+    {
+      "id": "01a2662e-4968-73e1-bd1b-169d770e1f91",
+      "category": "compliance-review",
+      "title": "Compliance Review — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a2662e-4968-73e1-bd1b-169d770e1f91.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 271,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2662e-6325-7aaa-b45e-8967fcc500d2",
+        "hash": "f5073b25962be9a311f79b07e1d8428e480d43b8d02047b61ef2c02b7cf4ce17",
+        "kind": "compliance-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2662e-7724-7690-8673-35c20deab526",
+      "category": "statement-of-architecture-work",
+      "title": "Statement of Architecture Work — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a2662e-7724-7690-8673-35c20deab526.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 160,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2662e-98c3-7d9f-b553-7f66d119deb5",
+        "hash": "258c21ae53db5a5d8919a40d77bf878359c4f1f4ea7353afb8f8976f023c078c",
+        "kind": "statement-of-architecture-work",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a26640-e57f-7219-ad05-fb0614814c97",
+      "category": "evidence",
+      "title": "Evidence — S02 Skeleton — workspace, tenancy, auth, jobs, SSE",
+      "path": "docs/output-01a26640-e57f-7219-ad05-fb0614814c97.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 632,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a26640-ffe5-738e-aa8b-8556db156e3a",
+        "hash": "2058d54874d71ea30d23a3a5fc53cab1b779ab98937fff4f6bbe4392ddcd7362",
+        "kind": "evidence",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a26649-ce88-7023-b755-77dfc1ae430d",
+      "category": "closure-review",
+      "title": "Closure review — S02 (retrospective, 2026-11-21)",
+      "path": "docs/output-01a26649-ce88-7023-b755-77dfc1ae430d.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 368,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a26649-e7fe-7816-ab92-b4828367370b",
+        "hash": "c34014236b13e2d1c72982090a52f381c80b32145468b0d2806cbf2a5080b060",
+        "kind": "closure-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2757c-20b8-7689-a228-018e7ec70f3b",
+      "category": "evidence",
+      "title": "Evidence — S02 Skeleton — workspace, tenancy, auth, jobs, SSE",
+      "path": "docs/output-01a2757c-20b8-7689-a228-018e7ec70f3b.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 632,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2757c-3ffb-7bd6-ba72-4bce688a2501",
+        "hash": "2058d54874d71ea30d23a3a5fc53cab1b779ab98937fff4f6bbe4392ddcd7362",
+        "kind": "evidence",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2757e-0a21-7742-9d21-fcab94f6cff9",
+      "category": "closure-review",
+      "title": "Closure review — S02 (retrospective, 2026-11-21)",
+      "path": "docs/output-01a2757e-0a21-7742-9d21-fcab94f6cff9.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 368,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2757e-2c9d-7ff1-9752-7e43c798f1f6",
+        "hash": "c34014236b13e2d1c72982090a52f381c80b32145468b0d2806cbf2a5080b060",
+        "kind": "closure-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-af33-77dd-a000-b7245459d644",
+      "category": "user-stories",
+      "title": "User stories — Skeleton (S02)",
+      "path": "docs/output-01a27589-af33-77dd-a000-b7245459d644.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 843,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27589-d3a3-7280-ba38-00b3542ea01a",
+        "hash": "24e7d8a0cb83e551576cc7484312c08c3428ad568700605558243868eb41db51",
+        "kind": "user-stories",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-b928-71d4-a5ed-384c8e7f2d6e",
+      "category": "definition-of-ready",
+      "title": "Definition of ready — Skeleton (S02)",
+      "path": "docs/output-01a27589-b928-71d4-a5ed-384c8e7f2d6e.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 675,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27589-d8fb-7ee8-b2e1-d3c7d0bac422",
+        "hash": "d811dbe2553094e7a11aa41d96eaf22033383feb7db91df61b761818f7f9dd22",
+        "kind": "definition-of-ready",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27589-c211-7069-947f-8d6749478b5e",
+      "category": "definition-of-done",
+      "title": "Definition of done — Skeleton (S02)",
+      "path": "docs/output-01a27589-c211-7069-947f-8d6749478b5e.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 458,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a27589-e095-7946-949c-17086c289b72",
+        "hash": "923b9f31222041af203c81b94988e80a339cadeeb6107e1468a2bb6baadcc7a0",
+        "kind": "definition-of-done",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758c-5537-75f7-9cfd-ad40d1f1789f",
+      "category": "architecture-artifact",
+      "title": "Architecture artefact index — S02",
+      "path": "docs/output-01a2758c-5537-75f7-9cfd-ad40d1f1789f.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 241,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758c-8021-7f89-ab67-6159e30bd827",
+        "hash": "dfcfa00cc00d968a29dc53065d1b72e3faa75409c2890a46308ab1cb138e69a2",
+        "kind": "architecture-artifact",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-dd36-74d7-9b55-8da0060364f3",
+      "category": "architecture-artifact-instance",
+      "title": "Driver/goal/objective — S02 Skeleton",
+      "path": "docs/output-01a2758e-dd36-74d7-9b55-8da0060364f3.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 322,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-090f-7fac-8ca3-a196d5d5a207",
+        "hash": "2316afce4f854ab452610e437c289afd836a2c6c8d764bfe4327d0e1f4fd68b6",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-dd36-778f-bf9e-f5c27d31b533",
+      "category": "architecture-artifact-instance",
+      "title": "Stakeholder map — S02 Skeleton",
+      "path": "docs/output-01a2758e-dd36-778f-bf9e-f5c27d31b533.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 303,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-055d-7a62-8945-043618883130",
+        "hash": "4c9929851d26ce10988d98a6643d6e743cbb3c1e9864b2887d808495b6914bc6",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-e39c-7481-8d14-547f12bc63f6",
+      "category": "architecture-artifact-instance",
+      "title": "Requirements catalog — S02 Skeleton",
+      "path": "docs/output-01a2758e-e39c-7481-8d14-547f12bc63f6.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 324,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-0dbc-7393-ad59-577be6e242e0",
+        "hash": "76507a77b39f3430e3d9e4212497b508914315600ab6184f42071115c13a3ba9",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-e39c-755b-94e8-2466cd2a0559",
+      "category": "architecture-artifact-instance",
+      "title": "Business capability map — S02 Skeleton",
+      "path": "docs/output-01a2758e-e39c-755b-94e8-2466cd2a0559.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 283,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-0e11-7b96-a686-754d80740865",
+        "hash": "e97ba37cf10b13bf28bfc6f58c29d975700a62db3cea47e345c00a6c8ee87ae5",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-e39c-728b-8db8-6b5b387e0ee1",
+      "category": "architecture-artifact-instance",
+      "title": "Data entity catalog — S02 Skeleton",
+      "path": "docs/output-01a2758e-e39c-728b-8db8-6b5b387e0ee1.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 304,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-0e12-7850-b147-7baa4a09d57a",
+        "hash": "da41303d6031e6a262793a220378ca7989c0900789e6a93437dca91588a0c9ed",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-e3ae-7613-b596-261f65287716",
+      "category": "architecture-artifact-instance",
+      "title": "Solution concept — S02 Skeleton",
+      "path": "docs/output-01a2758e-e3ae-7613-b596-261f65287716.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 325,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-0de0-7eae-94a3-3bbcbd6b7367",
+        "hash": "30dafc109d8460abc848ca4f7de1c5e6c7475bd00db7a96d1e5955aafbe6456f",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2758e-e879-716e-814e-ce14a0238d52",
+      "category": "architecture-artifact-instance",
+      "title": "Technology standards — S02 Skeleton",
+      "path": "docs/output-01a2758e-e879-716e-814e-ce14a0238d52.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 290,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2758f-0f50-7ec4-a1b5-fb110810ded6",
+        "hash": "c4c235f64f614ddafc212131e800f9d880e0eab15613abae0770c65f1de4cd96",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a27599-f6d4-731c-8e31-30206541830d",
+      "category": "inception-analysis",
+      "title": "Inception Analysis — S02",
+      "path": "docs/output-01a27599-f6d4-731c-8e31-30206541830d.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 667,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-1311-7682-82df-10c5ccacfb00",
+        "hash": "4dd4f075fcc176b84ec66732c7185a8ded80f0f25d10abdfd1e8967ce14c153d",
+        "kind": "inception-analysis",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-2671-753d-bfa6-0e7b0c6cbc51",
+      "category": "architecture-analysis",
+      "title": "Architecture Analysis — S02",
+      "path": "docs/output-01a2759a-2671-753d-bfa6-0e7b0c6cbc51.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 570,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-43b9-7f50-96f8-08f8a4c53ce8",
+        "hash": "5b3744c2f283a28d5e31051f76b06a27e37763d1483d977b8dce5d1f7be97ce7",
+        "kind": "architecture-analysis",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-5620-728d-ada9-9499e40fd692",
+      "category": "architecture-design",
+      "title": "Architecture Design — S02",
+      "path": "docs/output-01a2759a-5620-728d-ada9-9499e40fd692.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 772,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-72ef-7b7a-915b-4d1dca88aebe",
+        "hash": "929230a33626798f3deca4f9512faf5cdfb8b7624d48c9cf782ab12bd1a05ba4",
+        "kind": "architecture-design",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-cc39-7480-9f44-1b9d80d3d755",
+      "category": "delivery-contract",
+      "title": "Delivery Contract — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a2759a-cc39-7480-9f44-1b9d80d3d755.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 115,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759a-e9e1-73e5-900c-184425dd1565",
+        "hash": "f7a105e015c432631aa6964e706e8ae2111b04415278809d759b816a524108f2",
+        "kind": "delivery-contract",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-e2c7-734f-b42c-5933837ce510",
+      "category": "project-baseline",
+      "title": "Project Baseline — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a2759a-e2c7-734f-b42c-5933837ce510.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 179,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-017e-709b-90ae-39a5b745c069",
+        "hash": "cb3a51449fd06ee75f78b10cbc7ab839f9e25ac337d99ebb23357cdd229d2314",
+        "kind": "project-baseline",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759a-e3a3-73a7-9a49-56fdc52da37e",
+      "category": "statement-of-architecture-work",
+      "title": "Statement of Architecture Work — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a2759a-e3a3-73a7-9a49-56fdc52da37e.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 160,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-024f-7f17-b3f0-f1bee99e4c11",
+        "hash": "258c21ae53db5a5d8919a40d77bf878359c4f1f4ea7353afb8f8976f023c078c",
+        "kind": "statement-of-architecture-work",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2759b-8778-7563-ab26-6752ca503c6a",
+      "category": "project-dossier",
+      "title": "Project dossier — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1485)",
+      "path": "docs/output-01a2759b-8778-7563-ab26-6752ca503c6a.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 889,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2759b-a82b-79c6-bfb1-8408aa9746bd",
+        "hash": "e1eb0cb7b6dbbce926c0a8406af4d76daf9a36a7aeb8ac2a214cf40003a49e7d",
+        "kind": "project-dossier",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275a9-f415-766d-9b97-ec6ec5f6d3c0",
+      "category": "project-brief",
+      "title": "Project Brief — S02 (retrospective, 2026-11-21)",
+      "path": "docs/output-01a275a9-f415-766d-9b97-ec6ec5f6d3c0.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 1212,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275aa-1951-7aff-8191-ce0db7114be7",
+        "hash": "210f5b1623ccd5c1e015128c223808a85f87d9f04ac384801eaa96b7ab68298f",
+        "kind": "project-brief",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ab-70e4-72c6-adff-d096eed353f6",
+      "category": "acceptance-criteria",
+      "title": "Acceptance criteria — Skeleton (S02)",
+      "path": "docs/output-01a275ab-70e4-72c6-adff-d096eed353f6.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 662,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275ab-943a-7e30-ab97-73891571db7b",
+        "hash": "4b97a7674e7d531c81201376eb659d72f40f891010d9425fdd0c75017f95bd64",
+        "kind": "acceptance-criteria",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ad-8690-748e-a4e5-5f58cb5a958c",
+      "category": "project-registers",
+      "title": "Project registers — S02",
+      "path": "docs/output-01a275ad-8690-748e-a4e5-5f58cb5a958c.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 332,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275ad-a6b6-7fc8-91a1-197adf07eb79",
+        "hash": "b033fc123bce93cf6fe1864f999bb835981e71263ccd2f59e74bcb388eb9340e",
+        "kind": "project-registers",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b0-f878-7626-8a4a-ceb00b45ba92",
+      "category": "waiver",
+      "title": "Waiver Position — S02",
+      "path": "docs/output-01a275b0-f878-7626-8a4a-ceb00b45ba92.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 376,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b1-14c4-7a66-8e65-1809394a6efa",
+        "hash": "c8932eede4388bc7eb4362e2b4018ea5b0d83d6a0ad09bd4c5b1572bbfc9e5b3",
+        "kind": "waiver",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b2-347b-74b7-ac99-d3265f139faa",
+      "category": "change-control",
+      "title": "Change Control — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a275b2-347b-74b7-ac99-d3265f139faa.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 237,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b2-4ee2-786f-9d73-84a8909cd83f",
+        "hash": "38b7b2b593d6b1849a48ba4aad10b2159662d03733ac8b9f8f4c73ae2ffa69bd",
+        "kind": "change-control",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b2-36b7-72aa-9137-b8a4fb0e2025",
+      "category": "compliance-review",
+      "title": "Compliance Review — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a275b2-36b7-72aa-9137-b8a4fb0e2025.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 505,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b2-5308-7f36-9488-8d95673d360f",
+        "hash": "499367ff5881bddee8e07f62d88759dcdea4cc9cfa60b045514755397bd9d86a",
+        "kind": "compliance-review",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b2-3799-76be-ba83-14c30a866c9f",
+      "category": "project-wbs",
+      "title": "Project WBS — S02 (Skeleton — workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+      "path": "docs/output-01a275b2-3799-76be-ba83-14c30a866c9f.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 235,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b2-538d-71f3-8f10-730e391379d7",
+        "hash": "3ff181f31a555767b6c215dfcbd713a666b9125dc8408cc58b8267fcf0022579",
+        "kind": "project-wbs",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275b3-f7e4-708e-b7d7-4bebb90ea4d7",
+      "category": "statement-of-intent",
+      "title": "Statement Of Intent — Skeleton — workspace, tenancy, auth, jobs, SSE",
+      "path": "docs/output-01a275b3-f7e4-708e-b7d7-4bebb90ea4d7.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 1249,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275b4-16e5-7b83-9fd5-be1a2654819a",
+        "hash": "aa324c346dd58713308ca14c62f3b75879980bad1925d578036186a2b19b6c28",
+        "kind": "statement-of-intent",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ba-ef41-761d-85bf-e749fd16db3b",
+      "category": "architecture-artifact-instance",
+      "title": "S02 — Skeleton solution concept — rendered svg",
+      "path": "docs/output-01a275ba-ef41-761d-85bf-e749fd16db3b.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 68,
+      "page_is_rendered_svg": true,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275bb-09d9-7d4d-b002-fc603f34a629",
+        "hash": "e958cacc987531339537d3f7c5271dc38b86b976072b6e608becfdf0c72f8a59",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a275ba-f2e9-726e-9f2c-e1d66d4d1fb5",
+      "category": "architecture-artifact-instance",
+      "title": "S02 — Skeleton capability map — rendered svg",
+      "path": "docs/output-01a275ba-f2e9-726e-9f2c-e1d66d4d1fb5.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 68,
+      "page_is_rendered_svg": true,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a275bb-0d09-7fbd-bb86-3bca52a21b4f",
+        "hash": "64a080177c8eb6b4c6d04480d944a3dfb91728010ff8ef647018b269e7ffaf4b",
+        "kind": "architecture-artifact-instance",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    },
+    {
+      "id": "01a2805c-4921-7115-aadb-dc4df00bef40",
+      "category": "epic",
+      "title": "Epic — S02 Skeleton — workspace, tenancy, auth, jobs, SSE",
+      "path": "docs/output-01a2805c-4921-7115-aadb-dc4df00bef40.html",
+      "author": "georgiedekker",
+      "page_exists": true,
+      "page_words": 506,
+      "page_is_rendered_svg": false,
+      "placeholder_hits": [],
+      "provenance": {
+        "commit": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+        "gate": "01a2805c-6683-7903-bbd5-79123e2c3eb4",
+        "hash": "efec443bdd6a8dbf69bac22ee0b7a696f2f61450eaf7b15710ed805199fbc3fc",
+        "kind": "epic",
+        "owner": "georgiedekker",
+        "status": "active",
+        "version": 1
+      }
+    }
+  ],
+  "project": "S02",
+  "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+  "remaining_gaps": [
+    "12 of 35 S02 outputs were authored retrospectively and carry '(retrospective' titles; re-authoring them is outside this acceptance-repair unit and would edit shared published data",
+    "thin body: 01a2759a-cc39-7480-9f44-1b9d80d3d755; below the 120-word threshold, not re-authored here"
+  ],
+  "schema": "output-provenance-measurement/v1",
+  "snapshot": {
+    "generated_at": "2026-12-16T19:42:30.894189+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "path": "docs/design/data"
+  }
+}

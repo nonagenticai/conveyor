@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-analysis
-related_project: T9, C1
+related_project: T9, C1, C2
 rationale: the measured as-is architecture baseline across the business, application, data and technology domains, so TOGAF phases B–D and the future-state target model are written against facts rather than intent.
 ---
 
@@ -24,7 +24,7 @@ Every current-state claim below is one of:
 
 1. **a resolving repository path** (verified with `test -e` at authoring time);
 2. **a named spec section** (`docs/SPEC_V2.md` §…);
-3. **a measured count** read from `docs/design/data/coverage.json` (70 project rows; vocabulary
+3. **a measured count** read from `docs/design/data/coverage.json` (72 project rows; vocabulary
    `built | partial | planned | absent | proposed | standing | archived | unproven`),
    `docs/design/data/actions.json` (the served-action census, build output, version 1) or
    `seed/organisation.json` (the seeded organisation spine).
@@ -67,24 +67,24 @@ organisation families: `industries.*` (3), `departments.*` (2), `jobs.*` (7), `j
 
 ### 2.2 Programmes and projects in the seed
 
-`seed/programme.json` holds **70 project rows** (`projects` array). The measured status breakdown
+`seed/programme.json` holds **72 project rows** (`projects` array). The measured status breakdown
 from `docs/design/data/coverage.json` `summary.projects` is:
 
 | Measured status | Count |
 |---|---|
 | `built` | 2 (S08, S10) |
 | `standing` | 1 (PLATFORM) |
-| `planned` | 17 |
+| `planned` | 19 |
 | `unproven` | 49 |
 | `archived` | 1 (S06a) |
 | `partial` / `absent` / `proposed` | 0 |
-| **Total** | **70** |
+| **Total** | **72** |
 
-Open-unit position: **32** rows with open units, **38** without. By track: `v1` 26, `v2` 22,
-`merqi` 12, `programme` 7, `agent` 1, `maturity` 1, `web` 1.
+Open-unit position: **34** rows with open units, **38** without. By track: `v1` 26, `v2` 22,
+`merqi` 12, `programme` 7, `agent` 1, `maturity` 3, `web` 1.
 
 The seed's own lifecycle `status` field measures a different axis and is reported separately so the
-two are not conflated: `closed` 51, `active` 14, `draft` 2, `paused` 2, `archived` 1.
+two are not conflated: `closed` 51, `active` 15, `draft` 2, `paused` 2, `archived` 1.
 
 ### 2.3 Business services that run today
 
@@ -341,7 +341,7 @@ state.
 
 ### 6.2 Application with no data owner
 
-- **28 of 70 project rows measure zero actions, zero modules and zero tables**; **39 of 70 measure
+- **29 of 72 project rows measure zero actions, zero modules and zero tables**; **40 of 71 measure
   zero actions** (`docs/design/data/coverage.json`). Where no action family exists, no served
   application service owns a data aggregate.
 - **Two executable-process vocabularies coexist.** `crates/workflow` (the V1 DAG engine, kept until
@@ -377,7 +377,7 @@ state.
 
 ### 6.5 Proof gap (the headline)
 
-**49 of 70 rows are `unproven`** by the coverage record's live-probe rule and **17 are `planned`**;
+**49 of 72 rows are `unproven`** by the coverage record's live-probe rule and **19 are `planned`**;
 only **2 are `built`** (S08, S10) and **1 is `standing`** (PLATFORM). The served surface is broad
 (925 actions) while the proven surface is narrow. The as-is baseline is therefore
 **code-present, proof-thin**, and every statement of "live" beyond §1.1's 2026-11-10 record is

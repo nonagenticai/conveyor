@@ -93,7 +93,7 @@ pub async fn resolve_targets_tx(
                 "action-service-unconfigured",
                 format!(
                     "{action}: the strata_rag endpoint is not configured \
-                     (CONVEYOR_STRATA_RAG_URL is unset or malformed)"
+                     (CONVEYOR_EXTERNAL_STRATA_RAG_URL is unset or malformed)"
                 ),
             )
         })?;

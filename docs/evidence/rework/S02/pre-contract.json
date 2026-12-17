@@ -1,0 +1,22 @@
+{
+  "approval_id": "01a23cf6-d53c-724f-85a7-53e86532e340",
+  "approved_at": "2026-12-03T17:32:23.337872Z",
+  "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "body": {
+    "acceptance_at": "the repository tree and the published evidence recorded for S02 at the 2026-11-21 retrospective snapshot; no PR number or deployed revision is claimed",
+    "compliance": "S02 commits the ten-member workspace, the eleven platform tables under forced RLS, the OIDC/dev login path, the fail-closed app_licence gate, the fenced job runner and the replaying SSE stream. acceptance/programme/S02.toml is run by scripts/verify-project.py against the published snapshot; a red manifest blocks closure. The long-job proof issue #2 named is landed in this batch as `apps/server/tests/jobs_lease_two_workers.rs` (P2.1–P2.3) and passes locally at d367a4a9; the Phase-G review is recorded at level compliant with that evidence.",
+    "retrospective": true
+  },
+  "enacting_actions": [],
+  "id": "01a23cf6-c36c-7eb8-b9c1-81c8613ef477",
+  "kind": "delivery_contract",
+  "phase_code": "f",
+  "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "status": "live",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Delivery Contract — S02 Skeleton (retrospective, 2026-11-21)",
+  "version": 2
+}

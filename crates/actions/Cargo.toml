@@ -42,6 +42,9 @@ conveyor-analysis = { path = "../analysis" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
+# #2649/#2679: the acceptance-contract compiler and embedded bindings behind the work-package
+# scenario-contract facts. One-way (actions -> spec-ir -> domain); no transport or action edge.
+conveyor-spec-ir = { path = "../spec-ir" }
 # #2748: the deterministic stored-ZIP writer behind the package archive export.
 conveyor-zipstore = { path = "../zipstore" }
 # #1735 P2/P3: the per-case benchmark session's exec transport (Session/ExecOut). The sandbox

@@ -1,0 +1,574 @@
+{
+  "key": "media_production",
+  "service": "media_production",
+  "destination": "internal",
+  "title": "Media production",
+  "owner": "production",
+  "auth_adapter": "none",
+  "licence_app": null,
+  "status": "draft",
+  "health_path": "/health",
+  "tools": [
+    {
+      "key": "analyse_app",
+      "action": "analyse.app"
+    },
+    {
+      "key": "analyse_assess",
+      "action": "analyse.assess"
+    },
+    {
+      "key": "analyse_brand",
+      "action": "analyse.brand"
+    },
+    {
+      "key": "analyse_compare",
+      "action": "analyse.compare"
+    },
+    {
+      "key": "analyse_content",
+      "action": "analyse.content"
+    },
+    {
+      "key": "analyse_design_tokens",
+      "action": "analyse.design_tokens",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "analyse_environment",
+      "action": "analyse.environment",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "analyse_extract_frames",
+      "action": "analyse.extract_frames",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "analyse_fixes_rank",
+      "action": "analyse.fixes_rank"
+    },
+    {
+      "key": "analyse_report",
+      "action": "analyse.report"
+    },
+    {
+      "key": "analyse_report_pdf",
+      "action": "analyse.report_pdf"
+    },
+    {
+      "key": "analyse_site",
+      "action": "analyse.site"
+    },
+    {
+      "key": "analyse_video",
+      "action": "analyse.video"
+    },
+    {
+      "key": "decks_animate",
+      "action": "decks.animate"
+    },
+    {
+      "key": "decks_render",
+      "action": "decks.render",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "decks_slide_preview",
+      "action": "decks.slide_preview"
+    },
+    {
+      "key": "decks_templates",
+      "action": "decks.templates"
+    },
+    {
+      "key": "documents_get",
+      "action": "documents.get"
+    },
+    {
+      "key": "jobs_get",
+      "action": "jobs.get"
+    },
+    {
+      "key": "media_analyze_audio",
+      "action": "media.analyze_audio"
+    },
+    {
+      "key": "media_analyze_video",
+      "action": "media.analyze_video"
+    },
+    {
+      "key": "media_capabilities",
+      "action": "media.capabilities"
+    },
+    {
+      "key": "media_captions",
+      "action": "media.captions"
+    },
+    {
+      "key": "media_capture_static_insert",
+      "action": "media.capture_static_insert",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "media_compile_video",
+      "action": "media.compile_video",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_concat_audio",
+      "action": "media.concat_audio",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_export_captions",
+      "action": "media.export_captions",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_generate_deck",
+      "action": "media.generate_deck",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "media_generate_video",
+      "action": "media.generate_video"
+    },
+    {
+      "key": "media_inspect_app",
+      "action": "media.inspect_app",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_mux_video",
+      "action": "media.mux_video",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_ocr",
+      "action": "media.ocr"
+    },
+    {
+      "key": "media_prepare_image",
+      "action": "media.prepare_image",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "media_probe_video",
+      "action": "media.probe_video"
+    },
+    {
+      "key": "media_produce_video",
+      "action": "media.produce_video",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_record_browser",
+      "action": "media.record_browser",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_render_html",
+      "action": "media.render_html",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_render_segment",
+      "action": "media.render_segment",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_render_static_insert",
+      "action": "media.render_static_insert",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_render_timeline",
+      "action": "media.render_timeline",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_run_gherkin",
+      "action": "media.run_gherkin",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_thumbnail",
+      "action": "media.thumbnail",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "media_verify_recording",
+      "action": "media.verify_recording",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "media_verify_selectors",
+      "action": "media.verify_selectors",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "produce_blueprints",
+      "action": "produce.blueprints"
+    },
+    {
+      "key": "produce_brief",
+      "action": "produce.brief"
+    },
+    {
+      "key": "produce_deck",
+      "action": "produce.deck",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "produce_deliver",
+      "action": "produce.deliver",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "produce_demo_film",
+      "action": "produce.demo_film"
+    },
+    {
+      "key": "produce_film_plan",
+      "action": "produce.film_plan"
+    },
+    {
+      "key": "produce_film_storyboard",
+      "action": "produce.film_storyboard"
+    },
+    {
+      "key": "produce_film_timeline",
+      "action": "produce.film_timeline",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "produce_package",
+      "action": "produce.package",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "produce_publish_youtube",
+      "action": "produce.publish_youtube",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "produce_qc",
+      "action": "produce.qc"
+    },
+    {
+      "key": "produce_redesign",
+      "action": "produce.redesign"
+    },
+    {
+      "key": "produce_render",
+      "action": "produce.render",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "produce_run",
+      "action": "produce.run",
+      "idempotency": "required",
+      "verification": "runs_get",
+      "verify": {
+        "read_back": "runs_get"
+      }
+    },
+    {
+      "key": "produce_scene_plan",
+      "action": "produce.scene_plan",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "produce_script",
+      "action": "produce.script"
+    },
+    {
+      "key": "produce_still",
+      "action": "produce.still",
+      "idempotency": "required",
+      "verification": "jobs_get",
+      "verify": {
+        "read_back": "jobs_get"
+      }
+    },
+    {
+      "key": "produce_storyboard",
+      "action": "produce.storyboard"
+    },
+    {
+      "key": "produce_vo_pack",
+      "action": "produce.vo_pack"
+    },
+    {
+      "key": "produce_walkthrough",
+      "action": "produce.walkthrough"
+    },
+    {
+      "key": "runs_get",
+      "action": "runs.get"
+    },
+    {
+      "key": "studio_caption_transcribe",
+      "action": "studio.caption_transcribe"
+    },
+    {
+      "key": "studio_caption_update",
+      "action": "studio.caption_update",
+      "idempotency": "required",
+      "verification": "studio_timeline_get",
+      "verify": {
+        "read_back": "studio_timeline_get"
+      }
+    },
+    {
+      "key": "studio_clip_regenerate",
+      "action": "studio.clip_regenerate"
+    },
+    {
+      "key": "studio_clip_renarrate",
+      "action": "studio.clip_renarrate"
+    },
+    {
+      "key": "studio_clip_voiceover",
+      "action": "studio.clip_voiceover",
+      "idempotency": "required",
+      "verification": "studio_timeline_get",
+      "verify": {
+        "read_back": "studio_timeline_get"
+      }
+    },
+    {
+      "key": "studio_media_generate",
+      "action": "studio.media_generate"
+    },
+    {
+      "key": "studio_media_import",
+      "action": "studio.media_import",
+      "idempotency": "required",
+      "verification": "studio_media_list",
+      "verify": {
+        "read_back": "studio_media_list"
+      }
+    },
+    {
+      "key": "studio_media_list",
+      "action": "studio.media_list"
+    },
+    {
+      "key": "studio_presence_list",
+      "action": "studio.presence_list"
+    },
+    {
+      "key": "studio_presence_report",
+      "action": "studio.presence_report"
+    },
+    {
+      "key": "studio_preview_render",
+      "action": "studio.preview_render"
+    },
+    {
+      "key": "studio_project_create",
+      "action": "studio.project_create",
+      "idempotency": "required",
+      "verification": "studio_project_get",
+      "verify": {
+        "read_back": "studio_project_get"
+      }
+    },
+    {
+      "key": "studio_project_get",
+      "action": "studio.project_get"
+    },
+    {
+      "key": "studio_proposal_decide",
+      "action": "studio.proposal_decide",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "studio_propose",
+      "action": "studio.propose"
+    },
+    {
+      "key": "studio_render_finalize",
+      "action": "studio.render_finalize",
+      "idempotency": "required",
+      "verification": "documents_get",
+      "verify": {
+        "read_back": "documents_get"
+      }
+    },
+    {
+      "key": "studio_render_start",
+      "action": "studio.render_start"
+    },
+    {
+      "key": "studio_render_status",
+      "action": "studio.render_status"
+    },
+    {
+      "key": "studio_timeline_apply",
+      "action": "studio.timeline_apply",
+      "idempotency": "required",
+      "verification": "studio_timeline_get",
+      "verify": {
+        "read_back": "studio_timeline_get"
+      }
+    },
+    {
+      "key": "studio_timeline_create",
+      "action": "studio.timeline_create",
+      "idempotency": "required",
+      "verification": "studio_timeline_get",
+      "verify": {
+        "read_back": "studio_timeline_get"
+      }
+    },
+    {
+      "key": "studio_timeline_get",
+      "action": "studio.timeline_get"
+    },
+    {
+      "key": "studio_timeline_restore",
+      "action": "studio.timeline_restore",
+      "idempotency": "required",
+      "verification": "studio_timeline_get",
+      "verify": {
+        "read_back": "studio_timeline_get"
+      }
+    },
+    {
+      "key": "studio_timeline_revert",
+      "action": "studio.timeline_revert",
+      "idempotency": "required",
+      "verification": "studio_timeline_get",
+      "verify": {
+        "read_back": "studio_timeline_get"
+      }
+    },
+    {
+      "key": "studio_timeline_revisions",
+      "action": "studio.timeline_revisions"
+    }
+  ]
+}

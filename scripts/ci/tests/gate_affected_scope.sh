@@ -249,6 +249,28 @@ grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or bui
 [ ! -s "$SB/test-invocations" ] \
   && ok "a hooks-only diff runs no package test target" \
   || bad "a hooks-only diff must run no package test target"
+
+# 2e. An acceptance-manifest-only diff has no Rust surface either: acceptance/programme/*.toml is
+# declarative verifier data, mapped by affected.py to no package and read by no crate. Counting
+# it as Rust surface made a docs+manifest diff demand the test Postgres and compile locally.
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b acceptance-only
+mkdir -p "$REPO/acceptance/programme"
+printf '[project]\nkey = "S00"\n' > "$REPO/acceptance/programme/S00.toml"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m acceptance-only
+rm -f "$SB/clippy-invocations"
+if run_gate "demo-pkg"; then ok "an acceptance-only diff passes the gate"; else
+  bad "an acceptance-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
+  && ok "check 1 treats an acceptance-only diff as no Rust surface" \
+  || bad "check 1 must treat acceptance/ as non-Rust data (RUST_SURFACE empty)"
+[ ! -s "$SB/clippy-invocations" ] \
+  && ok "an acceptance-only diff runs no clippy" \
+  || bad "an acceptance-only diff must run no clippy"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "an acceptance-only diff runs no package test target" \
+  || bad "an acceptance-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.

@@ -39,7 +39,7 @@ fn set_kek() {
 fn set_env(base: &str) {
     // SAFETY: set before the first `Strata::from_env` call in this binary.
     unsafe {
-        std::env::set_var("CONVEYOR_STRATA_RAG_URL", base);
+        std::env::set_var("CONVEYOR_EXTERNAL_STRATA_RAG_URL", base);
     }
 }
 

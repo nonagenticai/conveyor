@@ -72,8 +72,8 @@ Run from the repo root (the `$PWD` mount is the worktree, `/work` inside):
 
 ```bash
 # 1. Charon: extract the shipped crate to `.llbc`. The extraction is scoped to
-#    the items named in `proof/scripts/extract.sh` (the `Step` lines below plus
-#    the wave 1 and wave 2 items; see "Dropped" below).
+#    the items named by the link descriptors under `proof/links/*.toml` (the
+#    legacy wave leaves plus each scenario's kernel; see "Dropped" below).
 docker run --rm -v "$PWD:/work" -w /work conveyor-proof:local bash -lc 'cd /work && \
   charon cargo --preset=aeneas \
     --dest-file /work/proof/extracted/proof_core.llbc \
@@ -90,10 +90,20 @@ docker run --rm \
   bash -lc 'aeneas -backend lean extracted/proof_core.llbc'
 ```
 
-`proof/scripts/extract.sh` runs exactly these two commands. It omits a
-`--start-from` whose item is no longer present in the crate (a rename) instead
-of letting Charon abort the whole extraction, so a rename surfaces as a failing
-`lake build` at the `#check` in `Proof.lean` — see "Control scripts" below.
+`proof/scripts/extract.sh` runs exactly these two commands. The `--start-from`
+list comes from the link descriptors under `proof/links/*.toml` via
+`python3 scripts/proof/links.py --start-from` (descriptors in filename order,
+items in declared order); the legacy delivery/wave leaves live in
+`proof/links/legacy.toml` and each proved scenario has its own descriptor
+(`proof/links/<verify>.toml`: verify id, theorem, source file, theory module
+and extraction items). `links.py` checks that every item's last `::` segment is
+declared as `pub fn|const|enum|struct` in its descriptor's source file, and
+extraction fails fast with a named error
+(`<descriptor>: item <item> is absent from <source>`) before any Docker call or
+`lake build` when an item is renamed or removed — no item is skipped or
+silently dropped. `python3 scripts/proof/links.py --check` validates the
+descriptors and declarations on their own. A new proved kernel is added by
+writing a descriptor, not by editing `extract.sh`.
 
 Charon drives `charon-driver` on the image's `nightly-2026-11-25` (the
 toolchain the Charon build needs); the workspace's `rust-toolchain.toml`
@@ -169,10 +179,11 @@ linked declarations (`ceiling_permits`, `Scope.granted_to`, `wip_slots`).
 
 ### Dropped / opaque
 
-The extraction is `--start-from`-scoped to the proved items in
-`proof/scripts/extract.sh` (`Step`, wave 1's `RunStatus`/`ApprovalStatus`/`DecisionKind`/`decide`/
-`tolerated`, and wave 2's `Effect::rank`, `ceiling_permits`, `Role::ALL`/`as_str`/`is_admin`/
-`is_kata_executor`, `Scope::granted_to`, `wip_slots`) because a whole-crate extraction does not
+The extraction is `--start-from`-scoped to the proved items declared in
+`proof/links/*.toml` (`legacy.toml`: `Step`, wave 1's `RunStatus`/`ApprovalStatus`/`DecisionKind`/
+`decide`/`tolerated`, and wave 2's `Effect::rank`, `ceiling_permits`, `Role::ALL`/`as_str`/
+`is_admin`/`is_kata_executor`, `Scope::granted_to`, `wip_slots`; scenario descriptors:
+`board::decide_move` and `approval::decide_separation`) because a whole-crate extraction does not
 elaborate against the pinned Aeneas Lean library:
 
 - `impl FromStr for Step`, `Role::parse` and `Scope::parse` call `Iterator::find`, and Aeneas
@@ -235,7 +246,7 @@ surface; the translation is.
 
 | Script | Mutation | Assertion |
 |---|---|---|
-| `proof/scripts/negative-control.sh` (P2) | rename `pub fn requires` → `requires_renamed` | the `#check` link is gone, so `lake build` **fails** |
+| `proof/scripts/negative-control.sh` (P2) | rename `pub fn requires` → `requires_renamed` (and `decide_move`, `decide_separation`) | extraction **fails** with the named descriptor/item error before `lake build` |
 | `proof/scripts/mutation-check.sh` (P4) | one mutation per extracted decision (`Ci` requires `Merge`; wave 1's `run`, `approval`, `version`; wave 2's `effect` `<=`→`<`, `scope` `EvalsApprove` Admin→false, `wip` capped returns `cap`) | the corresponding statement is violated, so `lake build` **fails** |
 
 Wave 2's mutations mutate `ceiling_permits` (`<=` becomes `<`), `Scope::granted_to` (the literal
@@ -409,3 +420,34 @@ theorem must be an exact declaration in `proof/Proof.lean` (not a substring). Th
 also carries `proof_digest` alongside `theory_digest` and `extracted_digest`. `verify-slice.sh`
 ends by running the same standalone check over `proof/certificates/*.json`, and `proof.yml`
 requires the committed verifier record to equal the fresh output.
+
+## Declared links, generated rules and the approvals kernel (#2912)
+
+`proof/links/*.toml` (`conveyor-extraction-link/v1`) are the extraction descriptors:
+`legacy.toml` carries the wave leaves, `svc-10.2.toml` and `svc-08.2.toml` carry each proved
+scenario's verify id, theorem, theory module, source file and Charon `--start-from` items.
+`scripts/proof/links.py --check` validates them and `proof/scripts/extract.sh` reads them; an
+absent or renamed item is a named extraction error (`<descriptor>: item <item> is absent from
+<source>`), never a skip. `scripts/proof/extraction-index.py` records the descriptors in the
+generated index's `links` array.
+
+`crates/spec-ir rules` compiles a total ordered decision table (`proof/rules/<name>.toml`,
+`conveyor.decision-table/v1`) into a pure-core Lean module
+(`proof/lean/Conveyor/Rules/<Name>.lean` with a total `decide` and exhaustive `vectors`), the
+canonical runtime JSON + vectors, and a generated pure-Python module (`scripts/ci/<name>_rules.py`).
+`scripts/proof/rules_runtime.py --check <name>` verifies the three agree. `verify_route` in
+`scripts/ci/issue_contract.py` is the first non-Rust consumer: the table replaces the hand-written
+branch chain while the detail templates stay in Python, and `proof/Proof.lean` proves
+`verify_route_holds` over the generated vectors. Its certificate uses schema
+`conveyor.generated-rules-certificate/v1` (`proof/certificates/verify_route.json`).
+
+`crates/proof-core/src/approval.rs::decide_separation` is the extracted `approvals.decide`
+separation kernel (implementer before requester; D77 sole-holder human waiver);
+`crates/store/src/approval.rs` calls it with no duplicate copy. `Conveyor.Domain.Approval` states
+the normative theory, `spec-ir contracts` lowers the merged `svc-08.2` contract (`409 conflict`,
+`row_count 0 approval_decision`) to `svc_08_2_semantics`, and `proof/Proof.lean` proves
+`svc_08_2_holds` over the extracted kernel. `proof/certificates/svc-08.2.json` names its own
+`theory`/`implementation` paths; `proof/verifier/<theorem>.json` records every theorem
+(`svc_10_2_holds`, `svc_08_2_holds`, `verify_route_holds`). `scripts/ci/tests/proof_rules.sh`
+harnesses the five `@verify` ids (`BRIDGE-LINKS-1`, `BRIDGE-RULES-1`, `BRIDGE-RULES-2`,
+`BRIDGE-KERNEL-2`, `BRIDGE-CLASS-5`).

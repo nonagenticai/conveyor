@@ -17,7 +17,7 @@ This is the plateau schedule for the programme. It reads three records and adds 
 - the as-is architecture, [`current-state.md`](current-state.md) §2–§6;
 - the target and its transition, [`future-state.md`](future-state.md) §2–§7;
 - the per-tranche entry and exit states, [`state-by-tranche.md`](state-by-tranche.md) §2–§4,
-  derived from `seed/programme.json` (70 project rows) and `seed/programme-definition.json`
+  derived from `seed/programme.json` (71 project rows) and `seed/programme-definition.json`
   (tranches 0–16).
 
 It is a **plan of plateaus**, not a delivery status, not a full ADM run and not a live
@@ -88,7 +88,7 @@ The seed declares **no plateau**: `seed/programme-definition.json` `projects` re
 `adm_phase` and `programme_stage` only. `state-by-tranche.md` §1 rule 2 therefore reports a
 plateau only where the project's own plan declares one in its frontmatter (a `plateau:` line) or
 its ADM phase/plateau line; every other cell is `—` and means "the seed and the plan declare none".
-No plateau is inferred from `adm_phase` (54 of 70 seed rows carry `adm_phase: G`) or from
+No plateau is inferred from `adm_phase` (55 of 71 seed rows carry `adm_phase: G`) or from
 `programme_stage`.
 
 Six projects declare a plateau in the PSA/HLD/SD vocabulary; they are the only project plateaus in
@@ -103,7 +103,7 @@ this plan:
 | M5T | PSA + HLD (`P-M5T-PSA`, `P-M5T-HLD`) (+ capability) | `docs/plans/merqi/M5T/statement-of-architecture-work.md` (PSA), `architecture-analysis.md` and `delivery-contract.md` (HLD + capability) |
 | W1 | HLD (proposed) (`P-W1-HLD`) | `docs/plans/web-presence.md` line 20 ("Preliminary and HLD (proposed)") |
 
-The other 64 projects are `—` under this rule (§4).
+The other 65 projects are `—` under this rule (§4).
 
 ## 2. Programme plateaus
 
@@ -113,7 +113,7 @@ seed itself names no programme plateau. The Board ratifies or re-cuts the groupi
 
 | Key | Tranches | Projects | Views fixed | Definition of done | Gap to the next plateau |
 |---|---|---|---|---|---|
-| `P-programme-2026` | none (as-is) | none — the baseline reads every seed row | business, application, data, technology as measured (`current-state.md` §2–§5) | the as-is description resolves and the coverage record is committed (70 rows) | the tranche-0 outputs are not yet baselined |
+| `P-programme-2026` | none (as-is) | none — the baseline reads every seed row | business, application, data, technology as measured (`current-state.md` §2–§5) | the as-is description resolves and the coverage record is committed (71 rows) | the tranche-0 outputs are not yet baselined |
 | `P-programme-D1-spine` | 0–3 | 16 | organisation spine, plan spine, decision ledger, action registry, tool platform, PM job | seed exits T0–T3; coverage regenerated (G-04) | governance, forums, cadence, operations, UI and the agent interface are absent |
 | `P-programme-D2-governance` | 4–6 | 20 | ADM/artefacts, forums, cadence, board/card, requirements, documents, operations incl. `ops.host_*`, agent direct interface, procedures | seed exits T4–T6; coverage regenerated | knowledge/memory, MCP tasks, connectors, process engine, instruments |
 | `P-programme-D3-knowledge` | 7–9 | 9 | knowledge and memory, MCP tasks, connectors, one procedure engine, eval/benchmark/hillclimb, compiled prompt | seed exits T7–T9; coverage regenerated; G-05 one-run-path evidence (T0 gate) | RACI, UI build-out, self-development, tool authoring/BYO, the one loop |
@@ -173,14 +173,14 @@ T15, A1, T12. DoD: T10–T13 exits; T12's audited loop within budget and one bas
 **`P-programme-D5-product` — after tranches 14–15.**
 Views: business — merqi registration/audit/design (M0–M2), web presence (W1), sales (M3),
 marketing (M4), content production/analysis/redesign (M5A–M5C), content tool estate (M5T), video
-studio (M5V), growth/Twenty (M6), CMMI-5 loop (C1), blog programme and asset register; application
+studio (M5V), growth/Twenty (M6), CMMI-5 loop (C1), data governance (C2), blog programme and asset register; application
 — `produce.*`, `media.*`, `studio.*`, `analyse.*`, `webdesign.*`, `publish.*`,
 `service_endpoint.*`; AS-31/AS-33 remain `ABSENT` until the M3/M4 design gate decides the
 typed-card contract (`future-state.md` §3.4); data — tenant endpoints, produced assets,
 `document` + one MinIO object, the tool catalogue; technology — licences/metering gate paid calls,
-media path, external harness. Projects: M0, M1, M2, W1, ASSET, BLOG-PROGRAMME, C1, M3, M4, M5A,
+media path, external harness. Projects: M0, M1, M2, W1, ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A,
 M5B, M5C, M5T, M5V, M6. DoD: the T14 exit (M0's set accepted, M1/M2 publish, W1's boundary
-defined) and the T15 exit (M3/M4/M5A–M5C BDD acceptance; W1/C1/BLOG-PROGRAMME/ASSET; M6 only on
+defined) and the T15 exit (M3/M4/M5A–M5C BDD acceptance; W1/C1/C2/BLOG-PROGRAMME/ASSET; M6 only on
 a measured case); coverage regenerated. Gap: the w2v estate still runs.
 
 **`P-programme-TARGET` — after tranche 16.**
@@ -214,7 +214,7 @@ carries no artefact obligation. "No declared artefact" is not a waiver from the 
 | `P-tranche-12` | 12 / planned | tool authoring and BYO are governed | T15 | T12 exit: every tranche-12 project meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared | `P-tranche-13` |
 | `P-tranche-13` | 13 / planned | one-organisation loop accepted: strategy → delivery → operations → lesson, audited and within budget | A1, T12 | T13 exit (as seeded): T12 meets its acceptance with published evidence; review records continue/pause/stop. Artefacts: none declared | `P-tranche-14` |
 | `P-tranche-14` | 14 / planned | as-is audit, target design and the publication seam's boundary are defined | M0, M1, M2, W1 | T14 exit: M0's definition set accepted; M1 and M2 publish; W1's boundary defined; review records continue/pause/stop. Artefacts: W1 HLD-set (proposed) | `P-tranche-15` |
-| `P-tranche-15` | 15 / planned | Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; web content publishes into the harness | ASSET, BLOG-PROGRAMME, C1, M3, M4, M5A, M5B, M5C, M5T, M5V, M6 | T15 exit: M3/M4/M5A–M5C meet their BDD acceptance; W1/C1/BLOG-PROGRAMME/ASSET meet theirs; M6 reopens only on a measured case; review records continue/pause/stop. Artefacts: M5T PSA-set + HLD-set (SAW adds capability) | `P-tranche-16` |
+| `P-tranche-15` | 15 / planned | Marketing and Sales run as typed-card service contracts; content is produced and analysed; licences and metering gate paid calls; the CMMI-5 loop is standing; the record's data is catalogued, governed, traceable and identity-resolved; web content publishes into the harness | ASSET, BLOG-PROGRAMME, C1, C2, M3, M4, M5A, M5B, M5C, M5T, M5V, M6 | T15 exit: M3/M4/M5A–M5C meet their BDD acceptance; W1/C1/C2/BLOG-PROGRAMME/ASSET meet theirs; M6 reopens only on a measured case; review records continue/pause/stop. Artefacts: M5T PSA-set + HLD-set (SAW adds capability) | `P-tranche-16` |
 | `P-tranche-16` | 16 / planned | the remaining w2v services retire with measured parity; the old applications are untouched (D4) | M7 | T16 exit: parity evidence per service, signed drop register, live probes pass, old applications untouched. Artefacts: none declared | none |
 
 **Seed text and project set disagree in four places** (`state-by-tranche.md` §5 item 3). This plan
@@ -324,12 +324,13 @@ exit (`seed/programme-definition.json`).
 | BLOG-PROGRAMME | 15 | — | — | `docs/plans/blog/00-INDEX.md` |
 | ASSET | 15 | — | — | `docs/plans/asset-authoring-synthesis.md` |
 
-### 4.5 Tracks `agent`, `maturity` and `web` — the 3 projects
+### 4.5 Tracks `agent`, `maturity` and `web` — the 4 projects
 
 | Key | Track | T | Declared plateau | Artefact set | Acceptance that moves it |
 |---|---|---|---|---|---|
 | A1 | agent | 13 | — | — | `docs/plans/inception/agent-layer/2026-12-08-agent-layer-state.md` |
 | C1 | maturity | 15 | — | — | `docs/plans/maturity/C1-measurement-and-improvement.md` |
+| C2 | maturity | 15 | — | — | `docs/plans/maturity/C2-data-governance-and-management.md` |
 | W1 | web | 14 | **HLD (proposed)** (`P-W1-HLD`) | HLD-set | `docs/SPEC_V2.md` §12 W1; declaration `docs/plans/web-presence.md` |
 
 ## 5. Validation
@@ -350,9 +351,9 @@ exit (`seed/programme-definition.json`).
 
 ### 5.2 The gaps the model reveals
 
-1. **64 of 70 projects have no declared plateau.** Six declare one: GEMBA-WALK, T19, T19F, T20,
+1. **66 of 72 projects have no declared plateau.** Six declare one: GEMBA-WALK, T19, T19F, T20,
    M5T and W1. By track: `v1` 0 of 26, `v2` 3 of 22, `merqi` 1 of 12, `programme` 1 of 7,
-   `agent` 0 of 1, `maturity` 0 of 1, `web` 1 of 1. The seed declares none for any row. A
+   `agent` 0 of 1, `maturity` 0 of 2, `web` 1 of 1. The seed declares none for any row. A
    delivery project therefore reaches a design gate without a recorded plateau obligation unless
    its own plan adds one.
 2. **No project declares SD.** The deepest declared plateau is HLD; T20 and M5T add a
@@ -366,7 +367,7 @@ exit (`seed/programme-definition.json`).
    has a recorded review outcome.
 5. **Four seed exit/project-set disagreements** (§3): T0 omits GEMBA-WALK, T13 omits A1, T15
    names W1 and omits M5T/M5V. The plateau membership follows the seed; the exit text does not.
-6. **The computed tranche disagrees for 18 rows** (A1, ASSET, BLOG-PROGRAMME, C1, M0–M2, M3–M5V,
+6. **The computed tranche disagrees for 19 rows** (A1, ASSET, BLOG-PROGRAMME, C1, C2, M0–M2, M3–M5V,
    M6, M7, T20, W1), because the seed `depends_on` graph does not chain the merqi increment and
    T20 to their declared tranches (`state-by-tranche.md` §5 item 1). The plateau membership uses
    the declared tranche, not the computed level.
@@ -378,9 +379,9 @@ exit (`seed/programme-definition.json`).
    evidence) beside PSA/HLD/SD. `programme_stage` in the seed uses `definition`, `delivery` and
    `capability` too. The two vocabularies are not reconciled.
 9. **Proof is programme-wide absent (G-13).** Only S08 and S10 are `built`/`PROVEN`; 49 rows are
-   `unproven` and 17 `planned`. No plateau's exit evidence can be a live proof today; the best
+   `unproven` and 18 `planned`. No plateau's exit evidence can be a live proof today; the best
    available evidence is a seed review record and the coverage record.
-10. **`adm_phase` cannot distinguish plateaus.** 54 of 70 seed rows carry `adm_phase: G`; nine
+10. **`adm_phase` cannot distinguish plateaus.** 55 of 71 seed rows carry `adm_phase: G`; nine
     carry `A`, six `Preliminary`, one `None`. A plateau derived from `adm_phase` would collapse
     most of the programme into one cell.
 
@@ -428,7 +429,7 @@ These are the Board's or the owner's to settle; no session decides them.
 5. **No invented artefact or acceptance.** Every artefact set is `docs/SPEC_V2.md` §8.1; every
    acceptance is `docs/SPEC_V2.md` §12 or a cited project plan; every project key is a
    `seed/programme.json` row. `—` is written where no plateau is declared.
-6. **No resolved disagreements.** The four seed exit/set disagreements and the 18
+6. **No resolved disagreements.** The four seed exit/set disagreements and the 19
    declared/computed tranche differences are reported, not resolved; changing either is a reviewed
    seed change.
 7. **No programme or tranche plateau is reached.** Only tranche 0 is `closed`; the delivery

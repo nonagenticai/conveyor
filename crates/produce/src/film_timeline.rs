@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 /// The document schema written to the stored timeline document.
 pub const SCHEMA: &str = "film.timeline/1";
 
+/// The schema identifier a voice-over timing manifest carries (`produce.vo_pack`).
+pub const VOICE_OVER_SCHEMA: &str = crate::vo_pack::TIMING_SCHEMA;
+
 /// What a chapter is: an animated slide, a recorded clip or a held still.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -36,12 +39,31 @@ pub enum Point {
 }
 
 /// One recorded mark: its key and offset in seconds.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Mark {
     #[serde(default)]
     pub key: String,
     #[serde(default)]
     pub at_seconds: f64,
+}
+
+/// One narration timing manifest: the stored `produce.vo_pack` timing document
+/// (`conveyor.vo_timing/1`), carrying each scene's key and measured WAV document id.
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+pub struct VoiceOverDocument {
+    #[serde(default)]
+    pub schema: Option<String>,
+    #[serde(default)]
+    pub scenes: Vec<VoiceOverScene>,
+}
+
+/// One scene of a voice-over timing manifest.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct VoiceOverScene {
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub wav_document_id: String,
 }
 
 /// One take's marks document: `{marks: [{key, at_seconds}], end_seconds?}`.
@@ -67,6 +89,10 @@ pub struct ChapterInput {
     /// The caller-supplied duration for a slide or still chapter (clip chapters derive theirs
     /// from their resolved range). Must be positive and finite when present.
     pub seconds: Option<f64>,
+    /// The chapter-local marks carried onto the resolved timeline row.
+    pub marks: Vec<Mark>,
+    /// The chapter's caption text, carried onto the resolved timeline row when present.
+    pub captions: Option<String>,
 }
 
 /// One named take and its marks document.
@@ -110,6 +136,16 @@ pub struct ResolvedChapter {
     pub image: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub narration_key: Option<String>,
+    /// The stored narration WAV document resolved from `narration_key` against the voice-over
+    /// timing manifest, when one was supplied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub narration_document: Option<String>,
+    /// The chapter-local marks carried from the authored chapter.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<Mark>,
+    /// The chapter's caption text, when authored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub captions: Option<String>,
     /// The stored clip document id named by the take of a clip chapter.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip_document: Option<String>,
@@ -240,6 +276,36 @@ pub enum TimelineError {
         key: String,
         value: f64,
     },
+    #[error(
+        "chapter {key:?} names narration key {narration_key:?}, which is not in the voice-over document"
+    )]
+    UnknownNarrationKey {
+        index: usize,
+        key: String,
+        narration_key: String,
+    },
+    #[error("the voice-over timing document carries schema {schema:?}, not {expected:?}")]
+    InvalidVoiceOverSchema { schema: String, expected: String },
+    #[error("voice-over scene {index} has no key")]
+    EmptyVoiceOverKey { index: usize },
+    #[error("voice-over scene {index} repeats the key {key:?}")]
+    DuplicateVoiceOverKey { index: usize, key: String },
+    #[error("voice-over scene {key:?} has no wav_document_id")]
+    EmptyVoiceOverDocument { index: usize, key: String },
+    #[error("chapter {key:?} mark {mark_index} has no key")]
+    EmptyChapterMark {
+        index: usize,
+        key: String,
+        mark_index: usize,
+    },
+    #[error("chapter {key:?} mark {mark:?} has an invalid position ({at_seconds}s)")]
+    InvalidChapterMark {
+        index: usize,
+        key: String,
+        mark_index: usize,
+        mark: String,
+        at_seconds: f64,
+    },
 }
 
 impl TimelineError {
@@ -275,6 +341,13 @@ impl TimelineError {
             Self::InvalidMark { .. } => "invalid_mark",
             Self::InvalidTakeEnd { .. } => "invalid_take_end",
             Self::InvalidSeconds { .. } => "invalid_seconds",
+            Self::UnknownNarrationKey { .. } => "unknown_narration_key",
+            Self::InvalidVoiceOverSchema { .. } => "not_a_voice_over",
+            Self::EmptyVoiceOverKey { .. } => "empty_key",
+            Self::DuplicateVoiceOverKey { .. } => "duplicate_key",
+            Self::EmptyVoiceOverDocument { .. } => "empty_document",
+            Self::EmptyChapterMark { .. } => "empty_mark",
+            Self::InvalidChapterMark { .. } => "invalid_mark",
         }
     }
 
@@ -295,6 +368,19 @@ impl TimelineError {
                 format!("chapters[{index}].image")
             }
             Self::InvalidSeconds { index, .. } => format!("chapters[{index}].seconds"),
+            Self::UnknownNarrationKey { index, .. } => {
+                format!("chapters[{index}].narration_key")
+            }
+            Self::InvalidVoiceOverSchema { .. }
+            | Self::EmptyVoiceOverKey { .. }
+            | Self::DuplicateVoiceOverKey { .. }
+            | Self::EmptyVoiceOverDocument { .. } => "voice_over_document".to_owned(),
+            Self::EmptyChapterMark {
+                index, mark_index, ..
+            } => format!("chapters[{index}].marks[{mark_index}].key"),
+            Self::InvalidChapterMark {
+                index, mark_index, ..
+            } => format!("chapters[{index}].marks[{mark_index}].at_seconds"),
             Self::MissingStart { index, .. } => format!("chapters[{index}].start"),
             Self::MissingEndPoint { index, .. }
             | Self::MissingTakeEnd { index, .. }
@@ -342,9 +428,46 @@ pub fn compile(
     takes: &[TakeInput],
     stills: &[StillInput],
     chapters: &[ChapterInput],
+    voice_over: Option<&VoiceOverDocument>,
 ) -> Result<Vec<ResolvedChapter>, TimelineError> {
     if chapters.is_empty() {
         return Err(TimelineError::EmptyChapters);
+    }
+
+    // Index the voice-over timing manifest by scene key: each chapter's `narration_key`
+    // resolves to that scene's stored WAV document id.
+    let mut narration_docs: Option<BTreeMap<String, String>> = None;
+    if let Some(document) = voice_over {
+        if let Some(schema) = document.schema.as_deref()
+            && schema.trim() != VOICE_OVER_SCHEMA
+        {
+            return Err(TimelineError::InvalidVoiceOverSchema {
+                schema: schema.to_owned(),
+                expected: VOICE_OVER_SCHEMA.to_owned(),
+            });
+        }
+        let mut map = BTreeMap::new();
+        for (index, scene) in document.scenes.iter().enumerate() {
+            let key = scene.key.trim();
+            if key.is_empty() {
+                return Err(TimelineError::EmptyVoiceOverKey { index });
+            }
+            if map.contains_key(key) {
+                return Err(TimelineError::DuplicateVoiceOverKey {
+                    index,
+                    key: key.to_owned(),
+                });
+            }
+            let wav = scene.wav_document_id.trim();
+            if wav.is_empty() {
+                return Err(TimelineError::EmptyVoiceOverDocument {
+                    index,
+                    key: key.to_owned(),
+                });
+            }
+            map.insert(key.to_owned(), wav.to_owned());
+        }
+        narration_docs = Some(map);
     }
 
     let mut slides = BTreeSet::new();
@@ -470,7 +593,48 @@ pub fn compile(
                 value: seconds,
             });
         }
-        let narration_key = chapter.narration_key.clone();
+        let narration_key = chapter
+            .narration_key
+            .as_deref()
+            .map(str::trim)
+            .filter(|key| !key.is_empty())
+            .map(str::to_owned);
+        let narration_document = match (&narration_key, &narration_docs) {
+            (Some(narration_key), Some(docs)) => {
+                Some(docs.get(narration_key).cloned().ok_or_else(|| {
+                    TimelineError::UnknownNarrationKey {
+                        index,
+                        key: key.to_owned(),
+                        narration_key: narration_key.clone(),
+                    }
+                })?)
+            }
+            _ => None,
+        };
+        let mut chapter_marks = Vec::with_capacity(chapter.marks.len());
+        for (mark_index, mark) in chapter.marks.iter().enumerate() {
+            let mark_key = mark.key.trim();
+            if mark_key.is_empty() {
+                return Err(TimelineError::EmptyChapterMark {
+                    index,
+                    key: key.to_owned(),
+                    mark_index,
+                });
+            }
+            if !mark.at_seconds.is_finite() || mark.at_seconds < 0.0 {
+                return Err(TimelineError::InvalidChapterMark {
+                    index,
+                    key: key.to_owned(),
+                    mark_index,
+                    mark: mark_key.to_owned(),
+                    at_seconds: mark.at_seconds,
+                });
+            }
+            chapter_marks.push(Mark {
+                key: mark_key.to_owned(),
+                at_seconds: mark.at_seconds,
+            });
+        }
         let resolved = match chapter.kind {
             ChapterKind::Slide => {
                 let Some(slide) = chapter
@@ -503,6 +667,9 @@ pub fn compile(
                     seconds: chapter.seconds,
                     image: None,
                     narration_key,
+                    narration_document,
+                    marks: chapter_marks,
+                    captions: chapter.captions.clone(),
                     clip_document: None,
                 }
             }
@@ -570,6 +737,9 @@ pub fn compile(
                     seconds: Some(end_seconds - start_seconds),
                     image: None,
                     narration_key,
+                    narration_document,
+                    marks: chapter_marks,
+                    captions: chapter.captions.clone(),
                     clip_document: take.document.clone(),
                 }
             }
@@ -608,6 +778,9 @@ pub fn compile(
                     seconds: chapter.seconds,
                     image: Some(document),
                     narration_key,
+                    narration_document,
+                    marks: chapter_marks,
+                    captions: chapter.captions.clone(),
                     clip_document: None,
                 }
             }

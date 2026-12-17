@@ -12,6 +12,10 @@ The index is a BUILD OUTPUT, never a tracked file: `scripts/ci/build-design-pack
 it, and the publish's manifest rehash names it. A hand edit is caught by `--check`, which
 regenerates the bytes in memory and refuses to agree with a stale or forged file.
 
+The index also carries `links`: the declared extraction link descriptors under `proof/links/*.toml`
+(#2912), loaded through `scripts/proof/links.py` and sorted deterministically, so a reader sees
+which scenario kernels drive the extraction and which legacy leaves stay in the start-from list.
+
 `gaps` are carried verbatim from each manifest's `gaps` list, with the manifest that named them,
 plus the #2581 conformance audit's rows from `proof/audit/conformance.json`, each carrying
 `{verify, reason, kind, source, evidence}` where `kind` is the audit classification
@@ -40,6 +44,7 @@ generator to run.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import sys
@@ -72,6 +77,18 @@ ENV_KEYS = {
     "run_id": "GITHUB_RUN_ID",
     "sha": "GITHUB_SHA",
 }
+
+
+def _load_links_module():
+    """Load the sibling `links.py` by path (independent of cwd and sys.path)."""
+    path = Path(__file__).resolve().parent / "links.py"
+    spec = importlib.util.spec_from_file_location("proof_links", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_LINKS = _load_links_module()
 
 
 def repo_root() -> Path:
@@ -160,6 +177,7 @@ def build(root: Path, environ: dict[str, str] | None = None) -> dict:
 
     extractions.sort(key=lambda row: (row["source"], str(row.get("verify")), str(row.get("theorem"))))
     gaps.sort(key=lambda row: (row["source"], str(row.get("verify")), str(row.get("reason"))))
+    links = _LINKS.index_rows(root)
 
     return {
         "schema": SCHEMA,
@@ -167,6 +185,7 @@ def build(root: Path, environ: dict[str, str] | None = None) -> dict:
         "manifests": sorted(sources),
         "extractions": extractions,
         "gaps": gaps,
+        "links": links,
     }
 
 
@@ -240,14 +259,16 @@ def main(argv: list[str] | None = None) -> int:
         _, document = generate(root)
         print(
             f"extraction-index: {label} is current "
-            f"({len(document['extractions'])} extraction(s), {len(document['gaps'])} gap(s))"
+            f"({len(document['extractions'])} extraction(s), {len(document['gaps'])} gap(s), "
+            f"{len(document['links'])} link(s))"
         )
         return 0
 
     _, document = write(root)
     print(
         f"extraction-index: wrote {label} "
-        f"({len(document['extractions'])} extraction(s), {len(document['gaps'])} gap(s))"
+        f"({len(document['extractions'])} extraction(s), {len(document['gaps'])} gap(s), "
+        f"{len(document['links'])} link(s))"
     )
     return 0
 

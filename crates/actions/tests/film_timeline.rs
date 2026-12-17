@@ -19,6 +19,27 @@ fn tiny_mp4() -> Vec<u8> {
     bytes
 }
 
+/// A complete RIFF/WAVE file declaring `seconds` at 8 kHz 8-bit mono.
+fn wav_seconds(seconds: f64) -> Vec<u8> {
+    let data_len = (seconds * 8000.0).round() as u32;
+    let mut bytes = Vec::with_capacity(44 + data_len as usize);
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36 + data_len).to_le_bytes());
+    bytes.extend_from_slice(b"WAVE");
+    bytes.extend_from_slice(b"fmt ");
+    bytes.extend_from_slice(&16u32.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&8000u32.to_le_bytes());
+    bytes.extend_from_slice(&8000u32.to_le_bytes());
+    bytes.extend_from_slice(&1u16.to_le_bytes());
+    bytes.extend_from_slice(&8u16.to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_len.to_le_bytes());
+    bytes.resize(bytes.len() + data_len as usize, 0);
+    bytes
+}
+
 async fn create_document(
     running: &support::Running,
     title: &str,
@@ -225,4 +246,194 @@ async fn marks_resolve_into_stored_chapter_timeline() {
     assert_eq!(chapters[2]["image"], json!(png_id));
     assert_eq!(chapters[2]["seconds"].as_f64().expect("still seconds"), 9.0);
     assert_eq!(chapters[2]["narration_key"], "B6");
+}
+
+/// DI-2.1 — `produce.film_timeline` accepts a stored `produce.vo_pack` timing manifest as
+/// `voice_over_document` and resolves each chapter's `narration_key` to its stored WAV document
+/// id; the stored timeline carries the resolved narration document to `produce.demo_film`.
+// @verify=DI-2.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn voice_over_document_resolves_narration_keys() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let storyboard = json!({
+        "schema": "film.storyboard/1",
+        "brief": "voice-over wiring film",
+        "target_duration_ms": 8000,
+        "total_duration_ms": 8000,
+        "scenes": [
+            {"id": "S01", "index": 0, "seconds": 4.0, "kind": "slide", "visual": "v", "on_screen_text": "", "narration": "narration one"},
+            {"id": "B1", "index": 1, "seconds": 4.0, "kind": "clip", "visual": "v", "on_screen_text": "", "narration": "narration two"}
+        ]
+    });
+    let storyboard_id = create_document(
+        &running,
+        "Film storyboard",
+        "application/json",
+        storyboard.to_string().as_bytes(),
+    )
+    .await;
+
+    let wav_s01 = create_document(&running, "narration S01", "audio/wav", &wav_seconds(1.5)).await;
+    let wav_b1 = create_document(&running, "narration B1", "audio/wav", &wav_seconds(2.0)).await;
+
+    let timing = json!({
+        "schema": "conveyor.vo_timing/1",
+        "film": "voice-over wiring film",
+        "scenes": [
+            {
+                "key": "S01",
+                "seconds": 4.0,
+                "duration_seconds": 1.5,
+                "text": "narration one",
+                "words": 2,
+                "words_per_second": 1.33,
+                "wav_document_id": wav_s01
+            },
+            {
+                "key": "B1",
+                "seconds": 4.0,
+                "duration_seconds": 2.0,
+                "text": "narration two",
+                "words": 2,
+                "words_per_second": 1.0,
+                "wav_document_id": wav_b1
+            }
+        ],
+        "totals": {
+            "scene_count": 2,
+            "seconds": 8.0,
+            "duration_seconds": 3.5,
+            "words": 4,
+            "words_per_second": 1.14,
+            "max_scene_words_per_second": 1.33
+        }
+    });
+    let timing_id = create_document(
+        &running,
+        "Voice-over timing",
+        "application/json",
+        timing.to_string().as_bytes(),
+    )
+    .await;
+
+    let marks = json!({
+        "marks": [
+            {"key": "B1", "at_seconds": 0.0},
+            {"key": "B2", "at_seconds": 4.0}
+        ],
+        "end_seconds": 4.0
+    });
+    let marks_id = create_document(
+        &running,
+        "part-a marks",
+        "application/json",
+        marks.to_string().as_bytes(),
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "produce.film_timeline",
+            "dev:alice",
+            json!({
+                "storyboard_document": storyboard_id,
+                "voice_over_document": timing_id,
+                "slides": ["S01"],
+                "takes": [{"name": "part-a", "marks_document": marks_id}],
+                "chapters": [
+                    {
+                        "key": "S01",
+                        "kind": "slide",
+                        "slide": "S01",
+                        "narration_key": "S01",
+                        "seconds": 4.0,
+                        "marks": [{"key": "intro", "at_seconds": 1.0}],
+                        "captions": "Opening caption"
+                    },
+                    {
+                        "key": "B1",
+                        "kind": "clip",
+                        "source": "part-a",
+                        "start": "mark:B1",
+                        "end": "mark:B2",
+                        "narration_key": "B1"
+                    }
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "produce.film_timeline: {body}");
+    assert_eq!(body["output"]["chapter_count"], json!(2));
+    let document_id = Uuid::parse_str(
+        body["output"]["document_id"]
+            .as_str()
+            .expect("the stored timeline document id"),
+    )
+    .expect("the document id is a uuid");
+
+    let stored: Value =
+        serde_json::from_slice(&document_bytes(&pg, seeded.tenant, document_id).await)
+            .expect("the timeline document is JSON");
+    let chapters = stored["chapters"]
+        .as_array()
+        .expect("the stored chapters array");
+    assert_eq!(chapters.len(), 2, "{stored}");
+    assert_eq!(chapters[0]["key"], "S01");
+    assert_eq!(chapters[0]["narration_key"], "S01");
+    assert_eq!(
+        chapters[0]["narration_document"],
+        json!(wav_s01),
+        "slide narration_key resolves to its stored WAV document id: {stored}"
+    );
+    assert_eq!(chapters[0]["marks"][0]["key"], "intro");
+    assert_eq!(chapters[0]["marks"][0]["at_seconds"].as_f64().unwrap(), 1.0);
+    assert_eq!(chapters[0]["captions"], "Opening caption");
+    assert_eq!(chapters[1]["key"], "B1");
+    assert_eq!(chapters[1]["narration_key"], "B1");
+    assert_eq!(
+        chapters[1]["narration_document"],
+        json!(wav_b1),
+        "clip narration_key resolves to its stored WAV document id: {stored}"
+    );
+
+    // A narration_key with no matching voice-over scene is refused by field, and nothing stores.
+    let (status, error) = running
+        .invoke(
+            "produce.film_timeline",
+            "dev:alice",
+            json!({
+                "storyboard_document": storyboard_id,
+                "voice_over_document": timing_id,
+                "slides": ["S01"],
+                "takes": [{"name": "part-a", "marks_document": marks_id}],
+                "chapters": [
+                    {
+                        "key": "S01",
+                        "kind": "slide",
+                        "slide": "S01",
+                        "narration_key": "MISSING",
+                        "seconds": 4.0
+                    }
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{error}");
+    assert_eq!(
+        error["errors"][0]["field"], "chapters[0].narration_key",
+        "{error}"
+    );
+    assert_eq!(
+        error["errors"][0]["code"], "unknown_narration_key",
+        "{error}"
+    );
 }

@@ -1,0 +1,1427 @@
+{
+  "unit": "conveyor#2785",
+  "verify": "LIVE.2",
+  "tenant": "nonagentic",
+  "started_at": "2026-12-17T03:21:09.338661+00:00",
+  "steps": [
+    {
+      "name": "run_create",
+      "action": "process_runs.start",
+      "response": {
+        "attempt": 1,
+        "card_id": "01a28204-c6e5-73a3-949c-ab04f27c17ef",
+        "created_at": "2026-12-17T03:21:22.773090Z",
+        "error_class": null,
+        "error_message": null,
+        "finished_at": null,
+        "id": "01a28204-d64a-7e88-83cc-f15506f0ba94",
+        "output": null,
+        "project_id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+        "scenario_keys": [],
+        "started_at": "2026-12-17T03:21:22.773090Z",
+        "status": "running",
+        "version": 2
+      }
+    },
+    {
+      "name": "capabilities_get",
+      "action": "tools.call coding.capabilities_get",
+      "response": {
+        "truncated": true,
+        "preview": "{\"job_kinds\": [{\"execution\": \"pod\", \"name\": \"test\"}, {\"execution\": \"pod\", \"name\": \"lint\"}, {\"execution\": \"pod\", \"name\": \"build\"}, {\"execution\": \"pod\", \"name\": \"check\"}, {\"execution\": \"pod\", \"name\": \"command\"}, {\"execution\": \"pod\", \"name\": \"evaluate\"}, {\"execution\": \"pod\", \"name\": \"format\"}, {\"execution\": \"pod\", \"name\": \"lock\"}, {\"execution\": \"pod\", \"name\": \"analyze\"}, {\"execution\": \"pod\", \"name\": \"scan\"}, {\"execution\": \"pod\", \"name\": \"sbom\"}, {\"execution\": \"pod\", \"name\": \"sbom_vulns\"}, {\"execution\": \"pod\", \"name\": \"image_scan\"}, {\"execution\": \"pod\", \"name\": \"parity_openapi\"}, {\"execution\": \"pod\", \"name\": \"parity_schema\"}, {\"execution\": \"pod\", \"name\": \"parity_behaviour\"}, {\"execution\": \"worker\", \"name\": \"github_op\"}, {\"execution\": \"worker\", \"name\": \"github\"}, {\"execution\": \"pod\", \"name\": \"dependency_upgrade\"}, {\"execution\": \"pod\", \"name\": \"crate_map\"}, {\"execution\": \"worker\", \"name\": \"repo_create\"}, {\"execution\": \"worker\", \"name\": \"repo_tree\"}, {\"execution\": \"worker\", \"name\": \"repo_file\"}, {\"execution\": \"worker\", \"name\": \"graph\"}, {\"execution\": \"worker\", \"name\": \"diagram\"}, {\"execution\": \"worker\", \"name\": \"architecture\"}, {\"execution\": \"worker\", \"name\": \"traceability\"}, {\"execution\": \"worker\", \"name\": \"impact\"}], \"profiles\": [{\"coverage\": true, \"coverage_formats\": [\"lcov\", \"llvm-cov-json\"], \"job_kinds\": [\"test\", \"lint\", \"build\", \"check\", \"format\", \"lock\"], \"list_tests\": true, \"markers\": [\"Cargo.toml\"], \"name\": \"rust\", \"test_discovery\": true, \"test_types\": [\"unit\", \"integration"
+      }
+    },
+    {
+      "name": "workspace_create",
+      "action": "tools.call coding.workspace_create",
+      "response": {
+        "base_commit": "edd77846bb4099b9b5efe1d849b5d22742abd4cd",
+        "base_kind": "git",
+        "base_ref": "main",
+        "base_repo": "conveyor-coding/py2rs-fixture-svc-rs",
+        "bytes": 211885,
+        "created_at": "2026-12-17T03:21:38Z",
+        "files": 33,
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "name": "broker-no-bash-proof-20261217032109",
+        "revision": 1,
+        "roots": [
+          {
+            "origin_commit": "edd77846bb4099b9b5efe1d849b5d22742abd4cd",
+            "origin_kind": "git",
+            "origin_ref": "main",
+            "origin_repo": "conveyor-coding/py2rs-fixture-svc-rs",
+            "read_only": false,
+            "root": ""
+          }
+        ],
+        "updated_at": "2026-12-17T03:21:38Z"
+      }
+    },
+    {
+      "name": "import_source_a",
+      "action": "tools.call coding.workspace_import",
+      "response": {
+        "bytes": 329868,
+        "existing_skipped": 0,
+        "files": 55,
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "imported": 22,
+        "replaced": 0,
+        "revision": 2,
+        "skipped": []
+      }
+    },
+    {
+      "name": "import_source_b",
+      "action": "tools.call coding.workspace_import",
+      "response": {
+        "bytes": 386106,
+        "existing_skipped": 0,
+        "files": 64,
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "imported": 9,
+        "replaced": 0,
+        "revision": 3,
+        "skipped": []
+      }
+    },
+    {
+      "name": "protected_apply_refused",
+      "action": "tools.call coding.workspace_apply",
+      "response": {
+        "refused": "path_protected"
+      }
+    },
+    {
+      "name": "read_search_symbols",
+      "action": "tools.call coding.workspace_*",
+      "response": {
+        "hit": "sources/a/alembic.ini",
+        "symbols": 69
+      }
+    },
+    {
+      "name": "workspace_list",
+      "action": "tools.call coding.workspace_list",
+      "response": {
+        "truncated": true,
+        "preview": "{\"workspaces\": [{\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386106, \"created_at\": \"2026-12-17T02:12:10Z\", \"files\": 64, \"id\": \"221eae74-db57-4bc8-9921-32cef4caef19\", \"name\": \"broker-no-bash-proof-20261217021141\", \"revision\": 3, \"updated_at\": \"2026-12-17T02:12:23Z\"}, {\"base_commit\": \"7f2bcb4ad1e73d9fa4d600b6b5caf0683996dfef\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"nonagenticai/template-rust-service\", \"bytes\": 145802, \"created_at\": \"2026-12-15T16:52:51Z\", \"files\": 37, \"id\": \"4152533f-93d6-43e8-bc35-d0298e89f0a1\", \"name\": \"ladder-r4-20261215\", \"revision\": 2, \"updated_at\": \"2026-12-15T16:54:05Z\"}, {\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386169, \"created_at\": \"2026-12-17T03:10:56Z\", \"files\": 65, \"id\": \"4a3af268-c650-4b59-abc5-8992dc068fa4\", \"name\": \"broker-no-bash-proof-20261217031027\", \"revision\": 4, \"updated_at\": \"2026-12-17T03:19:38Z\"}, {\"base_commit\": \"9aad7395aa98dfba444039b6c1c2d10dd9fdaa9f\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc\", \"bytes\": 117983, \"created_at\": \"2026-12-17T03:06:59Z\", \"files\": 22, \"id\": \"53281c71-4092-4d49-8826-825f657a1b49\", \"name\": \"broker-proof-python-20261217025336\", \"revision\": 1, \"updated_at\": \"2026-12-17T03:07:28Z\"}, {\"base_commit\": \"bdea47ca07e84349c1"
+      }
+    },
+    {
+      "name": "workspace_tree",
+      "action": "tools.call coding.workspace_tree",
+      "response": {
+        "truncated": true,
+        "preview": "{\"entries\": [{\"binary\": false, \"bytes\": 54, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/.gitignore\", \"sha256\": \"e3108d280d5e80caacced98068d4269a142d973abb4ed9cf05f744c064486d7f\", \"symlink\": false}, {\"binary\": false, \"bytes\": 5, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/.python-version\", \"sha256\": \"02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398\", \"symlink\": false}, {\"binary\": false, \"bytes\": 5570, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/README.md\", \"sha256\": \"ebe3be0cc972e7e1232e460f711366f4ce13aa3c660d4add2ff676ec27de41c0\", \"symlink\": false}, {\"binary\": false, \"bytes\": 371, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/alembic.ini\", \"sha256\": \"e8f7e7118437b1f2d4ab2ca36a1bc9e6db3bbe5514593c814bba38a7353f2e71\", \"symlink\": false}, {\"binary\": false, \"bytes\": 835, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/migrations/env.py\", \"sha256\": \"0073f0d0ca06aeb4d531f96d8927b8e52d3dfd7c46fe19b756967cd60ca4bacd\", \"symlink\": false}, {\"binary\": false, \"bytes\": 441, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/migrations/script.py.mako\", \"sha256\": \"093396fda2d92f8f4fec48eda9d7efe1bb6b060cd3d03fe13d69132d339820d3\", \"symlink\": false}, {\"binary\": false, \"bytes\": 548, \"executable\": false, \"mode\": \"100644\", \"path\": \"sources/a/migrations/versions/0001_create_tags.py\", \"sha256\": \"581102f7004e8e20d36475984607c46b9dc0bd1b41295452a61b3af3c2adb992\", \"symlink\": false}, {\"binary\": false, \"bytes\": 1156, "
+      }
+    },
+    {
+      "name": "workspace_blob",
+      "action": "tools.call coding.workspace_blob",
+      "response": {
+        "data": "W2FsZW1iaWNdCnNjcmlwdF9sb2NhdGlvbiA9ICUoaGVyZSlzL21pZ3JhdGlvbnMKcHJlcGVuZF9zeXNfcGF0aCA9IC4KcGF0aF9zZXBhcmF0b3IgPSBvcwoKW2xvZ2dlcnNdCmtleXMgPSByb290CgpbaGFuZGxlcnNdCmtleXM=",
+        "encoding": "base64",
+        "length": 128,
+        "next_offset": 128,
+        "offset": 0,
+        "path": "sources/a/alembic.ini",
+        "sha256": "e8f7e7118437b1f2d4ab2ca36a1bc9e6db3bbe5514593c814bba38a7353f2e71",
+        "size": 371,
+        "truncated": true
+      }
+    },
+    {
+      "name": "workspace_revisions",
+      "action": "tools.call coding.workspace_revisions",
+      "response": {
+        "revisions": [
+          {
+            "bytes": 211885,
+            "cause": "base",
+            "created_at": "2026-12-17T03:21:38Z",
+            "files": 33,
+            "revision": 0
+          },
+          {
+            "bytes": 211885,
+            "cause": "create",
+            "created_at": "2026-12-17T03:21:38Z",
+            "files": 33,
+            "revision": 1
+          },
+          {
+            "bytes": 329868,
+            "cause": "import",
+            "created_at": "2026-12-17T03:21:48Z",
+            "files": 55,
+            "revision": 2
+          },
+          {
+            "bytes": 386106,
+            "cause": "import",
+            "created_at": "2026-12-17T03:21:54Z",
+            "files": 64,
+            "revision": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "workspace_checkpoint",
+      "action": "tools.call coding.workspace_checkpoint",
+      "response": {
+        "cause": "import",
+        "created_at": "2026-12-17T03:21:54Z",
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "label": "proof-20261217032109",
+        "revision": 3
+      }
+    },
+    {
+      "name": "apply_target_edit",
+      "action": "tools.call coding.workspace_apply",
+      "response": {
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "results": [
+          {
+            "bytes": 63,
+            "op": "write",
+            "path": "tests/proof_broker_marker.rs",
+            "sha256": "4c03ac5d4599e7adf88900fc93f3cc69ead189ce5a823ff09a45882093528b05"
+          }
+        ],
+        "revision": 4
+      }
+    },
+    {
+      "name": "workspace_diff",
+      "action": "tools.call coding.workspace_diff",
+      "response": {
+        "truncated": true,
+        "preview": "{\"added\": [\"sources/a/.gitignore\", \"sources/a/.python-version\", \"sources/a/README.md\", \"sources/a/alembic.ini\", \"sources/a/migrations/env.py\", \"sources/a/migrations/script.py.mako\", \"sources/a/migrations/versions/0001_create_tags.py\", \"sources/a/migrations/versions/0002_create_notes.py\", \"sources/a/openapi.json\", \"sources/a/parity/requests.jsonl\", \"sources/a/pyproject.toml\", \"sources/a/scripts/build_parity.py\", \"sources/a/scripts/export_openapi.py\", \"sources/a/src/py2rs_fixture_svc/__init__.py\", \"sources/a/src/py2rs_fixture_svc/db.py\", \"sources/a/src/py2rs_fixture_svc/main.py\", \"sources/a/tests/__init__.py\", \"sources/a/tests/conftest.py\", \"sources/a/tests/test_api.py\", \"sources/a/tests/test_parity_replay.py\", \"sources/a/tests/test_schema.py\", \"sources/a/uv.lock\", \"sources/b/.github/workflows/ci.yml\", \"sources/b/.gitignore\", \"sources/b/.secrets.baseline\", \"sources/b/BRIEF.md\", \"sources/b/README.md\", \"sources/b/pyproject.toml\", \"sources/b/src/inventory.py\", \"sources/b/tests/test_inventory.py\", \"sources/b/uv.lock\", \"tests/proof_broker_marker.rs\"], \"deletions\": 0, \"diff\": \"--- a/sources/a/.gitignore\\n+++ b/sources/a/.gitignore\\n@@ -0,0 +1,5 @@\\n+.venv/\\n+__pycache__/\\n+*.pyc\\n+.pytest_cache/\\n+.ruff_cache/\\n--- a/sources/a/.python-version\\n+++ b/sources/a/.python-version\\n@@ -0,0 +1 @@\\n+3.13\\n--- a/sources/a/README.md\\n+++ b/sources/a/README.md\\n@@ -0,0 +1,105 @@\\n+# py2rs-fixture-svc\\n+\\n+**Seeded fixture for py2rust parity. PRIVATE \\u2014 never publish this repository.**\\n+\\n+"
+      }
+    },
+    {
+      "name": "workspace_graph",
+      "action": "tools.call coding.workspace_graph",
+      "response": {
+        "truncated": true,
+        "preview": "{\"analyses\": {\"cycles\": {\"cycles\": [], \"edges\": 0, \"method\": \"tarjan_scc_over_module_import_edges\", \"modules\": 0}, \"digest\": \"fdb049038ba85c0a63690125aee304e99ffc1bc1a1168cd22efe6378731d6c0b\", \"requested\": [\"cycles\"], \"schema\": \"coding.analyses/1\", \"truncated\": false}, \"graph\": {\"digest\": \"4622dbae3269f7f836d3893fdbd3bf41e81711a0a2f9502d937a0fb3d7be6950\", \"edges\": [{\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:axum\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:clap\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:form_urlencoded\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:http-body-util\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:percent-encoding\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:reqwest\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:rustls\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:serde\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", "
+      }
+    },
+    {
+      "name": "workspace_diagrams",
+      "action": "tools.call coding.workspace_diagrams",
+      "response": {
+        "diagrams": [
+          {
+            "digest": "de04ba7f72316012ef2068be1117473e01e80468cb3eaeeb2c416a871550511a",
+            "edges": [],
+            "formats": {
+              "mermaid": "flowchart LR\n  n0[\"(root)\"]\n  n1[\"sources/a\"]\n  n2[\"sources/b\"]\n"
+            },
+            "kind": "package",
+            "method": "module_import_edges_package_boundaries",
+            "nodes": [
+              {
+                "id": "module:.",
+                "kind": "package",
+                "label": "(root)",
+                "path": ""
+              },
+              {
+                "id": "module:sources/a",
+                "kind": "package",
+                "label": "sources/a",
+                "path": "sources/a"
+              },
+              {
+                "id": "module:sources/b",
+                "kind": "package",
+                "label": "sources/b",
+                "path": "sources/b"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "digest": "2d34526932c6778f4cd054adb524f0a21542bf72cde9b234c2ed3c2f94b23194",
+        "schema": "coding.diagram/1"
+      }
+    },
+    {
+      "name": "workspace_architecture",
+      "action": "tools.call coding.workspace_architecture",
+      "response": {
+        "truncated": true,
+        "preview": "{\"components\": [{\"dependencies\": [], \"files\": 34, \"id\": \"module:.\", \"kind\": \"component\", \"languages\": [\"JSON\", \"JSON Lines\", \"Markdown\", \"Python\", \"Rust\", \"SQL\", \"Shell\", \"TOML\", \"Unknown\", \"YAML\", \"unknown (.dockerignore)\", \"unknown (.gitignore)\", \"unknown (.lock)\"], \"name\": \"(root)\", \"path\": \"\", \"symbols\": 180}, {\"dependencies\": [], \"files\": 22, \"id\": \"module:sources/a\", \"kind\": \"component\", \"languages\": [\"JSON\", \"JSON Lines\", \"Markdown\", \"Python\", \"TOML\", \"unknown (.gitignore)\", \"unknown (.ini)\", \"unknown (.lock)\", \"unknown (.mako)\", \"unknown (.python-version)\"], \"name\": \"sources/a\", \"path\": \"sources/a\", \"symbols\": 69}, {\"dependencies\": [], \"files\": 9, \"id\": \"module:sources/b\", \"kind\": \"component\", \"languages\": [\"Markdown\", \"Python\", \"TOML\", \"YAML\", \"unknown (.baseline)\", \"unknown (.gitignore)\", \"unknown (.lock)\"], \"name\": \"sources/b\", \"path\": \"sources/b\", \"symbols\": 29}], \"data\": [{\"columns\": [{\"name\": \"id\", \"type_hint\": \"UUID\"}, {\"name\": \"tenant_id\", \"type_hint\": \"VARCHAR(64)\"}, {\"name\": \"title\", \"type_hint\": \"VARCHAR(200)\"}, {\"name\": \"body\", \"type_hint\": \"TEXT\"}, {\"name\": \"tag_id\", \"type_hint\": \"UUID\"}, {\"name\": \"created_at\", \"type_hint\": \"TIMESTAMP\"}], \"file\": \"migrations/0002_create_notes.sql\", \"id\": \"table:notes\", \"line\": 2, \"name\": \"notes\", \"source\": \"sql_migration\"}, {\"columns\": [{\"name\": \"id\", \"type_hint\": \"UUID\"}, {\"name\": \"tenant_id\", \"type_hint\": \"VARCHAR(64)\"}, {\"name\": \"name\", \"type_hint\": \"VARCHAR(64)\"}, {\"name\": \"name)\", \"type_hint\": \"\"}], \"file\": \"migratio"
+      }
+    },
+    {
+      "name": "workspace_traceability",
+      "action": "tools.call coding.workspace_traceability",
+      "response": {
+        "truncated": true,
+        "preview": "{\"anchors\": [{\"id\": \"LIVE.2\", \"matches\": [], \"status\": \"missing\"}], \"counts\": {\"anchors_ambiguous\": 0, \"anchors_matched\": 0, \"anchors_missing\": 1, \"gaps\": 92, \"scenarios\": 0, \"scenarios_without_test\": 0, \"unmapped_components\": 3, \"unmapped_routes\": 4}, \"digest\": \"cf751fd0e099e0c4551f1aed846acd8e60eec5352f2c4b7ebeccbde8aa047853\", \"gaps\": [{\"detail\": \"test FakeUpstream.handler (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#FakeUpstream.handler:method\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test FakeUpstream (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#FakeUpstream:class\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test _wait_for_postgres (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#_wait_for_postgres:function\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test client (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#client:function\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test database_url (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#database_url:function\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test make_note (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.p"
+      }
+    },
+    {
+      "name": "workspace_impact",
+      "action": "tools.call coding.workspace_impact",
+      "response": {
+        "truncated": true,
+        "preview": "{\"affected\": {\"components\": [\"module:.\", \"module:sources/a\", \"module:sources/b\"], \"files\": [\"file:sources/a/.gitignore\", \"file:sources/a/.python-version\", \"file:sources/a/README.md\", \"file:sources/a/alembic.ini\", \"file:sources/a/migrations/env.py\", \"file:sources/a/migrations/script.py.mako\", \"file:sources/a/migrations/versions/0001_create_tags.py\", \"file:sources/a/migrations/versions/0002_create_notes.py\", \"file:sources/a/openapi.json\", \"file:sources/a/parity/requests.jsonl\", \"file:sources/a/pyproject.toml\", \"file:sources/a/scripts/build_parity.py\", \"file:sources/a/scripts/export_openapi.py\", \"file:sources/a/src/py2rs_fixture_svc/__init__.py\", \"file:sources/a/src/py2rs_fixture_svc/db.py\", \"file:sources/a/src/py2rs_fixture_svc/main.py\", \"file:sources/a/tests/__init__.py\", \"file:sources/a/tests/conftest.py\", \"file:sources/a/tests/test_api.py\", \"file:sources/a/tests/test_parity_replay.py\", \"file:sources/a/tests/test_schema.py\", \"file:sources/a/uv.lock\", \"file:sources/b/.github/workflows/ci.yml\", \"file:sources/b/.gitignore\", \"file:sources/b/.secrets.baseline\", \"file:sources/b/BRIEF.md\", \"file:sources/b/README.md\", \"file:sources/b/pyproject.toml\", \"file:sources/b/src/inventory.py\", \"file:sources/b/tests/test_inventory.py\", \"file:sources/b/uv.lock\", \"file:tests/proof_broker_marker.rs\"], \"routes\": [\"route:DELETE:/notes/{note_id}\", \"route:GET:/health\", \"route:GET:/notes\", \"route:GET:/notes/{note_id}\"], \"scenarios\": [], \"symbols\": [\"symbol:scripts/differential-probe/probe.py#norm_body"
+      }
+    },
+    {
+      "name": "job_graph",
+      "action": "jobs_create graph",
+      "response": {
+        "truncated": true,
+        "preview": "{\"analyses\": {\"cycles\": {\"cycles\": [], \"edges\": 0, \"method\": \"tarjan_scc_over_module_import_edges\", \"modules\": 0}, \"digest\": \"fdb049038ba85c0a63690125aee304e99ffc1bc1a1168cd22efe6378731d6c0b\", \"requested\": [\"cycles\"], \"schema\": \"coding.analyses/1\", \"truncated\": false}, \"graph\": {\"digest\": \"4622dbae3269f7f836d3893fdbd3bf41e81711a0a2f9502d937a0fb3d7be6950\", \"edges\": [{\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:axum\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:clap\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:form_urlencoded\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:http-body-util\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:percent-encoding\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:reqwest\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:rustls\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", \"to\": \"dependency:cargo:serde\"}, {\"confidence\": \"syntactic\", \"from\": \"file:Cargo.toml\", \"kind\": \"uses\", \"path\": \"Cargo.toml\", "
+      }
+    },
+    {
+      "name": "job_diagram",
+      "action": "jobs_create diagram",
+      "response": {
+        "diagrams": [
+          {
+            "digest": "de04ba7f72316012ef2068be1117473e01e80468cb3eaeeb2c416a871550511a",
+            "edges": [],
+            "formats": {
+              "mermaid": "flowchart LR\n  n0[\"(root)\"]\n  n1[\"sources/a\"]\n  n2[\"sources/b\"]\n"
+            },
+            "kind": "package",
+            "method": "module_import_edges_package_boundaries",
+            "nodes": [
+              {
+                "id": "module:.",
+                "kind": "package",
+                "label": "(root)",
+                "path": ""
+              },
+              {
+                "id": "module:sources/a",
+                "kind": "package",
+                "label": "sources/a",
+                "path": "sources/a"
+              },
+              {
+                "id": "module:sources/b",
+                "kind": "package",
+                "label": "sources/b",
+                "path": "sources/b"
+              }
+            ],
+            "truncated": false
+          }
+        ],
+        "digest": "2d34526932c6778f4cd054adb524f0a21542bf72cde9b234c2ed3c2f94b23194",
+        "schema": "coding.diagram/1",
+        "status": "succeeded",
+        "workspaces": [
+          {
+            "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+            "revision": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "job_architecture",
+      "action": "jobs_create architecture",
+      "response": {
+        "truncated": true,
+        "preview": "{\"components\": [{\"dependencies\": [], \"files\": 34, \"id\": \"module:.\", \"kind\": \"component\", \"languages\": [\"JSON\", \"JSON Lines\", \"Markdown\", \"Python\", \"Rust\", \"SQL\", \"Shell\", \"TOML\", \"Unknown\", \"YAML\", \"unknown (.dockerignore)\", \"unknown (.gitignore)\", \"unknown (.lock)\"], \"name\": \"(root)\", \"path\": \"\", \"symbols\": 180}, {\"dependencies\": [], \"files\": 22, \"id\": \"module:sources/a\", \"kind\": \"component\", \"languages\": [\"JSON\", \"JSON Lines\", \"Markdown\", \"Python\", \"TOML\", \"unknown (.gitignore)\", \"unknown (.ini)\", \"unknown (.lock)\", \"unknown (.mako)\", \"unknown (.python-version)\"], \"name\": \"sources/a\", \"path\": \"sources/a\", \"symbols\": 69}, {\"dependencies\": [], \"files\": 9, \"id\": \"module:sources/b\", \"kind\": \"component\", \"languages\": [\"Markdown\", \"Python\", \"TOML\", \"YAML\", \"unknown (.baseline)\", \"unknown (.gitignore)\", \"unknown (.lock)\"], \"name\": \"sources/b\", \"path\": \"sources/b\", \"symbols\": 29}], \"data\": [{\"columns\": [{\"name\": \"id\", \"type_hint\": \"UUID\"}, {\"name\": \"tenant_id\", \"type_hint\": \"VARCHAR(64)\"}, {\"name\": \"title\", \"type_hint\": \"VARCHAR(200)\"}, {\"name\": \"body\", \"type_hint\": \"TEXT\"}, {\"name\": \"tag_id\", \"type_hint\": \"UUID\"}, {\"name\": \"created_at\", \"type_hint\": \"TIMESTAMP\"}], \"file\": \"migrations/0002_create_notes.sql\", \"id\": \"table:notes\", \"line\": 2, \"name\": \"notes\", \"source\": \"sql_migration\"}, {\"columns\": [{\"name\": \"id\", \"type_hint\": \"UUID\"}, {\"name\": \"tenant_id\", \"type_hint\": \"VARCHAR(64)\"}, {\"name\": \"name\", \"type_hint\": \"VARCHAR(64)\"}, {\"name\": \"name)\", \"type_hint\": \"\"}], \"file\": \"migratio"
+      }
+    },
+    {
+      "name": "job_traceability",
+      "action": "jobs_create traceability",
+      "response": {
+        "truncated": true,
+        "preview": "{\"anchors\": [{\"id\": \"LIVE.2\", \"matches\": [], \"status\": \"missing\"}], \"counts\": {\"anchors_ambiguous\": 0, \"anchors_matched\": 0, \"anchors_missing\": 1, \"gaps\": 92, \"scenarios\": 0, \"scenarios_without_test\": 0, \"unmapped_components\": 3, \"unmapped_routes\": 4}, \"digest\": \"cf751fd0e099e0c4551f1aed846acd8e60eec5352f2c4b7ebeccbde8aa047853\", \"gaps\": [{\"detail\": \"test FakeUpstream.handler (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#FakeUpstream.handler:method\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test FakeUpstream (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#FakeUpstream:class\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test _wait_for_postgres (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#_wait_for_postgres:function\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test client (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#client:function\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test database_url (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.py#database_url:function\", \"kind\": \"test_without_scenario\"}, {\"detail\": \"test make_note (sources/a/tests/conftest.py) is not referenced by any @verify scenario\", \"id\": \"test:sources/a/tests/conftest.p"
+      }
+    },
+    {
+      "name": "job_impact",
+      "action": "jobs_create impact",
+      "response": {
+        "truncated": true,
+        "preview": "{\"affected\": {\"components\": [\"module:.\", \"module:sources/a\", \"module:sources/b\"], \"files\": [\"file:sources/a/.gitignore\", \"file:sources/a/.python-version\", \"file:sources/a/README.md\", \"file:sources/a/alembic.ini\", \"file:sources/a/migrations/env.py\", \"file:sources/a/migrations/script.py.mako\", \"file:sources/a/migrations/versions/0001_create_tags.py\", \"file:sources/a/migrations/versions/0002_create_notes.py\", \"file:sources/a/openapi.json\", \"file:sources/a/parity/requests.jsonl\", \"file:sources/a/pyproject.toml\", \"file:sources/a/scripts/build_parity.py\", \"file:sources/a/scripts/export_openapi.py\", \"file:sources/a/src/py2rs_fixture_svc/__init__.py\", \"file:sources/a/src/py2rs_fixture_svc/db.py\", \"file:sources/a/src/py2rs_fixture_svc/main.py\", \"file:sources/a/tests/__init__.py\", \"file:sources/a/tests/conftest.py\", \"file:sources/a/tests/test_api.py\", \"file:sources/a/tests/test_parity_replay.py\", \"file:sources/a/tests/test_schema.py\", \"file:sources/a/uv.lock\", \"file:sources/b/.github/workflows/ci.yml\", \"file:sources/b/.gitignore\", \"file:sources/b/.secrets.baseline\", \"file:sources/b/BRIEF.md\", \"file:sources/b/README.md\", \"file:sources/b/pyproject.toml\", \"file:sources/b/src/inventory.py\", \"file:sources/b/tests/test_inventory.py\", \"file:sources/b/uv.lock\", \"file:tests/proof_broker_marker.rs\"], \"routes\": [\"route:DELETE:/notes/{note_id}\", \"route:GET:/health\", \"route:GET:/notes\", \"route:GET:/notes/{note_id}\"], \"scenarios\": [], \"symbols\": [\"symbol:scripts/differential-probe/probe.py#norm_body"
+      }
+    },
+    {
+      "name": "rust_list_tests",
+      "action": "jobs_create test options.list_tests",
+      "response": {
+        "checks": [
+          {
+            "duration_ms": 65297,
+            "exit_code": 0,
+            "name": "cargo nextest list",
+            "status": "passed"
+          }
+        ],
+        "list_tests": {
+          "check": "cargo nextest list",
+          "count": 14,
+          "names": [
+            "enrich_without_upstream_is_502_before_path_validation",
+            "health_returns_ok",
+            "malformed_json_is_422_before_the_tenant_check",
+            "migrations_apply_and_are_idempotent",
+            "openapi_json_is_current",
+            "proof_broker_marker",
+            "replay_requests_jsonl",
+            "schema_has_the_alembic_objects",
+            "tenant_extractor_has_python_semantics",
+            "tenant_is_checked_before_validation",
+            "trailing_slash_redirects_like_starlette",
+            "unknown_route_is_starlette_404",
+            "validation_failures_are_flat_422",
+            "wrong_method_is_starlette_405_with_first_routes_allow"
+          ],
+          "truncated": false
+        },
+        "log": {
+          "truncated": false
+        },
+        "source": {
+          "files": 65,
+          "kind": "upload"
+        },
+        "status": "succeeded",
+        "summary": "discovered 14 test names",
+        "workspaces": [
+          {
+            "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+            "revision": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "rust_coverage",
+      "action": "jobs_create test options.coverage",
+      "response": {
+        "truncated": true,
+        "preview": "{\"cache\": {\"errors\": 0, \"hits\": 261, \"misses\": 0}, \"checks\": [{\"duration_ms\": 66991, \"exit_code\": 0, \"name\": \"cargo llvm-cov\", \"status\": \"passed\"}], \"coverage\": {\"computed\": true, \"files\": [{\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 0, \"percent\": 0.0, \"total\": 6}, \"lines\": {\"covered\": 0, \"percent\": 0.0, \"total\": 23}, \"path\": \"/tmp/src/src/config.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 2, \"percent\": 50.0, \"total\": 4}, \"lines\": {\"covered\": 4, \"percent\": 33.33, \"total\": 12}, \"path\": \"/tmp/src/src/db.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 1, \"percent\": 33.33, \"total\": 3}, \"lines\": {\"covered\": 4, \"percent\": 23.53, \"total\": 17}, \"path\": \"/tmp/src/src/error.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 3, \"percent\": 100.0, \"total\": 3}, \"lines\": {\"covered\": 19, \"percent\": 100.0, \"total\": 19}, \"path\": \"/tmp/src/src/lib.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 0, \"percent\": 0.0, \"total\": 8}, \"lines\": {\"covered\": 0, \"percent\": 0.0, \"total\": 56}, \"path\": \"/tmp/src/src/main.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"covered\": 7, \"percent\": 53.85, \"total\": 13}, \"lines\": {\"covered\": 71, \"percent\": 49.65, \"total\": 143}, \"path\": \"/tmp/src/src/pyjson.rs\"}, {\"branches\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"functions\": {\"cove"
+      }
+    },
+    {
+      "name": "python_workspace_create",
+      "action": "tools.call coding.workspace_create",
+      "response": {
+        "base_commit": "9aad7395aa98dfba444039b6c1c2d10dd9fdaa9f",
+        "base_kind": "git",
+        "base_ref": "main",
+        "base_repo": "conveyor-coding/py2rs-fixture-svc",
+        "bytes": 117983,
+        "created_at": "2026-12-17T03:28:14Z",
+        "files": 22,
+        "id": "444719b6-c4cd-45fd-a8fa-363c78607612",
+        "name": "broker-proof-python-20261217032109",
+        "revision": 1,
+        "roots": [
+          {
+            "origin_commit": "9aad7395aa98dfba444039b6c1c2d10dd9fdaa9f",
+            "origin_kind": "git",
+            "origin_ref": "main",
+            "origin_repo": "conveyor-coding/py2rs-fixture-svc",
+            "read_only": false,
+            "root": ""
+          }
+        ],
+        "updated_at": "2026-12-17T03:28:14Z"
+      }
+    },
+    {
+      "name": "python_list_tests",
+      "action": "jobs_create test options.list_tests",
+      "response": {
+        "truncated": true,
+        "preview": "{\"checks\": [{\"duration_ms\": 7101, \"exit_code\": 0, \"name\": \"uv sync\", \"status\": \"passed\"}, {\"duration_ms\": 2705, \"exit_code\": 0, \"name\": \"pytest --collect-only\", \"status\": \"passed\"}], \"list_tests\": {\"check\": \"pytest --collect-only\", \"count\": 24, \"names\": [\"tests/test_api.py::test_create_duplicate_id_conflicts\", \"tests/test_api.py::test_create_generates_uuid4_when_id_omitted\", \"tests/test_api.py::test_create_rejects_overlong_tenant\", \"tests/test_api.py::test_create_requires_tenant\", \"tests/test_api.py::test_create_returns_201_without_created_at\", \"tests/test_api.py::test_create_validation_errors_are_flat\", \"tests/test_api.py::test_delete_note\", \"tests/test_api.py::test_enrich_maps_upstream_and_sends_fixed_body\", \"tests/test_api.py::test_enrich_missing_note_and_tenant_make_no_upstream_call\", \"tests/test_api.py::test_enrich_non_json_upstream_is_502\", \"tests/test_api.py::test_enrich_upstream_failures_map_to_502\", \"tests/test_api.py::test_enrich_without_upstream_url_is_502\", \"tests/test_api.py::test_get_note\", \"tests/test_api.py::test_get_note_errors\", \"tests/test_api.py::test_get_note_is_tenant_scoped\", \"tests/test_api.py::test_health\", \"tests/test_api.py::test_list_notes_errors\", \"tests/test_api.py::test_list_notes_stable_order_and_tag_filter\", \"tests/test_api.py::test_tag_reused_per_tenant_and_isolated_across_tenants\", \"tests/test_parity_replay.py::test_parity_file_covers_every_operation\", \"tests/test_parity_replay.py::test_replay_requests_jsonl\", \"tests/test_schema.py::test_mig"
+      }
+    },
+    {
+      "name": "python_coverage",
+      "action": "jobs_create test options.coverage",
+      "response": {
+        "truncated": true,
+        "preview": "{\"cache\": {\"errors\": 0, \"hits\": 0, \"misses\": 0}, \"checks\": [{\"duration_ms\": 10838, \"exit_code\": 0, \"name\": \"uv sync\", \"status\": \"passed\"}, {\"duration_ms\": 6380, \"exit_code\": 0, \"name\": \"pytest\", \"status\": \"passed\"}], \"coverage\": {\"computed\": true, \"files\": [{\"lines\": {\"covered\": 14, \"percent\": 77.78, \"total\": 18}, \"path\": \"migrations/env.py\"}, {\"lines\": {\"covered\": 10, \"percent\": 100.0, \"total\": 10}, \"path\": \"migrations/versions/0001_create_tags.py\"}, {\"lines\": {\"covered\": 12, \"percent\": 100.0, \"total\": 12}, \"path\": \"migrations/versions/0002_create_notes.py\"}, {\"lines\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"path\": \"src/py2rs_fixture_svc/__init__.py\"}, {\"lines\": {\"covered\": 39, \"percent\": 95.12, \"total\": 41}, \"path\": \"src/py2rs_fixture_svc/db.py\"}, {\"lines\": {\"covered\": 116, \"percent\": 98.31, \"total\": 118}, \"path\": \"src/py2rs_fixture_svc/main.py\"}, {\"lines\": {\"covered\": 0, \"percent\": null, \"total\": 0}, \"path\": \"tests/__init__.py\"}, {\"lines\": {\"covered\": 73, \"percent\": 75.26, \"total\": 97}, \"path\": \"tests/conftest.py\"}, {\"lines\": {\"covered\": 123, \"percent\": 100.0, \"total\": 123}, \"path\": \"tests/test_api.py\"}, {\"lines\": {\"covered\": 29, \"percent\": 93.55, \"total\": 31}, \"path\": \"tests/test_parity_replay.py\"}, {\"lines\": {\"covered\": 33, \"percent\": 100.0, \"total\": 33}, \"path\": \"tests/test_schema.py\"}], \"files_clipped\": false, \"totals\": {\"lines\": {\"covered\": 449, \"percent\": 92.96, \"total\": 483}}}, \"log\": {\"truncated\": false}, \"source\": {\"files\": 22, \"kind\": \"upload\"}, \"status\": \""
+      }
+    },
+    {
+      "name": "parity_schema",
+      "action": "jobs_create parity_schema",
+      "response": {
+        "checks": [
+          {
+            "duration_ms": 10818,
+            "exit_code": 0,
+            "name": "schema snapshots",
+            "status": "passed"
+          },
+          {
+            "duration_ms": 10818,
+            "exit_code": 0,
+            "name": "schema diff",
+            "status": "passed"
+          }
+        ],
+        "log": {
+          "truncated": false
+        },
+        "parity_schema": {
+          "computed": true,
+          "counts": {
+            "differ": 0,
+            "equal": 1,
+            "extra": 0,
+            "missing": 0,
+            "objects": 1
+          },
+          "equal": true,
+          "objects": [
+            {
+              "against": [
+                "origin"
+              ],
+              "differences": [],
+              "kind": "table",
+              "name": "public.proof_item",
+              "status": "equal"
+            }
+          ],
+          "sources": [
+            "target",
+            "origin"
+          ],
+          "target": "target",
+          "truncated": false,
+          "vacuous": false,
+          "vacuous_sources": []
+        },
+        "sources": [
+          {
+            "files": 1,
+            "kind": "inline",
+            "name": "target"
+          },
+          {
+            "files": 1,
+            "kind": "inline",
+            "name": "origin"
+          }
+        ],
+        "status": "succeeded",
+        "summary": "schema equal: 1 objects compared"
+      }
+    },
+    {
+      "name": "parity_behaviour",
+      "action": "jobs_create parity_behaviour",
+      "response": {
+        "checks": [
+          {
+            "duration_ms": 0,
+            "exit_code": 0,
+            "name": "behaviour replay",
+            "status": "passed"
+          }
+        ],
+        "log": {
+          "truncated": false
+        },
+        "parity_behaviour": {
+          "cases": [
+            {
+              "name": "greet",
+              "sides": [
+                {
+                  "exit_code": 0,
+                  "kind": "cli",
+                  "source": "target",
+                  "stderr_truncated": false,
+                  "stdout_truncated": false
+                },
+                {
+                  "exit_code": 0,
+                  "kind": "cli",
+                  "source": "origin",
+                  "stderr_truncated": false,
+                  "stdout_truncated": false
+                }
+              ],
+              "status": "equal"
+            }
+          ],
+          "computed": true,
+          "counts": {
+            "cases": 1,
+            "differ": 0,
+            "equal": 1,
+            "error": 0
+          },
+          "equal": true,
+          "sources": [
+            "target",
+            "origin"
+          ],
+          "target": "target",
+          "truncated": false
+        },
+        "sources": [
+          {
+            "files": 1,
+            "kind": "inline",
+            "name": "target"
+          },
+          {
+            "files": 1,
+            "kind": "inline",
+            "name": "origin"
+          }
+        ],
+        "status": "succeeded",
+        "summary": "behaviour equal: 1 cases on 2 sides"
+      }
+    },
+    {
+      "name": "gateway_pulls_files",
+      "action": "tools.call coding.github_call",
+      "response": {
+        "truncated": true,
+        "preview": "{\"files\": [{\"additions\": 15, \"changes\": 15, \"deletions\": 0, \"filename\": \".dockerignore\", \"patch\": \"@@ -0,0 +1,15 @@\\n+# Build outputs and other checkouts.\\n+target/\\n+.worktrees/\\n+.git/\\n+.github/\\n+# Secrets and local env files never enter the build context.\\n+.env\\n+*.env\\n+# Not part of the build.\\n+parity/\\n+parity.toml\\n+scripts/\\n+README.md\\n+Dockerfile\\n+.dockerignore\", \"patch_truncated\": false, \"previous_filename\": null, \"status\": \"added\"}, {\"additions\": 124, \"changes\": 124, \"deletions\": 0, \"filename\": \".github/workflows/ci.yml\", \"patch\": \"@@ -0,0 +1,124 @@\\n+---\\n+# Fixture CI: SELF-CONTAINED, on GitHub-hosted runners (same pattern as the other\\n+# conveyor-coding fixtures, e.g. aa-bugfix-capstone-fixture).\\n+#\\n+# Why this does not call gitops-production rust-service.yml@main like the\\n+# template does: gitops-production is PRIVATE with actions access_level=organization, which\\n+# admits callers in the nonagenticai org only. From this org the call cannot resolve; the\\n+# first push died at startup (\\\"workflow file issue\\\", zero jobs: run 40188558457). The\\n+# archetype's jobs also target the nonagenticai ARC pools and the registry.example.com base\\n+# images, neither of which a conveyor-coding runner can reach.\\n+#\\n+# The jobs below mirror the archetype's gates (rust-library.yml): fmt --check, clippy\\n+# --all-targets --locked -D warnings, cargo test --locked (fails on zero tests), cargo audit,\\n+# plus a release build smoke (--version, --print-openapi) "
+      }
+    },
+    {
+      "name": "gateway_commits_files",
+      "action": "tools.call coding.github_call",
+      "response": {
+        "truncated": true,
+        "preview": "{\"files\": [{\"additions\": 15, \"changes\": 15, \"deletions\": 0, \"filename\": \".dockerignore\", \"patch\": \"@@ -0,0 +1,15 @@\\n+# Build outputs and other checkouts.\\n+target/\\n+.worktrees/\\n+.git/\\n+.github/\\n+# Secrets and local env files never enter the build context.\\n+.env\\n+*.env\\n+# Not part of the build.\\n+parity/\\n+parity.toml\\n+scripts/\\n+README.md\\n+Dockerfile\\n+.dockerignore\", \"patch_truncated\": false, \"previous_filename\": null, \"status\": \"added\"}, {\"additions\": 124, \"changes\": 124, \"deletions\": 0, \"filename\": \".github/workflows/ci.yml\", \"patch\": \"@@ -0,0 +1,124 @@\\n+---\\n+# Fixture CI: SELF-CONTAINED, on GitHub-hosted runners (same pattern as the other\\n+# conveyor-coding fixtures, e.g. aa-bugfix-capstone-fixture).\\n+#\\n+# Why this does not call gitops-production rust-service.yml@main like the\\n+# template does: gitops-production is PRIVATE with actions access_level=organization, which\\n+# admits callers in the nonagenticai org only. From this org the call cannot resolve; the\\n+# first push died at startup (\\\"workflow file issue\\\", zero jobs: run 40188558457). The\\n+# archetype's jobs also target the nonagenticai ARC pools and the registry.example.com base\\n+# images, neither of which a conveyor-coding runner can reach.\\n+#\\n+# The jobs below mirror the archetype's gates (rust-library.yml): fmt --check, clippy\\n+# --all-targets --locked -D warnings, cargo test --locked (fails on zero tests), cargo audit,\\n+# plus a release build smoke (--version, --print-openapi) "
+      }
+    },
+    {
+      "name": "gateway_commits_compare",
+      "action": "tools.call coding.github_call",
+      "response": {
+        "truncated": true,
+        "preview": "{\"ahead_by\": 1, \"base\": \"main\", \"behind_by\": 0, \"commits\": [{\"author\": \"nonagenticai[bot]\", \"author_login\": \"nonagenticai[bot]\", \"date\": \"2026-12-17T03:30:32Z\", \"html_url\": \"https://github.com/conveyor-coding/broker-proof-20261217032109/commit/4a558ad08584e094ec1a220ffc2d7ecb2a31cde3\", \"message\": \"proof: broker no-bash slice (20261217032109)\", \"parents\": [\"1b333911cb56c3d62c7b69fb748d7cb766b3b686\"], \"sha\": \"4a558ad08584e094ec1a220ffc2d7ecb2a31cde3\"}], \"files\": [{\"additions\": 15, \"changes\": 15, \"deletions\": 0, \"filename\": \".dockerignore\", \"patch\": \"@@ -0,0 +1,15 @@\\n+# Build outputs and other checkouts.\\n+target/\\n+.worktrees/\\n+.git/\\n+.github/\\n+# Secrets and local env files never enter the build context.\\n+.env\\n+*.env\\n+# Not part of the build.\\n+parity/\\n+parity.toml\\n+scripts/\\n+README.md\\n+Dockerfile\\n+.dockerignore\", \"patch_truncated\": false, \"previous_filename\": null, \"status\": \"added\"}, {\"additions\": 124, \"changes\": 124, \"deletions\": 0, \"filename\": \".github/workflows/ci.yml\", \"patch\": \"@@ -0,0 +1,124 @@\\n+---\\n+# Fixture CI: SELF-CONTAINED, on GitHub-hosted runners (same pattern as the other\\n+# conveyor-coding fixtures, e.g. aa-bugfix-capstone-fixture).\\n+#\\n+# Why this does not call gitops-production rust-service.yml@main like the\\n+# template does: gitops-production is PRIVATE with actions access_level=organization, which\\n+# admits callers in the nonagenticai org only. From this org the call cannot resolve; the\\n+# first push died at startup (\\\"workf"
+      }
+    },
+    {
+      "name": "gateway_pulls_commits_list",
+      "action": "tools.call coding.github_call",
+      "response": {
+        "commits": [
+          {
+            "author": "nonagenticai[bot]",
+            "author_login": "nonagenticai[bot]",
+            "date": "2026-12-17T03:30:32Z",
+            "html_url": "https://github.com/conveyor-coding/broker-proof-20261217032109/commit/4a558ad08584e094ec1a220ffc2d7ecb2a31cde3",
+            "message": "proof: broker no-bash slice (20261217032109)",
+            "parents": [
+              "1b333911cb56c3d62c7b69fb748d7cb766b3b686"
+            ],
+            "sha": "4a558ad08584e094ec1a220ffc2d7ecb2a31cde3"
+          }
+        ],
+        "next": null,
+        "page": 1,
+        "per_page": 100,
+        "pull_number": 1,
+        "repo": "conveyor-coding/broker-proof-20261217032109",
+        "truncated": false
+      }
+    },
+    {
+      "name": "jobs_list",
+      "action": "tools.call coding.jobs_list",
+      "response": {
+        "truncated": true,
+        "preview": "{\"jobs\": [{\"id\": \"311574ad-477f-4e30-b2c5-b1a2e865e22f\", \"kind\": \"lint\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 879, \"misses\": 9}, \"checks\": [{\"duration_ms\": 6780, \"exit_code\": 0, \"name\": \"cargo fmt\", \"status\": \"passed\"}, {\"duration_ms\": 691545, \"exit_code\": 0, \"name\": \"cargo clippy\", \"status\": \"passed\"}], \"log\": {\"truncated\": false}, \"source\": {\"files\": 1728, \"kind\": \"upload\"}, \"status\": \"succeeded\", \"summary\": \"2 of 2 checks passed\"}, \"status\": \"succeeded\", \"timings\": {\"duration_ms\": 708728, \"finished_at\": \"2026-11-30T20:24:28Z\", \"queued_at\": \"2026-11-30T20:12:39Z\", \"started_at\": \"2026-11-30T20:12:40Z\"}}, {\"error\": {\"code\": \"sandbox_error\", \"message\": \"kubernetes API returned 403: {\\\"kind\\\":\\\"Status\\\",\\\"apiVersion\\\":\\\"v1\\\",\\\"metadata\\\":{},\\\"status\\\":\\\"Failure\\\",\\\"message\\\":\\\"pods \\\\\\\"coding-run-3116fe4d-fa30-4e3c-9b93-835325e78e4e\\\\\\\" is forbidden: exceeded quota: coding-runs, requested: limits.memory=10Gi,requests.cpu=1, used: limits.memory=80Gi,requests.cpu=8, limited: limits.memory=80Gi,requests.cpu=8\\\",\\\"reason\\\":\\\"Forbidden\\\",\\\"details\\\":{\\\"name\\\":\\\"coding-run-3116fe4d-fa30-4e3c-9b93-835325e78e4e\\\",\\\"kind\\\":\\\"pods\\\"},\\\"code\\\":403}\\n\", \"retryable\": true}, \"id\": \"3116fe4d-fa30-4e3c-9b93-835325e78e4e\", \"kind\": \"check\", \"status\": \"failed\", \"timings\": {\"duration_ms\": 364, \"finished_at\": \"2026-12-15T13:02:45Z\", \"queued_at\": \"2026-12-15T12:57:57Z\", \"started_at\": \"2026-12-15T13:02:45Z\"}}, {\"id\": \"3153c81a-4e10-4567-b4dd-3ab1c9ae5747\", \"kind\": \"check\", \"result\": {\"cache\": {\""
+      }
+    },
+    {
+      "name": "jobs_events",
+      "action": "tools.call coding.jobs_events",
+      "response": {
+        "events": [],
+        "next": 0
+      }
+    },
+    {
+      "name": "jobs_files",
+      "action": "tools.call coding.jobs_files",
+      "response": {
+        "files": [],
+        "total": 0
+      }
+    },
+    {
+      "name": "jobs_cancel",
+      "action": "tools.call coding.jobs_cancel",
+      "response": {
+        "truncated": true,
+        "preview": "{\"id\": \"89e27786-a3ed-4ba3-84a9-784272d7e66f\", \"kind\": \"evaluate\", \"result\": {\"cache\": {\"errors\": 0, \"hits\": 261, \"misses\": 0}, \"changes\": [{\"bytes\": 57, \"op\": \"write\", \"path\": \"tests/proof_broker_eval.rs\", \"sha256\": \"48e755524aa20003074acf4b130fac715cbef74cbf99e99b1289566165b9c325\"}], \"checks\": [{\"duration_ms\": 56030, \"exit_code\": 0, \"name\": \"cargo test --doc\", \"source\": \"target\", \"status\": \"passed\"}, {\"duration_ms\": 6941, \"exit_code\": 0, \"name\": \"cargo nextest\", \"source\": \"target\", \"status\": \"passed\"}, {\"duration_ms\": 6737, \"exit_code\": 0, \"name\": \"uv sync\", \"source\": \"source-a\", \"status\": \"passed\"}, {\"duration_ms\": 4340, \"exit_code\": 0, \"name\": \"pytest\", \"source\": \"source-a\", \"status\": \"passed\"}, {\"duration_ms\": 4553, \"exit_code\": 0, \"name\": \"uv sync\", \"source\": \"source-b\", \"status\": \"passed\"}, {\"duration_ms\": 685, \"exit_code\": 0, \"name\": \"pytest\", \"source\": \"source-b\", \"status\": \"passed\"}], \"diff\": {\"added\": [\"tests/proof_broker_eval.rs\"], \"deletions\": 0, \"diff\": \"--- a/tests/proof_broker_eval.rs\\n+++ b/tests/proof_broker_eval.rs\\n@@ -0,0 +1,4 @@\\n+#[test]\\n+fn proof_broker_eval_ok() {\\n+    assert!(true);\\n+}\\n\", \"files_changed\": 1, \"insertions\": 4, \"modified\": [], \"removed\": [], \"truncated\": false}, \"log\": {\"truncated\": false}, \"sources\": [{\"files\": 66, \"kind\": \"upload\", \"name\": \"target\"}, {\"files\": 66, \"kind\": \"upload\", \"name\": \"source-a\"}, {\"files\": 66, \"kind\": \"upload\", \"name\": \"source-b\"}], \"status\": \"succeeded\", \"summary\": \"6 of 6 checks passed\", \"tests\": [{\"check\""
+      }
+    },
+    {
+      "name": "workspace_restore",
+      "action": "tools.call coding.workspace_restore",
+      "response": {
+        "changed": true,
+        "deleted": 1,
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+        "restored": 0,
+        "revision": 5
+      }
+    },
+    {
+      "name": "workspace_delete",
+      "action": "tools.call coding.workspace_delete",
+      "response": {
+        "deleted": true,
+        "id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0"
+      }
+    },
+    {
+      "name": "python_workspace_delete",
+      "action": "tools.call coding.workspace_delete",
+      "response": {
+        "deleted": true,
+        "id": "444719b6-c4cd-45fd-a8fa-363c78607612"
+      }
+    },
+    {
+      "name": "workspace_list_after_delete",
+      "action": "tools.call coding.workspace_list",
+      "response": {
+        "truncated": true,
+        "preview": "{\"workspaces\": [{\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386106, \"created_at\": \"2026-12-17T02:12:10Z\", \"files\": 64, \"id\": \"221eae74-db57-4bc8-9921-32cef4caef19\", \"name\": \"broker-no-bash-proof-20261217021141\", \"revision\": 3, \"updated_at\": \"2026-12-17T02:12:23Z\"}, {\"base_commit\": \"7f2bcb4ad1e73d9fa4d600b6b5caf0683996dfef\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"nonagenticai/template-rust-service\", \"bytes\": 145802, \"created_at\": \"2026-12-15T16:52:51Z\", \"files\": 37, \"id\": \"4152533f-93d6-43e8-bc35-d0298e89f0a1\", \"name\": \"ladder-r4-20261215\", \"revision\": 2, \"updated_at\": \"2026-12-15T16:54:05Z\"}, {\"base_commit\": \"edd77846bb4099b9b5efe1d849b5d22742abd4cd\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc-rs\", \"bytes\": 386169, \"created_at\": \"2026-12-17T03:10:56Z\", \"files\": 65, \"id\": \"4a3af268-c650-4b59-abc5-8992dc068fa4\", \"name\": \"broker-no-bash-proof-20261217031027\", \"revision\": 4, \"updated_at\": \"2026-12-17T03:19:38Z\"}, {\"base_commit\": \"9aad7395aa98dfba444039b6c1c2d10dd9fdaa9f\", \"base_kind\": \"git\", \"base_ref\": \"main\", \"base_repo\": \"conveyor-coding/py2rs-fixture-svc\", \"bytes\": 117983, \"created_at\": \"2026-12-17T03:06:59Z\", \"files\": 22, \"id\": \"53281c71-4092-4d49-8826-825f657a1b49\", \"name\": \"broker-proof-python-20261217025336\", \"revision\": 1, \"updated_at\": \"2026-12-17T03:07:28Z\"}, {\"base_commit\": \"bdea47ca07e84349c1"
+      }
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "capabilities_get",
+      "tool": "coding.capabilities_get",
+      "ok": true
+    },
+    {
+      "name": "workspace_create",
+      "tool": "coding.workspace_create",
+      "ok": true
+    },
+    {
+      "name": "import_source_a",
+      "tool": "coding.workspace_import",
+      "ok": true
+    },
+    {
+      "name": "import_source_b",
+      "tool": "coding.workspace_import",
+      "ok": true
+    },
+    {
+      "name": "workspace_status",
+      "tool": "coding.workspace_status",
+      "ok": true
+    },
+    {
+      "name": "protected_apply_refused",
+      "tool": "coding.workspace_apply",
+      "ok": false
+    },
+    {
+      "name": "workspace_status_after_refusal",
+      "tool": "coding.workspace_status",
+      "ok": true
+    },
+    {
+      "name": "search_source_a",
+      "tool": "coding.workspace_search",
+      "ok": true
+    },
+    {
+      "name": "symbols_source_a",
+      "tool": "coding.workspace_symbols",
+      "ok": true
+    },
+    {
+      "name": "read_source_a",
+      "tool": "coding.workspace_read",
+      "ok": true
+    },
+    {
+      "name": "workspace_list",
+      "tool": "coding.workspace_list",
+      "ok": true
+    },
+    {
+      "name": "workspace_tree",
+      "tool": "coding.workspace_tree",
+      "ok": true
+    },
+    {
+      "name": "workspace_blob",
+      "tool": "coding.workspace_blob",
+      "ok": true
+    },
+    {
+      "name": "workspace_revisions",
+      "tool": "coding.workspace_revisions",
+      "ok": true
+    },
+    {
+      "name": "workspace_checkpoint",
+      "tool": "coding.workspace_checkpoint",
+      "ok": true
+    },
+    {
+      "name": "apply_target_edit",
+      "tool": "coding.workspace_apply",
+      "ok": true
+    },
+    {
+      "name": "workspace_diff",
+      "tool": "coding.workspace_diff",
+      "ok": true
+    },
+    {
+      "name": "workspace_graph",
+      "tool": "coding.workspace_graph",
+      "ok": true
+    },
+    {
+      "name": "workspace_diagrams",
+      "tool": "coding.workspace_diagrams",
+      "ok": true
+    },
+    {
+      "name": "workspace_architecture",
+      "tool": "coding.workspace_architecture",
+      "ok": true
+    },
+    {
+      "name": "workspace_traceability",
+      "tool": "coding.workspace_traceability",
+      "ok": true
+    },
+    {
+      "name": "workspace_impact",
+      "tool": "coding.workspace_impact",
+      "ok": true
+    },
+    {
+      "name": "job_create_evaluate",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_graph",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_diagram",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_architecture",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_traceability",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_impact",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "rust_list_tests",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "rust_coverage",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "python_workspace_create",
+      "tool": "coding.workspace_create",
+      "ok": true
+    },
+    {
+      "name": "python_list_tests",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "python_coverage",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "parity_schema",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "parity_behaviour",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_create_repo_create",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_create_deliver",
+      "tool": "coding.jobs_create",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "job_status",
+      "tool": "coding.jobs_get",
+      "ok": true
+    },
+    {
+      "name": "gateway_pulls_get",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "gateway_pulls_list_files",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "gateway_pulls_files",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "gateway_commits_files",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "gateway_commits_compare",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "gateway_pulls_commits_list",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "gateway_pulls_comment",
+      "tool": "coding.github_call",
+      "ok": true
+    },
+    {
+      "name": "jobs_list",
+      "tool": "coding.jobs_list",
+      "ok": true
+    },
+    {
+      "name": "jobs_list",
+      "tool": "coding.jobs_list",
+      "ok": true
+    },
+    {
+      "name": "jobs_events",
+      "tool": "coding.jobs_events",
+      "ok": true
+    },
+    {
+      "name": "jobs_files",
+      "tool": "coding.jobs_files",
+      "ok": true
+    },
+    {
+      "name": "jobs_cancel",
+      "tool": "coding.jobs_cancel",
+      "ok": true
+    },
+    {
+      "name": "workspace_restore",
+      "tool": "coding.workspace_restore",
+      "ok": true
+    },
+    {
+      "name": "workspace_delete",
+      "tool": "coding.workspace_delete",
+      "ok": true
+    },
+    {
+      "name": "python_workspace_delete",
+      "tool": "coding.workspace_delete",
+      "ok": true
+    },
+    {
+      "name": "workspace_list_after_delete",
+      "tool": "coding.workspace_list",
+      "ok": true
+    }
+  ],
+  "tools": {
+    "expected": 28,
+    "published": 47
+  },
+  "project": {
+    "id": "01a266e5-f94a-7efa-ac45-bea03042b9b0",
+    "key": "CODING-DRILL",
+    "tranche_id": "01a249bc-72cf-700f-b323-eea5181a52b1",
+    "tranche_state": "authorised"
+  },
+  "run_id": "01a28204-d64a-7e88-83cc-f15506f0ba94",
+  "card_id": "01a28204-c6e5-73a3-949c-ab04f27c17ef",
+  "process_key": "rewrite_slice.DOING",
+  "capability_agent_id": "01a1d3ea-3513-7cc3-9b68-d08060c045f5",
+  "binding": {
+    "id": "01a281bd-fabb-7c28-8b36-52f4dfa4f6d1",
+    "toolkit_key": "coding",
+    "ceiling": "write"
+  },
+  "capabilities": {
+    "profiles": [
+      "rust",
+      "python",
+      "js",
+      "go",
+      "c",
+      "java",
+      "csharp"
+    ]
+  },
+  "workspace_id": "90fbac50-f9b3-4976-84cb-7e3fe94753f0",
+  "jobs": [
+    {
+      "name": "job_graph",
+      "id": "89526a2a-19b4-4589-802f-105c83b793fb",
+      "kind": "graph",
+      "status": "succeeded"
+    },
+    {
+      "name": "job_diagram",
+      "id": "28fe0a60-44b7-4ff6-a2f5-a5e7eb6123e0",
+      "kind": "diagram",
+      "status": "succeeded"
+    },
+    {
+      "name": "job_architecture",
+      "id": "74c12355-eb7e-4481-bd5b-f621c0e21a43",
+      "kind": "architecture",
+      "status": "succeeded"
+    },
+    {
+      "name": "job_traceability",
+      "id": "106665f0-416a-4610-86c6-f6e196161594",
+      "kind": "traceability",
+      "status": "succeeded"
+    },
+    {
+      "name": "job_impact",
+      "id": "821ff4a5-12df-464e-932c-d7c999e35848",
+      "kind": "impact",
+      "status": "succeeded"
+    },
+    {
+      "name": "rust_list_tests",
+      "id": "a5a3da18-ed0b-479d-ae62-bb57ea79890e",
+      "kind": "test",
+      "status": "succeeded"
+    },
+    {
+      "name": "rust_coverage",
+      "id": "4e15e418-663f-4b59-ac8d-6c7d7d4bc585",
+      "kind": "test",
+      "status": "succeeded"
+    },
+    {
+      "name": "python_list_tests",
+      "id": "74641463-f1c9-40c9-a289-03bb31188db1",
+      "kind": "test",
+      "status": "succeeded"
+    },
+    {
+      "name": "python_coverage",
+      "id": "29ec0d31-7527-4e36-8b70-13792fd3338b",
+      "kind": "test",
+      "status": "succeeded"
+    },
+    {
+      "name": "parity_schema",
+      "id": "bd2e2b53-a6b8-4fb3-98f8-6268c025bea5",
+      "kind": "parity_schema",
+      "status": "succeeded"
+    },
+    {
+      "name": "parity_behaviour",
+      "id": "914be763-2ae2-4580-8d76-c81f40ad4713",
+      "kind": "parity_behaviour",
+      "status": "succeeded"
+    }
+  ],
+  "workspace_revision": 4,
+  "evaluate_job_id": "89e27786-a3ed-4ba3-84a9-784272d7e66f",
+  "repo": "conveyor-coding/broker-proof-20261217032109",
+  "pr": {
+    "number": 1,
+    "url": "https://github.com/conveyor-coding/broker-proof-20261217032109/pull/1",
+    "files": [
+      ".dockerignore",
+      ".github/workflows/ci.yml",
+      ".gitignore",
+      "Cargo.lock",
+      "Cargo.toml",
+      "Dockerfile",
+      "README.md",
+      "migrations/0001_create_tags.sql",
+      "migrations/0002_create_notes.sql",
+      "openapi.json",
+      "parity.toml",
+      "parity/requests.jsonl",
+      "rust-toolchain.toml",
+      "scripts/differential-probe/probe.py",
+      "scripts/differential-probe/upstream.py",
+      "scripts/rename.sh",
+      "src/config.rs",
+      "src/db.rs",
+      "src/error.rs",
+      "src/lib.rs",
+      "src/main.rs",
+      "src/pyjson.rs",
+      "src/routes/health.rs",
+      "src/routes/mod.rs",
+      "src/routes/notes.rs",
+      "src/routing.rs",
+      "src/telemetry.rs",
+      "src/tenant.rs",
+      "src/upstream.rs",
+      "tests/common/mod.rs",
+      "tests/db.rs",
+      "tests/http.rs",
+      "tests/parity_replay.rs",
+      "tests/proof_broker_marker.rs"
+    ]
+  },
+  "comment": {
+    "id": 7794047431,
+    "url": "https://github.com/conveyor-coding/broker-proof-20261217032109/pull/1#issuecomment-7794047431"
+  },
+  "external_ref": "51c0c8ca-6d95-440a-bb9e-5578037ae1d5",
+  "tool_call_rows": 110,
+  "kinds": [
+    "evaluate",
+    "repo_create",
+    "github_op",
+    "graph",
+    "diagram",
+    "architecture",
+    "traceability",
+    "impact",
+    "test",
+    "parity_schema",
+    "parity_behaviour"
+  ],
+  "no_command_job": true,
+  "finished_at": "2026-12-17T03:31:49.770088+00:00",
+  "passed": true
+}

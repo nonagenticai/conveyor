@@ -128,8 +128,21 @@
     },
     {
       "check": null,
+      "command": "python3 -I scripts/check-t20-chain-gate.py --self-test",
+      "description": "the declared gate is bound clause by clause to named executable tests: the charts are one position graph, accept escalates to the lowest holder and refuses no_authority_in_chain, a second A is accountable_exists, one seat as both R and A is dual_control_same_holder while a one-human tenant may use two seats, a benefit resolves through RACI A or the approve chain, the implementer cannot be the accountable, a lapsed delegation stops resolving, and a note to a vacant seat is position_vacant and moves no card.",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "T20-chain-gate",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "t20-chain-gate: 8 clauses and 23 tests are mapped and bound\n"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T20-project, T20-script-delivery, T20-script-model-source, T20-script-artefact-pack, T20-script-design-doc, T20-chart-projections, T20-escalation, T20-one-accountable, T20-sole-holder, T20-benefit-accountable-seat",
+      "detail": "gate discharged by executable checks: T20-project, T20-script-delivery, T20-script-model-source, T20-script-artefact-pack, T20-script-design-doc, T20-chart-projections, T20-escalation, T20-one-accountable, T20-sole-holder, T20-benefit-accountable-seat, T20-chain-gate",
       "id": "gate",
       "kind": "manifest",
       "result": "pass",
@@ -138,16 +151,16 @@
   ],
   "failures": [],
   "gate": "a programme and a project each render their chart from the one position graph; a seat resolves `accept` to the lowest ancestor holding it and refuses `409 no_authority_in_chain` where none does; a second `A` on a subject is `409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly one active human member may carry the `R` and the `A` on two seats held by that member; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; the implementer of a work package cannot be the seat that accepts it; a lapsed delegation stops resolving on its own date; a note to a vacant seat is `409 position_vacant` and no note moves a card",
-  "generated_at": "2026-12-14T20:39:44.117327+00:00",
+  "generated_at": "2026-12-16T22:32:58.228265+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T20.toml",
   "name": "Org charts, the chain of command and RACI",
   "project": "T20",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-13T12:36:18.572809+00:00",
-    "git_sha": "0e64230ebca73fadd29aa4f7a7ec4583da5a451c",
-    "path": "retained-snapshot/0e64230ebca73fadd29aa4f7a7ec4583da5a451c"
+    "generated_at": "2026-12-16T22:26:36.728977+00:00",
+    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "path": "docs/design/data"
   },
   "verdict": "green",
   "warnings": []

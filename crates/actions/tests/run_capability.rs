@@ -300,7 +300,10 @@ async fn a_generic_run_resolves_its_capability_or_refuses() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &unpublished_strata_stub().await);
+    support::set_env(
+        "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+        &unpublished_strata_stub().await,
+    );
 
     let second = create_card(&running, &board, &lane).await;
     let (status, _headers, body) = running
@@ -353,7 +356,10 @@ async fn the_process_path_still_refuses_an_unpublished_required_pack() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &unpublished_strata_stub().await);
+    support::set_env(
+        "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+        &unpublished_strata_stub().await,
+    );
 
     let (status, _headers, body) = running
         .invoke_full(

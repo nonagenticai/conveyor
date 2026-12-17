@@ -1,0 +1,299 @@
+{
+  "schema_version": "master-data/v1",
+  "source": "conveyor#2784 (C2 data governance and management, H2-D1/H2-D2, DA-R04); SPEC_V2 §10.1; data-architecture-review.md §3.6",
+  "entities": [
+    {
+      "entity": "tenant",
+      "family": "tenancy",
+      "table": "tenant",
+      "canonical_key": "id",
+      "natural_key": "slug",
+      "system_of_record": "conveyor",
+      "owner": "platform",
+      "description": "The tenant root; natural identity is the unique slug."
+    },
+    {
+      "entity": "app_user",
+      "family": "identity",
+      "table": "app_user",
+      "canonical_key": "id",
+      "natural_key": "oidc_subject",
+      "system_of_record": "conveyor",
+      "owner": "platform",
+      "description": "The global human/agent principal; identity is the OIDC subject."
+    },
+    {
+      "entity": "industry",
+      "family": "organisation",
+      "table": "industry",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, key",
+      "system_of_record": "conveyor",
+      "owner": "organisation",
+      "description": "An industry inside a tenant."
+    },
+    {
+      "entity": "department",
+      "family": "organisation",
+      "table": "department",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, name",
+      "system_of_record": "conveyor",
+      "owner": "organisation",
+      "description": "A department placed inside an industry."
+    },
+    {
+      "entity": "position",
+      "family": "organisation",
+      "table": "position",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, title",
+      "system_of_record": "conveyor",
+      "owner": "organisation",
+      "description": "A seeded position in the line or change chain."
+    },
+    {
+      "entity": "job_catalogue",
+      "family": "organisation",
+      "table": "job_catalogue",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, job_key",
+      "system_of_record": "conveyor",
+      "owner": "organisation",
+      "description": "The editable job anatomy; releases compile it."
+    },
+    {
+      "entity": "job_release",
+      "family": "organisation",
+      "table": "job_release",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, job_id, release_hash",
+      "system_of_record": "conveyor",
+      "owner": "organisation",
+      "description": "An immutable job release pinned by its release hash."
+    },
+    {
+      "entity": "portfolio",
+      "family": "programme",
+      "table": "portfolio",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, key",
+      "system_of_record": "conveyor",
+      "owner": "programme",
+      "description": "A portfolio grouping programmes and solo projects."
+    },
+    {
+      "entity": "programme",
+      "family": "programme",
+      "table": "programme",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, name",
+      "system_of_record": "conveyor",
+      "owner": "programme",
+      "description": "A programme inside a portfolio."
+    },
+    {
+      "entity": "project",
+      "family": "programme",
+      "table": "project",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, key",
+      "system_of_record": "conveyor",
+      "owner": "programme",
+      "description": "The one project entity; natural key is the tenant-unique key."
+    },
+    {
+      "entity": "capability",
+      "family": "capability",
+      "table": "capability",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, code",
+      "system_of_record": "conveyor",
+      "owner": "inference",
+      "description": "A capability exposed by the tenant vocabulary."
+    },
+    {
+      "entity": "job_binding",
+      "family": "capability",
+      "table": "job_binding",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, release_hash",
+      "system_of_record": "conveyor",
+      "owner": "inference",
+      "description": "A position x release x executor binding pinned by release_hash."
+    },
+    {
+      "entity": "tool",
+      "family": "tool",
+      "table": "tool",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, toolkit_id, key",
+      "system_of_record": "conveyor",
+      "owner": "inference",
+      "description": "One operation of a toolkit version."
+    },
+    {
+      "entity": "toolkit",
+      "family": "tool",
+      "table": "toolkit",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, key, toolkit_version",
+      "system_of_record": "conveyor",
+      "owner": "inference",
+      "description": "A versioned toolkit of tool operations."
+    },
+    {
+      "entity": "document",
+      "family": "document",
+      "table": "document",
+      "canonical_key": "id",
+      "natural_key": "content_hash",
+      "system_of_record": "conveyor",
+      "owner": "knowledge",
+      "description": "A governed document row; bytes live in MinIO by content hash."
+    },
+    {
+      "entity": "gate_kind",
+      "family": "reference_vocabulary",
+      "table": "gate_kind",
+      "canonical_key": "key",
+      "natural_key": "key",
+      "system_of_record": "conveyor",
+      "owner": "platform",
+      "description": "The global approval-gate vocabulary."
+    },
+    {
+      "entity": "catalogue_entry",
+      "family": "reference_vocabulary",
+      "table": "catalogue_entry",
+      "canonical_key": "id",
+      "natural_key": "tenant_id, kind, code",
+      "system_of_record": "conveyor",
+      "owner": "platform",
+      "description": "The per-tenant vocabulary entry."
+    },
+    {
+      "entity": "commercial_price",
+      "family": "reference_vocabulary",
+      "table": "commercial_price",
+      "canonical_key": "model",
+      "natural_key": "model",
+      "system_of_record": "conveyor",
+      "owner": "licensing",
+      "description": "The global commercial price list keyed by model."
+    },
+    {
+      "entity": "dependency_registry",
+      "family": "reference_vocabulary",
+      "table": "dependency_registry",
+      "canonical_key": "name",
+      "natural_key": "name",
+      "system_of_record": "conveyor",
+      "owner": "platform",
+      "description": "The estate dependency registry."
+    }
+  ],
+  "source_of_truth_matrix": [
+    {
+      "concern": "Industry, department, job, job release, knowledge layers/kinds, packs, decision policies and their tenant refinements, laya inference config, model providers, tool grants, channels, conversations/turns",
+      "entity": null,
+      "system_of_record": "conveyor",
+      "consumer": "jobs execute on it; humans and the agent front end"
+    },
+    {
+      "concern": "Tool estate: tool/toolkit versions, tool bindings, credential profiles, the tool_call ledger",
+      "entity": "tool",
+      "system_of_record": "conveyor",
+      "consumer": "conveyor jobs through the broker; humans"
+    },
+    {
+      "concern": "Tool backends: the coding fleet, the kag-era services, the w2v fleet and video-compiler, AHTAPol services, k8s/git APIs",
+      "entity": null,
+      "system_of_record": "each service / the cluster",
+      "consumer": "the conveyor broker only (SPEC_V2 §11.3)"
+    },
+    {
+      "concern": "Programme, project, WBS, board/list/card, run, approval, meeting forums and typed positions, procedure, capability, requirements/principles/ADRs, architecture artefacts and contracts, compliance reviews and waivers, maturity and skills assessments, evidence, evals/benchmark, inference ledger, decision options/policies, job bindings",
+      "entity": "project",
+      "system_of_record": "conveyor",
+      "consumer": "humans; the agent front end over /mcp"
+    },
+    {
+      "concern": "Documents/bytes",
+      "entity": null,
+      "system_of_record": "conveyor document + MinIO, written by the conveyor's own storage adapter under tenant-separated prefixes",
+      "consumer": "all"
+    },
+    {
+      "concern": "Domain knowledge bytes/embeddings",
+      "entity": null,
+      "system_of_record": "strata_rag / strata_ingest",
+      "consumer": "conveyor"
+    },
+    {
+      "concern": "Models/inference",
+      "entity": null,
+      "system_of_record": "inference-router for text; mlx-api/modality-gateway for media; laya on the DGX host",
+      "consumer": "conveyor"
+    },
+    {
+      "concern": "Charging and entitlement: cost rollups, plans, licences",
+      "entity": null,
+      "system_of_record": "licenses, billing_service; the conveyor's metering read models are computed from its own ledgers",
+      "consumer": "conveyor"
+    },
+    {
+      "concern": "Git/CI execution",
+      "entity": null,
+      "system_of_record": "the coding-* fleet, through the conveyor broker's coding toolkit",
+      "consumer": "development jobs"
+    },
+    {
+      "concern": "Kubernetes",
+      "entity": null,
+      "system_of_record": "the cluster, through the ops toolkit",
+      "consumer": "operations jobs"
+    },
+    {
+      "concern": "The agent platform's own conversations, cases, journeys and its autonomy configuration",
+      "entity": null,
+      "system_of_record": "agent",
+      "consumer": "its own users and channels"
+    }
+  ],
+  "crosswalk": {
+    "systems": {
+      "strata": {
+        "description": "Domain knowledge packs, stores and leaves",
+        "identifiers": ["pack_key", "pack_version", "store_id", "leaf_id"]
+      },
+      "inference_router": {
+        "description": "Inference router model and provider identities",
+        "identifiers": ["model", "provider"]
+      },
+      "licensing": {
+        "description": "Licensing tenant and licence identities",
+        "identifiers": ["tenant_id", "licence_id"]
+      },
+      "github": {
+        "description": "GitHub repository, issue, pull request and CI run identities",
+        "identifiers": ["repo", "issue", "pr", "ci_run"]
+      },
+      "kubernetes": {
+        "description": "Kubernetes namespace and job identities",
+        "identifiers": ["namespace", "job_name"]
+      }
+    },
+    "match_rules": [
+      {"rule": "pinned_reference", "system": "strata", "match_on": "pack_key+pack_version", "deterministic": true},
+      {"rule": "exact_id", "system": "strata", "match_on": "store_id|leaf_id", "deterministic": true},
+      {"rule": "provider_model_ref", "system": "inference_router", "match_on": "model+provider", "deterministic": true},
+      {"rule": "licence_tenant_id", "system": "licensing", "match_on": "tenant_id+licence_id", "deterministic": true},
+      {"rule": "slug", "system": "licensing", "match_on": "tenant.slug", "deterministic": true},
+      {"rule": "repo_issue_ref", "system": "github", "match_on": "repo+issue|pr|ci_run", "deterministic": true},
+      {"rule": "namespace_job_name", "system": "kubernetes", "match_on": "namespace+job_name", "deterministic": true},
+      {"rule": "content_hash", "system": "strata", "match_on": "sha256", "deterministic": true}
+    ],
+    "entries": []
+  }
+}

@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use conveyor_domain::architecture as vocab;
 use conveyor_store as store;
 use conveyor_store::architecture::{
@@ -181,6 +181,9 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 }
                 ArchitectureRule::IterationOrdinalInvalid => {
                     invalid("ordinal", "invalid_value", detail)
+                }
+                ArchitectureRule::ContractMetadataMissing(field) => {
+                    invalid(field, "missing", detail)
                 }
                 ArchitectureRule::FocusUnknown { .. } => invalid("focus", "unknown_focus", detail),
                 ArchitectureRule::MandatoryFocusInformal { .. } => {
@@ -1780,6 +1783,12 @@ pub struct ContractRequestIn {
     pub phase_code: String,
     /// Title.
     pub title: String,
+    /// Why the contract exists (AS-06.3 metadata; required).
+    pub purpose: String,
+    /// What the contract covers (AS-06.3 metadata; required).
+    pub scope: String,
+    /// When the contract is reviewed (AS-06.3 metadata; required, ISO date).
+    pub review_date: NaiveDate,
     /// The contract body.
     #[serde(default)]
     pub body: Value,
@@ -1803,6 +1812,12 @@ pub struct ContractOut {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// Why the contract exists.
+    pub purpose: Option<String>,
+    /// What the contract covers.
+    pub scope: Option<String>,
+    /// When the contract is reviewed.
+    pub review_date: Option<NaiveDate>,
     /// The `architecture.*` actions the contract declares it enacts.
     pub enacting_actions: Vec<String>,
     /// draft | live | superseded.
@@ -1833,6 +1848,9 @@ fn contract_out(record: &ContractRecord) -> ContractOut {
         phase_code: record.phase_code.clone(),
         title: record.title.clone(),
         body: record.body.clone(),
+        purpose: record.purpose.clone(),
+        scope: record.scope.clone(),
+        review_date: record.review_date,
         enacting_actions: record.enacting_actions.clone(),
         status: record.status.clone(),
         approval_id: record.approval_id.map(|id| id.to_string()),
@@ -1862,12 +1880,31 @@ async fn architecture_contracts_request(
     ctx: HandlerCtx,
     input: ContractRequestIn,
 ) -> Result<HandlerOutput<ContractOut>, ActionError> {
+    let purpose = input.purpose.trim();
+    if purpose.is_empty() {
+        return Err(invalid(
+            "purpose",
+            "missing",
+            "a contract request needs a non-empty purpose",
+        ));
+    }
+    let scope = input.scope.trim();
+    if scope.is_empty() {
+        return Err(invalid(
+            "scope",
+            "missing",
+            "a contract request needs a non-empty scope",
+        ));
+    }
     let new = NewContract {
         project_id: input.project_id,
         kind: input.kind,
         phase_code: input.phase_code,
         title: input.title,
         body: input.body,
+        purpose: purpose.to_owned(),
+        scope: scope.to_owned(),
+        review_date: input.review_date,
         requested_by: ctx.actor_id,
         supersedes_id: input.supersedes_id,
     };

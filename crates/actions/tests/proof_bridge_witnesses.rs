@@ -1044,7 +1044,7 @@ async fn svc_41_3_unreachable_strata_fails_closed_by_default() {
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    support::set_env("CONVEYOR_STRATA_RAG_URL", &base);
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
 
     // Bind with no `required` field: the contract requires fail-closed by default.
     let (bind_status, bind_body) = running

@@ -64,6 +64,24 @@ pub fn renamed_vocabulary() -> Vocabulary {
     build_vocabulary(&fixtures().join("taxonomy-renamed.json"))
 }
 
+/// A clean dossier matching the `contract/fields-clean.html` manifest (sources: msp-5,
+/// rqs: RQ-2:complicates) and its `(msp-5, ch. 4, pp. 61–74)` citation. Tests that add a valid
+/// `research:` path to an isolated fixture supply these bytes so the dossier checks run and pass.
+pub const CLEAN_DOSSIER: &str = r#"
+[meta]
+slug = "fields-clean"
+title = "Fields clean"
+rqs = ["RQ-2:complicates"]
+
+[[source]]
+id = "msp-5"
+
+[[source.claim]]
+text = "A claim about the throughput result."
+chapters = "ch. 4"
+pages = "pp. 61–74"
+"#;
+
 /// The rule ids a report carries, in order.
 pub fn rules(report: &ArticleReport) -> Vec<&str> {
     report

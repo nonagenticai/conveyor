@@ -192,6 +192,8 @@ struct AgendaLockRow {
 #[derive(Debug, sqlx::FromRow)]
 struct GateRow {
     id: Uuid,
+    gate: String,
+    card_id: Option<Uuid>,
     status: String,
     required_decisions: i32,
     meta: Value,
@@ -2271,6 +2273,8 @@ pub struct CloseItemResult {
 
 struct ApprovalGate {
     id: Uuid,
+    gate: String,
+    card_id: Option<Uuid>,
     status: String,
     required_decisions: i32,
     meta: Value,
@@ -2365,6 +2369,29 @@ pub async fn close_item_tx(
                 .into(),
         });
     }
+    // A work-package card_done gate is resolved only through its close chain (digest-bound
+    // laya, reviewer agent, human quorum); a meeting vote may not bypass it, even before
+    // quorum is assessed.
+    if resolved_kind == "approval" {
+        let row: Option<(String, Option<Uuid>)> =
+            sqlx::query_as("SELECT gate, card_id FROM approval WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(resolved_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if let Some((gate, Some(card_id))) = row
+            && gate == crate::approval::CARD_DONE_GATE
+            && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                .await?
+        {
+            return Err(MeetingStoreError::Unprocessable {
+                code: "work_package_card_done_gate",
+                detail: "a work-package card_done gate is decided through its close chain \
+                         (laya, reviewer agent, human), not a meeting"
+                    .into(),
+            });
+        }
+    }
 
     let attendance = list_attendance_tx(&mut *conn, tenant, meeting_id).await?;
     let accepted: Vec<&AttendanceRecord> = attendance
@@ -2419,6 +2446,21 @@ pub async fn close_item_tx(
     } else {
         None
     };
+    // A work-package card_done gate carries the owner-mandated close chain (digest-bound laya,
+    // independent reviewer agent, human quorum). A meeting vote is not that chain, so it may
+    // never resolve the gate and bypass it.
+    if let Some(gate) = &gate
+        && gate.gate == crate::approval::CARD_DONE_GATE
+        && let Some(card_id) = gate.card_id
+        && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id).await?
+    {
+        return Err(MeetingStoreError::Unprocessable {
+            code: "work_package_card_done_gate",
+            detail: "a work-package card_done gate is decided through its close chain (laya, \
+                     reviewer agent, human), not a meeting"
+                .into(),
+        });
+    }
     // P4 (§5.4, ledger v1-w4b-4): self-approval is never allowed. The lane removed the
     // permission reader deliberately — no decision path may turn a stored row into a
     // permission — so the meeting excludes the requester's seat here unconditionally, and the
@@ -2748,7 +2790,7 @@ async fn load_gate_tx(
     approval_id: Uuid,
 ) -> Result<ApprovalGate> {
     let row: Option<GateRow> = sqlx::query_as(
-        "SELECT a.id, a.status, a.required_decisions, a.meta, a.requested_by,
+        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta, a.requested_by,
                 c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
                 r.job_binding_id AS run_job
            FROM approval a
@@ -2763,6 +2805,8 @@ async fn load_gate_tx(
     let row = row.ok_or(MeetingStoreError::NotFound("approval"))?;
     Ok(ApprovalGate {
         id: row.id,
+        gate: row.gate,
+        card_id: row.card_id,
         status: row.status,
         required_decisions: row.required_decisions,
         meta: row.meta,

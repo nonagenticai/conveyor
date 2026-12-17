@@ -1,0 +1,10 @@
+{
+  "files": {
+    "crates/actions/tests/blog_seam.rs": "a2d5e2f93cd983cc8b197e20deef1420792732d633fd1243322c09fb39710c00",
+    "crates/actions/tests/blog_seam_variable.rs": "18bba0a50ee02597c2ac82edf13425652c930a5b3130ca1bbabdb161c2f5f61c",
+    "crates/actions/tests/blog_verify_retrieval.rs": "270d6dedc4355cacacba0dfb8fedfdb45e927279a3a2726488798807f1baa811"
+  },
+  "project": "BLOG-PROGRAMME",
+  "schema": "test-pins/v1",
+  "why": "The blog production seam's Rust tests are the capability evidence; local Rust compilation is withheld (owner direction 2026-11-20), so the gate check pins these files by sha256 and refuses an ignored, gutted or renamed test; any change to a pinned file must update the pin in the same change."
+}

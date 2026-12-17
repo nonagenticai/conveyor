@@ -41,6 +41,7 @@ grep -q 'bash scripts/ci/tests/pr_state.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the pr_state fixtures in a CI step"; fail=1; }
 grep -q 'bash scripts/ci/tests/session_review.sh' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run the session-review fixtures in a CI step"; fail=1; }
+
 [ "$fail" -eq 0 ] || exit 1
 
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level
@@ -61,6 +62,7 @@ grep -qx '      cancel-in-progress: false' <<<"$publish_block" \
 # Either the per-sha group exists, or a later edit reintroduced the replaceable shape somewhere else.
 [ "$(grep -cE '^    concurrency:$' .github/workflows/ci-public.yml)" -eq 1 ] \
   || { echo "FAIL: more than one job declares a concurrency block"; fail=1; }
+
 [ "$fail" -eq 0 ] || exit 1
 
 if command -v actionlint >/dev/null 2>&1; then
@@ -619,8 +621,10 @@ else
 fi
 
 # ---- #2803: the service-image PR path gate is wired and its regressions are refused -----------
+# ---- #2938: the push-main duplicate skip mirrors publish-service-images' guard ---------------
 # @verify=ci-flow.service-image-gate.3 classify emits a fail-closed service_image_needed output from the tested predicate
 # @verify=ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation
+# @verify=ci-flow.service-image-push.5 removing or inverting the push service_matrix clause (or dropping the PR clause) is refused by name
 service_image_gaps() { # <workflow> -> every missing service-image gate assertion, one per line
   local wf="$1" out="" svc svc_if block_file
   grep -qF 'service_image_needed: ${{ steps.classify.outputs.service_image_needed }}' "$wf" \
@@ -646,6 +650,12 @@ service_image_gaps() { # <workflow> -> every missing service-image gate assertio
     || out+="service-image condition lacks the docs_only skip; "
   grep -qF "needs.classify.outputs.service_image_needed == 'true'" <<<"$svc_if" \
     || out+="service-image condition lacks the PR service_image_needed clause; "
+  if ! grep -qF "github.event_name != 'push'" <<<"$svc_if" \
+    || ! grep -qF "needs.classify.outputs.generated_only == 'true'" <<<"$svc_if" \
+    || ! grep -qF "needs.classify.outputs.service_matrix == '{\"include\":[]}'" <<<"$svc_if" \
+    || ! grep -qF "needs.classify.outputs.service_matrix == ''" <<<"$svc_if"; then
+    out+="service-image condition lacks the push service_matrix clause; "
+  fi
   printf '%s' "$out"
 }
 svc_fail=0
@@ -696,10 +706,75 @@ svc_mut="$(service_image_gaps "$tmpd/no-svc-compute.yml")"
 if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"compute service_image_needed"* ]]; then
   echo "FAIL: mutation control: removing the service-image classify computation was not refused"; svc_fail=1
 fi
+# #2938 mutation control: remove the push-main service_matrix clause -> refused by name.
+python3 - "$workflow" "$tmpd/no-svc-push-clause.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+clause = " && (github.event_name != 'push' || needs.classify.outputs.generated_only == 'true' || needs.classify.outputs.service_matrix == '{\"include\":[]}' || needs.classify.outputs.service_matrix == '')"
+if clause not in text:
+    raise SystemExit("mutation anchor not found: service-image push clause")
+Path(sys.argv[2]).write_text(text.replace(clause, "", 1))
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/no-svc-push-clause.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"push service_matrix clause"* ]]; then
+  echo "FAIL: mutation control: removing the service-image push service_matrix clause was not refused"; svc_fail=1
+fi
+# #2938 mutation control: invert the push empty-matrix clause (== -> !=) -> refused by name.
+python3 - "$workflow" "$tmpd/inverted-svc-push-clause.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+clause = "needs.classify.outputs.service_matrix == '{\"include\":[]}'"
+if clause not in text:
+    raise SystemExit("mutation anchor not found: service-image push empty-matrix clause")
+Path(sys.argv[2]).write_text(
+    text.replace(clause, "needs.classify.outputs.service_matrix != '{\"include\":[]}'", 1)
+)
+PYMUT
+svc_mut="$(service_image_gaps "$tmpd/inverted-svc-push-clause.yml")"
+if [ -z "$svc_mut" ] || [[ "$svc_mut" != *"push service_matrix clause"* ]]; then
+  echo "FAIL: mutation control: inverting the service-image push service_matrix clause was not refused"; svc_fail=1
+fi
 if [ "$svc_fail" -eq 0 ]; then
   echo "ok: ci-flow.service-image-gate.6 the wiring fixture refuses a removed service-image PR clause or classify computation"
+  echo "ok: ci-flow.service-image-push.5 removing or inverting the push service_matrix clause (or dropping the PR clause) is refused by name"
 else
   fail=1
+fi
+
+# #1354: a PR that can change the served OpenAPI must run the image smoke's --check-lock.
+lock_gate_gaps() {
+  local wf="$1" out="" classify
+  classify="$(job_block classify "$wf")"
+  grep -qF 'crates/actions/*' <<<"$classify" || out+="image_needed does not cover crates/actions/*; "
+  grep -qF 'crates/api/*' <<<"$classify" || out+="image_needed does not cover crates/api/*; "
+  grep -qF 'served-spec.lock.json' <<<"$classify" || out+="image_needed does not cover served-spec.lock.json; "
+  grep -qF 'docs/design/data/actions.json' <<<"$classify" || out+="image_needed does not cover actions.json; "
+  local img; img="$(job_block image "$wf")"
+  grep -qF -- '--print-openapi --check-lock' <<<"$img" || out+="image smoke lacks --print-openapi --check-lock; "
+  printf '%s' "$out"
+}
+lock_gaps="$(lock_gate_gaps "$workflow")"
+if [ -z "$lock_gaps" ]; then
+  echo "ok: ci-flow.lock-gate.1 a PR touch of the served OpenAPI routes actions/api/actions.json/lock to the image smoke's --check-lock"
+else
+  echo "FAIL: lock gate wiring: $lock_gaps"; fail=1
+fi
+python3 - "$workflow" "$tmpd/no-lock-gate.yml" <<'PYMUT'
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text()
+anchor = "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs|crates/api/*|crates/actions/*|docs/design/data/actions.json|served-spec.lock.json) image_needed=true ;;"
+if anchor not in text:
+    raise SystemExit("mutation anchor not found: lock gate image_needed pattern")
+Path(sys.argv[2]).write_text(text.replace(anchor, "Dockerfile|.dockerignore|docker/*|rust-toolchain.toml|Cargo.lock|crates/*/build.rs) image_needed=true ;;", 1))
+PYMUT
+lock_mut="$(lock_gate_gaps "$tmpd/no-lock-gate.yml")"
+if [ -n "$lock_mut" ] && [[ "$lock_mut" == *"crates/actions/*"* ]]; then
+  echo "ok: ci-flow.lock-gate.2 removing the OpenAPI path trigger is refused"
+else
+  echo "FAIL: mutation control: removing the lock-gate path trigger was not refused"; fail=1
 fi
 
 [ "$fail" -eq 0 ] || exit 1

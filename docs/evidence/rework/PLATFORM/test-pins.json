@@ -1,0 +1,13 @@
+{
+  "files": {
+    "crates/actions/tests/plan_spine.rs": "f079e0195df4056d22ac949c671bfc993277f0e63d2bb1653f63968aaad208a3",
+    "crates/actions/tests/rework_path.rs": "ea303fcd9f1313f79bae71c3f2a40440727688ca5a94536d26d15a05cc6eea94",
+    "scripts/ci/tests/checks_merge_profile.sh": "696c3a37ed24471cc1b10cfb599cbdfeff1c367a9314c819f27b08aaecf8014e",
+    "scripts/ci/tests/ci_shard_contract.sh": "a1d089dcdc3c1bcdb3d5226fe04d42e61e5066b6456be3ae7acd4917279122fd",
+    "scripts/ci/tests/gate_affected.sh": "6e677b6750035d755bab421c3e482b3b6bce7853e8d574c9172a1bc8f0a4a7d6",
+    "scripts/ci/tests/gate_text.sh": "e16d77f9dde88a66e3f996991d1851af3e604ee6a5e6a520bf248f0abe0c02de"
+  },
+  "project": "PLATFORM",
+  "schema": "test-pins/v1",
+  "why": "The PLATFORM standing gate is proved by the charter/baseline/reopen Rust tests and the offline CI platform checks; local Rust compilation is withheld (owner direction 2026-11-20), so the gate check executes the offline checks, pins these files by sha256 and refuses an ignored, gutted or renamed test; any change to a pinned file must update the pin in the same change."
+}

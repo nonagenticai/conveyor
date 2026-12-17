@@ -1,0 +1,32 @@
+{
+  "contract_id": "01a27ffe-021f-78eb-8481-de1a7ad21f07",
+  "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "evidence": {
+    "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+    "manifest": "acceptance/programme/S06c.toml",
+    "re_record": {
+      "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cfa-b9d0-753c-9d99-8ae8559b2a0d; the reviewed subject is the contract that is live",
+      "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+      "source_contract_id": "01a2290c-a76d-75e9-9c66-058739285e47",
+      "source_review_id": "01a2290d-e824-78d5-852d-5a99e17bcaff",
+      "source_reviewed_at": "2026-11-29T20:45:06.964893+00:00"
+    },
+    "receipt": "docs/evidence/rework/S06c.json",
+    "resolver_suite": "crates/actions/tests/parity_http_mcp.rs",
+    "sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
+    "start_suite": "crates/api/tests/mcp_tasks.rs",
+    "suite": "crates/actions/tests/mcp_tasks_contract.rs",
+    "repoint": {
+      "manifest": "acceptance/programme/S06c.toml",
+      "note": "re-recorded on the re-issued live delivery contract under the re-authored standing delegation after the 2026-12 re-authoring superseded and unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+      "reason": "architecture.reviews_record refuses a second review on the same (project, contract); the live delivery contract was re-issued as 01a27ffe-021f-78eb-8481-de1a7ad21f07 superseding 01a23cfa-b9d0-753c-9d99-8ae8559b2a0d so the review cites the published replacement",
+      "source_contract_id": "01a23cfa-b9d0-753c-9d99-8ae8559b2a0d",
+      "source_review_id": "01a2420e-1fbf-76f4-b25b-c0720e505efe",
+      "superseded_delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3"
+    }
+  },
+  "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The 2026-11-09 build was measured and re-read at the 2026-11-28 snapshot: exactly one task-capable action is read from the compiled registry, the inputRequests listing is project-scoped, the answer is written as approvals.decide, a terminal run never says failed on the wire and every ownership failure returns one code. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item rather than as non-conformance, because the pack supplies the set and the receipt is green on the fixed checks. On 2026-12-16 the delivery contract was re-issued (01a27ffe-021f-78eb-8481-de1a7ad21f07 superseding 01a23cfa-b9d0-753c-9d99-8ae8559b2a0d) to carry the published standing-delegation decision 01a2757d-d272-74c5-ba5e-0c063c799f5b in place of the unpublished 01a1fb9f-ac2d-732d-b274-1079be3dd2b3; the verdict and findings are unchanged.",
+  "level": "compliant",
+  "outcome": null,
+  "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597"
+}

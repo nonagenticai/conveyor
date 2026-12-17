@@ -12,6 +12,8 @@
 //! document is a representation, not a bind list); ids in an **input** are `Uuid`, so a
 //! malformed id is a schema error at the edge rather than a string the store has to parse.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -202,6 +204,121 @@ pub struct RunGetIn {
     pub id: Uuid,
 }
 
+/// `runs.ancestors` — the run whose lineage is read (the same id field as `runs.get`).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunAncestorsIn {
+    /// The run id.
+    pub id: Uuid,
+}
+
+/// `runs.ancestors` — the ancestor chain, nearest first, each ancestor in `runs.get`'s run
+/// vocabulary (id, status, executor kind, binding pin and release pin).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunAncestorsOut {
+    /// The ancestors, immediate parent first and the root last.
+    pub ancestors: Vec<RunOut>,
+}
+
+/// `runs.checkpoints_get` — the run whose checkpoints are read.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunCheckpointsGetIn {
+    /// The run id.
+    pub run_id: Uuid,
+}
+
+/// One checkpoint: the `run_step` attempt row the procedure wrote, in procedure order.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunCheckpointOut {
+    /// The checkpoint (run_step) id.
+    pub id: String,
+    /// The run it belongs to.
+    pub run_id: String,
+    /// 1-based order the procedure wrote.
+    pub position: i32,
+    /// The attempt number; a retry appends a new checkpoint row.
+    pub attempt: i32,
+    /// The action this checkpoint records.
+    pub action: String,
+    /// `queued | running | succeeded | failed | skipped`.
+    pub status: String,
+    /// The resolved input.
+    pub input: Value,
+    /// The recorded output (`runs.checkpoints_edit`'s mapped-editable field).
+    pub output: Value,
+    /// The failure message, when the step failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// The If-Match version.
+    pub version: i64,
+}
+
+/// `runs.checkpoints_get` — the run and its checkpoints in procedure order.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunCheckpointsOut {
+    /// The run id.
+    pub run_id: String,
+    /// Checkpoints ordered by position then attempt (the order the procedure wrote them).
+    pub checkpoints: Vec<RunCheckpointOut>,
+}
+
+/// `runs.checkpoints_edit` — the checkpoint and the mapped-editable fields to write.
+///
+/// The expected checkpoint version is the request's `If-Match` (CONTRACT §3), never a body
+/// field. `fields` is keyed by the checkpoint field's name so a field the mapping does not
+/// mark editable is refused as `422` invalid input naming that field.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RunCheckpointEditIn {
+    /// The run the checkpoint belongs to.
+    pub run_id: Uuid,
+    /// The checkpoint (run_step) id.
+    pub checkpoint_id: Uuid,
+    /// Field updates keyed by field name; only the mapped-editable fields are accepted.
+    pub fields: BTreeMap<String, Value>,
+}
+
+/// `runs.restart_plan` — the run to preview a restart for, optionally from one checkpoint.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunRestartPlanIn {
+    /// The run id.
+    pub id: Uuid,
+    /// The checkpoint to restart from; omit to re-run only the steps without a reusable result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkpoint_id: Option<Uuid>,
+}
+
+/// One step's disposition in a restart plan.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunRestartPlanStepOut {
+    /// 1-based step position in procedure order.
+    pub position: i32,
+    /// The latest checkpoint (run_step) row for this position.
+    pub checkpoint_id: String,
+    /// The action the step invokes.
+    pub action: String,
+    /// The latest attempt's recorded status.
+    pub status: String,
+    /// `reuse` when the recorded result is kept; `rerun` when the step runs again.
+    pub plan: String,
+    /// A stable machine code for the disposition (`unchanged`, `failed`, `not_run`, `skipped`,
+    /// `from_checkpoint`, `upstream_rerun`).
+    pub reason: String,
+}
+
+/// `runs.restart_plan` — a dry-run restart preview; nothing is written.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunRestartPlanOut {
+    /// The run the plan was computed for.
+    pub run_id: String,
+    /// `partial` when at least one step's result is reused; `full` when every step reruns.
+    pub mode: String,
+    /// The checkpoint the plan restarts from, when the caller selected one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkpoint_id: Option<String>,
+    /// One entry per step position in procedure order.
+    pub steps: Vec<RunRestartPlanStepOut>,
+}
+
 /// One `run_step` row as `runs.get` returns it: the trace, one row per attempt.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct RunStepOut {
@@ -342,7 +459,9 @@ pub struct ApprovalDecideIn {
     pub delegation_ref: Option<Uuid>,
 }
 
-/// One acceptance scenario's proof for a work package's `card_done` gate.
+/// One acceptance scenario's evidence for a work package's `card_done` gate.
+///
+/// Exactly one of `run_id`, `step_id` or `proof_id` names what verifies the scenario.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScenarioEvidenceIn {
     /// The scenario key from the card's work-package spec.
@@ -353,6 +472,9 @@ pub struct ScenarioEvidenceIn {
     /// A step of one of the gate's card's runs that exercises the scenario.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step_id: Option<Uuid>,
+    /// A verified Lean certificate for the card's scenario contract that proves the scenario.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_id: Option<Uuid>,
 }
 
 /// `approvals.request` — a question posed for a human to decide (S06b §5).
@@ -436,7 +558,7 @@ pub struct ApprovalRequestIn {
     /// The typed evidence the gate resolves against (T3, #74). Stored in `meta.evidence`.
     #[serde(default)]
     pub evidence: Vec<crate::pm::EvidenceRef>,
-    /// Per-scenario evidence for a work package's `card_done` gate: each item names a scenario and a run or step of that same card, appended to `meta.evidence` in the shape the done gate reads.
+    /// Per-scenario evidence for a work package's `card_done` gate: each item names a scenario and exactly one of a run, a step or a verified Lean proof of that same card, appended to `meta.evidence` in the shape the done gate reads.
     #[serde(default)]
     pub scenario_evidence: Vec<ScenarioEvidenceIn>,
     /// Refuse an empty evidence list when true.

@@ -2,7 +2,7 @@
 key = "S05"
 name = "Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE"
 gate = "replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store"
-gate_checks = ["S05-project", "S05-baseline", "S05-charter", "S05-contract", "S05-review", "S05-waivers", "S05-pi-cadence", "S05-pi-plan", "S05-pi-objectives", "S05-lessons", "S05-wsjf", "S05-demo-credits", "S05-product", "S05-artefact-standard", "S05-rework"]
+gate_checks = ["S05-project", "S05-baseline", "S05-charter", "S05-contract", "S05-review", "S05-waivers", "S05-pi-cadence", "S05-pi-plan", "S05-pi-objectives", "S05-lessons", "S05-wsjf", "S05-demo-credits", "S05-product", "S05-artefact-standard", "S05-rework", "S05-board-gate"]
 [[check]]
 id = "S05-project"
 check = "project"
@@ -104,3 +104,10 @@ id = "S05-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "S05-board-gate"
+kind = "command"
+severity = "P0"
+description = "the named tests and harnesses exercise the declared gate clause by clause: replay a board export, win a two-client race and survive the 1k-card load — zero deltas on 1,000 cards, one 200 and one 412 with the current representation, p95 ≤ 120 ms at 20 rps, the exact webhook shape, SSE within 200 ms, and no second store"
+command = "python3 -I scripts/check-s05-board-gate.py --self-test"

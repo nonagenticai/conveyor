@@ -1,0 +1,93 @@
+{
+  "schema_version": "data-quality/v1",
+  "rules": [
+    {
+      "key": "project_repo_url_not_null",
+      "kind": "not_null",
+      "target_table": "project",
+      "target_column": "repo_url",
+      "owner": "conveyor-operations-data-owner",
+      "description": "Every project carries a repository url once active.",
+      "systemic": false,
+      "thresholds": [
+        {
+          "version": 1,
+          "comparison": "lte",
+          "value": 1.0,
+          "note": "One missing url tolerated during onboarding."
+        },
+        {
+          "version": 2,
+          "comparison": "lte",
+          "value": 0.0,
+          "note": "No null repository url tolerated."
+        }
+      ]
+    },
+    {
+      "key": "project_row_count_min",
+      "kind": "row_count",
+      "target_table": "project",
+      "target_column": null,
+      "owner": "conveyor-operations-data-owner",
+      "description": "The tenant keeps at least five live projects.",
+      "systemic": true,
+      "thresholds": [
+        {
+          "version": 1,
+          "comparison": "gte",
+          "value": 5.0,
+          "note": "Portfolio floor."
+        }
+      ]
+    }
+  ],
+  "records": {
+    "project": [
+      {
+        "id": "p1",
+        "repo_url": null
+      },
+      {
+        "id": "p2",
+        "repo_url": null
+      },
+      {
+        "id": "p3",
+        "repo_url": "https://example.invalid/repo"
+      }
+    ]
+  },
+  "incidents": [
+    {
+      "id": "inc-1",
+      "rule_key": "project_repo_url_not_null",
+      "kind": "quality_breach",
+      "systemic": false,
+      "status": "open",
+      "owner": "conveyor-operations-data-owner",
+      "observed": {
+        "value": 2.0,
+        "comparison": "lte",
+        "threshold_value": 0.0,
+        "threshold_version": 2
+      }
+    },
+    {
+      "id": "inc-2",
+      "rule_key": "project_row_count_min",
+      "kind": "quality_breach",
+      "systemic": true,
+      "status": "closed",
+      "owner": "conveyor-operations-data-owner",
+      "resolution": "Portfolio floor addressed through the improvement kata.",
+      "kata_id": "fixture-kata-1",
+      "observed": {
+        "value": 3.0,
+        "comparison": "gte",
+        "threshold_value": 5.0,
+        "threshold_version": 1
+      }
+    }
+  ]
+}

@@ -1223,6 +1223,8 @@ fn service_ctx(tenant: TenantId, app_key: &str, action: &'static str) -> Handler
         role: Role::KataExecutor,
         policy: Default::default(),
         channel: None,
+        surface: None,
+        pool: None,
         request_id: None,
         depth: 0,
         version: None,

@@ -46,8 +46,16 @@ impl From<&ApprovalPolicy> for ApprovalPolicyOut {
 /// A gate is not an action: nothing in the registry carries its name, yet its decision is
 /// tenant policy data all the same. These are the gate names the `open_gate` call sites use
 /// (`charter`, `baseline`, `closure`, `change`, and `design` through `pm.route_gate`).
-pub(crate) const GATE_POLICY_NAMES: &[&str] =
-    &["charter", "baseline", "design", "closure", "change"];
+pub(crate) const GATE_POLICY_NAMES: &[&str] = &[
+    "charter",
+    "baseline",
+    "design",
+    "closure",
+    "change",
+    // The work package's close gate (SPEC_V2 §5.8): its policy names the human quorum. The
+    // laya gate and reviewer-agent recommendations are enforced by the close chain itself.
+    "card_done",
+];
 
 /// The development review gate has no registry action of its own (`development_projects.review_gate`
 /// opens it), but it is a policy name like the project gates: required, human, and — since D77 —
@@ -257,6 +265,17 @@ async fn approval_policies_set(
                 "invalid_value",
                 "a project gate names a deciding kind; `auto` is a development-gate auto-merge \
                  policy",
+            ));
+        }
+        if input.action == crate::board::CARD_DONE_GATE && self_approval == SelfApproval::Allowed {
+            // The work-package close chain always needs an independent human approver after an
+            // independent reviewer agent; the tenant may set its human quorum, never a
+            // self-approval waiver.
+            return Err(invalid(
+                "self_approval",
+                "invalid_value",
+                "a card_done gate requires an independent human approval; self-approval \
+                 cannot be allowed",
             ));
         }
     }

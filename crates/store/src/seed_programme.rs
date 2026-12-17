@@ -792,7 +792,7 @@ mod tests {
     fn the_embedded_definition_parses() {
         let definition = definition_export().expect("the committed definition parses");
         assert_eq!(definition.version, 1);
-        assert_eq!(definition.projects.len(), 71);
+        assert_eq!(definition.projects.len(), 75);
         let blog = definition
             .projects
             .get("BLOG-PROGRAMME")

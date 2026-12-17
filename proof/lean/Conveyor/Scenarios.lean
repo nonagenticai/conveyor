@@ -1,5 +1,6 @@
 import Conveyor.Contract
 import Conveyor.Domain.Board
+import Conveyor.Domain.Approval
 
 namespace Conveyor.Scenarios
 open Conveyor.Contract
@@ -91,6 +92,16 @@ def svc_08_2 : Scenario :=
     thenClauses := [{ kind := "clause", name := "refused", args := [("code", "conflict"), ("status", "409")] }, { kind := "clause", name := "row_count", args := [("count", "0"), ("entity", "approval_decision")] }] }
 
 def svc_08_2_wellFormed : Prop := Scenario.WellFormed svc_08_2
+
+def svc_08_2_approvalAcceptance : Conveyor.Domain.Approval.Acceptance :=
+  { requiresGatePlan := true
+    refusedStatus := 409
+    refusedCode := "conflict"
+    rowCount := 0
+    entity := "approval_decision" }
+
+def svc_08_2_semantics (decide : Conveyor.Domain.Approval.Facts → Conveyor.Domain.Approval.Decision) : Prop :=
+  Conveyor.Domain.Approval.Acceptance.HoldsWith decide svc_08_2_approvalAcceptance
 
 def svc_08_3 : Scenario :=
   { verify := "svc-08.3"

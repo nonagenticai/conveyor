@@ -444,3 +444,19 @@ async fn a_named_model_is_forwarded_to_the_router() {
         "the named model is forwarded unchanged: {request}"
     );
 }
+
+// @verify=RUP-MEDIA.5 — the chunk's binding: the design family completes to a stored document.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn web_design_family_end_to_end() {
+    redesign_stores_html().await;
+    redesign_refuses_unusable().await;
+    refine_new_document().await;
+}
+
+// @verify=RUP-MEDIA.6 — the chunk's binding: redesign variants/model routing reach their phases.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn redesign_variations_reach_declared_phases() {
+    redesign_stores_html().await;
+    an_absent_model_is_omitted_from_the_router_request().await;
+    a_named_model_is_forwarded_to_the_router().await;
+}

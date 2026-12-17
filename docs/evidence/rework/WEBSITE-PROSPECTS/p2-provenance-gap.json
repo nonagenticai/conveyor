@@ -1,0 +1,14 @@
+{
+  "commit_recorded": 1,
+  "gate_recorded": 1,
+  "issue": 2910,
+  "measured_on": "2026-12-16",
+  "note": "P2 is not discharged by this lane: commit provenance is unrecorded on every WEBSITE-PROSPECTS output and the strict check-outputs gate lands in #2918; recorded open, not closed. Full measurement in output-provenance.json.",
+  "outputs": 1,
+  "owner": "#2918 (issue/2918-output-provenance, PR #2923) — shared output provenance delivered in the bundle",
+  "project": "WEBSITE-PROSPECTS",
+  "schema": "p2-provenance-gap/v1",
+  "source": "docs/design/docs/outputs.js from design-pack-live manifest git_sha 5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64 generated_at 2026-12-16T14:38:59.448137+00:00",
+  "state": "CLOSED",
+  "page_commit_unrecorded_pages": 0
+}

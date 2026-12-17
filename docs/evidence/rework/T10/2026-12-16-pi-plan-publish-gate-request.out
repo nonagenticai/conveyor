@@ -1,0 +1,691 @@
+== write: approvals.request ==
+{
+  "approvals": 0,
+  "card_id": null,
+  "created_at": "2026-12-16T19:42:21.771254Z",
+  "decisions": [],
+  "description": "Publish the T10 pi-plan output 01a28060-7448-71fe-b38f-a960c797eea9 composed from the live record for audit issue #2890.",
+  "expires_at": null,
+  "gate": "documents.publish",
+  "id": "01a28060-917d-7e10-8209-c5258cf15072",
+  "kind": "document.publish",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "proposed_input": {
+    "id": "01a28060-7448-71fe-b38f-a960c797eea9",
+    "publish": true
+  },
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "pending",
+  "target": "document/01a28060-7448-71fe-b38f-a960c797eea9",
+  "version": 1
+}
+== read-back: approvals.list ==
+{
+  "items": [
+    {
+      "approvals": 0,
+      "card_id": null,
+      "created_at": "2026-12-16T19:42:21.771254Z",
+      "decisions": [],
+      "description": "Publish the T10 pi-plan output 01a28060-7448-71fe-b38f-a960c797eea9 composed from the live record for audit issue #2890.",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28060-917d-7e10-8209-c5258cf15072",
+      "kind": "document.publish",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "proposed_input": {
+        "id": "01a28060-7448-71fe-b38f-a960c797eea9",
+        "publish": true
+      },
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "pending",
+      "target": "document/01a28060-7448-71fe-b38f-a960c797eea9",
+      "version": 1
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-16T19:34:30.808651Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-16T19:34:34.923939Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved under the published standing delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b: the tranche-15 PI plan output carries the standard required headings and content derived from the live programme record (issue #2890).",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"
+          }
+        }
+      ],
+      "description": "Publish the tranche-15 PI plan output 01a28059-4498-71d9-a637-1647385f0828 composed from the live programme record for issue #2890 (pi_plan_missing:tranche-15).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a28059-61bd-74a7-aefc-dcc662827675",
+      "kind": "document.publish",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "proposed_input": {
+        "id": "01a28059-4498-71d9-a637-1647385f0828",
+        "publish": true
+      },
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a28059-4498-71d9-a637-1647385f0828",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-12T06:46:25.046010Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-12T06:47:11.543185Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner directed: close the standards-coverage MISSING-DOCS classes, 2026-12-12. Publication of a mechanically composed document from the live record; no content verdict recorded.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Publish the statement-of-intent document for P0 composed from the live record (standards-coverage #2356).",
+      "expires_at": null,
+      "gate": "documents.publish",
+      "id": "01a26900-ba19-7b38-851f-c7dc0ad2d2bb",
+      "kind": "document.publish",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "document/01a26900-b888-7052-846b-0d4ece169a20",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-12-02T16:56:29.696685Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-12-02T16:56:50.421635Z",
+          "decided_by_kind": "human",
+          "decision": "approve",
+          "note": "Owner-directed build gate under the 2026-11-22 standing delegation (document 01a2021d-cca2-757c-bfc2-21bd4e4b6d85): accept the two P0 conformance gaps created by the terminal tranche-13 stop review (exit green, 16 checks, member T12) as rework-tracked ledger entries for the #1293 design-pack publish. Both remain open in the rework register; expiry 2027-02-18; the terminal-tranche close gap gets a follow-up unit.",
+          "via": {
+            "channel": "web"
+          }
+        }
+      ],
+      "description": "Approve change 01a237af-ae6d-732e-a20d-2edfdaabde7e",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a237af-af57-7aac-8dd5-fe53536869e4",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:01:35.743476Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:01:37.668453Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the cost baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the cost baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2279c-792a-71b9-b57e-3917b0110ec5",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T14:01:31.482586Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T14:01:33.608569Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "approve the schedule baseline",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve the schedule baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a2279c-6897-7a1b-89e0-dc37d5fb3479",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T07:57:14.319936Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T07:57:18.703215Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation: B8's benefit profile and baseline closed on the live record after the tranche-4 re-baseline, so the two entries naming those gaps are retired; the audit derives 423 packages. No gap is waived and no entry is added.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a2264e-e4e4-758c-8dcf-4f7fc8f0454e",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2264e-e4ee-7ee7-982c-0119bd5155dc",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-29T06:32:16.881042Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-29T06:32:20.783291Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation: the tranche-4 exit closed the ten members' packages, the review authorised tranche 5 and the tranche-8 readiness acts landed, so the accepted conformance ledger is re-based to the measured live P0/P1 gap set (135 entries, 30 stale retired, none new or worsened). No gap is waived; the rework dispositions and the tranche bar are unchanged.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a22601-1d0b-73a6-b811-89ddb962a78a",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a22601-1d1a-793c-9921-f074affca314",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T14:01:48.329254Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T14:01:54.614263Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Approved by the owner in this session (2026-11-28): the live record's first truthful reading is the ratchet's base, pinned to the published standards record's hash so further growth still fails. The reduction is #930's subject under the #928 rule.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a22276-4e2f-7d53-a623-be37356008f0",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a22276-4e34-7292-9ae9-2912e3056c60",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:47:08.684914Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:47:15.357150Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Re-accepted under the standing delegation after the tranche-3 review authorised tranche 4: the ledger narrows to the remaining v4 evidence debt, still owned by #930 under the #928 ratchet, every entry rework with a named owner and expiry.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a22231-f3a8-7d32-b3ae-cd285927b149",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a22231-f3ba-720c-b0e2-59b1ae1f4bd7",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:44:19.809814Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:44:24.767049Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Accepted under the standing delegation: the v4 register is the published baseline, every entry is a rework disposition with a named owner and expiry, and the reduction is #930 under the #928 ratchet. The tranche-3 members are green and outside the accepted debt.",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
+          }
+        }
+      ],
+      "description": "Approve change 01a2222f-6003-7073-9458-c9188a948a2c",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2222f-6014-7137-910d-2021dc0ce59a",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:07:30.530282Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:07:34.622252Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation: B7's benefits-map edge, B7's conditions and the measured_at/method fields on the baseline records",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a2220d-aa02-74a5-b9e2-03098fa0bdfb",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2220d-aa0d-7ca0-b790-762ee1368189",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:07:25.299384Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:07:28.734914Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation: the ADR register is re-keyed to its adr-NNNN grammar; the stem-keyed rows are archived as history",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a2220d-9586-77bd-bdf9-16e16b2d4d7f",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2220d-9590-7e6d-8c71-ba2676bc7349",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:07:02.189692Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:07:05.493225Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation 01a2021d for the architecture decision register seed",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a2220d-3b3e-77ea-a85f-1f9556460f8e",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2220d-3b47-75a7-83a4-e1e53b68dfc1",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-28T12:06:10.803014Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-28T12:06:14.604167Z",
+          "decided_by_kind": "rule",
+          "decision": "approve",
+          "note": "Rule approval under the standing delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 for the six benefit profile baselines",
+          "via": {
+            "channel": "internal",
+            "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85"
+          }
+        }
+      ],
+      "description": "Approve change 01a2220c-729d-74d1-a49d-660161eca19e",
+      "evidence": [
+        {
+          "id": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+          "kind": "baseline"
+        }
+      ],
+      "expires_at": null,
+      "gate": "change",
+      "id": "01a2220c-72b0-795a-bf93-8271419e7282",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "requested_by_label": "georgiedekker",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T19:50:58.253042Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T19:51:03.837075Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "tranche 1 evidence reviewed: continue and authorise tranche 2",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "End-of-tranche 1 review: continue on the reworked evidence and authorise tranche 2",
+      "expires_at": null,
+      "gate": "tranches.review",
+      "id": "01a1ffa9-76b2-7956-98ba-c1d0be651017",
+      "kind": "action",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requested_by_label": "FR Test",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "target": "tranche/01a1e9e0-d787-7f5c-b5ed-15b05f3dc531/review",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T11:20:03.655377Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T11:20:54.250212Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "U5a rework complete",
+      "expires_at": null,
+      "gate": "closure",
+      "id": "01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T01:21:28.099656Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T11:15:46.123875Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Approve the scope baseline",
+      "expires_at": null,
+      "gate": "baseline",
+      "id": "01a1fbb1-b0c6-7348-8f86-2b3c4b4c620a",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    },
+    {
+      "approvals": 1,
+      "card_id": null,
+      "created_at": "2026-11-21T01:21:00.298600Z",
+      "decisions": [
+        {
+          "approver": "conveyor-approver",
+          "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+          "decided_at": "2026-11-21T01:21:05.898594Z",
+          "decided_by_kind": "service",
+          "decision": "approve",
+          "note": "",
+          "via": {
+            "channel": "internal"
+          }
+        }
+      ],
+      "description": "Approve the charter for P0",
+      "expires_at": null,
+      "gate": "charter",
+      "id": "01a1fbb1-43b4-7c55-ae77-493c426731fa",
+      "kind": "pm",
+      "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+      "requested_by": "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+      "requested_by_label": "conveyor-e2e",
+      "required_decisions": 1,
+      "requires_answer": false,
+      "run_id": null,
+      "status": "approved",
+      "version": 2
+    }
+  ]
+}

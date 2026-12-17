@@ -5,6 +5,9 @@
 # @verify=CLM.SYNC the claims ledger covers the current published output set
 # @verify=CLM.PUBLISH design-pack-publish succeeds on main with the current bundle
 # @verify=CLM.REGISTER the committed shortcut register matches the live snapshot rebuild
+# @verify=CLM-B72.SYNC the claims ledger covers the 2,203-output snapshot
+# @verify=CLM-B72.PUBLISH design-pack-publish succeeds on main with the b72fa98e9ce3 bundle
+# @verify=CLM-B72.REGISTER the snapshot-derived shortcut register states the b72fa98e9ce3 snapshot
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 fail=0
@@ -63,4 +66,6 @@ if [ "$fail" = 0 ]; then
   echo "ok: CLAIMS27.1 the claim ledger parses and its tagged test passes"
   echo "ok: CLM.SYNC the claims ledger covers the 2203 published outputs"
   echo "ok: CLM.REGISTER the shortcut register matches the 2203-output snapshot"
+  echo "ok: CLM-B72.SYNC the claims ledger covers the 2203 published outputs"
+  echo "ok: CLM-B72.REGISTER the shortcut register matches the 2203-output snapshot"
 else exit 1; fi

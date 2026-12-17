@@ -7,7 +7,7 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
   R1 dispositions — every `status: active` job in `seed/organisation.json` and every programme
      governance job in `seed/programme-definition.json` carries exactly one disposition in
      `seed/role-dispositions.json`; every disposition names a seeded role; the recorded
-     3 bound / 4 governance-only / 19 standby counts hold; `grant_subject` agrees with
+     9 bound / 4 governance-only / 14 standby counts hold; `grant_subject` agrees with
      `seed/agent-grants.json`; and every bound role has a `bound_roles` entry.
   R2 grants — every agent that declares `tools.call` (an `agents[]` entry of
      `seed/role-agents.json`, an agent line of `seed/processes/named.yaml`, or the top-level
@@ -15,7 +15,10 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      `seed/agent-grants.json`.
   R3 grant targets — every grant names a declared agent, a seeded toolkit whose `status` is
      `published`, a known effect ceiling, and expected tool keys that exist in that toolkit's
-     manifest.
+     manifest. A grant marked `pending_live: true` is the one explicit exception: it names a
+     `draft` internal toolkit (e.g. `media_production`, #2935) whose live serve-route receipt can
+     only follow deployment; the binding refuses it until the toolkit publishes, and the flag
+     must be removed once the manifest is `published`.
   R4 role text — every bound role's `bound_roles` agents carry `role_text` (ADR 0028).
   R5 models — every declared agent names a non-empty model/model_ref and not the alias #1704
      proved the router does not serve (`claude-sonnet-5-5`). This is an offline check: it cannot
@@ -46,7 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EFFECTS = ("read", "write", "spend", "destructive")
 DISPOSITIONS = ("bound", "governance-only", "standby")
-RECORDED_COUNTS = {"bound": 3, "governance-only": 4, "standby": 19}
+RECORDED_COUNTS = {"bound": 9, "governance-only": 4, "standby": 14}
 CODING_AGENTS = (
     "architecture_refactoring",
     "bdd_test_development",
@@ -279,9 +282,19 @@ def check(root: Path) -> list[str]:
             errors.append(f"R3 grant: {key} names toolkit {toolkit!r} with no seed manifest")
             continue
         if manifest.get("status") != "published":
+            pending_live = (
+                grant.get("pending_live") is True
+                and manifest.get("status") == "draft"
+                and manifest.get("destination") == "internal"
+            )
+            if not pending_live:
+                errors.append(
+                    f"R3 grant: {key} names toolkit {toolkit}, whose manifest is "
+                    f"{manifest.get('status')!r}, not published"
+                )
+        elif grant.get("pending_live") is True:
             errors.append(
-                f"R3 grant: {key} names toolkit {toolkit}, whose manifest is "
-                f"{manifest.get('status')!r}, not published"
+                f"R3 grant: {key} is marked pending_live but toolkit {toolkit} is published"
             )
         tools = {tool.get("key") for tool in manifest.get("tools", [])}
         expected = grant.get("expected_tools") or []
@@ -428,6 +441,22 @@ def self_test() -> int:
             "toolkits/ops.json",
             "json",
             lambda doc: doc.update({"status": "draft"}),
+        ),
+        (
+            "R3 grant",
+            "agent-grants.json",
+            "json",
+            lambda doc: next(
+                grant for grant in doc["grants"] if grant["agent_key"] == "media_producer"
+            ).pop("pending_live"),
+        ),
+        (
+            "R3 grant",
+            "agent-grants.json",
+            "json",
+            lambda doc: next(
+                grant for grant in doc["grants"] if grant["agent_key"] == "sre"
+            ).update({"pending_live": True}),
         ),
         (
             "R4 role text",
