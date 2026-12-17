@@ -8,19 +8,20 @@ walk's Playwright and node suites.  This script binds every clause to the existi
 checks and tests that prove it and refuses a clause that maps to nothing or a named test
 that no longer exists.
 
-Evidence is content-bound (owner decision D3): it records all 59 named references, their
-per-class runs (offline shell checks, node tests, the local Playwright suite and the
-deployed/OIDC Playwright run covering ``deployed/perf.spec.ts`` and the deployed full
-matrix), sha256 digests of the named test files and the tested source files, and an output
-digest. ``commit`` is audit metadata only and is never compared to HEAD.
+The deployed/OIDC Playwright specs (``apps/walk/e2e/deployed/*``) are retired from this gate:
+ADR 0027 (owner direction 2026-12-02) fixes the game UI as Bevy-only and makes the JS walk
+client (``apps/walk``) the porting source and the comparison, retired at parity; the deployed
+host serves the Bevy game, not this client.
+
+Evidence is content-bound (owner decision D3): it records all 55 named references, their
+per-class runs (offline shell checks, node tests and the local Playwright suite), sha256
+digests of the named test files and the tested source files, and an output digest. ``commit``
+is audit metadata only and is never compared to HEAD.
 
 Modes:
   --self-test  assert every declared clause is mapped and every named check/test exists
                (dependency-free; no cargo, no browser, no server)
-  --run        run the four classes of checks and write the content-bound evidence JSON.
-               The deployed/OIDC run needs BASE_URL (or ``--deployed-url``) plus E2E_USER
-               and E2E_PASS in the environment; when they are absent the phase is recorded
-               as failed and no pass is claimed.
+  --run        run the three classes of checks and write the content-bound evidence JSON.
   --check      validate the content-bound evidence against the current tree and mapping
                (no cargo, no browser, no server)
 
@@ -66,11 +67,15 @@ evidence_lib = _load_evidence_lib()
 
 #: The declared gate's clauses (exactly as acceptance/programme/GEMBA-WALK.toml carries them),
 #: each mapped to the existing executable checks and named tests that discharge it.
+#:
+#: ADR 0027 (owner direction 2026-12-02) fixes the game UI as Bevy-only: the JS walk client
+#: (`apps/walk`) is the porting source and the comparison, retired at parity. Its deployed/OIDC
+#: specs (`apps/walk/e2e/deployed/*`) are retired from this gate; only the shell, node and
+#: local Playwright checks remain.
 CLAUSES: dict[str, tuple[str, ...]] = {
     "every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write": (
         "scripts/ci/tests/walk_coverage.sh",
         "scripts/ci/tests/walk_grounding.sh",
-        "apps/walk/e2e/deployed/full-matrix.spec.ts",
         "apps/walk/e2e/portfolio/portfolio.spec.ts::the Portfolio read renders with its empty or populated state",
         "apps/walk/e2e/portfolio/portfolio.spec.ts::a create carries Idempotency-Key, refetches, and a duplicate is refused verbatim",
         "apps/walk/e2e/v1/board.spec.ts::the index renders each project with its boards and the project types",
@@ -119,7 +124,7 @@ CLAUSES: dict[str, tuple[str, ...]] = {
         "scripts/ci/tests/walk_gate_decision.sh",
         "scripts/ci/walk-gate-decision.sh",
     ),
-    "accessibility and performance budgets are met": (
+    "accessibility budgets are met": (
         "apps/walk/e2e/a11y/keyboard.spec.ts::the skip link and the room sheet are a keyboard path with focus return",
         "apps/walk/e2e/a11y/keyboard.spec.ts::the advertised Ctrl/Cmd+K opens the Palette, and a field keeps its keystrokes",
         "apps/walk/e2e/a11y/keyboard.spec.ts::world keys stay out of a focused field",
@@ -129,9 +134,6 @@ CLAUSES: dict[str, tuple[str, ...]] = {
         "apps/walk/e2e/a11y/layout.spec.ts::at 390 px there is no horizontal scroll and the controls meet 44 px",
         "apps/walk/e2e/a11y/layout.spec.ts::at 200 % zoom there is no horizontal scroll",
         "apps/walk/e2e/a11y/layout.spec.ts::ink on paper meets WCAG 2.2 AA",
-        "apps/walk/e2e/deployed/perf.spec.ts::the shell and entrance stay within 250 KB gzip",
-        "apps/walk/e2e/deployed/perf.spec.ts::no frame over 50 ms after the first two",
-        "apps/walk/e2e/deployed/perf.spec.ts::a five-minute soak stays within 1.5x the first-load heap",
     ),
     "the building map assigns every census route a home room": (
         "scripts/ci/tests/walk_coverage.sh",
@@ -431,12 +433,12 @@ def self_test(root: Path = ROOT) -> int:
 
 
 def run_evidence_problems(evidence: dict) -> list[str]:
-    """The run record must prove all four classes executed green."""
+    """The run record must prove the three classes executed green."""
     runs = evidence.get("runs")
     if not isinstance(runs, dict):
         return ["the evidence carries no recorded test runs"]
     problems: list[str] = []
-    for name in ("shell", "node", "playwright", "deployed_oidc"):
+    for name in ("shell", "node", "playwright"):
         entry = runs.get(name)
         if not isinstance(entry, dict):
             problems.append(f"the evidence records no {name} run")
@@ -445,6 +447,8 @@ def run_evidence_problems(evidence: dict) -> list[str]:
             problems.append(f"the recorded {name} run exited {entry.get('exit')!r}, not 0")
         if not evidence_lib.DIGEST.fullmatch(str(entry.get("output_digest") or "")):
             problems.append(f"the recorded {name} run carries no sha256 output digest")
+    for name in sorted(set(runs) - {"shell", "node", "playwright"}):
+        problems.append(f"the evidence records an unexpected run class {name!r}")
     shell = runs.get("shell")
     if isinstance(shell, dict):
         statuses = shell.get("statuses")
@@ -459,31 +463,19 @@ def run_evidence_problems(evidence: dict) -> list[str]:
             problems.append("the recorded node run carries no per-file statuses")
         elif any(value != 0 for value in statuses.values()):
             problems.append("a recorded node test file did not exit 0")
-    for name in ("playwright", "deployed_oidc"):
-        entry = runs.get(name)
-        if isinstance(entry, dict) and not evidence_lib.DIGEST.fullmatch(
-            str(entry.get("report_digest") or "")
-        ):
-            problems.append(f"the recorded {name} run carries no sha256 report digest")
-    deployed = runs.get("deployed_oidc")
-    if isinstance(deployed, dict) and not str(deployed.get("base_url") or "").strip():
-        problems.append("the recorded deployed_oidc run names no target base_url")
+    playwright = runs.get("playwright")
+    if isinstance(playwright, dict) and not evidence_lib.DIGEST.fullmatch(
+        str(playwright.get("report_digest") or "")
+    ):
+        problems.append("the recorded playwright run carries no sha256 report digest")
     return problems
 
 
 def run(
     evidence_path: Path = EVIDENCE,
     root: Path = ROOT,
-    deployed_url: str | None = None,
-    deployed_report: str | None = None,
 ) -> int:
-    """Run all four classes of checks and write the content-bound evidence JSON.
-
-    When E2E credentials are present the deployed/OIDC Playwright suite is executed live.
-    Otherwise ``deployed_report`` may name a committed Playwright JSON report from a real
-    OIDC-authenticated deployed run captured on an operator host; its digest is recorded
-    and every deployed ref is still checked against its passed tests.
-    """
+    """Run the three classes of checks and write the content-bound evidence JSON."""
     manifest = root / MANIFEST_REL
     if not manifest.is_file():
         print(f"gemba-walk-gate: {manifest} is missing", file=sys.stderr)
@@ -541,89 +533,16 @@ def run(
     node_exit = 0 if node_files and all(code == 0 for code in node_statuses.values()) else 1
 
     dev_command = ["npx", "playwright", "test"]
-    # The same recipe as `npm run test:deployed`: the directory form includes the OIDC setup
-    # project dependency (a file filter would also filter the setup project) and runs the
-    # deployed perf budgets and full matrix named by the gate.
-    deployed_command = ["npx", "playwright", "test", "e2e/deployed"]
     with tempfile.TemporaryDirectory(prefix="gemba-walk-gate-") as temp:
         dev_report = Path(temp) / "dev-report.json"
-        dep_report = Path(temp) / "deployed-report.json"
 
         # 3. The local Playwright suite against the walk dev server.
         dev_env = os.environ.copy()
         dev_env.pop("BASE_URL", None)
-        dev_env.pop("WALK_DEPLOYED_URL", None)
         dev_env.setdefault("DEV_AUTH_TOKEN", "dev:alice")
         dev_env["WALK_REPORT"] = str(dev_report)
         dev_rc, dev_output = _execute(dev_command, root / "apps" / "walk", dev_env, 3600)
         dev_passed, dev_failed_files, dev_seen, dev_report_digest = _report_state(dev_report)
-
-        # 4. The deployed/OIDC Playwright run (perf budgets + deployed full matrix).
-        url = (
-            deployed_url
-            or os.environ.get("WALK_DEPLOYED_URL")
-            or os.environ.get("BASE_URL")
-            or ""
-        ).strip()
-        user = (os.environ.get("E2E_USER") or "").strip()
-        password = os.environ.get("E2E_PASS") or ""
-        if url and user and password:
-            dep_env = os.environ.copy()
-            dep_env.pop("DEV_AUTH_TOKEN", None)
-            dep_env.pop("WALK_DEPLOYED_URL", None)
-            dep_env["BASE_URL"] = url
-            dep_env["E2E_USER"] = user
-            dep_env["E2E_PASS"] = password
-            dep_env["WALK_REPORT"] = str(dep_report)
-            # The soak title is one of the named gate refs; without SOAK=1 playwright skips it.
-            dep_env["SOAK"] = "1"
-            dep_rc, dep_output = _execute(
-                deployed_command, root / "apps" / "walk", dep_env, 3600
-            )
-            dep_passed, dep_failed_files, dep_seen, dep_report_digest = _report_state(dep_report)
-        elif deployed_report:
-            report_path = Path(deployed_report)
-            if not report_path.is_absolute():
-                report_path = root / report_path
-            dep_passed, dep_failed_files, dep_seen, dep_report_digest = _report_state(
-                report_path
-            )
-            if not report_path.is_file() or not dep_seen:
-                dep_rc = 1
-                dep_output = (
-                    f"deployed OIDC report {deployed_report} is missing or carries no test results\n"
-                )
-            elif dep_failed_files:
-                dep_rc = 1
-                dep_output = (
-                    f"deployed OIDC report {deployed_report} records failing spec files: "
-                    + ", ".join(sorted(dep_failed_files))
-                    + "\n"
-                )
-            else:
-                dep_rc = 0
-                dep_output = (
-                    f"$ # deployed OIDC report imported from committed real-run report {deployed_report}\n"
-                    f"# sha256 {dep_report_digest}\n"
-                    f"# base_url {url or 'unspecified'}\n"
-                )
-        else:
-            missing_env = [
-                name
-                for name, value in (
-                    ("deployed URL (--deployed-url/BASE_URL)", url),
-                    ("E2E_USER", user),
-                    ("E2E_PASS", password),
-                )
-                if not value
-            ]
-            dep_rc = 1
-            dep_output = (
-                "deployed OIDC run not configured; missing "
-                + ", ".join(missing_env)
-                + "\n"
-            )
-            dep_passed, dep_failed_files, dep_seen, dep_report_digest = set(), set(), set(), None
 
     def ref_passed(ref: str) -> bool:
         if "::" not in ref:
@@ -632,20 +551,11 @@ def run(
             covered_by = SHELL_COVERED_BY.get(ref)
             if covered_by is not None:
                 return shell_statuses.get(covered_by) == 0
-            if ref.endswith(".spec.ts"):
-                return (
-                    dep_rc == 0
-                    and ref in dep_seen
-                    and ref not in dep_failed_files
-                    and any(file == ref for file, _title in dep_passed)
-                )
             return False
         file, title = ref.split("::", 1)
         if file.endswith(".test.js"):
             return node_statuses.get(file) == 0 and title in node_passed.get(file, set())
         if file.endswith(".spec.ts"):
-            if file.startswith("apps/walk/e2e/deployed/"):
-                return dep_rc == 0 and (file, title) in dep_passed
             return dev_rc == 0 and (file, title) in dev_passed
         return False
 
@@ -656,7 +566,6 @@ def run(
         if shell_exit == 0
         and node_exit == 0
         and dev_rc == 0
-        and dep_rc == 0
         and all_passed
         else 1
     )
@@ -664,8 +573,7 @@ def run(
         shell_output
         + node_output
         + dev_output
-        + dep_output
-        + f"dev_report={dev_report_digest}\ndeployed_report={dep_report_digest}\n"
+        + f"dev_report={dev_report_digest}\n"
     )
     evidence = {
         "schema": evidence_lib.SCHEMA,
@@ -696,13 +604,6 @@ def run(
                 "exit": dev_rc,
                 "output_digest": evidence_lib.output_digest(dev_output),
                 "report_digest": dev_report_digest,
-            },
-            "deployed_oidc": {
-                "command": deployed_command,
-                "exit": dep_rc,
-                "base_url": url,
-                "output_digest": evidence_lib.output_digest(dep_output),
-                "report_digest": dep_report_digest,
             },
         },
         "output_digest": evidence_lib.output_digest(combined),
@@ -779,7 +680,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--self-test", action="store_true", help="check the clause mapping")
-    mode.add_argument("--run", action="store_true", help="run the four check classes and record evidence")
+    mode.add_argument("--run", action="store_true", help="run the three check classes and record evidence")
     mode.add_argument("--check", action="store_true", help="validate the recorded evidence")
     parser.add_argument(
         "--root",
@@ -793,22 +694,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="recorded run JSON for --check/--run (default docs/evidence/rework/GEMBA-WALK-gate.json)",
     )
-    parser.add_argument(
-        "--deployed-url",
-        default=None,
-        help="deployed game host for the OIDC Playwright run (default: BASE_URL/WALK_DEPLOYED_URL)",
-    )
-    parser.add_argument(
-        "--deployed-report",
-        default=None,
-        help="committed Playwright JSON report from a real deployed/OIDC run, used when E2E credentials are absent",
-    )
     args = parser.parse_args(argv)
     evidence_path = args.evidence or (args.root / EVIDENCE_REL)
     if args.self_test:
         return self_test(args.root)
     if args.run:
-        return run(evidence_path, args.root, args.deployed_url, args.deployed_report)
+        return run(evidence_path, args.root)
     return check(evidence_path, args.root)
 
 

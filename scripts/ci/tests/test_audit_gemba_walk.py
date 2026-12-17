@@ -110,6 +110,14 @@ class GembaWalkAcceptance(unittest.TestCase):
         # Positive fixture: the clause-binding instrument accepts a mapped clause whose
         # named test and executable check exist.
         gate = load_module(GATE_SCRIPT, "gemba_walk_gate_2857")
+        self.assertEqual(len(gate.REFS), 55)
+        self.assertFalse(
+            [ref for ref in gate.REFS if "apps/walk/e2e/deployed/" in ref],
+            "a retired deployed/OIDC ref remains in the gate mapping",
+        )
+        self.assertEqual(list(gate.CLAUSES), gate.declared_clauses(MANIFEST))
+        self.assertIn("accessibility budgets are met", manifest["project"]["gate"])
+        self.assertNotIn("performance budgets", manifest["project"]["gate"])
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             spec = root / "apps/walk/e2e/example.spec.ts"
@@ -134,7 +142,7 @@ class GembaWalkAcceptance(unittest.TestCase):
             problems = gate.verify_mapping(root, mapping, [clause, "an unmapped clause"])
             self.assertTrue(any("unmapped clause" in problem for problem in problems), problems)
 
-        # content-bound --check: matching digests and all four run classes pass regardless of
+        # content-bound --check: matching digests and all three run classes pass regardless of
         # commit; stale digests, wrong fields or a missing/failed class are refused.
         good = {
             "schema": "gate-evidence/v1",
@@ -162,12 +170,6 @@ class GembaWalkAcceptance(unittest.TestCase):
                     "output_digest": "sha256:" + "d" * 64,
                     "report_digest": "sha256:" + "e" * 64,
                 },
-                "deployed_oidc": {
-                    "exit": 0,
-                    "base_url": "https://game.nonagentic.ai",
-                    "output_digest": "sha256:" + "f" * 64,
-                    "report_digest": "sha256:" + "1" * 64,
-                },
             },
             "output_digest": "sha256:" + "a" * 64,
         }
@@ -183,18 +185,25 @@ class GembaWalkAcceptance(unittest.TestCase):
                 self.assertEqual(gate.check(evidence_path, ROOT), 0)
             test_key = next(iter(good["test_files"]))
             source_key = next(iter(good["source_files"]))
-            missing_deployed = {
+            missing_playwright = {
                 key: value
                 for key, value in good["runs"].items()
-                if key != "deployed_oidc"
+                if key != "playwright"
             }
-            failed_deployed = {
+            failed_playwright = {
+                **good["runs"],
+                "playwright": {
+                    **good["runs"]["playwright"],
+                    "exit": 1,
+                },
+            }
+            retired_deployed = {
                 **good["runs"],
                 "deployed_oidc": {
-                    **good["runs"]["deployed_oidc"],
-                    "exit": 1,
-                    "base_url": "",
-                    "report_digest": None,
+                    "exit": 0,
+                    "base_url": "https://game.nonagentic.ai",
+                    "output_digest": "sha256:" + "f" * 64,
+                    "report_digest": "sha256:" + "1" * 64,
                 },
             }
             negatives = {
@@ -210,8 +219,9 @@ class GembaWalkAcceptance(unittest.TestCase):
                 "wrong filters": dict(good, filters=list(gate.REFS[:-1])),
                 "wrong exit": dict(good, exit=1),
                 "bad output digest": dict(good, output_digest="nope"),
-                "missing deployed run": dict(good, runs=missing_deployed),
-                "failed deployed run": dict(good, runs=failed_deployed),
+                "missing playwright run": dict(good, runs=missing_playwright),
+                "failed playwright run": dict(good, runs=failed_playwright),
+                "retired deployed run": dict(good, runs=retired_deployed),
                 "missing shell statuses": dict(
                     good,
                     runs={**good["runs"], "shell": {"exit": 0, "output_digest": "sha256:" + "b" * 64}},

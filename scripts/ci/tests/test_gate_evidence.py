@@ -149,12 +149,6 @@ def valid_evidence(key: str, module) -> dict:
                 "output_digest": "sha256:" + "d" * 64,
                 "report_digest": "sha256:" + "e" * 64,
             },
-            "deployed_oidc": {
-                "exit": 0,
-                "base_url": "https://game.nonagentic.ai",
-                "output_digest": "sha256:" + "f" * 64,
-                "report_digest": "sha256:" + "1" * 64,
-            },
         },
         "output_digest": "sha256:" + "a" * 64,
     }
@@ -282,20 +276,15 @@ class ContentBoundCheck(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(check_gate(module, path), 1, key)
 
-    def test_gemba_runs_cover_all_four_classes_and_deployed_perf(self) -> None:
+    def test_gemba_runs_cover_three_classes_and_55_refs(self) -> None:
         module = self.gates["GEMBA-WALK"]
         evidence = valid_evidence("GEMBA-WALK", module)
-        self.assertEqual(len(module.REFS), 59)
-        self.assertIn(
-            "apps/walk/e2e/deployed/perf.spec.ts::the shell and entrance stay within 250 KB gzip",
-            module.REFS,
-        )
-        self.assertIn(
-            "apps/walk/e2e/deployed/full-matrix.spec.ts", module.REFS
+        self.assertEqual(len(module.REFS), 55)
+        self.assertFalse(
+            [ref for ref in module.REFS if "apps/walk/e2e/deployed/" in ref],
+            "a retired deployed/OIDC ref remains in the gate mapping",
         )
         for needed in (
-            "apps/walk/e2e/deployed/perf.spec.ts",
-            "apps/walk/e2e/deployed/full-matrix.spec.ts",
             "scripts/ci/tests/walk_coverage.sh",
             "scripts/ci/walk-gate-decision.sh",
         ):
@@ -308,20 +297,25 @@ class ContentBoundCheck(unittest.TestCase):
             self.assertIn(needed, evidence["source_files"])
         runs = evidence["runs"]
         for label, broken_runs in {
-            "missing deployed": {
-                k: v for k, v in runs.items() if k != "deployed_oidc"
+            "missing playwright": {
+                k: v for k, v in runs.items() if k != "playwright"
             },
-            "failed deployed": {
+            "failed playwright": {
                 **runs,
-                "deployed_oidc": {**runs["deployed_oidc"], "exit": 1},
-            },
-            "no base_url": {
-                **runs,
-                "deployed_oidc": {**runs["deployed_oidc"], "base_url": ""},
+                "playwright": {**runs["playwright"], "exit": 1},
             },
             "no report digest": {
                 **runs,
                 "playwright": {**runs["playwright"], "report_digest": None},
+            },
+            "retired deployed run": {
+                **runs,
+                "deployed_oidc": {
+                    "exit": 0,
+                    "base_url": "https://game.nonagentic.ai",
+                    "output_digest": "sha256:" + "f" * 64,
+                    "report_digest": "sha256:" + "1" * 64,
+                },
             },
             "nonzero shell": {
                 **runs,

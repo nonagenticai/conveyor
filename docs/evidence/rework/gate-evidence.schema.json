@@ -28,7 +28,7 @@
     },
     "filters": {
       "type": "array",
-      "description": "Gate-ordered file::test references (GEMBA-WALK: all 59 named checks/tests).",
+      "description": "Gate-ordered file::test references (GEMBA-WALK: all 55 named checks/tests).",
       "items": { "type": "string" }
     },
     "exit": {
@@ -58,13 +58,12 @@
     },
     "runs": {
       "type": "object",
-      "description": "GEMBA-WALK only: the four executed classes covering all 59 refs.",
-      "required": ["shell", "node", "playwright", "deployed_oidc"],
+      "description": "GEMBA-WALK only: the three executed classes covering all 55 refs (the deployed/OIDC class was retired by ADR 0027 owner direction, see gemba-walk-deployed-clause-retirement-2026-12-17.md).",
+      "required": ["shell", "node", "playwright"],
       "properties": {
         "shell": { "$ref": "#/$defs/run" },
         "node": { "$ref": "#/$defs/run" },
-        "playwright": { "$ref": "#/$defs/playwright_run" },
-        "deployed_oidc": { "$ref": "#/$defs/deployed_run" }
+        "playwright": { "$ref": "#/$defs/playwright_run" }
       }
     },
     "output_digest": {

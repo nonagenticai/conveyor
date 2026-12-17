@@ -6,9 +6,9 @@
 # docs/evidence/rework/ only after a green run at the tree being reviewed:
 #   docs/evidence/rework/{T16-sop-gate,T2-gate,T4-coach-gate,GEMBA-WALK-gate}.json
 #
-# The GEMBA-WALK deployed/OIDC run needs repository secrets E2E_USER and E2E_PASS (and a
-# reachable deployed host, default https://game.nonagentic.ai). Without them the deployed phase
-# is recorded as failed and the GEMBA gate does not pass.
+# The GEMBA-WALK gate runs its offline shell checks, node tests and local Playwright suite.
+# The JS walk client is the porting source (ADR 0027, owner direction 2026-12-02), so its
+# deployed/OIDC specs are retired from the gate.
 name: gate-evidence
 
 on:
@@ -18,17 +18,13 @@ on:
     branches: [issue/2961-shortcuts]
   workflow_dispatch:
     inputs:
-      deployed_url:
-        description: "Deployed game host for the GEMBA-WALK OIDC perf/full-matrix run"
-        required: false
-        default: "https://game.nonagentic.ai"
       run_rust_gates:
         description: "Run the T16/T2/T4 cargo evidence gates"
         type: boolean
         required: false
         default: true
       run_walk_gate:
-        description: "Run the GEMBA-WALK evidence gate (server + Playwright + deployed OIDC)"
+        description: "Run the GEMBA-WALK evidence gate (shell, node, local Playwright)"
         type: boolean
         required: false
         default: true
@@ -267,17 +263,13 @@ jobs:
           sudo apt-get update
           npx playwright install --with-deps chromium
 
-      - name: GEMBA-WALK gate evidence (shell checks, node, Playwright, deployed OIDC)
+      - name: GEMBA-WALK gate evidence (shell checks, node, local Playwright)
         env:
           PLAYWRIGHT_CHANNEL: chromium
           E2E_PRESENCE_CLAIM: "1"
-          E2E_USER: ${{ secrets.E2E_USER }}
-          E2E_PASS: ${{ secrets.E2E_PASS }}
-          DEPLOYED_URL: ${{ inputs.deployed_url || 'https://game.nonagentic.ai' }}
         run: |
           set +e
-          python3 -I scripts/check-gemba-walk-gate.py --run --deployed-url "$DEPLOYED_URL" \
-            --deployed-report docs/evidence/rework/gemba-walk-deployed-report-2026-12-17.json
+          python3 -I scripts/check-gemba-walk-gate.py --run
           rc=$?
           echo "$rc" > "$RUNNER_TEMP/gemba-rc"
           exit 0
