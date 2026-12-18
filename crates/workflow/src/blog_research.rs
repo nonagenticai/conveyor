@@ -333,9 +333,12 @@ fn json_slices(text: &str) -> Vec<&str> {
     let mut slices = Vec::new();
     let mut index = 0;
     while index < bytes.len() {
-        if matches!(bytes[index], b'{' | b'[')
-            && let Some(end) = json_value_end(bytes, index)
-        {
+        if matches!(bytes[index], b'{' | b'[') {
+            // An opener with no matching closer is malformed outer JSON; do not descend inside it
+            // to recover a nested fragment as if it were the whole answer.
+            let Some(end) = json_value_end(bytes, index) else {
+                break;
+            };
             slices.push(&text[index..=end]);
             index = end + 1;
         } else {
@@ -345,6 +348,36 @@ fn json_slices(text: &str) -> Vec<&str> {
     slices
 }
 
+/// A JSON value the composer can accept as a research item: an object or an array of objects.
+fn is_research_shape(value: &Value) -> bool {
+    match value {
+        Value::Object(_) => true,
+        Value::Array(entries) => !entries.is_empty() && entries.iter().all(Value::is_object),
+        _ => false,
+    }
+}
+
+/// One unambiguous candidate from a list: a research-shaped value wins over incidental JSON such
+/// as a prose citation `[1]`; otherwise one value is accepted so the caller can issue its typed
+/// non-object refusal, and more than one is an ambiguity error.
+fn choose_candidate(mut candidates: Vec<Value>) -> Result<Option<Value>, String> {
+    let shaped = candidates
+        .iter()
+        .filter(|value| is_research_shape(value))
+        .count();
+    if shaped == 1 {
+        return Ok(candidates.into_iter().find(is_research_shape));
+    }
+    if shaped > 1 {
+        return Err("found more than one JSON value".to_owned());
+    }
+    match candidates.len() {
+        0 => Ok(None),
+        1 => Ok(candidates.pop()),
+        _ => Err("found more than one JSON value".to_owned()),
+    }
+}
+
 /// Parse a research value from model text: pure JSON, JSON inside a fenced `json`/unlabelled
 /// block, or one JSON object/array surrounded by prose. Ambiguous or absent JSON is an error.
 fn parse_research_text(text: &str) -> Result<Value, String> {
@@ -352,26 +385,20 @@ fn parse_research_text(text: &str) -> Result<Value, String> {
     if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
         return Ok(value);
     }
-    let mut fenced: Vec<Value> = fenced_json_blocks(trimmed)
+    let fenced: Vec<Value> = fenced_json_blocks(trimmed)
         .into_iter()
         .filter_map(|block| serde_json::from_str::<Value>(&block).ok())
         .filter(|value| value.is_object() || value.is_array())
         .collect();
-    match fenced.len() {
-        1 => return Ok(fenced.remove(0)),
-        n if n > 1 => return Err("found more than one fenced JSON value".to_owned()),
-        _ => {}
+    if let Some(value) = choose_candidate(fenced)? {
+        return Ok(value);
     }
-    let mut surrounding: Vec<Value> = json_slices(trimmed)
+    let surrounding: Vec<Value> = json_slices(trimmed)
         .into_iter()
         .filter_map(|slice| serde_json::from_str::<Value>(slice).ok())
         .filter(|value| value.is_object() || value.is_array())
         .collect();
-    match surrounding.len() {
-        1 => Ok(surrounding.remove(0)),
-        0 => Err("no JSON object or array found".to_owned()),
-        _ => Err("found more than one JSON value".to_owned()),
-    }
+    choose_candidate(surrounding)?.ok_or_else(|| "no JSON object or array found".to_owned())
 }
 
 /// Flatten the loop's collected outputs into one ordered list of research references.

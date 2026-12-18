@@ -404,6 +404,14 @@ Let me know if you need anything else."#
     let research = compose_research(&prose_object).expect("prose around JSON composes");
     assert_eq!(research.len(), 1);
     assert_eq!(research[0]["source_id"], "src-02");
+
+    let citation = vec![json!({
+        "output": "As shown in [1], the reference is {\"source_id\":\"src-03\",\"kind\":\"secondary\"}."
+    })];
+    let research =
+        compose_research(&citation).expect("an incidental [1] citation does not mask the object");
+    assert_eq!(research.len(), 1);
+    assert_eq!(research[0]["source_id"], "src-03");
 }
 
 /// `@verify=B023.5` — unparseable prose, arrays of non-objects and scalars refuse
@@ -434,6 +442,14 @@ fn compose_refuses_unparseable_and_non_object() {
 
     let scalar = vec![json!({"output": "42"})];
     let refusal = compose_research(&scalar).expect_err("a scalar refuses");
+    assert_eq!(refusal.code, "invalid_research_item");
+    assert_eq!(refusal.index, 0);
+
+    // Malformed outer JSON must not be recovered as a nested valid fragment.
+    let malformed_outer = vec![json!({
+        "output": "{\"broken\": {\"source_id\":\"src-09\"}"
+    })];
+    let refusal = compose_research(&malformed_outer).expect_err("malformed outer JSON refuses");
     assert_eq!(refusal.code, "invalid_research_item");
     assert_eq!(refusal.index, 0);
 }
@@ -681,15 +697,26 @@ fn seeded_workflow_timeouts_stay_within_the_cap() {
     for file in files {
         let raw = std::fs::read_to_string(&file).expect("read a seed YAML file");
         for (line_index, line) in raw.lines().enumerate() {
-            let Some((_, value)) = line.split_once("timeout_ms:") else {
+            let Some((before, value)) = line.split_once("timeout_ms:") else {
                 continue;
             };
-            let token = value
-                .split_whitespace()
-                .next()
-                .unwrap_or_default()
-                .trim_matches('"');
-            let ms: i64 = token.parse().unwrap_or_else(|_| {
+            // Match the key itself, not a suffix such as `other_timeout_ms:`, and accept both
+            // block style and flow-style (`{timeout_ms: 600000}`) values.
+            if !(before.is_empty()
+                || before
+                    .chars()
+                    .last()
+                    .is_some_and(|c| c.is_whitespace() || c == '{' || c == ','))
+            {
+                continue;
+            }
+            let digits: String = value
+                .trim_start()
+                .trim_start_matches('"')
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            let ms: i64 = digits.parse().unwrap_or_else(|_| {
                 panic!(
                     "{}:{}: timeout_ms is not an integer: {}",
                     file.display(),
