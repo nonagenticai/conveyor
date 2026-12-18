@@ -522,6 +522,16 @@ fn event_value(event: &web_sys::Event) -> String {
         .unwrap_or_default()
 }
 
+/// The checked state of a checkbox `<input>` event target.
+#[cfg(target_arch = "wasm32")]
+fn event_target_checked(event: &web_sys::Event) -> bool {
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+        .map(|input| input.checked())
+        .unwrap_or(false)
+}
+
 #[cfg(target_arch = "wasm32")]
 fn flag(component: &Value, camel: &str, snake: &str) -> bool {
     component
