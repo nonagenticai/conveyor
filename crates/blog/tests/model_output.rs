@@ -59,6 +59,12 @@ fn extractor_accepts_pure_fenced_prose_and_citations() {
             .expect("citation plus object"),
         json!({"source_id": "src-11"})
     );
+    // A prose citation that is not valid JSON brackets (e.g. `[Smith 2020]`) is also incidental.
+    assert_eq!(
+        extract_json("As shown in [Smith 2020], the reference is {\"source_id\":\"src-11b\"}.")
+            .expect("textual citation plus object"),
+        json!({"source_id": "src-11b"})
+    );
 
     // A prose citation plus an array of objects still yields the array of objects.
     assert_eq!(

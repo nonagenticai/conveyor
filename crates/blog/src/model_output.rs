@@ -205,7 +205,12 @@ pub fn extract_json(text: &str) -> Result<Value, ModelJsonError> {
             Ok(value) if is_structured(&value) => surrounding_values.push(value),
             Ok(_) => non_structured = true,
             Err(error) => {
-                if malformed.is_none() {
+                if slice.starts_with('[') {
+                    // A bracketed prose citation such as `[1]` or `[Smith 2020]` is incidental,
+                    // not a malformed JSON answer; ignore it like a parsed `[1]`. Malformed JSON
+                    // inside a fence was already recorded as `fenced_error`.
+                    non_structured = true;
+                } else if malformed.is_none() {
                     malformed = Some(error.to_string());
                 }
             }

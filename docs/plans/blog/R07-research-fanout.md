@@ -22,7 +22,7 @@ schemas to the researcher and does not implement them.
   research row and no review row.
 - No `blog.research_plan` action exists; nothing partitions a brief into research items, and
   nothing bounds how many questions one researcher run would carry.
-- The eight `research.*` actions are B03's target contract
+- The eight B03 `research.*` operations (seven active plus the retired book query) are B03's target contract
   (`crates/actions/src/integrations/research_evidence.rs`, to create). At this baseline no
   `research.*` action is registered; the Python CLI in the homepage repository
   (`scripts/research.py:179` web, `:216` media, `:262` book, `:309` papers) is the only
