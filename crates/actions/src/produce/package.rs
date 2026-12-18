@@ -18,7 +18,6 @@ use conveyor_produce::deliver as delivery;
 use conveyor_produce::package as pure;
 use conveyor_store as store;
 
-use crate::documents::MAX_UPLOAD_BYTES;
 use crate::documents::actions::{DocumentOut, NewBytesDocument, create_from_bytes, fetch_bytes};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::FieldError;
@@ -330,6 +329,7 @@ async fn produce_package(
     let mut file_records: Vec<Option<store::document::DocumentRecord>> = Vec::new();
     let mut findings: Vec<pure::Finding> = Vec::new();
     findings.extend(pure::scan("selector_corpus_document", &corpus_text));
+    let mut total_file_bytes: usize = 0;
     for (list_name, entries, shared) in lists {
         for (index, entry) in entries.iter().enumerate() {
             let field = format!("{list_name}[{index}]");
@@ -372,8 +372,13 @@ async fn produce_package(
                     format!("file-map entry `{}` is too large to record", entry.path),
                 )
             })?;
-            let text = String::from_utf8_lossy(&bytes);
-            findings.extend(pure::scan(&entry.path, &text));
+            // Scan text entries only; binary media (an MP4 film) is not decoded as lossy UTF-8
+            // and cannot false-positive on the secret/private-reference regexes.
+            findings.extend(pure::scan_bytes(&entry.path, &content_type, &bytes));
+            total_file_bytes = total_file_bytes.saturating_add(bytes.len());
+            if pure::archive_too_large(total_file_bytes) {
+                return Err(archive_too_large_refusal(total_file_bytes));
+            }
             file_map.push(pure::FileEntry {
                 path: entry.path.clone(),
                 document_id,
@@ -402,23 +407,8 @@ async fn produce_package(
         )
     })?;
     let archive_hash = pure::sha256_hex(&archive);
-    if archive.len() > MAX_UPLOAD_BYTES {
-        let detail = format!(
-            "produce.package: the package archive is {} bytes; the document upload cap is {} \
-             bytes, so no manifest, index or archive was written; split the package or export \
-             the oversized member separately",
-            archive.len(),
-            MAX_UPLOAD_BYTES
-        );
-        return Err(
-            ActionError::new(413, "payload_too_large", detail.clone()).with_errors(vec![
-                FieldError {
-                    field: "archive".to_owned(),
-                    code: "payload_too_large".to_owned(),
-                    detail,
-                },
-            ]),
-        );
+    if pure::archive_too_large(archive.len()) {
+        return Err(archive_too_large_refusal(archive.len()));
     }
 
     let scan_report = pure::ScanReport {
@@ -1060,6 +1050,21 @@ fn delivery_entry_out(document: &DocumentOut) -> delivery::Entry {
         content_hash: document.content_hash.clone(),
         status: document.status.clone(),
     }
+}
+
+/// The typed 413 for a package larger than the aligned archive ceiling.
+fn archive_too_large_refusal(size_bytes: usize) -> ActionError {
+    let detail = format!(
+        "produce.package: the package is {size_bytes} bytes; the archive cap is {} bytes, so no \
+         manifest, index or archive was written; split the package or export the oversized \
+         member separately",
+        pure::MAX_PACKAGE_BYTES
+    );
+    ActionError::new(413, "payload_too_large", detail.clone()).with_errors(vec![FieldError {
+        field: "archive".to_owned(),
+        code: "payload_too_large".to_owned(),
+        detail,
+    }])
 }
 
 /// A refusal over the scan's typed findings.

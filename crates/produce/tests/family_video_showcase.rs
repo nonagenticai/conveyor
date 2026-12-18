@@ -56,6 +56,7 @@ fn showcase_authored_and_generated_modes_both_compile() {
         ("claim_finish", None),
         ("retention_plan", None),
         ("film_storyboard", Some("produce.film_storyboard")),
+        ("vo_pack", Some("produce.vo_pack")),
         ("film_timeline", Some("produce.film_timeline")),
         ("screen_capture", Some("media.record_browser")),
         ("static_insert", Some("media.capture_static_insert")),
@@ -63,10 +64,10 @@ fn showcase_authored_and_generated_modes_both_compile() {
         ("demo_video_sound_director", None),
         ("demo_video_footage_direction", None),
         ("narration", Some("produce.speech")),
-        ("vo_pack", Some("produce.vo_pack")),
         ("slides", Some("decks.render")),
         ("render", Some("media.compile_video")),
         ("demo_film", Some("produce.demo_film")),
+        ("verify_recording", Some("media.verify_recording")),
         ("growth_bundle", Some("documents.compose")),
         ("package", Some("produce.package")),
         ("publish", Some("youtube.upload")),
@@ -198,32 +199,18 @@ fn showcase_authored_inputs_reach_the_declared_phase_params() {
     let blueprint = load_blueprint("showcase");
     let mut inputs = inputs_for(&blueprint);
 
-    let lines = json!([
-        {
-            "line_id": "line-1",
-            "clip_id": "clip-1",
-            "beat": 0,
-            "text": "The problem, in one sentence."
-        },
-        {
-            "line_id": "line-2",
-            "clip_id": "clip-2",
-            "beat": 1200,
-            "text": "The mechanism, shown."
-        }
-    ]);
-    let clip_roster = json!([
-        {"clip_id": "clip-1", "kind": "footage", "source": "authored/clip-1.mp4"},
-        {"clip_id": "clip-2", "kind": "screen", "source": "authored/clip-2.mp4"}
-    ]);
+    let topic = "Showcase authored walkthrough";
+    let audience = "prospective customers";
+    let constraints = ["The problem, in one sentence.", "The mechanism, shown."];
 
     inputs.insert(
         "brief".to_owned(),
         json!({
-            "mode": "authored",
-            "lines": lines,
-            "clip_roster": clip_roster,
-            "open_style": {"kind": "kinetic_title", "duration_ms": 1800}
+            "topic": topic,
+            "audience": audience,
+            "target_duration_ms": 120_000,
+            "constraints": constraints,
+            "model": "local-llm",
         }),
     );
     inputs.insert(
@@ -246,7 +233,13 @@ fn showcase_authored_inputs_reach_the_declared_phase_params() {
         "the brief phase carries its authored params as the node template"
     );
     let brief_template = brief.input_template.as_ref().expect("the brief template");
-    for key in ["mode", "lines", "clip_roster", "open_style"] {
+    for key in [
+        "topic",
+        "audience",
+        "target_duration_ms",
+        "constraints",
+        "model",
+    ] {
         assert_eq!(
             brief_template[key],
             json!(format!("{{{{ run.inputs.phases.brief.{key} }}}}")),
@@ -268,32 +261,20 @@ fn showcase_authored_inputs_reach_the_declared_phase_params() {
         );
     }
 
-    // The engine resolves each template against the caller's phase input, so the authored spine
-    // and tokens reach the phase params exactly when they sit at these paths.
+    // The engine resolves each template against the caller's phase input, so the brief variants
+    // reach the phase params exactly when they sit at these paths.
     let run_inputs = define::run_inputs(&inputs);
+    assert_eq!(run_inputs["phases"]["brief"]["topic"], json!(topic));
+    assert_eq!(run_inputs["phases"]["brief"]["audience"], json!(audience));
     assert_eq!(
-        run_inputs["phases"]["brief"]["lines"][1]["clip_id"],
-        json!("clip-2"),
-        "the second line is clipped to its beat on clip-2"
+        run_inputs["phases"]["brief"]["constraints"],
+        json!(constraints)
     );
-    assert_eq!(
-        run_inputs["phases"]["brief"]["lines"][1]["beat"],
-        json!(1200)
-    );
-    assert_eq!(
-        run_inputs["phases"]["brief"]["clip_roster"][0]["kind"],
-        json!("footage"),
-        "the clip roster reaches the brief phase params"
-    );
-    assert_eq!(
-        run_inputs["phases"]["brief"]["open_style"]["kind"],
-        json!("kinetic_title"),
-        "the open style reaches the brief phase params"
-    );
+    assert_eq!(run_inputs["phases"]["brief"]["model"], json!("local-llm"));
     assert_eq!(
         run_inputs["phases"]["render"]["captions_only"],
         json!(true),
-        "captions_only reaches the render phase params"
+        "captions_only reaches the render phase inputs"
     );
     assert_eq!(
         run_inputs["phases"]["render"]["design_tokens"]["palette"],

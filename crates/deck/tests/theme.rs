@@ -208,6 +208,41 @@ fn themed_pdf_and_png_use_the_theme_tokens() {
     }
 }
 
+/// A themed deck whose only difference from another is its title text. If the renderer drops
+/// glyphs for an unregistered theme font, both render to the same background-only image bytes.
+fn themed_deck_titled(title: &str) -> Deck {
+    serde_json::from_value(serde_json::json!({
+        "title": "Themed",
+        "theme": theme_json(),
+        "slides": [{"layout": "title", "title": title, "subtitle": "A subtitle"}]
+    }))
+    .expect("the themed title deck deserializes")
+}
+
+#[test]
+fn themed_render_keeps_glyphs_for_a_non_dejavu_font_family() {
+    let first = themed_deck_titled("Visible heading");
+    let second = themed_deck_titled("Completely different");
+    assert!(
+        first.theme().expect("theme").font_family != "DejaVu Sans",
+        "the test must exercise a non-DejaVu theme family"
+    );
+
+    let first_png = to_pngs(&first, Path::new(".")).expect("themed png");
+    let second_png = to_pngs(&second, Path::new(".")).expect("themed png");
+    assert_ne!(
+        first_png[0], second_png[0],
+        "the themed PNG dropped the title glyphs instead of using the fallback face"
+    );
+
+    let first_pdf = to_pdf(&first, Path::new(".")).expect("themed pdf");
+    let second_pdf = to_pdf(&second, Path::new(".")).expect("themed pdf");
+    assert_ne!(
+        first_pdf, second_pdf,
+        "the themed PDF dropped the title glyphs instead of using the fallback face"
+    );
+}
+
 #[test]
 fn an_incomplete_theme_is_refused_by_field_and_absent_theme_keeps_plain_bytes() {
     fn parse_theme(value: serde_json::Value) -> Theme {

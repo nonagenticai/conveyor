@@ -9,9 +9,11 @@
 //! ## Acceptance shape
 //!
 //! A demo film is accepted when its ffprobe document reports: 1920×1080 at 16:9, 30 fps, H.264
-//! High with `yuv420p`, AAC 48 kHz stereo, a `mov_text` subtitle stream, and a duration within
-//! one frame (1/30 s) of the expected total. Every mismatch is a `malformed_shape` or
-//! `wrong_duration` finding.
+//! High with `yuv420p`, AAC 48 kHz stereo, and a duration within one frame (1/30 s) of the
+//! expected total. The subtitle requirement follows the film's caption mode: a soft-caption film
+//! requires a `mov_text` subtitle stream, while a burn-in film renders its captions into the
+//! picture and must not require one. Every mismatch is a `malformed_shape` or `wrong_duration`
+//! finding.
 //!
 //! ## Scanning
 //!
@@ -153,6 +155,24 @@ pub struct Evidence {
     pub probe_error: Option<String>,
     /// Cleanup/restore evidence when applicable.
     pub cleanup: Option<CleanupEvidence>,
+    /// Whether the film is expected to carry soft subtitles, burn captions into the picture, or
+    /// carry no captions.
+    pub caption_mode: CaptionMode,
+}
+
+/// How the film carries its captions. A soft-caption film has a `mov_text` subtitle stream; a
+/// burn-in film draws captions into the picture and has no subtitle stream to require; a
+/// no-caption film has neither.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptionMode {
+    /// Soft `mov_text` subtitles muxed as a selectable stream (the default).
+    #[default]
+    Soft,
+    /// Captions burned into the rendered picture; no subtitle stream is required.
+    BurnIn,
+    /// A film with no captions; no subtitle stream is required.
+    None,
 }
 
 /// The stream shape parsed from an ffprobe document.
@@ -177,6 +197,11 @@ impl Shape {
     /// Whether the shape matches the acceptance contract (duration is judged separately).
     pub fn is_acceptable(&self) -> bool {
         judge_shape(self).is_empty()
+    }
+
+    /// Whether the shape matches the acceptance contract for the given caption mode.
+    pub fn is_acceptable_for(&self, caption_mode: CaptionMode) -> bool {
+        judge_shape_for(self, caption_mode).is_empty()
     }
 }
 
@@ -358,8 +383,15 @@ fn parse_aspect(raw: &str) -> Option<(u32, u32)> {
     Some((left / divisor, right / divisor))
 }
 
-/// Judge the ffprobe shape against the recording acceptance contract.
+/// Judge the ffprobe shape against the recording acceptance contract with soft captions required.
 pub fn judge_shape(shape: &Shape) -> Vec<Finding> {
+    judge_shape_for(shape, CaptionMode::Soft)
+}
+
+/// Judge the ffprobe shape against the recording acceptance contract for `caption_mode`. A soft
+/// caption film requires the `mov_text` subtitle stream; a burn-in film has burned its captions
+/// into the picture and must not be required to carry one.
+pub fn judge_shape_for(shape: &Shape, caption_mode: CaptionMode) -> Vec<Finding> {
     let mut findings = Vec::new();
     match (shape.width, shape.height) {
         (Some(width), Some(height)) => {
@@ -461,7 +493,9 @@ pub fn judge_shape(shape: &Shape) -> Vec<Finding> {
             ));
         }
     }
-    if shape.subtitle_codec.as_deref() != Some(EXPECTED_SUBTITLE_CODEC) {
+    if caption_mode == CaptionMode::Soft
+        && shape.subtitle_codec.as_deref() != Some(EXPECTED_SUBTITLE_CODEC)
+    {
         findings.push(Finding::new(
             code::MALFORMED_SHAPE,
             "shape.subtitle",
@@ -812,7 +846,7 @@ pub fn verify(evidence: &Evidence) -> Report {
             ));
         } else {
             let observed = probe_shape(probe);
-            findings.extend(judge_shape(&observed));
+            findings.extend(judge_shape_for(&observed, evidence.caption_mode));
             findings.extend(judge_duration(
                 &observed,
                 evidence.expected_duration_seconds,
@@ -1005,6 +1039,7 @@ mod tests {
                 restored: Some(true),
             }),
             missing: Vec::new(),
+            caption_mode: CaptionMode::Soft,
         }
     }
 
@@ -1022,6 +1057,50 @@ mod tests {
         assert_eq!(shape.video_profile.as_deref(), Some("High"));
         assert_eq!(shape.subtitle_codec.as_deref(), Some("mov_text"));
         assert!(report.checked_documents.contains(&"film".to_owned()));
+    }
+
+    #[test]
+    fn burn_in_accepts_a_film_with_no_subtitle_stream_while_soft_requires_mov_text() {
+        let mut probe = clean_probe();
+        let streams = probe["streams"]
+            .as_array_mut()
+            .expect("the clean probe streams");
+        streams.retain(|stream| stream["codec_type"] != json!("subtitle"));
+        let shape = probe_shape(&probe);
+        assert_eq!(shape.subtitle_codec, None);
+        let soft = judge_shape_for(&shape, CaptionMode::Soft);
+        assert!(
+            soft.iter()
+                .any(|finding| finding.code == code::MALFORMED_SHAPE
+                    && finding.field == "shape.subtitle"),
+            "a soft-caption film still requires mov_text: {soft:?}"
+        );
+        assert!(
+            judge_shape_for(&shape, CaptionMode::BurnIn).is_empty(),
+            "a burn-in film must not require a subtitle stream"
+        );
+        assert!(judge_shape_for(&shape, CaptionMode::None).is_empty());
+
+        // The rest of the shape contract still applies to burn-in films.
+        let mut wrong = probe.clone();
+        wrong["streams"][0]["width"] = json!(1280);
+        wrong["streams"][0]["height"] = json!(720);
+        let findings = judge_shape_for(&probe_shape(&wrong), CaptionMode::BurnIn);
+        assert!(
+            findings
+                .iter()
+                .any(|finding| finding.field == "shape.resolution"),
+            "{findings:?}"
+        );
+
+        let mut evidence = clean_evidence();
+        evidence
+            .documents
+            .retain(|document| document.role != "captions");
+        evidence.probe = Some(probe);
+        evidence.caption_mode = CaptionMode::BurnIn;
+        let report = verify(&evidence);
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
     }
 
     #[test]

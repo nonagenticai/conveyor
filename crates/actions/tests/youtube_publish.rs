@@ -298,6 +298,29 @@ async fn upload_returns_the_video_id() {
     assert_eq!(status, 200, "{body}");
     take_calls();
 
+    // The enqueue validates the document exists, is active and declares video/mp4.
+    let document = upload_input()["document_id"]
+        .as_str()
+        .expect("the fixed document id")
+        .parse::<uuid::Uuid>()
+        .expect("a uuid");
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', 'A video', 'active', $3, $4,
+                 '{\"content_type\":\"video/mp4\",\"size_bytes\":64}'::jsonb)
+         ON CONFLICT (id) DO NOTHING",
+    )
+    .bind(document)
+    .bind(alice.tenant_id)
+    .bind(format!(
+        "tenant/{}/{document}/aaaaaaaaaaaaaaaa",
+        alice.tenant_id
+    ))
+    .bind("a".repeat(64))
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the active video document");
+
     let (status, body) = running
         .invoke(
             "youtube.upload",
@@ -336,6 +359,10 @@ async fn upload_returns_the_video_id() {
                 description: Some("the chain publishes it".into()),
                 privacy: "unlisted".into(),
                 tags: vec!["walkthrough".into()],
+                publish_at: None,
+                category_id: None,
+                made_for_kids: None,
+                notify_subscribers: None,
                 content_type: "video/mp4".into(),
                 bytes: vec![0_u8; 64],
             },
@@ -555,13 +582,16 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
 async fn seed_document(pg: &support::Pg, tenant_id: uuid::Uuid, title: &str) -> uuid::Uuid {
     let id = uuid::Uuid::now_v7();
     sqlx::query(
-        "INSERT INTO document (id, tenant_id, kind, title, status, meta)
-         VALUES ($1, $2, 'document', $3, 'active',
+        "INSERT INTO document
+             (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', $3, 'active', $4, $5,
                  '{\"content_type\":\"video/mp4\",\"size_bytes\":42}'::jsonb)",
     )
     .bind(id)
     .bind(tenant_id)
     .bind(title)
+    .bind(format!("tenant/{tenant_id}/{id}/aaaaaaaaaaaaaaaa"))
+    .bind("a".repeat(64))
     .execute(&pg.super_pool)
     .await
     .expect("seed an active document");

@@ -2181,6 +2181,7 @@ async fn studio_timeline_apply(
     derive_duration(&mut body)
         .map_err(|detail| ActionError::new(422, "timeline_invalid", detail))?;
     validate_structural(&body)?;
+    super::render::check_edit_supported(&body)?;
     validate_media_tx(&mut *tx, &ctx, &body).await?;
 
     let mut named_versions = named_versions_of(&record.meta, record.id)?;

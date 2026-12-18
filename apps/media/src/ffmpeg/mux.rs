@@ -114,14 +114,9 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         args.push(format!("{audio_index}:a:0"));
         args.push("-c:v".to_owned());
         args.push("copy".to_owned());
-        if let Some(measured) = &narration_master {
+        if let Some(filter) = narration_filter(&plan, narration_master.as_ref()) {
             args.push("-af".to_owned());
-            args.push(master_filter(MASTER_LUFS, MASTER_TRUE_PEAK, measured));
-        } else if plan.loudness_lufs.is_some() || plan.true_peak_db.is_some() {
-            let master_lufs = plan.loudness_lufs.unwrap_or(-14.0);
-            let true_peak_db = plan.true_peak_db.unwrap_or(-1.0);
-            args.push("-af".to_owned());
-            args.push(format!("loudnorm=I={master_lufs}:TP={true_peak_db}:LRA=11"));
+            args.push(filter);
         }
         args.extend(audio_args.iter().map(|argument| (*argument).to_owned()));
         args.push("-shortest".to_owned());
@@ -175,6 +170,25 @@ pub async fn mux(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         "bytes": bytes.len() as u64,
         "sha256": hex(&Sha256::digest(&bytes)),
     }))
+}
+
+/// The audio filter for the narration master: the measured loudnorm pass at the request's own
+/// loudness contract, the dynamic loudnorm fallback when no measurement was available, or no
+/// filter for silence (a silent narration must not receive an infinite measured gain).
+fn narration_filter(
+    plan: &Plan,
+    measured: Option<&crate::ffmpeg::compile::Loudness>,
+) -> Option<String> {
+    let master_lufs = plan.loudness_lufs.unwrap_or(MASTER_LUFS);
+    let true_peak_db = plan.true_peak_db.unwrap_or(MASTER_TRUE_PEAK);
+    match measured {
+        Some(measured) if measured.is_silent() => None,
+        Some(measured) => Some(master_filter(master_lufs, true_peak_db, measured)),
+        None if plan.loudness_lufs.is_some() || plan.true_peak_db.is_some() => {
+            Some(format!("loudnorm=I={master_lufs}:TP={true_peak_db}:LRA=11"))
+        }
+        None => None,
+    }
 }
 
 /// One parsed request.
@@ -499,6 +513,48 @@ mod tests {
         .await
         .expect_err("the output is a bare file name");
         assert!(error.to_string().contains("bare file name"), "{error}");
+    }
+
+    #[test]
+    fn narration_master_uses_the_requested_loudness_contract() {
+        let plan = Plan {
+            video: PathBuf::from("film.mp4"),
+            audio: Some(PathBuf::from("voice.wav")),
+            subtitle: None,
+            subtitle_language: None,
+            name: "out.mp4".to_owned(),
+            loudness_lufs: Some(-18.0),
+            true_peak_db: Some(-2.0),
+        };
+        let measured = crate::ffmpeg::compile::Loudness {
+            input_i: "-21.75".to_owned(),
+            input_tp: "-4.50".to_owned(),
+            input_lra: "5.00".to_owned(),
+            input_thresh: "-31.75".to_owned(),
+            target_offset: "0.10".to_owned(),
+        };
+        let filter = narration_filter(&plan, Some(&measured)).expect("a measured filter");
+        assert!(filter.contains("loudnorm=I=-18:TP=-2:LRA=11"), "{filter}");
+        assert!(
+            !filter.contains("I=-14"),
+            "the default target is not hardcoded: {filter}"
+        );
+        assert!(
+            !filter.contains("TP=-1"),
+            "the default true peak is not hardcoded: {filter}"
+        );
+
+        let silent = crate::ffmpeg::compile::Loudness {
+            input_i: "-inf".to_owned(),
+            input_tp: "-inf".to_owned(),
+            input_lra: "0.00".to_owned(),
+            input_thresh: "-70.00".to_owned(),
+            target_offset: "inf".to_owned(),
+        };
+        assert!(
+            narration_filter(&plan, Some(&silent)).is_none(),
+            "a silent narration gets no loudnorm gain"
+        );
     }
 
     #[tokio::test]

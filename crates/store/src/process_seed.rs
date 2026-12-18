@@ -71,6 +71,48 @@ struct RoleAgentsFile {
     role_text: HashMap<String, String>,
 }
 
+/// The committed executable bindings for the produce-family stage rows and the composed
+/// procedures (`seed/content-produce-procedures.json`). The same file the content-procedure
+/// tests read; embedding it means a deployment carries the rows even when `seed/` is absent.
+const CONTENT_PROCEDURES: &str = include_str!("../../../seed/content-produce-procedures.json");
+
+/// The embedded path named in a parse error.
+const CONTENT_PROCEDURES_FILE: &str = "seed/content-produce-procedures.json";
+
+/// The parsed content-procedure seed: the stage rows plus the composed procedures.
+#[derive(Debug, Default, Deserialize)]
+struct ContentProcedureFile {
+    #[serde(default)]
+    stages: Vec<ContentProcedureRow>,
+    #[serde(default)]
+    procedures: Vec<ContentProcedureRow>,
+}
+
+/// One stage binding or composed procedure row.
+#[derive(Debug, Deserialize)]
+struct ContentProcedureRow {
+    key: String,
+    title: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    steps: Vec<ContentProcedureStep>,
+}
+
+/// One executable step in a content-procedure row.
+#[derive(Debug, Deserialize)]
+struct ContentProcedureStep {
+    action: String,
+    #[serde(default = "empty_object")]
+    inspection: Value,
+    #[serde(default = "empty_array")]
+    acceptance_criteria: Value,
+    #[serde(default = "empty_array")]
+    outputs: Value,
+    #[serde(default = "empty_object")]
+    input_template: Value,
+}
+
 /// The embedded role texts, parsed once. A malformed file is a build-time seed defect, not a
 /// tenant's: the seeder refuses loudly rather than creating an agent with no role.
 fn role_texts() -> &'static HashMap<String, String> {
@@ -736,6 +778,16 @@ pub enum ProcessSeedError {
     #[error("seed/processes needs the catalogue export for its card-type labels: {0}")]
     Catalogue(#[from] SeedError),
 
+    /// The embedded `seed/content-produce-procedures.json` could not be parsed.
+    #[error("seed file {file}: {source}")]
+    ContentProcedures {
+        /// The embedded path.
+        file: String,
+        /// The JSON parse error.
+        #[source]
+        source: serde_json::Error,
+    },
+
     /// The database refused a statement the loader issues itself.
     #[error("seed/processes: {0}")]
     Database(#[from] sqlx::Error),
@@ -779,6 +831,22 @@ fn empty_object() -> Value {
 
 fn empty_array() -> Value {
     Value::Array(Vec::new())
+}
+
+/// Parse the embedded content-procedure bindings in their shipped order: stages first, then the
+/// composed procedures. A duplicate key (the seed carries `merqi.demo_video.script_doctor` in
+/// both) is applied once because every write is look-up-first.
+fn content_procedures() -> Result<Vec<ContentProcedureRow>, ProcessSeedError> {
+    let parsed: ContentProcedureFile =
+        serde_json::from_str(CONTENT_PROCEDURES).map_err(|source| {
+            ProcessSeedError::ContentProcedures {
+                file: CONTENT_PROCEDURES_FILE.to_owned(),
+                source,
+            }
+        })?;
+    let mut rows = parsed.stages;
+    rows.extend(parsed.procedures);
+    Ok(rows)
 }
 
 /// The agents a document defines: the singular `agent:` plus any `agents:` entries.
@@ -1502,6 +1570,130 @@ pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, Pr
         apply_named_file(&mut tx, tenant, named, &mut state).await?;
     }
     apply_maps(&mut tx, tenant, "maps.yaml", &catalogue.maps, &mut state).await?;
+    apply_content_procedures_tx(&mut tx, tenant, &mut state).await?;
+    tx.commit().await?;
+    Ok(state.counts)
+}
+
+/// Apply the embedded content-procedure bindings (`seed/content-produce-procedures.json`) to one
+/// tenant. Each stage or composed procedure becomes a published SOP family and a matching
+/// published process: the first step's SOP carries the row key (the procedure key a workflow
+/// procedure node names); a multi-step row's later SOPs use `<key>.sop<n>`. Look-up-first, so a
+/// second apply inserts nothing.
+async fn apply_content_procedures_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    state: &mut State,
+) -> Result<(), ProcessSeedError> {
+    for row in content_procedures()? {
+        if row.steps.is_empty() {
+            return Err(ProcessSeedError::BadStepShape {
+                file: CONTENT_PROCEDURES_FILE.to_owned(),
+                process: row.key,
+                step: 1,
+                detail: "a content procedure row must carry at least one step".to_owned(),
+            });
+        }
+        let published = process::published_by_key_tx(conn, tenant, &row.key)
+            .await
+            .map_err(|source| ProcessSeedError::Process {
+                file: CONTENT_PROCEDURES_FILE.to_owned(),
+                process: row.key.clone(),
+                source,
+            })?;
+        if published.is_some() {
+            continue;
+        }
+
+        let mut sops = Vec::with_capacity(row.steps.len());
+        let mut steps = Vec::with_capacity(row.steps.len());
+        for (index, step) in row.steps.iter().enumerate() {
+            let sop_key = if index == 0 {
+                row.key.clone()
+            } else {
+                format!("{}.sop{}", row.key, index + 1)
+            };
+            let title = if index == 0 {
+                row.title.clone()
+            } else {
+                format!("{} (step {})", row.title, index + 1)
+            };
+            let outputs: Vec<String> = step
+                .outputs
+                .as_array()
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            sops.push(SopSpec {
+                key: sop_key.clone(),
+                title,
+                description: row.description.clone(),
+                definition_of_ready: empty_object(),
+                definition_of_done: empty_object(),
+                acceptance_criteria: step.acceptance_criteria.clone(),
+                inspection: step.inspection.clone(),
+                outputs: step.outputs.clone(),
+            });
+            steps.push(StepSpec {
+                position: i32::try_from(index + 1).unwrap_or(i32::MAX),
+                kind: Some("computed".to_owned()),
+                actor: None,
+                action: step.action.clone(),
+                process_agent: None,
+                sop: sop_key,
+                gate_kind: None,
+                child_process_key: None,
+                on_result: None,
+                max_attempts: None,
+                input_template: step.input_template.clone(),
+                outputs,
+            });
+        }
+        ensure_sops(conn, tenant, CONTENT_PROCEDURES_FILE, &sops, state).await?;
+        let outputs = steps
+            .last()
+            .map(|step| step.outputs.clone())
+            .unwrap_or_default();
+        let process = ProcessSpec {
+            key: row.key,
+            list: None,
+            title: row.title,
+            description: row.description,
+            capability: None,
+            outputs,
+            steps,
+        };
+        let context = FileContext {
+            file: CONTENT_PROCEDURES_FILE,
+            capability: None,
+            card_type_id: None,
+            outputs: &[],
+        };
+        apply_process(conn, tenant, &context, &process, state).await?;
+    }
+    Ok(())
+}
+
+/// Apply the embedded content-procedure bindings alone. The tenant-wide install calls the same
+/// transaction from [`apply_all`].
+pub async fn apply_content_procedures(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<SeedCounts, ProcessSeedError> {
+    let mut state = State {
+        labels: HashMap::new(),
+        capabilities: HashMap::new(),
+        agents: HashMap::new(),
+        sops: HashMap::new(),
+        counts: SeedCounts::default(),
+    };
+    let mut tx = begin_scoped(pool, tenant).await?;
+    apply_content_procedures_tx(&mut tx, tenant, &mut state).await?;
     tx.commit().await?;
     Ok(state.counts)
 }

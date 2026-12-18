@@ -9,8 +9,9 @@
 //! * the marks document must contain every expected mark at its expected time;
 //! * every expected screenshot must be supplied and be a real PNG/JPEG;
 //! * the film's ffprobe shape must be 1920×1080 at 16:9, 30 fps, H.264 High yuv420p, AAC 48 kHz
-//!   stereo, with a `mov_text` subtitle stream and a duration equal to the expected total ±1
-//!   frame;
+//!   stereo, a duration equal to the expected total ±1 frame, and a `mov_text` subtitle stream
+//!   when `caption_mode` is `soft` (the default); a `burn_in` film draws its captions into the
+//!   picture and needs no subtitle stream;
 //! * every text artifact is scanned for secrets and private infrastructure references with the
 //!   same rules `produce.package` applies;
 //! * optional cleanup/restore evidence must be clean.
@@ -70,6 +71,19 @@ pub struct ExpectedMarkIn {
     pub tolerance_seconds: Option<f64>,
 }
 
+/// How the verified film carries its captions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum VerifyCaptionModeIn {
+    /// Soft `mov_text` subtitles: the probe must carry a `mov_text` subtitle stream (the default).
+    #[default]
+    Soft,
+    /// Captions burned into the picture: no subtitle stream is required.
+    BurnIn,
+    /// A film with no captions: no subtitle stream is required.
+    None,
+}
+
 /// Optional cleanup/restore evidence for a recording that changed state.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -121,9 +135,15 @@ pub struct VerifyRecordingIn {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chapters_seconds: Vec<f64>,
     /// Optional ffprobe JSON evidence (`-print_format json -show_format -show_streams`). When
-    /// absent the action probes the stored film bytes with `ffprobe`.
+    /// supplied it is judged directly and no `ffprobe` process is started; when absent the action
+    /// probes the stored film bytes with `ffprobe`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub probe_evidence: Option<Value>,
+    /// How the film carries captions: `soft` (the default) requires a `mov_text` subtitle stream,
+    /// `burn_in` requires none because the captions are rendered into the picture, and `none`
+    /// expects no captions at all.
+    #[serde(default)]
+    pub caption_mode: VerifyCaptionModeIn,
     /// Optional cleanup/restore evidence to check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cleanup: Option<CleanupIn>,
@@ -442,6 +462,11 @@ async fn media_verify_recording(
             residual_artifacts: cleanup.residual_artifacts.clone(),
             restored: cleanup.restored,
         }),
+        caption_mode: match input.caption_mode {
+            VerifyCaptionModeIn::Soft => pure::CaptionMode::Soft,
+            VerifyCaptionModeIn::BurnIn => pure::CaptionMode::BurnIn,
+            VerifyCaptionModeIn::None => pure::CaptionMode::None,
+        },
         ..Default::default()
     };
 
@@ -548,7 +573,13 @@ async fn media_verify_recording(
                 "ffprobe"
             }
             Err(ProbeFailure::Unavailable(message)) => {
-                return Err(ActionError::new(500, "ffprobe_unavailable", message));
+                return Err(ActionError::new(
+                    500,
+                    "ffprobe_unavailable",
+                    format!(
+                        "{message}; supply probe_evidence to judge a stored film without a host ffprobe"
+                    ),
+                ));
             }
             Err(ProbeFailure::Malformed(message)) => {
                 evidence.probe_error = Some(message);

@@ -2245,16 +2245,21 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "youtube.caption",
         "youtube.client_get",
         "youtube.client_set",
         "youtube.connect",
         "youtube.consent_url",
         "youtube.disconnect",
+        "youtube.playlist_add",
         "youtube.privacy",
         "youtube.retract",
         "youtube.status",
+        "youtube.thumbnail",
         "youtube.token_import",
-        "youtube.upload"
+        "youtube.upload",
+        "youtube.video_status",
+        "youtube.video_update"
       ]
     },
     {

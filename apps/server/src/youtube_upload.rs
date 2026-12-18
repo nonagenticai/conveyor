@@ -32,7 +32,8 @@
 use conveyor_actions::integrations::objects::Objects;
 use conveyor_actions::spec::sha256_hex;
 use conveyor_actions::youtube::{
-    AccessTokenError, UploadRequest, YouTubeError, access_token, installed_provider,
+    AccessTokenError, UploadRequest, YouTubeError, YouTubeErrorClass, access_token,
+    installed_provider,
 };
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -52,6 +53,10 @@ struct Params {
     description: Option<String>,
     privacy: String,
     tags: Vec<String>,
+    publish_at: Option<String>,
+    category_id: Option<String>,
+    made_for_kids: Option<bool>,
+    notify_subscribers: Option<bool>,
 }
 
 impl Params {
@@ -102,12 +107,50 @@ impl Params {
                 .collect::<Result<Vec<_>, _>>()?,
             None => Vec::new(),
         };
+        let publish_at = match params.get("publish_at") {
+            Some(value) => Some(
+                value
+                    .as_str()
+                    .ok_or_else(|| {
+                        JobFailure::permanent("youtube.upload `publish_at` is not a string")
+                    })?
+                    .to_owned(),
+            ),
+            None => None,
+        };
+        let category_id = match params.get("category_id") {
+            Some(value) => Some(
+                value
+                    .as_str()
+                    .ok_or_else(|| {
+                        JobFailure::permanent("youtube.upload `category_id` is not a string")
+                    })?
+                    .to_owned(),
+            ),
+            None => None,
+        };
+        let made_for_kids = match params.get("made_for_kids") {
+            Some(value) => Some(value.as_bool().ok_or_else(|| {
+                JobFailure::permanent("youtube.upload `made_for_kids` is not a boolean")
+            })?),
+            None => None,
+        };
+        let notify_subscribers = match params.get("notify_subscribers") {
+            Some(value) => Some(value.as_bool().ok_or_else(|| {
+                JobFailure::permanent("youtube.upload `notify_subscribers` is not a boolean")
+            })?),
+            None => None,
+        };
         Ok(Self {
             document_id,
             title,
             description,
             privacy,
             tags,
+            publish_at,
+            category_id,
+            made_for_kids,
+            notify_subscribers,
         })
     }
 }
@@ -178,12 +221,28 @@ pub async fn run(
                 )));
             }
         };
+    // Never guess a content type for a video upload: a document without a declared supported
+    // video MIME fails permanently instead of being sent as application/octet-stream.
     let content_type = record
         .meta
         .get("content_type")
         .and_then(Value::as_str)
-        .unwrap_or("application/octet-stream")
-        .to_owned();
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            JobFailure::permanent(format!(
+                "document {} has no content_type; a YouTube upload requires a supported video type",
+                params.document_id
+            ))
+        })?
+        .to_ascii_lowercase();
+    if !conveyor_actions::documents::is_video_content_type(&content_type) {
+        return Err(JobFailure::permanent(format!(
+            "document {} is {content_type:?}; a YouTube upload requires one of {}",
+            params.document_id,
+            conveyor_actions::documents::VIDEO_CONTENT_TYPES.join(", ")
+        )));
+    }
     let objects = Objects::from_env().ok_or_else(|| {
         JobFailure::permanent("object storage is not configured; the upload cannot read its bytes")
     })?;
@@ -192,6 +251,14 @@ pub async fn run(
         .await
         .map_err(|error| JobFailure::retryable(format!("object storage: {error}")))?
         .to_vec();
+    let max_bytes = conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES;
+    if bytes.len() > max_bytes {
+        return Err(JobFailure::permanent(format!(
+            "document {} is {} bytes; the video upload cap is {max_bytes}",
+            params.document_id,
+            bytes.len()
+        )));
+    }
     let actual_hash = sha256_hex(&bytes);
     if actual_hash != expected_hash {
         tracing::error!(
@@ -213,6 +280,10 @@ pub async fn run(
         description: params.description,
         privacy: params.privacy,
         tags: params.tags,
+        publish_at: params.publish_at,
+        category_id: params.category_id,
+        made_for_kids: params.made_for_kids,
+        notify_subscribers: params.notify_subscribers,
         content_type,
         bytes,
     };
@@ -258,20 +329,22 @@ fn map_access_error(error: AccessTokenError) -> JobFailure {
     }
 }
 
-/// One place that decides whether a provider failure is worth a retry.
+/// One place that decides whether a provider failure is worth a retry. Google's parsed reason and
+/// bounded message (never a request credential) travel into the job failure, with quota/rate/5xx
+/// classified retryable and auth/permission as distinct permanent reconnect/permission causes.
 fn map_provider_error(error: YouTubeError) -> JobFailure {
-    match error {
-        YouTubeError::Unavailable => JobFailure::retryable("the YouTube API could not be reached"),
-        YouTubeError::InvalidResponse => {
-            JobFailure::retryable("the YouTube API answered a body this client could not read")
-        }
-        YouTubeError::Refused { status } if status >= 500 || status == 429 => {
-            JobFailure::retryable(format!(
-                "the YouTube API refused the request with status {status}"
-            ))
-        }
-        YouTubeError::Refused { status } => JobFailure::permanent(format!(
-            "the YouTube API refused the request with status {status}; the tenant may need to reconnect with youtube.connect"
+    let summary = error.safe_summary();
+    match error.class() {
+        YouTubeErrorClass::Transient => JobFailure::retryable(summary),
+        YouTubeErrorClass::Auth => JobFailure::permanent(format!(
+            "{summary}; the tenant must reconnect with youtube.connect or youtube.token_import"
         )),
+        YouTubeErrorClass::Permission => JobFailure::permanent(format!(
+            "{summary}; check the channel permissions or reconnect the Google grant"
+        )),
+        YouTubeErrorClass::Unsupported => {
+            JobFailure::permanent("the YouTube provider does not support this call")
+        }
+        YouTubeErrorClass::InvalidRequest => JobFailure::permanent(summary),
     }
 }

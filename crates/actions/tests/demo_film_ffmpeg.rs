@@ -927,6 +927,26 @@ async fn real_ffmpeg_demo_film_burn_in_and_custom_loudness() {
         "the master's true peak {true_peak} dBTP stays at or below the -2.0 dBTP ceiling"
     );
 
+    // The verifier accepts the burn-in film: `caption_mode: "burn_in"` does not require a
+    // subtitle stream, and with no supplied probe_evidence the action probes the stored film.
+    let verify_input = json!({
+        "film_document": film_id.to_string(),
+        "expected_duration_seconds": expected_duration,
+        "caption_mode": "burn_in"
+    });
+    let (status, body) = running
+        .invoke(VERIFY_ACTION, TOKEN, verify_input, None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["verdict"], json!("pass"), "{body}");
+    assert_eq!(body["output"]["findings"], json!([]), "{body}");
+    assert_eq!(body["output"]["probe_source"], json!("ffprobe"), "{body}");
+    assert_eq!(
+        body["output"]["shape"]["subtitle_codec"],
+        Value::Null,
+        "the burn-in film has no subtitle stream: {body}"
+    );
+
     let _ = std::fs::remove_dir_all(&dir);
 }
 

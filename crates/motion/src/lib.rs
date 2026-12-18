@@ -24,12 +24,14 @@ pub mod html;
 pub mod plan;
 
 pub use html::{
-    DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_PAGE_CHARS, PageImage, PageOptions, slide_page, still_page,
+    DEFAULT_HEIGHT, DEFAULT_WIDTH, MAX_PAGE_CHARS, PageImage, PageOptions, PageTheme, slide_page,
+    still_page,
 };
 pub use plan::{
     AnimatedSlide, AnimatedTitleCard, DeckPlan, Easing, Entrance, Exit, MAX_DURATION_MS,
-    MIN_DURATION_MS, MotionSignature, SlidePlan, Style, Timeline, motion_signature,
-    plan_card_timing, plan_deck, plan_hash, round_ties_even, stable_seed,
+    MIN_DURATION_MS, MotionSignature, PlannedEntrance, PlannedTransition, SlideAnimation,
+    SlidePlan, Style, Timeline, motion_signature, plan_card_timing, plan_deck, plan_hash,
+    round_ties_even, stable_seed,
 };
 
 /// Why the motion planner or the page writer refused.
@@ -105,5 +107,39 @@ pub enum MotionError {
         chars: usize,
         /// The enforced limit.
         max: usize,
+    },
+    /// A theme profile field the motion page cannot render.
+    #[error("theme field `{field}`: {reason}")]
+    InvalidTheme {
+        /// The offending field path inside the resolved theme.
+        field: String,
+        /// What is wrong with it.
+        reason: String,
+    },
+    /// An animation key that does not name a slide of this deck.
+    #[error("animation key `{key}` is not a canonical slide key for this {slides}-slide deck")]
+    AnimationKey {
+        /// The offending key.
+        key: String,
+        /// How many slides the deck carries.
+        slides: usize,
+    },
+    /// A slide animation entry the motion page cannot honor.
+    #[error("slide {slide}: {detail}")]
+    AnimationUnsupported {
+        /// The 1-based slide number.
+        slide: usize,
+        /// What is unsupported.
+        detail: String,
+    },
+    /// A slide transition the motion page cannot honor.
+    #[error("slide {slide}: transition `{kind}` is not supported by the motion page: {detail}")]
+    TransitionUnsupported {
+        /// The 1-based slide number.
+        slide: usize,
+        /// The transition kind's wire name.
+        kind: String,
+        /// Why it cannot be rendered.
+        detail: String,
     },
 }

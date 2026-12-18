@@ -884,3 +884,290 @@ async fn the_export_half_starts_and_finalizes_a_final_render_idempotently() {
         vec!["render.mp4", "segment-0.mp4"]
     );
 }
+
+/// The final render carries what it can (an adjacent clip's `transition_out` as the next clip's
+/// `transition_in`, and the standard cue style's text/timing) into the EDL and the cache key,
+/// and typed-refuses clip effects, keyframes and non-standard cue styles at edit and render time
+/// instead of silently dropping them.
+#[tokio::test(flavor = "multi_thread")]
+async fn unsupported_effects_keyframes_and_styles_are_refused_and_transitions_reach_the_edl() {
+    let fx = fixture().await;
+    let tenant = fx.alice.tenant;
+    let created = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.project_create",
+        json!({"board_id": fx.board_id, "list_id": fx.list_id, "name": "Render support"}),
+    )
+    .await
+    .expect("studio.project_create succeeds");
+    let timeline_id = uuid_of(&created.body, "timeline_document_id");
+    let source = invoke_as(
+        &fx,
+        &fx.alice,
+        "documents.create",
+        json!({
+            "title": "Camera A",
+            "content_type": "video/mp4",
+            "content_base64": base64(&tiny_mp4()),
+        }),
+    )
+    .await
+    .expect("documents.create succeeds");
+    let source_id = uuid_of(&source.body, "id");
+    let source_hash = source.body["output"]["content_hash"]
+        .as_str()
+        .expect("the source is hashed")
+        .to_owned();
+
+    let clip = |id: &str, start: u64| {
+        json!({
+            "id": id,
+            "media_document_id": source_id,
+            "media_hash": source_hash.clone(),
+            "source_in_ticks": 0,
+            "source_out_ticks": 90_000,
+            "start_ticks": start,
+            "speed": {"num": 1, "den": 1},
+            "fit": "cover",
+        })
+    };
+
+    // (1) Clip effects and keyframes are refused at edit time, by field, writing no revision.
+    let mut with_grade = clip("clip_1", 0);
+    with_grade["effects"] = json!([{
+        "kind": "grade",
+        "lut": "neutral",
+        "exposure": 0.1,
+        "contrast": 1.0,
+        "saturation": 1.0,
+        "temperature": 0.0
+    }]);
+    let error = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.timeline_apply",
+        json!({
+            "document_id": timeline_id,
+            "expected_version": 1,
+            "patch": [{"op": "add", "path": "/tracks/0/clips/-", "value": with_grade}],
+        }),
+    )
+    .await
+    .expect_err("effects are refused before a job exists");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].field, "tracks[0].clips[0].effects");
+    assert_eq!(error.errors[0].code, "effects_unsupported");
+
+    let mut with_keyframes = clip("clip_1", 0);
+    with_keyframes["keyframes"] =
+        json!([{"property": "opacity", "at_ticks": 0, "value": 0.5, "easing": "linear"}]);
+    let error = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.timeline_apply",
+        json!({
+            "document_id": timeline_id,
+            "expected_version": 1,
+            "patch": [{"op": "add", "path": "/tracks/0/clips/-", "value": with_keyframes}],
+        }),
+    )
+    .await
+    .expect_err("keyframes are refused before a job exists");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].field, "tracks[0].clips[0].keyframes");
+    assert_eq!(error.errors[0].code, "keyframes_unsupported");
+
+    // (2) A cue style the executor's fixed burn-in cannot apply is refused by field.
+    let head = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.timeline_get",
+        json!({"document_id": timeline_id}),
+    )
+    .await
+    .expect("studio.timeline_get succeeds");
+    let caption_track_index = head.body["output"]["body"]["tracks"]
+        .as_array()
+        .expect("the track array")
+        .iter()
+        .position(|track| track["kind"] == json!("caption"))
+        .expect("the standard preset's caption track");
+    let custom_cue = json!({
+        "id": "cue_1",
+        "start_ticks": 0,
+        "end_ticks": 90_000,
+        "text": "Hello",
+        "style": {
+            "font": "Inter",
+            "size_pt": 72.0,
+            "color": "#FF0000",
+            "background": "#00000099",
+            "position": "top",
+            "max_chars_per_line": 42
+        }
+    });
+    let error = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.timeline_apply",
+        json!({
+            "document_id": timeline_id,
+            "expected_version": 1,
+            "patch": [{
+                "op": "add",
+                "path": format!("/tracks/{caption_track_index}/captions/-"),
+                "value": custom_cue,
+            }],
+        }),
+    )
+    .await
+    .expect_err("a non-standard cue style is refused before a job exists");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(
+        error.errors[0].field,
+        format!("tracks[{caption_track_index}].captions[0].style")
+    );
+    assert_eq!(error.errors[0].code, "caption_style_unsupported");
+
+    // (3) A valid two-clip timeline: clip 1's transition_out fade lands on clip 2's EDL as
+    // transition_in, a standard-style cue is carried, and the cache key changes with the
+    // transition instead of colliding with the no-transition segment.
+    let mut first_clip = clip("clip_1", 0);
+    first_clip["transition_out"] =
+        json!({"kind": "fade", "duration_ticks": 30_000, "alignment": "center"});
+    let second_clip = clip("clip_2", 90_000);
+    let standard_cue = json!({
+        "id": "cue_1",
+        "start_ticks": 0,
+        "end_ticks": 90_000,
+        "text": "Hello",
+        "style": {
+            "font": "Inter",
+            "size_pt": 48.0,
+            "color": "#FFFFFF",
+            "background": "#00000099",
+            "position": "bottom",
+            "max_chars_per_line": 42
+        }
+    });
+    let applied = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.timeline_apply",
+        json!({
+            "document_id": timeline_id,
+            "expected_version": 1,
+            "patch": [
+                {"op": "add", "path": "/tracks/0/clips/-", "value": first_clip},
+                {"op": "add", "path": "/tracks/0/clips/-", "value": second_clip},
+                {
+                    "op": "add",
+                    "path": format!("/tracks/{caption_track_index}/captions/-"),
+                    "value": standard_cue,
+                }
+            ],
+        }),
+    )
+    .await
+    .expect("the transitioned timeline applies");
+    assert_eq!(applied.body["output"]["version"], 2);
+
+    let started = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.render_start",
+        json!({"document_id": timeline_id, "expected_version": 2}),
+    )
+    .await
+    .expect("studio.render_start succeeds");
+    let plan_id = uuid_of(&started.body, "plan_document_id");
+    let plan = Plan::parse(&plan_bytes(&fx.pg, tenant, plan_id).await)
+        .expect("the plan parses as studio.render-plan/1");
+    assert_eq!(plan.segments.len(), 2, "{plan:?}");
+    let second_clips = plan.segments[1].edl.video_clips();
+    assert_eq!(second_clips.len(), 1);
+    let transition = second_clips[0]
+        .transition_in
+        .as_ref()
+        .expect("the previous clip's transition_out reached the next clip's EDL");
+    assert_eq!(transition.kind, "fade");
+    assert_eq!(transition.duration_ticks, 30_000);
+    assert_eq!(
+        plan.segments[0].edl.captions[0].text, "Hello",
+        "the standard-style cue is carried into the EDL"
+    );
+    let mut without_transition = plan.segments[1].edl.clone();
+    for track in &mut without_transition.tracks {
+        for clip in &mut track.clips {
+            clip.transition_in = None;
+        }
+    }
+    let without_key =
+        Plan::segment_key(&plan.settings, &without_transition).expect("the key recomputes");
+    assert_ne!(
+        without_key, plan.segments[1].key,
+        "the cache key includes the carried transition"
+    );
+
+    // (4) A transition_out with no adjacent next clip cannot be carried by the executor and is
+    // refused at render time by field, with no plan document or job written.
+    let single = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.project_create",
+        json!({"board_id": fx.board_id, "list_id": fx.list_id, "name": "Render single"}),
+    )
+    .await
+    .expect("a second project creates");
+    let single_timeline = uuid_of(&single.body, "timeline_document_id");
+    let mut lone_clip = clip("clip_1", 0);
+    lone_clip["transition_out"] =
+        json!({"kind": "fade", "duration_ticks": 30_000, "alignment": "center"});
+    let applied = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.timeline_apply",
+        json!({
+            "document_id": single_timeline,
+            "expected_version": 1,
+            "patch": [{"op": "add", "path": "/tracks/0/clips/-", "value": lone_clip}],
+        }),
+    )
+    .await
+    .expect("the unadjacent transition_out may be stored before its neighbour is added");
+    assert_eq!(applied.body["output"]["version"], 2);
+    let error = invoke_as(
+        &fx,
+        &fx.alice,
+        "studio.render_start",
+        json!({"document_id": single_timeline, "expected_version": 2}),
+    )
+    .await
+    .expect_err("a transition_out with no adjacent next clip is refused at render time");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].field, "tracks[0].clips[0].transition_out");
+    assert_eq!(error.errors[0].code, "transition_out_unsupported");
+    let jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'media.render_timeline'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("count the jobs");
+    assert_eq!(
+        jobs, 1,
+        "only the earlier valid render enqueued a job; the refused render enqueued none"
+    );
+    let plan_docs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document
+          WHERE tenant_id = $1 AND meta ->> 'action' = 'studio.render_start'
+            AND meta -> 'studio' ->> 'timeline_document_id' = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(single_timeline.to_string())
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("count the refused render's plan documents");
+    assert_eq!(plan_docs, 0, "a refused render stores no plan document");
+}

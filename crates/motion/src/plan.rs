@@ -9,9 +9,13 @@
 //! source of variation, so the same deck, style, seed and durations always plan identically
 //! and hash identically.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use conveyor_deck::{Deck, Slide};
+use conveyor_deck::{
+    AnimationEntry, AnimationMetadata, AnimationTrigger, Deck, Direction, EntranceEffect,
+    ShapeRole, Slide, TransitionType,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -385,6 +389,271 @@ impl SlidePlan {
             Self::AnimatedTitleCard(_) => "animated_title_card",
         }
     }
+
+    /// The deck animation resolved for this slide.
+    pub fn animation(&self) -> &SlideAnimation {
+        match self {
+            Self::AnimatedSlide(slide) => &slide.animation,
+            Self::AnimatedTitleCard(slide) => &slide.animation,
+        }
+    }
+}
+
+fn shape_name(shape: ShapeRole) -> &'static str {
+    match shape {
+        ShapeRole::Title => "title",
+        ShapeRole::Subtitle => "subtitle",
+        ShapeRole::Body => "body",
+        ShapeRole::Picture => "picture",
+        ShapeRole::Caption => "caption",
+    }
+}
+
+fn effect_name(effect: EntranceEffect) -> &'static str {
+    match effect {
+        EntranceEffect::Appear => "appear",
+        EntranceEffect::Fade => "fade",
+        EntranceEffect::Rise => "rise",
+        EntranceEffect::Wipe => "wipe",
+        EntranceEffect::Mask => "mask",
+    }
+}
+
+fn trigger_name(trigger: AnimationTrigger) -> &'static str {
+    match trigger {
+        AnimationTrigger::OnClick => "on_click",
+        AnimationTrigger::AfterPrevious => "after_previous",
+        AnimationTrigger::WithPrevious => "with_previous",
+    }
+}
+
+fn direction_name(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Left => "left",
+        Direction::Right => "right",
+        Direction::Up => "up",
+        Direction::Down => "down",
+    }
+}
+
+fn transition_kind_name(kind: TransitionType) -> &'static str {
+    match kind {
+        TransitionType::Cut => "cut",
+        TransitionType::Fade => "fade",
+        TransitionType::Wipe => "wipe",
+        TransitionType::Push => "push",
+        TransitionType::Cover => "cover",
+        TransitionType::Uncover => "uncover",
+        TransitionType::Dissolve => "dissolve",
+    }
+}
+
+/// The start of every entry, with the deck model's trigger arithmetic.
+fn entry_starts(entries: &[AnimationEntry]) -> Vec<u32> {
+    let mut starts = Vec::with_capacity(entries.len());
+    let mut previous_start: u32 = 0;
+    let mut previous_end: u32 = 0;
+    for entry in entries {
+        let start = match entry.trigger {
+            AnimationTrigger::OnClick => entry.delay_ms,
+            AnimationTrigger::WithPrevious => previous_start.saturating_add(entry.delay_ms),
+            AnimationTrigger::AfterPrevious => previous_end.saturating_add(entry.delay_ms),
+        };
+        starts.push(start);
+        previous_start = start;
+        previous_end = start.saturating_add(entry.duration_ms);
+    }
+    starts
+}
+
+/// Resolve one slide's animation metadata into the motion plan's form, refusing what the
+/// single-slide motion page cannot honor rather than ignoring it.
+fn plan_slide_animation(
+    slide_number: usize,
+    slide: &Slide,
+    metadata: &AnimationMetadata,
+) -> Result<SlideAnimation, MotionError> {
+    let key = AnimationMetadata::slide_key(slide_number);
+    let entries = metadata
+        .animations
+        .get(&key)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let starts = entry_starts(entries);
+    let mut animation = SlideAnimation::default();
+    let mut previous_order: Option<u16> = None;
+    for (index, (entry, start_ms)) in entries.iter().zip(starts).enumerate() {
+        if index == 0 && entry.trigger != AnimationTrigger::OnClick {
+            return Err(MotionError::AnimationUnsupported {
+                slide: slide_number,
+                detail: "the first animation entry must be triggered on_click".to_owned(),
+            });
+        }
+        if let Some(previous) = previous_order
+            && entry.order <= previous
+        {
+            return Err(MotionError::AnimationUnsupported {
+                slide: slide_number,
+                detail: format!(
+                    "animation order {} does not ascend after {previous}",
+                    entry.order
+                ),
+            });
+        }
+        previous_order = Some(entry.order);
+        let shape = shape_name(entry.shape);
+        if !slide.shape_roles().contains(&entry.shape) || !slide.has_shape(entry.shape) {
+            return Err(MotionError::AnimationUnsupported {
+                slide: slide_number,
+                detail: format!(
+                    "the slide does not carry shape `{shape}` for its `{}` animation",
+                    effect_name(entry.effect)
+                ),
+            });
+        }
+        if entry.duration_ms == 0 {
+            return Err(MotionError::AnimationUnsupported {
+                slide: slide_number,
+                detail: format!("shape `{shape}` has animation duration_ms 0"),
+            });
+        }
+        match entry.effect {
+            EntranceEffect::Appear | EntranceEffect::Fade => {
+                if entry.direction.is_some() {
+                    return Err(MotionError::AnimationUnsupported {
+                        slide: slide_number,
+                        detail: format!(
+                            "effect `{}` does not take a direction",
+                            effect_name(entry.effect)
+                        ),
+                    });
+                }
+            }
+            EntranceEffect::Rise => {
+                if let Some(direction) = entry.direction
+                    && direction != Direction::Up
+                {
+                    return Err(MotionError::AnimationUnsupported {
+                        slide: slide_number,
+                        detail: format!(
+                            "the motion page cannot rise in direction `{}`",
+                            direction_name(direction)
+                        ),
+                    });
+                }
+            }
+            EntranceEffect::Wipe | EntranceEffect::Mask => {}
+        }
+        if animation.entrances.contains_key(shape) {
+            return Err(MotionError::AnimationUnsupported {
+                slide: slide_number,
+                detail: format!(
+                    "multiple animation entries target shape `{shape}`; the motion page animates each shape once"
+                ),
+            });
+        }
+        animation.entrances.insert(
+            shape.to_owned(),
+            PlannedEntrance {
+                shape: shape.to_owned(),
+                effect: effect_name(entry.effect).to_owned(),
+                trigger: trigger_name(entry.trigger).to_owned(),
+                order: entry.order,
+                start_ms,
+                duration_ms: entry.duration_ms,
+                direction: entry.direction.map(direction_name).map(str::to_owned),
+            },
+        );
+    }
+    if let Some(transition) = metadata.transitions.get(&key) {
+        let kind = transition_kind_name(transition.kind);
+        if matches!(
+            transition.kind,
+            TransitionType::Push | TransitionType::Cover | TransitionType::Uncover
+        ) {
+            return Err(MotionError::TransitionUnsupported {
+                slide: slide_number,
+                kind: kind.to_owned(),
+                detail: "a single-slide motion page cannot render a slide-to-slide push, cover or uncover"
+                    .to_owned(),
+            });
+        }
+        if matches!(
+            transition.kind,
+            TransitionType::Cut | TransitionType::Fade | TransitionType::Dissolve
+        ) && transition.direction.is_some()
+        {
+            return Err(MotionError::TransitionUnsupported {
+                slide: slide_number,
+                kind: kind.to_owned(),
+                detail: format!("transition `{kind}` does not take a direction"),
+            });
+        }
+        if transition.kind == TransitionType::Cut && transition.duration_ms != 0 {
+            return Err(MotionError::TransitionUnsupported {
+                slide: slide_number,
+                kind: kind.to_owned(),
+                detail: "a cut transition must have duration_ms 0".to_owned(),
+            });
+        }
+        animation.transition = Some(PlannedTransition {
+            kind: kind.to_owned(),
+            duration_ms: transition.duration_ms,
+            direction: transition.direction.map(direction_name).map(str::to_owned),
+        });
+    }
+    Ok(animation)
+}
+
+/// One resolved entrance animation for a shape role, from the deck model's
+/// [`conveyor_deck::AnimationMetadata`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlannedEntrance {
+    /// The shape role the animation targets (`title`, `subtitle`, `body`, `picture`, `caption`).
+    pub shape: String,
+    /// The entrance effect (`appear`, `fade`, `rise`, `wipe`, `mask`).
+    pub effect: String,
+    /// The trigger (`on_click`, `after_previous`, `with_previous`).
+    pub trigger: String,
+    /// The effect's declared order within the slide.
+    pub order: u16,
+    /// When the effect starts, in milliseconds from the slide's start.
+    pub start_ms: u32,
+    /// How long the effect runs, in milliseconds.
+    pub duration_ms: u32,
+    /// The wipe direction (`left`, `right`, `up`, `down`), when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+}
+
+/// One resolved slide transition from [`conveyor_deck::AnimationMetadata`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlannedTransition {
+    /// The transition kind (`cut`, `fade`, `wipe`, `dissolve`).
+    pub kind: String,
+    /// How long the transition runs, in milliseconds.
+    pub duration_ms: u32,
+    /// The wipe direction, when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<String>,
+}
+
+/// The deck-level animation metadata resolved for one slide.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SlideAnimation {
+    /// Per-shape entrance animations, keyed by shape role name.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub entrances: BTreeMap<String, PlannedEntrance>,
+    /// The slide's outgoing transition, when it declares one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition: Option<PlannedTransition>,
+}
+
+impl SlideAnimation {
+    /// Whether the slide carries neither an entrance animation nor a transition.
+    pub fn is_default(&self) -> bool {
+        self.entrances.is_empty() && self.transition.is_none()
+    }
 }
 
 /// A bullets slide's plan.
@@ -394,6 +663,9 @@ pub struct AnimatedSlide {
     pub duration_ms: u32,
     /// The computed timeline.
     pub timeline: Timeline,
+    /// The deck's resolved animation for this slide.
+    #[serde(default, skip_serializing_if = "SlideAnimation::is_default")]
+    pub animation: SlideAnimation,
 }
 
 /// A title, image or notes slide's plan.
@@ -403,6 +675,9 @@ pub struct AnimatedTitleCard {
     pub duration_ms: u32,
     /// The computed timeline.
     pub timeline: Timeline,
+    /// The deck's resolved animation for this slide.
+    #[serde(default, skip_serializing_if = "SlideAnimation::is_default")]
+    pub animation: SlideAnimation,
 }
 
 /// One deck's whole plan: the shared signature and one template plus timeline per slide.
@@ -425,7 +700,13 @@ pub struct DeckPlan {
 /// [`MIN_DURATION_MS`]..=[`MAX_DURATION_MS`].
 ///
 /// A bullets slide animates `bullets.len().max(1)` elements (the cap covers an unvalidated
-/// empty list); every other layout animates one element, its title card.
+/// empty list), a notes slide animates its title plus one element per note paragraph, and every
+/// other layout animates one element, its title card.
+///
+/// The deck's [`conveyor_deck::AnimationMetadata`] is resolved per slide: entrances become
+/// per-shape timings the page renders, and a slide transition becomes the page's outgoing
+/// transition. A key outside the deck, an animation targeting an absent shape, and a trigger the
+/// single-slide page cannot honor are typed refusals rather than silently ignored values.
 pub fn plan_deck(
     deck: &Deck,
     style: Style,
@@ -448,13 +729,31 @@ pub fn plan_deck(
             });
         }
     }
+    for key in deck
+        .animation
+        .animations
+        .keys()
+        .chain(deck.animation.transitions.keys())
+    {
+        match AnimationMetadata::parse_slide_key(key) {
+            Some(number) if (1..=slides).contains(&number) => {}
+            _ => {
+                return Err(MotionError::AnimationKey {
+                    key: key.clone(),
+                    slides,
+                });
+            }
+        }
+    }
 
     let signature = motion_signature(style, seed);
     let mut planned = Vec::with_capacity(slides);
     for (index, slide) in deck.slides.iter().enumerate() {
         let duration_ms = durations_ms[if one_default { 0 } else { index }];
+        let animation = plan_slide_animation(index + 1, slide, &deck.animation)?;
         let (n_elements, bullets) = match slide {
             Slide::Bullets { bullets, .. } => (bullets.len().max(1), true),
+            Slide::Notes { notes, .. } => (notes.len() + 1, false),
             _ => (1, false),
         };
         let timeline = plan_card_timing(duration_ms, n_elements, &signature);
@@ -462,11 +761,13 @@ pub fn plan_deck(
             SlidePlan::AnimatedSlide(AnimatedSlide {
                 duration_ms,
                 timeline,
+                animation,
             })
         } else {
             SlidePlan::AnimatedTitleCard(AnimatedTitleCard {
                 duration_ms,
                 timeline,
+                animation,
             })
         });
     }
@@ -489,6 +790,8 @@ pub fn plan_hash(plan: &DeckPlan) -> String {
         template: &'static str,
         duration_ms: u32,
         timeline: &'a Timeline,
+        #[serde(skip_serializing_if = "SlideAnimation::is_default")]
+        animation: SlideAnimation,
     }
 
     #[derive(Serialize)]
@@ -506,6 +809,7 @@ pub fn plan_hash(plan: &DeckPlan) -> String {
             template: slide.template(),
             duration_ms: slide.duration_ms(),
             timeline: slide.timeline(),
+            animation: slide.animation().clone(),
         })
         .collect();
     let payload = DigestPlan {

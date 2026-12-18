@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-18",
-    "git_sha": "6ea98c3efb940390d14146de6cd64c085e75cc6b",
+    "git_sha": "451fb468ef7113abc6328817a1918b85e773c17c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1177,
-    "attrs": 1062,
+    "actions": 1182,
+    "attrs": 1067,
     "manual": 115
   },
   "provenance": {
     "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "86ad931d88c05d92d433155d2e51e3e26c9c845ada566902168e2233215adfad",
-    "actions_json_sha256": "71b752b8170a83eefb0a5136e7e86d379a1833c29f8da3d82f5bcbd80af207f0",
+    "actions_sha256": "63048aea160616f8e36951974e7bd01929a4e1f2848b462175008d05b30895b6",
+    "actions_json_sha256": "d5cc23ac867ad8bf449d62f405f4e630a71c0e183eae65885893d18cecf27851",
     "scope_map_entries": 83
   },
   "routes": [
@@ -18116,6 +18116,21 @@
       "status": "absent"
     },
     {
+      "name": "youtube.caption",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "youtube.client_get",
       "source": "attr",
       "kind": "internal",
@@ -18191,6 +18206,21 @@
       "status": "absent"
     },
     {
+      "name": "youtube.playlist_add",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "youtube.privacy",
       "source": "attr",
       "kind": "internal",
@@ -18236,6 +18266,21 @@
       "status": "absent"
     },
     {
+      "name": "youtube.thumbnail",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "youtube.token_import",
       "source": "attr",
       "kind": "internal",
@@ -18259,6 +18304,36 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "youtube.video_status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "youtube.video_update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
         "capabilities:write"
       ],

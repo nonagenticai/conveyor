@@ -43,21 +43,8 @@ const SLIDE_ROW_KEYS: [&str; 5] = [
     "source",
 ];
 
-/// The full template set a slide phase carries.
-const SLIDE_PHASE_KEYS: [&str; 12] = [
-    "deck",
-    "format",
-    "base",
-    "theme",
-    "aspect",
-    "presenter_notes",
-    "captions_policy",
-    "source",
-    "title_card",
-    "ken_burns",
-    "slide_durations_ms",
-    "title_card_duration_ms",
-];
+/// The schema-valid template set a slide phase carries (`decks.render` accepts these fields).
+const SLIDE_PHASE_KEYS: [&str; 4] = ["deck", "format", "base", "theme"];
 
 /// The motion row template keys: timing, the motion HTML, the render binding and title cards.
 const MOTION_ROW_KEYS: [&str; 11] = [
@@ -396,8 +383,8 @@ fn a_slide_phase_binds_decks_render_with_its_params() {
         }
     }
 
-    // Resolve the lesson slides template against a caller input: the deck, theme, aspect,
-    // notes, captions, source and title-card/timing values reach the phase params.
+    // Resolve the lesson slides template against a caller input: the deck, format, base and
+    // theme reach the phase params.
     let lesson = loaded
         .blueprints
         .iter()
@@ -416,14 +403,6 @@ fn a_slide_phase_binds_decks_render_with_its_params() {
         "format": "pptx",
         "base": ".",
         "theme": "editorial",
-        "aspect": "16:9",
-        "presenter_notes": true,
-        "captions_policy": "burned_in",
-        "source": "script",
-        "title_card": true,
-        "ken_burns": {"from": {"scale": 1.0}, "to": {"scale": 1.1}},
-        "slide_durations_ms": [3200, 4100],
-        "title_card_duration_ms": 1800
     });
     inputs.insert("slides".to_owned(), caller);
     let definition = define::build(lesson, &inputs).expect("the lesson blueprint compiles");
@@ -438,14 +417,8 @@ fn a_slide_phase_binds_decks_render_with_its_params() {
     )
     .expect("the slides template resolves");
     assert_eq!(resolved["theme"], json!("editorial"));
-    assert_eq!(resolved["aspect"], json!("16:9"));
-    assert_eq!(resolved["presenter_notes"], json!(true));
-    assert_eq!(resolved["captions_policy"], json!("burned_in"));
-    assert_eq!(resolved["source"], json!("script"));
-    assert_eq!(resolved["title_card"], json!(true));
-    assert_eq!(resolved["ken_burns"]["to"]["scale"], json!(1.1));
-    assert_eq!(resolved["slide_durations_ms"], json!([3200, 4100]));
-    assert_eq!(resolved["title_card_duration_ms"], json!(1800));
+    assert_eq!(resolved["format"], json!("pptx"));
+    assert_eq!(resolved["base"], json!("."));
     assert_eq!(resolved["deck"]["title"], json!("Lesson one"));
 }
 
@@ -567,9 +540,6 @@ fn motion_and_title_card_parameters_reach_the_phase() {
         "assemble",
         "output_name",
         "narration",
-        "title_card",
-        "ken_burns",
-        "title_card_duration_ms",
     ] {
         let expected = format!("{{{{ run.inputs.phases.animate.{key} }}}}");
         assert_eq!(
@@ -579,7 +549,7 @@ fn motion_and_title_card_parameters_reach_the_phase() {
         );
     }
 
-    // The video-family slide phases carry the title-card/Ken Burns/timing params too.
+    // The video-family slide phases carry no fields decks.render does not accept.
     for key in ["demo_video", "lesson", "promo"] {
         let blueprint = loaded
             .blueprints
@@ -593,16 +563,18 @@ fn motion_and_title_card_parameters_reach_the_phase() {
             .unwrap_or_else(|| panic!("{key}: a slides phase"));
         let params = phase_params(key, slides);
         for field in [
+            "aspect",
+            "presenter_notes",
+            "captions_policy",
+            "source",
             "title_card",
             "ken_burns",
             "slide_durations_ms",
             "title_card_duration_ms",
         ] {
-            let expected = format!("{{{{ run.inputs.phases.slides.{field} }}}}");
-            assert_eq!(
-                params.get(field).and_then(Value::as_str),
-                Some(expected.as_str()),
-                "{key}/slides: params.{field} must read the caller's authored value"
+            assert!(
+                params.get(field).is_none(),
+                "{key}/slides: {field} is not a decks.render input"
             );
         }
     }

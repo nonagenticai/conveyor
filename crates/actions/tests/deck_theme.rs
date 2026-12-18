@@ -310,10 +310,10 @@ async fn incomplete_theme_is_refused_and_absent_theme_is_unchanged() {
     .expect("the plain deck renders");
     assert_eq!(outcome.status, 200, "{}", outcome.body);
     let bytes = decode_inline(&outcome.body["output"]);
-    assert_eq!(bytes.len(), 12359, "the plain package changed size");
+    assert_eq!(bytes.len(), 12616, "the plain package changed size");
     assert_eq!(
         fnv1a(&bytes),
-        0x5e95_5b10_e64e_21e6,
+        0x89fc_7576_f983_0d0c,
         "the plain package's bytes changed"
     );
     let archive = entries(&bytes);
@@ -954,6 +954,264 @@ async fn inline_render_under_cap_keeps_existing_shape() {
         0,
         "an inline render writes no document"
     );
+}
+
+// @verify=DECK-TH.4.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn thmx_and_potx_render_as_documents_with_zip_validation() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    for (format, media_type) in [("thmx", THMX), ("potx", POTX)] {
+        let mut deck = simple_deck();
+        deck["theme"] = theme_json();
+        let outcome = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request(
+                "decks.render",
+                seeded.user_id,
+                json!({"deck": deck, "format": format, "as": "document"}),
+            ),
+        )
+        .await
+        .unwrap_or_else(|error| panic!("{format} document render: {error:?}"));
+        assert_eq!(outcome.status, 200, "{format}: {}", outcome.body);
+        let output = &outcome.body["output"];
+        assert_eq!(output["format"], format);
+        assert_eq!(output["media_type"], media_type);
+        assert_eq!(
+            output["base64"].as_str(),
+            Some(""),
+            "{format}: document mode carries no inline bytes"
+        );
+        let document_id: Uuid = output["document_id"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{format}: a document id"))
+            .parse()
+            .expect("a uuid");
+        let row = document_row(&pg, document_id).await;
+        assert_eq!(row.kind, "document", "{format}");
+        assert_eq!(row.title, format!("Themed.{format}"));
+        assert_eq!(
+            row.meta["content_type"].as_str(),
+            Some(media_type),
+            "{format}"
+        );
+        let stored = stored_bytes(&row).await;
+        assert!(stored.starts_with(b"PK\x03\x04"), "{format}: ZIP magic");
+        assert_eq!(
+            output["bytes"].as_u64(),
+            Some(stored.len() as u64),
+            "{format}"
+        );
+        assert_eq!(
+            output["sha256"].as_str(),
+            Some(sha256(&stored).as_str()),
+            "{format}"
+        );
+        let parts = entries(&stored);
+        if format == "thmx" {
+            assert!(has_part(&parts, "theme/theme1.xml"), "thmx theme part");
+            assert_theme_xml(&part(&parts, "theme/theme1.xml"));
+        } else {
+            assert!(has_part(&parts, "ppt/slides/slide1.xml"), "potx slide");
+            let content_types = part(&parts, "[Content_Types].xml");
+            assert!(
+                content_types.contains("presentationml.template.main+xml"),
+                "{content_types}"
+            );
+        }
+    }
+    assert_eq!(document_count(&pg).await, 2, "two stored packages");
+
+    // Both new content types are accepted by the allowlist only with ZIP magic.
+    for media_type in [THMX, POTX] {
+        let error = invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            request(
+                "documents.create",
+                seeded.user_id,
+                json!({
+                    "title": "Not a package",
+                    "content_type": media_type,
+                    "content_base64": encode_base64(b"not a zip package"),
+                }),
+            ),
+        )
+        .await
+        .expect_err("non-ZIP bytes must be refused");
+        assert_eq!(error.status, 415, "{media_type}");
+        assert_eq!(error.code, "unsupported_media_type", "{media_type}");
+    }
+}
+
+// @verify=DECK-TH.4.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn slide_preview_accepts_themes_and_stores_document_mode() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let themed = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "decks.slide_preview",
+            seeded.user_id,
+            json!({"deck": simple_deck(), "slide_index": 1, "theme": theme_json()}),
+        ),
+    )
+    .await
+    .expect("the themed preview renders");
+    assert_eq!(themed.status, 200, "{}", themed.body);
+    let themed_out = &themed.body["output"];
+    assert_eq!(themed_out["format"], "png");
+    assert_eq!(themed_out["media_type"], "image/png");
+    assert_eq!(themed_out["slide_index"], 1);
+    let themed_png = decode_base64(
+        themed_out["base64"]
+            .as_str()
+            .expect("the inline preview carries base64"),
+    );
+    assert!(themed_png.starts_with(&[0x89, b'P', b'N', b'G']));
+    assert_eq!(sha256(&themed_png), themed_out["sha256"].as_str().unwrap());
+    assert_eq!(themed_out["bytes"].as_u64(), Some(themed_png.len() as u64));
+
+    let uploaded = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "documents.create",
+            seeded.user_id,
+            json!({
+                "title": "Deck theme",
+                "content_type": "application/json",
+                "content_base64": encode_base64(
+                    serde_json::to_string(&theme_json())
+                        .expect("the theme serialises")
+                        .as_bytes()
+                ),
+            }),
+        ),
+    )
+    .await
+    .expect("the theme document is stored");
+    assert_eq!(uploaded.status, 201, "{}", uploaded.body);
+    let theme_id = uploaded.body["output"]["id"]
+        .as_str()
+        .expect("the document id")
+        .to_owned();
+
+    let stored_theme = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "decks.slide_preview",
+            seeded.user_id,
+            json!({
+                "deck": simple_deck(),
+                "slide_index": 1,
+                "theme": {"document_id": theme_id}
+            }),
+        ),
+    )
+    .await
+    .expect("the stored theme preview renders");
+    assert_eq!(stored_theme.status, 200, "{}", stored_theme.body);
+    let stored_theme_out = &stored_theme.body["output"];
+    assert_eq!(
+        stored_theme_out["sha256"], themed_out["sha256"],
+        "a stored theme document renders the same PNG as the inline profile"
+    );
+    assert_eq!(stored_theme_out["base64"], themed_out["base64"]);
+
+    let plain = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "decks.slide_preview",
+            seeded.user_id,
+            json!({"deck": simple_deck(), "slide_index": 1}),
+        ),
+    )
+    .await
+    .expect("the plain preview renders");
+    assert_eq!(plain.status, 200, "{}", plain.body);
+    assert_ne!(
+        plain.body["output"]["sha256"], themed_out["sha256"],
+        "the theme changes the rendered slide"
+    );
+
+    let mut incomplete = theme_json();
+    incomplete["palette"]
+        .as_object_mut()
+        .expect("palette object")
+        .remove("text");
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "decks.slide_preview",
+            seeded.user_id,
+            json!({"deck": simple_deck(), "slide_index": 1, "theme": incomplete}),
+        ),
+    )
+    .await
+    .expect_err("an incomplete theme is refused");
+    assert_eq!(error.status, 422);
+    assert_eq!(error.errors[0].field, "theme");
+    assert_eq!(error.errors[0].code, "invalid_theme");
+
+    let document = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "decks.slide_preview",
+            seeded.user_id,
+            json!({
+                "deck": simple_deck(),
+                "slide_index": 1,
+                "theme": theme_json(),
+                "as": "document"
+            }),
+        ),
+    )
+    .await
+    .expect("the document preview stores");
+    assert_eq!(document.status, 200, "{}", document.body);
+    let document_out = &document.body["output"];
+    assert_eq!(document_out["format"], "png");
+    assert_eq!(document_out["media_type"], "image/png");
+    assert_eq!(document_out["slide_index"], 1);
+    assert_eq!(document_out["base64"].as_str(), Some(""));
+    let document_id: Uuid = document_out["document_id"]
+        .as_str()
+        .expect("a document id")
+        .parse()
+        .expect("a uuid");
+    let row = document_row(&pg, document_id).await;
+    assert_eq!(row.kind, "document");
+    assert_eq!(row.title, "Themed-slide-1.png");
+    assert_eq!(row.meta["content_type"].as_str(), Some("image/png"));
+    let stored = stored_bytes(&row).await;
+    assert_eq!(
+        stored, themed_png,
+        "the stored slide is byte-identical to the inline preview"
+    );
+    assert_eq!(
+        document_out["sha256"].as_str(),
+        Some(sha256(&stored).as_str())
+    );
+    assert_eq!(document_count(&pg).await, 2, "theme upload plus slide");
 }
 
 fn current_year() -> i64 {

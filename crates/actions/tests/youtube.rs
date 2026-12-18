@@ -484,12 +484,32 @@ fn upload_input(privacy: &str) -> Value {
     })
 }
 
+/// Seed the fixed active video document the enqueue inputs name.
+async fn seed_upload_document(pg: &support::Pg, tenant_id: uuid::Uuid) {
+    let id = uuid::Uuid::parse_str(DOCUMENT_ID).expect("document id");
+    let hash = "a".repeat(64);
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', 'A video', 'active', $3, $4,
+                 '{\"content_type\":\"video/mp4\",\"size_bytes\":64}'::jsonb)
+         ON CONFLICT (id) DO NOTHING",
+    )
+    .bind(id)
+    .bind(tenant_id)
+    .bind(format!("tenant/{tenant_id}/{id}/aaaaaaaaaaaaaaaa"))
+    .bind(&hash)
+    .execute(&pg.super_pool)
+    .await
+    .expect("seed the active video document");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn upload_enqueues_one_job_carrying_the_validated_parameters() {
     install_stub();
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
+    seed_upload_document(&pg, seeded.tenant_id).await;
 
     // #1802 P3: the action refuses without a stored channel, so the fixture connects first.
     configure_client(&running, "dev:alice").await;

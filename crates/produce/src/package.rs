@@ -16,6 +16,16 @@ use sha2::{Digest, Sha256};
 /// The schema identifier every package manifest carries.
 pub const SCHEMA: &str = "conveyor.package/1";
 
+/// The package archive ceiling, in bytes: 256 MiB, aligned with the media runner's artefact cap
+/// so a real HD film can travel in one deterministic package. Bounding the summed input bytes and
+/// the built archive to this figure bounds peak memory to about twice the ceiling.
+pub const MAX_PACKAGE_BYTES: usize = 256 * 1024 * 1024;
+
+/// Whether `len` exceeds the package archive ceiling.
+pub fn archive_too_large(len: usize) -> bool {
+    len > MAX_PACKAGE_BYTES
+}
+
 /// The declared selector totals a package carries beside its selector corpus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SelectorTotals {
@@ -514,6 +524,36 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         })
         .collect()
 });
+
+/// Whether a package entry's declared content type is text we scan for secrets/private references.
+///
+/// Binary containers (video, images, audio, PDF, ZIP) are skipped: running the regexes over
+/// `String::from_utf8_lossy` bytes of an MP4 produces false positives. JSON and caption formats
+/// stay in scope, as do plain text/markdown/CSV/XML/SVG/HTML.
+pub fn is_text_content_type(content_type: &str) -> bool {
+    let normalized = content_type.trim().to_ascii_lowercase();
+    if normalized.starts_with("text/") {
+        return true;
+    }
+    matches!(
+        normalized.as_str(),
+        "application/json" | "application/xml" | "application/x-subrip" | "image/svg+xml"
+    )
+}
+
+/// Scan one package entry's bytes for credentials and private infrastructure references.
+///
+/// Only text content types with valid UTF-8 are scanned; binary footage (MP4) and other
+/// containers return no findings rather than matching arbitrary byte sequences.
+pub fn scan_bytes(entry: &str, content_type: &str, bytes: &[u8]) -> Vec<Finding> {
+    if !is_text_content_type(content_type) {
+        return Vec::new();
+    }
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return Vec::new();
+    };
+    scan(entry, text)
+}
 
 /// Scan one entry's text for credentials and private infrastructure references.
 ///

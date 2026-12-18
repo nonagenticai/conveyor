@@ -447,11 +447,30 @@ pub(crate) async fn process_runs_start(
     let attempt = store::run::next_attempt_for_card_tx(&mut *tx, ctx.tenant, card.id)
         .await
         .map_err(|error| crate::control::store_error(error, ACTION))?;
-    let inputs = if input.inputs.is_null() {
+    let mut inputs = if input.inputs.is_null() {
         serde_json::json!({})
     } else {
         input.inputs.clone()
     };
+    // A child run (a workflow procedure node or a process call step) inherits the parent's run
+    // spend ceiling unless it declares its own: the budget gate reads `run.inputs.limits` on the
+    // run that makes the model call, and a procedure child is a separate run row. Without this
+    // forwarding, a `produce.run` with top-level limits would still refuse a procedure's speech
+    // call with `tool_budget_exceeded` even though the parent declared a real ceiling.
+    if let Some(parent_id) = input.parent_run_id {
+        let parent_limits: Option<serde_json::Value> =
+            sqlx::query_scalar("SELECT inputs->'limits' FROM run WHERE tenant_id = $1 AND id = $2")
+                .bind(ctx.tenant.as_uuid())
+                .bind(parent_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|error| crate::control::store_error(error, ACTION))?;
+        if let Some(limits) = parent_limits.filter(|value| !value.is_null())
+            && let Some(object) = inputs.as_object_mut()
+        {
+            object.entry("limits".to_owned()).or_insert(limits);
+        }
+    }
     // T16 P4: a run that names a binding must name the binding that pins THIS process. The
     // store refuses a retired/draft binding and a stale release hash; this refuses a binding for
     // some other procedure, which no release-hash check could catch. v1-p44-1: the binding also

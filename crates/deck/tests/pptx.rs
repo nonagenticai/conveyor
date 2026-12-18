@@ -142,6 +142,78 @@ fn a_package_opens_as_a_zip_and_carries_the_four_layouts() {
 }
 
 #[test]
+fn roles_carry_typography_and_images_keep_their_aspect() {
+    const PNG_4X2_BASE64: &str = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAIUlEQVR4nAXBMQEAAAzCsMpBzm6UIKwClwAGD4dQU6+uPmJOCOk79J7LAAAAAElFTkSuQmCC";
+    let theme: conveyor_deck::Theme = serde_json::from_value(serde_json::json!({
+        "name": "OpenPlanner",
+        "palette": {
+            "background": "#F5F6F8", "surface": "#FFFFFF", "border": "#DDE1E6",
+            "text": "#1B1F24", "muted": "#545D68", "accent": "#01689B",
+            "accent_strong": "#004F78", "accent_soft": "#E5F0F6"
+        },
+        "font_family": "Segoe UI",
+        "radius": 10
+    }))
+    .expect("theme");
+    let mut deck = four_layout_deck();
+    deck.slides[2] = Slide::Image {
+        title: Some("A photo".to_string()),
+        image: format!("data:image/png;base64,{PNG_4X2_BASE64}"),
+        caption: Some("A caption".to_string()),
+    };
+    for (label, themed) in [("plain", false), ("themed", true)] {
+        if themed {
+            deck.set_theme(Some(theme.clone()));
+        }
+        let package = to_pptx(&deck).expect("the deck writes");
+        let archive = entries(&package);
+        let first = std::str::from_utf8(&archive["ppt/slides/slide1.xml"].data).unwrap();
+        let second = std::str::from_utf8(&archive["ppt/slides/slide2.xml"].data).unwrap();
+        let third = std::str::from_utf8(&archive["ppt/slides/slide3.xml"].data).unwrap();
+        let fourth = std::str::from_utf8(&archive["ppt/slides/slide4.xml"].data).unwrap();
+        assert!(
+            first.contains("sz=\"5200\"") && first.contains("b=\"1\""),
+            "{label}: {first}"
+        );
+        assert!(first.contains("algn=\"ctr\""), "{label}: {first}");
+        assert!(
+            second.contains("sz=\"3800\"") && second.contains("b=\"1\""),
+            "{label}: {second}"
+        );
+        assert!(
+            second.contains("sz=\"2600\"") && second.contains("algn=\"l\""),
+            "{label}: {second}"
+        );
+        assert!(
+            third.contains("sz=\"3400\"") && third.contains("sz=\"2000\""),
+            "{label}: {third}"
+        );
+        assert!(fourth.contains("sz=\"2200\""), "{label}: {fourth}");
+        // The 4×2 image fills the height of the picture box at 2:1 and sits below the title.
+        assert!(
+            third.contains(r#"<a:off x="2496000" y="1800000"/><a:ext cx="7200000" cy="3600000"/>"#),
+            "{label}: {third}"
+        );
+        assert!(
+            !third.contains("<a:rPr lang=\"en-US\" dirty=\"0\"/>"),
+            "{label}: bare rPr survived"
+        );
+        if themed {
+            assert!(
+                first.contains("<a:latin typeface=\"Segoe UI\"/>"),
+                "{first}"
+            );
+            assert!(
+                third.contains("<a:latin typeface=\"Segoe UI\"/>"),
+                "{third}"
+            );
+        } else {
+            assert!(!first.contains("<a:latin typeface="), "{first}");
+        }
+    }
+}
+
+#[test]
 fn two_processes_write_identical_packages() {
     // Two calls in one process are the same experiment as two processes for this writer: it
     // reads no clock, no environment and no hash map. The byte scans below are the proof that no

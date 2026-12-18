@@ -62,10 +62,21 @@ use crate::workflow::{
 /// The action name, exactly as the registry declares it.
 pub const ACTION: &str = "produce.run";
 
-/// The cap on the gate/procedure scan a publish check performs; the same bound the process
-/// publisher uses (`crates/actions/src/process/processes.rs`).
+/// The cap on the gate scan a publish check performs; the same bound the process publisher uses
+/// (`crates/actions/src/process/processes.rs`).
 const GATE_SCAN_LIMIT: i64 = 500;
-const PROCEDURE_SCAN_LIMIT: i64 = 200;
+
+/// The spend ceiling a `produce.run` caller may declare for the run it starts. Forwarded
+/// top-level as `run.inputs.limits`, the shape `enforce_run_budget` and `run_budget_tx` read.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RunLimitsIn {
+    /// The run's spend ceiling in USD. `None` declares no ceiling; a model call still refuses
+    /// until one is declared by the run, its binding or its release, so an absent limit never
+    /// becomes unlimited spend.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cost_budget_usd: Option<f64>,
+}
 
 /// What the caller asks for.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
@@ -84,6 +95,11 @@ pub struct RunIn {
     /// needs one; a key naming no phase is refused.
     #[serde(default)]
     pub phases: BTreeMap<String, Value>,
+    /// The run's spend ceiling, forwarded top-level as `run.inputs.limits.cost_budget_usd` so a
+    /// workflow node calling a usage-capturing action (speech, image generation) can pass the
+    /// run budget gate. Absent leaves the binding/release budget as the only authority.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<RunLimitsIn>,
 }
 
 /// The typed refusal for a stage that names an action this build does not register.
@@ -201,6 +217,9 @@ async fn produce_run(
 ) -> Result<crate::spec::HandlerOutput<RunOut>, ActionError> {
     let names = crate::registry::registry().names();
     let blueprint = load_blueprint(&names, &input.blueprint)?;
+    if let Some(limits) = &input.limits {
+        validate_limits(limits)?;
+    }
     for value in input.phases.values() {
         if let Some(variant) = value.get("inspection_variant").and_then(Value::as_str) {
             crate::analysis::ensure_supported_variant(Some(variant))?;
@@ -238,21 +257,20 @@ async fn produce_run(
     .into_iter()
     .map(|entry| entry.code.to_string())
     .collect();
-    let procedures: Vec<String> = store::procedure::list_sops_tx(
-        &mut *tx,
-        ctx.tenant,
-        Some("published"),
-        None,
-        PROCEDURE_SCAN_LIMIT,
+    // Every published SOP key, not a 200-row page: a full tenant catalogue carries far more SOPs
+    // than one page (the content-procedure seed adds 149), and a first page ordered by
+    // `(created_at, id)` can omit the very procedure key a blueprint binds. The publish check
+    // needs the whole set, not a sample of it.
+    let procedures: Vec<String> = sqlx::query_scalar(
+        "SELECT key FROM procedure WHERE tenant_id = $1 AND status = 'published'",
     )
+    .bind(ctx.tenant.as_uuid())
+    .fetch_all(&mut *tx)
     .await
     .map_err(|error| {
         tracing::error!(%error, action = ACTION, "read the tenant's published procedure keys");
         ActionError::internal()
-    })?
-    .into_iter()
-    .map(|sop| sop.key)
-    .collect();
+    })?;
 
     let facts = PublishFacts {
         actions: &actions,
@@ -289,7 +307,16 @@ async fn produce_run(
         Err(error) => return Err(workflow_error(error, ACTION)),
     };
 
-    let inputs = define::run_inputs(&input.phases);
+    let mut inputs = define::run_inputs(&input.phases);
+    if let Some(limits) = &input.limits {
+        let value = serde_json::to_value(limits).map_err(|error| {
+            tracing::error!(%error, action = ACTION, "serialise the run limits");
+            ActionError::internal()
+        })?;
+        if let Some(object) = inputs.as_object_mut() {
+            object.insert("limits".to_owned(), value);
+        }
+    }
     let (run, _etag) = crate::workflow::runs::start_published_tx(
         &mut *tx,
         &ctx,
@@ -373,6 +400,21 @@ fn publish_error(error: PublishError) -> ActionError {
             format!("the compiled blueprint is not a publishable workflow: {other}"),
         ),
     }
+}
+
+/// Validate a caller-supplied run ceiling: a declared `cost_budget_usd` must be a finite
+/// non-negative number, the same rule `run_budget_tx` applies when it reads the stored inputs.
+fn validate_limits(limits: &RunLimitsIn) -> Result<(), ActionError> {
+    if let Some(budget) = limits.cost_budget_usd
+        && (!budget.is_finite() || budget < 0.0)
+    {
+        return Err(invalid(
+            "limits.cost_budget_usd",
+            "invalid_value",
+            "limits.cost_budget_usd must be a finite non-negative number",
+        ));
+    }
+    Ok(())
 }
 
 /// A compile refusal as a 422 on the field the caller can fix.

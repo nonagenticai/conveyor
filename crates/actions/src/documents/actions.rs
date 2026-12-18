@@ -23,8 +23,8 @@ use uuid::Uuid;
 
 use super::{
     ALLOWED_CONTENT_TYPES, DOCUMENT_CREATED, DOCUMENT_DELETED, DOCUMENT_PUBLISHED,
-    DOCUMENT_PURGE_KIND, DOCUMENT_UNPUBLISHED, DOCUMENT_UPDATED, MAX_OUTPUT_BYTES,
-    MAX_UPLOAD_BYTES, document_error, emit_document_event, emit_document_event_call, invalid,
+    DOCUMENT_PURGE_KIND, DOCUMENT_UNPUBLISHED, DOCUMENT_UPDATED, MAX_OUTPUT_BYTES, document_error,
+    emit_document_event, emit_document_event_call, invalid, upload_cap_bytes,
 };
 use crate::integrations::objects::{Objects, key_for};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -278,14 +278,12 @@ pub(crate) async fn create_from_bytes(
             format!("{content_type:?} is not an accepted content type"),
         ));
     }
-    if bytes.len() > MAX_UPLOAD_BYTES {
+    let cap = upload_cap_bytes(&content_type);
+    if bytes.len() > cap {
         return Err(ActionError::new(
             413,
             "payload_too_large",
-            format!(
-                "the document is {} bytes; the cap is {MAX_UPLOAD_BYTES}",
-                bytes.len()
-            ),
+            format!("the document is {} bytes; the cap is {cap}", bytes.len()),
         ));
     }
     if !bytes_match_type(&content_type, &bytes) {
@@ -296,6 +294,7 @@ pub(crate) async fn create_from_bytes(
         ));
     }
 
+    let size_bytes = bytes.len();
     let content_hash = hex(&Sha256::digest(&bytes));
     let objects = Objects::from_env().ok_or_else(|| {
         crate::documents::object_error(
@@ -306,7 +305,7 @@ pub(crate) async fn create_from_bytes(
     let id = Uuid::now_v7();
     let key = key_for(ctx.tenant.as_uuid(), id, &content_hash);
     objects
-        .put(&key, bytes.clone().into())
+        .put(&key, bytes.into())
         .await
         .map_err(|error| crate::documents::object_error(error, action))?;
 
@@ -316,7 +315,7 @@ pub(crate) async fn create_from_bytes(
     }
     if let Value::Object(map) = &mut meta {
         map.insert("content_type".to_owned(), json!(content_type));
-        map.insert("size_bytes".to_owned(), json!(bytes.len() as i64));
+        map.insert("size_bytes".to_owned(), json!(size_bytes as i64));
         // The promoted columns are authoritative; the meta copy is for readers that predate 0042.
         if let Some(category) = &category {
             map.insert("category".to_owned(), json!(category));
@@ -443,14 +442,12 @@ async fn documents_create(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(input.content_base64.trim())
         .map_err(|_| invalid("content_base64", "invalid_value", "not base64"))?;
-    if bytes.len() > MAX_UPLOAD_BYTES {
+    let cap = upload_cap_bytes(&content_type);
+    if bytes.len() > cap {
         return Err(ActionError::new(
             413,
             "payload_too_large",
-            format!(
-                "the document is {} bytes; the cap is {MAX_UPLOAD_BYTES}",
-                bytes.len()
-            ),
+            format!("the document is {} bytes; the cap is {cap}", bytes.len()),
         ));
     }
     if !bytes_match_type(&content_type, &bytes) {
@@ -1446,6 +1443,7 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         "application/pdf" => bytes.starts_with(b"%PDF-"),
         "image/png" => bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]),
         "image/jpeg" => bytes.starts_with(&[0xff, 0xd8, 0xff]),
+        "image/gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
         "image/svg+xml" => {
             let text = std::str::from_utf8(bytes).unwrap_or_default();
             let trimmed = text.trim_start_matches('\u{feff}').trim_start();
@@ -1470,6 +1468,14 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         // ISO-BMFF: bytes 4..8 are the `ftyp` box type. `video/mp4`, `audio/mp4` and `audio/m4b`
         // all share it, so the declared type is the caller's claim and the container is the proof.
         "video/mp4" => bytes.len() >= 12 && &bytes[4..8] == b"ftyp",
+        // QuickTime uses the same ISO-BMFF `ftyp` box with the `qt  ` brand.
+        "video/quicktime" => {
+            bytes.len() >= 12
+                && &bytes[4..8] == b"ftyp"
+                && (&bytes[8..12] == b"qt  " || &bytes[8..12] == b"qt\0\0")
+        }
+        // WebM/Matroska EBML header magic.
+        "video/webm" => bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]),
         // RIFF container with a `WAVE` form type.
         "audio/wav" => bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE",
         // MPEG audio: an ID3v2 tag, or a bare frame sync (11 set bits).
@@ -1485,6 +1491,8 @@ fn bytes_match_type(content_type: &str, bytes: &[u8]) -> bool {
         // the proof.
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        | "application/vnd.ms-officetheme"
+        | "application/vnd.openxmlformats-officedocument.presentationml.template"
         | "application/zip"
         | "application/epub+zip" => bytes.starts_with(b"PK\x03\x04"),
         _ => false,

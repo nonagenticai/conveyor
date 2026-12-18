@@ -375,6 +375,116 @@ fn the_same_seed_and_deck_produce_identical_html_and_plan_hash() {
 }
 
 #[test]
+fn plan_deck_refuses_animation_values_the_motion_page_cannot_render() {
+    use conveyor_deck::{
+        AnimationEntry, AnimationTrigger, Direction, EntranceEffect, ShapeRole, Transition,
+        TransitionType,
+    };
+
+    let mut bad_key = sample_deck();
+    bad_key.animation.transitions.insert(
+        "slide_9".to_owned(),
+        Transition {
+            kind: TransitionType::Fade,
+            duration_ms: 100,
+            direction: None,
+        },
+    );
+    assert_eq!(
+        plan_deck(&bad_key, Style::Calm, 0, &[1_000]),
+        Err(MotionError::AnimationKey {
+            key: "slide_9".to_owned(),
+            slides: 4,
+        })
+    );
+
+    let mut push = sample_deck();
+    push.animation.transitions.insert(
+        "slide_2".to_owned(),
+        Transition {
+            kind: TransitionType::Push,
+            duration_ms: 500,
+            direction: None,
+        },
+    );
+    assert_eq!(
+        plan_deck(&push, Style::Calm, 0, &[1_000]),
+        Err(MotionError::TransitionUnsupported {
+            slide: 2,
+            kind: "push".to_owned(),
+            detail:
+                "a single-slide motion page cannot render a slide-to-slide push, cover or uncover"
+                    .to_owned(),
+        })
+    );
+
+    let mut absent_shape = sample_deck();
+    absent_shape.animation.animations.insert(
+        "slide_1".to_owned(),
+        vec![AnimationEntry {
+            shape: ShapeRole::Body,
+            effect: EntranceEffect::Fade,
+            trigger: AnimationTrigger::OnClick,
+            duration_ms: 100,
+            delay_ms: 0,
+            order: 1,
+            direction: None,
+        }],
+    );
+    assert!(matches!(
+        plan_deck(&absent_shape, Style::Calm, 0, &[1_000]),
+        Err(MotionError::AnimationUnsupported { slide: 1, .. })
+    ));
+
+    let mut bad_direction = sample_deck();
+    bad_direction.animation.animations.insert(
+        "slide_2".to_owned(),
+        vec![AnimationEntry {
+            shape: ShapeRole::Body,
+            effect: EntranceEffect::Rise,
+            trigger: AnimationTrigger::OnClick,
+            duration_ms: 100,
+            delay_ms: 0,
+            order: 1,
+            direction: Some(Direction::Left),
+        }],
+    );
+    assert!(matches!(
+        plan_deck(&bad_direction, Style::Calm, 0, &[1_000]),
+        Err(MotionError::AnimationUnsupported { slide: 2, .. })
+    ));
+
+    let mut duplicate = sample_deck();
+    duplicate.animation.animations.insert(
+        "slide_2".to_owned(),
+        vec![
+            AnimationEntry {
+                shape: ShapeRole::Body,
+                effect: EntranceEffect::Fade,
+                trigger: AnimationTrigger::OnClick,
+                duration_ms: 100,
+                delay_ms: 0,
+                order: 1,
+                direction: None,
+            },
+            AnimationEntry {
+                shape: ShapeRole::Body,
+                effect: EntranceEffect::Wipe,
+                trigger: AnimationTrigger::AfterPrevious,
+                duration_ms: 100,
+                delay_ms: 0,
+                order: 2,
+                direction: None,
+            },
+        ],
+    );
+    assert!(matches!(
+        plan_deck(&duplicate, Style::Calm, 0, &[1_000]),
+        Err(MotionError::AnimationUnsupported { slide: 2, .. })
+    ));
+}
+
+#[test]
 fn the_model_serializes_with_snake_case_vocabulary_names() {
     let signature = motion_signature(Style::Calm, 12_345);
     let value = serde_json::to_value(signature).expect("the signature serializes");

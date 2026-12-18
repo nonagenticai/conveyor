@@ -11,14 +11,17 @@
 //! 1. validate the whole input before any side effect: chapters non-empty, each kind known, each
 //!    source present and resolvable, each duration valid, each narration naming exactly one of
 //!    `text` and `audio_document`, the output shape within the timeline executor's bounds;
-//! 2. preflight every named document (clip/still sources, supplied narration WAVs, deck image
-//!    documents) so a missing or wrong-typed document is a typed field-scoped refusal before any
-//!    synthesis, job or object is written;
+//! 2. preflight every named document (clip/still sources, supplied narration audio documents,
+//!    deck image documents) so a missing or wrong-typed document is a typed field-scoped refusal
+//!    before any synthesis, job or object is written; clip sources are probed against their
+//!    decoded length so an impossible trim window is refused and a short clip is conformed to
+//!    the declared duration (the timeline renderer freeze-pads the last frame);
 //! 3. synthesise each text narration through the registered `produce.speech` action (supplied
 //!    `audio_document` narrations skip synthesis entirely);
-//! 4. measure each narration WAV and stretch its chapter to the narration when the narration runs
-//!    longer than the chapter's declared `seconds`; the stretch factor aligns chapter marks and
-//!    caption cues to the final timeline;
+//! 4. measure each narration audio document (WAV by header, MP3/OGG/FLAC by `ffprobe`) and
+//!    stretch its chapter to the narration when the narration runs longer than the chapter's
+//!    declared `seconds`; the stretch factor aligns chapter marks and caption cues to the final
+//!    timeline;
 //! 5. render every `slide` chapter through the registered `decks.animate` action (`assemble:
 //!    false`) into one motion clip per chapter;
 //! 6. build one `studio.render-plan/1` document with one segment per chapter — the chapter's
@@ -52,11 +55,19 @@
 //!   segments by a fixed 500 ms (45 000 ticks at 90 000/s), shortening the film by the overlap;
 //!   `push`, `cover` and `uncover` are refused for video (`chapters.N.transition`,
 //!   `invalid_value`), and a non-cut transition on chapter 0 has no previous chapter to enter
-//!   from. Slide chapters still carry the supported transition into their slide animation
-//!   metadata (`transitions["slide_1"]`, 500 ms for non-cut).
+//!   from. A slide chapter carries the supported transition into its slide animation metadata
+//!   (`transitions["slide_1"]`, 500 ms for non-cut).
+//! - Per-chapter `animation` is validated against the chapter's single-slide deck (`slide_1`)
+//!   and reaches the animated clip's motion plan/page as per-shape entrances and a slide
+//!   transition; the same metadata is re-keyed onto the chapter's deck slide in the standalone
+//!   `.pptx`/`.pdf`, so both outputs agree. A chapter animation that conflicts with
+//!   `deck.animation` for the same slide is a typed `animation_conflict` refusal.
+//! - A resolved `deck.theme` profile reaches the animated slide page complete (all palette
+//!   roles, surface, border, font family and radius) as well as the standalone deck.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use base64::Engine as _;
@@ -172,10 +183,13 @@ pub struct ChapterIn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seconds: Option<f64>,
     /// The chapter's narration: text to synthesise through `produce.speech`, or a supplied
-    /// `audio/wav` document. Pass exactly one of `text` and `audio_document`.
+    /// `audio/wav`, `audio/mpeg`, `audio/ogg` or `audio/flac` document. Pass exactly one of
+    /// `text` and `audio_document`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub narration: Option<NarrationIn>,
-    /// The slide's entrance animation/transition metadata (slide chapters only).
+    /// The slide's entrance animation/transition metadata (slide chapters only), keyed to the
+    /// chapter's single-slide deck (`slide_1`). It drives the animated clip's motion page and is
+    /// re-keyed onto the chapter's slide in the standalone deck.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation: Option<conveyor_deck::AnimationMetadata>,
     /// The cross-segment transition into this chapter: `cut`, `fade`, `wipe` or `dissolve`. A
@@ -196,15 +210,16 @@ pub struct ChapterIn {
     pub trim: Option<TrimIn>,
 }
 
-/// The narration block: `produce.speech`'s fields, or a supplied WAV document.
+/// The narration block: `produce.speech`'s fields, or a supplied audio document.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NarrationIn {
     /// What the narration says. Pass exactly one of `text` and `audio_document`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
-    /// A stored `audio/*` document to use as the narration instead of synthesising speech.
-    /// Pass exactly one of `text` and `audio_document`.
+    /// A stored audio document (`audio/wav`, `audio/mpeg`, `audio/ogg` or `audio/flac`) to use as
+    /// the narration instead of synthesising speech. Pass exactly one of `text` and
+    /// `audio_document`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_document: Option<Uuid>,
     /// A voice pack of the served checkpoint; absent means the service's default.
@@ -656,6 +671,41 @@ fn validate_base64_image(encoded: &str, field: &str) -> Result<(), ActionError> 
     Ok(())
 }
 
+/// The deck model's slide for one `DeckSlideIn`, used to validate animation keys and shape
+/// roles against the same layout rules the standalone deck writer applies.
+fn deck_slide_model(slide: &DeckSlideIn) -> Result<conveyor_deck::Slide, ActionError> {
+    match deck_slide_layout(slide) {
+        "title" => Ok(conveyor_deck::Slide::Title {
+            title: slide.title.clone(),
+            subtitle: None,
+        }),
+        "bullets" => Ok(conveyor_deck::Slide::Bullets {
+            title: Some(slide.title.clone()),
+            bullets: slide.bullets.clone(),
+        }),
+        "notes" => Ok(conveyor_deck::Slide::Notes {
+            title: slide.title.clone(),
+            notes: slide
+                .notes
+                .as_deref()
+                .unwrap_or_default()
+                .lines()
+                .map(str::to_owned)
+                .collect(),
+        }),
+        "image" => Ok(conveyor_deck::Slide::Image {
+            title: Some(slide.title.clone()),
+            image: "placeholder.png".to_owned(),
+            caption: slide.caption.clone(),
+        }),
+        other => Err(invalid(
+            "deck.slides",
+            "unknown_layout",
+            format!("{other:?} is not a deck layout"),
+        )),
+    }
+}
+
 /// Validate the deck's theme shape: a name must be `conveyor` or `default`, an inline profile
 /// must pass the deck model's theme validation, and a stored design-theme document reference is
 /// resolved asynchronously in [`resolve_deck_theme`] before any synthesis or job is started.
@@ -855,6 +905,20 @@ fn validate_deck(deck: &DeckIn) -> Result<(), ActionError> {
             }
         }
     }
+    // Validate the deck-level animation metadata against the model's own rules before any
+    // synthesis or job starts: an unknown slide key, role or timeline is refused by field.
+    let slides: Vec<conveyor_deck::Slide> = deck
+        .slides
+        .iter()
+        .map(deck_slide_model)
+        .collect::<Result<_, _>>()?;
+    let model = conveyor_deck::Deck {
+        title: deck.title.clone(),
+        slides,
+        animation: deck.animation.clone().unwrap_or_default(),
+    };
+    conveyor_deck::check_animation(&model)
+        .map_err(|error| invalid("deck.animation", error.code(), error.to_string()))?;
     Ok(())
 }
 
@@ -1296,6 +1360,52 @@ impl Plan {
                 }
                 None => None,
             };
+            // A slide chapter's animation metadata addresses the chapter's single-slide deck
+            // (`slide_1`); validate it against the model's own rules so an invalid key, shape or
+            // duration is refused by field before any side effect, and so it reaches the motion
+            // plan rather than being stored and ignored.
+            if let Some(animation) = &animation
+                && kind == ChapterKind::Slide
+            {
+                let deck_ref = deck.as_ref().ok_or_else(|| {
+                    invalid(
+                        &format!("{at}.source"),
+                        "invalid_value",
+                        "a slide chapter needs the top-level deck",
+                    )
+                })?;
+                let slide_index = slide_index.ok_or_else(ActionError::internal)?;
+                let model = conveyor_deck::Deck {
+                    title: deck_ref.title.clone(),
+                    slides: vec![deck_slide_model(&deck_ref.slides[slide_index])?],
+                    animation: animation.clone(),
+                };
+                conveyor_deck::check_animation(&model).map_err(|error| {
+                    invalid(
+                        &format!("{at}.animation"),
+                        error.code(),
+                        format!("chapter animation: {error}"),
+                    )
+                })?;
+                if (animation.animations.contains_key("slide_1")
+                    || animation.transitions.contains_key("slide_1"))
+                    && let Some(deck_animation) = &deck_ref.animation
+                {
+                    let target = conveyor_deck::AnimationMetadata::slide_key(slide_index + 1);
+                    if deck_animation.animations.contains_key(&target)
+                        || deck_animation.transitions.contains_key(&target)
+                    {
+                        return Err(invalid(
+                            &format!("{at}.animation"),
+                            "animation_conflict",
+                            format!(
+                                "slide {} already carries animation in deck.animation; declare it in one place",
+                                slide_index + 1
+                            ),
+                        ));
+                    }
+                }
+            }
             // Refuse an adjacent chapter too short for the fixed overlap before any synthesis: the
             // declared base duration (declared seconds minus any mark-trim span) is the floor a
             // narration stretch can only raise, so this check runs in planning and the same guard
@@ -1702,26 +1812,6 @@ async fn resolve_deck_theme(
     }
 }
 
-/// The deterministic four-colour brand override `decks.animate` accepts, taken from a resolved
-/// theme profile. Fonts and corner radius are outside the motion page's palette and reach only
-/// the standalone deck emitted through `media.generate_deck`.
-fn theme_brand(theme: &conveyor_deck::Theme) -> crate::deck_animate::BrandIn {
-    let colour = |value: &str| {
-        let value = value.trim();
-        if value.is_empty() {
-            None
-        } else {
-            Some(value.to_owned())
-        }
-    };
-    crate::deck_animate::BrandIn {
-        background: colour(&theme.palette.background),
-        text: colour(&theme.palette.text),
-        accent: colour(&theme.palette.accent),
-        muted: colour(&theme.palette.muted),
-    }
-}
-
 // ── the handler ───────────────────────────────────────────────────────────────────────────
 
 fn demo_film_handler(pool: &PgPool, ctx: HandlerCtx, input: Value) -> DetachedFuture<'_> {
@@ -1840,6 +1930,14 @@ async fn compose(
                         ),
                     )
                 })?;
+                // Measure the decoded clip before planning the render. A trim start beyond the
+                // decoded end can never produce a frame and is refused; a declared duration longer
+                // than the clip is conformed by the renderer's freeze-pad (last-frame hold).
+                if let Some(decoded_seconds) =
+                    probe_clip_duration(pool, ctx.tenant, document, extension, &at).await?
+                {
+                    validate_clip_bounds(chapter, index, decoded_seconds)?;
+                }
                 chapter.visual_document = document;
                 chapter.visual_content_hash = info.content_hash;
                 chapter.visual_extension = extension;
@@ -1874,7 +1972,7 @@ async fn compose(
                 &field,
                 "invalid_value",
                 format!(
-                    "must be an audio document (wav, mp3, aac, m4a, flac), not {:?}",
+                    "must be an audio document (wav, mp3, ogg, flac), not {:?}",
                     info.content_type
                 ),
             )
@@ -1939,15 +2037,25 @@ async fn compose(
         chapter.narration_extension = Some(extension);
     }
 
-    // 3. Measure each narration WAV and align the chapter durations (stretch on longer narration).
-    for chapter in chapters.iter_mut() {
-        let content_type = chapter.narration_content_type.clone();
-        if let (Some(document), Some(content_type)) =
-            (chapter.narration_document, content_type.as_deref())
-        {
-            let duration = wav_duration(pool, ctx.tenant, document, content_type).await?;
-            chapter.narration_duration = duration;
-        }
+    // 3. Measure every narration document and align the chapter durations (stretch on longer
+    // narration). WAV is measured from its header; MP3/OGG/FLAC are measured with ffprobe and
+    // refused rather than silently unaligned if the format cannot be measured.
+    for (index, chapter) in chapters.iter_mut().enumerate() {
+        let Some(document) = chapter.narration_document else {
+            continue;
+        };
+        let content_type = chapter
+            .narration_content_type
+            .clone()
+            .ok_or_else(ActionError::internal)?;
+        let extension = chapter
+            .narration_extension
+            .ok_or_else(ActionError::internal)?;
+        let field = format!("chapters.{index}.narration");
+        let duration =
+            narration_duration(pool, ctx.tenant, document, &content_type, extension, &field)
+                .await?;
+        chapter.narration_duration = Some(duration);
     }
     let mut duration_ticks_by_chapter: Vec<u64> = Vec::with_capacity(chapters.len());
     for (index, chapter) in chapters.iter_mut().enumerate() {
@@ -2065,13 +2173,16 @@ async fn compose(
         motion.insert("fps".to_owned(), json!(output.fps));
         motion.insert("width".to_owned(), json!(output.width));
         motion.insert("height".to_owned(), json!(output.height));
-        // `decks.animate` can override only the animated page's four colour slots
-        // (`motion.brand`); the theme's font family and corner radius are applied by the
-        // standalone `.pptx`/`.pdf` writer through `media.generate_deck`'s theme input below.
+        // The resolved theme profile reaches the animated page as the complete deck theme
+        // (palette roles, surface, border, font family and radius), matching the standalone
+        // deck emitted below through `media.generate_deck`.
+        let mut animate_input = Map::new();
+        animate_input.insert("deck".to_owned(), Value::Object(deck_map));
+        animate_input.insert("motion".to_owned(), Value::Object(motion));
         if let Some(theme) = &deck_theme {
-            motion.insert(
-                "brand".to_owned(),
-                serde_json::to_value(theme_brand(theme)).map_err(ActionError::serialize)?,
+            animate_input.insert(
+                "theme".to_owned(),
+                serde_json::to_value(theme).map_err(ActionError::serialize)?,
             );
         }
         let duration_ms = (chapter.duration_seconds * 1000.0).round() as u32;
@@ -2081,12 +2192,7 @@ async fn compose(
             ctx,
             "slide",
             DECKS_ANIMATE,
-            json!({
-                "deck": Value::Object(deck_map),
-                "motion": Value::Object(motion),
-                "slide_durations_ms": [duration_ms],
-                "assemble": false,
-            }),
+            Value::Object(animate_input),
             slide_deadline,
         )
         .await?;
@@ -2473,10 +2579,69 @@ async fn compose(
                 serde_json::to_value(theme).map_err(ActionError::serialize)?,
             );
         }
-        if let Some(animation) = &deck_ref.animation {
+        // The standalone deck carries the deck-level animation AND each slide chapter's own
+        // animation/transition re-keyed onto that chapter's deck slide, so the two outputs
+        // agree about a slide's animation instead of only the film clip seeing it.
+        let mut deck_animation = deck_ref.animation.clone().unwrap_or_default();
+        for (chapter_index, chapter) in chapters.iter().enumerate() {
+            if chapter.kind != ChapterKind::Slide {
+                continue;
+            }
+            let Some(animation) = &chapter.animation else {
+                continue;
+            };
+            let slide_index = chapter.slide_index.ok_or_else(ActionError::internal)?;
+            for key in animation
+                .animations
+                .keys()
+                .chain(animation.transitions.keys())
+            {
+                if key != "slide_1" {
+                    return Err(invalid(
+                        &format!("chapters.{chapter_index}.animation"),
+                        "animation_slide_key",
+                        format!(
+                            "chapter animation key {key:?} must be `slide_1` (the chapter's single slide)"
+                        ),
+                    ));
+                }
+            }
+            let target = conveyor_deck::AnimationMetadata::slide_key(slide_index + 1);
+            if let Some(entries) = animation.animations.get("slide_1") {
+                if deck_animation.animations.contains_key(&target) {
+                    return Err(invalid(
+                        &format!("chapters.{chapter_index}.animation"),
+                        "animation_conflict",
+                        format!(
+                            "slide {} already carries animations from deck.animation; declare them in one place",
+                            slide_index + 1
+                        ),
+                    ));
+                }
+                deck_animation
+                    .animations
+                    .insert(target.clone(), entries.clone());
+            }
+            if let Some(transition) = animation.transitions.get("slide_1") {
+                if deck_animation.transitions.contains_key(&target) {
+                    return Err(invalid(
+                        &format!("chapters.{chapter_index}.animation"),
+                        "animation_conflict",
+                        format!(
+                            "slide {} already carries a transition from deck.animation; declare it in one place",
+                            slide_index + 1
+                        ),
+                    ));
+                }
+                deck_animation
+                    .transitions
+                    .insert(target.clone(), *transition);
+            }
+        }
+        if !deck_animation.is_empty() {
             deck_input.insert(
                 "animation".to_owned(),
-                serde_json::to_value(animation).map_err(ActionError::serialize)?,
+                serde_json::to_value(&deck_animation).map_err(ActionError::serialize)?,
             );
         }
         let deck_output =
@@ -2578,25 +2743,275 @@ async fn load_document(
     })
 }
 
-async fn wav_duration(
+/// The ffprobe wall-clock ceiling for measuring one stored clip or narration document.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// What `ffprobe -print_format json -show_format -show_streams` reported for one media document.
+#[derive(Clone, Copy, Debug)]
+struct MediaProbe {
+    duration_seconds: f64,
+    has_video: bool,
+    has_audio: bool,
+}
+
+enum DurationProbe {
+    Measured(MediaProbe),
+    ToolMissing,
+    Invalid(String),
+}
+
+/// Where ffprobe lives: the explicit override, the standard absolute locations (including the
+/// Homebrew prefix used on developer machines) and finally `PATH`.
+fn ffprobe_binary() -> Option<String> {
+    if let Ok(configured) = std::env::var("CONVEYOR_FFPROBE_BIN") {
+        let trimmed = configured.trim();
+        if !trimmed.is_empty() && Path::new(trimmed).is_file() {
+            return Some(trimmed.to_owned());
+        }
+    }
+    for candidate in [
+        "/usr/bin/ffprobe",
+        "/usr/local/bin/ffprobe",
+        "/opt/homebrew/bin/ffprobe",
+        "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe",
+    ] {
+        if Path::new(candidate).is_file() {
+            return Some(candidate.to_owned());
+        }
+    }
+    if let Some(paths) = std::env::var_os("PATH") {
+        for directory in std::env::split_paths(&paths) {
+            let candidate = directory.join("ffprobe");
+            if candidate.is_file() {
+                return Some(candidate.display().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn probe_seconds(value: &Value) -> Option<f64> {
+    let parsed = if let Some(number) = value.as_f64() {
+        number
+    } else {
+        value.as_str()?.trim().parse::<f64>().ok()?
+    };
+    (parsed.is_finite() && parsed > 0.0).then_some(parsed)
+}
+
+fn probe_duration_from_json(value: &Value) -> Option<f64> {
+    value
+        .get("format")
+        .and_then(|format| format.get("duration"))
+        .and_then(probe_seconds)
+        .or_else(|| {
+            value
+                .get("streams")
+                .and_then(Value::as_array)
+                .and_then(|streams| {
+                    streams
+                        .iter()
+                        .filter_map(|stream| stream.get("duration").and_then(probe_seconds))
+                        .next()
+                })
+        })
+}
+
+async fn probe_media_bytes(bytes: &[u8], extension: &str) -> DurationProbe {
+    let Some(tool) = ffprobe_binary() else {
+        return DurationProbe::ToolMissing;
+    };
+    let path = std::env::temp_dir().join(format!(
+        "conveyor-demo-film-probe-{}.{}",
+        Uuid::now_v7(),
+        extension
+    ));
+    if let Err(error) = std::fs::write(&path, bytes) {
+        return DurationProbe::Invalid(format!("cannot write the probe temp file: {error}"));
+    }
+    let args = vec![
+        "-v".to_owned(),
+        "error".to_owned(),
+        "-print_format".to_owned(),
+        "json".to_owned(),
+        "-show_format".to_owned(),
+        "-show_streams".to_owned(),
+        path.display().to_string(),
+    ];
+    let outcome = tokio::time::timeout(
+        PROBE_TIMEOUT,
+        conveyor_media::common::process::run(&tool, &args),
+    )
+    .await;
+    let _ = std::fs::remove_file(&path);
+    let finished = match outcome {
+        Ok(Ok(finished)) => finished,
+        Ok(Err(conveyor_media::common::CapabilityError::ToolMissing { .. })) => {
+            return DurationProbe::ToolMissing;
+        }
+        Ok(Err(error)) => {
+            return DurationProbe::Invalid(format!("ffprobe could not run: {error}"));
+        }
+        Err(_) => {
+            return DurationProbe::Invalid(format!(
+                "ffprobe exceeded its {} s measurement ceiling",
+                PROBE_TIMEOUT.as_secs()
+            ));
+        }
+    };
+    if !finished.ok() {
+        return DurationProbe::Invalid(format!(
+            "ffprobe could not read the media: {}",
+            finished.tail()
+        ));
+    }
+    let value: Value = match serde_json::from_slice(&finished.stdout) {
+        Ok(value) => value,
+        Err(error) => {
+            return DurationProbe::Invalid(format!("ffprobe emitted unreadable JSON: {error}"));
+        }
+    };
+    let streams = value
+        .get("streams")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let has_video = streams
+        .iter()
+        .any(|stream| stream.get("codec_type").and_then(Value::as_str) == Some("video"));
+    let has_audio = streams
+        .iter()
+        .any(|stream| stream.get("codec_type").and_then(Value::as_str) == Some("audio"));
+    match probe_duration_from_json(&value) {
+        Some(duration_seconds) => DurationProbe::Measured(MediaProbe {
+            duration_seconds,
+            has_video,
+            has_audio,
+        }),
+        None => DurationProbe::Invalid("ffprobe reported no positive duration".to_owned()),
+    }
+}
+
+async fn fetch_document_bytes(
+    pool: &PgPool,
+    tenant: TenantId,
+    document_id: Uuid,
+    field: &str,
+) -> Result<Vec<u8>, ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, "demo_film: scope the media document read");
+        ActionError::internal()
+    })?;
+    let loaded = crate::documents::actions::fetch_bytes(&mut tx, tenant, document_id, ACTION).await;
+    let _ = tx.rollback().await;
+    loaded.map(|loaded| loaded.bytes).map_err(|error| {
+        invalid(
+            field,
+            "unreadable_media",
+            format!("cannot read the document's bytes: {}", error.detail),
+        )
+    })
+}
+
+/// Measure a clip chapter's decoded length. `Ok(None)` means ffprobe is not installed on this
+/// host, so validation defers to the renderer's own conform pass.
+async fn probe_clip_duration(
+    pool: &PgPool,
+    tenant: TenantId,
+    document_id: Uuid,
+    extension: &str,
+    field: &str,
+) -> Result<Option<f64>, ActionError> {
+    let bytes = fetch_document_bytes(pool, tenant, document_id, field).await?;
+    match probe_media_bytes(&bytes, extension).await {
+        DurationProbe::Measured(probe) if probe.has_video => Ok(Some(probe.duration_seconds)),
+        DurationProbe::Measured(_) => Err(invalid(
+            field,
+            "unreadable_media",
+            "the clip document carries no video stream",
+        )),
+        DurationProbe::ToolMissing => {
+            tracing::warn!(
+                field,
+                "demo_film: ffprobe is not available; clip duration validation deferred to the renderer"
+            );
+            Ok(None)
+        }
+        DurationProbe::Invalid(detail) => Err(invalid(field, "unreadable_media", detail)),
+    }
+}
+
+/// Validate a clip chapter's source window against its decoded length. A trim or mark-trim
+/// window that starts at or past the decoded clip end can never produce a frame and is refused;
+/// a declared duration beyond the clip end is freeze-padded by the renderer instead.
+fn validate_clip_bounds(
+    chapter: &ChapterRuntime,
+    index: usize,
+    decoded_seconds: f64,
+) -> Result<(), ActionError> {
+    let Some(trim) = &chapter.trim else {
+        return Ok(());
+    };
+    if let Some(start) = trim.start_seconds
+        && start >= decoded_seconds
+    {
+        return Err(invalid(
+            &format!("chapters.{index}.trim.start_seconds"),
+            "out_of_range",
+            format!(
+                "trim starts at {start:.3} s, at or past the clip's decoded end {decoded_seconds:.3} s"
+            ),
+        ));
+    }
+    if let Some(span) = &chapter.mark_trim {
+        let source_start = trim.start_seconds.unwrap_or(0.0) + span.to_seconds;
+        if source_start >= decoded_seconds {
+            return Err(invalid(
+                &format!("chapters.{index}.trim.to_mark"),
+                "out_of_range",
+                format!(
+                    "the clip's remaining source starts at {source_start:.3} s, at or past the clip's decoded end {decoded_seconds:.3} s"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Measure one narration document: WAV from its header (fast and pure), every accepted format via
+/// ffprobe, with a typed refusal when the document cannot be measured.
+async fn narration_duration(
     pool: &PgPool,
     tenant: TenantId,
     document_id: Uuid,
     content_type: &str,
-) -> Result<Option<f64>, ActionError> {
-    if content_type != "audio/wav" {
-        return Ok(None);
+    extension: &str,
+    field: &str,
+) -> Result<f64, ActionError> {
+    let bytes = fetch_document_bytes(pool, tenant, document_id, field).await?;
+    if content_type == "audio/wav"
+        && let Some(seconds) = crate::integrations::audio::wav_duration_secs(&bytes)
+            .and_then(|duration| duration.to_string().parse::<f64>().ok())
+            .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
+    {
+        return Ok(seconds);
     }
-    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
-        tracing::error!(%error, "demo_film: scope the narration read");
-        ActionError::internal()
-    })?;
-    let loaded =
-        crate::documents::actions::fetch_bytes(&mut tx, tenant, document_id, ACTION).await?;
-    let _ = tx.rollback().await;
-    Ok(crate::integrations::audio::wav_duration_secs(&loaded.bytes)
-        .and_then(|duration| duration.to_string().parse::<f64>().ok())
-        .filter(|seconds| seconds.is_finite() && *seconds > 0.0))
+    match probe_media_bytes(&bytes, extension).await {
+        DurationProbe::Measured(probe) if probe.has_audio => Ok(probe.duration_seconds),
+        DurationProbe::Measured(_) => Err(invalid(
+            field,
+            "unreadable_media",
+            format!("the {content_type} narration document carries no audio stream"),
+        )),
+        DurationProbe::ToolMissing => Err(invalid(
+            field,
+            "unmeasurable_audio",
+            format!(
+                "ffprobe is required to measure a {content_type} narration; supply a WAV narration or ensure ffprobe is available"
+            ),
+        )),
+        DurationProbe::Invalid(detail) => Err(invalid(field, "unreadable_media", detail)),
+    }
 }
 
 async fn store_bytes_document(
@@ -2759,12 +3174,14 @@ fn image_extension(content_type: &str) -> Option<&'static str> {
     }
 }
 
+/// The audio MIME types the document store accepts (`crate::documents::ALLOWED_CONTENT_TYPES`):
+/// WAV, MP3, OGG and FLAC. The extension list stays identical to the upload allowlist so a
+/// narration this action accepts can always be stored and a stored audio document can be used.
 fn audio_extension(content_type: &str) -> Option<&'static str> {
     match content_type {
         "audio/wav" => Some("wav"),
         "audio/mpeg" => Some("mp3"),
-        "audio/aac" => Some("aac"),
-        "audio/mp4" | "audio/x-m4a" => Some("m4a"),
+        "audio/ogg" => Some("ogg"),
         "audio/flac" => Some("flac"),
         _ => None,
     }
@@ -3139,5 +3556,121 @@ mod tests {
         let key = segment_key(&settings, &edl).expect("a key");
         assert_eq!(key.len(), 64);
         assert!(key.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    /// The accepted narration MIME/extension pairs are exactly the document store's uploadable
+    /// audio types: an accepted narration can be stored and every stored audio document has a
+    /// narration extension (WAV by header, MP3/OGG/FLAC by ffprobe).
+    #[test]
+    fn narration_extensions_match_the_upload_allowlist() {
+        let audio_types: Vec<&str> = crate::documents::ALLOWED_CONTENT_TYPES
+            .iter()
+            .copied()
+            .filter(|content_type| content_type.starts_with("audio/"))
+            .collect();
+        for expected in ["audio/wav", "audio/mpeg", "audio/ogg", "audio/flac"] {
+            assert!(
+                audio_types.contains(&expected),
+                "{expected} is the accepted narration upload set: {audio_types:?}"
+            );
+        }
+        for content_type in &audio_types {
+            assert!(
+                audio_extension(content_type).is_some(),
+                "{content_type} is uploadable and must have a narration extension"
+            );
+        }
+        for content_type in ["audio/aac", "audio/mp4", "audio/x-m4a"] {
+            assert!(audio_extension(content_type).is_none());
+        }
+    }
+
+    /// The ffprobe measurement path reads a real non-WAV narration (MP3) and a real clip, so the
+    /// accepted `audio/mpeg`/`audio/ogg`/`audio/flac` narrations are measured rather than left
+    /// unaligned. Skips cleanly where ffmpeg/ffprobe are not installed.
+    #[tokio::test]
+    async fn ffprobe_measures_non_wav_narration_and_clip_duration() {
+        use conveyor_media::common::process;
+        if !(process::available("ffmpeg") && ffprobe_binary().is_some()) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the probe helper case");
+            return;
+        }
+        let dir =
+            std::env::temp_dir().join(format!("conveyor-demo-film-probe-unit-{}", Uuid::now_v7()));
+        std::fs::create_dir_all(&dir).expect("create the probe scratch");
+        let mp3 = dir.join("voice.mp3");
+        let mp4 = dir.join("clip.mp4");
+        let strings = |values: &[&str]| -> Vec<String> {
+            values.iter().map(|value| (*value).to_owned()).collect()
+        };
+        let made_mp3 = process::run(
+            "ffmpeg",
+            &strings(&[
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:duration=1.5:sample_rate=48000",
+                "-ac",
+                "2",
+                &mp3.display().to_string(),
+            ]),
+        )
+        .await
+        .expect("ffmpeg runs");
+        assert!(made_mp3.ok(), "generate mp3: {}", made_mp3.tail());
+        let made_mp4 = process::run(
+            "ffmpeg",
+            &strings(&[
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=blue:s=64x36:d=0.5:r=30",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                &mp4.display().to_string(),
+            ]),
+        )
+        .await
+        .expect("ffmpeg runs");
+        assert!(made_mp4.ok(), "generate mp4: {}", made_mp4.tail());
+
+        let audio_bytes = std::fs::read(&mp3).expect("read the mp3");
+        match probe_media_bytes(&audio_bytes, "mp3").await {
+            DurationProbe::Measured(probe) => {
+                assert!(probe.has_audio, "the MP3 carries audio");
+                assert!(!probe.has_video);
+                assert!(
+                    (probe.duration_seconds - 1.5).abs() < 0.2,
+                    "measured {} s",
+                    probe.duration_seconds
+                );
+            }
+            DurationProbe::ToolMissing => panic!("ffprobe was reported present"),
+            DurationProbe::Invalid(error) => panic!("MP3 probe failed: {error}"),
+        }
+        let video_bytes = std::fs::read(&mp4).expect("read the mp4");
+        match probe_media_bytes(&video_bytes, "mp4").await {
+            DurationProbe::Measured(probe) => {
+                assert!(probe.has_video, "the MP4 carries video");
+                assert!(
+                    (probe.duration_seconds - 0.5).abs() < 0.1,
+                    "measured {} s",
+                    probe.duration_seconds
+                );
+            }
+            DurationProbe::ToolMissing => panic!("ffprobe was reported present"),
+            DurationProbe::Invalid(error) => panic!("MP4 probe failed: {error}"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

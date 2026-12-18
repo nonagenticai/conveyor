@@ -160,6 +160,74 @@ async fn a_document_becomes_a_pinned_input() {
 }
 
 #[tokio::test]
+async fn compile_video_accepts_inputs_paths_for_declared_documents() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "compile clip",
+                "content_type": "video/mp4",
+                "content_base64": base64(&tiny_mp4()),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let document_id = created["output"]["id"].as_str().expect("document id");
+
+    let (status, body) = running
+        .invoke(
+            "media.compile_video",
+            "dev:alice",
+            json!({
+                "documents": {"clip.mp4": document_id},
+                "shots": [{"id": "s1", "seconds": 1.0, "video_url": "inputs/clip.mp4"}],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.compile_video").await;
+    // The declared input key is the bare file name the runner writes under work_dir/inputs/.
+    assert_eq!(payload["inputs"][0]["name"], json!("clip.mp4"), "{payload}");
+    assert_eq!(
+        payload["inputs"][0]["document_id"],
+        json!(document_id),
+        "{payload}"
+    );
+    // The executor resolves the param relative to work_dir, so it must name `inputs/<file>`.
+    assert_eq!(
+        payload["params"]["shots"][0]["video_url"],
+        json!("inputs/clip.mp4"),
+        "{payload}"
+    );
+    assert!(
+        payload["params"].get("documents").is_none(),
+        "documents never enter executor params: {payload}"
+    );
+    let envelope: conveyor_domain::runner::JobEnvelope =
+        serde_json::from_value(payload).expect("the dispatcher reads this payload");
+    assert_eq!(envelope.inputs[0].name, "clip.mp4");
+    assert_eq!(
+        envelope
+            .params
+            .as_ref()
+            .expect("the envelope carries params")["shots"][0]["video_url"],
+        json!("inputs/clip.mp4")
+    );
+}
+
+#[tokio::test]
 async fn a_document_the_tenant_does_not_have_is_refused() {
     let pg = support::Pg::fresh().await;
     let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;

@@ -14,12 +14,12 @@ use conveyor_deck::{
 };
 use support::{assert_well_formed, current_year, entries, looks_like_uuid};
 
-/// FNV-1a of the plain deck's whole package written at the lane's base commit (78f0eb1ff1),
-/// before `Deck` carried an `animation` member. It is the backward-compatibility gate: the same
-/// deck must keep writing the same bytes.
-const PLAIN_PPTX_FNV: u64 = 0x5e95_5b10_e64e_21e6;
-/// The plain package's byte length at the same commit.
-const PLAIN_PPTX_LEN: usize = 12359;
+/// FNV-1a of the plain deck's whole package. It is the determinism gate: the same deck must keep
+/// writing the same bytes. The pin moved once, for #3059 P3, when role typography (`sz`, `b`,
+/// `algn`) and `normAutofit` were added to plain-deck text shapes.
+const PLAIN_PPTX_FNV: u64 = 0x89fc_7576_f983_0d0c;
+/// The plain package's byte length with role typography.
+const PLAIN_PPTX_LEN: usize = 12616;
 
 fn fnv1a(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;

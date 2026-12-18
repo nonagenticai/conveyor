@@ -48,17 +48,31 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::youtube::{
-    ProviderFuture, TokenSet, UploadRequest, VideoState, YouTubeError, YouTubeProvider,
+    CaptionRequest, ProviderFuture, TokenSet, UploadRequest, VideoState, VideoUpdateRequest,
+    YouTubeError, YouTubeProvider,
 };
 
 /// Google's token endpoint.
 pub const DEFAULT_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
+
+/// Google's OAuth token revocation endpoint (`youtube.disconnect` best effort).
+pub const DEFAULT_REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 
 /// The Data API's video collection.
 pub const DEFAULT_VIDEOS_URL: &str = "https://www.googleapis.com/youtube/v3/videos";
 
 /// The Data API's resumable-upload door.
 pub const DEFAULT_UPLOAD_URL: &str = "https://www.googleapis.com/upload/youtube/v3/videos";
+
+/// The thumbnail upload endpoint (`videos.thumbnails.set`).
+pub const DEFAULT_THUMBNAILS_URL: &str =
+    "https://www.googleapis.com/upload/youtube/v3/thumbnails/set";
+
+/// The caption insert upload endpoint (`captions.insert`).
+pub const DEFAULT_CAPTIONS_URL: &str = "https://www.googleapis.com/upload/youtube/v3/captions";
+
+/// The playlist items collection (`playlistItems.insert`).
+pub const DEFAULT_PLAYLIST_ITEMS_URL: &str = "https://www.googleapis.com/youtube/v3/playlistItems";
 
 /// The per-call timeout for the token and small metadata calls. The endpoints answer in well under
 /// a second; a hung Google must not hold the caller's transaction for the action's whole budget.
@@ -88,6 +102,10 @@ pub struct GoogleTokenProvider {
     token_url: Option<String>,
     upload_url: Option<String>,
     videos_url: Option<String>,
+    thumbnails_url: Option<String>,
+    captions_url: Option<String>,
+    playlist_items_url: Option<String>,
+    revoke_url: Option<String>,
 }
 
 impl GoogleTokenProvider {
@@ -96,6 +114,10 @@ impl GoogleTokenProvider {
         token_url: None,
         upload_url: None,
         videos_url: None,
+        thumbnails_url: None,
+        captions_url: None,
+        playlist_items_url: None,
+        revoke_url: None,
     };
 
     /// A production provider handle.
@@ -114,7 +136,30 @@ impl GoogleTokenProvider {
             token_url: Some(token_url.into()),
             upload_url: Some(upload_url.into()),
             videos_url: Some(videos_url.into()),
+            thumbnails_url: None,
+            captions_url: None,
+            playlist_items_url: None,
+            revoke_url: None,
         }
+    }
+
+    /// Point the media collection endpoints at a local stub too.
+    pub fn with_media_endpoints(
+        mut self,
+        thumbnails_url: impl Into<String>,
+        captions_url: impl Into<String>,
+        playlist_items_url: impl Into<String>,
+    ) -> Self {
+        self.thumbnails_url = Some(thumbnails_url.into());
+        self.captions_url = Some(captions_url.into());
+        self.playlist_items_url = Some(playlist_items_url.into());
+        self
+    }
+
+    /// Point the OAuth revoke call at a local stub.
+    pub fn with_revoke_url(mut self, revoke_url: impl Into<String>) -> Self {
+        self.revoke_url = Some(revoke_url.into());
+        self
     }
 
     fn token_endpoint(&self) -> &str {
@@ -127,6 +172,26 @@ impl GoogleTokenProvider {
 
     fn videos_endpoint(&self) -> &str {
         self.videos_url.as_deref().unwrap_or(DEFAULT_VIDEOS_URL)
+    }
+
+    fn thumbnails_endpoint(&self) -> &str {
+        self.thumbnails_url
+            .as_deref()
+            .unwrap_or(DEFAULT_THUMBNAILS_URL)
+    }
+
+    fn captions_endpoint(&self) -> &str {
+        self.captions_url.as_deref().unwrap_or(DEFAULT_CAPTIONS_URL)
+    }
+
+    fn playlist_items_endpoint(&self) -> &str {
+        self.playlist_items_url
+            .as_deref()
+            .unwrap_or(DEFAULT_PLAYLIST_ITEMS_URL)
+    }
+
+    fn revoke_endpoint(&self) -> &str {
+        self.revoke_url.as_deref().unwrap_or(DEFAULT_REVOKE_URL)
     }
 }
 
@@ -186,6 +251,127 @@ impl TokenResponse {
     }
 }
 
+/// The Google error JSON envelope. Only the safe fields are read; unknown members are ignored.
+#[derive(Deserialize)]
+struct GoogleErrorEnvelope {
+    error: Option<GoogleErrorBody>,
+}
+
+#[derive(Deserialize)]
+struct GoogleErrorBody {
+    #[serde(default)]
+    message: Option<String>,
+    #[serde(default)]
+    errors: Option<Vec<GoogleErrorItem>>,
+    #[serde(default)]
+    status: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct GoogleErrorItem {
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default)]
+    message: Option<String>,
+}
+
+/// Sanitize a Google `reason` token: ASCII word-safe, bounded.
+fn clean_reason(raw: &str) -> Option<String> {
+    let cleaned: String = raw
+        .chars()
+        .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.'))
+        .take(64)
+        .collect();
+    (!cleaned.is_empty()).then_some(cleaned)
+}
+
+/// Sanitize a Google error message: one bounded line, no control characters.
+fn clean_message(raw: &str) -> Option<String> {
+    let flattened: String = raw
+        .chars()
+        .map(|ch| if ch.is_control() { ' ' } else { ch })
+        .collect();
+    let collapsed = flattened.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!collapsed.is_empty()).then(|| collapsed.chars().take(300).collect())
+}
+
+/// Parse a safe Google error JSON body into [`YouTubeError::Google`]; a body that is not the JSON
+/// envelope (or carries neither reason nor message) stays the status-only [`YouTubeError::Refused`].
+/// Request credentials never enter this parser.
+fn parse_google_error(status: u16, body: &[u8]) -> YouTubeError {
+    let sliced = if body.len() > 64 * 1024 {
+        &body[..64 * 1024]
+    } else {
+        body
+    };
+    let Ok(envelope) = serde_json::from_slice::<GoogleErrorEnvelope>(sliced) else {
+        return YouTubeError::Refused { status };
+    };
+    let Some(error) = envelope.error else {
+        return YouTubeError::Refused { status };
+    };
+    let first = error.errors.as_ref().and_then(|errors| errors.first());
+    let reason = first
+        .and_then(|item| item.reason.as_deref())
+        .and_then(clean_reason)
+        .or_else(|| error.status.as_deref().and_then(clean_reason));
+    let message = error
+        .message
+        .as_deref()
+        .and_then(clean_message)
+        .or_else(|| {
+            first
+                .and_then(|item| item.message.as_deref())
+                .and_then(clean_message)
+        });
+    if reason.is_none() && message.is_none() {
+        return YouTubeError::Refused { status };
+    }
+    YouTubeError::Google {
+        status,
+        reason,
+        message,
+    }
+}
+
+/// Read a non-2xx response's body and classify it from safe Google error JSON.
+async fn error_from_response(
+    status: reqwest::StatusCode,
+    response: reqwest::Response,
+) -> YouTubeError {
+    let body = response.bytes().await.unwrap_or_default();
+    parse_google_error(status.as_u16(), &body)
+}
+
+/// Build a `multipart/related` body with one JSON metadata part and one binary media part.
+fn multipart_related(
+    boundary: &str,
+    metadata: &Value,
+    content_type: &str,
+    bytes: &[u8],
+) -> Vec<u8> {
+    let metadata_bytes = serde_json::to_vec(metadata).unwrap_or_else(|_| b"{}".to_vec());
+    let mut body =
+        Vec::with_capacity(metadata_bytes.len() + bytes.len() + 256 + content_type.len());
+    body.extend_from_slice(b"--");
+    body.extend_from_slice(boundary.as_bytes());
+    body.extend_from_slice(b"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n");
+    body.extend_from_slice(&metadata_bytes);
+    body.extend_from_slice(b"\r\n--");
+    body.extend_from_slice(boundary.as_bytes());
+    body.extend_from_slice(b"\r\nContent-Type: ");
+    body.extend_from_slice(content_type.as_bytes());
+    body.extend_from_slice(b"\r\n\r\n");
+    body.extend_from_slice(bytes);
+    body.extend_from_slice(b"\r\n--");
+    body.extend_from_slice(boundary.as_bytes());
+    body.extend_from_slice(b"--\r\n");
+    body
+}
+
+/// The multipart boundary used for thumbnail and caption uploads.
+const MULTIPART_BOUNDARY: &str = "conveyor-youtube-multipart-boundary-7f3c9a";
+
 /// Post one form to the token endpoint.
 async fn post(url: &str, form: &[(&str, &str)]) -> Result<TokenSet, YouTubeError> {
     let response = http()?
@@ -196,10 +382,7 @@ async fn post(url: &str, form: &[(&str, &str)]) -> Result<TokenSet, YouTubeError
         .map_err(|_| YouTubeError::Unavailable)?;
     let status = response.status();
     if !status.is_success() {
-        // The body is not read: it is untrusted text and this enum's Display reaches a response.
-        return Err(YouTubeError::Refused {
-            status: status.as_u16(),
-        });
+        return Err(error_from_response(status, response).await);
     }
     let body: TokenResponse = response
         .json()
@@ -259,11 +442,15 @@ impl YouTubeProvider for GoogleTokenProvider {
         Box::pin(async move {
             let content_length = request.bytes.len().to_string();
             let metadata = insert_metadata(&request);
+            let mut query = vec![("uploadType", "resumable"), ("part", "snippet,status")];
+            if let Some(notify) = request.notify_subscribers {
+                query.push(("notifySubscribers", if notify { "true" } else { "false" }));
+            }
 
             // 1. Initiate a resumable session. Its answer carries the URL to PUT the bytes to.
             let initiated = upload_http()?
                 .post(self.upload_endpoint())
-                .query(&[("uploadType", "resumable"), ("part", "snippet,status")])
+                .query(&query)
                 .bearer_auth(access_token)
                 .header("X-Upload-Content-Type", &request.content_type)
                 .header("X-Upload-Content-Length", &content_length)
@@ -273,10 +460,7 @@ impl YouTubeProvider for GoogleTokenProvider {
                 .map_err(|_| YouTubeError::Unavailable)?;
             let status = initiated.status();
             if !status.is_success() {
-                // The body is not read: untrusted text that this enum's Display reaches.
-                return Err(YouTubeError::Refused {
-                    status: status.as_u16(),
-                });
+                return Err(error_from_response(status, initiated).await);
             }
             let location = initiated
                 .headers()
@@ -296,9 +480,7 @@ impl YouTubeProvider for GoogleTokenProvider {
                 .map_err(|_| YouTubeError::Unavailable)?;
             let status = uploaded.status();
             if !status.is_success() {
-                return Err(YouTubeError::Refused {
-                    status: status.as_u16(),
-                });
+                return Err(error_from_response(status, uploaded).await);
             }
             let body: VideoResponse = uploaded
                 .json()
@@ -328,9 +510,7 @@ impl YouTubeProvider for GoogleTokenProvider {
                 .map_err(|_| YouTubeError::Unavailable)?;
             let status = response.status();
             if !status.is_success() {
-                return Err(YouTubeError::Refused {
-                    status: status.as_u16(),
-                });
+                return Err(error_from_response(status, response).await);
             }
             Ok(())
         })
@@ -351,9 +531,7 @@ impl YouTubeProvider for GoogleTokenProvider {
             if status == reqwest::StatusCode::NOT_FOUND || status.is_success() {
                 return Ok(());
             }
-            Err(YouTubeError::Refused {
-                status: status.as_u16(),
-            })
+            Err(error_from_response(status, response).await)
         })
     }
 
@@ -375,9 +553,7 @@ impl YouTubeProvider for GoogleTokenProvider {
                 return Ok(None);
             }
             if !status.is_success() {
-                return Err(YouTubeError::Refused {
-                    status: status.as_u16(),
-                });
+                return Err(error_from_response(status, response).await);
             }
             let body: VideoListResponse = response
                 .json()
@@ -391,12 +567,191 @@ impl YouTubeProvider for GoogleTokenProvider {
             }))
         })
     }
+
+    fn set_thumbnail<'a>(
+        &'a self,
+        access_token: &'a str,
+        video_id: &'a str,
+        content_type: &'a str,
+        bytes: Vec<u8>,
+    ) -> ProviderFuture<'a, ()> {
+        Box::pin(async move {
+            let metadata = json!({ "videoId": video_id });
+            let body = multipart_related(MULTIPART_BOUNDARY, &metadata, content_type, &bytes);
+            let response = upload_http()?
+                .post(self.thumbnails_endpoint())
+                .query(&[("videoId", video_id), ("uploadType", "multipart")])
+                .bearer_auth(access_token)
+                .header(
+                    reqwest::header::CONTENT_TYPE,
+                    format!("multipart/related; boundary={MULTIPART_BOUNDARY}"),
+                )
+                .body(body)
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if !status.is_success() {
+                return Err(error_from_response(status, response).await);
+            }
+            Ok(())
+        })
+    }
+
+    fn insert_caption<'a>(
+        &'a self,
+        access_token: &'a str,
+        request: CaptionRequest,
+    ) -> ProviderFuture<'a, String> {
+        Box::pin(async move {
+            let mut snippet = json!({
+                "videoId": request.video_id,
+                "language": request.language,
+            });
+            if let Some(name) = &request.name {
+                snippet["name"] = json!(name);
+            }
+            let metadata = json!({ "snippet": snippet });
+            let body = multipart_related(
+                MULTIPART_BOUNDARY,
+                &metadata,
+                &request.content_type,
+                &request.bytes,
+            );
+            let response = upload_http()?
+                .post(self.captions_endpoint())
+                .query(&[("part", "snippet"), ("uploadType", "multipart")])
+                .bearer_auth(access_token)
+                .header(
+                    reqwest::header::CONTENT_TYPE,
+                    format!("multipart/related; boundary={MULTIPART_BOUNDARY}"),
+                )
+                .body(body)
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if !status.is_success() {
+                return Err(error_from_response(status, response).await);
+            }
+            let body: IdResponse = response
+                .json()
+                .await
+                .map_err(|_| YouTubeError::InvalidResponse)?;
+            if body.id.is_empty() {
+                return Err(YouTubeError::InvalidResponse);
+            }
+            Ok(body.id)
+        })
+    }
+
+    fn add_to_playlist<'a>(
+        &'a self,
+        access_token: &'a str,
+        playlist_id: &'a str,
+        video_id: &'a str,
+    ) -> ProviderFuture<'a, String> {
+        Box::pin(async move {
+            let response = http()?
+                .post(self.playlist_items_endpoint())
+                .query(&[("part", "snippet")])
+                .bearer_auth(access_token)
+                .json(&json!({
+                    "snippet": {
+                        "playlistId": playlist_id,
+                        "resourceId": {
+                            "kind": "youtube#video",
+                            "videoId": video_id,
+                        },
+                    },
+                }))
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if !status.is_success() {
+                return Err(error_from_response(status, response).await);
+            }
+            let body: IdResponse = response
+                .json()
+                .await
+                .map_err(|_| YouTubeError::InvalidResponse)?;
+            if body.id.is_empty() {
+                return Err(YouTubeError::InvalidResponse);
+            }
+            Ok(body.id)
+        })
+    }
+
+    fn update_video<'a>(
+        &'a self,
+        access_token: &'a str,
+        request: VideoUpdateRequest,
+    ) -> ProviderFuture<'a, ()> {
+        Box::pin(async move {
+            let mut snippet = serde_json::Map::new();
+            if let Some(title) = request.title {
+                snippet.insert("title".to_owned(), json!(title));
+            }
+            if let Some(description) = request.description {
+                snippet.insert("description".to_owned(), json!(description));
+            }
+            if let Some(tags) = request.tags {
+                snippet.insert("tags".to_owned(), json!(tags));
+            }
+            if let Some(category_id) = request.category_id {
+                snippet.insert("categoryId".to_owned(), json!(category_id));
+            }
+            let response = http()?
+                .put(self.videos_endpoint())
+                .query(&[("part", "snippet")])
+                .bearer_auth(access_token)
+                .json(&json!({
+                    "id": request.video_id,
+                    "snippet": Value::Object(snippet),
+                }))
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if !status.is_success() {
+                return Err(error_from_response(status, response).await);
+            }
+            Ok(())
+        })
+    }
+
+    fn revoke<'a>(&'a self, refresh_token: &'a str) -> ProviderFuture<'a, ()> {
+        Box::pin(async move {
+            let response = http()?
+                .post(self.revoke_endpoint())
+                .form(&[
+                    ("token", refresh_token),
+                    ("token_type_hint", "refresh_token"),
+                ])
+                .send()
+                .await
+                .map_err(|_| YouTubeError::Unavailable)?;
+            let status = response.status();
+            if !status.is_success() {
+                return Err(error_from_response(status, response).await);
+            }
+            Ok(())
+        })
+    }
 }
 
 /// What `videos.insert` returns that this client reads. The resource carries many more fields;
 /// `deny_unknown_fields` is deliberately absent.
 #[derive(Deserialize)]
 struct VideoResponse {
+    id: String,
+}
+
+/// The id-bearing response shared by `captions.insert` and `playlistItems.insert`.
+#[derive(Deserialize)]
+struct IdResponse {
+    #[serde(default)]
     id: String,
 }
 
@@ -425,7 +780,7 @@ struct VideoItemStatus {
 fn insert_metadata(request: &UploadRequest) -> Value {
     let mut snippet = json!({
         "title": request.title,
-        "categoryId": DEFAULT_CATEGORY_ID,
+        "categoryId": request.category_id.as_deref().unwrap_or(DEFAULT_CATEGORY_ID),
     });
     if let Some(description) = &request.description
         && !description.is_empty()
@@ -435,9 +790,16 @@ fn insert_metadata(request: &UploadRequest) -> Value {
     if !request.tags.is_empty() {
         snippet["tags"] = json!(request.tags);
     }
+    let mut status = json!({ "privacyStatus": request.privacy });
+    if let Some(publish_at) = &request.publish_at {
+        status["publishAt"] = json!(publish_at);
+    }
+    if let Some(made_for_kids) = request.made_for_kids {
+        status["selfDeclaredMadeForKids"] = json!(made_for_kids);
+    }
     json!({
         "snippet": snippet,
-        "status": { "privacyStatus": request.privacy },
+        "status": status,
     })
 }
 
@@ -488,6 +850,10 @@ mod tests {
             description: None,
             privacy: "private".into(),
             tags: Vec::new(),
+            publish_at: None,
+            category_id: None,
+            made_for_kids: None,
+            notify_subscribers: None,
             content_type: "video/mp4".into(),
             bytes: vec![0_u8; 1024],
         }
@@ -506,11 +872,92 @@ mod tests {
         let full = UploadRequest {
             description: Some("What it shows".into()),
             tags: vec!["parity".into()],
+            publish_at: Some("2027-01-01T12:00:00Z".into()),
+            category_id: Some("27".into()),
+            made_for_kids: Some(false),
             ..request()
         };
         let metadata = insert_metadata(&full);
         assert_eq!(metadata["snippet"]["description"], "What it shows");
         assert_eq!(metadata["snippet"]["tags"][0], "parity");
+        assert_eq!(metadata["snippet"]["categoryId"], "27");
+        assert_eq!(metadata["status"]["publishAt"], "2027-01-01T12:00:00Z");
+        assert_eq!(metadata["status"]["selfDeclaredMadeForKids"], false);
+    }
+
+    #[test]
+    fn google_error_json_is_parsed_safely_and_classified() {
+        let quota = parse_google_error(
+            403,
+            br#"{"error":{"code":403,"message":"The request cannot be completed because you have exceeded your quota.","errors":[{"reason":"quotaExceeded","message":"Quota exceeded"}]}}"#,
+        );
+        match quota {
+            YouTubeError::Google {
+                status,
+                reason,
+                message,
+            } => {
+                assert_eq!(status, 403);
+                assert_eq!(reason.as_deref(), Some("quotaExceeded"));
+                assert_eq!(
+                    message.as_deref(),
+                    Some("The request cannot be completed because you have exceeded your quota.")
+                );
+            }
+            other => panic!("expected Google error, got {other:?}"),
+        }
+        let quota =
+            parse_google_error(403, br#"{"error":{"errors":[{"reason":"quotaExceeded"}]}}"#);
+        assert!(quota.is_retryable());
+        assert_eq!(quota.google_reason(), Some("quotaExceeded"));
+
+        let rate = parse_google_error(
+            403,
+            br#"{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}"#,
+        );
+        assert!(rate.is_retryable());
+
+        let auth = parse_google_error(
+            401,
+            br#"{"error":{"message":"Invalid Credentials","errors":[{"reason":"authError"}]}}"#,
+        );
+        assert!(auth.requires_reconnect());
+        assert!(!auth.is_retryable());
+
+        let permission = parse_google_error(
+            403,
+            br#"{"error":{"message":"Forbidden","errors":[{"reason":"insufficientPermissions"}]}}"#,
+        );
+        assert!(permission.is_permission_denied());
+        assert!(!permission.is_retryable());
+
+        // A non-JSON or envelope-less body stays the status-only refusal, never echoing it.
+        assert_eq!(
+            parse_google_error(403, b"secret-looking upstream text"),
+            YouTubeError::Refused { status: 403 }
+        );
+        assert_eq!(
+            parse_google_error(500, b"<html>oops</html>"),
+            YouTubeError::Refused { status: 500 }
+        );
+    }
+
+    #[test]
+    fn a_multipart_body_carries_json_and_media_parts() {
+        let body = multipart_related(
+            "BOUNDARY",
+            &json!({"videoId": "vid12345678"}),
+            "image/png",
+            b"png-bytes",
+        );
+        let text = String::from_utf8_lossy(&body);
+        assert!(
+            text.starts_with("--BOUNDARY\r\nContent-Type: application/json"),
+            "{text}"
+        );
+        assert!(text.contains("\"videoId\":\"vid12345678\""));
+        assert!(text.contains("Content-Type: image/png\r\n\r\npng-bytes"));
+        assert!(text.ends_with("--BOUNDARY--\r\n"));
     }
 
     #[test]

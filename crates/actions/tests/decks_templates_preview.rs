@@ -1,4 +1,5 @@
-//! #2346 — the deck toolkit's two read actions: `decks.templates` and `decks.slide_preview`.
+//! #2346 — the deck toolkit's catalogue and preview actions: `decks.templates` and
+//! `decks.slide_preview` (which also stores a slide in document mode).
 //!
 //! Both handlers are pure reads over the deck model, so these tests call the handler bodies
 //! directly (the same path `decks.render`'s unit tests take) with no database and no invocation
@@ -7,7 +8,9 @@
 //! renders to a PNG while an out-of-range index is a typed `slide_index` refusal.
 
 use base64::Engine as _;
-use conveyor_actions::deck::{DeckSlidePreviewIn, deck_templates, slide_preview};
+use conveyor_actions::deck::{
+    DeckDestination, DeckSlidePreviewIn, ThemeDocument, ThemeInput, deck_templates, slide_preview,
+};
 use conveyor_deck::{AnimationMetadata, Deck, Slide};
 
 /// Two slides that need no image file on disk: a title card and a bullets card.
@@ -84,6 +87,8 @@ fn preview_renders_png() {
         deck: deck(),
         slide_index: 2,
         base: ".".to_owned(),
+        theme: None,
+        destination: DeckDestination::Inline,
     };
     let out = slide_preview(&input).expect("the second slide renders");
 
@@ -114,10 +119,99 @@ fn preview_rejects_range() {
             deck: deck(),
             slide_index: index,
             base: ".".to_owned(),
+            theme: None,
+            destination: DeckDestination::Inline,
         };
         let error = slide_preview(&input).expect_err("an out-of-range index is refused");
         assert_eq!(error.status, 422, "slide_index {index}");
         assert_eq!(error.errors[0].field, "slide_index", "slide_index {index}");
         assert_eq!(error.errors[0].code, "out_of_range", "slide_index {index}");
     }
+}
+
+fn preview_theme() -> serde_json::Value {
+    serde_json::json!({
+        "name": "OpenPlanner",
+        "palette": {
+            "background": "#F5F6F8",
+            "surface": "#FFFFFF",
+            "border": "#DDE1E6",
+            "text": "#1B1F24",
+            "muted": "#545D68",
+            "accent": "#01689B",
+            "accent_strong": "#004F78",
+            "accent_soft": "#E5F0F6",
+            "brand": "#EE7F01",
+            "success": "#26703A",
+            "danger": "#B42318",
+            "warning": "#8A5300"
+        },
+        "font_family": "Segoe UI",
+        "radius": 10
+    })
+}
+
+#[test]
+fn preview_applies_inline_theme_and_refuses_unknown_names() {
+    let plain = slide_preview(&DeckSlidePreviewIn {
+        deck: deck(),
+        slide_index: 1,
+        base: ".".to_owned(),
+        theme: None,
+        destination: DeckDestination::Inline,
+    })
+    .expect("the plain preview renders");
+
+    let theme: conveyor_deck::Theme =
+        serde_json::from_value(preview_theme()).expect("the theme profile parses");
+    let themed = slide_preview(&DeckSlidePreviewIn {
+        deck: deck(),
+        slide_index: 1,
+        base: ".".to_owned(),
+        theme: Some(ThemeInput::Inline(theme)),
+        destination: DeckDestination::Inline,
+    })
+    .expect("the themed preview renders");
+    assert_ne!(
+        plain.sha256, themed.sha256,
+        "an inline theme must change the rendered PNG"
+    );
+
+    let unknown = slide_preview(&DeckSlidePreviewIn {
+        deck: deck(),
+        slide_index: 1,
+        base: ".".to_owned(),
+        theme: Some(ThemeInput::Named("midnight".to_owned())),
+        destination: DeckDestination::Inline,
+    })
+    .expect_err("an unknown theme name is refused");
+    assert_eq!(unknown.status, 422);
+    assert_eq!(unknown.errors[0].field, "theme");
+    assert_eq!(unknown.errors[0].code, "unsupported");
+
+    let stored = slide_preview(&DeckSlidePreviewIn {
+        deck: deck(),
+        slide_index: 1,
+        base: ".".to_owned(),
+        theme: Some(ThemeInput::Document(ThemeDocument {
+            document_id: uuid::Uuid::nil(),
+        })),
+        destination: DeckDestination::Inline,
+    })
+    .expect_err("a stored theme needs the invocation path");
+    assert_eq!(stored.status, 422);
+    assert_eq!(stored.errors[0].field, "theme");
+    assert_eq!(stored.errors[0].code, "unsupported");
+
+    let document = slide_preview(&DeckSlidePreviewIn {
+        deck: deck(),
+        slide_index: 1,
+        base: ".".to_owned(),
+        theme: None,
+        destination: DeckDestination::Document,
+    })
+    .expect_err("document output needs the invocation path");
+    assert_eq!(document.status, 422);
+    assert_eq!(document.errors[0].field, "as");
+    assert_eq!(document.errors[0].code, "unsupported");
 }

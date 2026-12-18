@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use conveyor_domain::template::{TemplateCtx, resolve};
+use conveyor_domain::template::{StepOutcome, TemplateCtx, resolve};
 use conveyor_produce::define;
 use conveyor_produce::deliver::{self, Entry};
 use conveyor_produce::handoff::{DeliveryPhase, PUBLISH_ACTION, PublishPhase};
@@ -135,20 +135,6 @@ fn entry(document_id: &str, content_hash: Option<&str>) -> Entry {
         size_bytes: Some(2048),
         content_hash: content_hash.map(str::to_owned),
         status: "active".to_owned(),
-    }
-}
-
-/// The template context a run hands a node at execution time.
-fn template_ctx(inputs: &BTreeMap<String, Value>) -> TemplateCtx {
-    TemplateCtx {
-        run: json!({"inputs": define::run_inputs(inputs)}),
-        steps: Vec::new(),
-        card: json!({}),
-        board: json!({}),
-        process: json!({}),
-        loops: json!({}),
-        nodes: json!({}),
-        position: 1,
     }
 }
 
@@ -629,8 +615,9 @@ fn a_publishable_artefact_hands_off_to_youtube_upload() {
         Some("produce.deliver")
     );
 
-    // The demo_video publish phase names youtube.upload after render and resolves the caller's
-    // artefact document id into the upload input.
+    // The demo_video publish phase names youtube.upload after demo_film and resolves the
+    // composed film document id into the upload input; title, description and privacy stay
+    // caller-authored.
     let names = conveyor_actions::registry().names();
     let loaded = manifest::load_all(&names).expect("the committed blueprints load");
     let demo = loaded
@@ -643,11 +630,14 @@ fn a_publishable_artefact_hands_off_to_youtube_upload() {
         .iter()
         .position(|phase| phase.id == "publish")
         .expect("demo_video carries a publish phase");
+    let film_position = demo
+        .phases
+        .iter()
+        .position(|phase| phase.id == "demo_film")
+        .expect("demo_video carries demo_film");
     assert!(
-        demo.phases[..position]
-            .iter()
-            .any(|phase| phase.id == "render"),
-        "publish follows render: {:?}",
+        film_position < position,
+        "publish follows demo_film: {:?}",
         demo.phases.iter().map(|p| &p.id).collect::<Vec<_>>()
     );
     let publish_phase = &demo.phases[position];
@@ -656,7 +646,14 @@ fn a_publishable_artefact_hands_off_to_youtube_upload() {
         .params
         .as_object()
         .expect("publish params is an object");
-    for key in ["document_id", "title", "description", "privacy"] {
+    let film_step = film_position + 1;
+    let expected_document = format!("{{{{ steps.{film_step}.output.film_document_id }}}}");
+    assert_eq!(
+        params.get("document_id").and_then(Value::as_str),
+        Some(expected_document.as_str()),
+        "publish.document_id must be the composed film output"
+    );
+    for key in ["title", "description", "privacy"] {
         let expected = format!("{{{{ run.inputs.phases.publish.{key} }}}}");
         assert_eq!(
             params.get(key).and_then(Value::as_str),
@@ -679,7 +676,6 @@ fn a_publishable_artefact_hands_off_to_youtube_upload() {
     inputs.insert(
         "publish".to_owned(),
         json!({
-            "document_id": "video-doc",
             "title": "Demo video",
             "description": "a walkthrough",
             "privacy": "private"
@@ -691,7 +687,20 @@ fn a_publishable_artefact_hands_off_to_youtube_upload() {
         .iter()
         .find(|node| node.id == "publish")
         .expect("the compiled definition has the publish node");
-    let ctx = template_ctx(&inputs);
+    let mut steps = vec![StepOutcome { output: json!({}) }; position];
+    steps[film_position] = StepOutcome {
+        output: json!({"film_document_id": "film-doc-from-demo-film"}),
+    };
+    let ctx = TemplateCtx {
+        run: json!({"inputs": define::run_inputs(&inputs)}),
+        steps,
+        card: json!({}),
+        board: json!({}),
+        process: json!({}),
+        loops: json!({}),
+        nodes: json!({}),
+        position: position + 1,
+    };
     let resolved = resolve(
         node.input_template
             .as_ref()
@@ -699,7 +708,7 @@ fn a_publishable_artefact_hands_off_to_youtube_upload() {
         &ctx,
     )
     .expect("the publish template resolves");
-    assert_eq!(resolved["document_id"], json!("video-doc"));
+    assert_eq!(resolved["document_id"], json!("film-doc-from-demo-film"));
     assert_eq!(resolved["title"], json!("Demo video"));
     assert_eq!(resolved["privacy"], json!("private"));
 

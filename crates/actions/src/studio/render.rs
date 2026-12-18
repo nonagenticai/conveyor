@@ -45,8 +45,8 @@ use crate::spec::HandlerOutput;
 
 use super::project::{ProjectSettings, settings_from_card};
 use super::timeline::{
-    Clip, Cue, Fit, TICKS_PER_SECOND, TimelineBody, TrackKind, Transition, TransitionKind,
-    body_value_of, timeline_record_tx,
+    Clip, Cue, CueStyle, Effect, Fit, TICKS_PER_SECOND, TimelineBody, Track, TrackKind, Transition,
+    TransitionKind, body_value_of, timeline_record_tx,
 };
 
 /// The preview document schema an attachment would carry, if a later slice stores one.
@@ -61,6 +61,179 @@ const PREVIEW_MAX_WIDTH: u32 = 960;
 
 fn invalid(field: &str, detail: impl Into<String>) -> ActionError {
     crate::control::invalid(field, "invalid_value", detail)
+}
+
+/// A typed field-scoped refusal for a timeline construct the final render executor's segment
+/// EDL cannot represent. It is refused rather than dropped from the EDL and cache key.
+fn unsupported_render_field(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![crate::spec::FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+/// The standard §4.4 cue style `studio.caption_transcribe` mints and the executor's fixed
+/// burn-in contract renders: white bottom captions wrapped at 42 characters. The executor's
+/// segment EDL `Cue` carries no style member, so any other style is refused by field instead
+/// of being silently dropped.
+fn is_supported_cue_style(style: &CueStyle) -> bool {
+    style.font.eq_ignore_ascii_case("Inter")
+        && style.size_pt == 48.0
+        && style.color.eq_ignore_ascii_case("#FFFFFF")
+        && style.background.eq_ignore_ascii_case("#00000099")
+        && style.position.eq_ignore_ascii_case("bottom")
+        && style.max_chars_per_line == 42
+}
+
+/// Refuse clip effects, keyframes, duck envelopes and non-standard cue styles the final render
+/// executor cannot apply. With `require_transition_adjacency`, also prove every
+/// `clip.transition_out` has an adjacent next clip that can receive it as the executor's
+/// `transition_in` (the edit-time check leaves adjacency to the render, because a later patch
+/// may still add the next clip).
+fn check_supported_fields(
+    body: &TimelineBody,
+    require_transition_adjacency: bool,
+) -> Result<(), ActionError> {
+    for (track_index, track) in body.tracks.iter().enumerate() {
+        for (cue_index, cue) in track.captions.iter().enumerate() {
+            if !is_supported_cue_style(&cue.style) {
+                return Err(unsupported_render_field(
+                    &format!("tracks[{track_index}].captions[{cue_index}].style"),
+                    "caption_style_unsupported",
+                    format!(
+                        "cue {:?} requests a caption style the final executor cannot apply \
+                         (font {:?}, size_pt {}, color {:?}, background {:?}, position {:?}, \
+                         max_chars_per_line {}); the executor burn-in renders the standard style \
+                         (Inter 48pt #FFFFFF on #00000099, bottom, 42 chars)",
+                        cue.id,
+                        cue.style.font,
+                        cue.style.size_pt,
+                        cue.style.color,
+                        cue.style.background,
+                        cue.style.position,
+                        cue.style.max_chars_per_line
+                    ),
+                ));
+            }
+        }
+        for (clip_index, clip) in track.clips.iter().enumerate() {
+            if !clip.effects.is_empty() {
+                let kinds: Vec<&str> = clip
+                    .effects
+                    .iter()
+                    .map(|effect| match effect {
+                        Effect::Grade { .. } => "grade",
+                        Effect::KenBurns { .. } => "ken_burns",
+                        Effect::Title { .. } => "title",
+                    })
+                    .collect();
+                return Err(unsupported_render_field(
+                    &format!("tracks[{track_index}].clips[{clip_index}].effects"),
+                    "effects_unsupported",
+                    format!(
+                        "clip {:?} carries effects [{}]; the final render executor's segment EDL \
+                         has no effects member and cannot apply them",
+                        clip.id,
+                        kinds.join(", ")
+                    ),
+                ));
+            }
+            if !clip.keyframes.is_empty() {
+                return Err(unsupported_render_field(
+                    &format!("tracks[{track_index}].clips[{clip_index}].keyframes"),
+                    "keyframes_unsupported",
+                    format!(
+                        "clip {:?} carries {} keyframe(s); the final render executor's segment \
+                         EDL has no keyframes member and cannot apply them",
+                        clip.id,
+                        clip.keyframes.len()
+                    ),
+                ));
+            }
+            if clip.duck_attack_ticks.is_some() || clip.duck_release_ticks.is_some() {
+                return Err(unsupported_render_field(
+                    &format!("tracks[{track_index}].clips[{clip_index}]"),
+                    "duck_envelope_unsupported",
+                    format!(
+                        "clip {:?} declares duck_attack_ticks/duck_release_ticks; the final \
+                         render executor's EDL carries only duck_under and duck_db",
+                        clip.id
+                    ),
+                ));
+            }
+        }
+        if require_transition_adjacency {
+            for (clip_index, clip) in track.clips.iter().enumerate() {
+                let Some(out) = &clip.transition_out else {
+                    continue;
+                };
+                if out.kind == TransitionKind::Cut {
+                    // A cut is the default no-op edge; there is nothing to render or carry.
+                    continue;
+                }
+                let field = format!("tracks[{track_index}].clips[{clip_index}].transition_out");
+                if out.kind == TransitionKind::DipToBlack {
+                    return Err(unsupported_render_field(
+                        &field,
+                        "transition_unsupported",
+                        "the final executor cannot render a dip-to-black transition",
+                    ));
+                }
+                let Some((_, end)) = clip_span(clip) else {
+                    return Err(unsupported_render_field(
+                        &field,
+                        "transition_out_unsupported",
+                        format!(
+                            "clip {:?} has no positive timeline span for its transition_out",
+                            clip.id
+                        ),
+                    ));
+                };
+                let next = track.clips.iter().enumerate().find(|(other_index, other)| {
+                    *other_index != clip_index
+                        && clip_span(*other).is_some_and(|(start, _)| start == end)
+                });
+                let Some((_, next_clip)) = next else {
+                    return Err(unsupported_render_field(
+                        &field,
+                        "transition_out_unsupported",
+                        format!(
+                            "clip {:?} carries a transition_out but no adjacent next clip on its \
+                             track can receive it as the executor's transition_in",
+                            clip.id
+                        ),
+                    ));
+                };
+                if next_clip.transition_in.is_some() {
+                    return Err(unsupported_render_field(
+                        &field,
+                        "transition_conflict",
+                        format!(
+                            "clip {:?} carries a transition_out while the adjacent next clip \
+                             {:?} also declares transition_in; the executor renders one \
+                             transition at that cut",
+                            clip.id, next_clip.id
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The render-time gate: everything in the timeline the final EDL can render must be carried,
+/// and anything else is refused by field before a plan or job exists.
+pub(crate) fn check_render_supported(body: &TimelineBody) -> Result<(), ActionError> {
+    check_supported_fields(body, true)
+}
+
+/// The edit-time gate (`studio.timeline_apply`): refuse unsupported effect/keyframe/style
+/// values up front; transition_out adjacency is checked at render time so a clip may be added
+/// before the adjacent clip that receives its transition.
+pub(crate) fn check_edit_supported(body: &TimelineBody) -> Result<(), ActionError> {
+    check_supported_fields(body, false)
 }
 
 /// `studio.preview_render` input (§5.2 action 12).
@@ -509,6 +682,7 @@ async fn studio_preview_render(
             format!("the body does not match studio.timeline/1: {error}"),
         )
     })?;
+    check_render_supported(&body)?;
     let card_id = record.card_id.ok_or_else(|| {
         ActionError::new(
             422,
@@ -928,11 +1102,29 @@ fn plan_transition(transition: &Transition) -> Result<Option<Value>, ActionError
     })))
 }
 
+/// The executor's `transition_in` for one clip: its own declared transition_in, or the
+/// adjacent previous clip's `transition_out` mapped onto this cut (the executor has no
+/// `transition_out` member; the outgoing edge of clip A is the incoming edge of adjacent B).
+fn effective_clip_transition_in<'a>(track: &'a Track, clip: &'a Clip) -> Option<&'a Transition> {
+    if clip.transition_in.is_some() {
+        return clip.transition_in.as_ref();
+    }
+    let (start, _) = clip_span(clip)?;
+    track
+        .clips
+        .iter()
+        .filter(|candidate| candidate.id != clip.id)
+        .find(|candidate| clip_span(*candidate).is_some_and(|(_, end)| end == start))
+        .and_then(|previous| previous.transition_out.as_ref())
+        .filter(|transition| transition.kind != TransitionKind::Cut)
+}
+
 /// One clip in the plan's EDL shape, with only the fields the typed `Edl` reserialises.
 fn plan_clip_value(
     body: &TimelineBody,
     clip: &Clip,
     source: &PlanSource,
+    transition_in: Option<&Transition>,
 ) -> Result<Value, ActionError> {
     let mut map = serde_json::Map::new();
     map.insert("source".to_owned(), json!(source.input));
@@ -967,7 +1159,7 @@ fn plan_clip_value(
         "fade_out_ticks".to_owned(),
         json!(clip.fade.map(|fade| fade.out_ticks).unwrap_or(0)),
     );
-    if let Some(transition) = &clip.transition_in
+    if let Some(transition) = transition_in
         && let Some(value) = plan_transition(transition)?
     {
         map.insert("transition_in".to_owned(), value);
@@ -1047,7 +1239,8 @@ fn plan_segment_edl(
                 tracing::error!(media = %clip.media_document_id, "studio.render_start: a clip's source was not resolved");
                 ActionError::internal()
             })?;
-            clips.push(plan_clip_value(body, clip, source)?);
+            let transition_in = effective_clip_transition_in(track, clip);
+            clips.push(plan_clip_value(body, clip, source, transition_in)?);
         }
         if clips.is_empty() {
             continue;
@@ -1149,6 +1342,11 @@ fn plan_spans(boundaries: &[u64], segment_max_ticks: u64, frame: u64) -> Vec<(u6
 
 /// The §6.2 cache key, byte-compatible with `Plan::segment_key` in
 /// `apps/media/src/timeline/plan.rs`: the same canonical value and the same `serde_json` bytes.
+///
+/// The EDL hashed here is the complete rendered segment (every clip field the executor reads,
+/// including a clip's mapped transition, and every cue's text/timing/words); constructs the
+/// executor cannot render are refused by [`check_render_supported`] before a key exists, so two
+/// different rendered timelines never share a segment key.
 fn final_segment_key(settings: &RenderSettings, edl: &Value) -> String {
     let canonical = json!({
         "audio_contract": {
@@ -1278,6 +1476,7 @@ fn build_render_plan(
     segment_max_ticks: u64,
     sources: &BTreeMap<Uuid, PlanSource>,
 ) -> Result<Value, ActionError> {
+    check_render_supported(body)?;
     let end = content_end(body);
     if end == 0 {
         return Err(ActionError::new(
@@ -1448,6 +1647,7 @@ async fn studio_render_start(
             "the body's duration_ticks is shorter than its content",
         ));
     }
+    check_render_supported(&body)?;
     let card_id = record.card_id.ok_or_else(|| {
         ActionError::new(
             422,

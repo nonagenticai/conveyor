@@ -215,10 +215,9 @@ pub async fn encode_film(
             ));
         }
         if still {
-            // A still has one frame of its own: loop it so the trim below holds it for its
-            // declared window, exactly as an image clip on a timeline is meant to.
-            args.push("-loop".into());
-            args.push("1".into());
+            // A still has one frame (or a short GIF) of its own: loop it so the trim below holds
+            // it for its declared window, exactly as an image clip on a timeline is meant to.
+            args.extend(preview::still_input_args(&clip.source));
         }
         let path = process::resolve_input(&config.work_dir, &clip.source)?;
         args.push("-i".into());
@@ -248,8 +247,7 @@ pub async fn encode_film(
     for (clip, visible_start, visible_end) in overlays {
         let path = process::resolve_input(&config.work_dir, &clip.source)?;
         if preview::is_still(&clip.source) {
-            args.push("-loop".into());
-            args.push("1".into());
+            args.extend(preview::still_input_args(&clip.source));
         }
         let index = args.iter().filter(|arg| *arg == "-i").count();
         args.push("-i".into());
@@ -266,11 +264,16 @@ pub async fn encode_film(
     for (index, clip) in video_clips.iter().enumerate() {
         let length = clip_seconds(clip, duration);
         let start = ticks_to_seconds(clip.source_in_ticks);
+        // A source shorter than the declared window is held on its last frame for the rest of
+        // the window: trim bounds the window to `length`, tpad clones the final frame after the
+        // source ends, and the second trim caps the clone so concat/xfade see the exact length.
         graph.push(format!(
             "[{index}:v]trim=start={start:.6}:duration={length:.6},\
              setpts=PTS-STARTPTS,fps={fps},\
              scale={width}:{height}:force_original_aspect_ratio=increase,\
-             crop={width}:{height},setsar=1[v{index}]"
+             crop={width}:{height},setsar=1,\
+             tpad=stop_mode=clone:stop_duration={length:.6},\
+             trim=duration={length:.6},setpts=PTS-STARTPTS[v{index}]"
         ));
     }
     let mut picture = if video_clips.is_empty() {
@@ -333,6 +336,9 @@ pub async fn encode_film(
         let overlay_label = format!("ov{position}");
         graph.push(format!(
             "[{index}:v]trim=start={source_start:.6}:duration={source_duration:.6},\
+             setpts=PTS-STARTPTS,\
+             tpad=stop_mode=clone:stop_duration={source_duration:.6},\
+             trim=duration={source_duration:.6},\
              setpts=PTS-STARTPTS+{rel_start:.6}/TB,{fit},setsar=1,format=rgba,\
              colorchannelmixer=aa={opacity:.4}[{overlay_label}]"
         ));
@@ -373,9 +379,13 @@ pub async fn encode_film(
             let gain = linear_to_db(clip.volume);
             let fade_in = ticks_to_seconds(clip.fade_in_ticks).min(length);
             let fade_out = ticks_to_seconds(clip.fade_out_ticks).min(length);
+            // A narration shorter than the segment is padded with silence to the exact segment
+            // length, and one longer is cut, so video and audio conform to the plan's duration.
             let mut chain = format!(
                 "[{narration_index}:a]atrim=start={start:.6}:duration={length:.6},\
-                 asetpts=PTS-STARTPTS,aresample={},volume={gain:.2}dB",
+                 asetpts=PTS-STARTPTS,aresample={},\
+                 apad=whole_dur={length:.6},atrim=duration={length:.6},asetpts=PTS-STARTPTS,\
+                 volume={gain:.2}dB",
                 settings.sample_rate
             );
             if fade_in > 0.0 {

@@ -34,6 +34,47 @@ pub mod secrets;
 /// The upload cap, in bytes: 10 MiB exactly (S09 §5.2).
 pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 
+/// The cap for media/package containers that legitimately carry real footage: 256 MiB, aligned
+/// with `runner/v1`'s `MAX_ARTEFACT_BYTES`. A rendered HD film artefact and the `produce.package`
+/// ZIP it is delivered in need the same ceiling the media runner already writes to.
+pub const MAX_VIDEO_UPLOAD_BYTES: usize = 256 * 1024 * 1024;
+
+/// The largest base64 JSON envelope a video/ZIP `documents.create` call can produce: the 4/3
+/// base64 expansion of [`MAX_VIDEO_UPLOAD_BYTES`] plus JSON framing headroom. The HTTP router
+/// applies this only to the `documents.create` route; every other route stays at the 16 MiB
+/// transport envelope.
+pub const MAX_DOCUMENT_CREATE_BODY_BYTES: usize =
+    MAX_VIDEO_UPLOAD_BYTES / 3 * 4 + MAX_VIDEO_UPLOAD_BYTES / 1000 + 2 * 1024 * 1024;
+
+/// The content types that carry real video/package bytes and therefore use the aligned 256 MiB
+/// cap instead of the ordinary 10 MiB document cap.
+pub const LARGE_UPLOAD_CONTENT_TYPES: [&str; 4] = [
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+    "application/zip",
+];
+
+/// The supported video content types for a YouTube upload and the media timeline.
+pub const VIDEO_CONTENT_TYPES: [&str; 3] = ["video/mp4", "video/webm", "video/quicktime"];
+
+/// Whether `content_type` is a supported video type for publishing.
+pub fn is_video_content_type(content_type: &str) -> bool {
+    let normalized = content_type.trim().to_ascii_lowercase();
+    VIDEO_CONTENT_TYPES.contains(&normalized.as_str())
+}
+
+/// The upload cap for one content type: 256 MiB for the aligned video/package types, 10 MiB for
+/// everything else.
+pub fn upload_cap_bytes(content_type: &str) -> usize {
+    let normalized = content_type.trim().to_ascii_lowercase();
+    if LARGE_UPLOAD_CONTENT_TYPES.contains(&normalized.as_str()) {
+        MAX_VIDEO_UPLOAD_BYTES
+    } else {
+        MAX_UPLOAD_BYTES
+    }
+}
+
 /// The text-output cap, in bytes: 1 MiB. An output is a design note, evidence record or
 /// decision, not a file; binary content stays on the 10 MiB object path. Raised from 256 KiB
 /// on 2026-11-29: the standard's SoAW composition on a fully populated record measured 603 KiB
@@ -50,7 +91,7 @@ pub const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 /// `runner/v1` job reads its footage through `GET /api/jobs/{id}/inputs/{name}`, and that route
 /// resolves a document row. Without them a tenant had no way to put a video in a job at all
 /// (#185). A 10 MiB upload cap still applies, so this is for short clips and stills, not masters.
-pub const ALLOWED_CONTENT_TYPES: [&str; 21] = [
+pub const ALLOWED_CONTENT_TYPES: [&str; 26] = [
     "application/pdf",
     "application/json",
     // #2377 U2 (D12 ruling 24): the Common Practice book EPUBs imported into conveyor documents.
@@ -65,6 +106,7 @@ pub const ALLOWED_CONTENT_TYPES: [&str; 21] = [
     "audio/mpeg",
     "audio/ogg",
     "audio/wav",
+    "image/gif",
     "image/jpeg",
     "image/png",
     "image/svg+xml",
@@ -79,12 +121,18 @@ pub const ALLOWED_CONTENT_TYPES: [&str; 21] = [
     "text/markdown",
     "text/plain",
     "video/mp4",
+    "video/webm",
+    "video/quicktime",
     // #366: a workbook `sheets.export` produced in document mode. It is a ZIP container like
     // pptx/docx, so the declared type is the caller's claim and the magic bytes are the proof.
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     // #1802: the deck `media.generate_deck` stored. The same ZIP-container rule as the workbook:
     // the declared type is the claim and `PK\x03\x04` is the proof.
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    // deck exports in document mode: the Office theme package (`.thmx`) and the PowerPoint
+    // template (`.potx`). Both are ZIP containers, so the same `PK\x03\x04` rule applies.
+    "application/vnd.ms-officetheme",
+    "application/vnd.openxmlformats-officedocument.presentationml.template",
     // #2748 (F10): the `produce.package` deterministic ZIP export. A ZIP container like the
     // OOXML types: the declared type is the claim and `PK\x03\x04` is the proof.
     "application/zip",

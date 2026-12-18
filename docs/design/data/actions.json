@@ -1167,16 +1167,21 @@
     "workflows.publish",
     "workflows.retire",
     "workflows.update",
+    "youtube.caption",
     "youtube.client_get",
     "youtube.client_set",
     "youtube.connect",
     "youtube.consent_url",
     "youtube.disconnect",
+    "youtube.playlist_add",
     "youtube.privacy",
     "youtube.retract",
     "youtube.status",
+    "youtube.thumbnail",
     "youtube.token_import",
-    "youtube.upload"
+    "youtube.upload",
+    "youtube.video_status",
+    "youtube.video_update"
   ],
   "version": 1
 }

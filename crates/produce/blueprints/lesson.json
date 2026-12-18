@@ -7,16 +7,8 @@
       "id": "script",
       "action": "produce.script",
       "params": {
-        "topic": "{{ run.inputs.phases.script.topic }}",
-        "tone": "{{ run.inputs.phases.script.tone }}",
-        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}",
-        "audience": "{{ run.inputs.phases.script.audience }}",
-        "source_refs": "{{ run.inputs.phases.script.source_refs }}",
-        "language": "{{ run.inputs.phases.script.language }}",
-        "pacing": "{{ run.inputs.phases.script.pacing }}",
-        "opt_in": "{{ run.inputs.phases.script.opt_in }}",
-        "course_id": "{{ run.inputs.phases.script.course_id }}",
-        "source_script": "{{ run.inputs.phases.script.source_script }}"
+        "brief": "{{ run.inputs.phases.script.brief }}",
+        "target_duration_ms": "{{ run.inputs.phases.script.target_duration_ms }}"
       }
     },
     {
@@ -26,28 +18,15 @@
         "deck": "{{ run.inputs.phases.slides.deck }}",
         "format": "{{ run.inputs.phases.slides.format }}",
         "base": "{{ run.inputs.phases.slides.base }}",
-        "theme": "{{ run.inputs.phases.slides.theme }}",
-        "aspect": "{{ run.inputs.phases.slides.aspect }}",
-        "presenter_notes": "{{ run.inputs.phases.slides.presenter_notes }}",
-        "captions_policy": "{{ run.inputs.phases.slides.captions_policy }}",
-        "source": "{{ run.inputs.phases.slides.source }}",
-        "title_card": "{{ run.inputs.phases.slides.title_card }}",
-        "ken_burns": "{{ run.inputs.phases.slides.ken_burns }}",
-        "slide_durations_ms": "{{ run.inputs.phases.slides.slide_durations_ms }}",
-        "title_card_duration_ms": "{{ run.inputs.phases.slides.title_card_duration_ms }}"
+        "theme": "{{ run.inputs.phases.slides.theme }}"
       }
     },
     {
       "id": "stills",
       "action": "media.generate_image",
       "params": {
-        "prompts": "{{ run.inputs.phases.stills.prompts }}",
         "prompt": "{{ run.inputs.phases.stills.prompt }}",
-        "size": "{{ run.inputs.phases.stills.size }}",
-        "provider": "{{ run.inputs.phases.stills.provider }}",
-        "style": "{{ run.inputs.phases.stills.style }}",
-        "negative_prompt": "{{ run.inputs.phases.stills.negative_prompt }}",
-        "extra_params": "{{ run.inputs.phases.stills.extra_params }}"
+        "size": "{{ run.inputs.phases.stills.size }}"
       }
     },
     {
@@ -71,10 +50,7 @@
         "slide_durations_ms": "{{ run.inputs.phases.animate.slide_durations_ms }}",
         "assemble": "{{ run.inputs.phases.animate.assemble }}",
         "output_name": "{{ run.inputs.phases.animate.output_name }}",
-        "narration": "{{ run.inputs.phases.animate.narration }}",
-        "title_card": "{{ run.inputs.phases.animate.title_card }}",
-        "ken_burns": "{{ run.inputs.phases.animate.ken_burns }}",
-        "title_card_duration_ms": "{{ run.inputs.phases.animate.title_card_duration_ms }}"
+        "narration": "{{ run.inputs.phases.animate.narration }}"
       }
     },
     {

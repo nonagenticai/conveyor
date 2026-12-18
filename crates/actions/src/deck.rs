@@ -671,7 +671,7 @@ pub fn deck_templates() -> DeckTemplatesOut {
 // ── the single-slide preview: `decks.slide_preview` (#2346) ─────────────────────────────────
 
 /// The input: one deck, the 1-based slide to render, and the directory image paths resolve
-/// against — the same `base` rule as `decks.render`.
+/// against — the same `base` rule and `theme`/`as` contract as `decks.render`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DeckSlidePreviewIn {
@@ -682,9 +682,17 @@ pub struct DeckSlidePreviewIn {
     /// The directory an image slide's relative path resolves against.
     #[serde(default = "default_base")]
     pub base: String,
+    /// An optional theme: a name (`conveyor`/`default`), an inline theme profile, or a stored
+    /// design-theme document. Overrides a theme carried inside `deck`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<ThemeInput>,
+    /// `inline` (default) or `document`.
+    #[serde(rename = "as", default)]
+    pub destination: DeckDestination,
 }
 
-/// The previewed slide: its PNG inline, with the identity a caller can verify it by.
+/// The previewed slide: its PNG inline (or stored as a document), with the identity a caller
+/// can verify it by.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct DeckSlidePreviewOut {
     /// Always `png`.
@@ -697,8 +705,11 @@ pub struct DeckSlidePreviewOut {
     pub bytes: u64,
     /// SHA-256 of the PNG, lowercase hex.
     pub sha256: String,
-    /// The PNG itself, standard base64 (padded).
+    /// The PNG itself, standard base64 (padded); empty in document mode.
     pub base64: String,
+    /// The stored document's id, in `document` mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<Uuid>,
 }
 
 /// Render exactly one slide of a deck as a PNG.
@@ -706,71 +717,178 @@ pub struct DeckSlidePreviewOut {
     name = "decks.slide_preview",
     version = 1,
     kind = "internal",
-    scopes = ["capabilities:read"],
+    scopes = ["capabilities:write"],
     idempotent = true,
     timeout_ms = 30000,
-    effect = "read",
+    effect = "write",
     confirm = "none",
     tenancy = "tenant"
 )]
 async fn decks_slide_preview(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: DeckSlidePreviewIn,
 ) -> Result<DeckSlidePreviewOut, ActionError> {
-    slide_preview(&input)
+    preview_slide_async(tx, &ctx, &input, DECKS_SLIDE_PREVIEW).await
 }
 
-/// The handler's whole body, split out so the tests can call it without a database connection.
+/// The handler's whole body: resolves a stored theme document and can store the PNG past the
+/// inline cap, exactly as `decks.render` does.
+async fn preview_slide_async(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: &DeckSlidePreviewIn,
+    action: &str,
+) -> Result<DeckSlidePreviewOut, ActionError> {
+    let base = resolve_base(&input.base)?;
+    let choice = resolve_theme(tx, ctx.tenant, action, input.theme.as_ref()).await?;
+    let mut deck = input.deck.clone();
+    match choice {
+        ThemeChoice::Unspecified => {}
+        ThemeChoice::Plain => deck.set_theme(None),
+        ThemeChoice::Theme(theme) => deck.set_theme(Some(theme)),
+    }
+    let png = render_slide_png(&deck, input.slide_index, &base)?;
+    match input.destination {
+        DeckDestination::Inline => {
+            if png.len() > MAX_INLINE_BYTES {
+                return Err(slide_too_large_refusal(png.len()));
+            }
+            Ok(preview_inline(input.slide_index, png))
+        }
+        DeckDestination::Document => {
+            let bytes = png.len() as u64;
+            let sha256 = sha256_hex(&png);
+            let title = preview_document_title(&deck, input.slide_index);
+            let (document, _size) = create_from_bytes(
+                tx,
+                &ctx.call(),
+                NewBytesDocument {
+                    action,
+                    title: &title,
+                    content_type: "image/png",
+                    kind: "document",
+                    project_id: None,
+                    parent_document_id: None,
+                    category: None,
+                    unit: None,
+                    meta: None,
+                },
+                png,
+            )
+            .await?;
+            let document_id = Uuid::parse_str(&document.id).map_err(|error| {
+                tracing::error!(%error, document = %document.id, "the stored slide's id is not a uuid");
+                ActionError::internal()
+            })?;
+            Ok(DeckSlidePreviewOut {
+                format: "png".to_owned(),
+                media_type: "image/png".to_owned(),
+                slide_index: input.slide_index,
+                bytes,
+                sha256,
+                base64: String::new(),
+                document_id: Some(document_id),
+            })
+        }
+    }
+}
+
+/// The handler's whole body for the no-database path: inline theme only, inline output.
 ///
 /// The deck's PNGs are rendered in order and the requested one is returned, so the preview of
 /// slide `n` is byte-identical to the `slide-n.png` entry in a `decks.render` ZIP. `slide_index`
 /// is 1-based; `0` and any index past the last slide are refused on the field. A PNG past the
-/// inline cap is refused by size, exactly as `decks.render` caps its artefact.
+/// inline cap is refused by size; use `as: "document"` through the invocation path to store it.
 pub fn slide_preview(input: &DeckSlidePreviewIn) -> Result<DeckSlidePreviewOut, ActionError> {
-    use base64::Engine as _;
-
     let base = resolve_base(&input.base)?;
-    if input.slide_index == 0 {
+    let mut deck = input.deck.clone();
+    match &input.theme {
+        None => {}
+        Some(ThemeInput::Named(name)) => match name.trim() {
+            "conveyor" | "default" => deck.set_theme(None),
+            other => return Err(unsupported_theme(other)),
+        },
+        Some(ThemeInput::Inline(theme)) => {
+            theme.validate().map_err(theme_refusal)?;
+            deck.set_theme(Some(theme.clone()));
+        }
+        Some(ThemeInput::Document(reference)) => {
+            return Err(invalid_field(
+                "theme",
+                "unsupported",
+                format!(
+                    "the stored design-theme document `{}` needs the invocation path",
+                    reference.document_id
+                ),
+            ));
+        }
+    }
+    if input.destination == DeckDestination::Document {
+        return Err(invalid_field(
+            "as",
+            "unsupported",
+            "document output needs the invocation path",
+        ));
+    }
+    let png = render_slide_png(&deck, input.slide_index, &base)?;
+    if png.len() > MAX_INLINE_BYTES {
+        return Err(slide_too_large_refusal(png.len()));
+    }
+    Ok(preview_inline(input.slide_index, png))
+}
+
+/// Render the requested 1-based slide to PNG, refusing an index outside the deck.
+fn render_slide_png(deck: &Deck, slide_index: u32, base: &Path) -> Result<Vec<u8>, ActionError> {
+    if slide_index == 0 {
         return Err(invalid_field(
             "slide_index",
             "out_of_range",
             "slides are 1-based; the first slide is 1",
         ));
     }
-    let pages = conveyor_deck::to_pngs(&input.deck, &base).map_err(deck_error)?;
-    let index = input.slide_index as usize;
-    let Some(png) = pages.get(index - 1) else {
-        return Err(invalid_field(
+    let pages = conveyor_deck::to_pngs(deck, base).map_err(deck_error)?;
+    let count = pages.len();
+    let index = slide_index as usize;
+    pages.into_iter().nth(index - 1).ok_or_else(|| {
+        invalid_field(
             "slide_index",
             "out_of_range",
-            format!(
-                "slide {index} is out of range; the deck has {} slide(s)",
-                pages.len()
-            ),
-        ));
-    };
+            format!("slide {index} is out of range; the deck has {count} slide(s)"),
+        )
+    })
+}
 
-    if png.len() > MAX_INLINE_BYTES {
-        return Err(ActionError::invalid_input(vec![FieldError {
-            field: "slide_index".to_owned(),
-            code: "too_large".to_owned(),
-            detail: format!(
-                "the rendered slide is {} bytes; the inline cap is {MAX_INLINE_BYTES} — post the \
-                 deck to the documents route instead",
-                png.len()
-            ),
-        }]));
-    }
+fn preview_inline(slide_index: u32, png: Vec<u8>) -> DeckSlidePreviewOut {
+    use base64::Engine as _;
 
-    Ok(DeckSlidePreviewOut {
+    DeckSlidePreviewOut {
         format: "png".to_owned(),
         media_type: "image/png".to_owned(),
-        slide_index: input.slide_index,
+        slide_index,
         bytes: png.len() as u64,
-        sha256: sha256_hex(png),
-        base64: base64::engine::general_purpose::STANDARD.encode(png),
-    })
+        sha256: sha256_hex(&png),
+        base64: base64::engine::general_purpose::STANDARD.encode(&png),
+        document_id: None,
+    }
+}
+
+fn slide_too_large_refusal(size: usize) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: "slide_index".to_owned(),
+        code: "too_large".to_owned(),
+        detail: format!(
+            "the rendered slide is {size} bytes; the inline cap is {MAX_INLINE_BYTES} — render \
+             with `as: \"document\"` to store it instead"
+        ),
+    }])
+}
+
+/// The stored preview document's title: the deck title, slide number and `.png` extension.
+fn preview_document_title(deck: &Deck, slide_index: u32) -> String {
+    let title = deck.title.trim();
+    let stem = if title.is_empty() { "deck" } else { title };
+    format!("{stem}-slide-{slide_index}.png")
 }
 
 // ── the persisted path: `media.generate_deck` (#1802) ───────────────────────────────────────
@@ -1227,7 +1345,13 @@ fn document_title(input: &GenerateDeckIn) -> String {
 /// the field code, and its message already names the offending slide and field.
 fn deck_refusal(error: DeckError) -> ActionError {
     let field = match &error {
-        DeckError::TextTooLong { location, .. } if location.starts_with("deck field") => "title",
+        DeckError::TextTooLong { location, .. }
+        | DeckError::TextControlCharacter { location, .. }
+        | DeckError::MissingGlyph { location, .. }
+            if location.starts_with("deck field") =>
+        {
+            "title"
+        }
         DeckError::NotesSlideKey { .. } | DeckError::NotesDuplicate { .. } => "slides",
         DeckError::InvalidTheme { .. } => "theme",
         DeckError::AnimationSlideKey { .. }

@@ -76,17 +76,33 @@ const SUBTITLE_RECT: Rect = Rect {
     cx: 10515600,
     cy: 2387600,
 };
+/// The body box starts below [`TITLE_RECT`]'s bottom (`1690688`), so a titled bullets slide
+/// never draws its body over its heading.
 const BODY_RECT: Rect = Rect {
     x: 838200,
-    y: 1600200,
+    y: 1800000,
     cx: 10515600,
-    cy: 4525963,
+    cy: 4325963,
 };
 const CAPTION_RECT: Rect = Rect {
     x: 838200,
     y: 6032500,
     cx: 10515600,
     cy: 457200,
+};
+/// The notes layout's face text box, below the title and above the caption band.
+const NOTES_RECT: Rect = Rect {
+    x: 838200,
+    y: 1800000,
+    cx: 10515600,
+    cy: 4400000,
+};
+/// The bounding box an image slide's picture fits inside, below the title and above the caption.
+const PICTURE_BOX: Rect = Rect {
+    x: 1524000,
+    y: 1800000,
+    cx: 9144000,
+    cy: 3600000,
 };
 
 /// One XML part and its bytes. XML parts are owned; media parts borrow the image the caller
@@ -429,7 +445,7 @@ fn slide_part(
                 theme,
                 &mut shapes,
                 &mut next_shape,
-                "Title",
+                Role::Title,
                 TITLE_RECT,
                 &[Paragraph::Plain(title)],
             );
@@ -438,7 +454,7 @@ fn slide_part(
                     theme,
                     &mut shapes,
                     &mut next_shape,
-                    "Subtitle",
+                    Role::Subtitle,
                     SUBTITLE_RECT,
                     &[Paragraph::Plain(subtitle)],
                 );
@@ -450,7 +466,7 @@ fn slide_part(
                     theme,
                     &mut shapes,
                     &mut next_shape,
-                    "Title",
+                    Role::SlideTitle,
                     TITLE_RECT,
                     &[Paragraph::Plain(title)],
                 );
@@ -463,7 +479,7 @@ fn slide_part(
                 theme,
                 &mut shapes,
                 &mut next_shape,
-                "Body",
+                Role::Body,
                 BODY_RECT,
                 &paragraphs,
             );
@@ -474,7 +490,7 @@ fn slide_part(
                     theme,
                     &mut shapes,
                     &mut next_shape,
-                    "Title",
+                    Role::ImageTitle,
                     TITLE_RECT,
                     &[Paragraph::Plain(title)],
                 );
@@ -488,27 +504,40 @@ fn slide_part(
                 REL_IMAGE,
                 &format!("../media/image{image_number}.{}", image.extension),
             ));
-            shapes.push_str(&picture_shape(theme, next_shape, "rId2"));
+            shapes.push_str(&picture_shape(theme, next_shape, "rId2", image));
             next_shape += 1;
             if let Some(caption) = caption {
                 push_text(
                     theme,
                     &mut shapes,
                     &mut next_shape,
-                    "Caption",
+                    Role::Caption,
                     CAPTION_RECT,
                     &[Paragraph::Plain(caption)],
                 );
             }
         }
-        Slide::Notes { title, .. } => {
+        Slide::Notes { title, notes } => {
             push_text(
                 theme,
                 &mut shapes,
                 &mut next_shape,
-                "Title",
+                Role::SlideTitle,
                 TITLE_RECT,
                 &[Paragraph::Plain(title)],
+            );
+            // The rendered face (SVG/PDF/PNG) shows the notes under the title; the PPTX face
+            // carries the same text so the two views agree, and the notes part keeps the
+            // presenter-pane copy.
+            let paragraphs: Vec<Paragraph<'_>> =
+                notes.iter().map(|note| Paragraph::Plain(note)).collect();
+            push_text(
+                theme,
+                &mut shapes,
+                &mut next_shape,
+                Role::Notes,
+                NOTES_RECT,
+                &paragraphs,
             );
             let notes_number = plan.notes_number.expect("notes slides are numbered");
             relationships.push_str(&relationship(
@@ -812,6 +841,75 @@ fn group_props_and(shapes: &str) -> String {
     )
 }
 
+/// The typography and colour role of one text shape.
+///
+/// Sizes are in hundredths of a point, matching DrawingML's `sz` attribute. Because the deck
+/// canvas is 960×540 SVG units and the PowerPoint slide is 13.333 in × 7.5 in (960×540 pt), one
+/// SVG unit is one point, so these sizes agree with the SVG layout's roles.
+#[derive(Clone, Copy)]
+enum Role {
+    /// A title slide's heading.
+    Title,
+    /// A title slide's subtitle.
+    Subtitle,
+    /// A content slide's heading (bullets, notes, image).
+    SlideTitle,
+    /// An image slide's heading.
+    ImageTitle,
+    /// A bullets slide's body.
+    Body,
+    /// An image slide's caption.
+    Caption,
+    /// The notes layout's text on the slide face.
+    Notes,
+    /// The notes part's presenter-pane text.
+    NotesPane,
+}
+
+impl Role {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Title | Self::SlideTitle | Self::ImageTitle => "Title",
+            Self::Subtitle => "Subtitle",
+            Self::Body => "Body",
+            Self::Caption => "Caption",
+            Self::Notes => "Notes",
+            Self::NotesPane => "Notes Placeholder",
+        }
+    }
+
+    fn size(self) -> u32 {
+        match self {
+            Self::Title => 5200,
+            Self::Subtitle => 2600,
+            Self::SlideTitle => 3800,
+            Self::ImageTitle => 3400,
+            Self::Body => 2600,
+            Self::Caption => 2000,
+            Self::Notes => 2200,
+            Self::NotesPane => 1400,
+        }
+    }
+
+    fn bold(self) -> bool {
+        matches!(self, Self::Title | Self::SlideTitle | Self::ImageTitle)
+    }
+
+    fn align(self) -> &'static str {
+        match self {
+            Self::Title | Self::Subtitle | Self::Caption => "ctr",
+            _ => "l",
+        }
+    }
+
+    fn colour<'a>(self, theme: &'a ResolvedTheme) -> &'a str {
+        match self {
+            Self::Subtitle | Self::Caption | Self::Notes | Self::NotesPane => &theme.muted,
+            _ => &theme.text,
+        }
+    }
+}
+
 /// One paragraph of a text shape: a plain line, or a bulleted line.
 enum Paragraph<'a> {
     Plain(&'a str),
@@ -822,40 +920,34 @@ fn push_text(
     theme: Option<&ResolvedTheme>,
     shapes: &mut String,
     next_shape: &mut usize,
-    label: &str,
+    role: Role,
     rect: Rect,
     paragraphs: &[Paragraph<'_>],
 ) {
-    shapes.push_str(&text_shape(theme, *next_shape, label, rect, paragraphs));
+    shapes.push_str(&text_shape(theme, *next_shape, role, rect, paragraphs));
     *next_shape += 1;
-}
-
-fn role_colour<'a>(theme: &'a ResolvedTheme, label: &str) -> &'a str {
-    match label {
-        "Subtitle" | "Caption" => &theme.muted,
-        _ => &theme.text,
-    }
 }
 
 fn text_shape(
     theme: Option<&ResolvedTheme>,
     id: usize,
-    label: &str,
+    role: Role,
     rect: Rect,
     paragraphs: &[Paragraph<'_>],
 ) -> String {
+    let label = role.name();
     match theme {
         None => format!(
             "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{label} {id}\"/>\
              <p:cNvSpPr txBox=\"1\"/><p:nvPr/></p:nvSpPr>\
              <p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
              <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>\
-             <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"/><a:lstStyle/>{body}</p:txBody></p:sp>",
+             <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"><a:normAutofit/></a:bodyPr><a:lstStyle/>{body}</p:txBody></p:sp>",
             x = rect.x,
             y = rect.y,
             cx = rect.cx,
             cy = rect.cy,
-            body = paragraphs_xml(None, "", paragraphs)
+            body = paragraphs_xml(None, role, paragraphs)
         ),
         Some(theme) => {
             let geometry = if theme.radius == 0 {
@@ -875,65 +967,75 @@ fn text_shape(
                  {geometry}<a:solidFill><a:srgbClr val=\"{surface}\"/></a:solidFill>\
                  <a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"{border}\"/></a:solidFill></a:ln>\
                  </p:spPr>\
-                 <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"/><a:lstStyle/>{body}</p:txBody></p:sp>",
+                 <p:txBody><a:bodyPr wrap=\"square\" rtlCol=\"0\"><a:normAutofit/></a:bodyPr><a:lstStyle/>{body}</p:txBody></p:sp>",
                 x = rect.x,
                 y = rect.y,
                 cx = rect.cx,
                 cy = rect.cy,
                 surface = theme.surface,
                 border = theme.border,
-                body = paragraphs_xml(Some(theme), role_colour(theme, label), paragraphs)
+                body = paragraphs_xml(Some(theme), role, paragraphs)
             )
         }
     }
 }
 
+/// One run's properties: role size/weight, and — for a themed deck — the role's colour and the
+/// theme's font family. An unthemed run inherits `fntScheme`'s minor font from `theme1.xml`.
+fn run_properties(theme: Option<&ResolvedTheme>, role: Role) -> String {
+    let weight = if role.bold() { 1 } else { 0 };
+    match theme {
+        Some(theme) => format!(
+            "<a:rPr lang=\"en-US\" sz=\"{size}\" b=\"{weight}\" dirty=\"0\">\
+             <a:solidFill><a:srgbClr val=\"{colour}\"/></a:solidFill>\
+             <a:latin typeface=\"{font}\"/></a:rPr>",
+            size = role.size(),
+            colour = role.colour(theme),
+            font = escape(&theme.font_family),
+        ),
+        None => format!(
+            "<a:rPr lang=\"en-US\" sz=\"{size}\" b=\"{weight}\" dirty=\"0\"/>",
+            size = role.size(),
+        ),
+    }
+}
+
 fn paragraphs_xml(
     theme: Option<&ResolvedTheme>,
-    colour: &str,
+    role: Role,
     paragraphs: &[Paragraph<'_>],
 ) -> String {
     let mut body = String::new();
+    let run = run_properties(theme, role);
     for paragraph in paragraphs {
         match paragraph {
-            Paragraph::Plain(text) => match theme {
-                None => body.push_str(&format!(
-                    "<a:p><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/><a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
-                    escape(text)
-                )),
-                Some(theme) => {
-                    let font = escape(&theme.font_family);
-                    body.push_str(&format!(
-                        "<a:p><a:r><a:rPr lang=\"en-US\" dirty=\"0\">\
-                         <a:solidFill><a:srgbClr val=\"{colour}\"/></a:solidFill>\
-                         <a:latin typeface=\"{font}\"/></a:rPr>\
-                         <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
-                        escape(text)
-                    ));
-                }
-            },
-            Paragraph::Bullet(text) => match theme {
-                None => body.push_str(&format!(
-                    "<a:p><a:pPr marL=\"342900\" indent=\"-342900\"><a:buFont typeface=\"Arial\"/>\
-                     <a:buChar char=\"&#8226;\"/></a:pPr><a:r><a:rPr lang=\"en-US\" dirty=\"0\"/>\
-                     <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
-                    escape(text)
-                )),
-                Some(theme) => {
-                    let font = escape(&theme.font_family);
-                    body.push_str(&format!(
-                        "<a:p><a:pPr marL=\"342900\" indent=\"-342900\">\
-                         <a:buClr><a:srgbClr val=\"{accent}\"/></a:buClr>\
-                         <a:buFont typeface=\"{font}\"/><a:buChar char=\"&#8226;\"/></a:pPr>\
-                         <a:r><a:rPr lang=\"en-US\" dirty=\"0\">\
-                         <a:solidFill><a:srgbClr val=\"{colour}\"/></a:solidFill>\
-                         <a:latin typeface=\"{font}\"/></a:rPr>\
-                         <a:t xml:space=\"preserve\">{}</a:t></a:r></a:p>",
-                        escape(text),
-                        accent = theme.accent
-                    ));
-                }
-            },
+            Paragraph::Plain(text) => {
+                let text = escape(text);
+                body.push_str(&format!(
+                    "<a:p><a:pPr algn=\"{}\"/><a:r>{run}\
+                     <a:t xml:space=\"preserve\">{text}</a:t></a:r></a:p>",
+                    role.align(),
+                ));
+            }
+            Paragraph::Bullet(text) => {
+                let text = escape(text);
+                let bullet_font = match theme {
+                    Some(theme) => escape(&theme.font_family),
+                    None => "Arial".to_owned(),
+                };
+                let bullet_colour = match theme {
+                    Some(theme) => {
+                        format!("<a:buClr><a:srgbClr val=\"{}\"/></a:buClr>", theme.accent)
+                    }
+                    None => String::new(),
+                };
+                body.push_str(&format!(
+                    "<a:p><a:pPr marL=\"342900\" indent=\"-342900\" algn=\"l\">\
+                     {bullet_colour}<a:buFont typeface=\"{bullet_font}\"/>\
+                     <a:buChar char=\"&#8226;\"/></a:pPr><a:r>{run}\
+                     <a:t xml:space=\"preserve\">{text}</a:t></a:r></a:p>",
+                ));
+            }
         }
     }
     if body.is_empty() {
@@ -942,7 +1044,42 @@ fn paragraphs_xml(
     body
 }
 
-fn picture_shape(theme: Option<&ResolvedTheme>, id: usize, relationship_id: &str) -> String {
+/// Fit an image of the given pixel dimensions inside `frame`, preserving aspect ratio and
+/// centring the result — the OOXML equivalent of SVG `preserveAspectRatio="xMidYMid meet"`.
+fn fit_picture(frame: Rect, width: Option<u32>, height: Option<u32>) -> Rect {
+    let (image_width, image_height) = match (width, height) {
+        (Some(width), Some(height)) if width > 0 && height > 0 => {
+            (i128::from(width), i128::from(height))
+        }
+        _ => (1, 1),
+    };
+    let frame_width = i128::from(frame.cx);
+    let frame_height = i128::from(frame.cy);
+    let (extent_x, extent_y) = if frame_width * image_height <= frame_height * image_width {
+        let extent_x = frame_width;
+        let extent_y = (frame_width * image_height / image_width).max(1);
+        (extent_x, extent_y)
+    } else {
+        let extent_y = frame_height;
+        let extent_x = (frame_height * image_width / image_height).max(1);
+        (extent_x, extent_y)
+    };
+    let cx = i64::try_from(extent_x).unwrap_or(i64::MAX);
+    let cy = i64::try_from(extent_y).unwrap_or(i64::MAX);
+    Rect {
+        x: frame.x + (frame.cx - cx) / 2,
+        y: frame.y + (frame.cy - cy) / 2,
+        cx,
+        cy,
+    }
+}
+
+fn picture_shape(
+    theme: Option<&ResolvedTheme>,
+    id: usize,
+    relationship_id: &str,
+    image: &PreparedImage,
+) -> String {
     let outline = match theme {
         Some(theme) => format!(
             "<a:ln w=\"9525\"><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill></a:ln>",
@@ -950,12 +1087,17 @@ fn picture_shape(theme: Option<&ResolvedTheme>, id: usize, relationship_id: &str
         ),
         None => String::new(),
     };
+    let fitted = fit_picture(PICTURE_BOX, image.width, image.height);
     format!(
         "<p:pic><p:nvPicPr><p:cNvPr id=\"{id}\" name=\"Picture {id}\"/>\
          <p:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>\
          <p:blipFill><a:blip r:embed=\"{relationship_id}\"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>\
-         <p:spPr><a:xfrm><a:off x=\"1524000\" y=\"1200000\"/><a:ext cx=\"9144000\" cy=\"4800000\"/></a:xfrm>\
-         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>{outline}</p:spPr></p:pic>"
+         <p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
+         <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>{outline}</p:spPr></p:pic>",
+        x = fitted.x,
+        y = fitted.y,
+        cx = fitted.cx,
+        cy = fitted.cy,
     )
 }
 
@@ -977,11 +1119,7 @@ fn notes_slide(slide: &Slide, theme: Option<&ResolvedTheme>) -> String {
          <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr>\
          <p:txBody><a:bodyPr/><a:lstStyle/>{body}</p:txBody></p:sp></p:spTree></p:cSld>\
          <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>",
-        body = paragraphs_xml(
-            theme,
-            theme.map(|theme| theme.muted.as_str()).unwrap_or(""),
-            &paragraphs
-        )
+        body = paragraphs_xml(theme, Role::NotesPane, &paragraphs)
     )
 }
 
@@ -1012,7 +1150,9 @@ fn escape(text: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&apos;"),
-            _ => out.push(character),
+            other if crate::is_xml_char(other) => out.push(other),
+            // Validation refuses XML-invalid characters; a defensive writer never emits one.
+            _ => {}
         }
     }
     out

@@ -21,15 +21,14 @@ const MAX_POLLS: usize = 30;
 const POLL_MS: i32 = 2000;
 
 // A minimal valid example per kind. `CompileShotIn` has no `document` field: a stored document is
-// linked through `documents` and named by `video_url`. `produce_video` takes exactly one mode, so
-// the title card is the shortest; `thumbnail`/`probe_video` name a file in the work directory.
-const COMPILE_EXAMPLE: &str = r#"{"documents":{"clip.mp4":"00000000-0000-0000-0000-000000000000"},"shots":[{"id":"s1","seconds":1.0,"video_url":"clip.mp4"}]}"#;
+// linked through `documents` (keyed by the bare file name) and the param names the work-directory
+// path `inputs/<file>` where the runner materialises it. `produce_video` takes exactly one mode,
+// so the title card is the shortest; `thumbnail`/`probe_video` name the same `inputs/<file>` path.
+const COMPILE_EXAMPLE: &str = r#"{"documents":{"clip.mp4":"00000000-0000-0000-0000-000000000000"},"shots":[{"id":"s1","seconds":1.0,"video_url":"inputs/clip.mp4"}]}"#;
 const PRODUCE_EXAMPLE: &str =
     r#"{"title":"A title card","subtitle":"a line under it","duration":2.0}"#;
-const THUMBNAIL_EXAMPLE: &str =
-    r#"{"documents":{"clip.mp4":"00000000-0000-0000-0000-000000000000"},"video_url":"clip.mp4"}"#;
-const PROBE_EXAMPLE: &str =
-    r#"{"documents":{"clip.mp4":"00000000-0000-0000-0000-000000000000"},"input":"clip.mp4"}"#;
+const THUMBNAIL_EXAMPLE: &str = r#"{"documents":{"clip.mp4":"00000000-0000-0000-0000-000000000000"},"video_url":"inputs/clip.mp4"}"#;
+const PROBE_EXAMPLE: &str = r#"{"documents":{"clip.mp4":"00000000-0000-0000-0000-000000000000"},"input":"inputs/clip.mp4"}"#;
 
 /// The four media kinds this pane launches, each with its default inputs.
 const PANES: [(&str, &str); 4] = [

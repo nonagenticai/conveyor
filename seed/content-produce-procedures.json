@@ -75,7 +75,7 @@
       "kind": "procedure",
       "action": "media.record_browser",
       "key": "merqi.app_review.app_review_record",
-      "title": "App Review — app review record",
+      "title": "App Review \u2014 app review record",
       "description": "the app walkthrough recording bound to the capture; calls media.record_browser.",
       "steps": [
         {
@@ -109,7 +109,7 @@
       "kind": "procedure",
       "action": "media.compile_video",
       "key": "merqi.app_review.app_review_compile",
-      "title": "App Review — app review compile",
+      "title": "App Review \u2014 app review compile",
       "description": "the review video compiled from the script shots and recorded walkthrough; calls media.compile_video.",
       "steps": [
         {
@@ -1237,7 +1237,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P18"
@@ -1265,10 +1264,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "manuscript_ref": "{{run.inputs.manuscript_ref}}",
-            "chapter_mode": "{{run.inputs.chapter_mode}}",
-            "pronunciations": "{{run.inputs.pronunciations}}",
-            "propose_pronunciations": "{{run.inputs.propose_pronunciations}}"
+            "id": "{{run.inputs.id}}",
+            "store_id": "{{run.inputs.store_id}}"
           },
           "stage": "PR-P34"
         }
@@ -1299,7 +1296,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P43"
@@ -1359,13 +1355,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
-            "provider": "{{run.inputs.provider}}",
-            "style": "{{run.inputs.style}}",
-            "negative_prompt": "{{run.inputs.negative_prompt}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "size": "{{run.inputs.size}}"
           },
           "stage": "PR-P48"
         }
@@ -1396,7 +1387,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P50"
@@ -1428,7 +1418,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P59"
@@ -1458,17 +1447,11 @@
           "input_template": {
             "url": "{{run.inputs.url}}",
             "session": "{{run.inputs.session}}",
-            "viewport": "{{run.inputs.viewport}}",
-            "auth_refs": "{{run.inputs.auth_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
             "fps": "{{run.inputs.fps}}",
             "width": "{{run.inputs.width}}",
             "height": "{{run.inputs.height}}",
-            "allow_network": "{{run.inputs.allow_network}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "allow_network": "{{run.inputs.allow_network}}"
           },
           "stage": "PR-P65"
         }
@@ -1495,13 +1478,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
-            "provider": "{{run.inputs.provider}}",
-            "style": "{{run.inputs.style}}",
-            "negative_prompt": "{{run.inputs.negative_prompt}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "size": "{{run.inputs.size}}"
           },
           "stage": "PR-P78"
         }
@@ -1528,23 +1506,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
             "duration_seconds": "{{run.inputs.duration_seconds}}",
             "aspect_ratio": "{{run.inputs.aspect_ratio}}",
-            "width": "{{run.inputs.width}}",
-            "height": "{{run.inputs.height}}",
-            "provider": "{{run.inputs.provider}}",
-            "model": "{{run.inputs.model}}",
-            "dialect": "{{run.inputs.dialect}}",
-            "style": "{{run.inputs.style}}",
-            "image_url": "{{run.inputs.image_url}}",
-            "fallback_providers": "{{run.inputs.fallback_providers}}",
-            "poll_budget_ms": "{{run.inputs.poll_budget_ms}}",
-            "poll_interval_ms": "{{run.inputs.poll_interval_ms}}",
-            "job_timeout_ms": "{{run.inputs.job_timeout_ms}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "model": "{{run.inputs.model}}"
           },
           "stage": "PR-P79"
         }
@@ -1575,7 +1540,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P81"
@@ -1635,13 +1599,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
-            "provider": "{{run.inputs.provider}}",
-            "style": "{{run.inputs.style}}",
-            "negative_prompt": "{{run.inputs.negative_prompt}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "size": "{{run.inputs.size}}"
           },
           "stage": "PR-P87"
         }
@@ -1668,23 +1627,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
             "duration_seconds": "{{run.inputs.duration_seconds}}",
             "aspect_ratio": "{{run.inputs.aspect_ratio}}",
-            "width": "{{run.inputs.width}}",
-            "height": "{{run.inputs.height}}",
-            "provider": "{{run.inputs.provider}}",
-            "model": "{{run.inputs.model}}",
-            "dialect": "{{run.inputs.dialect}}",
-            "style": "{{run.inputs.style}}",
-            "image_url": "{{run.inputs.image_url}}",
-            "fallback_providers": "{{run.inputs.fallback_providers}}",
-            "poll_budget_ms": "{{run.inputs.poll_budget_ms}}",
-            "poll_interval_ms": "{{run.inputs.poll_interval_ms}}",
-            "job_timeout_ms": "{{run.inputs.job_timeout_ms}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "model": "{{run.inputs.model}}"
           },
           "stage": "PR-P90"
         }
@@ -1715,7 +1661,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P91"
@@ -1779,7 +1724,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P93"
@@ -1807,13 +1751,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
-            "provider": "{{run.inputs.provider}}",
-            "style": "{{run.inputs.style}}",
-            "negative_prompt": "{{run.inputs.negative_prompt}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "size": "{{run.inputs.size}}"
           },
           "stage": "PR-P104"
         }
@@ -1840,23 +1779,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "prompts": "{{run.inputs.prompts}}",
             "prompt": "{{run.inputs.prompt}}",
-            "size": "{{run.inputs.size}}",
             "duration_seconds": "{{run.inputs.duration_seconds}}",
             "aspect_ratio": "{{run.inputs.aspect_ratio}}",
-            "width": "{{run.inputs.width}}",
-            "height": "{{run.inputs.height}}",
-            "provider": "{{run.inputs.provider}}",
-            "model": "{{run.inputs.model}}",
-            "dialect": "{{run.inputs.dialect}}",
-            "style": "{{run.inputs.style}}",
-            "image_url": "{{run.inputs.image_url}}",
-            "fallback_providers": "{{run.inputs.fallback_providers}}",
-            "poll_budget_ms": "{{run.inputs.poll_budget_ms}}",
-            "poll_interval_ms": "{{run.inputs.poll_interval_ms}}",
-            "job_timeout_ms": "{{run.inputs.job_timeout_ms}}",
-            "extra_params": "{{run.inputs.extra_params}}"
+            "model": "{{run.inputs.model}}"
           },
           "stage": "PR-P110"
         }
@@ -1884,15 +1810,10 @@
           "outputs": [],
           "input_template": {
             "url": "{{run.inputs.url}}",
-            "paths": "{{run.inputs.paths}}",
-            "max_clips": "{{run.inputs.max_clips}}",
-            "viewport": "{{run.inputs.viewport}}",
-            "scroll": "{{run.inputs.scroll}}",
             "session": "{{run.inputs.session}}",
-            "auth_refs": "{{run.inputs.auth_refs}}",
             "allow_network": "{{run.inputs.allow_network}}",
-            "screens": "{{run.inputs.screens}}",
-            "motion": "{{run.inputs.motion}}"
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P113"
         }
@@ -1923,7 +1844,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P114"
@@ -1987,7 +1907,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P116"
@@ -2019,7 +1938,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P125"
@@ -2049,17 +1967,11 @@
           "input_template": {
             "url": "{{run.inputs.url}}",
             "session": "{{run.inputs.session}}",
-            "viewport": "{{run.inputs.viewport}}",
-            "auth_refs": "{{run.inputs.auth_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
             "fps": "{{run.inputs.fps}}",
             "width": "{{run.inputs.width}}",
             "height": "{{run.inputs.height}}",
-            "allow_network": "{{run.inputs.allow_network}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "allow_network": "{{run.inputs.allow_network}}"
           },
           "stage": "PR-P131"
         }
@@ -2087,15 +1999,10 @@
           "outputs": [],
           "input_template": {
             "url": "{{run.inputs.url}}",
-            "paths": "{{run.inputs.paths}}",
-            "max_clips": "{{run.inputs.max_clips}}",
-            "viewport": "{{run.inputs.viewport}}",
-            "scroll": "{{run.inputs.scroll}}",
             "session": "{{run.inputs.session}}",
-            "auth_refs": "{{run.inputs.auth_refs}}",
             "allow_network": "{{run.inputs.allow_network}}",
-            "screens": "{{run.inputs.screens}}",
-            "motion": "{{run.inputs.motion}}"
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P150"
         }
@@ -2126,7 +2033,6 @@
             "max_depth": "{{run.inputs.max_depth}}",
             "follow_links": "{{run.inputs.follow_links}}",
             "auth_config": "{{run.inputs.auth_config}}",
-            "allow_network": "{{run.inputs.allow_network}}",
             "scraper_type": "{{run.inputs.scraper_type}}"
           },
           "stage": "PR-P151"
@@ -2189,15 +2095,7 @@
             "deck": "{{run.inputs.deck}}",
             "format": "{{run.inputs.format}}",
             "base": "{{run.inputs.base}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "presenter_notes": "{{run.inputs.presenter_notes}}",
-            "captions_policy": "{{run.inputs.captions_policy}}",
-            "source": "{{run.inputs.source}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+            "theme": "{{run.inputs.theme}}"
           },
           "stage": "PR-P53"
         }
@@ -2225,18 +2123,12 @@
           "outputs": [],
           "input_template": {
             "part_id": "{{run.inputs.part_id}}",
-            "motion_html": "{{run.inputs.motion_html}}",
             "html": "{{run.inputs.motion_html}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
             "fps": "{{run.inputs.fps}}",
             "width": "{{run.inputs.width}}",
             "height": "{{run.inputs.height}}",
-            "allow_network": "{{run.inputs.allow_network}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}",
-            "renderer": "media.record_browser"
+            "allow_network": "{{run.inputs.allow_network}}"
           },
           "stage": "PR-P80"
         }
@@ -2266,15 +2158,7 @@
             "deck": "{{run.inputs.deck}}",
             "format": "{{run.inputs.format}}",
             "base": "{{run.inputs.base}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "presenter_notes": "{{run.inputs.presenter_notes}}",
-            "captions_policy": "{{run.inputs.captions_policy}}",
-            "source": "{{run.inputs.source}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+            "theme": "{{run.inputs.theme}}"
           },
           "stage": "PR-P85"
         }
@@ -2304,15 +2188,7 @@
             "deck": "{{run.inputs.deck}}",
             "format": "{{run.inputs.format}}",
             "base": "{{run.inputs.base}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "presenter_notes": "{{run.inputs.presenter_notes}}",
-            "captions_policy": "{{run.inputs.captions_policy}}",
-            "source": "{{run.inputs.source}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+            "theme": "{{run.inputs.theme}}"
           },
           "stage": "PR-P106"
         }
@@ -2340,18 +2216,12 @@
           "outputs": [],
           "input_template": {
             "part_id": "{{run.inputs.part_id}}",
-            "motion_html": "{{run.inputs.motion_html}}",
             "html": "{{run.inputs.motion_html}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
             "fps": "{{run.inputs.fps}}",
             "width": "{{run.inputs.width}}",
             "height": "{{run.inputs.height}}",
-            "allow_network": "{{run.inputs.allow_network}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}",
-            "renderer": "media.record_browser"
+            "allow_network": "{{run.inputs.allow_network}}"
           },
           "stage": "PR-P112"
         }
@@ -2381,15 +2251,7 @@
             "deck": "{{run.inputs.deck}}",
             "format": "{{run.inputs.format}}",
             "base": "{{run.inputs.base}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "presenter_notes": "{{run.inputs.presenter_notes}}",
-            "captions_policy": "{{run.inputs.captions_policy}}",
-            "source": "{{run.inputs.source}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+            "theme": "{{run.inputs.theme}}"
           },
           "stage": "PR-P119"
         }
@@ -2419,15 +2281,7 @@
             "deck": "{{run.inputs.deck}}",
             "format": "{{run.inputs.format}}",
             "base": "{{run.inputs.base}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "presenter_notes": "{{run.inputs.presenter_notes}}",
-            "captions_policy": "{{run.inputs.captions_policy}}",
-            "source": "{{run.inputs.source}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+            "theme": "{{run.inputs.theme}}"
           },
           "stage": "PR-P132"
         }
@@ -2456,13 +2310,7 @@
           "input_template": {
             "document_id": "{{run.inputs.document_id}}",
             "url": "{{run.inputs.url}}",
-            "rubric": "{{run.inputs.rubric}}",
-            "slide_count": "{{run.inputs.slide_count}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "source": "{{run.inputs.source}}"
+            "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P154"
         }
@@ -2492,15 +2340,7 @@
             "deck": "{{run.inputs.deck}}",
             "format": "{{run.inputs.format}}",
             "base": "{{run.inputs.base}}",
-            "theme": "{{run.inputs.theme}}",
-            "aspect": "{{run.inputs.aspect}}",
-            "presenter_notes": "{{run.inputs.presenter_notes}}",
-            "captions_policy": "{{run.inputs.captions_policy}}",
-            "source": "{{run.inputs.source}}",
-            "title_card": "{{run.inputs.title_card}}",
-            "ken_burns": "{{run.inputs.ken_burns}}",
-            "slide_durations_ms": "{{run.inputs.slide_durations_ms}}",
-            "title_card_duration_ms": "{{run.inputs.title_card_duration_ms}}"
+            "theme": "{{run.inputs.theme}}"
           },
           "stage": "PR-P155"
         }
@@ -3462,10 +3302,7 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "input": "{{run.inputs.input}}"
           },
           "stage": "PR-P19"
         }
@@ -3492,11 +3329,9 @@
           ],
           "outputs": [],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P24"
         }
@@ -3523,14 +3358,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "topic": "{{run.inputs.topic}}",
-            "tone": "{{run.inputs.tone}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "audience": "{{run.inputs.audience}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P35"
         }
@@ -3557,14 +3386,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "topic": "{{run.inputs.topic}}",
-            "tone": "{{run.inputs.tone}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "audience": "{{run.inputs.audience}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P42"
         }
@@ -3591,10 +3414,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}"
           },
           "stage": "PR-P51"
         }
@@ -3621,11 +3442,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P55"
         }
@@ -3652,14 +3472,7 @@
           ],
           "outputs": [],
           "input_template": {
-            "topic": "{{run.inputs.topic}}",
-            "tone": "{{run.inputs.tone}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "audience": "{{run.inputs.audience}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "target_url": "{{run.inputs.target_url}}"
           },
           "stage": "PR-P57"
         }
@@ -3686,11 +3499,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P88"
         }
@@ -3717,10 +3529,7 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}"
           },
           "stage": "PR-P94"
         }
@@ -3747,10 +3556,7 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_ids": "{{run.inputs.document_ids}}"
           },
           "stage": "PR-P95"
         }
@@ -3777,11 +3583,7 @@
           ],
           "outputs": [],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "prompt": "{{run.inputs.prompt}}"
           },
           "stage": "PR-P103"
         }
@@ -3808,11 +3610,9 @@
           ],
           "outputs": [],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P111"
         }
@@ -3839,10 +3639,8 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}"
           },
           "stage": "PR-P117"
         }
@@ -3869,11 +3667,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P121"
         }
@@ -3900,14 +3697,7 @@
           ],
           "outputs": [],
           "input_template": {
-            "topic": "{{run.inputs.topic}}",
-            "tone": "{{run.inputs.tone}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "audience": "{{run.inputs.audience}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "target_url": "{{run.inputs.target_url}}"
           },
           "stage": "PR-P123"
         }
@@ -3934,11 +3724,10 @@
           ],
           "outputs": [],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
             "duration_ms": "{{run.inputs.duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "width": "{{run.inputs.width}}",
+            "height": "{{run.inputs.height}}"
           },
           "stage": "PR-P149"
         }
@@ -3965,11 +3754,9 @@
           ],
           "outputs": [],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P153"
         }
@@ -3982,7 +3769,7 @@
       "kind": "procedure",
       "action": "produce.demo_film",
       "key": "merqi.demo_video.demo_film",
-      "title": "Demo Video — demo film",
+      "title": "Demo Video \u2014 demo film",
       "description": "the composed demo film from the resolved timeline through produce.demo_film.",
       "steps": [
         {
@@ -4400,6 +4187,7 @@
           ],
           "input_template": {
             "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
             "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P29"
@@ -4440,6 +4228,7 @@
           ],
           "input_template": {
             "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
             "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P29"
@@ -4473,6 +4262,7 @@
           ],
           "input_template": {
             "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
             "rubric": "{{run.inputs.rubric}}",
             "intent": "{{run.inputs.intent}}"
           },
@@ -4510,9 +4300,12 @@
             "scorecard"
           ],
           "input_template": {
+            "url": "{{run.inputs.url}}",
             "container": "{{run.inputs.container}}",
             "scenes": "{{run.inputs.scenes}}",
-            "audio": "{{run.inputs.audio}}"
+            "ocr": "{{run.inputs.ocr}}",
+            "audio": "{{run.inputs.audio}}",
+            "verification": "{{run.inputs.verification}}"
           },
           "stage": "PR-P68"
         }
@@ -4553,6 +4346,7 @@
           ],
           "input_template": {
             "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
             "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P70"
@@ -4685,10 +4479,12 @@
             "shots"
           ],
           "input_template": {
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "url": "{{run.inputs.url}}",
+            "container": "{{run.inputs.container}}",
+            "scenes": "{{run.inputs.scenes}}",
+            "ocr": "{{run.inputs.ocr}}",
+            "audio": "{{run.inputs.audio}}",
+            "verification": "{{run.inputs.verification}}"
           },
           "stage": "PR-P20"
         }
@@ -4715,11 +4511,9 @@
             "segments"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P21"
         }
@@ -4746,11 +4540,9 @@
             "cuts"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P23"
         }
@@ -4777,11 +4569,8 @@
             "segments"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P36"
         }
@@ -4808,14 +4597,8 @@
             "spine"
           ],
           "input_template": {
-            "topic": "{{run.inputs.topic}}",
-            "tone": "{{run.inputs.tone}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "audience": "{{run.inputs.audience}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "language": "{{run.inputs.language}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P58"
         }
@@ -4844,11 +4627,8 @@
             "claims"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P60"
         }
@@ -4877,11 +4657,8 @@
             "retention"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P61"
         }
@@ -4910,11 +4687,9 @@
             "timing"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "target_duration_ms": "{{run.inputs.target_duration_ms}}",
-            "language": "{{run.inputs.language}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "document_id": "{{run.inputs.document_id}}",
+            "url": "{{run.inputs.url}}",
+            "rubric": "{{run.inputs.rubric}}"
           },
           "stage": "PR-P62"
         }
@@ -4942,11 +4717,8 @@
             "footage_direction"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P66"
         }
@@ -4973,11 +4745,8 @@
             "visual_direction"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P105"
         }
@@ -5004,11 +4773,8 @@
             "footage_direction"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P107"
         }
@@ -5035,11 +4801,8 @@
             "sound_direction"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P108"
         }
@@ -5066,11 +4829,8 @@
             "sound_direction"
           ],
           "input_template": {
-            "tone": "{{run.inputs.tone}}",
-            "pacing": "{{run.inputs.pacing}}",
-            "language": "{{run.inputs.language}}",
-            "source_refs": "{{run.inputs.source_refs}}",
-            "opt_in": "{{run.inputs.opt_in}}"
+            "brief": "{{run.inputs.brief}}",
+            "target_duration_ms": "{{run.inputs.target_duration_ms}}"
           },
           "stage": "PR-P133"
         }
@@ -5078,7 +4838,7 @@
     },
     {
       "key": "merqi.demo_package.assemble",
-      "title": "Demo package assembly — manifest, delivery manifest and ZIP export",
+      "title": "Demo package assembly \u2014 manifest, delivery manifest and ZIP export",
       "description": "Build the demo package manifest, delivery manifest and ZIP export through produce.package.",
       "serves": [],
       "steps": [

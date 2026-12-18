@@ -147,12 +147,39 @@ fn png_bytes() -> Vec<u8> {
         .expect("the 1x1 PNG fixture decodes")
 }
 
-/// A 16-byte ISO-BMFF header: the `ftyp` box is what `video/mp4` is verified by.
+/// A real, ffprobe-readable H.264 MP4: 16x16, 1 fps, 11 seconds, a single solid colour. The
+/// composer probes every clip chapter's decoded duration, so the fixture must be a decodable
+/// container rather than a bare `ftyp` header; 11 s clears the 10 s mark-trim fixture.
+const TINY_MP4_BASE64: &str = concat!(
+    "AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAANObW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAKvgAAQAAAQAA",
+    "AAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAA",
+    "Anh0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAKvgAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAA",
+    "AAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAACr4AAAAAAABAAAAAAHwbWRpYQAAACBtZGhk",
+    "AAAAAAAAAAAAAAAAAABAAAACwABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABm21p",
+    "bmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAVtzdGJsAAAAt3N0c2QA",
+    "AAAAAAAAAQAAAKdhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2My4yNC4xMDAgbGli",
+    "eDI2NAAAAAAAAAAAAAAAGP//AAAALWF2Y0MBQsAK/+EAFWdCwAraewEQAAADABAAAAMAIPEiagEABWjOAZcgAAAAEHBhc3AAAAAB",
+    "AAAAAQAAABRidHJ0AAAAAAAAAgoAAAAAAAAAGHN0dHMAAAAAAAAAAQAAAAsAAEAAAAAAFHN0c3MAAAAAAAAAAQAAAAEAAAAcc3Rz",
+    "YwAAAAAAAAABAAAAAQAAAAsAAAABAAAAQHN0c3oAAAAAAAAAAAAAAAsAAAJoAAAAEwAAAAsAAAAJAAAACQAAAAkAAAAJAAAAJAAA",
+    "AAkAAAAJAAAACQAAABRzdGNvAAAAAAAAAAEAAAN+AAAAYnVkdGEAAABabWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwA",
+    "AAAAAAAAAAAAAAAtaWxzdAAAACWpdG9vAAAAHWRhdGEAAAABAAAAAExhdmY2My4xNi4xMDAAAAAIZnJlZQAAAtZtZGF0AAACUwYF",
+    "//9P3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE2NSByMzIyMiBiMzU2MDVhIC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAt",
+    "IENvcHlsZWZ0IDIwMDMtMjAyNSAtIGh0dHA6Ly93d3cudmlkZW9sYW4ub3JnL3gyNjQuaHRtbCAtIG9wdGlvbnM6IGNhYmFjPTAg",
+    "cmVmPTEgZGVibG9jaz0wOjA6MCBhbmFseXNlPTA6MCBtZT1kaWEgc3VibWU9MCBwc3k9MSBwc3lfcmQ9MS4wMDowLjAwIG1peGVk",
+    "X3JlZj0wIG1lX3JhbmdlPTE2IGNocm9tYV9tZT0xIHRyZWxsaXM9MCA4eDhkY3Q9MCBjcW09MCBkZWFkem9uZT0yMSwxMSBmYXN0",
+    "X3Bza2lwPTEgY2hyb21hX3FwX29mZnNldD0wIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAg",
+    "bnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTAg",
+    "d2VpZ2h0cD0wIGtleWludD0yNTAga2V5aW50X21pbj0xIHNjZW5lY3V0PTAgaW50cmFfcmVmcmVzaD0wIHJjPWNyZiBtYnRyZWU9",
+    "MCBjcmY9NTEuMCBxY29tcD0wLjYwIHFwbWluPTAgcXBtYXg9NjkgcXBzdGVwPTQgaXBfcmF0aW89MS40MCBhcT0wAIAAAAANZYiE",
+    "OhGKAAxwAD0dwAAAAA9BmiAUrwpd3d3d3d3d3d8AAAAHQZpAFa9XwAAAAAVBmmAVpQAAAAVBmoAVpQAAAAVBmqAVpQAAAAVBmsAV",
+    "pQAAAAVBmuAWpQAAAAVBmwAWpQAAAAVBmyAWpQAAAAVBm0AWpQ=="
+);
+
 fn tiny_mp4() -> Vec<u8> {
-    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
-    bytes.extend_from_slice(b"ftypisom");
-    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
-    bytes
+    use base64::Engine as _;
+    base64::engine::general_purpose::STANDARD
+        .decode(TINY_MP4_BASE64)
+        .expect("the tiny MP4 fixture decodes")
 }
 
 /// A complete RIFF/WAVE file declaring exactly `seconds` at 8 kHz 8-bit mono. The action's WAV
@@ -740,6 +767,129 @@ async fn narration_subtitles_and_marks_align() {
     assert_eq!(film_status, "active");
     assert_eq!(film_meta["content_type"], json!("video/mp4"));
     assert_eq!(film_meta["step"], json!("mux"));
+}
+
+/// Non-WAV narration formats accepted by the document store (MP3, OGG, FLAC) are measured with
+/// ffprobe, named with their own extension in the plan, and stretch their chapter to the
+/// narration duration exactly as WAV does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_wav_narration_formats_are_measured_and_stretched() {
+    use conveyor_media::common::process;
+    if !(process::available("ffmpeg") && process::available("ffprobe")) {
+        eprintln!("ffmpeg/ffprobe not installed; skipping the non-WAV narration case");
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let dir = std::env::temp_dir().join(format!("conveyor-demo-film-nonwav-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).expect("create the audio fixture dir");
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let formats = [
+        ("mp3", "audio/mpeg"),
+        ("ogg", "audio/ogg"),
+        ("flac", "audio/flac"),
+    ];
+    let mut audio_ids = Vec::new();
+    for (extension, content_type) in formats {
+        let path = dir.join(format!("voice.{extension}"));
+        let args: Vec<String> = [
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=2.5:sample_rate=48000",
+            "-ac",
+            "2",
+            &path.display().to_string(),
+        ]
+        .iter()
+        .map(|value| (*value).to_owned())
+        .collect();
+        let finished = process::run("ffmpeg", &args).await.expect("ffmpeg runs");
+        assert!(finished.ok(), "generate {extension}: {}", finished.tail());
+        let bytes = std::fs::read(&path).expect("read the generated narration");
+        let id = create_document(&running, extension, content_type, &bytes).await;
+        audio_ids.push((extension, id));
+    }
+    let clip_id = create_document(&running, "recorded clip", "video/mp4", &tiny_mp4()).await;
+    let chapters: Vec<Value> = audio_ids
+        .iter()
+        .map(|(extension, id)| {
+            json!({
+                "kind": "clip",
+                "source": clip_id.clone(),
+                "seconds": 1.0,
+                "narration": {"audio_document": id},
+                "captions": format!("Chapter {extension}"),
+            })
+        })
+        .collect();
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(&seeded, json!({"chapters": chapters})),
+    )
+    .await
+    .expect("the non-WAV narration composer succeeds");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let output = &outcome.body["output"];
+    let chapters_out = output["chapters"].as_array().expect("chapters");
+    assert_eq!(chapters_out.len(), 3);
+    let mut total = 0.0;
+    for chapter in chapters_out {
+        let duration = chapter["duration_s"].as_f64().unwrap();
+        assert!(
+            (duration - 2.5).abs() < 0.3,
+            "the 1 s chapter stretches to the ~2.5 s narration, got {duration}: {}",
+            outcome.body
+        );
+        assert_eq!(chapter["stretched"], json!(true));
+        total += duration;
+    }
+    assert!(
+        total > 7.0,
+        "three stretched chapters last ~7.5 s, got {total}: {}",
+        outcome.body
+    );
+    let film_duration = output["duration_s"].as_f64().expect("duration_s");
+    assert!(
+        (film_duration - total).abs() < 0.01,
+        "the film duration {film_duration} is the sum of the chapter durations {total}"
+    );
+
+    let plan = plan_document(&pg, &seeded).await;
+    let segments = plan["segments"].as_array().expect("plan segments");
+    assert_eq!(segments.len(), 3, "{plan}");
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let render_job = jobs
+        .iter()
+        .find(|job| job.0.as_str() == RENDER_KIND)
+        .expect("the timeline render job");
+    for (index, (extension, id)) in audio_ids.iter().enumerate() {
+        let name = format!("narration-{:04}.{extension}", index + 1);
+        let expected_input = format!("inputs/{name}");
+        let audio_track = segments[index]["edl"]["tracks"][1]
+            .as_object()
+            .unwrap_or_else(|| panic!("chapter {index} audio track: {plan}"));
+        assert_eq!(audio_track["kind"], json!("audio"));
+        assert_eq!(audio_track["clips"][0]["source"], json!(expected_input));
+        let input = render_job.2["inputs"]
+            .as_array()
+            .expect("render inputs")
+            .iter()
+            .find(|input| input["name"] == json!(name))
+            .unwrap_or_else(|| panic!("render input {name}: {}", render_job.2));
+        assert_eq!(input["document_id"], json!(id));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// DF-U2.3 — the standalone deck is emitted as `.pptx` and `.pdf` documents beside the film, the
@@ -1880,10 +2030,20 @@ async fn deck_theme_accepts_documents_and_inline_profiles() {
         .find(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
         .expect("the animated slide's video job");
     let payload = slide_job.2.to_string();
-    assert!(
-        payload.contains("#101418") && payload.contains("#01689B"),
-        "the theme's background/accent reach motion.brand: {payload}"
-    );
+    for needle in [
+        "#101418",
+        "#01689B",
+        "#1A2026",
+        "#2D3640",
+        "#E5F0F6",
+        "IBM Plex Sans",
+        "border-radius:8px",
+    ] {
+        assert!(
+            payload.contains(needle),
+            "the full theme profile reaches the animated page ({needle}): {payload}"
+        );
+    }
 
     // A stored design-theme document: accepted through validation and media.generate_deck.
     let theme_id = create_document(
@@ -1966,6 +2126,157 @@ async fn deck_theme_accepts_documents_and_inline_profiles() {
         );
         assert_eq!(error.errors[0].code.as_str(), code, "{theme}: {error:?}");
     }
+}
+
+/// Chapter animation and transition metadata reach the animated slide page, and the standalone
+/// deck carries the same metadata re-keyed onto the chapter's slide. A conflict between
+/// deck-level and chapter animation for the same slide is refused by field before any job.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn chapter_animation_and_transition_reach_the_motion_page_and_standalone_deck() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let worker = spawn_worker(&pg, seeded.tenant_id);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "animation": {
+                            "animations": {
+                                "slide_1": [{
+                                    "shape": "body",
+                                    "type": "wipe",
+                                    "trigger": "on_click",
+                                    "duration_ms": 350,
+                                    "delay_ms": 40,
+                                    "order": 1,
+                                    "direction": "right"
+                                }]
+                            }
+                        }
+                    }
+                ],
+                "deck": {
+                    "title": "Animated deck",
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {"layout": "bullets", "title": "Agenda", "bullets": ["one", "two"]}
+                    ]
+                },
+                "output": {"width": 1280, "height": 720, "fps": 24}
+            }),
+        ),
+    )
+    .await
+    .expect("the animated film composes");
+    worker.abort();
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let jobs = composed_jobs(&pg.super_pool, seeded.tenant_id).await;
+    let pages: Vec<String> = jobs
+        .iter()
+        .filter(|job| job.0.as_str() == PRODUCE_VIDEO_KIND)
+        .filter_map(|job| job.2["params"]["html"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(pages.len(), 2, "{jobs:?}");
+    let second = &pages[1];
+    assert!(
+        second.contains("data-role=\"bullet\" data-mark=\"40\""),
+        "{second}"
+    );
+    assert!(second.contains("data-dur=\"350\""), "{second}");
+    assert!(second.contains("data-effect=\"wipe\""), "{second}");
+    assert!(second.contains("data-direction=\"right\""), "{second}");
+    assert!(
+        second.contains("\"transition\": {\"kind\":\"fade\",\"duration_ms\":500}"),
+        "{second}"
+    );
+
+    let pptx_id = outcome.body["output"]["deck_pptx_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .expect("the deck pptx document id");
+    let pptx = document_bytes(&pg, seeded.tenant, pptx_id).await;
+    assert!(
+        pptx.windows(b"<p:timing".len())
+            .any(|window| window == b"<p:timing".as_slice()),
+        "the standalone deck carries the chapter's timing on its slide"
+    );
+    assert!(
+        pptx.windows(b"<p:transition".len())
+            .any(|window| window == b"<p:transition".as_slice()),
+        "the standalone deck carries the chapter's transition on its slide"
+    );
+
+    let conflict = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {"kind": "slide", "source": "0", "seconds": 2.0},
+                    {
+                        "kind": "slide",
+                        "source": "1",
+                        "seconds": 2.0,
+                        "animation": {
+                            "animations": {
+                                "slide_1": [{
+                                    "shape": "body",
+                                    "type": "fade",
+                                    "trigger": "on_click",
+                                    "duration_ms": 200,
+                                    "order": 1
+                                }]
+                            }
+                        }
+                    }
+                ],
+                "deck": {
+                    "title": "Conflict deck",
+                    "animation": {
+                        "animations": {
+                            "slide_2": [{
+                                "shape": "body",
+                                "type": "fade",
+                                "trigger": "on_click",
+                                "duration_ms": 200,
+                                "order": 1
+                            }]
+                        }
+                    },
+                    "slides": [
+                        {"layout": "title", "title": "Opening"},
+                        {"layout": "bullets", "title": "Agenda", "bullets": ["one"]}
+                    ]
+                }
+            }),
+        ),
+    )
+    .await
+    .expect_err("a chapter animation conflicting with deck.animation is refused");
+    assert_eq!(conflict.status, 422, "{conflict:?}");
+    assert_eq!(
+        conflict.errors[0].field, "chapters.1.animation",
+        "{conflict:?}"
+    );
+    assert_eq!(
+        conflict.errors[0].code, "animation_conflict",
+        "{conflict:?}"
+    );
 }
 
 /// FILM-X.1 — cross-segment transitions overlap consecutive chapters in the stored render plan:
