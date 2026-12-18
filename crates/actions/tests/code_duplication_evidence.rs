@@ -1116,7 +1116,6 @@ async fn writer_agent_cannot_fetch_full_artifact() {
         .lock()
         .expect("inference requests")
         .clone();
-    let request_text = serde_json::to_string(&inference).expect("inference request JSON");
     let tools: BTreeSet<String> = inference
         .iter()
         .flat_map(|request| request["tools"].as_array().into_iter().flatten())
