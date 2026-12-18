@@ -52,10 +52,17 @@ async fn provider(behaviour: &'static str) -> std::net::SocketAddr {
                     r#"data: {"id":"chatcmpl-stub","object":"chat.completion.chunk","created":0,"model":"metric-model","choices":[],"usage":{"prompt_tokens":9,"completion_tokens":6,"total_tokens":15}}"#,
                     "data: [DONE]",
                 ];
-                let frames: &[&str] = if behaviour == "tool_stream" {
-                    &tool_frames
-                } else {
-                    &text_frames
+                let thinking_frames = [
+                    r#"data: {"id":"chatcmpl-stub","object":"chat.completion.chunk","created":0,"model":"metric-model","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"think "},"finish_reason":null}]}"#,
+                    r#"data: {"id":"chatcmpl-stub","object":"chat.completion.chunk","created":0,"model":"metric-model","choices":[{"index":0,"delta":{"reasoning_content":"more"},"finish_reason":null}]}"#,
+                    r#"data: {"id":"chatcmpl-stub","object":"chat.completion.chunk","created":0,"model":"metric-model","choices":[{"index":0,"delta":{"content":"answer"},"finish_reason":"stop"}]}"#,
+                    r#"data: {"id":"chatcmpl-stub","object":"chat.completion.chunk","created":0,"model":"metric-model","choices":[],"usage":{"prompt_tokens":9,"completion_tokens":5,"total_tokens":14}}"#,
+                    "data: [DONE]",
+                ];
+                let frames: &[&str] = match behaviour {
+                    "tool_stream" => &tool_frames,
+                    "thinking_stream" => &thinking_frames,
+                    _ => &text_frames,
                 };
                 if behaviour == "slow_after_first" {
                     // The first frame arrives immediately; the rest are spaced past several
@@ -99,6 +106,24 @@ async fn provider(behaviour: &'static str) -> std::net::SocketAddr {
                     text,
                 )
                     .into_response();
+            }
+            if behaviour == "thinking" {
+                return axum::Json(json!({
+                    "id": "chatcmpl-stub",
+                    "model": "metric-model",
+                    "served_model": "metric-model",
+                    "choices": [{
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": "hello back",
+                            "reasoning_content": "reasoned first"
+                        },
+                        "finish_reason": "stop"
+                    }],
+                    "usage": {"prompt_tokens": 5, "completion_tokens": 9, "total_tokens": 14}
+                }))
+                .into_response();
             }
             if behaviour == "tool" {
                 return axum::Json(json!({
@@ -420,6 +445,10 @@ async fn a_streamed_turn_comes_back_as_the_anthropic_event_sequence() {
     assert!(body.contains("\"text\":\"stub \""));
     assert!(body.contains("\"text\":\"stream\""));
     assert_eq!(body.matches("event: content_block_stop").count(), 1);
+    assert!(
+        !body.contains("thinking"),
+        "a text-only stream gains no thinking events: {body}"
+    );
     assert!(body.contains("event: message_delta"));
     assert!(body.contains("\"output_tokens\":2"));
     assert!(
@@ -657,8 +686,8 @@ async fn thinking_and_effort_reach_a_forced_reasoning_effort_provider() {
     let body = seen.last().expect("the provider was dialled");
     assert_eq!(
         body["chat_template_kwargs"],
-        json!({"reasoning_effort": "medium"}),
-        "only the provider dialect spelling, at the requested level: {body}"
+        json!({"reasoning_effort": "high"}),
+        "medium is mapped onto the dialect's supported level: {body}"
     );
     assert!(
         body["chat_template_kwargs"]
@@ -710,6 +739,7 @@ async fn a_client_without_reasoning_fields_keeps_the_default_payload() {
 }
 
 /// @verify=RIR.3
+/// @verify=IRD.2
 #[tokio::test]
 async fn thinking_disabled_turns_reasoning_off() {
     let (address, captured) = recording_provider().await;
@@ -728,8 +758,156 @@ async fn thinking_disabled_turns_reasoning_off() {
     let body = seen.last().expect("the provider was dialled");
     assert_eq!(
         body["chat_template_kwargs"],
-        json!({"reasoning_effort": "none"}),
+        json!({"reasoning_effort": "off"}),
         "thinking disabled maps to the dialect's off value: {body}"
+    );
+}
+
+/// @verify=IRD.1
+#[tokio::test]
+async fn every_anthropic_effort_maps_to_a_value_each_dialect_supports() {
+    let efforts = ["minimal", "low", "medium", "high", "max", "xhigh", "none"];
+    for dialect in ["enable_thinking", "reasoning_effort"] {
+        for effort in efforts {
+            let (address, captured) = recording_provider().await;
+            let response = configured_forced(address, dialect)
+                .oneshot(message_request(json!({
+                    "model": "metric-model",
+                    "max_tokens": 64,
+                    "output_config": {"effort": effort},
+                    "messages": [{"role": "user", "content": "hello"}]
+                })))
+                .await
+                .expect("the route answers");
+            assert_eq!(response.status(), StatusCode::OK, "{dialect} {effort}");
+            let seen = captured.lock().expect("capture lock");
+            let body = seen.last().expect("the provider was dialled");
+            let kwargs = &body["chat_template_kwargs"];
+            if dialect == "reasoning_effort" {
+                let value = kwargs["reasoning_effort"]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("missing reasoning_effort for {effort}: {body}"));
+                assert!(
+                    ["xhigh", "high", "low", "off"].contains(&value),
+                    "unsupported provider value {value} for {effort}: {body}"
+                );
+                let expected = match effort {
+                    "minimal" | "low" => "low",
+                    "medium" | "high" | "max" | "xhigh" => "high",
+                    "none" => "off",
+                    _ => unreachable!(),
+                };
+                assert_eq!(value, expected, "{effort} mapping: {body}");
+                assert!(
+                    kwargs.get("enable_thinking").is_none(),
+                    "no conflicting spelling for {effort}: {body}"
+                );
+            } else {
+                let enabled = kwargs["enable_thinking"]
+                    .as_bool()
+                    .unwrap_or_else(|| panic!("non-boolean enable_thinking for {effort}: {body}"));
+                assert_eq!(
+                    enabled,
+                    effort != "none",
+                    "enable_thinking for {effort}: {body}"
+                );
+                assert!(
+                    kwargs.get("reasoning_effort").is_none(),
+                    "no conflicting spelling for {effort}: {body}"
+                );
+            }
+        }
+    }
+}
+
+/// @verify=IRD.3
+#[tokio::test]
+async fn reasoning_content_becomes_a_thinking_block_before_text() {
+    let address = provider("thinking").await;
+    let response = configured(address)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    let body: Value = serde_json::from_slice(&bytes).expect("an Anthropic message");
+    assert_eq!(
+        body["content"][0],
+        json!({"type": "thinking", "thinking": "reasoned first", "signature": ""})
+    );
+    assert_eq!(
+        body["content"][1],
+        json!({"type": "text", "text": "hello back"})
+    );
+    assert_eq!(
+        body["content"].as_array().expect("content").len(),
+        2,
+        "one thinking block and one text block: {body}"
+    );
+
+    let plain_address = provider("text").await;
+    let plain = configured(plain_address)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    let plain_bytes = axum::body::to_bytes(plain.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    let plain_body: Value = serde_json::from_slice(&plain_bytes).expect("an Anthropic message");
+    assert_eq!(
+        plain_body["content"],
+        json!([{"type": "text", "text": "hello back"}]),
+        "a response without reasoning is unchanged"
+    );
+}
+
+/// @verify=IRD.4
+#[tokio::test]
+async fn streamed_reasoning_becomes_thinking_deltas_before_text() {
+    let address = provider("thinking_stream").await;
+    let response = configured(address)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "stream": true,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    let body = String::from_utf8(bytes.to_vec()).expect("UTF-8 SSE");
+    assert!(
+        body.contains("\"type\":\"thinking\""),
+        "a thinking block opens: {body}"
+    );
+    assert_eq!(
+        body.matches("\"type\":\"thinking_delta\"").count(),
+        2,
+        "two reasoning deltas: {body}"
+    );
+    assert!(body.contains("\"thinking\":\"think \""), "{body}");
+    assert!(body.contains("\"thinking\":\"more\""), "{body}");
+    assert_eq!(body.matches("\"type\":\"text_delta\"").count(), 1, "{body}");
+    let thinking = body.find("\"type\":\"thinking\"").expect("thinking block");
+    let text = body.find("\"type\":\"text_delta\"").expect("text delta");
+    assert!(thinking < text, "thinking must precede text: {body}");
+    assert!(
+        body.trim_end()
+            .ends_with("event: message_stop\ndata: {\"type\":\"message_stop\"}"),
+        "the turn still finishes normally: {body}"
     );
 }
 
