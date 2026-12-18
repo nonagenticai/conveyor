@@ -853,6 +853,8 @@
     "project_dependencies.list",
     "project_requests.approve",
     "project_requests.create",
+    "project_requests.definition_start",
+    "project_requests.definition_synthesize",
     "project_requests.get",
     "project_requests.list",
     "project_requests.promote",

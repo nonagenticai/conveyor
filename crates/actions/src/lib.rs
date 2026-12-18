@@ -80,6 +80,8 @@ pub mod data_metadata;
 pub mod data_quality;
 // #161 P3: the deck toolkit — one action rendering the model to .pptx, PDF or PNG.
 pub mod deck;
+// S5.2 (D92, SPEC_V2 §6.9): the definition-meeting orchestration actions on `project_requests`.
+pub mod definition;
 // #1976 DS4: `decks.animate` — the detached composer that turns a deck into timed clips and a
 // video, one media.produce_video job per slide.
 pub mod deck_animate;

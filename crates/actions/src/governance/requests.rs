@@ -163,6 +163,20 @@ fn request_error(error: ProjectRequestStoreError, action: &str) -> ActionError {
                  accepted, got status {status} and stage {stage}"
             ),
         ),
+        ProjectRequestStoreError::DefinitionPending => ActionError::new(
+            409,
+            "definition_pending",
+            "the project request's definition approval is pending; approve the definition before \
+             approving or promoting the request",
+        ),
+        ProjectRequestStoreError::DefinitionNotApproved { status } => ActionError::new(
+            409,
+            "definition_not_approved",
+            format!(
+                "the project request's definition approval is {status}, not approved; the \
+                 definition must be approved before approving or promoting the request"
+            ),
+        ),
         ProjectRequestStoreError::Invalid(issues) => ActionError::invalid_input(
             issues
                 .into_iter()

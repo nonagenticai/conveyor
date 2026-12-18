@@ -320,6 +320,17 @@ pub enum ProjectRequestStoreError {
         /// The stored stage.
         stage: String,
     },
+    /// A `project_request.definition` was started for this request, but its approval is still
+    /// pending (or has not been raised yet); approve and promote must wait for the definition
+    /// decision.
+    #[error("the project request's definition approval is pending")]
+    DefinitionPending,
+    /// The latest `project_request.definition` approval linked to this request is not approved.
+    #[error("the project request's definition approval is {status}, not approved")]
+    DefinitionNotApproved {
+        /// The stored approval status (`rejected | voided | expired`).
+        status: String,
+    },
     /// The request moved between a clarification answer's read and its version-guarded update.
     #[error("the project request moved to version {current}")]
     Stale {
@@ -865,6 +876,98 @@ pub async fn get_project_request_tx(
     Ok(row.map(Into::into))
 }
 
+/// Lock one project request row (`FOR UPDATE`) and read it. The definition orchestration takes
+/// this lock so two starts or two syntheses for the same request serialise on the row before
+/// either reads the definition markers or raises an approval.
+pub async fn lock_project_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<ProjectRequestRecord>, ProjectRequestStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let row: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
+}
+
+/// True when a definition has been started for the request: a `project_request.definition`
+/// approval linked in `meta`, or the definition-brief architecture artefact written by
+/// `definition_start`. The marker does not depend on the brief's governed-asset kind or on the
+/// request's `scope_kind`, so changing `scope_kind` on a draft cannot start a second definition.
+pub async fn definition_started_for_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let started: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM approval
+              WHERE tenant_id = $1
+                AND kind = 'project_request.definition'
+                AND (meta->>'project_request_id' = $2 OR meta->>'request_id' = $2)
+         ) OR EXISTS (
+             SELECT 1 FROM architecture_artifact
+              WHERE tenant_id = $1
+                AND meta->>'role' = 'definition_brief'
+                AND meta->>'project_request_id' = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(started)
+}
+
+/// The newest `project_request.definition` approval linked to a request, in any status
+/// (`pending | approved | rejected | expired | voided`).
+pub async fn latest_definition_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> Result<Option<(Uuid, String)>, sqlx::Error> {
+    let row: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, status
+           FROM approval
+          WHERE tenant_id = $1
+            AND kind = 'project_request.definition'
+            AND (meta->>'project_request_id' = $2 OR meta->>'request_id' = $2)
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}
+
+/// Gate a request on its definition approval when one was started: a request with no definition
+/// keeps the existing approve → promote path; a request with a started definition needs its
+/// latest `project_request.definition` approval `approved` first.
+async fn ensure_definition_approved_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> Result<(), ProjectRequestStoreError> {
+    if !definition_started_for_request_tx(&mut *conn, tenant, request_id).await? {
+        return Ok(());
+    }
+    match latest_definition_approval_tx(&mut *conn, tenant, request_id).await? {
+        Some((_, status)) if status == "approved" => Ok(()),
+        Some((_, status)) if status == "pending" => {
+            Err(ProjectRequestStoreError::DefinitionPending)
+        }
+        Some((_, status)) => Err(ProjectRequestStoreError::DefinitionNotApproved { status }),
+        None => Err(ProjectRequestStoreError::DefinitionPending),
+    }
+}
+
 /// One page of intakes, newest first, keyset on `(created_at, id)`.
 ///
 /// `status` is validated against [`STATUSES`]; `cursor` is the pair from the last row of the
@@ -1083,6 +1186,7 @@ pub async fn approve_project_request_tx(
     if !issues.is_empty() {
         return Err(ProjectRequestStoreError::Invalid(issues));
     }
+    ensure_definition_approved_tx(&mut *conn, tenant, id).await?;
     let sql = format!(
         "UPDATE project_request
             SET status = 'approved', stage = 'accepted', version = version + 1,
@@ -1189,6 +1293,7 @@ async fn lock_promotable(
             stage: record.stage,
         });
     }
+    ensure_definition_approved_tx(&mut *conn, tenant, id).await?;
     if let Some(stored) = record.scope_kind.as_deref()
         && stored != expected_kind
     {

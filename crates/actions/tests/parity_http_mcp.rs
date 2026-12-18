@@ -5189,6 +5189,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("produce.walkthrough", json!({}), None),
         plain("programme_config.get", json!({}), None),
         plain("programme_config.set", json!({}), None),
+        plain("project_requests.definition_start", json!({}), None),
+        plain("project_requests.definition_synthesize", json!({}), None),
         plain("projects.children", json!({}), None),
         plain("projects.clone", json!({}), None),
         plain("projects.deliverable_create", json!({}), None),

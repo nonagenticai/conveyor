@@ -649,6 +649,61 @@ async fn definition_approval_id_tx(
     Ok(id.map(|id| id.to_string()))
 }
 
+/// The pending `project_request.definition` approval linked to a request (meta
+/// `project_request_id` or `request_id`), newest first. This is the same linkage the
+/// `definition` surface reads.
+pub async fn pending_definition_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> Result<Option<Uuid>, SurfaceStoreError> {
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id
+           FROM approval
+          WHERE tenant_id = $1
+            AND kind = 'project_request.definition'
+            AND status = 'pending'
+            AND (meta->>'project_request_id' = $2 OR meta->>'request_id' = $2)
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(id)
+}
+
+/// Void the pending `project_request.definition` approval of a request (a revision supersedes
+/// the previous draft). Returns the voided approval id when one was pending.
+pub async fn void_pending_definition_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+) -> Result<Option<Uuid>, SurfaceStoreError> {
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE approval
+            SET status = 'voided', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1
+            AND id = (
+                SELECT id
+                  FROM approval
+                 WHERE tenant_id = $1
+                   AND kind = 'project_request.definition'
+                   AND status = 'pending'
+                   AND (meta->>'project_request_id' = $2 OR meta->>'request_id' = $2)
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT 1
+            )
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(request_id.to_string())
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(id)
+}
+
 fn definition_outputs_from_json(value: &Value) -> Vec<DefinitionOutputRow> {
     let Some(items) = value.as_array() else {
         return Vec::new();

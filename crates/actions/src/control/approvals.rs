@@ -2141,6 +2141,16 @@ fn project_request_error(
                  accepted, got status {status} and stage {stage}"
             ),
         ),
+        RequestError::DefinitionPending => ActionError::new(
+            409,
+            "definition_pending",
+            "the project request's definition approval is pending".to_owned(),
+        ),
+        RequestError::DefinitionNotApproved { status } => ActionError::new(
+            409,
+            "definition_not_approved",
+            format!("the project request's definition approval is {status}, not approved"),
+        ),
         RequestError::UnknownStatus(status) => invalid(
             "status",
             "invalid_value",
