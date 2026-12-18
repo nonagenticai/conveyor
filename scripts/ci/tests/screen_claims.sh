@@ -34,7 +34,7 @@ run() {
 case "$id" in
   SCR.GAP.1)
     # Build the claims feed from the ledger and check it against the registry: every non-PROVEN
-    # screen row resolves to the open unit #2997; a closed recorded issue yields visibly.
+    # screen row names an OPEN unit (#2997); a closed or absent recorded issue is refused.
     python3 scripts/build-coverage.py >/dev/null 2>&1 || {
       echo "FAIL: SCR.GAP.1 — build-coverage.py failed"
       exit 1

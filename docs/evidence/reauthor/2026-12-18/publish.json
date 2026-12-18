@@ -1,0 +1,67 @@
+{
+  "actor_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "dry_run": false,
+  "failed": [],
+  "generated_at": "2026-12-18T17:10:43+00:00",
+  "items": [
+    {
+      "approval_id": "01a28a20-f4ff-7bcb-9c48-687791dc49dc",
+      "authoring_artefact": "/tmp/reauth-3043-worklist/ids-readyauthor.txt",
+      "decision": "approved",
+      "document_id": "01a28a20-d6ab-71bf-922b-80320ec9c2f1",
+      "gate": "01a28a20-f4ff-7bcb-9c48-687791dc49dc",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-18T17:10:48.580221Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a27f49-15d6-731d-b22f-454e49f22774",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a28a21-5e4e-7a3e-9dc9-db90989e1839",
+      "authoring_artefact": null,
+      "decision": "approved",
+      "document_id": "01a28a21-4056-719d-b6bc-165f02dd2e65",
+      "gate": "01a28a21-5e4e-7a3e-9dc9-db90989e1839",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-18T17:11:02.880483Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
+      "state": "published",
+      "version": 1
+    },
+    {
+      "approval_id": "01a28a21-91b4-7bf9-9f14-1c9ae594cd05",
+      "authoring_artefact": null,
+      "decision": "approved",
+      "document_id": "01a28a21-72d7-7696-aee6-23ee94aaad24",
+      "gate": "01a28a21-91b4-7bf9-9f14-1c9ae594cd05",
+      "owner_member_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "published_at": "2026-12-18T17:11:17.022881Z",
+      "published_version": 1,
+      "source": {
+        "source_published_at": null,
+        "source_version": 1,
+        "unpublished": true
+      },
+      "source_id": "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
+      "state": "published",
+      "version": 1
+    }
+  ],
+  "population": 3,
+  "routed": [],
+  "schema": "reauth-publish-receipt/v2",
+  "skipped": [],
+  "tenant": "nonagentic"
+}

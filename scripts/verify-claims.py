@@ -92,7 +92,7 @@ LIVE = "https://conveyor.nonagentic.ai"
 SCHEMA = "claims/v1"
 VERDICTS = ("PROVEN", "HONEST-EMPTY", "UNPROVEN", "FALSE", "MISSING")
 KINDS = ("screen", "project", "action", "output", "output-category", "instrument")
-PROJECT_REMEDIATION = "#2497"
+PROJECT_REMEDIATION = "#2997"
 INSTRUMENTS = (
     ("check-outputs", "docs/design/scripts/check-outputs.cjs"),
     ("check-coverage", "docs/design/scripts/check-coverage.cjs"),
@@ -810,6 +810,34 @@ def missing_published_outputs(ledger: dict, index: dict) -> list[str]:
     return sorted(published - recorded)
 
 
+def owner_problem(registry: dict[int, dict], value: object) -> str | None:
+    """Why a non-PROVEN row's remediation issue cannot own its gap, or None when it can.
+
+    A non-PROVEN row must name an existing OPEN `unit` in the committed issue registry: a
+    closed, absent or non-unit issue cannot finish an open gap (#3043).
+    """
+    if value is None or not str(value).strip():
+        return "is absent (a non-PROVEN row must name an OPEN unit)"
+    digits = str(value).strip().lstrip("#").strip()
+    if not digits.isdigit():
+        return f"{value!r} is not an issue number"
+    number = int(digits)
+    issue = registry.get(number)
+    if issue is None:
+        return f"#{number} is absent from issues.json (a non-PROVEN row must name an OPEN unit)"
+    state = issue.get("state")
+    if state != "OPEN":
+        return f"#{number} is {state}, not OPEN (a non-PROVEN row must name an OPEN unit)"
+    labels = {
+        label.get("name")
+        for label in issue.get("labels", [])
+        if isinstance(label, dict)
+    }
+    if "unit" not in labels:
+        return f"#{number} carries no unit label (a non-PROVEN row must name an OPEN unit)"
+    return None
+
+
 def check_rows(
     ledger: dict,
     *,
@@ -822,6 +850,16 @@ def check_rows(
     failures: list[str] = []
     if ledger.get("schema") != SCHEMA:
         failures.append(f"schema is {ledger.get('schema')!r}, expected {SCHEMA!r}")
+    registry: dict[int, dict] | None = None
+    if root is not None:
+        registry_path = root / "docs" / "design" / "data" / "issues.json"
+        if registry_path.is_file():
+            document = json.loads(read(registry_path))
+            registry = {
+                issue["number"]: issue
+                for issue in document.get("issues", [])
+                if isinstance(issue, dict) and "number" in issue
+            }
     if write_rows is None:
         # The sweep records each action's effect in its own evidence, so the write set is in the
         # ledger. A caller may widen it with the bindings file's names.
@@ -918,6 +956,13 @@ def check_rows(
             failures.append(f"{row_id}: FALSE without a remediation issue")
         if verdict in ("UNPROVEN", "HONEST-EMPTY") and not row.get("reason"):
             failures.append(f"{row_id}: {verdict} without a reason")
+        if verdict != "PROVEN" and registry is not None:
+            owner = row.get("remediation_issue")
+            problem = owner_problem(registry, owner)
+            if problem:
+                failures.append(
+                    f"{row_id}: {verdict} remediation_issue {owner} {problem}"
+                )
     return failures
 
 
@@ -3609,6 +3654,57 @@ def self_test() -> None:
     assert any("remediation" in failure for failure in check_rows({"schema": SCHEMA, "rows": [false_row]}, staleness=False, now=now))
     false_row["remediation_issue"] = "#1"
     assert check_rows({"schema": SCHEMA, "rows": [false_row]}, staleness=False, now=now) == []
+
+    # #3043: a non-PROVEN row must name an existing OPEN unit in the committed registry.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as registry_tmp:
+        registry_root = pathlib.Path(registry_tmp)
+        registry_dir = registry_root / "docs" / "design" / "data"
+        registry_dir.mkdir(parents=True)
+        (registry_dir / "issues.json").write_text(
+            json.dumps(
+                {
+                    "issues": [
+                        {"number": 2997, "state": "OPEN", "labels": [{"name": "unit"}]},
+                        {"number": 1, "state": "CLOSED", "labels": [{"name": "unit"}]},
+                        {"number": 2, "state": "OPEN", "labels": []},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        def owned(row_id: str, owner: object) -> dict:
+            return {
+                "id": row_id,
+                "kind": "screen",
+                "verdict": "UNPROVEN",
+                "reason": "not proven",
+                "remediation_issue": owner,
+            }
+
+        clean = {"schema": SCHEMA, "rows": [owned("screen:open", "#2997")]}
+        assert check_rows(clean, staleness=False, now=now, root=registry_root) == [], (
+            check_rows(clean, staleness=False, now=now, root=registry_root)
+        )
+        cases = (
+            (owned("screen:closed", "#1"), ("screen:closed", "UNPROVEN", "#1", "CLOSED")),
+            (owned("screen:absent", "#7777"), ("screen:absent", "UNPROVEN", "#7777", "absent")),
+            (owned("screen:nounit", "#2"), ("screen:nounit", "UNPROVEN", "#2", "unit")),
+            (owned("screen:unowned", None), ("screen:unowned", "UNPROVEN", "None", "absent")),
+        )
+        for row, expected in cases:
+            refused = check_rows(
+                {"schema": SCHEMA, "rows": [row]},
+                staleness=False,
+                now=now,
+                root=registry_root,
+            )
+            assert any(all(token in failure for token in expected) for failure in refused), (
+                row,
+                refused,
+            )
 
     unknown = {"id": "screen:b", "kind": "screen", "verdict": "MAYBE"}
     assert any("unknown verdict" in failure for failure in check_rows({"schema": SCHEMA, "rows": [unknown]}, staleness=False, now=now))
