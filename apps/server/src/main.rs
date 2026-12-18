@@ -326,12 +326,13 @@ enum AdminCommand {
         write: Option<PathBuf>,
     },
     /// Seal a tenant's BYO token for an upstream service (`laya`, `inference`, `speech`, `strata`,
-    /// `lean4`, `image_gen`). Never prints it.
+    /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`). Never prints it.
     UpstreamToken {
         /// The tenant slug.
         #[arg(long)]
         tenant: String,
-        /// The service whose bearer this token is.
+        /// The service whose bearer this token is (`laya`, `inference`, `speech`, `strata`,
+        /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`).
         #[arg(long, value_enum)]
         service: admin::upstream_tokens::UpstreamService,
         /// Mint the token through the licences API (the tenant's per-app licence).
