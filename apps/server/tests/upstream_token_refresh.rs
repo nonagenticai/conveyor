@@ -412,6 +412,7 @@ async fn a_refused_mint_leaves_the_row_unchanged() {
 
 /// @verify=token-refresh-scheduled
 /// @verify=IMG.P3.1
+/// @verify=UPSTREAM-REFRESH.P2.4
 #[tokio::test]
 async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     set_kek();
@@ -427,6 +428,11 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     let tenant = a_tenant(&db).await;
     seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
     seed_secret(&db, tenant, "image_gen.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "tts.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "vlm.token", &minted_envelope()).await;
+    let other_tenant = a_tenant(&db).await;
+    let other_before = minted_envelope();
+    seed_secret(&db, other_tenant, "ocr.token", &other_before).await;
 
     let stub = Stub::start(false).await;
     let config = conveyor_server::Config::from_lookup({
@@ -476,6 +482,24 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
     assert_eq!(image_after["token"], "fresh-licence-token");
     assert_eq!(image_after["licence_id"], "lic-conveyor");
 
+    // The scheduled tick walks the service_endpoint rows too for its own tenant only.
+    for secret in ["tts.token", "vlm.token"] {
+        let after: Value = serde_json::from_slice(
+            &open_secret(&db, tenant, secret)
+                .await
+                .expect("the service_endpoint row"),
+        )
+        .expect("a JSON envelope");
+        assert_eq!(after["token"], "fresh-licence-token", "{secret}");
+        assert_eq!(after["source"], "licences", "{secret}");
+        assert_eq!(after["licence_id"], "lic-conveyor", "{secret}");
+    }
+    assert_eq!(
+        open_secret(&db, other_tenant, "ocr.token").await,
+        Some(other_before.into_bytes()),
+        "a different tenant's row is untouched by the scheduled tenant's tick"
+    );
+
     let calls = stub.calls();
     assert!(
         calls.iter().any(|uri| uri == "/token"),
@@ -498,5 +522,276 @@ async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
             .iter()
             .any(|uri| uri.contains("/licenses/lic-conveyor/tokens")),
         "the dispatch arm minted image_gen on the active licence: {calls:?}"
+    );
+}
+
+const NEW_SERVICE_SECRETS: [&str; 4] = ["tts.token", "asr.token", "vlm.token", "ocr.token"];
+
+/// Existing service paths stay unchanged: inference refreshes through its bundle-token app,
+/// legacy speech keeps `speech.token` through app `speech`, and a raw laya token is skipped
+/// untouched because it is not a licences envelope.
+#[tokio::test]
+async fn inference_and_legacy_speech_keep_their_bundle_mints_and_raw_laya_is_skipped() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    seed_secret(&db, tenant, "inference.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "speech.token", &minted_envelope()).await;
+    let raw_laya = "raw-laya-internal-token";
+    seed_secret(&db, tenant, "laya.token", raw_laya).await;
+
+    let stub = Stub::start(false).await;
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
+
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
+
+    assert_eq!(report.refreshed.len(), 2, "{report:?}");
+    for secret in ["inference.token", "speech.token"] {
+        assert!(
+            report
+                .refreshed
+                .iter()
+                .any(|filled| filled.secret == secret),
+            "{secret} keeps its bundle mint path: {report:?}"
+        );
+        let after: Value = serde_json::from_slice(
+            &open_secret(&db, tenant, secret)
+                .await
+                .expect("the bundle-held row"),
+        )
+        .expect("a JSON envelope");
+        assert_eq!(after["token"], "fresh-token", "{secret}");
+        assert_eq!(after["source"], "licences", "{secret}");
+    }
+    assert_eq!(report.skipped, vec!["laya.token"], "{report:?}");
+    assert!(report.kept.is_empty(), "{report:?}");
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(
+        open_secret(&db, tenant, "laya.token").await,
+        Some(raw_laya.as_bytes().to_vec()),
+        "a raw laya token is byte-identical and never forced onto a bundle"
+    );
+    let calls = stub.calls();
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/bundle-token") && uri.contains("app=inference-router")),
+        "inference keeps its bundle-token mint: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/bundle-token") && uri.contains("app=speech")),
+        "legacy speech keeps its speech-app bundle mint: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|uri| uri.contains("app=laya")),
+        "a raw laya row is never minted: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|uri| uri.contains("/licenses/active")),
+        "no bundle-held or raw row uses the active-licence route: {calls:?}"
+    );
+}
+
+/// @verify=UPSTREAM-REFRESH.P2.1 — the refresh rotates an old minted envelope for each new
+/// service_endpoint secret on the tenant's active conveyor licence, never through bundle-token.
+#[tokio::test]
+async fn every_new_service_minted_envelope_is_rotated_on_the_conveyor_licence() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    for name in NEW_SERVICE_SECRETS {
+        seed_secret(&db, tenant, name, &minted_envelope()).await;
+    }
+
+    let stub = Stub::start(false).await;
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
+
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
+
+    assert_eq!(report.refreshed.len(), 4, "{report:?}");
+    assert!(report.skipped.is_empty(), "{report:?}");
+    assert!(report.kept.is_empty(), "{report:?}");
+    assert!(report.failed.is_empty(), "{report:?}");
+    for name in NEW_SERVICE_SECRETS {
+        assert!(
+            report.refreshed.iter().any(|filled| filled.secret == name),
+            "{name} is in the refresh walk: {report:?}"
+        );
+        let after: Value = serde_json::from_slice(
+            &open_secret(&db, tenant, name)
+                .await
+                .expect("the service_endpoint row"),
+        )
+        .expect("a JSON envelope");
+        assert_eq!(after["token"], "fresh-licence-token", "{name}");
+        assert_eq!(after["source"], "licences", "{name}");
+        assert_eq!(after["licence_id"], "lic-conveyor", "{name}");
+        assert_eq!(after["expires_at"], "2030-01-01T00:00:00Z", "{name}");
+    }
+
+    let calls = stub.calls();
+    let active: Vec<&String> = calls
+        .iter()
+        .filter(|uri| uri.contains("/licenses/active"))
+        .collect();
+    assert_eq!(active.len(), 4, "{calls:?}");
+    assert!(
+        active.iter().all(|uri| uri.contains("app_key=conveyor")),
+        "every new-service refresh reads the active conveyor licence: {calls:?}"
+    );
+    let tokens: Vec<&String> = calls
+        .iter()
+        .filter(|uri| uri.contains("/licenses/lic-conveyor/tokens"))
+        .collect();
+    assert_eq!(tokens.len(), 4, "{calls:?}");
+    assert!(
+        !calls.iter().any(|uri| uri.contains("/bundle-token")),
+        "the new-service rows never mint through bundle-token: {calls:?}"
+    );
+}
+
+/// @verify=UPSTREAM-REFRESH.P2.2 — raw BYO rows for the new services are skipped and stay
+/// byte-identical, with no mint call.
+#[tokio::test]
+async fn raw_new_service_tokens_are_skipped_byte_identical() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    for (name, raw) in [
+        ("tts.token", "raw-tts-token"),
+        ("asr.token", "raw-asr-token"),
+        ("vlm.token", "raw-vlm-token"),
+        ("ocr.token", "raw-ocr-token"),
+    ] {
+        seed_secret(&db, tenant, name, raw).await;
+    }
+
+    let stub = Stub::start(false).await;
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
+
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
+
+    assert!(report.refreshed.is_empty(), "{report:?}");
+    assert!(report.kept.is_empty(), "{report:?}");
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(report.skipped, NEW_SERVICE_SECRETS.to_vec(), "{report:?}");
+    for (name, raw) in [
+        ("tts.token", "raw-tts-token"),
+        ("asr.token", "raw-asr-token"),
+        ("vlm.token", "raw-vlm-token"),
+        ("ocr.token", "raw-ocr-token"),
+    ] {
+        assert_eq!(
+            open_secret(&db, tenant, name).await,
+            Some(raw.as_bytes().to_vec()),
+            "{name} is byte-identical"
+        );
+    }
+    assert!(
+        stub.calls().is_empty(),
+        "a raw row is never sent to the minters: {:?}",
+        stub.calls()
+    );
+}
+
+/// @verify=UPSTREAM-REFRESH.P2.3 — a fresh 365-day envelope for the new services is kept
+/// byte-identical and a near-expiry one (inside the six-hour window) is re-minted.
+#[tokio::test]
+async fn fresh_new_service_envelopes_are_kept_until_near_expiry() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let fresh = envelope_expiring_in(365 * 24, "365-day-token");
+    for name in NEW_SERVICE_SECRETS {
+        seed_secret(&db, tenant, name, &fresh).await;
+    }
+
+    let stub = Stub::start(false).await;
+    let client = LicenceSyncClient::new(&stub.base).expect("the licences client");
+    let clients = MintClients {
+        bundle_minter: Some(&client),
+        session_client: Some(&client),
+        ..Default::default()
+    };
+
+    let report = refresh_minted_tokens(&db.runtime, clients, tenant).await;
+
+    assert_eq!(report.kept, NEW_SERVICE_SECRETS.to_vec(), "{report:?}");
+    assert!(report.refreshed.is_empty(), "{report:?}");
+    assert!(report.failed.is_empty(), "{report:?}");
+    for name in NEW_SERVICE_SECRETS {
+        assert_eq!(
+            open_secret(&db, tenant, name).await,
+            Some(fresh.clone().into_bytes()),
+            "{name} stays byte-identical while fresh"
+        );
+    }
+    assert!(
+        stub.calls().is_empty(),
+        "a fresh active-licence row is not re-minted: {:?}",
+        stub.calls()
+    );
+
+    // Inside the six-hour window the same rows ARE re-minted on the licence route.
+    let near_tenant = a_tenant(&db).await;
+    let near = envelope_expiring_in(5, "near-expiry-token");
+    for name in NEW_SERVICE_SECRETS {
+        seed_secret(&db, near_tenant, name, &near).await;
+    }
+    let near_report = refresh_minted_tokens(&db.runtime, clients, near_tenant).await;
+
+    assert!(near_report.kept.is_empty(), "{near_report:?}");
+    assert!(near_report.failed.is_empty(), "{near_report:?}");
+    assert_eq!(near_report.refreshed.len(), 4, "{near_report:?}");
+    for name in NEW_SERVICE_SECRETS {
+        assert!(
+            near_report
+                .refreshed
+                .iter()
+                .any(|filled| filled.secret == name),
+            "{name} is re-minted near expiry: {near_report:?}"
+        );
+        let after: Value = serde_json::from_slice(
+            &open_secret(&db, near_tenant, name)
+                .await
+                .expect("the service_endpoint row"),
+        )
+        .expect("a JSON envelope");
+        assert_eq!(after["token"], "fresh-licence-token", "{name}");
+        assert_eq!(after["licence_id"], "lic-conveyor", "{name}");
+    }
+    let calls = stub.calls();
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|uri| uri.contains("/licenses/active"))
+            .count(),
+        4,
+        "{calls:?}"
+    );
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|uri| uri.contains("/licenses/lic-conveyor/tokens"))
+            .count(),
+        4,
+        "{calls:?}"
     );
 }

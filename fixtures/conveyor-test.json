@@ -1,7 +1,11 @@
 {
   "version": 1,
   "note": "Runtime fixture for the DB-registered conveyor-test tenant (#2970). Loaded by `conveyor migrate --test-tenant fixtures/conveyor-test.json` and by tests through conveyor_store::test_tenant::register_test_tenant; every value becomes an ordinary database row — no include_dir! seed and no committed receipt.",
-  "tenant": { "slug": "conveyor-test", "name": "Conveyor Test" },
+  "tenant": {
+    "id": "0198c0de-0000-7000-8000-000000002970",
+    "slug": "conveyor-test",
+    "name": "Conveyor Test"
+  },
   "principal": {
     "subject": "dev:test",
     "email": "test@dev.invalid",
