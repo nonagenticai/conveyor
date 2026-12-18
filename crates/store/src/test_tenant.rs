@@ -6,6 +6,12 @@
 //! becomes an ordinary database row for the fixture's tenant. A second run is idempotent: it
 //! creates no new rows and changes no existing ids.
 //!
+//! The tenant is keyed by the deterministic test-only id declared as `tenant.id` in the fixture.
+//! If `tenant.slug` is already owned by a tenant whose id differs, registration refuses with
+//! [`TestTenantError::SlugCollision`] without writing any row — it never attaches fixture rows or
+//! membership to an unrelated existing tenant. If `tenant.id` is already owned by a tenant with
+//! a different slug, registration refuses with [`TestTenantError::TenantIdCollision`].
+//!
 //! The served-model policy is the repository data document `seed/model-aliases.json`. The
 //! fixture's declared `model_refs` and every agent's `model_ref` must be a subset of it, so a
 //! test tenant cannot silently pin an unserved alias.
@@ -44,6 +50,32 @@ pub enum TestTenantError {
     /// A tenant id could not be constructed.
     #[error("test-tenant id: {0}")]
     Id(#[from] conveyor_domain::IdError),
+    /// The fixture's slug is already owned by a tenant with a different id.
+    #[error(
+        "test-tenant slug collision: tenant {slug:?} exists with id {existing_id}, \
+         expected fixture id {expected_id}"
+    )]
+    SlugCollision {
+        /// The fixture's declared slug.
+        slug: String,
+        /// The id of the tenant that already owns the slug.
+        existing_id: Uuid,
+        /// The deterministic test-only id declared by the fixture.
+        expected_id: Uuid,
+    },
+    /// The fixture's declared id is already owned by a tenant with a different slug.
+    #[error(
+        "test-tenant id collision: tenant id {expected_id} exists with slug {existing_slug:?}, \
+         expected slug {expected_slug:?}"
+    )]
+    TenantIdCollision {
+        /// The deterministic test-only id declared by the fixture.
+        expected_id: Uuid,
+        /// The slug declared by the fixture.
+        expected_slug: String,
+        /// The slug of the tenant that already owns the id.
+        existing_slug: String,
+    },
     /// A parent row was not visible in the tenant scope.
     #[error("test-tenant parent: {0}")]
     Parent(#[from] crate::parent::ParentError),
@@ -98,6 +130,7 @@ struct Fixture {
 
 #[derive(Debug, Deserialize)]
 struct TenantSpec {
+    id: String,
     slug: String,
     name: String,
 }
@@ -317,6 +350,7 @@ fn validate(fixture: &Fixture) -> Result<(), TestTenantError> {
             fixture.version
         )));
     }
+    TenantId::parse(&fixture.tenant.id)?;
     if fixture.tenant.slug.trim().is_empty() {
         return Err(TestTenantError::Invalid("tenant.slug is empty".to_owned()));
     }
@@ -392,7 +426,10 @@ fn validate(fixture: &Fixture) -> Result<(), TestTenantError> {
 /// Read, validate and register the fixture at `fixture_path` as ordinary database rows.
 ///
 /// Idempotent: a second run inserts nothing and returns `created == 0`; the existing rows keep
-/// their ids. The caller enforces the development/test `APP_ENV` gate (the CLI does).
+/// their ids. The tenant is resolved by the deterministic test-only `tenant.id` declared in the
+/// fixture, never by slug alone: a slug owned by a tenant with a different id is refused with
+/// [`TestTenantError::SlugCollision`] before any row is written. The caller enforces the
+/// development/test `APP_ENV` gate (the CLI does).
 pub async fn register_test_tenant(
     pool: &PgPool,
     fixture_path: &Path,
@@ -401,27 +438,86 @@ pub async fn register_test_tenant(
     let fixture: Fixture = serde_json::from_str(&text)?;
     validate(&fixture)?;
 
+    let expected_tenant_id = TenantId::parse(&fixture.tenant.id)?.as_uuid();
     let mut counts = TestTenantCounts::default();
 
-    let tenant_id: Uuid = match sqlx::query_scalar(
-        "INSERT INTO tenant (slug, name) VALUES ($1, $2)
-         ON CONFLICT (slug) DO NOTHING RETURNING id",
-    )
-    .bind(&fixture.tenant.slug)
-    .bind(&fixture.tenant.name)
-    .fetch_optional(pool)
-    .await?
-    {
-        Some(id) => {
-            counts.created += 1;
-            id
+    let existing_by_slug: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+            .bind(&fixture.tenant.slug)
+            .fetch_optional(pool)
+            .await?;
+    let tenant_id: Uuid = match existing_by_slug {
+        Some(existing_id) if existing_id == expected_tenant_id => {
+            counts.existing += 1;
+            existing_id
+        }
+        Some(existing_id) => {
+            return Err(TestTenantError::SlugCollision {
+                slug: fixture.tenant.slug.clone(),
+                existing_id,
+                expected_id: expected_tenant_id,
+            });
         }
         None => {
-            counts.existing += 1;
-            sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
-                .bind(&fixture.tenant.slug)
-                .fetch_one(pool)
-                .await?
+            let inserted: Option<Uuid> = sqlx::query_scalar(
+                "INSERT INTO tenant (id, slug, name) VALUES ($1, $2, $3)
+                 ON CONFLICT DO NOTHING RETURNING id",
+            )
+            .bind(expected_tenant_id)
+            .bind(&fixture.tenant.slug)
+            .bind(&fixture.tenant.name)
+            .fetch_optional(pool)
+            .await?;
+            match inserted {
+                Some(id) => {
+                    counts.created += 1;
+                    id
+                }
+                None => {
+                    // A concurrent registration or an id owner won the insert. Classify the
+                    // existing row without mutating anything.
+                    let by_slug: Option<Uuid> =
+                        sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+                            .bind(&fixture.tenant.slug)
+                            .fetch_optional(pool)
+                            .await?;
+                    match by_slug {
+                        Some(existing_id) if existing_id != expected_tenant_id => {
+                            return Err(TestTenantError::SlugCollision {
+                                slug: fixture.tenant.slug.clone(),
+                                existing_id,
+                                expected_id: expected_tenant_id,
+                            });
+                        }
+                        Some(existing_id) => {
+                            counts.existing += 1;
+                            existing_id
+                        }
+                        None => {
+                            let existing_slug: Option<String> =
+                                sqlx::query_scalar("SELECT slug FROM tenant WHERE id = $1")
+                                    .bind(expected_tenant_id)
+                                    .fetch_optional(pool)
+                                    .await?;
+                            match existing_slug {
+                                Some(existing_slug) => {
+                                    return Err(TestTenantError::TenantIdCollision {
+                                        expected_id: expected_tenant_id,
+                                        expected_slug: fixture.tenant.slug.clone(),
+                                        existing_slug,
+                                    });
+                                }
+                                None => {
+                                    return Err(TestTenantError::Invalid(format!(
+                                        "tenant insert conflicted with no visible tenant row for \
+                                         id {expected_tenant_id}"
+                                    )));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     };
     counts.tenant_id = tenant_id;
