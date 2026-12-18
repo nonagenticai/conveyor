@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # @verify=CONV.COD.5 — the #2785 live wiring and no-bash broker proof harness is present.
+# @verify=COD-DUP4-CAPS — the harness also asserts the live capabilities probe checks the
+# analyze duplication runtime contract (analyze_blocks, block thresholds, coding.duplication/4).
 #
 # Bounded CI-runnable presence check (no live cluster, kubectl, SSH or coding job): proves the
 # harness files exist and are executable, parse cleanly, the coding toolkit carries its 28 tools
@@ -52,6 +54,9 @@ for marker in (
     "jobs_events",
     "jobs_files",
     "jobs_cancel",
+    "analyze_blocks",
+    "block_min_tokens",
+    "coding.duplication/4",
 ):
     assert marker in source, f"coding_live_proof.py lacks the {marker} scenario"
 
@@ -87,3 +92,4 @@ print("coding live proof harness present and valid (no live calls)")
 PY
 
 echo "ok: CONV.COD.5 the #2785 live wiring harness is present, parseable and backed by the 28-tool toolkit (live execution deferred to #2785)"
+echo "ok: COD-DUP4-CAPS the live capabilities probe checks runner_capabilities.analyze_blocks, the duplication block thresholds and coding.duplication/4"

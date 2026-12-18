@@ -386,6 +386,28 @@ SCREEN_OVERRIDES = {
         "evidence": ["docs/design/v2.js"],
         "gap": None,
     },
+    # The Risk destination (#2965) computes the risk dashboard on the client from the published
+    # snapshot's `msp.register_items` (kind risk) and `msp.wbs_nodes`, mirroring the app's
+    # `risks.dashboard`: totals, 5×5 inherent heatmap, top risks, mitigation plans and linked
+    # work-package progress. No fixture renders on the public path; the status is explicit
+    # because the page function is `riskPage`, which the generic body scan resolves the same way
+    # but the override names the source.
+    "risk": {
+        "status": "live",
+        "evidence": ["docs/design/v2.js"],
+        "gap": None,
+    },
+    # The Governance & compliance destination (#2983) computes the governance and compliance
+    # posture on the client from the published snapshot only — architecture boards/decisions,
+    # approvals, policies (when published), compliance reviews/waivers, the compliance register
+    # (obligations, controls, assessments, tests, findings, CAPA, exceptions) and the commitments
+    # calendar — mirroring `governance.dashboard` / `compliance.dashboard`. No fixture renders on
+    # the public path; the override names the source because the page function is camelCase.
+    "governance": {
+        "status": "live",
+        "evidence": ["docs/design/v2.js"],
+        "gap": None,
+    },
     # The MSP destination is live: signed in its five tabs read/write the programme store, and
     # signed out it renders the published `msp` snapshot read-only (issue #305). The status is
     # explicit because the page function is camelCase, which the generic body scan does not

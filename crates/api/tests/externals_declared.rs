@@ -152,8 +152,13 @@ fn no_handler_calls_a_service_directly() {
     //     `harness_unavailable` refusal recorded against the bundle digest, and cannot be a
     //     `HandlerRef::External` passthrough because it writes the publish event in the same
     //     transaction. Same shape as `run_gate.rs`. Added 2026-12-15.
+    //   * `github_app.rs` — #2971's GitHub App credential transport used by `github.rs` / `blog.publish`:
+    //     the App JWT sign and installation-token mint (with its own bounded timeout, cache and
+    //     fail-closed error mapping) cannot be an engine `HandlerRef::External` passthrough because
+    //     the App key is a sealed repository credential and the token is minted per call. Same shape
+    //     as `github.rs`. Added 2026-12-17.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 24] = [
+    const ALLOWED: [&str; 25] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -161,6 +166,7 @@ fn no_handler_calls_a_service_directly() {
         "strata.rs",
         "webhook.rs",
         "github.rs",
+        "github_app.rs",
         "youtube.rs",
         "compose.rs",
         "probe.rs",

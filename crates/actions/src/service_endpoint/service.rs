@@ -5,7 +5,9 @@
 //! registry's `service` key, the deployment environment variable and whether a tenant may
 //! register the service at all. The engine resolves **tenant row → env → `unconfigured`**; a
 //! platform hint is advertised only where one is verified, and the destination URL is ordinary
-//! configuration while the `<service>.token` credential stays write-only.
+//! configuration while the `<service>.token` credential stays write-only. `image_gen` is BYO
+//! only: it has no deployment environment variable and no platform hint, so its tenant row is the
+//! only destination.
 //!
 //! The legacy alias `llm` normalises to `inference` at every boundary, so it is never stored.
 
@@ -31,8 +33,9 @@ pub struct Service {
     pub key: &'static str,
     /// The human label a console shows.
     pub label: &'static str,
-    /// The deployment environment variable that names a default destination.
-    pub env_var: &'static str,
+    /// The deployment environment variable that names a default destination, when the service may
+    /// fall back to one. `None` means the tenant row is the only destination.
+    pub env_var: Option<&'static str>,
     /// Whether a tenant may register this service in `tenant_service_endpoint`.
     pub tenant_registrable: bool,
     /// The platform default a `get` may advertise, when one is verified.
@@ -52,7 +55,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: INFERENCE,
         label: "Inference",
-        env_var: "CONVEYOR_EXTERNAL_INFERENCE_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_INFERENCE_URL"),
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::DeploymentDefault),
         settings: &["model"],
@@ -61,7 +64,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "tts",
         label: "Text to speech",
-        env_var: "CONVEYOR_EXTERNAL_TTS_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_TTS_URL"),
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/tts/")),
         settings: &["language", "model", "voice"],
@@ -70,7 +73,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "asr",
         label: "Transcription",
-        env_var: "CONVEYOR_EXTERNAL_ASR_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_ASR_URL"),
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/asr/")),
         settings: &["language", "model"],
@@ -79,16 +82,17 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "image_gen",
         label: "Image generation",
-        env_var: "CONVEYOR_EXTERNAL_IMAGE_GEN_URL",
+        // BYO only: the tenant row is the only destination; there is no env fallback or hint.
+        env_var: None,
         tenant_registrable: true,
-        platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/image-gen/")),
+        platform_hint: None,
         settings: &["model", "size"],
         setting_values: &[],
     },
     Service {
         key: "video_gen",
         label: "Video generation",
-        env_var: "CONVEYOR_EXTERNAL_VIDEO_GEN_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_VIDEO_GEN_URL"),
         tenant_registrable: true,
         // No local video service exists: the tenant registers an external provider.
         platform_hint: None,
@@ -100,7 +104,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "vlm",
         label: "Vision",
-        env_var: "CONVEYOR_EXTERNAL_VLM_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_VLM_URL"),
         tenant_registrable: true,
         // No verified public route at the baseline: the tenant row is the only destination.
         platform_hint: None,
@@ -110,7 +114,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "ocr",
         label: "OCR",
-        env_var: "CONVEYOR_EXTERNAL_OCR_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_OCR_URL"),
         tenant_registrable: true,
         // No verified public route at the baseline: the tenant row is the only destination.
         platform_hint: None,
@@ -120,7 +124,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "laya",
         label: "Laya",
-        env_var: "CONVEYOR_EXTERNAL_LAYA_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_LAYA_URL"),
         tenant_registrable: true,
         platform_hint: Some(PlatformHint::Url("https://api.nonagentic.ai/laya/")),
         settings: &[],
@@ -129,7 +133,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "webscraper",
         label: "Web scraper",
-        env_var: "CONVEYOR_EXTERNAL_WEBSCRAPER_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_WEBSCRAPER_URL"),
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
@@ -138,7 +142,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "media_discovery",
         label: "Media discovery",
-        env_var: "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL"),
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
@@ -147,7 +151,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "lean4",
         label: "Lean 4",
-        env_var: "CONVEYOR_EXTERNAL_LEAN4_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_LEAN4_URL"),
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
@@ -156,7 +160,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "scientific",
         label: "Scientific",
-        env_var: "CONVEYOR_EXTERNAL_SCIENTIFIC_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_SCIENTIFIC_URL"),
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
@@ -165,7 +169,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "coding",
         label: "Coding",
-        env_var: "CONVEYOR_EXTERNAL_CODING_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_CODING_URL"),
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
@@ -174,7 +178,7 @@ pub static SERVICES: [Service; 14] = [
     Service {
         key: "strata_rag",
         label: "Strata RAG",
-        env_var: "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+        env_var: Some("CONVEYOR_EXTERNAL_STRATA_RAG_URL"),
         tenant_registrable: false,
         platform_hint: None,
         settings: &[],
@@ -202,6 +206,12 @@ pub fn lookup(key: &str) -> Option<&'static Service> {
 /// Whether a tenant may register `key` in `tenant_service_endpoint`.
 pub fn is_registrable(key: &str) -> bool {
     lookup(key).is_some_and(|service| service.tenant_registrable)
+}
+
+/// Whether `key` may fall back to its deployment environment variable when no tenant row exists.
+/// A service with no `env_var` (`image_gen`) is BYO only: the tenant row is the only destination.
+pub fn reads_env(key: &str) -> bool {
+    lookup(key).is_none_or(|service| service.env_var.is_some())
 }
 
 /// The tenant-registrable services, in table order.
@@ -274,9 +284,17 @@ mod tests {
     #[test]
     fn every_env_var_is_the_uppercased_key() {
         for service in &SERVICES {
+            if service.key == "image_gen" {
+                assert_eq!(
+                    service.env_var, None,
+                    "image_gen is DB-BYO only and reads no environment variable"
+                );
+                continue;
+            }
+            let expected = format!("CONVEYOR_EXTERNAL_{}_URL", service.key.to_uppercase());
             assert_eq!(
                 service.env_var,
-                format!("CONVEYOR_EXTERNAL_{}_URL", service.key.to_uppercase()),
+                Some(expected.as_str()),
                 "{} must read the standard environment variable",
                 service.key
             );
@@ -362,10 +380,6 @@ mod tests {
                 Some(PlatformHint::Url("https://api.nonagentic.ai/asr/")),
             ),
             (
-                "image_gen",
-                Some(PlatformHint::Url("https://api.nonagentic.ai/image-gen/")),
-            ),
-            (
                 "laya",
                 Some(PlatformHint::Url("https://api.nonagentic.ai/laya/")),
             ),
@@ -378,6 +392,7 @@ mod tests {
             "inference advertises the deployment default, not a fixed URL"
         );
         for no_hint in [
+            "image_gen",
             "video_gen",
             "vlm",
             "ocr",

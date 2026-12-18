@@ -1,0 +1,599 @@
+{
+  "schema": "conveyor-shortcut-closure-lineage/v1",
+  "issue": 2961,
+  "recorded_at": "2026-12-17",
+  "baseline": "origin/main@3ec84052d21927d4363436b28b6f3f1121660582",
+  "owner_decision": {
+    "id": "D2",
+    "ruling": "closed record bodies are edited in place, reopened if needed, with lineage comments",
+    "application": "This file supplies the exact old/new text. The main thread applies the edits with `gh issue edit` / `gh pr edit --body-file`, adding each entry's `lineage_comment`; this work package does not call gh write commands."
+  },
+  "scenarios": {
+    "RUP-SHORTCUT.1": {
+      "sources": [
+        "PR #2254",
+        "issues #2233",
+        "#2234",
+        "#2236"
+      ],
+      "artifacts": {
+        "scripts/ci/tests/no_timers_gate.sh": {
+          "status": "created",
+          "purpose": "the S06 no-timers gate over product source (`crates/*/src`, `apps/server/src`); prints the scanned set; exits 0 clean, 1 on a product-source setInterval, 2 on scan error",
+          "verify": "RESA.1",
+          "self_test": "bash scripts/ci/tests/no_timers_gate.sh --self-test",
+          "evidence_command": "bash scripts/ci/tests/no_timers_gate.sh",
+          "observed": "exit 0; scanned set: crates/*/src apps/server/src (product source only); no product-source setInterval",
+          "shares_implementation": "scripts/ci/tests/gate_text.sh sources it with NO_TIMERS_GATE_LIB_ONLY=1 and calls no_timers_scan (no pattern/scope drift)"
+        },
+        "crates/domain/tests/inference_report.rs": {
+          "status": "created",
+          "test": "an_unknown_bucket_is_separate_in_every_aggregate",
+          "verify": "RESC.2",
+          "helper": "conveyor_domain::inference::{CacheTally, tally_cache_classes} in crates/domain/src/inference.rs (pure; never folds Unknown into hits/misses)",
+          "db_proof": "crates/store/tests/inference_.rs::insert_list_and_aggregate (kept unchanged as the PostgreSQL DB proof)",
+          "evidence_command": "cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate",
+          "verification": "Rust is not compiled locally (owner rule 2026-11-20); the branch preflight/PR CI compiles and runs this test."
+        },
+        "crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type": {
+          "status": "existing",
+          "verify": "RESC.1",
+          "note": "the real function name; PR #2254's row named a non-existent `a_meeting_type_change_is_a_versioned_governance_route`"
+        }
+      }
+    },
+    "RUP-SHORTCUT.2": {
+      "sources": [
+        "PR #506",
+        "issues #6",
+        "#7",
+        "#27",
+        "#28"
+      ],
+      "false_claim_corrected": "PR #506: 'The web suite is not run by CI' and the open 'Runtime e2e not re-run' item / rows",
+      "web_e2e_truth": {
+        "workflow": ".github/workflows/web.yml",
+        "triggers": [
+          "pull_request",
+          "merge_group",
+          "push:main"
+        ],
+        "required_context": "web-gate",
+        "command": "npx playwright test --reporter=list,junit",
+        "workflow_line": ".github/workflows/web.yml:321",
+        "required_context_job": ".github/workflows/web.yml:366-383 (`web-gate`)",
+        "green_main_run": {
+          "run_id": 49969058644,
+          "workflow": ".github/workflows/web.yml",
+          "url": "https://github.com/nonagenticai/conveyor/actions/runs/49969058644",
+          "sha": "5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c",
+          "short_sha": "5f8c9aef26c0",
+          "event": "push",
+          "branch": "main",
+          "date": "2026-12-17",
+          "job": "web",
+          "conclusion": "success",
+          "passed": 469,
+          "duration": "12.1m",
+          "command": "npx playwright test --reporter=list,junit",
+          "workflow_line": ".github/workflows/web.yml:321",
+          "required_context": "web-gate",
+          "triggers": [
+            "pull_request",
+            "merge_group",
+            "push:main"
+          ]
+        },
+        "specs": {
+          "apps/web/e2e/shell-login.spec.ts": [
+            {
+              "line": 20,
+              "title": "a credential lands on Today"
+            },
+            {
+              "line": 31,
+              "title": "a browser without a credential gets the sign-in gate"
+            },
+            {
+              "line": 54,
+              "title": "a signed-out deep link returns to its requested path and query after sign-in"
+            },
+            {
+              "line": 80,
+              "title": "a tenant with nothing waiting says so on Today"
+            }
+          ],
+          "apps/web/e2e/board.spec.ts": [
+            {
+              "line": 19,
+              "title": "keyboard moves a card between lanes and the move survives a reload"
+            },
+            {
+              "line": 63,
+              "title": "@verify=drag-waits-persisted a pointer drag moves a card into another lane"
+            },
+            {
+              "line": 114,
+              "title": "the New project form offers the tenant's project types"
+            },
+            {
+              "line": 149,
+              "title": "one page: the board index reads its projects without per-project detail reads"
+            },
+            {
+              "line": 167,
+              "title": "a project, its card, an edit and an archive round-trip through the UI"
+            },
+            {
+              "line": 295,
+              "title": "a board beyond 200 cards pages instead of hiding the tail"
+            },
+            {
+              "line": 324,
+              "title": "more than 50 projects page instead of hiding the tail"
+            },
+            {
+              "line": 348,
+              "title": "a tenant with no projects says so instead of an empty board index"
+            },
+            {
+              "line": 368,
+              "title": "a failed project read is the board index's error panel"
+            },
+            {
+              "line": 393,
+              "title": "a label, a lane and an unarchive round-trip through the UI"
+            },
+            {
+              "line": 510,
+              "title": "a refetch during a drag does not replace the card and the drop still moves it"
+            },
+            {
+              "line": 557,
+              "title": "a cancelled drag posts nothing and clears the signal"
+            }
+          ],
+          "apps/web/e2e/cockpit.spec.ts": [
+            {
+              "line": 13,
+              "title": "the cockpit claims, starts a run and approves a gate"
+            },
+            {
+              "line": 70,
+              "title": "a_self_gate_is_shown_but_not_decidable_in_the_cockpit"
+            },
+            {
+              "line": 90,
+              "title": "a_registered_action_gate_is_decided_by_a_distinct_approver"
+            },
+            {
+              "line": 129,
+              "title": "a card with nothing on it says so in every panel"
+            }
+          ],
+          "apps/web/e2e/editor.spec.ts": [
+            {
+              "line": 11,
+              "title": "the stages render in order and a save round-trips through processes.update"
+            },
+            {
+              "line": 65,
+              "title": "an invalid definition is refused by the server on save, in its own words"
+            },
+            {
+              "line": 95,
+              "title": "a process id from nowhere is the API's refusal, not a blank page"
+            }
+          ],
+          "apps/web/e2e/eval-report.spec.ts": [
+            {
+              "line": 10,
+              "title": "a finished run renders from eval_runs.report, with its transcript"
+            },
+            {
+              "line": 62,
+              "title": "an eval with no run says so, and an id from nowhere is the API's refusal"
+            }
+          ],
+          "apps/web/e2e/eval-signoff.spec.ts": [
+            {
+              "line": 9,
+              "title": "the two gates are requested and decided, and the screen refuses a self-decision"
+            },
+            {
+              "line": 56,
+              "title": "an eval id from nowhere is the API's refusal, not a blank page"
+            }
+          ],
+          "apps/web/e2e/eval-hillclimb.spec.ts": [
+            {
+              "line": 9,
+              "title": "a climb starts, lists, opens and stops, and an empty eval says so"
+            },
+            {
+              "line": 90,
+              "title": "an eval id from nowhere is the API's refusal, not a blank page"
+            }
+          ],
+          "apps/web/e2e/inference-usage.spec.ts": [
+            {
+              "line": 27,
+              "title": "the screen renders the report's own calls and ratio, and its filters are real"
+            },
+            {
+              "line": 58,
+              "title": "an empty tenant says so instead of drawing a chart"
+            },
+            {
+              "line": 70,
+              "title": "a refused ledger read is the screen's error panel, never zeros"
+            },
+            {
+              "line": 101,
+              "title": "the screen's source refuses an impossible window instead of inventing rows"
+            }
+          ]
+        },
+        "per_scenario_mapping": {
+          "issue 6 u6.p1": [
+            "apps/web/e2e/shell-login.spec.ts",
+            "apps/web/e2e/helpers.ts::authFor",
+            "apps/web/e2e/oidc.setup.ts"
+          ],
+          "issue 6 u6.p2": [
+            "apps/web/e2e/board.spec.ts",
+            "apps/web/e2e/cockpit.spec.ts"
+          ],
+          "issue 7 P3 (and DoD row)": [
+            "apps/web/e2e/editor.spec.ts",
+            "crates/actions/tests/procedures.rs::create_update_publish_and_retire_over_http"
+          ],
+          "issue 27 u27.p4": [
+            "apps/web/e2e/eval-report.spec.ts",
+            "apps/web/e2e/eval-signoff.spec.ts"
+          ],
+          "issue 28 u28.p4": [
+            "apps/web/e2e/eval-hillclimb.spec.ts",
+            "apps/web/e2e/inference-usage.spec.ts"
+          ],
+          "PR #506 rows": [
+            "all six specs above; 469 passed in run 49969058644"
+          ]
+        },
+        "evidence_command": "gh run view 49969058644 --log | grep -E '✓ .*e2e/(board|cockpit|editor|eval-report|eval-signoff|eval-hillclimb|inference-usage|shell-login)\\.spec\\.ts'",
+        "observed_in_run": "The web job log lists every test title in the 8 spec files (shell-login 4, board 12, cockpit 4, editor 3, eval-report 2, eval-signoff 2, eval-hillclimb 2, inference-usage 4) and ends with `469 passed (12.1m)`."
+      }
+    },
+    "RUP-SHORTCUT.7": {
+      "self_tests": {
+        "scripts/programme-record.py --self-test": {
+          "status": "passing",
+          "fix_history": "failed at :775 until bfeefe6cbd (#2004, 2026-12-09) fixed the needle at :764",
+          "evidence_command": "python3 -I scripts/programme-record.py --self-test",
+          "observed": "exit 0 — SELF-TEST OK: 24 cases passed",
+          "ci": "listed in scripts/ci/design-pack.sh DATA; ci-public.yml runs `bash scripts/ci/design-pack.sh --data`"
+        },
+        "scripts/ci/pmo-review.py --self-test": {
+          "status": "added",
+          "evidence_command": "python3 -I scripts/ci/pmo-review.py --self-test",
+          "observed": "exit 0 — SELF-TEST OK: 20 cases passed (pure in-memory; no --data, no gh, no network)",
+          "covers": [
+            "select (due cohort, non-due exclusions, open totals)",
+            "render (title, rows, renewal act, stale section, unknown claim)",
+            "stale_reading/freshness refusals",
+            "gate_outcome exit 1 only while a stale claim exists",
+            "cell escaping"
+          ],
+          "ci": "listed in scripts/ci/design-pack.sh DATA; `bash scripts/ci/tests/pmo_review_card.sh` Case 8 asserts both self-tests pass and are listed in design-pack.sh, and that ci-public.yml invokes design-pack.sh --data"
+        }
+      },
+      "ci_wiring_evidence": {
+        "design_pack_list": [
+          "python3 -I scripts/programme-record.py --self-test",
+          "python3 -I scripts/ci/pmo-review.py --self-test"
+        ],
+        "ci_public_invocation": "bash scripts/ci/design-pack.sh --data (.github/workflows/ci-public.yml:1183; design_pack.sh --self-test checks the one-source rule)",
+        "assertion_test": "bash scripts/ci/tests/pmo_review_card.sh (Case 8, conveyor#2961)"
+      }
+    }
+  },
+  "issues": {
+    "6": {
+      "title": "issue #6 — S12 shell and core screens",
+      "lineage_note": "PR #506's `the named evidence` placeholders are replaced with the concrete specs/tests and the green main web.yml run; the specs exist at main and ran green on 2026-12-17.",
+      "edits": [
+        {
+          "old": "| `@verify=u6.p1` | `the named evidence` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `the named evidence` |",
+          "new": "| `@verify=u6.p1` | PASS — `npx playwright test --reporter=list,junit` (`web.yml` run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c`, 2026-12-17, 469 passed, including 4 tests in `apps/web/e2e/shell-login.spec.ts`: \"a credential lands on Today\"; \"a browser without a credential gets the sign-in gate\"; \"a signed-out deep link returns to its requested path and query after sign-in\"; \"a tenant with nothing waiting says so on Today\"). The dev-vs-OIDC bearer split is `apps/web/e2e/helpers.ts::authFor` with `apps/web/e2e/oidc.setup.ts` | `apps/web/e2e/shell-login.spec.ts` |",
+          "basis": "u6.p1 DoD row: concrete Playwright spec/test + green web run"
+        },
+        {
+          "old": "| `@verify=u6.p2` | `the named evidence` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `the named evidence` |",
+          "new": "| `@verify=u6.p2` | PASS — `web.yml` run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c` (2026-12-17, 469 passed): `apps/web/e2e/board.spec.ts` (12 tests, incl. \"more than 50 projects page instead of hiding the tail\", \"a label, a lane and an unarchive round-trip through the UI\", \"a project, its card, an edit and an archive round-trip through the UI\") and `apps/web/e2e/cockpit.spec.ts` (4 tests, incl. \"the cockpit claims, starts a run and approves a gate\", which asserts \"Reviewer · human · web\") | `apps/web/e2e/board.spec.ts`, `apps/web/e2e/cockpit.spec.ts` |",
+          "basis": "u6.p2 DoD row: concrete Playwright spec/test + green web run"
+        }
+      ]
+    },
+    "7": {
+      "title": "issue #7 — S13 stage editor and retirement-gate cleanup",
+      "lineage_note": "The backfilled acceptance set mapped P3 (stage editor) to `cargo nextest ... procedures` only, omitting the Playwright spec the original P3.1/P3.2 Verify named. P3 now names `apps/web/e2e/editor.spec.ts` with its 3 tests and the green main web.yml run, alongside the server-side procedures test. P4/P5 rows are left as the cargo procedure proof.",
+      "edits": [
+        {
+          "old": "### P3 — the stage editor\nRequirement: edit the process's ordered stages as a form/list in the existing Leptos app — no second UI stack, no graph canvas; load via the API, save a draft; server-side validation stays authoritative.\n@verify=create_update_publish_and_retire_over_http\nVerify: cargo nextest run -p conveyor-actions --test procedures\nScenario: the stage editor is proved by create_update_publish_and_retire_over_http\n  Given the unit's merged change and its tree\n  When `cargo nextest run -p conveyor-actions --test procedures` runs\n  Then create_update_publish_and_retire_over_http passes, which proves the part: the stage editor",
+          "new": "### P3 — the stage editor\nRequirement: edit the process's ordered stages as a form/list in the existing Leptos app — no second UI stack, no graph canvas; load via the API, save a draft; server-side validation stays authoritative.\n@verify=create_update_publish_and_retire_over_http\nVerify: `apps/web/e2e/editor.spec.ts` (3 tests; green web.yml run 49969058644 @ 5f8c9aef26c0, 2026-12-17) + `cargo nextest run -p conveyor-actions --test procedures`\nScenario: the stage editor is proved by `apps/web/e2e/editor.spec.ts` and `create_update_publish_and_retire_over_http`\n  Given the unit's merged change and its tree\n  When `npx playwright test --reporter=list,junit` and `cargo nextest run -p conveyor-actions --test procedures` run\n  Then the editor renders, saves and refuses through the UI (`apps/web/e2e/editor.spec.ts`) and create_update_publish_and_retire_over_http passes, which proves the part: the stage editor",
+          "basis": "P3 stage-editor scenario Verify/When: map to apps/web/e2e/editor.spec.ts + procedures test"
+        },
+        {
+          "old": "| `@verify=create_update_publish_and_retire_over_http` | `cargo nextest run -p conveyor-actions --test procedures` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `cargo nextest run -p conveyor-actions --test procedures` |\n| `@verify=create_update_publish_and_retire_over_http` | `cargo nextest run -p conveyor-actions --test procedures` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `cargo nextest run -p conveyor-actions --test procedures` |\n| `@verify=create_update_publish_and_retire_over_http` | `cargo nextest run -p conveyor-actions --test procedures` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `cargo nextest run -p conveyor-actions --test procedures` |",
+          "new": "| `@verify=create_update_publish_and_retire_over_http` | PASS — `apps/web/e2e/editor.spec.ts` (3 tests, green in web.yml run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c`, 2026-12-17: \"the stages render in order and a save round-trips through processes.update\"; \"an invalid definition is refused by the server on save, in its own words\"; \"a process id from nowhere is the API's refusal, not a blank page\") + `cargo nextest run -p conveyor-actions --test procedures` (server-side authority, exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac`) | `apps/web/e2e/editor.spec.ts`, `cargo nextest run -p conveyor-actions --test procedures` |\n| `@verify=create_update_publish_and_retire_over_http` | `cargo nextest run -p conveyor-actions --test procedures` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `cargo nextest run -p conveyor-actions --test procedures` |\n| `@verify=create_update_publish_and_retire_over_http` | `cargo nextest run -p conveyor-actions --test procedures` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `cargo nextest run -p conveyor-actions --test procedures` |",
+          "basis": "DoD rows: P3 row names editor.spec.ts tests and the green run; P4/P5 unchanged"
+        }
+      ]
+    },
+    "27": {
+      "title": "issue #27 — eval report and sign-off screens",
+      "lineage_note": "PR #506's `the named evidence` placeholder replaced with the two concrete specs/tests and the green main run.",
+      "edits": [
+        {
+          "old": "| `@verify=u27.p4` | `the named evidence` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `the named evidence` |",
+          "new": "| `@verify=u27.p4` | PASS — `web.yml` run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c` (2026-12-17, 469 passed): `apps/web/e2e/eval-report.spec.ts` (2 tests: \"a finished run renders from eval_runs.report, with its transcript\"; \"an eval with no run says so, and an id from nowhere is the API's refusal\") and `apps/web/e2e/eval-signoff.spec.ts` (2 tests: \"the two gates are requested and decided, and the screen refuses a self-decision\"; \"an eval id from nowhere is the API's refusal, not a blank page\") | `apps/web/e2e/eval-report.spec.ts`, `apps/web/e2e/eval-signoff.spec.ts` |",
+          "basis": "u27.p4 DoD row: concrete Playwright specs/tests + green web run"
+        }
+      ]
+    },
+    "28": {
+      "title": "issue #28 — hillclimb and inference-usage screens",
+      "lineage_note": "PR #506's `the named evidence` placeholder replaced with the two concrete specs/tests and the green main run. The issue's P4.3 deferral note is superseded by the delivered, green eval-hillclimb spec.",
+      "edits": [
+        {
+          "old": "| `@verify=u28.p4` | `the named evidence` — exit 0 at `35fbb6ba8bf8b182993f93e80afeadc6e944a1ac` (push run 44796537945, green) | `the named evidence` |",
+          "new": "| `@verify=u28.p4` | PASS — `web.yml` run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c` (2026-12-17, 469 passed): `apps/web/e2e/eval-hillclimb.spec.ts` (2 tests: \"a climb starts, lists, opens and stops, and an empty eval says so\"; \"an eval id from nowhere is the API's refusal, not a blank page\") and `apps/web/e2e/inference-usage.spec.ts` (4 tests: \"the screen renders the report's own calls and ratio, and its filters are real\"; \"an empty tenant says so instead of drawing a chart\"; \"a refused ledger read is the screen's error panel, never zeros\"; \"the screen's source refuses an impossible window instead of inventing rows\") | `apps/web/e2e/eval-hillclimb.spec.ts`, `apps/web/e2e/inference-usage.spec.ts` |",
+          "basis": "u28.p4 DoD row: concrete Playwright specs/tests + green web run"
+        }
+      ]
+    },
+    "2233": {
+      "title": "issue #2233 — closure residue bundle (all 13 scenarios)",
+      "lineage_note": "Replaces every `to fill` RESA/RESB/RESC DoD row and the `to fill` Evidence-at-completion row; corrects the substituted test names (`gate_text.sh` -> `no_timers_gate.sh` + `gate_text.sh`; `a_meeting_type_change_is_a_versioned_governance_route` -> `policy_publish_versions_meeting_type`; store-only RESC.2 -> domain test + store DB proof).",
+      "edits": [
+        {
+          "old": "| `@verify=RESB.1` | to fill | `crates/store/tests/refinement.rs::refinement_flags_unscored_and_aged_rows` |",
+          "new": "| `@verify=RESB.1` | PASS — `cargo test -p conveyor-store --test refinement refinement_flags_unscored_and_aged_rows` (exit 0) @ 861997443c (PR #2254) | `crates/store/tests/refinement.rs::refinement_flags_unscored_and_aged_rows` |",
+          "basis": "RESB.1 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.2` | to fill | `bash scripts/ci/tests/duplicate_group_claim.sh` (live) |",
+          "new": "| `@verify=RESB.2` | PASS — `bash scripts/ci/tests/duplicate_group_claim.sh` (exit 0; live leg NEEDS-LIVE in #2237) @ 861997443c (PR #2254) | `bash scripts/ci/tests/duplicate_group_claim.sh` |",
+          "basis": "RESB.2 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.3` | to fill | `bash scripts/ci/tests/closure_residue_decisions.sh` |",
+          "new": "| `@verify=RESB.3` | PASS — `bash scripts/ci/tests/closure_residue_decisions.sh` (exit 0) @ 861997443c (PR #2254) | `bash scripts/ci/tests/closure_residue_decisions.sh` |",
+          "basis": "RESB.3 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.4` | to fill | `crates/actions/tests/estate_toolkits.rs::a_probe_green_toolkit_is_callable` |",
+          "new": "| `@verify=RESB.4` | PASS — `cargo test -p conveyor-actions --test estate_toolkits a_probe_green_toolkit_is_callable` (exit 0) @ 861997443c (PR #2254) | `crates/actions/tests/estate_toolkits.rs::a_probe_green_toolkit_is_callable` |",
+          "basis": "RESB.4 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.5` | to fill | `crates/actions/tests/tool_destinations.rs::a_direct_caller_cannot_bypass_the_broker_into_a_tool_destination` |",
+          "new": "| `@verify=RESB.5` | PASS — `cargo test -p conveyor-actions --test tool_destinations a_direct_caller_cannot_bypass_the_broker_into_a_tool_destination` (exit 0) @ 861997443c (PR #2254) | `crates/actions/tests/tool_destinations.rs::a_direct_caller_cannot_bypass_the_broker_into_a_tool_destination` |",
+          "basis": "RESB.5 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.6` | to fill | `crates/actions/tests/tool_spend_budget.rs::a_rate_limited_tool_is_refused_on_its_second_call_in_the_window` |",
+          "new": "| `@verify=RESB.6` | PASS — `cargo test -p conveyor-actions --test tool_spend_budget` (exit 0) @ 861997443c (PR #2254) | `crates/actions/tests/tool_spend_budget.rs::a_rate_limited_tool_is_refused_on_its_second_call_in_the_window` |",
+          "basis": "RESB.6 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.7` | to fill | `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published` (TOOL.13/TOOL.5 rows) |",
+          "new": "| `@verify=RESB.7` | PASS — `cargo test -p conveyor-actions --test sop_ingestion a_missing_operation_opens_a_tool_request_and_binds_once_published` (exit 0) @ 861997443c (PR #2254) | `crates/actions/tests/sop_ingestion.rs::a_missing_operation_opens_a_tool_request_and_binds_once_published` |",
+          "basis": "RESB.7 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESB.8` | to fill | `bash scripts/ci/tests/acceptance_record_live.sh` |",
+          "new": "| `@verify=RESB.8` | PASS — `bash scripts/ci/tests/acceptance_record_live.sh` (exit 0; live leg NEEDS-LIVE in #2237) @ 861997443c (PR #2254) | `bash scripts/ci/tests/acceptance_record_live.sh` |",
+          "basis": "RESB.8 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESA.1` | to fill | `bash scripts/ci/tests/gate_text.sh` |",
+          "new": "| `@verify=RESA.1` | PASS — `bash scripts/ci/tests/no_timers_gate.sh` (exit 0; scanned set: `crates/*/src` + `apps/server/src`, no product-source `setInterval`) and `bash scripts/ci/tests/gate_text.sh` (exit 0; scope + receipt hold) @ 5f8c9aef26c0 (conveyor#2961) | `bash scripts/ci/tests/no_timers_gate.sh; bash scripts/ci/tests/gate_text.sh` |",
+          "basis": "RESA.1 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESA.2` | to fill | `crates/actions/tests/benchmark_run_counts.rs::the_turn_budget_decision_is_recorded` |",
+          "new": "| `@verify=RESA.2` | PASS — `cargo test -p conveyor-actions --test benchmark_run_counts the_turn_budget_decision_is_recorded` (exit 0) @ 861997443c (PR #2254) | `crates/actions/tests/benchmark_run_counts.rs::the_turn_budget_decision_is_recorded` |",
+          "basis": "RESA.2 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESA.3` | to fill | `bash scripts/ci/tests/seed_status_drift.sh` (live record; tracked in #2237) |",
+          "new": "| `@verify=RESA.3` | PASS — `bash scripts/ci/tests/seed_status_drift.sh` (exit 0; live leg NEEDS-LIVE in #2237) @ 861997443c (PR #2254) | `bash scripts/ci/tests/seed_status_drift.sh (live record; tracked in #2237)` |",
+          "basis": "RESA.3 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESC.1` | to fill | `crates/api/tests/meetings_authoring.rs::a_meeting_type_change_is_a_versioned_governance_route` |",
+          "new": "| `@verify=RESC.1` | PASS — `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` @ 861997443c (PR #2254) | `crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type` |",
+          "basis": "RESC.1 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESC.2` | to fill | `crates/store/tests/inference_.rs::insert_list_and_aggregate` |",
+          "new": "| `@verify=RESC.2` | PASS — `cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate` (new pure domain test, conveyor#2961) and `cargo test -p conveyor-store --test inference_ insert_list_and_aggregate` (DB proof; three cache-class buckets, alias calls=2 writes=1 unknown=1) @ 861997443c (store) / conveyor#2961 (domain) | `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate; crates/store/tests/inference_.rs::insert_list_and_aggregate` |",
+          "basis": "RESC.2 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "Verify: `bash scripts/ci/tests/gate_text.sh` (to create)",
+          "new": "Verify: `bash scripts/ci/tests/no_timers_gate.sh`; `bash scripts/ci/tests/gate_text.sh`",
+          "basis": "Verify line: true artifact/test mapping (drop the stale `to create`) and correct substituted test names"
+        },
+        {
+          "old": "Verify: `crates/api/tests/meetings_authoring.rs::a_meeting_type_change_is_a_versioned_governance_route` (to create)",
+          "new": "Verify: `crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type`",
+          "basis": "Verify line: true artifact/test mapping (drop the stale `to create`) and correct substituted test names"
+        },
+        {
+          "old": "Verify: `crates/store/tests/inference_.rs::insert_list_and_aggregate` (to create)",
+          "new": "Verify: `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate`; `crates/store/tests/inference_.rs::insert_list_and_aggregate`",
+          "basis": "Verify line: true artifact/test mapping (drop the stale `to create`) and correct substituted test names"
+        },
+        {
+          "old": "| to fill | to fill | | |",
+          "new": "| `@verify=RESB.1` | `cargo test -p conveyor-store --test refinement refinement_flags_unscored_and_aged_rows` | PASS | 861997443c |\n| `@verify=RESB.2` | `bash scripts/ci/tests/duplicate_group_claim.sh` | PASS | 861997443c |\n| `@verify=RESB.3` | `bash scripts/ci/tests/closure_residue_decisions.sh` | PASS | 861997443c |\n| `@verify=RESB.4` | `cargo test -p conveyor-actions --test estate_toolkits a_probe_green_toolkit_is_callable` | PASS | 861997443c |\n| `@verify=RESB.5` | `cargo test -p conveyor-actions --test tool_destinations a_direct_caller_cannot_bypass_the_broker_into_a_tool_destination` | PASS | 861997443c |\n| `@verify=RESB.6` | `cargo test -p conveyor-actions --test tool_spend_budget` | PASS | 861997443c |\n| `@verify=RESB.7` | `cargo test -p conveyor-actions --test sop_ingestion a_missing_operation_opens_a_tool_request_and_binds_once_published` | PASS | 861997443c |\n| `@verify=RESB.8` | `bash scripts/ci/tests/acceptance_record_live.sh` | PASS | 861997443c |\n| `@verify=RESA.1` | `bash scripts/ci/tests/no_timers_gate.sh` | PASS | 5f8c9aef26c0 |\n| `@verify=RESA.2` | `cargo test -p conveyor-actions --test benchmark_run_counts the_turn_budget_decision_is_recorded` | PASS | 861997443c |\n| `@verify=RESA.3` | `bash scripts/ci/tests/seed_status_drift.sh` | PASS | 861997443c |\n| `@verify=RESC.1` | `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` | PASS | 861997443c |\n| `@verify=RESC.2` | `cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate` | PASS | 861997443c / #2961 |",
+          "basis": "Evidence at completion placeholder: one concrete row per scenario"
+        }
+      ],
+      "lineage_comment": "conveyor#2961 D2 lineage correction (2026-12-17): the DoD rows and the Evidence-at-completion placeholder were replaced with the real commands/tests; the two named missing artifacts are created and passing (`scripts/ci/tests/no_timers_gate.sh`, `crates/domain/tests/inference_report.rs`), and substituted test names are corrected. Full mapping: `docs/evidence/rework/shortcut-closure-lineage.json`."
+    },
+    "2234": {
+      "title": "issue #2234 — S06/S18/S16 residue (RESA.1-RESA.3)",
+      "lineage_note": "Replaces every `to fill` RESA/RESB/RESC DoD row and the `to fill` Evidence-at-completion row; corrects the substituted test names (`gate_text.sh` -> `no_timers_gate.sh` + `gate_text.sh`; `a_meeting_type_change_is_a_versioned_governance_route` -> `policy_publish_versions_meeting_type`; store-only RESC.2 -> domain test + store DB proof).",
+      "edits": [
+        {
+          "old": "| `@verify=RESA.1` | to fill | `bash scripts/ci/tests/no_timers_gate.sh` |",
+          "new": "| `@verify=RESA.1` | PASS — `bash scripts/ci/tests/no_timers_gate.sh` (exit 0; scanned set: `crates/*/src` + `apps/server/src`, no product-source `setInterval`) and `bash scripts/ci/tests/gate_text.sh` (exit 0; scope + receipt hold) @ 5f8c9aef26c0 (conveyor#2961) | `bash scripts/ci/tests/no_timers_gate.sh; bash scripts/ci/tests/gate_text.sh` |",
+          "basis": "RESA.1 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESA.2` | to fill | `crates/actions/tests/benchmark_run_counts.rs::the_turn_budget_decision_is_recorded` |",
+          "new": "| `@verify=RESA.2` | PASS — `cargo test -p conveyor-actions --test benchmark_run_counts the_turn_budget_decision_is_recorded` (exit 0) @ 861997443c (PR #2254) | `crates/actions/tests/benchmark_run_counts.rs::the_turn_budget_decision_is_recorded` |",
+          "basis": "RESA.2 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESA.3` | to fill | `bash scripts/ci/tests/seed_status_drift.sh` (live) |",
+          "new": "| `@verify=RESA.3` | PASS — `bash scripts/ci/tests/seed_status_drift.sh` (exit 0; live leg NEEDS-LIVE in #2237) @ 861997443c (PR #2254) | `bash scripts/ci/tests/seed_status_drift.sh (live record; tracked in #2237)` |",
+          "basis": "RESA.3 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "Verify: `bash scripts/ci/tests/no_timers_gate.sh` (to create)",
+          "new": "Verify: `bash scripts/ci/tests/no_timers_gate.sh`",
+          "basis": "Verify line: true artifact/test mapping (drop the stale `to create`) and correct substituted test names"
+        },
+        {
+          "old": "| to fill | to fill | | |",
+          "new": "| `@verify=RESA.1` | `bash scripts/ci/tests/no_timers_gate.sh` | PASS | 5f8c9aef26c0 |\n| `@verify=RESA.2` | `cargo test -p conveyor-actions --test benchmark_run_counts the_turn_budget_decision_is_recorded` | PASS | 861997443c |\n| `@verify=RESA.3` | `bash scripts/ci/tests/seed_status_drift.sh` | PASS | 861997443c |",
+          "basis": "Evidence at completion placeholder: one concrete row per scenario"
+        }
+      ],
+      "lineage_comment": "conveyor#2961 D2 lineage correction (2026-12-17): the DoD rows and the Evidence-at-completion placeholder were replaced with the real commands/tests; the two named missing artifacts are created and passing (`scripts/ci/tests/no_timers_gate.sh`, `crates/domain/tests/inference_report.rs`), and substituted test names are corrected. Full mapping: `docs/evidence/rework/shortcut-closure-lineage.json`."
+    },
+    "2236": {
+      "title": "issue #2236 — T19/S16 residue (RESC.1-RESC.2)",
+      "lineage_note": "Replaces every `to fill` RESA/RESB/RESC DoD row and the `to fill` Evidence-at-completion row; corrects the substituted test names (`gate_text.sh` -> `no_timers_gate.sh` + `gate_text.sh`; `a_meeting_type_change_is_a_versioned_governance_route` -> `policy_publish_versions_meeting_type`; store-only RESC.2 -> domain test + store DB proof).",
+      "edits": [
+        {
+          "old": "| `@verify=RESC.1` | to fill | `crates/api/tests/meetings_authoring.rs::a_meeting_type_change_is_a_versioned_governance_route` |",
+          "new": "| `@verify=RESC.1` | PASS — `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` @ 861997443c (PR #2254) | `crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type` |",
+          "basis": "RESC.1 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "| `@verify=RESC.2` | to fill | `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate` |",
+          "new": "| `@verify=RESC.2` | PASS — `cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate` (new pure domain test, conveyor#2961) and `cargo test -p conveyor-store --test inference_ insert_list_and_aggregate` (DB proof; three cache-class buckets, alias calls=2 writes=1 unknown=1) @ 861997443c (store) / conveyor#2961 (domain) | `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate; crates/store/tests/inference_.rs::insert_list_and_aggregate` |",
+          "basis": "RESC.2 DoD row: replace `to fill` with real evidence"
+        },
+        {
+          "old": "Verify: `crates/api/tests/meetings_authoring.rs::a_meeting_type_change_is_a_versioned_governance_route` (to create)",
+          "new": "Verify: `crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type`",
+          "basis": "Verify line: true artifact/test mapping (drop the stale `to create`) and correct substituted test names"
+        },
+        {
+          "old": "Verify: `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate` (to create)",
+          "new": "Verify: `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate`",
+          "basis": "Verify line: true artifact/test mapping (drop the stale `to create`) and correct substituted test names"
+        },
+        {
+          "old": "| to fill | to fill | | |",
+          "new": "| `@verify=RESC.1` | `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` | PASS | 861997443c |\n| `@verify=RESC.2` | `cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate` | PASS | 861997443c / #2961 |",
+          "basis": "Evidence at completion placeholder: one concrete row per scenario"
+        }
+      ],
+      "lineage_comment": "conveyor#2961 D2 lineage correction (2026-12-17): the DoD rows and the Evidence-at-completion placeholder were replaced with the real commands/tests; the two named missing artifacts are created and passing (`scripts/ci/tests/no_timers_gate.sh`, `crates/domain/tests/inference_report.rs`), and substituted test names are corrected. Full mapping: `docs/evidence/rework/shortcut-closure-lineage.json`."
+    }
+  },
+  "pull_requests": {
+    "506": {
+      "title": "PR #506 — web: the four stranded S12/S13 e2e lanes land as one PR",
+      "lineage_note": "Corrects the false CI claim and the open runtime item / rows to concrete specs, tests and the green main web.yml run. Lineage comment for the PR: see `lineage_comment`.",
+      "edits": [
+        {
+          "old": "- [ ] **Runtime e2e not re-run in this session.** The web suite is not run by CI; the local stack\n      (cargo-leptos build, fresh DB, runtime-role RLS, inference stub) was not started here. The\n      four sessions' own acceptance runs are what the specs were iterated against; this PR does\n      not claim a fresh one. Named as the one open DoD item.",
+          "new": "- [x] **Runtime e2e is run by CI (corrected 2026-12-17, conveyor#2961 / owner decision D2).** The claim that \"The web suite is not run by CI\" is false: `.github/workflows/web.yml` runs on every `pull_request`, `merge_group` and `push` to `main`, the required `web-gate` context is its gate, and the `web` job runs `npx playwright test --reporter=list,junit` (`.github/workflows/web.yml:321`). Green `main` push run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c` (2026-12-17) passed 469 tests (12.1m), including every test in the six specs below; that run is the recorded runtime acceptance evidence.",
+          "basis": "Checks: replace the false 'not run by CI' claim and open item"
+        },
+        {
+          "old": "| #6 >50-project index, label/lane/unarchive round-trips, cockpit | `apps/web/e2e/board.spec.ts` (present, loads) | runtime not re-run | `c11bf68c` |",
+          "new": "| #6 >50-project index, label/lane/unarchive round-trips, cockpit | `apps/web/e2e/board.spec.ts` (12 tests incl. `more than 50 projects page instead of hiding the tail`, `a label, a lane and an unarchive round-trip through the UI`, `a project, its card, an edit and an archive round-trip through the UI`) and `apps/web/e2e/cockpit.spec.ts` (4 tests incl. `the cockpit claims, starts a run and approves a gate`) | PASS — web.yml run 49969058644 @ `5f8c9aef26c0` (2026-12-17, 469 passed) | `5f8c9aef26c0` |",
+          "basis": "Scenario evidence row #6"
+        },
+        {
+          "old": "| #7 stage editor order, SOP as procedure id, refusal | `apps/web/e2e/editor.spec.ts` (present, loads) | runtime not re-run | `c11bf68c` |",
+          "new": "| #7 stage editor order, SOP as procedure id, refusal | `apps/web/e2e/editor.spec.ts` (3 tests: `the stages render in order and a save round-trips through processes.update`; `an invalid definition is refused by the server on save, in its own words`; `a process id from nowhere is the API's refusal, not a blank page`) | PASS — web.yml run 49969058644 @ `5f8c9aef26c0` (2026-12-17, 469 passed) | `5f8c9aef26c0` |",
+          "basis": "Scenario evidence row #7"
+        },
+        {
+          "old": "| #27 report and sign-off screens | `apps/web/e2e/eval-report.spec.ts`, `eval-signoff.spec.ts` (present, load) | runtime not re-run | `c11bf68c` |",
+          "new": "| #27 report and sign-off screens | `apps/web/e2e/eval-report.spec.ts` (2 tests) and `apps/web/e2e/eval-signoff.spec.ts` (2 tests) | PASS — web.yml run 49969058644 @ `5f8c9aef26c0` (2026-12-17, 469 passed) | `5f8c9aef26c0` |",
+          "basis": "Scenario evidence row #27"
+        },
+        {
+          "old": "| #28 hillclimb above the floor, usage screen | `apps/web/e2e/eval-hillclimb.spec.ts`, `inference-usage.spec.ts` (present, load) | runtime not re-run | `c11bf68c` |",
+          "new": "| #28 hillclimb above the floor, usage screen | `apps/web/e2e/eval-hillclimb.spec.ts` (2 tests) and `apps/web/e2e/inference-usage.spec.ts` (4 tests) | PASS — web.yml run 49969058644 @ `5f8c9aef26c0` (2026-12-17, 469 passed) | `5f8c9aef26c0` |",
+          "basis": "Scenario evidence row #28"
+        },
+        {
+          "old": "- [ ] Every scenario's runtime acceptance is re-run at this SHA — **open item**",
+          "new": "- [x] Every scenario's runtime acceptance is recorded from the green `main` `web.yml` run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c` (2026-12-17, 469 passed) — **closed**",
+          "basis": "Checkbox: close the runtime acceptance item with the green run"
+        },
+        {
+          "old": "- The runtime acceptance is unverified here; the specs are test-only and cannot affect production\n  behaviour, but a bad assertion would surface only in a local suite run or a later red spec.",
+          "new": "- Runtime acceptance is verified by CI: the `web` job in `.github/workflows/web.yml` runs the whole Playwright suite on every PR, merge group and main push (`web-gate` is the required context), and green main run 49969058644 @ `5f8c9aef26c0` (2026-12-17) passed 469 tests including all six specs in this PR.",
+          "basis": "Risks/follow-ups: replace 'unverified here' with the CI green run"
+        }
+      ],
+      "lineage_comment": "conveyor#2961 D2 lineage correction (2026-12-17): this PR's body said the web e2e suite is not run by CI and left every scenario row `runtime not re-run`. That is false now and was already false at review: `.github/workflows/web.yml` runs on `pull_request`, `merge_group` and `push` to `main`; the required `web-gate` context gates it; the `web` job runs `npx playwright test --reporter=list,junit` (`.github/workflows/web.yml:321`). Green main push run 49969058644 @ `5f8c9aef26c0f0b7d6cbc2da4009f1e777a7ef1c` (2026-12-17) passed 469 tests in 12.1m, including all six specs (`board.spec.ts`, `cockpit.spec.ts`, `editor.spec.ts`, `eval-report.spec.ts`, `eval-signoff.spec.ts`, `eval-hillclimb.spec.ts`, `inference-usage.spec.ts`) and the shell-login spec. The body has been corrected in place from `docs/evidence/rework/shortcut-closure-lineage.json`."
+    },
+    "2254": {
+      "title": "PR #2254 — #2233 closure residue: T9/T10/T13, S06/S18 and T19/S16",
+      "lineage_note": "Corrects RESA.1 (gate_text.sh was a substitute; the named artifact is no_timers_gate.sh and both now share one scan), RESC.1 (named non-existent fn; true fn is policy_publish_versions_meeting_type), RESC.2 (store DB proof kept and the named domain test inference_report.rs now exists); replaces the Verify `(to create)` markers and the `to fill` evidence rows.",
+      "edits": [
+        {
+          "old": "| `@verify=RESA.1` | PASS — `bash scripts/ci/tests/gate_text.sh` (exit 0; scoped product-source run, receipt holds) @ 861997443c | `bash scripts/ci/tests/gate_text.sh` |",
+          "new": "| `@verify=RESA.1` | PASS — `bash scripts/ci/tests/no_timers_gate.sh` (exit 0; scanned set: `crates/*/src` + `apps/server/src` product source, no `setInterval`; added by conveyor#2961) and `bash scripts/ci/tests/gate_text.sh` (exit 0; scope + receipt hold; it now shares `no_timers_scan` from `no_timers_gate.sh`) @ `5f8c9aef26c0` | `bash scripts/ci/tests/no_timers_gate.sh`; `bash scripts/ci/tests/gate_text.sh` |",
+          "basis": "RESA.1 DoD row: true no-timers gate + gate_text mapping"
+        },
+        {
+          "old": "| `@verify=RESC.1` | PASS — `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` @ 861997443c | `crates/api/tests/meetings_authoring.rs::a_meeting_type_change_is_a_versioned_governance_route` |",
+          "new": "| `@verify=RESC.1` | PASS — `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` @ 861997443c | `crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type` |",
+          "basis": "RESC.1 DoD row: true fn name in crates/api/tests/meetings_authoring.rs"
+        },
+        {
+          "old": "| `@verify=RESC.2` | PASS — `cargo test -p conveyor-store --test inference_ insert_list_and_aggregate` @ 861997443c | `crates/store/tests/inference_.rs::insert_list_and_aggregate` |",
+          "new": "| `@verify=RESC.2` | PASS — `cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate` (new pure domain test, conveyor#2961) and `cargo test -p conveyor-store --test inference_ insert_list_and_aggregate` (DB proof; alias bucket calls=2, writes=1, unknown=1; three cache-status buckets) @ 861997443c | `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate`; `crates/store/tests/inference_.rs::insert_list_and_aggregate` |",
+          "basis": "RESC.2 DoD row: new domain test + existing store DB proof"
+        },
+        {
+          "old": "Verify: `bash scripts/ci/tests/gate_text.sh` (to create)",
+          "new": "Verify: `bash scripts/ci/tests/no_timers_gate.sh`; `bash scripts/ci/tests/gate_text.sh`",
+          "basis": "P9 Verify line: both no_timers_gate.sh and gate_text.sh"
+        },
+        {
+          "old": "Verify: `crates/api/tests/meetings_authoring.rs::a_meeting_type_change_is_a_versioned_governance_route` (to create)",
+          "new": "Verify: `crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type`",
+          "basis": "P12 Verify line: true fn name"
+        },
+        {
+          "old": "Verify: `crates/store/tests/inference_.rs::insert_list_and_aggregate` (to create)",
+          "new": "Verify: `crates/domain/tests/inference_report.rs::an_unknown_bucket_is_separate_in_every_aggregate`; `crates/store/tests/inference_.rs::insert_list_and_aggregate`",
+          "basis": "P13 Verify line: domain test + store proof"
+        },
+        {
+          "old": "| to fill | to fill | | |",
+          "new": "| `@verify=RESB.1` | `cargo test -p conveyor-store --test refinement refinement_flags_unscored_and_aged_rows` | PASS | 861997443c |\n| `@verify=RESB.2` | `bash scripts/ci/tests/duplicate_group_claim.sh` | PASS | 861997443c |\n| `@verify=RESB.3` | `bash scripts/ci/tests/closure_residue_decisions.sh` | PASS | 861997443c |\n| `@verify=RESB.4` | `cargo test -p conveyor-actions --test estate_toolkits a_probe_green_toolkit_is_callable` | PASS | 861997443c |\n| `@verify=RESB.5` | `cargo test -p conveyor-actions --test tool_destinations a_direct_caller_cannot_bypass_the_broker_into_a_tool_destination` | PASS | 861997443c |\n| `@verify=RESB.6` | `cargo test -p conveyor-actions --test tool_spend_budget` | PASS | 861997443c |\n| `@verify=RESB.7` | `cargo test -p conveyor-actions --test sop_ingestion a_missing_operation_opens_a_tool_request_and_binds_once_published` | PASS | 861997443c |\n| `@verify=RESB.8` | `bash scripts/ci/tests/acceptance_record_live.sh` | PASS | 861997443c |\n| `@verify=RESA.1` | `bash scripts/ci/tests/no_timers_gate.sh` | PASS | 5f8c9aef26c0 |\n| `@verify=RESA.2` | `cargo test -p conveyor-actions --test benchmark_run_counts the_turn_budget_decision_is_recorded` | PASS | 861997443c |\n| `@verify=RESA.3` | `bash scripts/ci/tests/seed_status_drift.sh` | PASS | 861997443c |\n| `@verify=RESC.1` | `cargo test -p conveyor-api --test meetings_authoring policy_publish_versions_meeting_type` | PASS | 861997443c |\n| `@verify=RESC.2` | `cargo test -p conveyor-domain --test inference_report an_unknown_bucket_is_separate_in_every_aggregate` | PASS | 861997443c / #2961 |",
+          "basis": "Evidence at completion placeholder: one row per scenario"
+        }
+      ],
+      "lineage_comment": "conveyor#2961 D2 lineage correction (2026-12-17): RESA.1's named artifact `scripts/ci/tests/no_timers_gate.sh` now exists and shares its scan with `gate_text.sh`; RESC.1's named function does not exist (`crates/api/tests/meetings_authoring.rs::policy_publish_versions_meeting_type` is the real test); RESC.2's named `crates/domain/tests/inference_report.rs` now exists. Rows corrected in place from `docs/evidence/rework/shortcut-closure-lineage.json`."
+    }
+  },
+  "edits_validation": "Every `old` string was verified to occur exactly once in the live body fetched read-only via gh on 2026-12-17."
+}

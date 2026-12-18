@@ -59,7 +59,7 @@ async fn fixture(db: &support::TestDb, slug: &str, cases: usize) -> Fixture {
             purpose: "",
             subject_kind: "completions",
             entry_action: "evals.get",
-            model_ref: Some("claude-sonnet-5-5"),
+            model_ref: Some("local-llm"),
             prompt_ref: None,
             inputs_schema: &json!({}),
             trace_source: "synthesized",
@@ -99,7 +99,7 @@ async fn fixture(db: &support::TestDb, slug: &str, cases: usize) -> Fixture {
 }
 
 fn environment() -> serde_json::Value {
-    json!({"model": "claude-sonnet-5-5"})
+    json!({"model": "local-llm"})
 }
 
 fn new_run<'a>(

@@ -804,11 +804,12 @@ impl ActionError {
     /// key the token must be minted for (the engine's external-call path knows its service).
     pub fn licence_unconfigured_for(service: &str, tenant: TenantId) -> Self {
         let needs = licence_app_suffix(service);
+        let secret = licence_secret_for_service(service);
         Self::new(
             503,
             "action-service-unconfigured",
             format!(
-                "tenant {tenant} has no sealed \"licence.token\"{needs}; the licence-gated \
+                "tenant {tenant} has no sealed \"{secret}\"{needs}; the licence-gated \
                  service refuses an unauthenticated call, so nothing was sent"
             ),
         )
@@ -837,12 +838,13 @@ impl ActionError {
     /// logged by the call site, like every other external refusal.
     pub fn licence_refused(service: &str, tenant: TenantId, marker: &str) -> Self {
         let needs = licence_app_suffix(service);
+        let secret = licence_secret_for_service(service);
         Self::new(
             403,
             "action-licence-refused",
             format!(
                 "the licence gate for service {service:?} did not admit tenant {tenant}'s \
-                 sealed \"licence.token\" ({marker}); the tenant's licence is not usable for \
+                 sealed \"{secret}\" ({marker}); the tenant's licence is not usable for \
                  this call{needs}"
             ),
         )
@@ -999,7 +1001,9 @@ fn breaker_record_success(tenant: TenantId, action: &str) {
     map.remove(&(tenant, action.to_owned()));
 }
 
-/// The base URL of an external service, from configuration only.
+/// The base URL of an external service, from configuration only. Callers consult
+/// [`crate::service_endpoint::service::reads_env`] first so a BYO-only service never falls back
+/// to the environment.
 pub fn service_url(service: &str) -> Option<String> {
     let key = format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase());
     std::env::var(key)
@@ -1011,7 +1015,8 @@ pub fn service_url(service: &str) -> Option<String> {
 ///
 /// The tenant's own row wins over the platform environment for **every** service in the
 /// vocabulary (conveyor#1725 P6): the credential was already per-tenant while the destination was
-/// process-global, and the registry removes that asymmetry. The legacy `llm` alias normalises to
+/// process-global, and the registry removes that asymmetry. A BYO-only service (`image_gen`) has
+/// no environment leg, so its row is the only destination. The legacy `llm` alias normalises to
 /// `inference` here, so a row is never looked up under the alias. A store error is logged and
 /// treated as "not registered", so a config-read failure cannot take the platform default away
 /// with it.
@@ -1030,6 +1035,32 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
         Ok(value) => value,
         Err(error) => {
             tracing::warn!(%error, service, "read the tenant service endpoint");
+            None
+        }
+    }
+}
+
+/// The provider settings the tenant registered for `service`, or `None` when it registered none
+/// (or the read failed, which is logged and treated as absent like [`tenant_service_url`]).
+async fn tenant_service_settings(
+    pool: &PgPool,
+    tenant: TenantId,
+    service: &str,
+) -> Option<serde_json::Value> {
+    let service = crate::service_endpoint::service::normalise(service);
+    let mut tx = match store::begin_scoped(pool, tenant).await {
+        Ok(tx) => tx,
+        Err(error) => {
+            tracing::warn!(%error, service, "scope the tenant service settings read");
+            return None;
+        }
+    };
+    let settings = store::tenant_service_endpoint::settings(&mut tx, tenant, service).await;
+    let _ = tx.rollback().await;
+    match settings {
+        Ok(value) => value,
+        Err(error) => {
+            tracing::warn!(%error, service, "read the tenant service settings");
             None
         }
     }
@@ -1080,8 +1111,9 @@ pub(crate) fn bearer_and_source_from_secret(bytes: Vec<u8>) -> Option<(String, O
 /// The licence application key a gated destination expects on the tenant's token.
 ///
 /// The speech host gates on licence app `speech` (its service key is `tts`); the transcription
-/// host on `transcription` (service key `asr`). The refusal names this key so an operator knows
-/// which token to provision instead of guessing from a bare 403.
+/// host on `transcription` (service key `asr`); the image host's public `/image-gen/` route on
+/// `conveyor` (service key `image_gen`). The refusal names this key so an operator knows which
+/// token to provision instead of guessing from a bare 403.
 pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
     if service == crate::integrations::audio::SPEECH_SERVICE || service == "speech" {
         Some("speech")
@@ -1089,9 +1121,31 @@ pub(crate) fn licence_app_for_service(service: &str) -> Option<&'static str> {
         || service == "transcription"
     {
         Some("transcription")
+    } else if service == crate::integrations::imagegen::SERVICE {
+        Some("conveyor")
     } else {
         None
     }
+}
+
+/// The sealed secret a licence-gated destination's tenant credential lives under: the public
+/// image host's `image_gen.token`, or the shared `licence.token` for the audio hosts.
+fn licence_secret_for_service(service: &str) -> &'static str {
+    if service == crate::integrations::imagegen::SERVICE {
+        crate::integrations::imagegen::TOKEN_SECRET
+    } else {
+        crate::integrations::audio::LICENCE_TOKEN_SECRET
+    }
+}
+
+/// Whether the action's declared credential is a licence-gated destination's bearer.
+fn licence_gated_auth(auth: Option<&str>) -> bool {
+    matches!(
+        auth,
+        Some(name)
+            if name == crate::integrations::audio::LICENCE_TOKEN_SECRET
+                || name == crate::integrations::imagegen::TOKEN_SECRET
+    )
 }
 
 /// `; it needs licence app \`speech\`` when the service is a known licence-gated host.
@@ -1104,10 +1158,11 @@ fn licence_app_suffix(service: &str) -> String {
 
 /// The marker naming why a licence-gated destination did not admit the tenant's credential.
 ///
-/// Only an action presenting `licence.token` may read these statuses as licence refusals: the
-/// same 401/402/503 from any other service is its own credential/outage answer and keeps the
-/// generic mapping. A 503 carrying no licence marker (a host that has not loaded its model, a
-/// restart) is the host's outage, not the tenant's licence.
+/// Only an action presenting a licence-gated credential (`licence.token` for the audio hosts, or
+/// `image_gen.token` for the image host) may read these statuses as licence refusals: the same
+/// 401/402/503 from any other service is its own credential/outage answer and keeps the generic
+/// mapping. A 503 carrying no licence marker (a host that has not loaded its model, a restart) is
+/// the host's outage, not the tenant's licence.
 ///
 /// The existing state markers keep their spelling; scope/app refusals are classified with the
 /// same markers so the error detail can additionally name the required app key.
@@ -1116,7 +1171,7 @@ pub(crate) fn licence_refusal_marker(
     status: u16,
     body: &[u8],
 ) -> Option<&'static str> {
-    if auth != Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
+    if !licence_gated_auth(auth) {
         return None;
     }
     let text = String::from_utf8_lossy(body);
@@ -3174,6 +3229,7 @@ async fn invoke_external(
 
     let base = match tenant_service_url(pool, ctx.tenant, service).await {
         Some(url) => Some(url),
+        None if !crate::service_endpoint::service::reads_env(service) => None,
         None => service_url(service),
     };
     let Some(base) = base else {
@@ -3268,7 +3324,7 @@ async fn invoke_external(
         settle_claim(&claim_settled);
         // A licence-gated action names the secret the tenant must seal; every other
         // authenticated action keeps the generic base-URL refusal.
-        let error = if auth == Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
+        let error = if licence_gated_auth(auth) {
             ActionError::licence_unconfigured_for(service, ctx.tenant)
         } else {
             ActionError::unconfigured(service)
@@ -3345,6 +3401,19 @@ async fn invoke_external(
                     }
                     Err(_) => external_body(call, &input),
                 }
+            } else if call.name == "media.generate_image" {
+                match serde_json::from_value::<crate::integrations::imagegen::GenerateImageIn>(
+                    input.clone(),
+                ) {
+                    Ok(image) => {
+                        let settings = tenant_service_settings(pool, ctx.tenant, service).await;
+                        Some(crate::integrations::imagegen::request_body(
+                            &image,
+                            settings.as_ref(),
+                        )?)
+                    }
+                    Err(_) => external_body(call, &input),
+                }
             } else {
                 external_body(call, &input)
             };
@@ -3382,11 +3451,7 @@ async fn invoke_external(
         // (#410, measured 2026-11-19). The gate resolves the tenant from the token, so the
         // attribution this header normally carries is unchanged.
         let tenant_header = match (&bearer, auth) {
-            (Some(token), Some(name))
-                if name == crate::integrations::audio::LICENCE_TOKEN_SECRET =>
-            {
-                format!("Bearer {token}")
-            }
+            (Some(token), Some(_)) if licence_gated_auth(auth) => format!("Bearer {token}"),
             _ => ctx.tenant.to_string(),
         };
         builder = builder.header(TENANT_HEADER, tenant_header);
@@ -3554,15 +3619,7 @@ async fn invoke_external(
     // outage uses. When this action presents the tenant's licence, that answer is classified as
     // the tenant's licence being unusable before the generic mapping would call it an upstream
     // fault. The upstream body is logged, never echoed.
-    let marker = if auth == Some(crate::integrations::audio::LICENCE_TOKEN_SECRET) {
-        licence_refusal_marker(
-            Some(crate::integrations::audio::LICENCE_TOKEN_SECRET),
-            status.as_u16(),
-            &body,
-        )
-    } else {
-        None
-    };
+    let marker = licence_refusal_marker(auth, status.as_u16(), &body);
     if let Some(marker) = marker {
         let detail = String::from_utf8_lossy(&body).to_string();
         tracing::warn!(

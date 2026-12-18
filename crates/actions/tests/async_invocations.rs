@@ -41,6 +41,12 @@ fn want() -> Value {
     json!({"input": {"prompt": "a cat", "size": "512x512", "seed": 7, "steps": 4}})
 }
 
+/// Register the tenant's image_gen row at the stub and seal its required bearer.
+async fn seed_image_tenant(pg: &support::Pg, seeded: &support::Seeded, base: &str) {
+    support::register_service_endpoint(pg, seeded.tenant, "image_gen", base, None).await;
+    support::seal_tenant_secret(pg, seeded.tenant, "image_gen.token", "image-token-async").await;
+}
+
 /// Poll until the invocation settles. The budget is generous because a spawned task only needs
 /// to run the stub, not a render.
 async fn poll_settled(running: &support::Running, token: &str, id: &str) -> (u16, Value) {
@@ -66,9 +72,9 @@ async fn poll_settled(running: &support::Running, token: &str, id: &str) -> (u16
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_long_action_is_submitted_and_polled() {
     let pg = support::Pg::fresh().await;
-    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = answering_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let running = support::Running::start(&pg).await;
 
     let (status, headers, body) = running
@@ -103,9 +109,9 @@ async fn a_long_action_is_submitted_and_polled() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_invalid_input_fails_before_the_202() {
     let pg = support::Pg::fresh().await;
-    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = answering_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let running = support::Running::start(&pg).await;
 
     let (status, _headers, body) = running
@@ -130,9 +136,9 @@ async fn an_invalid_input_fails_before_the_202() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn an_async_submit_replays_the_first_invocation() {
     let pg = support::Pg::fresh().await;
-    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let base = answering_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &seeded, &base).await;
     let running = support::Running::start(&pg).await;
 
     let mut first = None;
@@ -162,10 +168,10 @@ async fn an_async_submit_replays_the_first_invocation() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn another_tenant_cannot_read_the_invocation() {
     let pg = support::Pg::fresh().await;
-    let _a = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let _b = support::seed(&pg, "dev-b", "bob", "Bob").await;
     let base = answering_host().await;
-    support::set_env("CONVEYOR_EXTERNAL_IMAGE_GEN_URL", &base);
+    seed_image_tenant(&pg, &alice, &base).await;
     let running = support::Running::start(&pg).await;
 
     let (status, _headers, body) = running

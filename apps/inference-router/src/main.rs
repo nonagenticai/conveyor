@@ -133,6 +133,37 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         );
     }
     let pool = db::connect(&database_url, 5).await?;
+    let sealer = match config.secret_kek.as_ref() {
+        Some(kek) => {
+            match conveyor_inference_router::tenant_provider::Sealer::from_base64(kek.expose()) {
+                Ok(sealer) => Some(sealer),
+                Err(error) => {
+                    tracing::error!(%error, "INFERENCE_ROUTER_SECRET_KEK is not a base64 32-byte key; BYO provider writes will be refused");
+                    None
+                }
+            }
+        }
+        None => {
+            tracing::warn!(
+                "INFERENCE_ROUTER_SECRET_KEK is unset; BYO provider writes will be refused"
+            );
+            None
+        }
+    };
+    let slot_wait = std::time::Duration::from_secs_f64(config.provider_slot_wait_seconds);
+    let tenant_providers = std::sync::Arc::new(
+        conveyor_inference_router::tenant_provider::TenantProviderStore::new(
+            Some(pool.clone()),
+            sealer,
+            std::time::Duration::from_secs_f64(config.policy_cache_ttl_seconds),
+            slot_wait,
+        ),
+    );
+    tokio::spawn(std::sync::Arc::clone(&tenant_providers).run_epoch_poller(
+        std::time::Duration::from_secs_f64(config.policy_epoch_poll_seconds),
+    ));
+    let router_service =
+        router_service.with_tenant_providers(std::sync::Arc::clone(&tenant_providers));
     // The policy store polls `policy_epoch` and clears its cache when it moves; no LISTEN/NOTIFY
     // (the database is reached through a transaction-pooling pgbouncer).
     let policy = std::sync::Arc::new(conveyor_inference_router::policy::PolicyStore::new(

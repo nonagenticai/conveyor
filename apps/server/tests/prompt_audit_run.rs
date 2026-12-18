@@ -506,3 +506,241 @@ async fn the_recipe_inventory_defaults_to_active_and_latest_draft() {
         "a retired recipe is not inventoried: {sent}"
     );
 }
+
+/// Insert a `running` prompt audit for `tenant`, with `updated_at` `minutes_old` in the past.
+async fn insert_running_audit(db: &common::TestDb, tenant: TenantId, minutes_old: i32) -> Uuid {
+    // `requested_by` is non-null so the audit is a manual one: the partial unique index allows
+    // only one live cadence-created (`requested_by IS NULL`) audit per tenant.
+    sqlx::query_scalar(
+        "INSERT INTO prompt_audit
+             (tenant_id, scope, target_model, prompt_ref, status, requested_by, updated_at)
+         VALUES ($1, $2, 'audit-model', 'prompt_audit@1', 'running', $3,
+                 now() - make_interval(mins => $4))
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(json!({"surfaces": ["copilot"], "process_ids": []}))
+    .bind(Uuid::now_v7())
+    .bind(minutes_old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a running prompt audit")
+}
+
+async fn audit_status(db: &common::TestDb, audit_id: Uuid) -> (String, Option<String>) {
+    sqlx::query_as("SELECT status, error FROM prompt_audit WHERE id = $1")
+        .bind(audit_id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the audit")
+}
+
+/// Seed a second tenant with an aged running audit, for isolation tests.
+async fn seed_other_tenant_prompt_audit(db: &common::TestDb) -> (TenantId, Uuid) {
+    let tenant_id: Uuid =
+        sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, 'S16 B') RETURNING id")
+            .bind(format!("s16-b-{}", Uuid::now_v7()))
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("seed the other tenant");
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    let audit = insert_running_audit(db, tenant, 10).await;
+    (tenant, audit)
+}
+
+/// A failure-recording write that refuses is retried boundedly, logged, folded into the returned
+/// failure (which keeps the original permanence), and leaves the audit `running`; once the fault
+/// is removed the same running audit re-enters and records `failed`.
+#[tokio::test]
+async fn a_failure_recording_write_failure_is_surfaced_and_retried() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) = seed_audit(&db).await;
+    let base = stub("this is not JSON".to_owned()).await;
+    set_router(&base);
+
+    let function = common::install_raising_trigger(
+        &db.owner,
+        "prompt_audit_failed_transition_failure",
+        "prompt_audit",
+        "UPDATE",
+        Some("NEW.status = 'failed'"),
+        "forced prompt audit failure write",
+    )
+    .await;
+
+    let failure = prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect_err("the forced recording failure is surfaced");
+    assert!(
+        failure.permanent,
+        "the original malformed-answer failure stays permanent: {failure:?}"
+    );
+    assert!(
+        failure.message.contains("not JSON"),
+        "the original failure is preserved: {}",
+        failure.message
+    );
+    assert!(
+        failure.message.contains("recording failed")
+            && failure
+                .message
+                .contains("forced prompt audit failure write"),
+        "the recording failure is folded into the returned message: {}",
+        failure.message
+    );
+
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(
+        status, "running",
+        "the blocked failure write leaves the audit running"
+    );
+    assert!(error.is_none(), "no partial error write landed");
+    let events: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM event WHERE type = 'prompt_audit.completed'")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count events");
+    assert_eq!(
+        events, 0,
+        "the rolled-back failure transaction emitted no completion"
+    );
+
+    common::drop_raising_trigger(
+        &db.owner,
+        "prompt_audit_failed_transition_failure",
+        "prompt_audit",
+        &function,
+    )
+    .await;
+
+    // Positive control: the same running audit re-enters (running -> running is a no-op) and
+    // now records its malformed-answer failure.
+    let failure = prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect_err("the answer is still malformed");
+    assert!(failure.permanent, "{failure:?}");
+    let (status, error) = audit_status(&db, audit_id).await;
+    assert_eq!(status, "failed");
+    assert!(
+        error.unwrap_or_default().contains("not JSON"),
+        "the original error is recorded"
+    );
+    let events: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM event WHERE type = 'prompt_audit.completed'")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count events");
+    assert_eq!(events, 1, "the failure is announced once the write lands");
+}
+
+/// An aged `running` audit with no live owning job is failed with `reconciled: job gone`; an
+/// audit with a live job and a fresh orphan are left alone.
+#[tokio::test]
+async fn orphaned_running_audits_are_reconciled_but_live_and_fresh_ones_are_untouched() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed) = seed_audit(&db).await;
+    let orphan = insert_running_audit(&db, tenant, 10).await;
+    let alive = insert_running_audit(&db, tenant, 10).await;
+    let fresh = insert_running_audit(&db, tenant, 0).await;
+    {
+        let mut tx = conveyor_store::begin_scoped(&db.owner, tenant)
+            .await
+            .expect("scope");
+        conveyor_store::jobs::enqueue_tx(
+            &mut tx,
+            tenant,
+            "prompt_audit.run",
+            &format!("prompt_audit:{alive}"),
+            json!({"audit_id": alive}),
+            None,
+            3,
+        )
+        .await
+        .expect("enqueue the owning job");
+        tx.commit().await.expect("commit");
+    }
+
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, tenant)
+        .await
+        .expect("reconcile");
+
+    let (status, error) = audit_status(&db, orphan).await;
+    assert_eq!(status, "failed");
+    assert_eq!(error.as_deref(), Some("reconciled: job gone"));
+    assert_eq!(
+        audit_status(&db, alive).await.0,
+        "running",
+        "a running audit with a live owning job is left alone"
+    );
+    assert_eq!(
+        audit_status(&db, fresh).await.0,
+        "running",
+        "a fresh running row is inside the stale window"
+    );
+    let events: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM event WHERE type = 'prompt_audit.completed'")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count events");
+    assert_eq!(events, 1, "only the reconciled audit is announced");
+    let payload: serde_json::Value = sqlx::query_scalar(
+        "SELECT payload FROM event WHERE type = 'prompt_audit.completed' AND aggregate_id = $1",
+    )
+    .bind(orphan)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the event payload");
+    assert_eq!(payload["status"], json!("failed"));
+
+    // A dead owning job no longer protects the audit: the next pass reconciles it.
+    sqlx::query(
+        "UPDATE job SET status = 'dead', lease_until = NULL, lease_token = NULL
+          WHERE kind = 'prompt_audit.run' AND dedupe_key = $1",
+    )
+    .bind(format!("prompt_audit:{alive}"))
+    .execute(&db.super_pool)
+    .await
+    .expect("kill the owning job");
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, tenant)
+        .await
+        .expect("reconcile");
+    let (status, error) = audit_status(&db, alive).await;
+    assert_eq!(status, "failed");
+    assert_eq!(error.as_deref(), Some("reconciled: job gone"));
+}
+
+/// The sweep is tenant-scoped: reconciling tenant A must not touch tenant B's orphan.
+#[tokio::test]
+async fn the_prompt_audit_reconciler_never_crosses_tenants() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed) = seed_audit(&db).await;
+    let own = insert_running_audit(&db, tenant, 10).await;
+    let (other_tenant, other_audit) = seed_other_tenant_prompt_audit(&db).await;
+
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, tenant)
+        .await
+        .expect("reconcile tenant A");
+    assert_eq!(audit_status(&db, own).await.0, "failed");
+    assert_eq!(
+        audit_status(&db, other_audit).await.0,
+        "running",
+        "tenant B's audit is outside tenant A's sweep"
+    );
+
+    conveyor_server::audit_reconciler::reconcile(&db.runtime, other_tenant)
+        .await
+        .expect("reconcile tenant B");
+    let (status, error) = audit_status(&db, other_audit).await;
+    assert_eq!(status, "failed");
+    assert_eq!(error.as_deref(), Some("reconciled: job gone"));
+}

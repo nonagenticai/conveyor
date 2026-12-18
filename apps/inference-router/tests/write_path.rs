@@ -679,6 +679,10 @@ async fn a_policy_routed_request_records_the_hop_it_took() {
     assert_eq!(row["hop_index"], 0);
     assert_eq!(row["hop_reason"], "first");
     assert_eq!(row["key_owner"], "platform");
+    assert!(
+        row["credential_id"].is_null(),
+        "platform hops carry no credential_id"
+    );
 }
 
 /// @verify=P2.2

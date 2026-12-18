@@ -25,6 +25,8 @@ use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+mod support;
+
 /// A realistic, full 40-hex commit SHA: `repo_read` must refuse anything shorter (a branch).
 const SHA: &str = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 
@@ -717,4 +719,90 @@ async fn b03_8_artifact_lookup_state() {
         Some(0),
         "a genuinely empty check-run array stays a Found with no checks"
     );
+}
+
+async fn invoke_web_capture(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    url: &str,
+) -> conveyor_actions::InvokeOutcome {
+    let request = conveyor_actions::InvokeRequest {
+        action: "research.web_capture".to_owned(),
+        input: json!({"url": url}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        credential_alias: None,
+        request_id: Some("rid-research.web_capture".to_owned()),
+        trace_id: Some("trace-research.web_capture".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    };
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "research.web_capture refused: {} — {}",
+            error.code, error.detail
+        )
+    })
+}
+
+/// @verify=VCP.5 — `research.web_capture` persists and returns `fetched_at` and `text_sha256`;
+/// a repeat capture of the same page resolves to the same stored document and metadata.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn web_capture_reports_hash_and_fetched_at() {
+    let (_stub, base) = start().await;
+    support::set_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL", &base);
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-capture", "alice", "Alice").await;
+
+    let first = invoke_web_capture(&pg, &seeded, "https://example.test/page").await;
+    assert_eq!(first.status, 200, "{}", first.body);
+    let out = &first.body["output"];
+    assert_eq!(out["status"], "found", "{out}");
+    let expected = conveyor_blog::sha256_hex(b"# Hello\n\nworld");
+    assert_eq!(out["text_sha256"], json!(expected), "{out}");
+    let fetched_at = out["fetched_at"].as_str().expect("fetched_at");
+    assert!(
+        fetched_at.len() == 20 && fetched_at.ends_with('Z'),
+        "fetched_at is RFC 3339 UTC: {fetched_at:?}"
+    );
+    let document_id = out["document_id"].as_str().expect("document id");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let document = conveyor_store::document::get_document_tx(
+        &mut tx,
+        seeded.tenant,
+        Uuid::parse_str(document_id).expect("document uuid"),
+    )
+    .await
+    .expect("read capture document")
+    .expect("the capture document exists");
+    assert_eq!(document.meta["fetched_at"], json!(fetched_at));
+    assert_eq!(document.meta["text_sha256"], json!(expected));
+    assert_eq!(
+        document.external_ref.as_deref(),
+        Some("https://example.test/page")
+    );
+
+    // Repeat capture is the same document with the same persisted hash and timestamp.
+    let second = invoke_web_capture(&pg, &seeded, "https://example.test/page").await;
+    assert_eq!(second.status, 200, "{}", second.body);
+    assert_eq!(second.body["output"]["document_id"], json!(document_id));
+    assert_eq!(second.body["output"]["fetched_at"], json!(fetched_at));
+    assert_eq!(second.body["output"]["text_sha256"], json!(expected));
+    support::unset_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL");
 }

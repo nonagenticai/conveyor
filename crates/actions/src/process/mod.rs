@@ -34,6 +34,7 @@ pub mod runs;
 pub mod step;
 pub mod trace;
 pub mod views;
+pub mod wait;
 
 pub use views::*;
 
@@ -396,7 +397,9 @@ pub(crate) fn publish_refusal(error: PublishError) -> ActionError {
         PublishError::BadKind { position, value } => ActionError::new(
             422,
             "process.invalid_step",
-            format!("step {position}: kind must be agent, computed, gate or call, not {value:?}"),
+            format!(
+                "step {position}: kind must be agent, computed, gate, call or wait, not {value:?}"
+            ),
         ),
         PublishError::BadActor { position, value } => ActionError::new(
             422,
@@ -407,6 +410,23 @@ pub(crate) fn publish_refusal(error: PublishError) -> ActionError {
             422,
             "process.invalid_step",
             format!("step {position}: a computed step must name a registered action"),
+        ),
+        PublishError::WaitWithoutAction { position } => ActionError::new(
+            422,
+            "process.invalid_step",
+            format!("step {position}: a wait step must name a registered poll action"),
+        ),
+        PublishError::WaitActionNotIdempotent { position, action } => ActionError::new(
+            422,
+            "process.invalid_step",
+            format!(
+                "step {position}: wait action `{action}` is not idempotent, so it cannot be polled"
+            ),
+        ),
+        PublishError::WaitField { position, field } => ActionError::new(
+            422,
+            "process.invalid_step",
+            format!("step {position}: a wait step names no {field}"),
         ),
         PublishError::ActionOnNonComputed { position, kind } => ActionError::new(
             422,

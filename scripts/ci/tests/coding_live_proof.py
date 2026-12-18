@@ -13,13 +13,15 @@ toolkit through `tools.call`:
   4. search/symbols/read against the protected roots;
   5. a target edit, a multi-slice `evaluate` job, and `repo_create` + `github_op` delivery;
   6. PR feedback through `coding.github_call`;
-  7. the round-4 coding surface: `coding_capabilities.get`, the five workspace intelligence
-     routes, the round-3 workspace reads/history/checkpoint/restore/delete, the batch
-     code-intelligence job kinds (`graph`, `diagram`, `architecture`, `traceability`,
-     `impact`), `test` options (`list_tests` and `coverage`) on Rust and Python fixtures,
-     bounded `parity_schema` and CLI `parity_behaviour` jobs, the bounded GitHub gateway ops
-     (`pulls_files`, `commits_files`, `commits_compare`, `pulls_commits_list`) and the
-     static job operations (`jobs.list`, `jobs.events`, `jobs.files`, `jobs.cancel`).
+  7. the round-4 coding surface: `coding_capabilities.get` (including
+     `runner_capabilities.analyze_blocks`, the duplication block thresholds and
+     `coding.duplication/4`), the five workspace intelligence routes, the round-3 workspace
+     reads/history/checkpoint/restore/delete, the batch code-intelligence job kinds (`graph`,
+     `diagram`, `architecture`, `traceability`, `impact`), `test` options (`list_tests` and
+     `coverage`) on Rust and Python fixtures, bounded `parity_schema` and CLI
+     `parity_behaviour` jobs, the bounded GitHub gateway ops (`pulls_files`, `commits_files`,
+     `commits_compare`, `pulls_commits_list`) and the static job operations (`jobs.list`,
+     `jobs.events`, `jobs.files`, `jobs.cancel`).
 
 It then reads the run row (`run.external_ref`) and the `tool_call` ledger row from the conveyor
 database (read-only SELECT) and writes the evidence JSON. On success it prints
@@ -498,9 +500,11 @@ class Proof:
             "ceiling": coding_binding.get("effect_ceiling"),
         }
 
-        # 1b. Round-4 capabilities document: every toolchain profile is advertised. This runs
-        # after the run exists because the broker's `tools.call` needs a run whose capability
-        # agent carries the coding binding.
+        # 1b. Round-4 capabilities document: every toolchain profile is advertised, and the
+        # analyze duplication contract is exposed (runner_capabilities.analyze_blocks plus the
+        # coding.duplication/4 artifact schema and the block thresholds). This runs after the
+        # run exists because the broker's `tools.call` needs a run whose capability agent
+        # carries the coding binding.
         caps_body, _ = self.tool("capabilities_get", "capabilities_get", {})
         caps = self.unwrap(caps_body)
         caps_text = json.dumps(caps)
@@ -510,8 +514,44 @@ class Proof:
                 raise RuntimeError(
                     f"coding capabilities omit profile {profile}: {caps_text[:400]}"
                 )
+        if not isinstance(caps, dict):
+            raise RuntimeError(f"coding capabilities returned no document: {caps_text[:400]}")
+        runner = caps.get("runner_capabilities") or {}
+        for flag in ("analyze_options", "analyze_blocks"):
+            if runner.get(flag) is not True:
+                raise RuntimeError(
+                    f"coding capabilities omit runner_capabilities.{flag}: {caps_text[:400]}"
+                )
+        if "coding.duplication/4" not in (caps.get("schemas") or []):
+            raise RuntimeError("coding capabilities omit schema coding.duplication/4")
+        duplication = next(
+            (
+                family
+                for family in caps.get("analyze_families") or []
+                if isinstance(family, dict) and family.get("name") == "duplication"
+            ),
+            None,
+        )
+        if duplication is None:
+            raise RuntimeError("coding capabilities omit the duplication analyze family")
+        thresholds = {
+            entry.get("name"): entry.get("value")
+            for entry in duplication.get("thresholds") or []
+            if isinstance(entry, dict)
+        }
+        for name, expected in (("block_min_tokens", 30), ("block_min_lines", 3)):
+            if thresholds.get(name) != expected:
+                raise RuntimeError(
+                    f"coding capabilities omit duplication threshold {name}={expected}: "
+                    f"{thresholds}"
+                )
         self.record("capabilities_get", "tools.call coding.capabilities_get", {}, caps_body)
-        self.evidence["capabilities"] = {"profiles": list(profiles)}
+        self.evidence["capabilities"] = {
+            "profiles": list(profiles),
+            "analyze_options": True,
+            "analyze_blocks": True,
+            "schemas": ["coding.duplication/4"],
+        }
 
         # 4. Workspace: Rust target + two protected Python sources.
         ws_body, _ = self.tool(

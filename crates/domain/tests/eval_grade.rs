@@ -116,12 +116,12 @@ fn the_answer_key_never_reaches_the_subject_request() {
             input: "Why did the deploy fail?",
         },
         &json!({}),
-        Some("claude-sonnet-5-5"),
+        Some("local-llm"),
     )
     .expect("built");
     assert_eq!(
         plain,
-        json!({"input": "Why did the deploy fail?", "model": "claude-sonnet-5-5"})
+        json!({"input": "Why did the deploy fail?", "model": "local-llm"})
     );
     assert!(!plain.to_string().contains(secret));
 

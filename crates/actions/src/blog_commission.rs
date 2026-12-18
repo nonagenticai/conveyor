@@ -8,9 +8,11 @@
 //! more than one row is `duplicate_subject` before a single claim signal is read, because two
 //! sessions would otherwise pass the four checks on two rows for one argument.
 //!
-//! The four signals are the shell ritual the `blog-commissioner` agent ran by hand:
-//! branches (`git ls-remote --heads`), pull requests in any state, commit messages on the main
-//! line, and article/research paths. They are read through B03's GitHub transport
+//! The four signals are the shell ritual the `blog-commissioner` agent ran by hand, narrowed to
+//! **active** claims: remote branches (dropping the head branch of a closed PR), open pull
+//! requests only, commit messages not already contained in the pinned reference, and article
+//! paths under `blog/` (the research dossier and captures are written before commissioning and
+//! are not claims). They are read through B03's GitHub transport
 //! ([`crate::integrations::github::GitHub`]), named by the same tenant/`IntegrationSources` seam
 //! every other read uses — so a test points the action at a local stub and no network leaves the
 //! box. The action is read-only: it touches no conveyor row.
@@ -31,8 +33,9 @@ pub const TAXONOMY_PATH: &str = "docs/blog/taxonomy.json";
 /// The pinned-ref default when the caller names none (open question 4's repository variable is
 /// advanced by B01's synced snapshot; `main` is the register's live ref today).
 pub const DEFAULT_SOURCE_REF: &str = "main";
-/// The two directories the commissioner listed when checking for an existing article/research file.
-pub const PATH_PREFIXES: [&str; 2] = ["blog/", "docs/blog/research/"];
+/// The directory checked for an existing article file; the research dossier and capture evidence
+/// are prepared before commissioning and are not claims.
+pub const PATH_PREFIXES: [&str; 1] = ["blog/"];
 
 /// The verdict is `unclaimed` only when every one of the four signals was read and is clear.
 pub const VERDICT_UNCLAIMED: &str = "unclaimed";
@@ -107,11 +110,11 @@ impl Signal {
 pub struct ClaimSignals {
     /// Remote branches matching the slug.
     pub branches: Signal,
-    /// Pull requests in any state matching the slug.
+    /// Open pull requests matching the slug.
     pub prs: Signal,
-    /// Commit messages matching the slug.
+    /// Commit messages matching the slug that are not contained in the reference.
     pub commits: Signal,
-    /// `blog/` and `docs/blog/research/` paths matching the slug.
+    /// `blog/` paths matching the slug.
     pub paths: Signal,
 }
 
@@ -347,39 +350,76 @@ pub async fn read_backlog(github: &GitHub, reference: &str) -> Result<Vec<Backlo
     Ok(rows)
 }
 
+/// Whether a commit is already contained in the pinned reference: `compare(ref_sha, commit_sha)`
+/// answers `behind` or `identical`. A commit ahead of or diverged from the reference is still an
+/// active claim.
+fn commit_is_contained(status: &str) -> bool {
+    matches!(status, "behind" | "identical")
+}
+
 /// Read the four claim signals for `slug` against the homepage repository.
+///
+/// Only **active** claims count: a closed (merged) PR is not a claim and its head branch is
+/// ignored; a commit already contained in the pinned reference is history, not a claim; paths
+/// under `docs/blog/research/` are prepared evidence and are not checked.
 pub async fn collect_signals(github: &GitHub, slug: &str, reference: &str) -> ClaimSignals {
     let repo = homepage();
     let needle = slug.to_ascii_lowercase();
     let contains = |value: &str| value.to_ascii_lowercase().contains(&needle);
 
+    // One pull list serves both the open-PR signal and the closed-PR head-branch filter. If the
+    // list is unreadable the PR signal fails closed; the branch signal still filters on slug only.
+    let pulls = github.pulls_all(&repo).await;
+    let closed_heads: Vec<String> = match &pulls {
+        Ok(rows) => rows
+            .iter()
+            .filter(|row| row.state != "open")
+            .map(|row| row.head_ref.clone())
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+
     let branches = github.branches(&repo).await.map(|names| {
         names
             .into_iter()
-            .filter(|name| contains(name))
+            .filter(|name| contains(name) && !closed_heads.contains(name))
             .collect::<Vec<_>>()
     });
 
-    let prs = github.pulls_all(&repo).await.map(|rows| {
+    let prs = pulls.map(|rows| {
         rows.into_iter()
             .filter(|row| {
-                contains(&row.title)
-                    || contains(&row.head_ref)
-                    || row.body.as_deref().is_some_and(contains)
+                row.state == "open"
+                    && (contains(&row.title)
+                        || contains(&row.head_ref)
+                        || row.body.as_deref().is_some_and(contains))
             })
             .map(|row| format!("#{} {} ({})", row.number, row.title, row.state))
             .collect::<Vec<_>>()
     });
 
-    let commits = github.search_commits(&repo, slug).await.map(|rows| {
-        rows.into_iter()
+    let commits: Result<Vec<String>, GitHubError> = async {
+        let rows = github.search_commits(&repo, slug).await?;
+        let matching: Vec<_> = rows
+            .into_iter()
             .filter(|row| contains(&row.message))
-            .map(|row| {
-                let first = row.message.lines().next().unwrap_or_default();
-                format!("{} {}", &row.sha[..row.sha.len().min(7)], first)
-            })
-            .collect::<Vec<_>>()
-    });
+            .collect();
+        if matching.is_empty() {
+            return Ok(Vec::new());
+        }
+        let reference_sha = github.commit_sha(&repo, reference).await?;
+        let mut active = Vec::new();
+        for row in matching {
+            let status = github.compare(&repo, &reference_sha, &row.sha).await?;
+            if commit_is_contained(&status) {
+                continue;
+            }
+            let first = row.message.lines().next().unwrap_or_default();
+            active.push(format!("{} {}", &row.sha[..row.sha.len().min(7)], first));
+        }
+        Ok(active)
+    }
+    .await;
 
     let paths = github.tree_at(&repo, reference).await.map(|entries| {
         entries
@@ -402,6 +442,16 @@ pub async fn collect_signals(github: &GitHub, slug: &str, reference: &str) -> Cl
     }
 }
 
+/// The number of row ids assigning `slug`. A conveyor publish appends a `published` row for the
+/// same id/slug under `## Published`; that append pair is one assignment, not a duplicate subject.
+fn count_assignments(rows: &[BacklogRow], slug: &str) -> usize {
+    let mut ids: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+    for row in rows.iter().filter(|row| row.slug == slug) {
+        ids.insert(row.id.as_str());
+    }
+    ids.len()
+}
+
 /// Run the full check: register first, claim signals second.
 ///
 /// The register decides before any signal is read: a row that is absent is `unknown`, and a
@@ -417,11 +467,12 @@ pub async fn run_commission(
         Ok(rows) => rows,
         Err(_) => return CommissionCheckOut::unknown(),
     };
-    let assignment_count = rows.iter().filter(|row| row.slug == slug).count();
-    let present = rows
+    let assignment_count = count_assignments(&rows, slug);
+    let candidates: Vec<&BacklogRow> = rows
         .iter()
-        .any(|row| row.id == backlog_row && row.slug == slug);
-    if !present {
+        .filter(|row| row.id == backlog_row && row.slug == slug)
+        .collect();
+    if candidates.is_empty() {
         return CommissionCheckOut {
             verdict: VERDICT_UNKNOWN.to_owned(),
             signals: ClaimSignals::not_read(),
@@ -431,6 +482,19 @@ pub async fn run_commission(
     if assignment_count > 1 {
         return CommissionCheckOut {
             verdict: VERDICT_DUPLICATE.to_owned(),
+            signals: ClaimSignals::not_read(),
+            assignment_count,
+        };
+    }
+    // Only an `open` row is claimable. A published append row beside the commissioning row makes
+    // the subject published; a claimed/drafting/blocked status is not open either. The register
+    // has already answered `claimed`, so no claim signal needs to be read.
+    let claimable = candidates
+        .iter()
+        .all(|row| row.status.trim().eq_ignore_ascii_case("open"));
+    if !claimable {
+        return CommissionCheckOut {
+            verdict: VERDICT_CLAIMED.to_owned(),
             signals: ClaimSignals::not_read(),
             assignment_count,
         };
@@ -451,27 +515,26 @@ pub async fn run_commission(
 }
 
 /// Build the GitHub transport from the invocation's supplied sources, falling back to the
-/// tenant's sealed `github.token`. Absent means "cannot prove", never "anonymous read".
+/// tenant's sealed `github.token`. Either source may be a raw bearer token or the JSON App
+/// credential. Absent means "cannot prove", never "anonymous read".
 pub(crate) async fn github_client(tx: &mut PgConnection, ctx: &HandlerCtx) -> Option<GitHub> {
-    let token = match ctx.sources.github_read_token.as_deref() {
+    let credential = match ctx.sources.github_read_token.as_deref() {
         Some(token) if !token.trim().is_empty() => token.trim().to_owned(),
-        _ => {
-            match conveyor_store::secret::open_named_tx(
-                &mut *tx,
-                ctx.tenant,
-                crate::integrations::research_evidence::GITHUB_TOKEN_SECRET,
-            )
-            .await
-            {
-                Ok(bytes) => String::from_utf8(bytes)
-                    .ok()
-                    .map(|token| token.trim().to_owned())
-                    .filter(|token| !token.is_empty())?,
-                Err(_) => return None,
-            }
-        }
+        _ => match conveyor_store::secret::open_named_tx(
+            &mut *tx,
+            ctx.tenant,
+            crate::integrations::research_evidence::GITHUB_TOKEN_SECRET,
+        )
+        .await
+        {
+            Ok(bytes) => String::from_utf8(bytes)
+                .ok()
+                .map(|token| token.trim().to_owned())
+                .filter(|token| !token.is_empty())?,
+            Err(_) => return None,
+        },
     };
-    GitHub::with_api(token, &ctx.sources.github_api_base).ok()
+    GitHub::with_credential(&credential, &ctx.sources.github_api_base, None).ok()
 }
 
 /// `blog.commission_check`: prove a backlog row unclaimed, or say why it cannot be proven.

@@ -18,7 +18,9 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, age};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::models::{BoardView, CardOut, CardView, LabelOut, ListOut, ProjectView};
 use crate::sse;
 use crate::state::AppCtx;
@@ -1028,10 +1030,13 @@ fn CardTile(
     let archived = board.archived;
     let lane_ids = board.lane_ids;
     let navigate = use_navigate();
+    // Archiving arms the reusable evidence dialog; only its confirm sends the gate request.
+    let pending_archive = RwSignal::new(false);
 
     let strip_card = card.clone();
     let id = card.id.clone();
     let actions_id = id.clone();
+    let archive_dialog_id = id.clone();
     let edit_open_id = id.clone();
     let save_id = id.clone();
     let name = card.name.clone();
@@ -1099,7 +1104,11 @@ fn CardTile(
     let edit_open = move || editing.get().as_deref() == Some(edit_open_id.as_str());
     let plain_title = move || ctx.has_action("cards.update") || ctx.has_action("cards.archive");
 
+    // The archive dialog is a sibling of the card, never a descendant: confirming unmounts it
+    // during the click, so its own stop-propagation listener is gone before the event reaches
+    // the card's `on:click=open`, which would otherwise navigate to the card page.
     view! {
+        <>
         <article
             class="card"
             style="position:relative"
@@ -1157,31 +1166,9 @@ fn CardTile(
                         edit_description.set(description.clone());
                     }
                 };
-                let archive_click = {
-                    let id = actions_id.clone();
-                    let strip_card = strip_card.clone();
-                    move |event: web_sys::MouseEvent| {
-                        event.stop_propagation();
-                        let strip_card = strip_card.clone();
-                        // #285: archiving is destructive, so it goes through the approval path —
-                        // the card moves only once the gate it names is approved.
-                        crate::approvals::run_destructive(
-                            ctx,
-                            "cards.archive",
-                            json!({ "id": id.clone() }),
-                            InvokeOptions {
-                                if_match: Some(version),
-                                ..InvokeOptions::default()
-                            },
-                            move |outcome| {
-                                if outcome.is_done() {
-                                    archived.update(|items| items.push(strip_card.clone()));
-                                }
-                                resource.refetch();
-                            },
-                            || {},
-                        );
-                    }
+                let archive_click = move |event: web_sys::MouseEvent| {
+                    event.stop_propagation();
+                    pending_archive.set(true);
                 };
                 view! {
                     <div
@@ -1260,6 +1247,42 @@ fn CardTile(
                 }.into_any()
             }}
         </article>
+        {move || pending_archive.get().then(|| {
+            let ctx_now = ctx;
+            let id = archive_dialog_id.clone();
+            let strip_card = strip_card.clone();
+            view! {
+                <EvidenceDialog
+                    title="Archive card".to_owned()
+                    action="cards.archive".to_owned()
+                    on_confirm=Callback::new(move |evidence: GateEvidence| {
+                        let ctx = ctx_now;
+                        pending_archive.set(false);
+                        let id = id.clone();
+                        let strip_card = strip_card.clone();
+                        run_destructive(
+                            ctx,
+                            "cards.archive",
+                            json!({ "id": id }),
+                            evidence,
+                            InvokeOptions {
+                                if_match: Some(version),
+                                ..InvokeOptions::default()
+                            },
+                            move |outcome| {
+                                if outcome.is_done() {
+                                    archived.update(|items| items.push(strip_card.clone()));
+                                }
+                                resource.refetch();
+                            },
+                            || {},
+                        );
+                    })
+                    on_cancel=Callback::new(move |_: ()| pending_archive.set(false))
+                />
+            }
+        })}
+        </>
     }
 }
 
@@ -1533,6 +1556,7 @@ fn FieldRow(
     let set_id = card_id.clone();
     let clear_id = card_id;
     let set_fields = fields.clone();
+    let pending_clear = RwSignal::new(Option::<String>::None);
 
     let set = move |_| {
         let field_id = pick.get_untracked();
@@ -1567,15 +1591,8 @@ fn FieldRow(
             return;
         }
         // #285: clearing a value is destructive — the previous value is gone — so it takes the
-        // approval path like every other destructive call.
-        crate::approvals::run_destructive(
-            ctx,
-            "custom_fields.clear_value",
-            json!({ "card_id": clear_id.clone(), "custom_field_id": field_id }),
-            InvokeOptions::default(),
-            move |_| resource.refetch(),
-            || {},
-        );
+        // approval path like every other destructive call, armed through the evidence dialog.
+        pending_clear.set(Some(field_id));
     };
 
     view! {
@@ -1601,6 +1618,32 @@ fn FieldRow(
             })}
             {ctx.has_action("custom_fields.clear_value").then(|| view! {
                 <button class="btn small" on:click=clear>"Clear"</button>
+            })}
+            {move || pending_clear.get().map(|field_id| {
+                let ctx_now = ctx;
+                let card_id = clear_id.clone();
+                view! {
+                    <EvidenceDialog
+                        title="Clear the field value".to_owned()
+                        action="custom_fields.clear_value".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_clear.set(None);
+                            let card_id = card_id.clone();
+                            let field_id = field_id.clone();
+                            run_destructive(
+                                ctx,
+                                "custom_fields.clear_value",
+                                json!({ "card_id": card_id, "custom_field_id": field_id }),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |_| resource.refetch(),
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_clear.set(None))
+                    />
+                }
             })}
         </div>
     }

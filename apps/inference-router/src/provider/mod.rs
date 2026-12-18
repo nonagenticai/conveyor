@@ -13,6 +13,7 @@ use crate::catalog::ProviderEntry;
 use crate::contract::chunks::ChatCompletionChunk;
 use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 
+pub mod anthropic;
 pub mod openai;
 
 /// Per-attempt dispatch options. Defaulted to the provider's own timeout and slot wait so
@@ -177,6 +178,10 @@ pub enum BuildError {
         name: String,
         protocol: crate::catalog::Protocol,
     },
+    #[error("provider '{name}' declares an unsupported BYO protocol: {protocol:?}")]
+    UnsupportedByoProtocol { name: String, protocol: String },
+    #[error("provider '{name}' has invalid BYO params: {message}")]
+    InvalidParams { name: String, message: String },
 }
 
 pub trait Provider: Send + Sync {
@@ -292,6 +297,77 @@ pub fn build(
         other => Err(BuildError::UnsupportedProtocol {
             name: entry.name.clone(),
             protocol: other,
+        }),
+    }
+}
+
+/// Build a tenant BYO provider for `protocol` with an already-decrypted key.
+///
+/// The name is the ledger/provider identity (`byo:<credential_id>`). `params` carries optional
+/// non-secret knobs: `timeout` (seconds), `max_concurrent`.
+pub fn build_byo(
+    identity: &str,
+    protocol: &str,
+    base_url: &str,
+    api_key: Option<String>,
+    default_model: &str,
+    params: &serde_json::Value,
+    slot_wait: Duration,
+) -> Result<Box<dyn Provider>, BuildError> {
+    let some_key = api_key
+        .filter(|key| !key.trim().is_empty())
+        .ok_or_else(|| BuildError::MissingCredential {
+            name: identity.to_owned(),
+            variable: "api_key".to_owned(),
+        })?;
+    let timeout = match params.get("timeout") {
+        None | Some(serde_json::Value::Null) => Duration::from_secs(600),
+        Some(value) => match value.as_f64() {
+            Some(seconds) if seconds.is_finite() && seconds > 0.0 => {
+                Duration::from_secs_f64(seconds)
+            }
+            _ => {
+                return Err(BuildError::InvalidParams {
+                    name: identity.to_owned(),
+                    message: "timeout must be a positive number of seconds".to_owned(),
+                });
+            }
+        },
+    };
+    let max_concurrent = match params.get("max_concurrent") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(value) => match value.as_u64() {
+            Some(count) if count >= 1 => Some(count as usize),
+            _ => {
+                return Err(BuildError::InvalidParams {
+                    name: identity.to_owned(),
+                    message: "max_concurrent must be a positive integer".to_owned(),
+                });
+            }
+        },
+    };
+    match protocol.trim().to_ascii_lowercase().as_str() {
+        "openai" => Ok(Box::new(openai::OpenAiProvider::new_byo(
+            identity.to_owned(),
+            base_url.to_owned(),
+            Some(some_key),
+            default_model.to_owned(),
+            timeout,
+            max_concurrent,
+            slot_wait,
+        ))),
+        "anthropic" => Ok(Box::new(anthropic::AnthropicProvider::new(
+            identity.to_owned(),
+            base_url.to_owned(),
+            Some(some_key),
+            default_model.to_owned(),
+            timeout,
+            max_concurrent,
+            slot_wait,
+        )?)),
+        other => Err(BuildError::UnsupportedByoProtocol {
+            name: identity.to_owned(),
+            protocol: other.to_owned(),
         }),
     }
 }

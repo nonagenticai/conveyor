@@ -570,6 +570,242 @@ fn the_create_schema_mirrors_the_coding_contract() {
     assert!(errors.is_empty(), "the evaluate body validates: {errors:?}");
 }
 
+/// @verify=COD-DUP4-SCHEMA — the create schema mirrors the coding analyze duplication
+/// contract: the `duplication` family, `analyze.scope`, and the closed `analyze.duplication`
+/// options including `granularity` symbol|block|both and the bounded block thresholds. The
+/// broker validates valid bodies and refuses unknown fields and out-of-range values before any
+/// backend call.
+#[test]
+fn the_create_schema_mirrors_the_analyze_duplication_contract() {
+    let registry = conveyor_actions::registry::registry();
+    let schema = registry
+        .get("coding_jobs.create")
+        .expect("declared")
+        .input_schema();
+    let input = deref(&schema, &schema["properties"]["input"]);
+    let input_props = input["properties"].as_object().expect("input properties");
+    let analyze = deref(&schema, non_null(&schema, &input_props["analyze"]));
+    let analyze_props = analyze["properties"]
+        .as_object()
+        .expect("analyze properties");
+    for field in ["families", "scope", "duplication"] {
+        assert!(
+            analyze_props.contains_key(field),
+            "input.analyze.{field} missing from {analyze}"
+        );
+    }
+
+    let family = deref(&schema, &analyze_props["families"]["items"]);
+    let families: Vec<&str> = family["enum"]
+        .as_array()
+        .expect("family enum")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    for expected in [
+        "structure",
+        "complexity",
+        "duplication",
+        "dependency",
+        "quality",
+        "hunts",
+    ] {
+        assert!(
+            families.contains(&expected),
+            "analyze family {expected} missing: {families:?}"
+        );
+    }
+
+    let scope = deref(&schema, non_null(&schema, &analyze_props["scope"]));
+    let scope_props = scope["properties"].as_object().expect("scope properties");
+    for field in ["path_prefix", "include", "exclude", "languages"] {
+        assert!(
+            scope_props.contains_key(field),
+            "input.analyze.scope.{field} missing from {scope}"
+        );
+    }
+
+    let duplication = deref(&schema, non_null(&schema, &analyze_props["duplication"]));
+    let dup_props = duplication["properties"]
+        .as_object()
+        .expect("duplication properties");
+    for field in [
+        "config",
+        "min_tokens",
+        "min_lines",
+        "min_similarity_bp",
+        "kinds",
+        "threshold_bp",
+        "report",
+        "granularity",
+        "block_min_tokens",
+        "block_min_lines",
+        "use_default_excludes",
+    ] {
+        assert!(
+            dup_props.contains_key(field),
+            "input.analyze.duplication.{field} missing from {duplication}"
+        );
+    }
+    let granularity = deref(&schema, &dup_props["granularity"]);
+    let granularities: Vec<&str> = granularity["enum"]
+        .as_array()
+        .expect("granularity enum")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(
+        granularities,
+        vec!["symbol", "block", "both"],
+        "granularity enum: {granularity}"
+    );
+    for (field, minimum, maximum) in [
+        ("block_min_tokens", 1, 10_000),
+        ("block_min_lines", 1, 1_000),
+        ("min_tokens", 1, 100_000),
+        ("min_lines", 1, 10_000),
+        ("min_similarity_bp", 0, 10_000),
+        ("threshold_bp", 0, 10_000),
+    ] {
+        let bound = &dup_props[field];
+        assert_eq!(
+            bound["minimum"].as_u64(),
+            Some(minimum),
+            "{field} minimum: {bound}"
+        );
+        assert_eq!(
+            bound["maximum"].as_u64(),
+            Some(maximum),
+            "{field} maximum: {bound}"
+        );
+    }
+
+    let valid = json!({
+        "kind": "analyze",
+        "input": {
+            "source": {"kind": "inline", "files": [{"path": "src/lib.rs", "text": "fn a() {}\n"}]},
+            "analyze": {
+                "families": ["duplication"],
+                "scope": {
+                    "path_prefix": "src",
+                    "include": ["**/*.rs"],
+                    "exclude": ["target/**"],
+                    "languages": ["rust"]
+                },
+                "duplication": {
+                    "config": "repo",
+                    "min_tokens": 10,
+                    "min_lines": 1,
+                    "min_similarity_bp": 6500,
+                    "kinds": ["exact", "normalized", "near"],
+                    "threshold_bp": 1000,
+                    "report": "artifact",
+                    "granularity": "both",
+                    "block_min_tokens": 40,
+                    "block_min_lines": 4,
+                    "use_default_excludes": true
+                }
+            }
+        }
+    });
+    let errors = conveyor_actions::spec::validate_input(&schema, &valid);
+    assert!(
+        errors.is_empty(),
+        "the analyze duplication body validates: {errors:?}"
+    );
+
+    for (field, bad) in [
+        ("input.analyze.duplication.granularity", json!("token")),
+        ("input.analyze.duplication.block_min_tokens", json!(0)),
+        ("input.analyze.duplication.block_min_tokens", json!(10_001)),
+        ("input.analyze.duplication.block_min_lines", json!(0)),
+        ("input.analyze.duplication.block_min_lines", json!(1_001)),
+        ("input.analyze.duplication.unknown_option", json!(true)),
+        ("input.analyze.unknown_option", json!(true)),
+    ] {
+        let mut body = valid.clone();
+        let parts: Vec<&str> = field.split('.').collect();
+        let mut cursor = &mut body;
+        for part in &parts[..parts.len() - 1] {
+            cursor = cursor
+                .get_mut(*part)
+                .unwrap_or_else(|| panic!("path {field} missing at {part}"));
+        }
+        cursor[parts[parts.len() - 1]] = bad.clone();
+        let errors = conveyor_actions::spec::validate_input(&schema, &body);
+        assert!(
+            !errors.is_empty(),
+            "{field}={bad} must be refused by the closed schema"
+        );
+    }
+}
+
+/// @verify=COD-DUP4-SUBMIT — an analyze duplication request with block granularity and block
+/// thresholds is submitted verbatim to the coding service's POST /api/jobs with the caller's
+/// tenant; the worker's capability gate (sandbox_not_configured) stays the coding service's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_analyze_duplication_job_is_submitted_verbatim() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = CodingStub::start(json!({"id": "job-dup-4", "status": "queued"})).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let running = support::Running::start(&pg).await;
+    let body = json!({
+        "kind": "analyze",
+        "input": {
+            "source": {"kind": "inline", "files": [{"path": "src/lib.rs", "text": "fn a() {}\n"}]},
+            "analyze": {
+                "families": ["duplication"],
+                "scope": {"path_prefix": "src", "languages": ["rust"]},
+                "duplication": {
+                    "granularity": "both",
+                    "block_min_tokens": 30,
+                    "block_min_lines": 3,
+                    "report": "artifact"
+                }
+            }
+        },
+        "idempotency_key": "analyze-dup-4"
+    });
+    let (status, response) = running
+        .invoke(
+            "coding_jobs.create",
+            "dev:alice",
+            body.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        response["output"],
+        json!({"id": "job-dup-4", "status": "queued"})
+    );
+
+    let calls = stub.calls().await;
+    assert_eq!(calls.len(), 1, "the stub was called once: {calls:?}");
+    let (method, uri, headers, sent) = &calls[0];
+    assert_eq!(*method, axum::http::Method::POST);
+    assert_eq!(uri.path(), "/api/jobs");
+    assert_eq!(
+        headers
+            .get(conveyor_actions::invoke::TENANT_HEADER)
+            .and_then(|value| value.to_str().ok()),
+        Some(seeded.tenant.to_string().as_str()),
+        "the coding service sees the caller's tenant"
+    );
+    assert_eq!(
+        sent, &body,
+        "the analyze duplication body is passed through verbatim"
+    );
+
+    running.shutdown().await;
+    stub.stop();
+}
+
 /// Resolve a local `$ref` against the schema root (schemars emits definitions under `$defs`).
 fn deref<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
     let Some(reference) = schema.get("$ref").and_then(Value::as_str) else {

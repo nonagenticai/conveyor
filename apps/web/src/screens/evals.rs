@@ -21,7 +21,9 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions, Page};
+use crate::approvals::run_destructive;
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, Tile, age, fmt_int, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::models::{
     ApprovalOut, ClimbRound, EvalCase, EvalClimb, EvalResult, EvalResultDetail, EvalRun,
     EvalSummary, EvalVersion,
@@ -945,6 +947,7 @@ fn EvalHeader(
     let editing = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let retire_armed = RwSignal::new(false);
+    let pending_retire = RwSignal::new(false);
     let edit_name = RwSignal::new(eval.name.clone());
     let edit_purpose = RwSignal::new(eval.purpose.clone());
     let edit_model_ref = RwSignal::new(eval.model_ref.clone().unwrap_or_default());
@@ -1034,31 +1037,15 @@ fn EvalHeader(
     });
 
     // Retirement is a destructive transition, so it takes a second click: the first arms the
-    // button, the second retires. A misclick therefore cannot retire an instrument.
+    // button, the second opens the evidence dialog. A misclick therefore cannot retire an
+    // instrument, and the gate request carries the evidence (or waiver) the operator chooses.
     let retire_id = eval.id.clone();
     let on_retire = Callback::new(move |_: ()| {
         if !retire_armed.get_untracked() {
             retire_armed.set(true);
             return;
         }
-        let eval_id = retire_id.clone();
-        let ctx = ctx;
-        busy.set(true);
-        // #285: retiring is destructive, so it asks for (and waits on) an approval.
-        crate::approvals::run_destructive(
-            ctx,
-            "evals.retire",
-            // `EvalIdIn` reads `id`; `eval_id` stays as the alias the slice names.
-            json!({"id": eval_id.clone(), "eval_id": eval_id}),
-            InvokeOptions::default(),
-            move |outcome| {
-                if outcome.is_done() {
-                    notice.set(Some("Eval retired.".into()));
-                }
-                refresh.run(());
-            },
-            move || busy.set(false),
-        );
+        pending_retire.set(true);
     });
 
     view! {
@@ -1190,6 +1177,43 @@ fn EvalHeader(
             </section>
             })
         }}
+        {move || pending_retire.get().then(|| {
+            let ctx_now = ctx;
+            let eval_id = retire_id.clone();
+            view! {
+                <EvidenceDialog
+                    title="Retire the eval".to_owned()
+                    action="evals.retire".to_owned()
+                    on_confirm=Callback::new(move |evidence: GateEvidence| {
+                        let ctx = ctx_now;
+                        pending_retire.set(false);
+                        retire_armed.set(false);
+                        let eval_id = eval_id.clone();
+                        busy.set(true);
+                        // #285: retiring is destructive, so it asks for (and waits on) an approval.
+                        run_destructive(
+                            ctx,
+                            "evals.retire",
+                            // `EvalIdIn` reads `id`; `eval_id` stays as the alias the slice names.
+                            json!({"id": eval_id.clone(), "eval_id": eval_id}),
+                            evidence,
+                            InvokeOptions::default(),
+                            move |outcome| {
+                                if outcome.is_done() {
+                                    notice.set(Some("Eval retired.".into()));
+                                }
+                                refresh.run(());
+                            },
+                            move || busy.set(false),
+                        );
+                    })
+                    on_cancel=Callback::new(move |_: ()| {
+                        pending_retire.set(false);
+                        retire_armed.set(false);
+                    })
+                />
+            }
+        })}
     }
 }
 
@@ -1258,6 +1282,12 @@ fn CasesTab(
         .map(|row| row.id.clone())
         .unwrap_or_default();
     let has_version = !version_now.is_empty();
+    // The case and metric deletes arm the reusable evidence dialog; its confirm sends the gate
+    // request with the operator's typed evidence or explicit audited waiver.
+    let pending_case_delete = RwSignal::new(Option::<String>::None);
+    let pending_metric_delete = RwSignal::new(Option::<String>::None);
+    let case_delete_version = version_now.clone();
+    let metric_delete_version = version_now.clone();
     let can_draw = move || ctx.has_action("evals.draw_split") && !locked;
     let draw_eval = eval_id.clone();
     let on_draw = move |_| {
@@ -1452,24 +1482,9 @@ fn CasesTab(
         });
     });
 
-    let delete_version = version_now.clone();
     let delete_case = Callback::new(move |id: String| {
-        let version_id = delete_version.clone();
-        let ctx = ctx;
         // #285: a case delete is destructive and goes through the approval path.
-        crate::approvals::run_destructive(
-            ctx,
-            "eval_cases.delete",
-            json!({"version_id": version_id, "id": id}),
-            InvokeOptions::default(),
-            move |outcome| {
-                if outcome.is_done() {
-                    notice.set(Some("Case deleted.".into()));
-                }
-                refresh.run(());
-            },
-            || {},
-        );
+        pending_case_delete.set(Some(id));
     });
 
     // ── the metric editor ──
@@ -1600,24 +1615,9 @@ fn CasesTab(
         });
     });
 
-    let delete_metric_version = version_now.clone();
     let delete_metric = Callback::new(move |id: String| {
-        let version_id = delete_metric_version.clone();
-        let ctx = ctx;
         // #285: a metric delete is destructive and goes through the approval path.
-        crate::approvals::run_destructive(
-            ctx,
-            "eval_metrics.delete",
-            json!({"version_id": version_id, "id": id}),
-            InvokeOptions::default(),
-            move |outcome| {
-                if outcome.is_done() {
-                    notice.set(Some("Metric deleted.".into()));
-                }
-                refresh.run(());
-            },
-            || {},
-        );
+        pending_metric_delete.set(Some(id));
     });
 
     view! {
@@ -2091,6 +2091,68 @@ fn CasesTab(
                     </div>
                 })
             }}
+            {move || pending_case_delete.get().map(|case_id| {
+                let ctx_now = ctx;
+                let version_id = case_delete_version.clone();
+                view! {
+                    <EvidenceDialog
+                        title="Delete the case".to_owned()
+                        action="eval_cases.delete".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_case_delete.set(None);
+                            let version_id = version_id.clone();
+                            let case_id = case_id.clone();
+                            run_destructive(
+                                ctx,
+                                "eval_cases.delete",
+                                json!({"version_id": version_id, "id": case_id}),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome| {
+                                    if outcome.is_done() {
+                                        notice.set(Some("Case deleted.".into()));
+                                    }
+                                    refresh.run(());
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_case_delete.set(None))
+                    />
+                }
+            })}
+            {move || pending_metric_delete.get().map(|metric_id| {
+                let ctx_now = ctx;
+                let version_id = metric_delete_version.clone();
+                view! {
+                    <EvidenceDialog
+                        title="Delete the metric".to_owned()
+                        action="eval_metrics.delete".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending_metric_delete.set(None);
+                            let version_id = version_id.clone();
+                            let metric_id = metric_id.clone();
+                            run_destructive(
+                                ctx,
+                                "eval_metrics.delete",
+                                json!({"version_id": version_id, "id": metric_id}),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome| {
+                                    if outcome.is_done() {
+                                        notice.set(Some("Metric deleted.".into()));
+                                    }
+                                    refresh.run(());
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending_metric_delete.set(None))
+                    />
+                }
+            })}
         </section>
     }
 }

@@ -58,9 +58,10 @@ fn passthrough_output() -> Schema {
 /// `input` is typed (#2334). It was `serde_json::Value`, which served an untyped schema: the
 /// broker had no shape to validate, an agent sent `input` as a quoted JSON string, and the coding
 /// service answered 422 `expected struct JobInput`. The types below mirror the coding service's
-/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`, `ReadSpec`)
-/// field for field, including its `deny_unknown_fields` where the destination declares it —
-/// change them together, in one pair of PRs.
+/// `src/domain.rs` (`JobInput`, `Source`, `NamedSource`, `OutputSpec`, `ParitySpec`, `ReadSpec`,
+/// `AnalyzeSpec`, `AnalyzeScope`, `DuplicationOptions`) field for field, including its
+/// `deny_unknown_fields` where the destination declares it — change them together, in one pair of
+/// PRs.
 #[derive(schemars::JsonSchema)]
 #[schemars(extend("examples" = [{
     "kind": "check",
@@ -176,7 +177,7 @@ struct CodingJobInput {
     /// The bounded argv for kind `command` (no shell).
     #[serde(default)]
     command: Option<CodingCommandSpec>,
-    /// The analysis family selection for kind `analyze`.
+    /// The analysis family selection, scope and duplication options for kind `analyze`.
     #[serde(default)]
     analyze: Option<CodingAnalyzeSpec>,
     /// The parity contract for `parity_openapi`, `parity_schema` and `parity_behaviour`; no
@@ -867,18 +868,139 @@ struct CodingCommandSpec {
 enum CodingAnalyzeFamily {
     Structure,
     Complexity,
+    Duplication,
     Dependency,
     Quality,
     Hunts,
 }
 
-/// The `analyze` family selection; empty/omitted means all applicable families.
+/// The path and language scope an analyze request applies to `structure`, `complexity` and
+/// `duplication`; omitted/empty means no scope restriction.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingAnalyzeScope {
+    /// Restrict analysis to files under this relative directory.
+    #[serde(default)]
+    path_prefix: Option<String>,
+    /// Keep only paths matching these globs (at most 64).
+    #[serde(default)]
+    include: Vec<String>,
+    /// Skip paths matching these globs (at most 64).
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Restrict analysis to these language names (at most 32).
+    #[serde(default)]
+    languages: Vec<String>,
+}
+
+/// Where the duplication family reads its options: explicit request fields and defaults only,
+/// or additionally the source tree's `.jscpd.json` (bounded declarative subset).
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationConfig {
+    #[default]
+    Off,
+    Repo,
+}
+
+/// How the complete duplication report is delivered: bounded inline items, plus a full report
+/// artifact uploaded to the job artifact transport.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationReport {
+    #[default]
+    Inline,
+    Artifact,
+}
+
+/// Unit granularity the duplication family extracts from the tree.
+#[derive(Default, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationGranularity {
+    #[default]
+    Symbol,
+    Block,
+    Both,
+}
+
+/// One duplication clone kind selected for clustering.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingDuplicationKind {
+    Exact,
+    Normalized,
+    Near,
+}
+
+/// Request overrides for the duplication family; request values win over repo config over
+/// defaults, and the report records the provenance of each option.
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingDuplicationSpec {
+    /// Whether a tree-root `.jscpd.json` is read (default `off`).
+    #[serde(default)]
+    config: CodingDuplicationConfig,
+    /// Minimum normalised token count for a unit (1..=100000; default 10).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 100_000))]
+    min_tokens: Option<u32>,
+    /// Minimum line count for a unit (1..=10000; default 1).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 10_000))]
+    min_lines: Option<u32>,
+    /// Minimum token-set Jaccard similarity in basis points for `near` clusters (0..=10000;
+    /// default 6500).
+    #[serde(default)]
+    #[schemars(range(min = 0, max = 10_000))]
+    min_similarity_bp: Option<u16>,
+    /// Selected clone kinds; empty means all three.
+    #[serde(default)]
+    kinds: Vec<CodingDuplicationKind>,
+    /// Optional duplication-ratio threshold in basis points (0..=10000); when set the report
+    /// carries a `gate` verdict while the job still succeeds when the family ran.
+    #[serde(default)]
+    #[schemars(range(min = 0, max = 10_000))]
+    threshold_bp: Option<u32>,
+    /// Inline top-N report (default) or complete report artifact.
+    #[serde(default)]
+    report: CodingDuplicationReport,
+    /// Unit granularity (default `symbol`; `block`/`both` add AST statement-block units).
+    #[serde(default)]
+    granularity: CodingDuplicationGranularity,
+    /// Minimum normalized token count for a block unit (1..=10000; default 30).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 10_000))]
+    block_min_tokens: Option<u32>,
+    /// Minimum line span for a block unit (1..=1000; default 3).
+    #[serde(default)]
+    #[schemars(range(min = 1, max = 1_000))]
+    block_min_lines: Option<u32>,
+    /// Apply the built-in generated/snapshot/locale/minified exclusions; when unset defaults
+    /// apply for `config: "off"` and are disabled when a `.jscpd.json` is read.
+    #[serde(default)]
+    use_default_excludes: Option<bool>,
+}
+
+/// The `analyze` family selection, scope and duplication options; empty/omitted families means
+/// all applicable families.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[allow(dead_code)]
 struct CodingAnalyzeSpec {
     #[serde(default)]
     families: Vec<CodingAnalyzeFamily>,
+    /// Path and language scope for `structure`, `complexity` and `duplication`.
+    #[serde(default)]
+    scope: Option<CodingAnalyzeScope>,
+    /// Duplication-family options; valid only when `families` is empty or includes `duplication`.
+    #[serde(default)]
+    duplication: Option<CodingDuplicationSpec>,
 }
 
 /// The body `coding_jobs.get` sends: the job id, carried in the body because the engine has no

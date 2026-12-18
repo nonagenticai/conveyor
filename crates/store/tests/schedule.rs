@@ -344,7 +344,7 @@ async fn provisioned_tenant_has_default_schedules() {
             name: "Provisioned Defaults",
             email: "provisioned@example.test",
             display_name: "Provisioned Admin",
-            actor,
+            actor: Some(actor),
             request_id: Some("test"),
         },
     )

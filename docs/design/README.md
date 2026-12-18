@@ -29,6 +29,23 @@ CMMI-5 improvement loop and the non-goals. Its data is authored in `scope.js` (t
 fetch); it shows a project's status only from the published coverage record and says so when the
 checkout has none.
 
+**[Risk](studio.html#risk)** is the published risk dashboard: it reads the snapshot's
+`msp.register_items` (kind `risk`) and `msp.wbs_nodes` and computes the same 5×5 scores, bands,
+overdue reviews, mitigation plans and linked mitigation work-package progress as the app's
+`risks.dashboard`, with an honest empty state when no risk rows are published.
+
+**[Governance & compliance](studio.html#governance)** is the published governance and compliance
+dashboard: it reads only the snapshot's governance and compliance sections — boards and board
+decisions (`architecture.board`, `architecture.board_decisions`), approvals and decisions
+(`work.approvals`, `work.approval_decisions`), policy review rows when the snapshot carries them,
+architecture compliance reviews and waivers, compliance exceptions and the compliance register
+(`compliance.obligations`, `controls`, `control_obligations`, `assessments`, `control_tests`,
+`findings`, `capa_actions`, `exceptions`), plus risks and tranche reviews for the commitments
+calendar. It computes the same posture as `governance.dashboard` and `compliance.dashboard`
+(statuses computed from dates, coverage unmeasured on a zero denominator, the six-value test
+vocabulary), filters by project, links the Claude session records under `docs/evidence/sessions/`,
+and shows an honest empty state when no rows are published.
+
 **The real operator UI is the app, not this pack.** Every V2 destination is a route in `apps/web`
 (Leptos CSR in the same binary); SPEC_V2 §10.5 is its normative specification and
 `docs/plans/T18-real-v2-ui.md` is the delivery plan. The pack remains the public programme site and
@@ -74,7 +91,7 @@ a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every 
 download, and an attachment is public only while its parent is.
 
 The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
+Proofs, Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
 (Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
 surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
 can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
@@ -98,7 +115,8 @@ phase (principles, tailored profile, Architecture Board, maturity and skills), t
 with its typed artefacts and contracts, the artefact repository (catalog, matrix and diagram, with
 entries and derivation/realization/reuse links), and the board/compliance register with the six
 compliance levels and the waiver discipline. Signed in, the screen reads the live architecture rows
-and the public snapshot; `?design=1` keeps the fixture study. Its controls demonstrate the refusals the model depends on — a phase
+(including `architecture.reviews_list` and `architecture.waivers_list`) and the public snapshot's
+`compliance_reviews`/`waivers`; `?design=1` keeps the fixture study. Its controls demonstrate the refusals the model depends on — a phase
 cannot close while a mandatory artefact is draft, a review records one compliance level, a waiver
 needs an accepting owner and a review date, and Phase H records exactly one change or kata.
 
@@ -269,6 +287,12 @@ is the public entry point: it lists the `status:ready` units from the issue regi
 claim protocol, the 5/15–30/30+ first-contribution paths, the small-fix path and the credit links.
 Issue status is a published snapshot to verify on GitHub, and the page writes nothing.
 
+The **Proofs** page renders the published snapshot's `proofs` section: every recorded certificate
+newest first with its theorem, verdict, link grade, trust, subject and specification, and any
+named gaps in a separate panel that is never presented as a proof. An absent proofs snapshot
+renders an honest empty state; the pure renderer is `docs/design/proofs.js`, driven by
+`docs/design/scripts/check-proofs.cjs`.
+
 The **Validation** page is the measured programme: every project's status with its evidence, its
 tranche and dependency edges, its units and its gap list; every screen's
 live/mixed/proposed/legacy state; and every action the pack invokes. The data is
@@ -281,13 +305,13 @@ A V2 slice whose deliverable is behaviour (T18's routes and their specs) is a cu
 claim `built` only with a non-empty `delivered` path list, which `check-coverage.cjs` resolves, so a
 bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
-the eight companion data checkers (`check-data`, `check-game`, `check-seo`, `check-delivery`,
+the nine companion data checkers (`check-data`, `check-proofs`, `check-game`, `check-seo`, `check-delivery`,
 `check-standards`, `check-outputs`, `check-docs`, `check-vocabulary`) and `build-docs.py --check`,
 plus its twelve Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
 `check-v2-delivery`, `check-v2-portfolio`, `check-v2-revisions`, `check-v2-progress`,
 `check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) and
 the opt-in live palette probe `check-live-palette`, plus the roadmap truth checker
-(`check-roadmap`) — 23 `check-*.cjs` scripts in total.
+(`check-roadmap`) — 24 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the

@@ -53,6 +53,10 @@ pub struct CallContext {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    /// The tenant provider credential that served a BYO hop, as a UUID string when known.
+    pub credential_id: Option<String>,
+    /// One UUIDv7 per policy-routed request, stable across its attempts (cost-event usage_extra).
+    pub chain_id: Option<String>,
     /// The deterministic tier hint (`tier-small` | `tier-medium` | `tier-high`) and the rule that
     /// fired, computed in the handler before dispatch. Shadow-only signal: `None` when
     /// `INFERENCE_ROUTER_ROUTE_HINT` is off, and never read by routing.
@@ -108,6 +112,7 @@ pub struct LedgerRow {
     pub hop_index: Option<i16>,
     pub hop_reason: Option<String>,
     pub key_owner: Option<String>,
+    pub credential_id: Option<Uuid>,
     /// The caller-asserted `X-App-Id`, persisted for per-app usage attribution.
     pub app_id: Option<String>,
     /// The shadow route hint copied from `CallContext`; NULL in off mode.
@@ -346,6 +351,7 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            credential_id: uuid_of(context.credential_id.as_deref()),
             app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
@@ -405,6 +411,7 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            credential_id: uuid_of(context.credential_id.as_deref()),
             app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
@@ -459,6 +466,7 @@ impl LedgerRow {
             hop_index: context.hop_index,
             hop_reason: context.hop_reason.clone(),
             key_owner: context.key_owner.clone(),
+            credential_id: uuid_of(context.credential_id.as_deref()),
             app_id: context.app_id.clone(),
             route_hint: context.route_hint.clone(),
             route_hint_reason: context.route_hint_reason.clone(),
@@ -495,7 +503,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             streamed, stream_status, response_json_valid,
             policy_version, llm_setup, hop_index, hop_reason, key_owner,
             app_id, route_hint, route_hint_reason,
-            request_json, response_json, request_text, response_text
+            request_json, response_json, request_text, response_text, credential_id
          ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7,
@@ -506,7 +514,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             $26, $27, $28,
             $29, $30, $31, $32, $33,
             $34, $35, $36,
-            $37, $38, $39, $40
+            $37, $38, $39, $40, $41
          )
          ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING",
     )
@@ -550,6 +558,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .bind(&row.response_json)
     .bind(&row.request_text)
     .bind(&row.response_text)
+    .bind(row.credential_id)
     .execute(pool)
     .await
     .map(|_| ())

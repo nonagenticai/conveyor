@@ -51,7 +51,7 @@ async fn readiness_distinguishes_worker_up_from_tenant_schedulable() {
             name: "Incomplete",
             email: "owner@incomplete.example",
             display_name: "Incomplete Owner",
-            actor: seeded.user_id,
+            actor: Some(seeded.user_id),
             request_id: Some("tenant-readiness-test"),
         },
     )

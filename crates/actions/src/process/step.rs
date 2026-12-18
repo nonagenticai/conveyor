@@ -723,6 +723,25 @@ async fn invoke_and_record(
         .await;
     }
 
+    // ── a `wait` step polls its named read action until terminal (conveyor#2984) ──────────────
+    //
+    // Checked after the judge read above: a wait attempt parks with `decision = waiting_job`,
+    // which `awaiting_judge` does not mistake for a pending judge. A terminal success then goes
+    // through judge_and_record like every other step output.
+    if step.kind == "wait" {
+        return crate::process::wait::execute(
+            pool,
+            tenant,
+            app_key,
+            context,
+            process,
+            step,
+            row,
+            next_position,
+        )
+        .await;
+    }
+
     // ── `agent.run` is a step primitive, not a normal action ────────────────────────────────
     //
     // Its handler refuses by construction: an internal action holds the invocation transaction and

@@ -376,7 +376,7 @@ async fn seed_capability_agent(pg: &support::Pg, ctx: &Ctx) -> Uuid {
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
               timeout_secs)
-         VALUES ($1, $2, $3, 'tool_agent', 'draft', 'claude-sonnet-5-5', 'prompt_audit@1', 8, 300)
+         VALUES ($1, $2, $3, 'tool_agent', 'draft', 'local-llm', 'prompt_audit@1', 8, 300)
          RETURNING id",
     )
     .bind(ctx.tenant_id)
@@ -3173,6 +3173,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("registers.list", p);
         }
+        "risks.dashboard" => {
+            let p = seed_parity_project(pg, ctx).await;
+            ctx.push("risks.dashboard", p);
+        }
         "project_dependencies.create" => {
             let from = seed_parity_project(pg, ctx).await;
             let to = seed_parity_project(pg, ctx).await;
@@ -4896,6 +4900,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("app_review.start", json!({}), None),
         plain("architecture.artifacts_delete", json!({}), None),
         plain("architecture.types_create", json!({}), None),
+        plain("architecture.waivers_close", json!({}), None),
+        plain("architecture.waivers_renew", json!({}), None),
         plain("audiobook.direction", json!({}), None),
         plain("audiobook.reroll", json!({}), None),
         plain("authority.autonomy", json!({}), None),
@@ -4991,6 +4997,35 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("coding_workspaces.impact", json!({}), None),
         plain("coding_workspaces.revisions", json!({}), None),
         plain("coding_workspaces.traceability", json!({}), None),
+        plain("compliance.assessments_complete", json!({}), None),
+        plain("compliance.assessments_get", json!({}), None),
+        plain("compliance.assessments_list", json!({}), None),
+        plain("compliance.assessments_record_test", json!({}), None),
+        plain("compliance.assessments_start", json!({}), None),
+        plain("compliance.capa_create", json!({}), None),
+        plain("compliance.capa_get", json!({}), None),
+        plain("compliance.capa_list", json!({}), None),
+        plain("compliance.capa_update", json!({}), None),
+        plain("compliance.controls_create", json!({}), None),
+        plain("compliance.controls_get", json!({}), None),
+        plain("compliance.controls_link", json!({}), None),
+        plain("compliance.controls_list", json!({}), None),
+        plain("compliance.controls_update", json!({}), None),
+        plain("compliance.dashboard", json!({}), None),
+        plain("compliance.exceptions_close", json!({}), None),
+        plain("compliance.exceptions_get", json!({}), None),
+        plain("compliance.exceptions_list", json!({}), None),
+        plain("compliance.exceptions_renew", json!({}), None),
+        plain("compliance.exceptions_request", json!({}), None),
+        plain("compliance.findings_create", json!({}), None),
+        plain("compliance.findings_get", json!({}), None),
+        plain("compliance.findings_list", json!({}), None),
+        plain("compliance.findings_update", json!({}), None),
+        plain("compliance.findings_verify_close", json!({}), None),
+        plain("compliance.obligations_create", json!({}), None),
+        plain("compliance.obligations_get", json!({}), None),
+        plain("compliance.obligations_list", json!({}), None),
+        plain("compliance.obligations_update", json!({}), None),
         plain("content.benchmark_record", json!({}), None),
         plain("content.evidence_ingest", json!({}), None),
         plain("content.evidence_revise", json!({}), None),
@@ -5072,6 +5107,10 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("github.workflows_dispatch", json!({}), None),
         plain("github.workflows_enable", json!({}), None),
         plain("github.workflows_list", json!({}), None),
+        plain("governance.bodies_update", json!({}), None),
+        plain("governance.dashboard", json!({}), None),
+        plain("governance.policies_list", json!({}), None),
+        plain("governance.policies_set_review", json!({}), None),
         plain("jobs.create", json!({}), None),
         plain("jobs.release", json!({}), None),
         plain("jobs.retire", json!({}), None),
@@ -8228,7 +8267,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 json!({
                     "capability_id": ctx.capability_id,
                     "key": "parity-agent",
-                    "model_ref": "claude-sonnet-5-5",
+                    "model_ref": "local-llm",
                     "prompt_ref": "prompt_audit@1",
                     "allowed_actions": ["cards.get"],
                 })
@@ -8373,11 +8412,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.deterministic = true;
             expecting(sample, 200)
         },
-        // #174: an external action with no test host. `CONVEYOR_EXTERNAL_IMAGE_GEN_URL` is unset
-        // here, so both transports must produce the SAME typed refusal (`unconfigured`, 503) — which
-        // is the parity property that matters for a declared external action: a missing address is a
-        // visible refusal on every transport, never one transport guessing a default. A sample that
-        // rendered would mint a document id per round and could not be compared body-for-body.
+        // #174: an external action with no test host. This fixture registers no `image_gen`
+        // tenant row and the service has no env fallback, so both transports must produce the
+        // SAME typed refusal (`unconfigured`, 503) — which is the parity property that matters
+        // for a declared external action: a missing address is a visible refusal on every
+        // transport, never one transport guessing a default. A sample that rendered would mint a
+        // document id per round and could not be compared body-for-body.
         expecting(
             plain(
                 "media.generate_image",
@@ -10135,6 +10175,12 @@ fn spine_samples() -> Vec<Sample> {
             expecting(sample, 200)
         },
         {
+            let mut sample = plain("risks.dashboard", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("risks.dashboard")}));
+            expecting(sample, 200)
+        },
+        {
             let mut sample = plain("project_dependencies.create", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -11200,7 +11246,7 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, prompt_ref, max_iterations,
               timeout_secs)
-         VALUES ($1, $2, 'parity-anchor', 'tool_agent', 'active', 'claude-sonnet-5-5', 'agent@1',
+         VALUES ($1, $2, 'parity-anchor', 'tool_agent', 'active', 'local-llm', 'agent@1',
                  8, 300)
          RETURNING id",
     )

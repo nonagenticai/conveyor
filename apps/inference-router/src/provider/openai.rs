@@ -126,6 +126,36 @@ impl OpenAiProvider {
         })
     }
 
+    /// Build a BYO tenant provider with its decrypted key held in memory only.
+    pub fn new_byo(
+        name: String,
+        endpoint: String,
+        api_key: Option<String>,
+        model_id: String,
+        timeout: Duration,
+        max_concurrent: Option<usize>,
+        slot_wait: Duration,
+    ) -> Self {
+        Self {
+            name,
+            endpoint: endpoint.trim_end_matches('/').to_owned(),
+            model_id,
+            api_key,
+            client: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new()),
+            timeout,
+            slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots.max(1)))),
+            max_concurrent,
+            slot_wait,
+            waiters: AtomicUsize::new(0),
+            success_total: AtomicU64::new(0),
+            error_total: AtomicU64::new(0),
+            render: RenderOptions::default(),
+        }
+    }
+
     /// Acquire the provider's concurrency slot, clamped to the attempt deadline and honouring
     /// an explicit slot-wait override (a zero wait sheds a saturated provider immediately).
     ///

@@ -72,14 +72,15 @@ Design constraints carried by every slice:
 ## 2. Service vocabulary and resolution
 
 Service keys align with the toolkit `service` field and with the `CONVEYOR_EXTERNAL_<SERVICE>_URL`
-lookup (the key is uppercased; underscores, never hyphens).
+lookup (the key is uppercased; underscores, never hyphens). `image_gen` is BYO only: it has no
+deployment environment variable and resolves from the tenant row alone.
 
 | Key | What it is | Registrable v1 | Platform hint |
 |---|---|---|---|
 | `inference` | OpenAI-compatible chat/completions | yes | deployment default; a tenant may register any compatible `/v1` base, `/vllm/v1` being a compatible example |
 | `tts` | speech synthesis | yes | `https://api.nonagentic.ai/tts/` |
 | `asr` | transcription | yes | `https://api.nonagentic.ai/asr/` |
-| `image_gen` | image generation | yes | `https://api.nonagentic.ai/image-gen/` |
+| `image_gen` | image generation | yes | none — the tenant row is the only destination; the public route is licence-gated to app `conveyor` and the required bearer is `image_gen.token` |
 | `video_gen` | video generation | yes | none — the tenant registers an external provider endpoint; the closed settings carry its dialect (Kling, Runway, Veo, Sora, Seedance) and model (CR-M5T-009) |
 | `vlm` | vision/language model | yes | none verified — the gateway catch-all 401 and `/vlm/health` 404 were measured; the tenant row is the only destination (CR-M5T-009) |
 | `ocr` | OCR | yes | none verified — `/ocr/health` 404 was measured; the tenant row is the only destination (CR-M5T-009) |
@@ -99,19 +100,30 @@ The registrable set is **eight** services: `inference`, `tts`, `asr`, `image_gen
 **Destination resolution**, highest precedence first:
 
 1. the tenant's row in `tenant_service_endpoint`;
-2. `CONVEYOR_EXTERNAL_<SERVICE>_URL` in the deployment environment;
+2. `CONVEYOR_EXTERNAL_<SERVICE>_URL` in the deployment environment, where the service defines one;
 3. **`unconfigured`** — a visible, typed refusal. There is never a guessable default host.
 
+`image_gen` has no environment leg and no platform hint: its tenant row is the only destination.
 `source` reports which leg won: `tenant`, `env`, `platform` (a verified platform hint applied as
-default) or `unconfigured`. Only verified hints are advertised: `image_gen`, `tts`, `asr` and
-`laya` today; `video_gen` advertises none.
+default) or `unconfigured`. Only verified hints are advertised: `tts`, `asr` and `laya` today;
+`image_gen` and `video_gen` advertise none.
+
+> **Superseded by CR-M5T-010 (owner decision 2026-12-17, #2441):** for the eight registrable
+> services the resolution is **the tenant row only → `unconfigured`**; the env leg and platform
+> hints are removed, there is no upstream token minting, and the credential is the tenant's sealed
+> `<service>.token` (plus run `credential_alias`). The service keys are per-tenant API keys issued
+> by each internal service. See `change-control.md` CR-M5T-010.
 
 **Credential resolution**, highest precedence first:
 
 1. the run's `credential_alias` (the existing run-scoped secret mechanism);
-2. the tenant's sealed `<service>.token`;
+2. the tenant's sealed `<service>.token` (for `image_gen`, the required `image_gen.token` minted on
+   the active `conveyor` licence);
 3. the action's declared `auth` secret (e.g. the licence-token envelope);
 4. none, when the action declares the credential optional.
+
+A licence-gated destination's refusal maps to `403 action-licence-refused` naming the required
+app key: `speech` for `tts`, `transcription` for `asr`, and `conveyor` for `image_gen`.
 
 The licence JSON envelope `{token, expires_at, source}` keeps working: the engine unwraps it and
 forwards only the token as the bearer. Secrets are write-only end to end — the API returns
@@ -131,7 +143,7 @@ are committed in `docs/evidence/live-connections/2026-12-14/README.md` (`rows.js
 - service: `inference` | state: live-registered | tenant_url: `https://api.nonagentic.ai/inference-router` | consumer: `produce.script` | live: tenant probe reachable 200; produce.script PASS | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_INFERENCE_URL` → `unconfigured` | refusal: typed `503 action-service-unconfigured` naming `inference`; never a guessable default host
 - service: `tts` | state: live-registered | tenant_url: `https://api.nonagentic.ai/tts/` | consumer: `produce.speech` | live: tenant probe reachable 200; produce.speech PASS | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_TTS_URL` → verified platform hint → `unconfigured` | refusal: typed `503 action-service-unconfigured` naming `tts`
 - service: `asr` | state: live-registered | tenant_url: `https://api.nonagentic.ai/asr/` | consumer: `media.transcribe` | live: tenant probe reachable 200; media.transcribe PASS | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_ASR_URL` → verified platform hint → `unconfigured` | refusal: typed `503 action-service-unconfigured` naming `asr`
-- service: `image_gen` | state: live-registered | tenant_url: `https://api.nonagentic.ai/image-gen/` | consumer: `media.generate_image` | live: public BYO row NOT-RUN (typed `403 action-upstream-unauthenticated` — upstream service "image_gen" refused with 401 entitlement; row rolled back to the env leg reachable 200; action proven 2026-12-13) | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_IMAGE_GEN_URL` → verified platform hint `https://api.nonagentic.ai/image-gen/` → `unconfigured` | refusal: typed `403 action-upstream-unauthenticated` (upstream 401 entitlement) or `unconfigured` naming `image_gen`
+- service: `image_gen` | state: live-registered | tenant_url: `https://api.nonagentic.ai/image-gen/` | consumer: `media.generate_image` | live: public BYO row NOT-RUN as measured 2026-12-13 (typed `403 action-upstream-unauthenticated` — upstream service "image_gen" refused with 401 entitlement; row then rolled back to the env leg reachable 200; the env leg is removed by #2972 and the live proof continues on #2441 after deployment) | resolution: tenant row `tenant_service_endpoint` only (no env fallback and no platform hint) → `unconfigured`; credential: run `credential_alias` → sealed required `image_gen.token`; settings: registered `model` and default `size` forwarded in the request | refusal: typed `503 action-service-unconfigured` naming `image_gen.token` and licence app `conveyor`, or `403 action-licence-refused` naming licence app `conveyor`
 - service: `vlm` | state: live-registered | tenant_url: `https://api.nonagentic.ai/vlm/` | consumer: `analyse.vision` (#2484, U8) | live: tenant probe unexpected_status 404; no consumer call claimed | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_VLM_URL` → `unconfigured`; credential: run `credential_alias` → sealed `vlm.token` → action `auth` → none | refusal: typed `503 action-service-unconfigured` naming `vlm`; no request leaves the process
 - service: `ocr` | state: live-registered | tenant_url: `https://api.nonagentic.ai/ocr/` | consumer: `analyse.ocr` (#2484, U8) | live: tenant probe unexpected_status 404; no consumer call claimed | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_OCR_URL` → `unconfigured`; credential: run `credential_alias` → sealed `ocr.token` → action `auth` → none | refusal: typed `503 action-service-unconfigured` naming `ocr`; no request leaves the process
 - service: `laya` | state: live-registered | tenant_url: `https://api.nonagentic.ai/laya/` | consumer: `laya.classify` | live: tenant probe reachable 200; laya.classify PASS | resolution: tenant row `tenant_service_endpoint` → env `CONVEYOR_EXTERNAL_LAYA_URL` → verified platform hint `https://api.nonagentic.ai/laya/` → `unconfigured` | refusal: typed `503 action-service-unconfigured` naming `laya`
@@ -236,7 +248,8 @@ tenant_service_endpoint(
 
 **Store** — `crates/store/src/tenant_service_endpoint.rs`: `destination(tenant, service)`,
 `list(tenant)`, `set_destination(...)`, `delete_destination(...)`. `None` from the store means
-"fall through to the environment, then `unconfigured`"; the store never invents a host.
+"fall through to the environment where the service defines one, then `unconfigured`" (`image_gen`
+defines none, so its row is the only destination); the store never invents a host.
 
 **Actions** — `service_endpoint.get | set | list | delete` in
 `crates/actions/src/service_endpoint/`, scopes `tenants:read` (get, list) and `tenants:write`
@@ -249,8 +262,9 @@ tenant_service_endpoint(
 - `get` returns `service`, `source`, `resolved_url` (tenant/env only), `credential_present` and
   `platform_default_url` only where a hint is verified.
 - `list` returns one row per registrable service with the `get` fields.
-- `delete` removes the row (reset to env/platform) and removes the sealed `<service>.token`
-  through the existing deletion path; it returns the new source.
+- `delete` removes the row (reset to env/platform where the service defines them; `image_gen`
+  returns to `unconfigured`) and removes the sealed `<service>.token` through the existing
+  deletion path; it returns the new source.
 
 **Engine.** Generalise `invoke::tenant_service_url` from inference-only to the whole vocabulary,
 apply the credential order of §2, and **fix `produce.script`**, which today sends no credential:
@@ -359,7 +373,7 @@ Risks and mitigations:
 
 | Host role | What actually runs | Classification |
 |---|---|---|
-| the image host | the image model server, OpenAI-images dialect, no auth | `image_gen` |
+| the image host | the image model server, OpenAI-images dialect; the public route is licence-gated to app `conveyor` with sealed `image_gen.token` | `image_gen` |
 | the speech/transcription host | tts, asr and a text endpoint; a prepared image plist is image, not video | `tts`, `asr` |
 | the LLM host | LLM serving only | `inference` |
 

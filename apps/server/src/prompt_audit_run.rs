@@ -126,8 +126,9 @@ pub async fn run(
                 return Err(JobFailure::retryable(format!("prompt catalogue: {error}")));
             }
             Err(error) => {
-                fail_audit(pool, tenant, audit_id, &error.to_string()).await;
-                return Err(JobFailure::permanent(format!("prompt_audit.run: {error}")));
+                let detail = error.to_string();
+                let failure = JobFailure::permanent(format!("prompt_audit.run: {error}"));
+                return Err(fail_with(pool, tenant, audit_id, &detail, failure).await);
             }
         }
     } else {
@@ -159,8 +160,8 @@ pub async fn run(
     {
         Ok(items) => items,
         Err(error) => {
-            fail_audit(pool, tenant, audit_id, &error).await;
-            return Err(JobFailure::permanent(error));
+            let failure = JobFailure::permanent(error.clone());
+            return Err(fail_with(pool, tenant, audit_id, &error, failure).await);
         }
     };
     let (inventory_text, truncated) = render_inventory(&items);
@@ -196,8 +197,9 @@ pub async fn run(
                 return Err(JobFailure::retryable(format!("prompt catalogue: {error}")));
             }
             Err(error) => {
-                fail_audit(pool, tenant, audit_id, &error.to_string()).await;
-                return Err(JobFailure::permanent(format!("prompt_audit.run: {error}")));
+                let detail = error.to_string();
+                let failure = JobFailure::permanent(format!("prompt_audit.run: {error}"));
+                return Err(fail_with(pool, tenant, audit_id, &detail, failure).await);
             }
         };
     let target_model = audit.target_model.clone();
@@ -254,8 +256,8 @@ pub async fn run(
         }
         Err(error) => {
             let message = format!("{}: {}", error.code, error.detail);
-            fail_audit(pool, tenant, audit_id, &message).await;
-            return Err(JobFailure::permanent(message));
+            let failure = JobFailure::permanent(message.clone());
+            return Err(fail_with(pool, tenant, audit_id, &message, failure).await);
         }
     };
 
@@ -263,8 +265,8 @@ pub async fn run(
     let model_findings = match parse_findings(&output, &items) {
         Ok(findings) => findings,
         Err(error) => {
-            fail_audit(pool, tenant, audit_id, &error).await;
-            return Err(JobFailure::permanent(error));
+            let failure = JobFailure::permanent(error.clone());
+            return Err(fail_with(pool, tenant, audit_id, &error, failure).await);
         }
     };
     // The deterministic layout finding rides beside the model's findings; Medium confidence, so
@@ -600,30 +602,121 @@ async fn finish_succeeded(
     Ok(())
 }
 
-/// Record a failure on the audit row. Best effort: the job's own error is the caller's to report.
-async fn fail_audit(pool: &PgPool, tenant: TenantId, audit_id: Uuid, error: &str) {
+/// How many times the failure-recording transaction is attempted.
+const RECORD_ATTEMPTS: u32 = 3;
+
+/// The base delay between failure-recording attempts (`attempt ×` this).
+const RECORD_RETRY_DELAY: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Fold a recording error into the original job failure while keeping its permanence and retry
+/// policy: a failed record must never change how the original failure is retried.
+fn fold_recording(failure: JobFailure, recording: String) -> JobFailure {
+    JobFailure {
+        message: format!("{}; recording failed: {recording}", failure.message),
+        permanent: failure.permanent,
+        deferred: failure.deferred,
+        retry_after: failure.retry_after,
+    }
+}
+
+/// Record the failure and fold any recording error into the returned job failure, so the
+/// worker's `last_error` carries both the original failure and why it could not be written.
+async fn fail_with(
+    pool: &PgPool,
+    tenant: TenantId,
+    audit_id: Uuid,
+    recorded: &str,
+    failure: JobFailure,
+) -> JobFailure {
+    match fail_audit(pool, tenant, audit_id, recorded).await {
+        Ok(()) => failure,
+        Err(recording) => {
+            let original = failure.message.clone();
+            tracing::error!(
+                audit = %audit_id,
+                %recording,
+                original = %original,
+                "recording the prompt audit failure did not land; folding it into the job failure"
+            );
+            fold_recording(failure, recording)
+        }
+    }
+}
+
+/// Record a failure on the audit row and announce `prompt_audit.completed` (`status: failed`),
+/// bounded: each stage failure is logged and the transaction is retried up to
+/// [`RECORD_ATTEMPTS`] times. Returns the last stage error when every attempt failed; the job's
+/// caller folds it into the returned [`JobFailure`] rather than discarding it.
+async fn fail_audit(
+    pool: &PgPool,
+    tenant: TenantId,
+    audit_id: Uuid,
+    error: &str,
+) -> Result<(), String> {
     let short: String = error.chars().take(2_000).collect();
-    let Ok(mut tx) = store::begin_scoped(pool, tenant).await else {
-        return;
-    };
-    let _ = transition_audit_tx(
+    let mut last = String::new();
+    for attempt in 1..=RECORD_ATTEMPTS {
+        match record_failed_once(pool, tenant, audit_id, &short).await {
+            Ok(()) => return Ok(()),
+            Err(stage_error) => {
+                tracing::error!(
+                    audit = %audit_id,
+                    attempt,
+                    %stage_error,
+                    "recording the prompt audit failure did not land"
+                );
+                last = stage_error;
+            }
+        }
+        if attempt < RECORD_ATTEMPTS {
+            tokio::time::sleep(RECORD_RETRY_DELAY * attempt).await;
+        }
+    }
+    Err(last)
+}
+
+async fn record_failed_once(
+    pool: &PgPool,
+    tenant: TenantId,
+    audit_id: Uuid,
+    short: &str,
+) -> Result<(), String> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(audit = %audit_id, %error, "beginning the prompt-audit failure transaction failed");
+        format!("database: {error}")
+    })?;
+    if let Err(error) = transition_audit_tx(
         &mut tx,
         tenant,
         audit_id,
         AuditStatus::Failed,
         None,
-        Some(&short),
+        Some(short),
     )
-    .await;
-    let _ = emit_event(
+    .await
+    {
+        tracing::error!(audit = %audit_id, %error, "transitioning the prompt audit to failed failed");
+        let _ = tx.rollback().await;
+        return Err(format!("transition: {error}"));
+    }
+    if let Err(error) = emit_event(
         &mut tx,
         tenant,
         audit_id,
         "prompt_audit.completed",
         json!({"id": audit_id, "status": "failed"}),
     )
-    .await;
-    let _ = tx.commit().await;
+    .await
+    {
+        tracing::error!(audit = %audit_id, %error, "emitting prompt_audit.completed failed");
+        let _ = tx.rollback().await;
+        return Err(format!("emit prompt_audit.completed: {error}"));
+    }
+    if let Err(error) = tx.commit().await {
+        tracing::error!(audit = %audit_id, %error, "committing the prompt-audit failure transaction failed");
+        return Err(format!("commit: {error}"));
+    }
+    Ok(())
 }
 
 async fn emit_event(

@@ -732,3 +732,98 @@ async fn a_fact_bearing_prompt_subject_is_refused_before_any_call() {
     .expect("count ledger rows");
     assert_eq!(calls, 0, "no model call was made for a refused recipe");
 }
+
+/// The event append joins the slot's transaction: when the outbox refuses the row, the write
+/// rolls back (no unreported result survives) and the failure is returned RETRYABLE, so the
+/// worker retries without re-buying the subject call. Once the fault is gone the same slot
+/// records normally.
+#[tokio::test]
+async fn an_outbox_failure_rolls_back_the_slot_and_returns_a_retryable_failure() {
+    let db = common::TestDb::fresh().await;
+    let _ = fx::stub_base();
+    let fixture = fx::fixture(&db, &["classify: refund"]).await;
+    let case = fixture.cases[0];
+
+    let function = common::install_raising_trigger(
+        &db.owner,
+        "eval_result_recorded_failure",
+        "event",
+        "INSERT",
+        Some("NEW.type = 'eval_result.recorded'"),
+        "forced eval_result.recorded append failure",
+    )
+    .await;
+
+    let failure = run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        case,
+        0,
+    )
+    .await
+    .expect_err("the event append failure is surfaced, never discarded");
+    assert!(
+        !failure.permanent,
+        "an outbox failure is retryable: {failure:?}"
+    );
+    assert!(
+        failure.message.contains("eval_result.recorded outbox"),
+        "the failure names the event that could not be appended: {}",
+        failure.message
+    );
+
+    assert!(
+        fx::results(&db, &fixture).await.is_empty(),
+        "the transaction rolled back: no result row survived"
+    );
+    assert_eq!(
+        fx::trace_count(&db, &fixture).await,
+        0,
+        "the transcript rolled back with the result"
+    );
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE type = 'eval_result.recorded' AND aggregate_id = $1",
+    )
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count eval_result.recorded events");
+    assert_eq!(events, 0, "no unannounced event row survives the rollback");
+
+    common::drop_raising_trigger(
+        &db.owner,
+        "eval_result_recorded_failure",
+        "event",
+        &function,
+    )
+    .await;
+
+    run_case(
+        &db.runtime,
+        "conveyor",
+        fixture.tenant,
+        fixture.run_id,
+        case,
+        0,
+    )
+    .await
+    .expect("after the fault is removed, the same slot records");
+    assert_eq!(fx::results(&db, &fixture).await.len(), 1);
+    assert_eq!(fx::trace_count(&db, &fixture).await, 1);
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE type = 'eval_result.recorded' AND aggregate_id = $1",
+    )
+    .bind(fixture.run_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count eval_result.recorded events");
+    assert_eq!(events, 1, "the success announces the result exactly once");
+    assert!(
+        fx::attempt_errors(&db, &fixture).await.is_empty(),
+        "a write-transaction retry is not an attempt failure"
+    );
+}

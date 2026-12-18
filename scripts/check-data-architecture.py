@@ -95,7 +95,8 @@ CONTEXTS = {
 # Ordered; the first match wins. Every current table must match one rule or the writer refuses.
 CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^architecture_|^artifact_type$|^adm_profile$|^model$|^model_|^principle_conflict$|"
-     r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_",
+     r"^quality_evaluation$|^governance_body$|^governed_asset$|^revision$|^trace_link$|^view_|"
+     r"^compliance_",
      "architecture"),
     (r"^benefit_", "benefits"),
     (r"^kata", "kata"),
@@ -172,6 +173,9 @@ CONTEXT_OVERRIDES = {
     # #2607: the worker's liveness heartbeat is a platform/process fact (like host_registry),
     # not a work item; no prefix rule names it.
     "worker_heartbeat": "spine",
+    # #2987 (from #2441 P3): signup intake/approval rows are platform-scoped like `invite`
+    # and `approval`, outside tenant RLS; no prefix rule names the table.
+    "signup_approvals": "spine",
     # conveyor#2671: the run's compiled context manifest and its per-call entries are run-scoped
     # work records; the work prefix rule names only the older run_ tables exactly.
     "run_context_manifest": "work",

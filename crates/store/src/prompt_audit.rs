@@ -266,6 +266,42 @@ pub async fn set_audit_scope_tx(
     Ok(())
 }
 
+/// Running prompt audits whose owning `prompt_audit.run` job is gone and whose row has not
+/// moved since `cutoff` — orphans left by a dead or missing worker.
+///
+/// A `pending` or `running` job is alive (even one whose lease expired and awaits reclaim), so
+/// its audit is excluded; a freshly transitioned row (`updated_at > cutoff`) is excluded too,
+/// so the sweep cannot race a job that has just moved the audit to `running`.
+pub async fn orphaned_running_audits_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cutoff: DateTime<Utc>,
+    limit: i64,
+) -> Result<Vec<PromptAuditRow>, PromptAuditStoreError> {
+    let sql = format!(
+        "SELECT {AUDIT_COLUMNS} FROM prompt_audit
+          WHERE tenant_id = $1
+            AND status = 'running'
+            AND updated_at <= $2
+            AND NOT EXISTS (
+                SELECT 1 FROM job
+                 WHERE job.tenant_id = prompt_audit.tenant_id
+                   AND job.kind = 'prompt_audit.run'
+                   AND job.status IN ('pending', 'running')
+                   AND job.payload->>'audit_id' = prompt_audit.id::text
+            )
+          ORDER BY created_at, id
+          LIMIT $3"
+    );
+    let rows: Vec<PromptAuditRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(cutoff)
+        .bind(limit.max(1))
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
 /// Advance an audit through the state machine. A same-status replay is a no-op, not an error.
 pub async fn transition_audit_tx(
     conn: &mut PgConnection,

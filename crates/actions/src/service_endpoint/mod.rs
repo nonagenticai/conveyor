@@ -8,9 +8,10 @@
 //! returned, logged or placed on the outbox event.
 //!
 //! Resolution is **tenant row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → `unconfigured`**, the same
-//! order the engine applies (`invoke::tenant_service_url`). `get` and `list` report which leg
-//! won (`tenant`, `env`, `platform` for a verified hint applied as the default, or
-//! `unconfigured`) and advertise a platform URL only where one is verified.
+//! order the engine applies (`invoke::tenant_service_url`), except for a service with no
+//! environment variable (`image_gen`): its tenant row is the only destination. `get` and `list`
+//! report which leg won (`tenant`, `env`, `platform` for a verified hint applied as the default,
+//! or `unconfigured`) and advertise a platform URL only where one is verified.
 //!
 //! The legacy `llm` alias normalises to `inference` at this boundary, so it is never stored.
 
@@ -192,13 +193,20 @@ fn destination_input(raw: &str) -> Result<String, ActionError> {
 fn resolved(found: &Service, tenant_url: Option<String>) -> (String, Option<String>) {
     match tenant_url {
         Some(url) => ("tenant".to_owned(), Some(url)),
-        None => match crate::invoke::service_url(found.key) {
-            Some(url) => ("env".to_owned(), Some(url)),
-            None => match found.platform_hint {
-                Some(PlatformHint::Url(_)) => ("platform".to_owned(), None),
-                Some(PlatformHint::DeploymentDefault) | None => ("unconfigured".to_owned(), None),
-            },
-        },
+        None => {
+            let env_url = found
+                .env_var
+                .and_then(|_| crate::invoke::service_url(found.key));
+            match env_url {
+                Some(url) => ("env".to_owned(), Some(url)),
+                None => match found.platform_hint {
+                    Some(PlatformHint::Url(_)) => ("platform".to_owned(), None),
+                    Some(PlatformHint::DeploymentDefault) | None => {
+                        ("unconfigured".to_owned(), None)
+                    }
+                },
+            }
+        }
     }
 }
 

@@ -72,7 +72,7 @@ async fn agent(
     sqlx::query_scalar::<_, Uuid>(
         "INSERT INTO capability_agent
              (tenant_id, capability_id, key, role, status, model_ref, max_iterations, timeout_secs)
-         VALUES ($1, $2, $3, 'tool_agent', $4, 'claude-sonnet-5-5', 8, 300) RETURNING id",
+         VALUES ($1, $2, $3, 'tool_agent', $4, 'local-llm', 8, 300) RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(capability)
@@ -315,7 +315,7 @@ async fn the_conveyor_arm_refuses_what_it_cannot_measure() {
                 "suite_id": f.suite,
                 "arm": "baseline",
                 "label": "qwen-oneshot-oracle-files",
-                "model": "claude-sonnet-5-5",
+                "model": "local-llm",
             }),
             None,
             None,
@@ -325,7 +325,7 @@ async fn the_conveyor_arm_refuses_what_it_cannot_measure() {
     assert_eq!(status, 201, "{body}");
     assert_eq!(
         output(&body)["options"]["model_ref"],
-        json!("claude-sonnet-5-5"),
+        json!("local-llm"),
         "the baseline's model is pinned on the run: {body}"
     );
 
@@ -389,7 +389,7 @@ async fn a_ready_subject_is_measurable_and_the_run_pins_its_version() {
     );
     assert_eq!(
         run["options"]["agent_snapshot"]["model_ref"],
-        json!("claude-sonnet-5-5"),
+        json!("local-llm"),
         "the run freezes the configuration it measures: {body}"
     );
     assert_eq!(
