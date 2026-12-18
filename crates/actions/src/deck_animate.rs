@@ -1542,7 +1542,8 @@ mod tests {
         let input: DecksAnimateIn =
             serde_json::from_value(json!({ "deck": broken })).expect("the malformed input parses");
         let error = Prepared::parse(input, ThemeResolution::DeckDefault)
-            .expect_err("a malformed data URI is refused");
+            .err()
+            .expect("a malformed data URI is refused");
         assert_eq!(error.status, 422);
         assert_eq!(error.errors[0].field, "deck");
         assert_eq!(error.errors[0].code, "image_unreadable");
@@ -1562,7 +1563,8 @@ mod tests {
         let parsed: DecksAnimateIn =
             serde_json::from_value(json!({"deck": broken})).expect("the deck parses");
         let error = Prepared::parse(parsed, ThemeResolution::DeckDefault)
-            .expect_err("a push transition is refused by the motion page");
+            .err()
+            .expect("a push transition is refused by the motion page");
         assert_eq!(error.status, 422);
         assert_eq!(error.errors[0].field, "deck");
         assert_eq!(error.errors[0].code, "transition_unsupported");

@@ -1196,25 +1196,29 @@ fn large_video_upload_limits_and_validation() {
 
         // The media timeline's GIF still and WebM/QuickTime containers are accepted documents
         // with their own magic-byte validation.
-        let (status, body) = upload_document(
+        let (gif_document, body) = upload_document(
             &running,
             "Animated still",
             "image/gif",
             b"GIF89a\x01\x00\x01\x00\x00\x00\x00;",
         )
         .await;
-        assert_eq!(status, 201, "GIF still accepted: {body}");
+        assert!(!gif_document.is_empty(), "GIF still accepted: {body}");
         let mut webm = vec![0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01];
         webm.extend_from_slice(&[0u8; 16]);
-        let (status, body) = upload_document(&running, "WebM clip", "video/webm", &webm).await;
-        assert_eq!(status, 201, "WebM clip accepted: {body}");
+        let (webm_document, body) =
+            upload_document(&running, "WebM clip", "video/webm", &webm).await;
+        assert!(!webm_document.is_empty(), "WebM clip accepted: {body}");
         let mut quicktime = vec![0u8; 16];
         quicktime[0..4].copy_from_slice(&[0, 0, 0, 20]);
         quicktime[4..8].copy_from_slice(b"ftyp");
         quicktime[8..12].copy_from_slice(b"qt  ");
-        let (status, body) =
+        let (quicktime_document, body) =
             upload_document(&running, "QuickTime clip", "video/quicktime", &quicktime).await;
-        assert_eq!(status, 201, "QuickTime clip accepted: {body}");
+        assert!(
+            !quicktime_document.is_empty(),
+            "QuickTime clip accepted: {body}"
+        );
         let (status, body) = running
             .invoke(
                 "documents.create",
