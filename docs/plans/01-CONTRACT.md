@@ -983,8 +983,8 @@ at most 64 non-included history entries, and replaces/merges the store's pre-cap
 (with `cap`, `kept`, `omitted`). Budget accounting carries `prompt_budget_chars`,
 `sections`, `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
 `rendered_chars`. The prompt snapshot is one MVCC statement that loads the card's full active
-non-digest row set (the content hash covers every active row) plus the newest active leaf digest
-candidate; the selection is then bounded by the selector's `limit`, and the manifest's exclusion
+non-digest row set (the content hash covers every active non-digest row) plus the newest leaf
+digest candidate, kept only when active; the selection is then bounded by the selector's `limit`, and the manifest's exclusion
 explanations are read immediately after the snapshot as a bounded newest-first window under READ
 COMMITTED, so they are best-effort relative to a concurrent exclude or supersede.
 

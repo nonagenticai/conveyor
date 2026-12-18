@@ -585,9 +585,9 @@ pub async fn work_package_record_tx(
 /// A derived digest row is refused ([`MemoryRecordError::DerivedDigest`]): digest rows are
 /// rebuilt or retired, not given a validity window. When `valid_from` is omitted on a row whose
 /// stored `valid_until` is unset and whose stored start is not before the new `valid_until` (a
-/// fresh row's first retroactive expiry), the stored start is clamped to `valid_until` — the
-/// empty `[T, T)` window, whose derived status precedence yields `expired` — rather than storing
-/// an inverted window. A row that already has a stored `valid_until` is guarded: an effective
+/// fresh row's first retroactive expiry), the stored start is clamped to `valid_until` — an
+/// empty `[T, T)` window (reported `expired` once `T` is not in the future; a future start reads
+/// `not_yet_valid` until then) — rather than storing an inverted window. A row that already has a stored `valid_until` is guarded: an effective
 /// start at or after `valid_until` is refused as [`MemoryRecordError::InvalidValidityWindow`].
 pub async fn expire_record_tx(
     conn: &mut PgConnection,

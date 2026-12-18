@@ -2427,7 +2427,7 @@ window.installLearning = function (api, enterprise) {
       case "memory-digest":
         dialogForm(
           "Rebuild the cold digest (dry run)",
-          `${note("Dry-run diff", `Included: ${cardDigest.included.length} hot rows · omitted: ${cardDigest.omitted.length} · conflicts: ${cardDigest.conflicts.length}. The hot rows are the record of truth and are not modified.`)}${S(
+          `${note("Dry-run preview", `Included: ${cardDigest.included.length} hot rows · omitted: ${cardDigest.omitted.length} · conflicts: ${cardDigest.conflicts.length}. The hot rows are the record of truth and are not modified.`)}${S(
             "Action",
             "decision",
             "rebuild",

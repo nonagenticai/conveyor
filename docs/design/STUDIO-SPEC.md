@@ -737,8 +737,8 @@ only daily checks derived from real answers.
 | Workbench surface | Status |
 |---|---|
 | Capability → procedure → step, pack pins, retrieval, hot/cold work-package memory, lessons, evals, benchmarks, hillclimb, prompt audit | **V1 · implemented** (S15–S21) |
-| Effective job-release configuration over industry/department/job, `department_conflict`, job-layer resolution, dependents | **V2 · proposed** (T0/T3); no V2 code |
-| Seven-state source transformation and passage inspector | **V1 · implemented** — `source`, `source_passage`, `source_pack`, `source_pack_member` (migration 0205), `sources.list` / `sources.get` and the sources screen (`apps/web/src/screens/sources.rs`) |
+| Effective job-release configuration over industry/department/job, `department_conflict`, job-layer resolution, dependents | **Implemented subset** — organisation/release layers (`migrations/0074_organisation_layers.sql`, `0109_release_layers.sql`), `crates/store/src/organisation.rs` (`DepartmentConflict`), `organisation_layers.*` / `job_releases.*` actions and `apps/web/src/screens/jobs.rs`; remaining dependents gaps are proposed |
+| Seven-state source transformation and passage view (read-only inspection) | **V1 · implemented (read-only)** — `source`, `source_passage`, `source_pack`, `source_pack_member` (migration 0205), `sources.list` / `sources.get` and the sources screen (`apps/web/src/screens/sources.rs`); enabling/disabling a passage or recording its review state has no action yet |
 | Correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension** — no correction-draft table or action, no source/memory eval subject kind, and no dedicated candidate-case model (a miss is saved through `eval_cases.create` with tags/meta) |
 | Memory taxonomy, Current/History/Derivation, successor/exclude/expire/digest-rebuild actions | **V1 hot rows and consolidation + curation actions implemented; memory policy compare stays a documented non-goal (no table/action)** |
 | Procedure workspace, source review, PDDL steps, knowledge-pack pairing and publication gates | **V2 · implemented** (T16, #448) |
@@ -984,7 +984,8 @@ read model, taxonomy, Current/History/Derivation views and lifecycle actions
 (`memory_record_exclusion`), the run-context manifest (`run_context_manifest`,
 `run_context_call`; `runs.context_get`), the procedure workspace (T16) and the knowledge, sources
 and memory screens (`apps/web/src/screens/`). Organisation inheritance (`department_conflict`
-resolution) and per-object evaluation remain design previews.
+resolution) is implemented in `crates/store/src/organisation.rs` and the
+`organisation_layers.*` / `job_releases.*` actions; per-object evaluation remains a design preview.
 
 ## Files and boundaries
 
