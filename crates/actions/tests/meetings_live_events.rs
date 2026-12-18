@@ -207,14 +207,14 @@ async fn each_meeting_mutation_appends_its_event() {
     );
 }
 
-/// One agent principal with a seat: its minted `app_user`, a capability agent, an active job
-/// binding whose capability agent is that agent, and an open seat holding the binding.
-struct AgentSeat {
-    agent_principal: Uuid,
-    binding: Uuid,
+/// One active agent principal (an `app_user` of kind `agent`) with its capability and
+/// capability-agent row. No binding or position is created.
+struct AgentPrincipal {
+    principal: Uuid,
+    capability_agent: Uuid,
 }
 
-async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
+async fn agent_principal(f: &meetings::Fixture) -> AgentPrincipal {
     let capability: Uuid = sqlx::query_scalar(
         "INSERT INTO capability (tenant_id, code, label) VALUES ($1, $2, 'Definition')
          RETURNING id",
@@ -242,7 +242,7 @@ async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
     let mut tx = conveyor_store::begin_scoped(&f.pg.runtime, f.seeded.tenant)
         .await
         .expect("scope the agent principal");
-    let agent_principal =
+    let principal =
         conveyor_store::identity::ensure_agent_principal_tx(&mut tx, f.seeded.tenant, &key)
             .await
             .expect("mint the agent principal");
@@ -252,17 +252,32 @@ async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
          ON CONFLICT (tenant_id, user_id) DO NOTHING",
     )
     .bind(f.seeded.tenant_id)
-    .bind(agent_principal)
+    .bind(principal)
     .execute(&f.pg.super_pool)
     .await
     .expect("agent membership");
+    AgentPrincipal {
+        principal,
+        capability_agent: agent,
+    }
+}
+
+/// One agent principal with a seat: its minted `app_user`, a capability agent, an active job
+/// binding whose capability agent is that agent, and an open seat holding the binding.
+struct AgentSeat {
+    agent_principal: Uuid,
+    binding: Uuid,
+}
+
+async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
+    let agent = agent_principal(f).await;
     let binding = meetings::job_binding(&f.pg, f.seeded.tenant_id, None).await;
     sqlx::query(
         "UPDATE job_binding
             SET capability_agent_id = $1, executor_kind = 'internal_agent'
           WHERE tenant_id = $2 AND id = $3",
     )
-    .bind(agent)
+    .bind(agent.capability_agent)
     .bind(f.seeded.tenant_id)
     .bind(binding)
     .execute(&f.pg.super_pool)
@@ -279,7 +294,7 @@ async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
     .await
     .expect("the agent's seat");
     AgentSeat {
-        agent_principal,
+        agent_principal: agent.principal,
         binding,
     }
 }
@@ -499,6 +514,202 @@ async fn an_agent_seat_records_only_its_own_position_and_response() {
         1,
         "the refused calls appended no event: {:?}",
         meeting_events(&f.pg, f.seeded.tenant_id, meeting_uuid).await
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_position_holder_owns_that_binding_and_no_other_seat() {
+    let f = meetings::fixture().await;
+    let tenant = f.seeded.tenant_id;
+    let agent = agent_principal(&f).await;
+
+    // An active procedure binding (no capability agent), so only the position-holder branch of
+    // `agent_owns_participant_tx` can authorize it.
+    let held_binding = meetings::job_binding(&f.pg, tenant, None).await;
+    sqlx::query(
+        "INSERT INTO position
+             (tenant_id, chain, scope_kind, holder_user_id, binding_id, title, status)
+         VALUES ($1, 'change', 'tenant', $2, $3, 'Held position', 'open')",
+    )
+    .bind(tenant)
+    .bind(agent.principal)
+    .bind(held_binding)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("the agent's held position");
+
+    let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    let item = meetings::register_item(&f.pg, tenant, &f.project_id, "risk").await;
+    let item_out = meetings::agenda_add(&f, &meeting_id, "register_item", item, json!([])).await;
+    let item_id = meetings::id_of(&item_out);
+
+    meetings::invite(&f, &meeting_id, "job_binding", held_binding, "member", None).await;
+    let held_str = held_binding.to_string();
+
+    // Allowed: the agent holds the position the binding is pinned on (open position).
+    let response = call_as_agent(
+        &f,
+        agent.principal,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "job_binding",
+            "participant_id": held_binding,
+            "response": "accepted",
+        }),
+    )
+    .await
+    .expect("the agent answers for the binding its held position is pinned on");
+    assert_eq!(response["participant_id"], held_str.as_str());
+    assert_eq!(response["response_state"], "accepted");
+
+    let position = call_as_agent(
+        &f,
+        agent.principal,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "job_binding",
+            "participant_id": held_binding,
+            "stance": "approve",
+            "surface": "mcp",
+        }),
+    )
+    .await
+    .expect("the agent records a position for the binding its held position is pinned on");
+    assert_eq!(position["participant_id"], held_str.as_str());
+    assert_eq!(position["stance"], "approve");
+
+    // Refused: an open position on another binding is held by someone else.
+    let other_binding = meetings::job_binding(&f.pg, tenant, None).await;
+    sqlx::query(
+        "INSERT INTO position
+             (tenant_id, chain, scope_kind, holder_user_id, binding_id, title, status)
+         VALUES ($1, 'line', 'tenant', $2, $3, 'Someone else position', 'open')",
+    )
+    .bind(tenant)
+    .bind(f.seeded.user_id)
+    .bind(other_binding)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("another holder's position");
+    meetings::invite(
+        &f,
+        &meeting_id,
+        "job_binding",
+        other_binding,
+        "observer",
+        None,
+    )
+    .await;
+
+    let refused_response = call_as_agent(
+        &f,
+        agent.principal,
+        "meetings.respond",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "job_binding",
+            "participant_id": other_binding,
+            "response": "declined",
+        }),
+    )
+    .await
+    .expect_err("an agent seat cannot answer for a binding held by someone else");
+    assert_eq!(refused_response.status, 403, "{refused_response:?}");
+    assert_eq!(refused_response.code, "not_seat_holder");
+
+    let refused_position = call_as_agent(
+        &f,
+        agent.principal,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "job_binding",
+            "participant_id": other_binding,
+            "stance": "reject",
+            "surface": "mcp",
+        }),
+    )
+    .await
+    .expect_err("an agent seat cannot record a position for a binding held by someone else");
+    assert_eq!(refused_position.status, 403, "{refused_position:?}");
+    assert_eq!(refused_position.code, "not_seat_holder");
+
+    // Refused: a closed position held by the agent is not an owned seat either.
+    let department = meetings::department(&f.pg, tenant, "Closed seats").await;
+    let closed_binding = meetings::job_binding(&f.pg, tenant, None).await;
+    sqlx::query(
+        "INSERT INTO position
+             (tenant_id, chain, scope_kind, department_id, holder_user_id, binding_id, title,
+              status)
+         VALUES ($1, 'change', 'department', $2, $3, $4, 'Closed position', 'closed')",
+    )
+    .bind(tenant)
+    .bind(department)
+    .bind(agent.principal)
+    .bind(closed_binding)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("the agent's closed position");
+    meetings::invite(
+        &f,
+        &meeting_id,
+        "job_binding",
+        closed_binding,
+        "observer",
+        None,
+    )
+    .await;
+
+    let refused_closed = call_as_agent(
+        &f,
+        agent.principal,
+        "meetings.position",
+        json!({
+            "meeting_id": meeting_id,
+            "agenda_item_id": item_id,
+            "participant_kind": "job_binding",
+            "participant_id": closed_binding,
+            "stance": "approve",
+            "surface": "mcp",
+        }),
+    )
+    .await
+    .expect_err("a closed position does not make the binding an owned seat");
+    assert_eq!(refused_closed.status, 403, "{refused_closed:?}");
+    assert_eq!(refused_closed.code, "not_seat_holder");
+
+    // Only the held seat's position was written; no refused call appended an event.
+    let meeting_uuid: Uuid = meeting_id.parse().expect("meeting uuid");
+    let positions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM meeting_position
+          WHERE tenant_id = $1 AND meeting_id = $2 AND superseded_at IS NULL",
+    )
+    .bind(tenant)
+    .bind(meeting_uuid)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count live positions");
+    assert_eq!(positions, 1, "only the held seat's position was recorded");
+    let position_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND aggregate_id = $2 AND type = 'meeting_position.recorded'",
+    )
+    .bind(tenant)
+    .bind(meeting_uuid)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count position events");
+    assert_eq!(
+        position_events,
+        1,
+        "the refused calls appended no event: {:?}",
+        meeting_events(&f.pg, tenant, meeting_uuid).await
     );
 }
 

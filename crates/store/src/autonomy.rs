@@ -290,6 +290,118 @@ pub async fn set_ceiling_tx(
     }
 }
 
+/// The scope whose own `autonomy_ceiling` column [`set_scope_ceiling_tx`] writes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AutonomyScope {
+    /// `programme.autonomy_ceiling`.
+    Programme,
+    /// `project.autonomy_ceiling`.
+    Project,
+}
+
+impl AutonomyScope {
+    /// Parse the wire spelling (`programme` | `project`).
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "programme" => Some(Self::Programme),
+            "project" => Some(Self::Project),
+            _ => None,
+        }
+    }
+
+    /// The wire/database spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Programme => "programme",
+            Self::Project => "project",
+        }
+    }
+}
+
+/// One scope ceiling row after a write (`programme` or `project`).
+#[derive(Clone, Debug, FromRow)]
+pub struct ScopeCeilingRecord {
+    /// `programme` | `project`.
+    pub scope_kind: String,
+    /// The programme or project the ceiling was written on.
+    pub scope_id: Uuid,
+    /// `off` | `assist` | `approval` | `automatic`.
+    pub ceiling: String,
+    /// The scope row's version after the write.
+    pub version: i64,
+}
+
+/// Set one programme's or project's scope-level `autonomy_ceiling` (S4.2 / D91).
+///
+/// Validates the vocabulary before writing; the row must exist in this tenant (the `UPDATE` is
+/// tenant-scoped and the table's FORCE RLS is the backstop), else [`CapabilityStoreError::NotFound`].
+/// `expected_version` is the row's `version` column the caller read: when `Some` and it differs,
+/// nothing is written and [`CapabilityStoreError::VersionMismatch`] carries the current version;
+/// `None` writes unconditionally, like the promote path. A write bumps `version` and `updated_at`.
+pub async fn set_scope_ceiling_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    scope_kind: AutonomyScope,
+    scope_id: Uuid,
+    ceiling: &str,
+    expected_version: Option<i64>,
+) -> Result<ScopeCeilingRecord, CapabilityStoreError> {
+    if !CEILINGS.contains(&ceiling) {
+        return Err(CapabilityStoreError::UnknownCeiling(ceiling.to_owned()));
+    }
+    let sql: &'static str = match scope_kind {
+        AutonomyScope::Programme => {
+            "UPDATE programme \
+                SET autonomy_ceiling = $3, version = version + 1, updated_at = now() \
+              WHERE tenant_id = $1 AND id = $2 \
+                AND ($4::bigint IS NULL OR version = $4) \
+             RETURNING 'programme'::text AS scope_kind, id AS scope_id, \
+                       autonomy_ceiling AS ceiling, version"
+        }
+        AutonomyScope::Project => {
+            "UPDATE project \
+                SET autonomy_ceiling = $3, version = version + 1, updated_at = now() \
+              WHERE tenant_id = $1 AND id = $2 \
+                AND ($4::bigint IS NULL OR version = $4) \
+             RETURNING 'project'::text AS scope_kind, id AS scope_id, \
+                       autonomy_ceiling AS ceiling, version"
+        }
+    };
+    let row: Option<ScopeCeilingRecord> = sqlx::query_as(sql)
+        .bind(tenant.as_uuid())
+        .bind(scope_id)
+        .bind(ceiling)
+        .bind(expected_version)
+        .fetch_optional(&mut *conn)
+        .await?;
+    match row {
+        Some(row) => Ok(row),
+        None => {
+            // Either no such row in this tenant or the `expected_version` guard refused the
+            // write; tell the caller which.
+            let current: Option<i64> = if scope_kind == AutonomyScope::Programme {
+                sqlx::query_scalar("SELECT version FROM programme WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(scope_id)
+                    .fetch_optional(&mut *conn)
+                    .await?
+            } else {
+                sqlx::query_scalar("SELECT version FROM project WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(scope_id)
+                    .fetch_optional(&mut *conn)
+                    .await?
+            };
+            match (current, expected_version) {
+                (Some(version), Some(_)) => {
+                    Err(CapabilityStoreError::VersionMismatch { current: version })
+                }
+                _ => Err(CapabilityStoreError::NotFound),
+            }
+        }
+    }
+}
+
 /// Remove one scope's ceiling. `true` when a row was deleted, `false` when the scope had none.
 pub async fn delete_ceiling_tx(
     conn: &mut PgConnection,

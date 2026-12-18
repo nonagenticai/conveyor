@@ -16,6 +16,8 @@
 
 mod support;
 
+use std::collections::BTreeMap;
+
 use conveyor_auth::Role;
 use conveyor_domain::inference::CallerKind;
 use conveyor_store::approval::NewApproval;
@@ -320,6 +322,143 @@ async fn approved(fixture: &Fixture, gate: &str, required_decisions: u16) -> Uui
         .expect("approve the gate");
     tx.commit().await.expect("commit the approval");
     approval.id
+}
+
+/// An approved gate for a destructive call whose `meta.target` is `target` — the shape
+/// `authority.autonomy_set` declares (its `approval_target` is `target_autonomy_set`).
+async fn approved_gate(fixture: &Fixture, action: &str, target: &str) -> Uuid {
+    let mut tx = begin_scoped(&fixture.pg.runtime, fixture.seeded.tenant)
+        .await
+        .expect("scope the gate insert");
+    let new = NewApproval {
+        run_id: None,
+        card_id: None,
+        project_id: None,
+        eval_id: None,
+        gate: action.to_owned(),
+        kind: "gate".to_owned(),
+        required_decisions: 1,
+        requested_by: None,
+        expires_at: None,
+        callback_url: None,
+        correlation_id: None,
+        meta: json!({"target": target}),
+    };
+    let approval =
+        conveyor_store::approval::insert_approval_tx(&mut tx, fixture.seeded.tenant, &new)
+            .await
+            .expect("insert the gate");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(approval.id)
+        .execute(&mut *tx)
+        .await
+        .expect("approve the gate");
+    tx.commit().await.expect("commit the gate");
+    approval.id
+}
+
+/// Invoke one action directly (no run or conversation attribution, so the autonomy ceiling gate
+/// does not apply) as a caller with the given role and scope policy.
+async fn call_direct(
+    fixture: &Fixture,
+    role: Role,
+    policy: conveyor_auth::ScopePolicy,
+    action: &str,
+    input: Value,
+    approval_id: Option<Uuid>,
+) -> Result<Value, conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &fixture.pg.runtime,
+        conveyor_actions::registry(),
+        fixture.seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id,
+            actor_id: fixture.seeded.user_id,
+            actor_kind: "user".to_owned(),
+            role,
+            policy,
+            authority: conveyor_actions::Authority::Role,
+            request_id: Some(format!("rid-{action}")),
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+        },
+    )
+    .await
+    .map(|outcome| {
+        assert!(
+            matches!(outcome.status, 200 | 201),
+            "{action}: {}",
+            outcome.body
+        );
+        outcome.body["output"].clone()
+    })
+}
+
+/// Invoke one action directly as the fixture's admin user, with no usage attribution.
+async fn call_admin(
+    fixture: &Fixture,
+    action: &str,
+    input: Value,
+    approval_id: Option<Uuid>,
+) -> Result<Value, conveyor_actions::ActionError> {
+    call_direct(
+        fixture,
+        Role::Admin,
+        conveyor_auth::ScopePolicy::new(BTreeMap::new()),
+        action,
+        input,
+        approval_id,
+    )
+    .await
+}
+
+/// Set a programme or project scope ceiling through `authority.autonomy_set`, naming an approved
+/// destructive gate for that scope's canonical target.
+async fn set_scope_ceiling_via_action(
+    fixture: &Fixture,
+    scope_kind: &str,
+    scope_id: Uuid,
+    ceiling: &str,
+) -> Result<Value, conveyor_actions::ActionError> {
+    let target = format!("{scope_kind}/{scope_id}/autonomy");
+    let approval = approved_gate(fixture, "authority.autonomy_set", &target).await;
+    call_admin(
+        fixture,
+        "authority.autonomy_set",
+        json!({"scope_kind": scope_kind, "scope_id": scope_id, "ceiling": ceiling}),
+        Some(approval),
+    )
+    .await
+}
+
+async fn programme_ceiling(fixture: &Fixture) -> Option<String> {
+    let value: Option<String> = sqlx::query_scalar(
+        "SELECT autonomy_ceiling FROM programme WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(fixture.programme_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("read the programme ceiling");
+    value
+}
+
+async fn project_ceiling(fixture: &Fixture) -> Option<String> {
+    let value: Option<String> =
+        sqlx::query_scalar("SELECT autonomy_ceiling FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(fixture.project_id)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("read the project ceiling");
+    value
 }
 
 // ── resolution: strictest of capability / programme / project ceilings ──────────────────────
@@ -819,4 +958,349 @@ async fn conversation_subject_project_carries_the_ceiling_to_a_turn() {
     call_turn(&fixture, turn_id, "capabilities.list", json!({}), None)
         .await
         .expect("reads stay open on the conversation lane too");
+}
+
+// ── authority.autonomy_set: the programme/project scope ceilings (S4.2 open item (a)) ───────
+
+#[tokio::test]
+async fn autonomy_set_programme_ceiling_is_enforced_by_the_invoke_gate() {
+    let fixture = fixture().await;
+    assert_eq!(
+        programme_ceiling(&fixture).await,
+        None,
+        "the scope dial starts unset"
+    );
+
+    let out = set_scope_ceiling_via_action(&fixture, "programme", fixture.programme_id, "off")
+        .await
+        .expect("set the programme ceiling");
+    let programme_str = fixture.programme_id.to_string();
+    assert_eq!(out["scope_kind"].as_str(), Some("programme"), "{out}");
+    assert_eq!(
+        out["scope_id"].as_str(),
+        Some(programme_str.as_str()),
+        "{out}"
+    );
+    assert_eq!(out["ceiling"].as_str(), Some("off"), "{out}");
+    assert_eq!(out["version"].as_i64(), Some(2), "{out}");
+    assert!(
+        out.get("capability_id").is_none(),
+        "a scope write omits capability_id: {out}"
+    );
+    assert_eq!(programme_ceiling(&fixture).await.as_deref(), Some("off"));
+
+    // The run's project is in the programme: the programme ceiling `off` gates the write.
+    let before = capability_count(&fixture).await;
+    let refused = call_run(&fixture, "capabilities.create", probe(30), None)
+        .await
+        .expect_err("the programme ceiling off refuses writes on the project's runs");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "autonomy_ceiling", "{refused:?}");
+    assert_eq!(
+        capability_count(&fixture).await,
+        before,
+        "a refused write produces no direct effect"
+    );
+    call_run(&fixture, "capabilities.list", json!({}), None)
+        .await
+        .expect("reads stay open under the programme ceiling");
+
+    // Raising the dial to automatic lets the write through again.
+    let raised =
+        set_scope_ceiling_via_action(&fixture, "programme", fixture.programme_id, "automatic")
+            .await
+            .expect("raise the programme ceiling");
+    assert_eq!(raised["ceiling"].as_str(), Some("automatic"), "{raised}");
+    assert_eq!(raised["version"].as_i64(), Some(3), "{raised}");
+    call_run(&fixture, "capabilities.create", probe(31), None)
+        .await
+        .expect("automatic proceeds within existing grants");
+    assert_eq!(capability_count(&fixture).await, before + 1);
+}
+
+#[tokio::test]
+async fn autonomy_set_project_ceiling_is_enforced_by_the_invoke_gate() {
+    let fixture = fixture().await;
+    let out = set_scope_ceiling_via_action(&fixture, "project", fixture.project_id, "assist")
+        .await
+        .expect("set the project ceiling");
+    let project_str = fixture.project_id.to_string();
+    assert_eq!(out["scope_kind"].as_str(), Some("project"), "{out}");
+    assert_eq!(
+        out["scope_id"].as_str(),
+        Some(project_str.as_str()),
+        "{out}"
+    );
+    assert_eq!(out["ceiling"].as_str(), Some("assist"), "{out}");
+    assert_eq!(out["version"].as_i64(), Some(2), "{out}");
+    assert!(out.get("capability_id").is_none(), "{out}");
+    assert!(out.get("programme_id").is_none(), "{out}");
+    assert_eq!(project_ceiling(&fixture).await.as_deref(), Some("assist"));
+
+    // assist: a write without an approval is refused; an approved one executes.
+    let before = capability_count(&fixture).await;
+    let refused = call_run(&fixture, "capabilities.create", probe(32), None)
+        .await
+        .expect_err("assist requires an approved approval");
+    assert_eq!(refused.code, "approval_required", "{refused:?}");
+    assert_eq!(capability_count(&fixture).await, before);
+    let approval = approved(&fixture, "capabilities.create", 1).await;
+    call_run(&fixture, "capabilities.create", probe(33), Some(approval))
+        .await
+        .expect("assist executes with an approved approval");
+    assert_eq!(capability_count(&fixture).await, before + 1);
+
+    // approval: the write again needs an approved approval.
+    set_scope_ceiling_via_action(&fixture, "project", fixture.project_id, "approval")
+        .await
+        .expect("set the project ceiling to approval");
+    let refused = call_run(&fixture, "capabilities.create", probe(34), None)
+        .await
+        .expect_err("approval requires an approved approval");
+    assert_eq!(refused.code, "approval_required", "{refused:?}");
+
+    // automatic: proceeds without an approval.
+    set_scope_ceiling_via_action(&fixture, "project", fixture.project_id, "automatic")
+        .await
+        .expect("set the project ceiling to automatic");
+    call_run(&fixture, "capabilities.create", probe(35), None)
+        .await
+        .expect("automatic proceeds without an approval");
+
+    // off: refuses the write outright.
+    set_scope_ceiling_via_action(&fixture, "project", fixture.project_id, "off")
+        .await
+        .expect("set the project ceiling to off");
+    let rejected = call_run(&fixture, "capabilities.create", probe(36), None)
+        .await
+        .expect_err("off refuses writes");
+    assert_eq!(rejected.status, 403, "{rejected:?}");
+    assert_eq!(rejected.code, "autonomy_ceiling", "{rejected:?}");
+}
+
+#[tokio::test]
+async fn autonomy_set_writes_each_level_and_refuses_an_unknown_ceiling() {
+    let fixture = fixture().await;
+
+    let mut programme_version = 1i64;
+    for level in ["off", "assist", "approval", "automatic"] {
+        programme_version += 1;
+        let out = set_scope_ceiling_via_action(&fixture, "programme", fixture.programme_id, level)
+            .await
+            .expect("set the programme ceiling");
+        assert_eq!(out["ceiling"].as_str(), Some(level), "{out}");
+        assert_eq!(out["version"].as_i64(), Some(programme_version), "{out}");
+        assert_eq!(programme_ceiling(&fixture).await.as_deref(), Some(level));
+    }
+
+    let mut project_version = 1i64;
+    for level in ["off", "assist", "approval", "automatic"] {
+        project_version += 1;
+        let out = set_scope_ceiling_via_action(&fixture, "project", fixture.project_id, level)
+            .await
+            .expect("set the project ceiling");
+        assert_eq!(out["ceiling"].as_str(), Some(level), "{out}");
+        assert_eq!(out["version"].as_i64(), Some(project_version), "{out}");
+        assert_eq!(project_ceiling(&fixture).await.as_deref(), Some(level));
+    }
+
+    // An unknown vocabulary is 422 on both scope paths and writes nothing.
+    for kind in ["programme", "project"] {
+        let id = if kind == "programme" {
+            fixture.programme_id
+        } else {
+            fixture.project_id
+        };
+        let target = format!("{kind}/{id}/autonomy");
+        let approval = approved_gate(&fixture, "authority.autonomy_set", &target).await;
+        let error = call_admin(
+            &fixture,
+            "authority.autonomy_set",
+            json!({"scope_kind": kind, "scope_id": id, "ceiling": "sometimes"}),
+            Some(approval),
+        )
+        .await
+        .expect_err("an unknown ceiling is refused");
+        assert_eq!(error.status, 422, "{error:?}");
+        assert_eq!(error.code, "action-invalid-input", "{error:?}");
+    }
+    assert_eq!(
+        programme_ceiling(&fixture).await.as_deref(),
+        Some("automatic"),
+        "the refused writes left the last valid level"
+    );
+    assert_eq!(
+        project_ceiling(&fixture).await.as_deref(),
+        Some("automatic"),
+        "the refused writes left the last valid level"
+    );
+}
+
+#[tokio::test]
+async fn autonomy_set_requires_exactly_one_path_and_keeps_the_capability_path() {
+    let fixture = fixture().await;
+
+    // Neither path: 422.
+    let error = call_admin(
+        &fixture,
+        "authority.autonomy_set",
+        json!({"ceiling": "off"}),
+        None,
+    )
+    .await
+    .expect_err("no path is refused");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "action-invalid-input", "{error:?}");
+
+    // Both paths: 422.
+    let capability_id = create_capability(&fixture, "autonomy_set_both_paths").await;
+    let error = call_admin(
+        &fixture,
+        "authority.autonomy_set",
+        json!({
+            "capability_id": capability_id,
+            "scope_kind": "project",
+            "scope_id": fixture.project_id,
+            "ceiling": "off",
+        }),
+        None,
+    )
+    .await
+    .expect_err("both paths are refused");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.code, "action-invalid-input", "{error:?}");
+
+    // Half a scope path, or an unknown scope kind: 422, nothing written.
+    for input in [
+        json!({"scope_kind": "project", "ceiling": "off"}),
+        json!({"scope_id": fixture.project_id, "ceiling": "off"}),
+        json!({"scope_kind": "department", "scope_id": fixture.project_id, "ceiling": "off"}),
+    ] {
+        let error = call_admin(&fixture, "authority.autonomy_set", input, None)
+            .await
+            .expect_err("a malformed scope path is refused");
+        assert_eq!(error.status, 422, "{error:?}");
+        assert_eq!(error.code, "action-invalid-input", "{error:?}");
+    }
+    assert_eq!(programme_ceiling(&fixture).await, None);
+    assert_eq!(project_ceiling(&fixture).await, None);
+
+    // The existing capability path is unchanged: capability_id echoed, no scope fields.
+    let target = format!("capability/{capability_id}/autonomy");
+    let approval = approved_gate(&fixture, "authority.autonomy_set", &target).await;
+    let out = call_admin(
+        &fixture,
+        "authority.autonomy_set",
+        json!({"capability_id": capability_id, "ceiling": "assist"}),
+        Some(approval),
+    )
+    .await
+    .expect("set the capability ceiling through the original path");
+    let capability_str = capability_id.to_string();
+    assert_eq!(
+        out["capability_id"].as_str(),
+        Some(capability_str.as_str()),
+        "{out}"
+    );
+    assert_eq!(out["ceiling"].as_str(), Some("assist"), "{out}");
+    assert_eq!(out["version"].as_i64(), Some(1), "{out}");
+    assert!(out.get("scope_kind").is_none(), "{out}");
+    assert!(out.get("scope_id").is_none(), "{out}");
+    assert_eq!(
+        programme_ceiling(&fixture).await,
+        None,
+        "the scope ceilings stay unset"
+    );
+    assert_eq!(project_ceiling(&fixture).await, None);
+}
+
+#[tokio::test]
+async fn autonomy_set_is_admin_only() {
+    let fixture = fixture().await;
+    let target = format!("project/{}/autonomy", fixture.project_id);
+    let approval = approved_gate(&fixture, "authority.autonomy_set", &target).await;
+    // Grant the declared scope to the member so the refusal is the handler's admin check, not
+    // the invoke boundary's scope check.
+    let mut grants = BTreeMap::new();
+    grants.insert("organisation:write".to_owned(), true);
+    let error = call_direct(
+        &fixture,
+        Role::Member,
+        conveyor_auth::ScopePolicy::new(grants),
+        "authority.autonomy_set",
+        json!({"scope_kind": "project", "scope_id": fixture.project_id, "ceiling": "off"}),
+        Some(approval),
+    )
+    .await
+    .expect_err("a member is refused even when the scope is granted");
+    assert_eq!(error.status, 403, "{error:?}");
+    assert_eq!(error.code, "admin_required", "{error:?}");
+    assert_eq!(
+        project_ceiling(&fixture).await,
+        None,
+        "a refused caller writes nothing"
+    );
+}
+
+#[tokio::test]
+async fn autonomy_set_scope_requires_an_existing_row_and_honours_version() {
+    let fixture = fixture().await;
+
+    for kind in ["programme", "project"] {
+        let id = Uuid::now_v7();
+        let target = format!("{kind}/{id}/autonomy");
+        let approval = approved_gate(&fixture, "authority.autonomy_set", &target).await;
+        let error = call_admin(
+            &fixture,
+            "authority.autonomy_set",
+            json!({"scope_kind": kind, "scope_id": id, "ceiling": "off"}),
+            Some(approval),
+        )
+        .await
+        .expect_err("a scope that does not exist is refused");
+        assert_eq!(error.status, 404, "{error:?}");
+        assert_eq!(error.code, "not_found", "{error:?}");
+    }
+
+    // A stale version writes nothing and answers 412.
+    let target = format!("programme/{}/autonomy", fixture.programme_id);
+    let stale_approval = approved_gate(&fixture, "authority.autonomy_set", &target).await;
+    let error = call_admin(
+        &fixture,
+        "authority.autonomy_set",
+        json!({
+            "scope_kind": "programme",
+            "scope_id": fixture.programme_id,
+            "ceiling": "off",
+            "version": 99,
+        }),
+        Some(stale_approval),
+    )
+    .await
+    .expect_err("a stale version is refused");
+    assert_eq!(error.status, 412, "{error:?}");
+    assert_eq!(error.code, "precondition_failed", "{error:?}");
+    assert_eq!(
+        programme_ceiling(&fixture).await,
+        None,
+        "a stale write writes nothing"
+    );
+
+    // The version the caller read (1) writes and bumps the row to 2.
+    let current_approval = approved_gate(&fixture, "authority.autonomy_set", &target).await;
+    let out = call_admin(
+        &fixture,
+        "authority.autonomy_set",
+        json!({
+            "scope_kind": "programme",
+            "scope_id": fixture.programme_id,
+            "ceiling": "off",
+            "version": 1,
+        }),
+        Some(current_approval),
+    )
+    .await
+    .expect("the current version writes");
+    assert_eq!(out["version"].as_i64(), Some(2), "{out}");
+    assert_eq!(programme_ceiling(&fixture).await.as_deref(), Some("off"));
 }
