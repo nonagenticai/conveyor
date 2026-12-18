@@ -101,10 +101,22 @@ fi
 # ── REG.2 — every open issue as of the registry's stamp is an OPEN row of the registry ───────
 # The comparison is scoped to the registry's own generated_at: an issue opened while this runs
 # belongs to the next refresh (a live-only comparison would red every PR whenever an issue is
-# opened during CI). The live read needs the network; a gh failure is a red, never a skip.
-if open_list="$(gh issue list --repo nonagenticai/conveyor --state open --limit 1000 \
-  --json number,createdAt -q '.[] | "\(.number) \(.createdAt)"' 2>&1)"; then
-  if verdict="$(python3 -I - docs/design/data/issues.json "$open_list" <<'PY'
+# opened during CI). The public GitHub API is read directly so the harness runs both in CI with
+# GH_TOKEN and in the scenario-attestation sandbox where no token is passed (unauthenticated
+# requests are rate-limited but answer for a public repository).
+open_json="$(mktemp "${TMPDIR:-/tmp}/issue-registry-open.XXXXXX")"
+trap 'rm -f "$open_json"' EXIT
+auth=()
+token="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+if [ -n "$token" ]; then
+  auth=(-H "Authorization: Bearer ${token}")
+fi
+fetch_rc=0
+if curl -fsSL --retry 2 --retry-delay 2 --connect-timeout 10 \
+  -H "Accept: application/vnd.github+json" "${auth[@]}" \
+  "https://api.github.com/repos/nonagenticai/conveyor/issues?state=open&per_page=100" \
+  -o "$open_json" 2>/dev/null; then
+  if verdict="$(python3 -I - docs/design/data/issues.json "$open_json" <<'PY'
 import datetime
 import json
 import sys
@@ -120,11 +132,11 @@ except (TypeError, ValueError):
     print(f"no parseable generated_at ({raw!r})")
     sys.exit(1)
 live = {}
-for line in sys.argv[2].splitlines():
-    parts = line.split()
-    if len(parts) == 2 and parts[0].isdigit():
-        created = datetime.datetime.fromisoformat(parts[1].replace("Z", "+00:00"))
-        live[int(parts[0])] = created
+for issue in json.load(open(sys.argv[2], encoding="utf-8")):
+    if not isinstance(issue, dict) or "pull_request" in issue:
+        continue
+    created = datetime.datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00"))
+    live[int(issue["number"])] = created
 as_of = {number for number, created in live.items() if created <= stamp}
 later = len(live) - len(as_of)
 missing = sorted(as_of - open_rows)
@@ -140,7 +152,7 @@ PY
     bad "REG.2 $verdict"
   fi
 else
-  bad "REG.2 could not list open issues: $open_list"
+  bad "REG.2 could not list open issues from the GitHub API"
 fi
 
 # ── REG.3 — every workflow named in the two headers exists ───────────────────────────────────
