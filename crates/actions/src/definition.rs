@@ -961,8 +961,8 @@ async fn assign_expert_card_tx(
     .ok_or_else(|| ActionError::new(412, "precondition-failed", "the card moved; re-read it"))?;
 
     let mut next_meta = match record.meta.clone() {
-        Value::Object(map) => Value::Object(map),
-        _ => Value::Object(serde_json::Map::new()),
+        Value::Object(map) => map,
+        _ => serde_json::Map::new(),
     };
     next_meta.insert(
         "handoff".to_owned(),
@@ -971,6 +971,7 @@ async fn assign_expert_card_tx(
             "artifact_ids": artifact_ids.iter().map(Uuid::to_string).collect::<Vec<_>>(),
         }),
     );
+    let next_meta = Value::Object(next_meta);
     let record = store::card::set_card_meta_tx(
         &mut *tx,
         ctx.tenant,
