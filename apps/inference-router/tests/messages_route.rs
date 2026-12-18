@@ -739,6 +739,7 @@ async fn a_client_without_reasoning_fields_keeps_the_default_payload() {
 }
 
 /// @verify=RIR.3
+/// @verify=IRD.2
 #[tokio::test]
 async fn thinking_disabled_turns_reasoning_off() {
     let (address, captured) = recording_provider().await;
