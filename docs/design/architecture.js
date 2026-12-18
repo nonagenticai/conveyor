@@ -2287,6 +2287,7 @@ erDiagram
     ["Contribute", "contribute", "GitHub issue registry · ready units · claim protocol · feedback", "§10.5, 03-DELIVERY", "R"],
     ["Plan & WBS", "plan", "wbs_node · project_baseline · register · change control", "§5.3–§5.5", "P"],
     ["Validation", "validation", "Measured coverage · tranche · units · gap list · the gate", "§12, coverage.json", "R"],
+    ["Proofs", "proofs", "Proof catalogue · certificate (theorem, verdict, link grade, trust, subject, spec) · named gaps · lake-verified extractions", "§8, proofs.*", "R + P"],
     ["Execution room", "execution", "Run · prompt compiler · tool panel · explain context", "§7.7, §10.5", "R + P"],
     ["Meetings", "meetings", "meeting_type · meeting · agenda item · attendance · position · approval_decision (participant) · minutes", "§6.8, D66, T19", "P"],
     ["Decision inbox", "decisions", "Approval · gate · dual control · decided_by_kind", "§5.4", "R"],

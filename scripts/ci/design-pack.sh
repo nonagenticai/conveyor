@@ -348,6 +348,8 @@ DATA=(
   "python3 scripts/proof/collect_units.py --self-test"
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
+  # #3026: the studio Proofs destination renders the published certificates and named gaps.
+  "node docs/design/scripts/check-proofs.cjs"
   "node docs/design/scripts/check-game.cjs"
   # #1763: the two public design pages carry canonical, OG/Twitter cards and JSON-LD, and the
   # mutation test proves each check fails by naming its page.

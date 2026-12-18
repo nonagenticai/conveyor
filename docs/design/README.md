@@ -74,7 +74,7 @@ a child `document` (`kind='attachment'`): PNG and JPEG are served inline, every 
 download, and an attachment is public only while its parent is.
 
 The public sidebar carries the programme only: **Portfolio, Projects, Outputs, Plan, Validation,
-Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
+Proofs, Standards, Execution, Documents, Contribute, System architecture**. The V2 product-design study
 (Organisation, Jobs, Procedures, Authoring, Improve, Operations, Tools, Metering and the V1
 surfaces) is the operator console's; a signed-out direct hash is a sign-in gate, and a reviewer
 can open it explicitly with `?design=1`. The pack still loads the fixture scripts, but no public
@@ -269,6 +269,12 @@ is the public entry point: it lists the `status:ready` units from the issue regi
 claim protocol, the 5/15–30/30+ first-contribution paths, the small-fix path and the credit links.
 Issue status is a published snapshot to verify on GitHub, and the page writes nothing.
 
+The **Proofs** page renders the published snapshot's `proofs` section: every recorded certificate
+newest first with its theorem, verdict, link grade, trust, subject and specification, and any
+named gaps in a separate panel that is never presented as a proof. An absent proofs snapshot
+renders an honest empty state; the pure renderer is `docs/design/proofs.js`, driven by
+`docs/design/scripts/check-proofs.cjs`.
+
 The **Validation** page is the measured programme: every project's status with its evidence, its
 tranche and dependency edges, its units and its gap list; every screen's
 live/mixed/proposed/legacy state; and every action the pack invokes. The data is
@@ -281,13 +287,13 @@ A V2 slice whose deliverable is behaviour (T18's routes and their specs) is a cu
 claim `built` only with a non-empty `delivered` path list, which `check-coverage.cjs` resolves, so a
 bare status flip cannot pass.
 `docs/design/scripts/check-coverage.cjs` is the gate, and the `design-pack` CI job runs it with
-the eight companion data checkers (`check-data`, `check-game`, `check-seo`, `check-delivery`,
+the nine companion data checkers (`check-data`, `check-proofs`, `check-game`, `check-seo`, `check-delivery`,
 `check-standards`, `check-outputs`, `check-docs`, `check-vocabulary`) and `build-docs.py --check`,
 plus its twelve Playwright surface checkers (`check-game-surfaces`, `check-console`, `check-v2`,
 `check-v2-delivery`, `check-v2-portfolio`, `check-v2-revisions`, `check-v2-progress`,
 `check-studio`, `check-learning`, `check-workbench`, `check-architecture`, `check-portfolio`) and
 the opt-in live palette probe `check-live-palette`, plus the roadmap truth checker
-(`check-roadmap`) — 23 `check-*.cjs` scripts in total.
+(`check-roadmap`) — 24 `check-*.cjs` scripts in total.
 
 - **Portfolio & plan:** the computed in-flight set, programme shared configuration, typed
   project-dependency edges, the WSJF backlog, PI cadence, capacity and per-project metering; the

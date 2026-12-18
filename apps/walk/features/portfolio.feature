@@ -102,6 +102,13 @@ Feature: the walk's portfolio routes are grounded
     And I expect no ".problem" element
     And I expect not to see "No walk destination for"
 
+  @route=/proofs
+  Scenario: /proofs mounts its destination
+    Given I open "{{WALK_ORIGIN}}/proofs"
+    Then I expect the page to have a "h1" element
+    And I expect no ".problem" element
+    And I expect not to see "No walk destination for"
+
   @route=/outputs
   Scenario: /outputs mounts its destination
     Given I open "{{WALK_ORIGIN}}/outputs"

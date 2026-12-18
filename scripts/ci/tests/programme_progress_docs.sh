@@ -374,17 +374,17 @@ PY
     has "$R" "P0's 36 expected outputs" "README states P0's 36 expected outputs"
     lacks "$R" "505 artefacts" "README no longer says 505 artefacts"
     lacks "$R" "75 evidenced" "README no longer says 75 evidenced"
-    for name in check-coverage check-data check-game check-seo check-delivery check-standards check-outputs check-docs check-vocabulary \
+    for name in check-coverage check-data check-proofs check-game check-seo check-delivery check-standards check-outputs check-docs check-vocabulary \
                 check-game-surfaces check-console check-v2 check-v2-delivery check-v2-portfolio check-v2-revisions check-v2-progress \
                 check-studio check-learning check-workbench check-architecture check-portfolio check-live-palette; do
       need "docs/design/scripts/$name.cjs" "the README-cited checker $name exists"
     done
     check_count="$(ls docs/design/scripts/check-*.cjs 2>/dev/null | wc -l | tr -d ' ')"
-    has "$R" "23 \`check-*.cjs\` scripts in total" "README states the 23 check-script total"
-    if [ "$check_count" = "23" ]; then
-      ok "the 23 check-*.cjs scripts named by the README are the 23 present"
+    has "$R" "24 \`check-*.cjs\` scripts in total" "README states the 24 check-script total"
+    if [ "$check_count" = "24" ]; then
+      ok "the 24 check-*.cjs scripts named by the README are the 24 present"
     else
-      bad "docs/design/scripts has $check_count check-*.cjs scripts (README says 23)"
+      bad "docs/design/scripts has $check_count check-*.cjs scripts (README says 24)"
     fi
     lacks "$T" "Postgres 18" "STUDIO-SPEC states Postgres 19, never the retired 18"
     lacks "$T" "holds no approval row" "STUDIO-SPEC no longer claims the live tenant has no approval row"

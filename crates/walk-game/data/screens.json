@@ -4699,6 +4699,28 @@
       ]
     },
     {
+      "path": "/proofs",
+      "title": "Proofs",
+      "lede": "The tenant's proof catalogue — certificates and named gaps kept separate from proofs.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "proofs.catalogue",
+          "input": {
+            "limit": 200
+          },
+          "title": "Proof certificates",
+          "columns": [
+            {"label": "Theorem", "key": "theorem"},
+            {"label": "Verdict", "key": "verdict"},
+            {"label": "Link grade", "key": "link_grade"},
+            {"label": "Trust", "key": "trust"},
+            {"label": "Subject", "key": "subject_type"}
+          ]
+        }
+      ]
+    },
+    {
       "path": "/storyboards",
       "title": "Storyboards",
       "lede": "The tenant's storyboard boards: the ordered scene/panel set, its versions and the reviewer's panel approvals.",
