@@ -10,7 +10,7 @@
 -- they record a structured abstain row instead: `laya_error = 'abstain_tools'`, `tool_count` and
 -- the tool names in `tool_names` (a JSON array of strings). Tool-free rows leave both NULL.
 --
--- 0021 is Rust-only (post the translated alembic head), like 0017–0020.
+-- 0022 is Rust-only (post the translated alembic head), like 0017–0020.
 SET LOCAL lock_timeout = '5s';
 
 DELETE FROM inference_laya_shadow older

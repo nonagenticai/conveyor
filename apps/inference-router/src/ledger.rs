@@ -581,7 +581,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .map(|_| ())
 }
 
-/// One Laya shadow observation, shaped for `inference_laya_shadow` (migrations 0018 and 0021).
+/// One Laya shadow observation, shaped for `inference_laya_shadow` (migrations 0018 and 0022).
 ///
 /// `laya_error` XOR `laya_level` (the table's CHECK): a row is either an answer or a recorded
 /// failure/abstain. It is written by a detached task, after the request it observed was answered,
@@ -610,7 +610,7 @@ pub struct ShadowRow {
 
 /// Insert one shadow row, latest-wins by `request_sha256`.
 ///
-/// The unique index on `request_sha256` (migration 0021) makes the row for a fingerprint the
+/// The unique index on `request_sha256` (migration 0022) makes the row for a fingerprint the
 /// latest observation: a repeat UPSERTs the whole row in place (`created_at = now()` too, so the
 /// calibration join against `inference_call` re-anchors to the newest call). A write failure is
 /// logged by the caller, never surfaced.

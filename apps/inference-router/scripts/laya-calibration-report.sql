@@ -5,10 +5,10 @@
 -- (`~/.claude/scripts/prod-select.sh inference_router "$(cat …)"` or psql).
 --
 -- The Laya-classified population is still tool-free requests only: tool-bearing requests are never
--- sent to Laya (the `/v1/systemone` contract has no tools field). Since migration 0021 they are
+-- sent to Laya (the `/v1/systemone` contract has no tools field). Since migration 0022 they are
 -- recorded as a structured abstain row instead — `laya_error = 'abstain_tools'` with `tool_count`
 -- and `tool_names` — so query 1 and query 5 show them and the confusion matrix's
--- `WHERE laya_error IS NULL` excludes them. One latest-wins row per `request_sha256` since 0021.
+-- `WHERE laya_error IS NULL` excludes them. One latest-wins row per `request_sha256` since 0022.
 -- The deterministic hint is the baseline; `laya_level` 1 is the only level that maps to the small
 -- tier, so the confusion matrix's top-left cell is the agreement the deterministic rule already
 -- has. `NULL` in a served column means the ledger row was not found in the view's join window.
