@@ -625,6 +625,27 @@
       "source": "seed/processes/types/change_impact_analysis.yaml"
     },
     {
+      "agent_key": "code_duplication_analysis",
+      "agent_id": null,
+      "allowed_actions": [
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "cards.get",
+        "cards.comment",
+        "tools.call"
+      ],
+      "declared_allowed_actions": [
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "cards.get",
+        "cards.comment",
+        "tools.call"
+      ],
+      "source": "seed/processes/types/code_duplication_analysis.yaml"
+    },
+    {
       "agent_key": "code_quality_analysis",
       "agent_id": "01a1d3e8-e5b2-7718-a2a3-ee691a74c536",
       "allowed_actions": [
@@ -1348,6 +1369,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1378,6 +1400,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1425,6 +1448,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1455,6 +1479,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1502,6 +1527,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1532,6 +1558,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1579,6 +1606,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1609,6 +1637,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1656,6 +1685,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1686,6 +1716,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1733,6 +1764,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1763,6 +1795,86 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
+        "jobs_cancel",
+        "jobs_create",
+        "jobs_events",
+        "jobs_files",
+        "jobs_get",
+        "jobs_list",
+        "workspace_apply",
+        "workspace_architecture",
+        "workspace_blob",
+        "workspace_checkpoint",
+        "workspace_create",
+        "workspace_delete",
+        "workspace_diagrams",
+        "workspace_diff",
+        "workspace_graph",
+        "workspace_impact",
+        "workspace_import",
+        "workspace_list",
+        "workspace_read",
+        "workspace_restore",
+        "workspace_revisions",
+        "workspace_search",
+        "workspace_status",
+        "workspace_symbols",
+        "workspace_traceability",
+        "workspace_tree"
+      ],
+      "allowed_actions": [
+        "documents.compose",
+        "documents.get",
+        "documents.list",
+        "cards.get",
+        "cards.comment",
+        "tools.call"
+      ]
+    },
+    {
+      "agent_key": "code_duplication_analysis",
+      "agent_id": null,
+      "binding_id": null,
+      "toolkit_key": "coding",
+      "toolkit_version": 6,
+      "effect_ceiling": "write",
+      "enabled": true,
+      "resolved_tools": [
+        "capabilities_get",
+        "github_call",
+        "jobs_artifacts",
+        "jobs_cancel",
+        "jobs_create",
+        "jobs_events",
+        "jobs_files",
+        "jobs_get",
+        "jobs_list",
+        "workspace_apply",
+        "workspace_architecture",
+        "workspace_blob",
+        "workspace_checkpoint",
+        "workspace_create",
+        "workspace_delete",
+        "workspace_diagrams",
+        "workspace_diff",
+        "workspace_graph",
+        "workspace_impact",
+        "workspace_import",
+        "workspace_list",
+        "workspace_read",
+        "workspace_restore",
+        "workspace_revisions",
+        "workspace_search",
+        "workspace_status",
+        "workspace_symbols",
+        "workspace_traceability",
+        "workspace_tree"
+      ],
+      "expected_tools": [
+        "capabilities_get",
+        "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1810,6 +1922,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1840,6 +1953,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1887,6 +2001,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1917,6 +2032,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1964,6 +2080,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -1994,6 +2111,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2041,6 +2159,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2071,6 +2190,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2118,6 +2238,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2148,6 +2269,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2195,6 +2317,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2225,6 +2348,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2272,6 +2396,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2302,6 +2427,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2349,6 +2475,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2379,6 +2506,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2426,6 +2554,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2456,6 +2585,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2503,6 +2633,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2533,6 +2664,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2580,6 +2712,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2610,6 +2743,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2657,6 +2791,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2687,6 +2822,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2734,6 +2870,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2764,6 +2901,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2814,6 +2952,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2844,6 +2983,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2891,6 +3031,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2921,6 +3062,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2968,6 +3110,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -2998,6 +3141,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3045,6 +3189,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3075,6 +3220,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3122,6 +3268,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3152,6 +3299,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3199,6 +3347,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3229,6 +3378,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3276,6 +3426,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3306,6 +3457,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3353,6 +3505,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3383,6 +3536,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3430,6 +3584,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3460,6 +3615,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3507,6 +3663,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3537,6 +3694,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3584,6 +3742,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3614,6 +3773,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3661,6 +3821,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3691,6 +3852,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3738,6 +3900,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3768,6 +3931,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3815,6 +3979,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3845,6 +4010,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3892,6 +4058,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3922,6 +4089,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3969,6 +4137,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -3999,6 +4168,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -4046,6 +4216,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -4076,6 +4247,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -4123,6 +4295,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -4153,6 +4326,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -4200,6 +4374,7 @@
       "resolved_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
@@ -4230,6 +4405,7 @@
       "expected_tools": [
         "capabilities_get",
         "github_call",
+        "jobs_artifacts",
         "jobs_cancel",
         "jobs_create",
         "jobs_events",
