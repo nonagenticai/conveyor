@@ -440,16 +440,26 @@ fn bad(code: &'static str, message: String) -> ActionError {
 /// object directly. Both are accepted: model text goes through the shared strict extractor
 /// (`conveyor_blog::model_output::extract_json_object`: pure JSON, fenced `json`/unlabelled blocks,
 /// or prose around one object with incidental citations ignored), anything else with
-/// `serde_json::from_value`. A value that is neither is a typed `invalid_input` naming `field`,
-/// so the typed check is enforced in the handler rather than relaxed.
+/// `serde_json::from_value`. A typed unit variant such as `Attempt::Passed` serialises as a JSON
+/// scalar (`"Passed"`), so pure JSON that deserialises to `T` stays accepted; prose never does. A
+/// value that fits neither is a typed `invalid_input` naming `field`, so the typed check is
+/// enforced in the handler rather than relaxed.
 pub(crate) fn parse_object_or_text<T>(value: &Value, field: &str) -> Result<T, ActionError>
 where
     T: serde::de::DeserializeOwned,
 {
     let parsed: Result<T, String> = match value {
-        Value::String(text) => conveyor_blog::model_output::extract_json_object(text)
-            .map_err(|error| error.to_string())
-            .and_then(|value| serde_json::from_value(value).map_err(|error| error.to_string())),
+        Value::String(text) => match conveyor_blog::model_output::extract_json_object(text) {
+            Ok(value) => serde_json::from_value(value).map_err(|error| error.to_string()),
+            Err(extract_error) => {
+                let trimmed = text.trim();
+                if serde_json::from_str::<Value>(trimmed).is_ok() {
+                    serde_json::from_str::<T>(trimmed).map_err(|_| extract_error.to_string())
+                } else {
+                    Err(extract_error.to_string())
+                }
+            }
+        },
         other => serde_json::from_value(other.clone()).map_err(|error| error.to_string()),
     };
     parsed.map_err(|error| {
@@ -4463,6 +4473,11 @@ mod tests {
         verdict: String,
     }
 
+    #[derive(Debug, Deserialize, PartialEq)]
+    enum LegacyUnit {
+        Passed,
+    }
+
     /// @verify=BLR.3 — blog model-output parsers use the shared strict extractor: pure JSON,
     /// fenced `json`/unlabelled blocks and prose-wrapped objects with citations parse; malformed,
     /// non-object and scalar text still refuse as typed action errors.
@@ -4518,6 +4533,16 @@ mod tests {
             assert_eq!(refusal.code, "invalid_input", "{bad}");
             assert_eq!(refusal.errors[0].field, "verdict");
         }
+
+        // A typed unit variant serialises as a JSON scalar (the legacy Attempt::Passed shape).
+        assert_eq!(
+            parse_object_or_text::<LegacyUnit>(&json!("\"Passed\""), "attempt")
+                .expect("pure JSON scalar deserialising to T stays accepted"),
+            LegacyUnit::Passed
+        );
+        let prose_scalar = parse_object_or_text::<LegacyUnit>(&json!("is \"Passed\""), "attempt")
+            .expect_err("prose around a scalar stays refused");
+        assert_eq!(prose_scalar.code, "invalid_input");
 
         let core = json!({
             "slot": "A",
