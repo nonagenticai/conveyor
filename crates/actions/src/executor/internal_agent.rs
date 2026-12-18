@@ -35,7 +35,7 @@ use crate::registry::registry;
 
 use super::{
     ExecutorFailure, RunExecutor, RunRequest, finish_failed, finish_succeeded, service_ctx,
-    write_back_ask_answer_tx, write_back_ask_notice_tx,
+    write_back_ask_notice_tx,
 };
 
 /// The case kind the gate pre-check is keyed by (SPEC_V2 §7.3).
@@ -475,7 +475,6 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     let mut tx = store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-    let answer_text = out.output.clone();
     let output = json!({
         "body": out.output,
         "draft_document_id": document_id,
@@ -635,8 +634,10 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             write_back_ask_notice_tx(&mut tx, tenant, run_id, Some(approval.id), &notice).await?;
         }
         (None, None) => {
+            // `finish_succeeded` writes the ask answer from this run's last succeeded step
+            // output (`output["body"]`, the same `out.output` recorded above), so no second
+            // write-back call belongs here.
             finish_succeeded(&mut tx, tenant, app_key, run_id).await?;
-            write_back_ask_answer_tx(&mut tx, tenant, run_id, &answer_text).await?;
         }
     }
     tx.commit()

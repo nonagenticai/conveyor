@@ -2126,7 +2126,7 @@ fn project_request_error(
         RequestError::Locked { status } => ActionError::new(
             409,
             "conflict",
-            format!("the project request is {status} and cannot be re-opened by a re-post"),
+            format!("the project request is {status} and cannot be edited in its current status"),
         ),
         RequestError::Illegal { from, to } => ActionError::new(
             409,

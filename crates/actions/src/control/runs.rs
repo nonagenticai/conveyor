@@ -408,6 +408,28 @@ async fn runs_finish(
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
         )
         .await?;
+        // S7.2 (CD-5.3): an ask-linked run finished succeeded here still answers the asking
+        // conversation, using its last succeeded step output's `body` (the same source
+        // `executor::finish_succeeded` reads). A run with no step body writes nothing.
+        if let Some(answer) = store::run::last_step_output_tx(&mut *tx, ctx.tenant, run.id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .as_ref()
+            .and_then(|output| output.get("body"))
+            .and_then(Value::as_str)
+        {
+            crate::executor::write_back_ask_answer_tx(&mut *tx, ctx.tenant, run.id, answer)
+                .await
+                .map_err(|failure| {
+                    tracing::error!(
+                        run = %run.id,
+                        error = %failure.detail,
+                        retryable = failure.retryable,
+                        "write back the finished-run answer"
+                    );
+                    ActionError::internal()
+                })?;
+        }
         (run, out)
     } else {
         let run = store::run::fail_run_tx(
@@ -428,6 +450,10 @@ async fn runs_finish(
         })?;
         let record = read_record(tx, &ctx, run.id, action).await?;
         let out = run_out(&record);
+        let error_class = run
+            .error_class
+            .clone()
+            .unwrap_or_else(|| "failed".to_owned());
         emit_run_event(
             &mut *tx,
             &ctx,
@@ -435,7 +461,7 @@ async fn runs_finish(
             "run.failed",
             serde_json::json!({
                 "run_id": run.id,
-                "error_class": run.error_class.clone().unwrap_or_else(|| "failed".to_owned()),
+                "error_class": error_class.clone(),
                 "attempt": run.attempt,
             }),
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
@@ -445,6 +471,29 @@ async fn runs_finish(
         store::run::enqueue_run_failed_trigger_tx(&mut *tx, ctx.tenant, run.id)
             .await
             .map_err(|error| crate::control::store_error(error, action))?;
+        // S7.2 (CD-5.3): an ask-linked run failed through this action still answers the asking
+        // conversation with its failure detail, in the same transaction.
+        let detail = run
+            .error_message
+            .clone()
+            .unwrap_or_else(|| "the run failed".to_owned());
+        crate::executor::write_back_ask_failure_tx(
+            &mut *tx,
+            ctx.tenant,
+            run.id,
+            &error_class,
+            &detail,
+        )
+        .await
+        .map_err(|failure| {
+            tracing::error!(
+                run = %run.id,
+                error = %failure.detail,
+                retryable = failure.retryable,
+                "write back the failed-run failure answer"
+            );
+            ActionError::internal()
+        })?;
         (run, out)
     };
 

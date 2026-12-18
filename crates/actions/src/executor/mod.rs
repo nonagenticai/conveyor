@@ -311,7 +311,7 @@ async fn append_ask_turn_tx(
                  SELECT 1 FROM conversation_turn
                   WHERE tenant_id = $1 AND conversation_id = $2
                     AND role = 'assistant' AND meta->>'run_id' = $3
-                    AND jsonb_exists(meta, 'approval_id')
+                    AND (jsonb_exists(meta, 'approval_id') OR meta->>'notice' = 'true')
              )",
         )
         .bind(tenant.as_uuid())
@@ -326,7 +326,7 @@ async fn append_ask_turn_tx(
                  SELECT 1 FROM conversation_turn
                   WHERE tenant_id = $1 AND conversation_id = $2
                     AND role = 'assistant' AND meta->>'run_id' = $3
-                    AND NOT jsonb_exists(meta, 'approval_id')
+                    AND NOT (jsonb_exists(meta, 'approval_id') OR meta->>'notice' = 'true')
              )",
         )
         .bind(tenant.as_uuid())
@@ -402,10 +402,11 @@ pub async fn write_back_ask_failure_tx(
 
 /// S7.2 (CD-5.4): write one escalation notice turn when an ask-bound run parks `waiting_approval`.
 ///
-/// The notice carries `{card_id, run_id, approval_id}` (the approval id is `null` when none is
-/// available) and says the agent needs a decision, naming the approval. It is written at most
-/// once per run; the final answer is not written yet and lands later through
-/// [`write_back_ask_answer_tx`].
+/// The notice carries `{card_id, run_id, approval_id}` when an approval id is available and
+/// omits `approval_id` otherwise (a `notice: true` marker keeps a notice without an approval
+/// id distinct from the terminal answer under the same `run_id`). It says the agent needs a
+/// decision, naming the approval; it is written at most once per run, the final answer is not
+/// written yet and lands later through [`write_back_ask_answer_tx`].
 pub(crate) async fn write_back_ask_notice_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -416,11 +417,18 @@ pub(crate) async fn write_back_ask_notice_tx(
     let Some(link) = ask_link_tx(conn, tenant, run_id).await? else {
         return Ok(());
     };
-    let meta = json!({
+    let mut meta = json!({
         "card_id": link.card_id.to_string(),
         "run_id": run_id.to_string(),
-        "approval_id": approval_id.map(|id| id.to_string()),
     });
+    match approval_id {
+        Some(approval_id) => {
+            meta["approval_id"] = json!(approval_id.to_string());
+        }
+        None => {
+            meta["notice"] = json!(true);
+        }
+    }
     append_ask_turn_tx(conn, tenant, run_id, &link, notice.trim(), meta, true).await
 }
 

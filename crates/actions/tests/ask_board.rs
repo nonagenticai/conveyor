@@ -18,8 +18,7 @@ use conveyor_domain::organisation::BindingStatus;
 use conveyor_store::actions::{NewDepartment, department_create};
 use conveyor_store::begin_scoped;
 use conveyor_store::copilot::{
-    NewConversation, NewTurn, append_answer_turn_tx, append_turn_tx, insert_conversation_tx,
-    record_ask_link_tx,
+    NewConversation, NewTurn, append_turn_tx, insert_conversation_tx, record_ask_link_tx,
 };
 use conveyor_store::organisation::{
     NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
@@ -656,24 +655,6 @@ async fn a_completed_bound_run_writes_its_answer_back_once() {
     conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
         .await
         .expect("a second run.execute is a no-op");
-    let duplicate = {
-        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
-            .await
-            .expect("scope the duplicate write");
-        let turn = append_answer_turn_tx(
-            &mut tx,
-            fx.tenant,
-            conversation_id,
-            card_id,
-            run_id,
-            "a second answer",
-        )
-        .await
-        .expect("the duplicate append is not an error");
-        tx.commit().await.expect("commit the duplicate write");
-        turn
-    };
-    assert!(duplicate.is_none(), "the run id keys the answer turn");
     assert_eq!(
         turns(&fx, conversation_id).await.len(),
         2,
@@ -1276,4 +1257,191 @@ async fn a_cancelled_escalation_voids_its_gate_and_writes_one_failure_answer() {
     );
     assert_eq!(turns(&fx, conversation_id).await.len(), 3);
     assert_eq!(events(&fx, conversation_id).await.len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn workflow_runs_cancel_writes_one_failure_answer_to_the_asking_conversation() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+
+    let (status, cancelled) = fx
+        .running
+        .invoke(
+            "workflow_runs.cancel",
+            TOKEN,
+            json!({"run_id": run_id, "reason": "operator cancelled"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "cancel the workflow run: {cancelled}");
+    assert_eq!(output(&cancelled)["status"], "cancelled");
+    assert_eq!(run_status(&fx, run_id).await, "cancelled");
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + failure answer: {recorded:?}");
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(
+        recorded[1].2,
+        "The agent could not answer: run.cancelled: operator cancelled"
+    );
+    assert_eq!(
+        recorded[1].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure answer names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "{recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // A second cancel is refused and writes no duplicate answer or event.
+    let (status, again) = fx
+        .running
+        .invoke(
+            "workflow_runs.cancel",
+            TOKEN,
+            json!({"run_id": run_id, "reason": "again"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 409,
+        "a cancelled run cannot be cancelled again: {again}"
+    );
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn runs_finish_writes_the_terminal_answer_to_the_asking_conversation() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(&fx).await;
+
+    // ── failed: the error class and message become the failure answer ──────────────────────
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+    let (status, started) = fx
+        .running
+        .invoke("runs.start", TOKEN, json!({"id": run_id}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "start the ask run: {started}");
+    let (status, finished) = fx
+        .running
+        .invoke(
+            "runs.finish",
+            TOKEN,
+            json!({
+                "id": run_id,
+                "outcome": "failed",
+                "error_class": "internal_agent.failed",
+                "error_message": "the model stopped",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "finish the ask run failed: {finished}");
+    assert_eq!(output(&finished)["status"], "failed");
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + failure answer: {recorded:?}");
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(
+        recorded[1].2,
+        "The agent could not answer: internal_agent.failed: the model stopped"
+    );
+    assert_eq!(
+        recorded[1].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure answer names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "{recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // ── succeeded: the last succeeded step's body becomes the answer ────────────────────────
+    let (success_card, success_version) = create_card(&fx, json!({})).await;
+    let success_run = assign(&fx, success_card, success_version, artifact_id).await;
+    link_ask(&fx, conversation_id, success_card, success_run).await;
+    let (status, started) = fx
+        .running
+        .invoke(
+            "runs.start",
+            TOKEN,
+            json!({"id": success_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "start the success run: {started}");
+    sqlx::query(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, output)
+         VALUES ($1, $2, 1, 1, 'agent.run', 'succeeded', $3)",
+    )
+    .bind(fx.tenant_id)
+    .bind(success_run)
+    .bind(json!({"body": "The run finished with an answer."}))
+    .execute(&fx.pg.super_pool)
+    .await
+    .expect("insert the succeeded step");
+    let (status, succeeded) = fx
+        .running
+        .invoke(
+            "runs.finish",
+            TOKEN,
+            json!({"id": success_run, "outcome": "succeeded"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "finish the ask run succeeded: {succeeded}");
+    assert_eq!(output(&succeeded)["status"], "succeeded");
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(
+        recorded.len(),
+        3,
+        "user + failure answer + success answer: {recorded:?}"
+    );
+    assert_eq!(recorded[2].1, "assistant");
+    assert_eq!(recorded[2].2, "The run finished with an answer.");
+    assert_eq!(
+        recorded[2].3,
+        json!({
+            "card_id": success_card.to_string(),
+            "run_id": success_run.to_string(),
+        }),
+        "the success answer names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 2, "{recorded_events:?}");
+    assert_eq!(recorded_events[1].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[1].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[1].2["card_id"], json!(success_card));
+    assert_eq!(recorded_events[1].2["run_id"], json!(success_run));
 }

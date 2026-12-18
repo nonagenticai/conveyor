@@ -1947,17 +1947,18 @@ pub async fn ask_link_for_run_tx(
     }))
 }
 
-/// Append the answer turn for a completed board-question run, at most once per run id.
+/// Append the user turn of a board question, at most once per run id.
 ///
-/// The conversation row is locked so two concurrent completions serialise; an existing assistant
-/// turn whose meta names this `run_id` makes the call a no-op (`Ok(None)`), so a retried or
-/// duplicated completion writes one answer and at most one event. An archived conversation is
-/// left alone (`Ok(None)`).
-pub async fn append_answer_turn_tx(
+/// The final ask transaction writes the user turn, the ask link and the event together; when
+/// that commit is retried after an ambiguous error it must not append the same user turn twice.
+/// The turn is keyed by `meta.ask_run_id = run_id`, so an existing turn for this ask returns
+/// `Ok(None)` and the caller skips the link/event writes as well. The conversation row is
+/// locked so two concurrent finalisations serialise. Missing and archived conversations are the
+/// same refusals as [`append_turn_tx`].
+pub async fn append_ask_user_turn_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     conversation_id: Uuid,
-    card_id: Uuid,
     run_id: Uuid,
     body: &str,
 ) -> Result<Option<Turn>, CopilotStoreError> {
@@ -1971,17 +1972,17 @@ pub async fn append_answer_turn_tx(
     .fetch_optional(&mut *conn)
     .await?;
     let Some(status) = status else {
-        return Ok(None);
+        return Err(CopilotStoreError::ConversationNotFound);
     };
     if status == "archived" {
-        return Ok(None);
+        return Err(CopilotStoreError::Archived(conversation_id));
     }
     let run_key = run_id.to_string();
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS (
              SELECT 1 FROM conversation_turn
               WHERE tenant_id = $1 AND conversation_id = $2
-                AND role = 'assistant' AND meta->>'run_id' = $3
+                AND role = 'user' AND meta->>'ask_run_id' = $3
          )",
     )
     .bind(tenant.as_uuid())
@@ -1997,12 +1998,9 @@ pub async fn append_answer_turn_tx(
         tenant,
         &NewTurn {
             conversation_id,
-            role: "assistant".to_owned(),
+            role: "user".to_owned(),
             body: body.to_owned(),
-            meta: serde_json::json!({
-                "card_id": card_id.to_string(),
-                "run_id": run_key,
-            }),
+            meta: serde_json::json!({ "ask_run_id": run_key }),
             trace_id: None,
         },
     )

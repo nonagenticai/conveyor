@@ -151,7 +151,7 @@ fn request_error(error: ProjectRequestStoreError, action: &str) -> ActionError {
         ProjectRequestStoreError::Locked { status } => ActionError::new(
             409,
             "conflict",
-            format!("the project request is {status} and cannot be re-opened by a re-post"),
+            format!("the project request is {status} and cannot be edited in its current status"),
         ),
         ProjectRequestStoreError::Illegal { from, to } => ActionError::new(
             409,

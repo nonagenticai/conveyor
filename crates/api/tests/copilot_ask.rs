@@ -520,6 +520,11 @@ async fn an_ask_creates_a_question_card_and_the_bound_run_answers_the_conversati
     assert_eq!(turns.len(), 1, "the user turn: {turns:?}");
     assert_eq!(turns[0]["role"], "user");
     assert_eq!(turns[0]["body"], "What is blocking the release?");
+    assert_eq!(
+        turns[0]["meta"],
+        json!({"ask_run_id": run_id.to_string()}),
+        "the user turn is keyed on the ask run id"
+    );
 
     // The card sits on the subject project's intake lane, assigned to the seat's active binding.
     let card: (Uuid, Uuid, Option<Uuid>, Value, String, String) = sqlx::query_as(
@@ -666,31 +671,10 @@ async fn an_ask_creates_a_question_card_and_the_bound_run_answers_the_conversati
     assert_eq!(answer_event.2["card_id"], json!(card_id));
     assert_eq!(answer_event.2["run_id"], json!(run_id));
 
-    // Completion is idempotent: a replayed run.execute and a duplicate append write nothing.
+    // Completion is idempotent: a replayed run.execute writes nothing.
     conveyor_actions::executor::execute_run(&s.pg.runtime, s.tenant, "conveyor", run_id)
         .await
         .expect("a second run.execute is a no-op");
-    let duplicate = {
-        let mut tx = conveyor_store::begin_scoped(&s.pg.runtime, s.tenant)
-            .await
-            .expect("scope the duplicate write");
-        let turn = conveyor_store::copilot::append_answer_turn_tx(
-            &mut tx,
-            s.tenant,
-            conversation,
-            card_id,
-            run_id,
-            "a duplicate answer",
-        )
-        .await
-        .expect("the duplicate append is not an error");
-        tx.commit().await.expect("commit");
-        turn
-    };
-    assert!(
-        duplicate.is_none(),
-        "the answer turn is keyed on the run id"
-    );
     assert_eq!(stored_turns(&s, conversation).await.len(), 2);
     assert_eq!(conversation_events(&s, conversation).await.len(), 2);
 
@@ -1434,4 +1418,80 @@ async fn an_assign_refusal_cleans_up_and_a_retry_appends_exactly_one_user_turn()
         "the successful retry records the ask link: {meta}"
     );
     assert_eq!(run_count(&s).await, runs_before + 1, "one run started");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ask_user_turn_is_appended_at_most_once_per_run() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+    let fx = fixture(&s, &running).await;
+    let (status, created) = create_conversation(
+        &running,
+        TOKEN,
+        json!({
+            "title": "Idempotent finalize",
+            "subject_kind": "project",
+            "subject_id": fx.project_id,
+            "position_id": fx.seat,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "create the conversation: {created}");
+    let conversation: Uuid = created["id"].as_str().expect("id").parse().expect("uuid");
+    let run_id = Uuid::now_v7();
+
+    // The final transaction may be retried after an ambiguous commit error; the same run id
+    // must not append the user turn twice.
+    let mut tx = conveyor_store::begin_scoped(&s.pg.runtime, s.tenant)
+        .await
+        .expect("scope the finalize");
+    let first = conveyor_store::copilot::append_ask_user_turn_tx(
+        &mut tx,
+        s.tenant,
+        conversation,
+        run_id,
+        "What is blocking the release?",
+    )
+    .await
+    .expect("the first finalize");
+    let second = conveyor_store::copilot::append_ask_user_turn_tx(
+        &mut tx,
+        s.tenant,
+        conversation,
+        run_id,
+        "What is blocking the release?",
+    )
+    .await
+    .expect("the retried finalize is idempotent");
+    tx.commit().await.expect("commit the finalize");
+    assert!(first.is_some(), "the first call appends the user turn");
+    assert!(second.is_none(), "the retried call appends nothing");
+
+    let turns = stored_turns(&s, conversation).await;
+    assert_eq!(turns.len(), 1, "exactly one user turn: {turns:?}");
+    assert_eq!(turns[0].1, "user");
+    assert_eq!(turns[0].2, "What is blocking the release?");
+    assert_eq!(
+        turns[0].3,
+        json!({"ask_run_id": run_id.to_string()}),
+        "the user turn is keyed on the ask run id"
+    );
+
+    // The ask route records the same key on the user turn it writes.
+    let (status, queued) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({"body": "And what about the next release?"}),
+    )
+    .await;
+    assert_eq!(status, 202, "ask: {queued}");
+    let ask_run: Uuid = queued["run_id"].as_str().unwrap().parse().unwrap();
+    let turns = stored_turns(&s, conversation).await;
+    assert_eq!(turns.len(), 2, "{turns:?}");
+    assert_eq!(
+        turns[1].3,
+        json!({"ask_run_id": ask_run.to_string()}),
+        "the route's user turn carries the ask run id key"
+    );
 }

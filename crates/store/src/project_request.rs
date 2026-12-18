@@ -295,9 +295,9 @@ pub enum ProjectRequestStoreError {
         /// The promoted target, e.g. `project <id>` or `programme <id>`.
         scope: String,
     },
-    /// The request is `approved`, `promoted` or `expired` and cannot be edited or re-opened by
-    /// a re-post.
-    #[error("the project request is {status} and cannot be updated by a re-post")]
+    /// The request is `approved`, `promoted` or `expired` and cannot be edited in its current
+    /// status (neither re-posted nor updated nor clarified).
+    #[error("the project request is {status} and cannot be edited in its current status")]
     Locked {
         /// The status that blocked the write.
         status: String,
@@ -1634,12 +1634,17 @@ fn clarification_matches(meta: &Value, named: &[String], description: &str) -> b
 /// from deciding it. Any `app_user` is resolved by [`insert_approval_tx`]; the request owner
 /// stays on `project_request.requested_by`.
 ///
+/// Only `draft` and `rejected` requests accept a clarification question: any other stored
+/// status is [`ProjectRequestStoreError::Locked`] (the caller answers `409 conflict`), checked
+/// inside the same locked read that serialises concurrent callers.
+///
 /// At most one `project_request.clarify` approval is pending per request. The request row is
 /// locked so concurrent calls serialise; when a pending approval already exists, an identical
-/// request (`missing_fields` as a set and the effective question) returns it with
-/// `created = false` (no second row), and a differing request is
-/// [`ClarificationOpenError::Conflict`] naming the pending approval. A terminal approval
-/// (`approved`, `rejected`, `voided`, `expired`) is not pending, so a fresh question may open.
+/// request (`missing_fields` as a set and the effective question — the default question is
+/// independent of the order of `missing_fields`) returns it with `created = false` (no second
+/// row), and a differing request is [`ClarificationOpenError::Conflict`] naming the pending
+/// approval. A terminal approval (`approved`, `rejected`, `voided`, `expired`) is not pending,
+/// so a fresh question may open.
 pub async fn ensure_project_request_clarification_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1648,15 +1653,19 @@ pub async fn ensure_project_request_clarification_tx(
     missing_fields: &[String],
     question: Option<&str>,
 ) -> Result<OpenedClarification, ClarificationOpenError> {
-    let exists: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
+    let exists: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, status FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
     )
     .bind(tenant.as_uuid())
     .bind(request_id)
     .fetch_optional(&mut *conn)
-    .await?;
-    if exists.is_none() {
+    .await
+    .map_err(ProjectRequestStoreError::from)?;
+    let Some((_, status)) = exists else {
         return Err(ProjectRequestStoreError::NotFound.into());
+    };
+    if !matches!(status.as_str(), "draft" | "rejected") {
+        return Err(ProjectRequestStoreError::Locked { status }.into());
     }
     if missing_fields.is_empty() {
         return Err(invalid(FieldIssue::new(
@@ -1691,9 +1700,13 @@ pub async fn ensure_project_request_clarification_tx(
         .filter(|question| !question.is_empty())
         .map(str::to_owned)
         .unwrap_or_else(|| {
+            // The default question names the same fields in a deterministic order, so a repeat
+            // that only reorders `missing_fields` still resolves to the same pending approval.
+            let mut ordered: Vec<&str> = named.iter().map(String::as_str).collect();
+            ordered.sort_unstable();
             format!(
                 "Clarify the project request: the approval is missing {}",
-                named.join(", ")
+                ordered.join(", ")
             )
         });
 
@@ -1714,7 +1727,8 @@ pub async fn ensure_project_request_clarification_tx(
     .bind(CLARIFY_KIND)
     .bind(request_id.to_string())
     .fetch_optional(&mut *conn)
-    .await?;
+    .await
+    .map_err(ProjectRequestStoreError::from)?;
     if let Some(pending) = pending {
         if !clarification_matches(&pending.meta, &named, &description) {
             return Err(ClarificationOpenError::Conflict {

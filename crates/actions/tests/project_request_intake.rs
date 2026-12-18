@@ -1199,6 +1199,32 @@ async fn clarify_action_refuses_bad_fields_unknown_requests_and_non_editable_sta
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "conflict", "{body}");
 
+    // The store helper itself refuses a request that left the editable statuses, even when a
+    // direct store caller bypasses the action's pre-check.
+    let store_refusal = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let approved_uuid = Uuid::parse_str(&approved_id).expect("approved uuid");
+        let refused = conveyor_store::project_request::ensure_project_request_clarification_tx(
+            &mut tx,
+            seeded.tenant,
+            approved_uuid,
+            Some(seeded.user_id),
+            &["objective".to_owned()],
+            None,
+        )
+        .await;
+        tx.rollback().await.expect("rollback");
+        refused
+    };
+    match store_refusal {
+        Err(conveyor_store::project_request::ClarificationOpenError::Store(
+            conveyor_store::project_request::ProjectRequestStoreError::Locked { status },
+        )) => assert_eq!(status, "approved"),
+        other => panic!("the store helper must refuse an approved request, got {other:?}"),
+    }
+
     // A promoted request is refused too.
     let mut promoted_input = base_create("clarify-promoted");
     promoted_input["scope_kind"] = json!("project");
@@ -1534,6 +1560,306 @@ async fn update_refuses_non_editable_statuses_before_the_version_check() {
     .await
     .expect("count update events for the locked request");
     assert_eq!(updated_events, 0, "a refused edit emits no event");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn store_update_guard_refuses_locked_rows_and_allows_editable_statuses() {
+    let (pg, running, seeded) = fixture().await;
+    let patch = conveyor_store::project_request::ProjectRequestUpdate {
+        objective: Some(Some("Edited through the store".to_owned())),
+        ..Default::default()
+    };
+
+    // A draft row is editable through the store directly.
+    let draft = create_ok(&running, base_create("store-update-draft")).await;
+    let draft_id = Uuid::parse_str(draft["id"].as_str().expect("request id")).expect("uuid");
+    let draft_updated = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let record = conveyor_store::project_request::get_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            draft_id,
+        )
+        .await
+        .expect("read the draft")
+        .expect("the draft exists");
+        assert_eq!(record.status, "draft");
+        let updated = conveyor_store::project_request::update_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            draft_id,
+            &patch,
+            record.version,
+        )
+        .await
+        .expect("a draft update succeeds");
+        tx.commit().await.expect("commit");
+        updated.expect("the fresh version applies")
+    };
+    assert_eq!(
+        draft_updated.objective.as_deref(),
+        Some("Edited through the store")
+    );
+    assert_eq!(draft_updated.version.get(), 2);
+
+    // A rejected row is editable through the store directly too.
+    let rejected = create_ok(&running, base_create("store-update-rejected")).await;
+    let rejected_id = Uuid::parse_str(rejected["id"].as_str().expect("request id")).expect("uuid");
+    let (status, body) = running
+        .invoke(
+            "project_requests.reject",
+            "dev:alice",
+            json!({"id": rejected_id.to_string(), "reason": "needs work"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rejected_updated = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let record = conveyor_store::project_request::get_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            rejected_id,
+        )
+        .await
+        .expect("read the rejected request")
+        .expect("the rejected request exists");
+        assert_eq!(record.status, "rejected");
+        let updated = conveyor_store::project_request::update_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            rejected_id,
+            &patch,
+            record.version,
+        )
+        .await
+        .expect("a rejected update succeeds");
+        tx.commit().await.expect("commit");
+        updated.expect("the fresh version applies")
+    };
+    assert_eq!(
+        rejected_updated.objective.as_deref(),
+        Some("Edited through the store")
+    );
+
+    // An approved row is refused by the store's own status guard, at the current version and
+    // at a stale one — independent of the action's pre-check.
+    let approved = create_and_approve(&running, base_create("store-update-approved")).await;
+    let approved_id = Uuid::parse_str(approved["id"].as_str().expect("request id")).expect("uuid");
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let record = conveyor_store::project_request::get_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            approved_id,
+        )
+        .await
+        .expect("read the approved request")
+        .expect("the approved request exists");
+        assert_eq!(record.status, "approved");
+        for expected in [record.version, conveyor_domain::Version::INITIAL] {
+            let refused = conveyor_store::project_request::update_project_request_tx(
+                &mut tx,
+                seeded.tenant,
+                approved_id,
+                &patch,
+                expected,
+            )
+            .await;
+            match refused {
+                Err(conveyor_store::project_request::ProjectRequestStoreError::Locked {
+                    status,
+                }) => assert_eq!(status, "approved"),
+                other => {
+                    panic!("an approved row must be Locked through the store, got {other:?}")
+                }
+            }
+        }
+        tx.rollback().await.expect("rollback");
+    }
+
+    // A promoted row is refused the same way.
+    let mut promoted_input = base_create("store-update-promoted");
+    promoted_input["scope_kind"] = json!("project");
+    let approved_for_promote = create_and_approve(&running, promoted_input).await;
+    let promote_id =
+        Uuid::parse_str(approved_for_promote["id"].as_str().expect("request id")).expect("uuid");
+    let (status, body) = running
+        .invoke(
+            "project_requests.promote",
+            "dev:alice",
+            json!({
+                "id": promote_id.to_string(),
+                "title": "Store update guard project",
+                "key": "STORE-UPDATE-GUARD",
+                "project_type_code": "delivery",
+                "board_template_code": "standard",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let record = conveyor_store::project_request::get_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            promote_id,
+        )
+        .await
+        .expect("read the promoted request")
+        .expect("the promoted request exists");
+        assert_eq!(record.status, "promoted");
+        let refused = conveyor_store::project_request::update_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            promote_id,
+            &patch,
+            record.version,
+        )
+        .await;
+        match refused {
+            Err(conveyor_store::project_request::ProjectRequestStoreError::Locked { status }) => {
+                assert_eq!(status, "promoted");
+            }
+            other => panic!("a promoted row must be Locked through the store, got {other:?}"),
+        }
+        tx.rollback().await.expect("rollback");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarify_action_reuses_a_pending_default_question_when_fields_are_reordered() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-reordered",
+            "external_origin": "control-plane",
+            "payload": {"title": "Reordered clarify"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let request_id = Uuid::parse_str(&id).expect("request uuid");
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": id, "missing_fields": ["objective", "outputs"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let first_id = output(&body)["id"]
+        .as_str()
+        .expect("approval id")
+        .to_owned();
+    assert_eq!(output(&body)["status"], "pending", "{body}");
+
+    // The same field set in a different order produces the same default question and reuses
+    // the pending approval: no second row and no second event.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": id, "missing_fields": ["outputs", "objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["id"], first_id, "{body}");
+    assert_eq!(output(&body)["status"], "pending", "{body}");
+
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND kind = 'project_request.clarify'
+            AND meta->>'project_request_id' = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count clarification approvals");
+    assert_eq!(
+        approvals, 1,
+        "a reordered repeat inserts no second approval"
+    );
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND aggregate_type = 'project_request'
+            AND aggregate_id = $2 AND type = 'project_request.clarify_requested'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count clarify_requested events");
+    assert_eq!(events, 1, "a reordered repeat emits no second event");
+
+    // A different field set is still a conflict naming the pending approval.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": id, "missing_fields": ["objective", "size_estimate"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&first_id),
+        "the conflict names the pending approval: {body}"
+    );
+
+    // An explicit question is still different content from the pending default question.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": ["objective", "outputs"],
+                "question": "Which objective and outputs?",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains(&first_id),
+        "the conflict names the pending approval: {body}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

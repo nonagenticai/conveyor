@@ -42,7 +42,7 @@ use conveyor_actions::{
     Authority, InvokeRequest, Precondition, enforce_usage_quota_for, invoke, registry,
 };
 use conveyor_domain::ListKind;
-use conveyor_store::copilot::{self, AskLaneError, NewTurn};
+use conveyor_store::copilot::{self, AskLaneError};
 use conveyor_store::outbox;
 
 use crate::error::ApiError;
@@ -254,6 +254,10 @@ async fn cleanup_question_artifact(
 
 /// The final ask transaction: the user turn, the conversation↔card/run link, and the
 /// `conversation:{id}` event commit together — or none of them does.
+///
+/// The user turn is keyed on the run id (`append_ask_user_turn_tx`), so a retry after an
+/// ambiguous commit error is a no-op: the first attempt's turn, link and event are already
+/// committed together and the retry writes none of them a second time.
 async fn finalize_ask_tx(
     state: &AppState,
     tenant: conveyor_store::TenantId,
@@ -264,18 +268,12 @@ async fn finalize_ask_tx(
     body: &str,
 ) -> Result<(), ApiError> {
     let mut tx = begin(state, tenant).await?;
-    let turn = copilot::append_turn_tx(
-        &mut tx,
-        tenant,
-        &NewTurn {
-            conversation_id,
-            role: "user".to_owned(),
-            body: body.to_owned(),
-            meta: json!({}),
-            trace_id: None,
-        },
-    )
-    .await?;
+    let Some(turn) =
+        copilot::append_ask_user_turn_tx(&mut tx, tenant, conversation_id, run_id, body).await?
+    else {
+        tx.commit().await?;
+        return Ok(());
+    };
     copilot::record_ask_link_tx(
         &mut tx,
         tenant,
