@@ -675,6 +675,66 @@ test("@verify=S7.2.6 [four-state][refusal] a member's board question is refused 
   await expect(composer).toHaveValue("Who owns the risk register?");
 });
 
+test("@verify=S7.1.10 [four-state][happy] a scoped project manager serves a meeting, card or approval subject over a tenant-wide seat", async ({
+  page,
+}) => {
+  const SCOPED_PM = "0195f48b-d000-7000-8000-0000000000ea";
+  const OTHER_CONVERSATION = "0195f48b-d000-7000-8000-0000000000eb";
+  const THIRD_CONVERSATION = "0195f48b-d000-7000-8000-0000000000ec";
+  const MEETING_ID = "0195f48b-d000-7000-8000-0000000000ed";
+  const APPROVAL_ID = "0195f48b-d000-7000-8000-0000000000ee";
+  await stubRail(page, {
+    agents: [
+      {
+        position_id: PM_POSITION,
+        title: "Tenant project manager",
+        job_key: "project_manager",
+        scope: { kind: "tenant", id: null },
+      },
+      {
+        position_id: SCOPED_PM,
+        title: "Scoped project manager",
+        job_key: "project_manager",
+        scope: { kind: "project", id: PROJECT_ID },
+      },
+    ],
+    conversations: [
+      conversationRow({
+        title: "Meeting check-in",
+        subject_kind: "meeting",
+        subject_id: MEETING_ID,
+        position_id: null,
+      }),
+      conversationRow({
+        id: OTHER_CONVERSATION,
+        title: "Card check-in",
+        subject_kind: "card",
+        subject_id: CARD_ID,
+        position_id: null,
+      }),
+      conversationRow({
+        id: THIRD_CONVERSATION,
+        title: "Approval check-in",
+        subject_kind: "approval",
+        subject_id: APPROVAL_ID,
+        position_id: null,
+      }),
+    ],
+  });
+  await page.goto("/copilot");
+  const rail = page.getByTestId("chat-rail");
+  await expect(rail).toBeVisible();
+  const items = rail.locator('[data-testid="chat-conversation"]');
+  await expect(items).toHaveCount(3);
+  const recipient = rail.getByTestId("chat-recipient");
+  for (let index = 0; index < 3; index += 1) {
+    await items.nth(index).click();
+    // meeting/card/approval default to the project manager; the roster seat serving an
+    // informative project scope is preferred over the tenant-wide seat listed first.
+    await expect(recipient).toHaveValue(SCOPED_PM);
+  }
+});
+
 test("@verify=S7.1.5 a picked recipient overrides the subject default and the board question names that seat", async ({
   page,
 }) => {

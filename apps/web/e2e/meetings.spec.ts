@@ -399,8 +399,9 @@ test("@verify=S6.4 [four-state][refusal] a refused meeting stream stops retrying
 });
 
 // S6.5 — the room's new controls post the exact action inputs: invite, RSVP, agenda add,
-// a per-item position (stance, rationale, conditions, commitment) and minutes publish.
-test("@verify=S6.5 the room's invite, RSVP, agenda, position and minutes controls post their actions", async ({
+// a per-item position (stance, rationale, conditions, commitment), minutes publish, and the
+// agenda item/meeting lifecycle controls (close_item, defer, close).
+test("@verify=S6.5 the room's invite, RSVP, agenda, position, minutes and lifecycle controls post their actions", async ({
   page,
   request,
 }) => {
@@ -422,6 +423,9 @@ test("@verify=S6.5 the room's invite, RSVP, agenda, position and minutes control
     "meetings.agenda_add",
     "meetings.position",
     "meetings.minutes_publish",
+    "meetings.close_item",
+    "meetings.defer",
+    "meetings.close",
   ]) {
     await page.route(
       new RegExp(`/api/actions/${action.replace(/\./g, "\\.")}/invocations`),
@@ -506,6 +510,28 @@ test("@verify=S6.5 the room's invite, RSVP, agenda, position and minutes control
     title: `Minutes ${tag}`,
     lines: [{ agenda_item_id: agendaItemId, text: "approved with conditions" }],
   });
+
+  const closeItem = await expectInput("meetings.close_item", () =>
+    page.getByRole("button", { name: "Close item" }).click(),
+  );
+  expect(closeItem).toMatchObject({
+    meeting_id: meeting.id,
+    agenda_item_id: agendaItemId,
+  });
+
+  const defer = await expectInput("meetings.defer", () =>
+    page.getByRole("button", { name: "Defer" }).click(),
+  );
+  expect(defer).toMatchObject({
+    meeting_id: meeting.id,
+    agenda_item_id: agendaItemId,
+    reason: "deferred from the room",
+  });
+
+  const close = await expectInput("meetings.close", () =>
+    page.getByRole("button", { name: "Close meeting" }).click(),
+  );
+  expect(close).toMatchObject({ meeting_id: meeting.id });
 });
 
 // S6.6 — a transient stream failure (a 503, not a refusal) may show its notice while the

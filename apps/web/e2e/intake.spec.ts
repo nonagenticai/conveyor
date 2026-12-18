@@ -844,6 +844,82 @@ test("@verify=S7.4.9 the new request entry creates a project request and its con
   });
 });
 
+test("@verify=S7.4.27 [four-state][happy] a project_request conversation on /copilot refetches the canvas on a project_request subject frame", async ({
+  page,
+}) => {
+  let surfaceReads = 0;
+  await stubCopilot(page, {
+    surface: () => {
+      surfaceReads += 1;
+      return {
+        status: 200,
+        surface: intakeEnvelope({
+          stage: surfaceReads === 1 ? "opened" : "clarifying",
+        }),
+      };
+    },
+  });
+  await stubRequestGet(page, () => ({
+    id: REQUEST_ID,
+    status: "draft",
+    stage: "opened",
+    objective: null,
+    version: 1,
+  }));
+  let topicSet: string | null = null;
+  let frameSent = false;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`conversation:${CONVERSATION_ID}`)) return route.fallback();
+    topicSet = topics;
+    if (!topics.includes(`project_request:${REQUEST_ID}`) || frameSent) {
+      // A missing subject topic, or a reconnect after the doubled body ended: a transient 503
+      // keeps the subscription on the route double (the frame is never delivered).
+      return route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "overloaded",
+          title: "Service Unavailable",
+          status: 503,
+          detail: "event stream temporarily overloaded",
+        }),
+      });
+    }
+    frameSent = true;
+    await frameGate;
+    return route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body:
+        'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+        `id: 2\nevent: project_request.updated\ndata: ${JSON.stringify({
+          project_request_id: REQUEST_ID,
+        })}\n\n`,
+    });
+  });
+
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+  await expect(page.getByText("Stage: opened")).toBeVisible();
+  await expect.poll(() => surfaceReads).toBeGreaterThanOrEqual(1);
+  // The active conversation's subject supplies `project_request:{id}` beside conversation:{id}:
+  // `/copilot` has no route subject for the rail to derive it from.
+  await expect.poll(() => topicSet ?? "").toContain(`project_request:${REQUEST_ID}`);
+  expect(topicSet ?? "").toContain(`conversation:${CONVERSATION_ID}`);
+  const readsBefore = surfaceReads;
+
+  releaseFrame();
+  // The subject frame bumps `conversation_events`, so the canvas refetches the surface.
+  await expect.poll(() => surfaceReads).toBeGreaterThan(readsBefore);
+  await expect(page.getByText("Stage: clarifying")).toBeVisible();
+});
+
 test("@verify=S7.4.10 the intake surface canvas and rail have no horizontal page scroll at 390px", async ({
   page,
 }) => {

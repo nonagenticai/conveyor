@@ -3,8 +3,10 @@
 //! One conversation surface in the shell: the conversation list, the new-conversation control
 //! (recipient roster from `GET /api/copilot/agents` and the route's derived subject), the turns,
 //! the composer and the proposal controls. The rail subscribes to `conversation:{id}` and the
-//! subject topic derived from the route; a 403 stops the retry inside `sse.rs` and is shown as a
-//! refusal here. The turn renderer lives here once and is shared with the `/copilot` screen.
+//! mapped subject topic of the active conversation and of the route (a `project_request`
+//! conversation on `/copilot` has no route subject); a 403 stops the retry inside `sse.rs` and is
+//! shown as a refusal here. The turn renderer lives here once and is shared with the `/copilot`
+//! screen.
 
 use leptos::prelude::*;
 use leptos_router::NavigateOptions;
@@ -148,7 +150,10 @@ pub fn default_recipient_position(
 
 /// Whether a roster agent serves the subject's informative scope. A `tenant` scope is the
 /// fallback, never a specific match; a project request has no subject row id in the scope, so
-/// only its `scope_kind` is compared.
+/// only its `scope_kind` is compared. A meeting, card or approval subject carries no scope row id
+/// on the conversation or the route: its default manager is the project manager (SPEC_V2 §6.9),
+/// so a project manager seat serving an informative project or programme scope is preferred over
+/// a tenant-wide one.
 fn agent_scope_matches(
     agent: &Agent,
     subject_kind: Option<&str>,
@@ -187,6 +192,7 @@ fn agent_scope_matches(
                 )
         }
         Some("project_request") => matches!(scope_kind, Some(expected) if kind == expected),
+        Some("meeting" | "card" | "approval") => matches!(kind, "project" | "programme"),
         _ => false,
     }
 }
@@ -257,13 +263,9 @@ impl Subject {
         Self { kind, id }
     }
 
-    /// The SSE topic for the subject (`<aggregate>:<uuid>`, or the aggregate for `/approvals`,
-    /// which has no single row in the route).
-    pub fn topic(&self) -> String {
-        match &self.id {
-            Some(id) => format!("{}:{id}", self.kind),
-            None => self.kind.to_owned(),
-        }
+    /// The SSE topic for the subject when its aggregate is mapped and it names a row id.
+    pub fn topic(&self) -> Option<String> {
+        subject_topic(self.kind, self.id.as_deref())
     }
 
     /// The human label shown in the rail's subject line.
@@ -273,6 +275,34 @@ impl Subject {
             None => self.kind.to_owned(),
         }
     }
+}
+
+/// The SSE topic for one subject when the rail may subscribe it. Only a mapped aggregate with a
+/// row id is subscribed — the server's `topic_scope` maps `project_request`, `approval`, `project`
+/// and `card` (and `meeting`), so the outbox's exact-topic frames reach it. The bare `approval`
+/// aggregate is producerless (producers emit `approval:{id}`), and unmapped kinds (`programme`,
+/// `portfolio`) fall back to `events:read`; both are skipped rather than opening a stream that
+/// delivers nothing or can be refused. `meeting:{id}` is owned by the meeting room's stream, so
+/// the rail never opens a second subscription on it.
+pub fn subject_topic(kind: &str, id: Option<&str>) -> Option<String> {
+    let id = id.map(str::trim).filter(|id| !id.is_empty())?;
+    match kind {
+        "project_request" | "approval" | "project" | "card" => Some(format!("{kind}:{id}")),
+        _ => None,
+    }
+}
+
+/// The topic the active conversation's subject contributes: its `subject_kind`/`subject_id`
+/// from the conversation DTO (`GET /api/copilot/conversations`), only when the subject names a
+/// row id and a mapped aggregate. A `project_request` conversation after "New request" sits on
+/// `/copilot`, where there is no route subject; an `approval` conversation subscribes
+/// `approval:{subject_id}`, never the producerless aggregate.
+fn conversation_subject_topic(conversation: Option<&Conversation>) -> Option<String> {
+    let conversation = conversation?;
+    subject_topic(
+        conversation.subject_kind.as_deref()?,
+        conversation.subject_id.as_deref(),
+    )
 }
 
 /// Derive the subject from a route pathname. Unknown or malformed paths have no subject.
@@ -870,23 +900,32 @@ pub fn ChatRail() -> impl IntoView {
         }
     });
 
-    // Subscribe to the active conversation and the route's subject topic. One stream per topic
-    // set; an identical topic set is not resubscribed. A 403 is reported once and stops the
-    // retry inside `sse.rs`. The meeting room owns `meeting:{id}` with its own stream (which
-    // also bumps `conversation_events`), so the rail does not open a second subscription on it.
+    // Subscribe to the active conversation and the mapped subject topics of the active
+    // conversation and the route. One stream per topic set; an identical topic set is not
+    // resubscribed. A 403 is reported once and stops the retry inside `sse.rs`. The meeting room
+    // owns `meeting:{id}` with its own stream (which also bumps `conversation_events`), so the
+    // rail does not open a second subscription on it.
     Effect::new(move |_| {
         let _tenant = ctx.tenant.get();
         let id = ctx.conversation.get();
         let path = pathname.get();
-        let subject = route_subject(&path);
+        let selected_topic = {
+            let page = conversations.get();
+            let selected = id.as_deref();
+            match page.as_ref() {
+                Some(Ok(page)) => conversation_subject_topic(selected_conversation(page, selected)),
+                _ => None,
+            }
+        };
+        let route_topic = route_subject(&path).and_then(|subject| subject.topic());
         let mut topics: Vec<String> = Vec::new();
         if let Some(id) = &id {
             topics.push(format!("conversation:{id}"));
         }
-        if let Some(subject) = &subject
-            && subject.kind != "meeting"
-        {
-            topics.push(subject.topic());
+        for topic in [selected_topic, route_topic].into_iter().flatten() {
+            if !topics.contains(&topic) {
+                topics.push(topic);
+            }
         }
         let key = if topics.is_empty() {
             None

@@ -603,6 +603,29 @@ test("[four-state][happy] the journey runs from intake form to definition approv
         }),
       });
     }
+    if (body.name === "feedback") {
+      // The server records the feedback as a user turn (`definition.feedback` → `result: turn`).
+      const context = (body.context ?? {}) as Record<string, unknown>;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          surface_id: DEFINITION_SURFACE_ID,
+          action: "feedback",
+          result: "turn",
+          conversation: CONVERSATION_ID,
+          turn: {
+            id: "0195d000-d000-7000-8000-00000000c0a1",
+            seq: 3,
+            role: "user",
+            body: `surface action definition.feedback: ${JSON.stringify(context)}`,
+            meta: {},
+            created_at: null,
+          },
+          proposal_id: null,
+        }),
+      });
+    }
     if (body.name === "approve") {
       phase = "outputs";
       return route.fulfill({
@@ -666,12 +689,26 @@ test("[four-state][happy] the journey runs from intake form to definition approv
   // renders inside the same conversation.
   await expect(page.getByRole("button", { name: "Approve definition" })).toBeVisible();
   await expect(page.getByText("Launch the customer portal").first()).toBeVisible();
-  const readsBeforeApprove = surfaceReads;
-
-  // 2. definition surface → approve.
-  await page.getByRole("button", { name: "Approve definition" }).click();
+  // 2. definition feedback → the declared `feedback` event carries the typed note and records
+  // a turn.
+  await page.getByLabel("Feedback").fill("Name an owner for the rollback plan");
+  await page.getByRole("button", { name: "Send feedback" }).click();
   await expect.poll(() => actionBodies.length).toBe(2);
   expect(actionBodies[1]).toMatchObject({
+    surface_id: DEFINITION_SURFACE_ID,
+    name: "feedback",
+    source_component_id: "feedback-send",
+    context: { feedback: "Name an owner for the rollback plan" },
+  });
+  const feedbackStatus = page.getByTestId("surface-status");
+  await expect(feedbackStatus).toHaveText("Turn recorded.");
+  await expect(feedbackStatus).toHaveAttribute("data-state", "turn");
+
+  // 3. definition surface → approve.
+  const readsBeforeApprove = surfaceReads;
+  await page.getByRole("button", { name: "Approve definition" }).click();
+  await expect.poll(() => actionBodies.length).toBe(3);
+  expect(actionBodies[2]).toMatchObject({
     surface_id: DEFINITION_SURFACE_ID,
     name: "approve",
     source_component_id: "approve",
@@ -681,7 +718,7 @@ test("[four-state][happy] the journey runs from intake form to definition approv
   await expect(status).toContainText("Decision recorded");
   await expect(status).toContainText("approved");
 
-  // 3. outputs surface on the canvas with the promoted project's deliverables.
+  // 4. outputs surface on the canvas with the promoted project's deliverables.
   await expect(page.getByText("Customer portal project")).toBeVisible();
   await expect(page.getByText("Business case")).toBeVisible();
   await expect(page.getByText("Delivery plan")).toBeVisible();
