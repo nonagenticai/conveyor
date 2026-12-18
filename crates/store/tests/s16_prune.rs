@@ -478,8 +478,8 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
     .expect("seed the pending run's interruption");
 
     // A surviving child whose `workflow_step_id` names a step owned by a run in the batch:
-    // the explicit pre-delete detach (prune.rs:475-493) must clear both link columns before the
-    // parent's `run_step` rows cascade, while the child itself survives.
+    // the explicit pre-delete detach (crates/store/src/prune.rs:482-518) must clear both link
+    // columns before the parent's `run_step` rows cascade, while the child itself survives.
     let pruned_step: Uuid = sqlx::query_scalar(
         "INSERT INTO run_step (tenant_id, run_id, position, action, status)
          VALUES ($1, $2, 1, 'agent.run', 'succeeded') RETURNING id",

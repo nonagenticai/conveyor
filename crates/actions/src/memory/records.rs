@@ -211,7 +211,7 @@ fn record_error(error: MemoryRecordError, action: &str) -> ActionError {
             "invalid_input",
             format!(
                 "{action}: record {id} is a lesson; lessons use the lesson lifecycle, not \
-                 work-package memory supersession"
+                 work-package memory lifecycle actions"
             ),
         ),
         MemoryRecordError::DerivedDigest(id) => ActionError::new(
@@ -700,15 +700,6 @@ async fn memory_record_expire(
             "reason",
             "invalid_value",
             "an expiry needs a non-blank reason",
-        ));
-    }
-    if let Some(from) = input.valid_from
-        && from >= input.valid_until
-    {
-        return Err(invalid(
-            "valid_from",
-            "invalid_value",
-            "valid_from must be before valid_until",
         ));
     }
     let updated = expire_record_tx(

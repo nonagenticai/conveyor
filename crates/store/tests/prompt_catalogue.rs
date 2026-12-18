@@ -147,6 +147,33 @@ async fn agent_v2_frames_memory_and_prior_steps_as_untrusted_data() {
 
     assert_eq!(v1.status, "active");
     assert_eq!(v2.status, "draft");
+    assert_eq!(v1.definition.budget_chars, None, "agent@1 is unbounded");
+    assert_eq!(
+        v2.definition.budget_chars,
+        Some(60_000),
+        "agent@2 carries the seeded 60_000-character ceiling"
+    );
+    let v1_contract: Vec<(PromptSource, bool)> = v1
+        .definition
+        .sections
+        .iter()
+        .map(|section| (section.source, section.required))
+        .collect();
+    let v2_contract: Vec<(PromptSource, bool)> = v2
+        .definition
+        .sections
+        .iter()
+        .map(|section| (section.source, section.required))
+        .collect();
+    assert_eq!(
+        v1_contract.len(),
+        7,
+        "agent@1 declares the seven agent sections"
+    );
+    assert_eq!(
+        v2_contract, v1_contract,
+        "agent@2 keeps agent@1's ordered seven-section (source, required) contract"
+    );
     let v2_text = v2
         .definition
         .sections
@@ -876,6 +903,13 @@ async fn run_facts_selection_carries_step_entries_and_store_history_cap() {
     assert_eq!(step_entry["status"], "succeeded");
     assert_eq!(step_entry["decision"], "included");
     assert_eq!(step_entry["code"], "selected");
+    assert_eq!(step_entry["reason"], "selected");
+    assert_eq!(step_entry["step_limit"], json!(selector.step_limit));
+    assert_eq!(step_entry["selected"], json!(1));
+    assert_eq!(
+        step_entry["budget"],
+        json!({"unit": "steps", "limit": selector.step_limit, "used": 1})
+    );
     assert!(
         !step_entry.to_string().contains("the draft plan"),
         "the step manifest never carries the body: {step_entry}"
@@ -891,13 +925,23 @@ async fn run_facts_selection_carries_step_entries_and_store_history_cap() {
         "two included memory entries: {:?}",
         selection.memory_entries
     );
-    assert!(
-        selection
-            .memory_entries
-            .iter()
-            .any(|entry| entry["code"] == "memory_limit" && entry["decision"] == "truncated"),
-        "the over-limit row is recorded as memory_limit: {:?}",
+    let truncated: Vec<&serde_json::Value> = selection
+        .memory_entries
+        .iter()
+        .filter(|entry| entry["code"] == "memory_limit")
+        .collect();
+    assert_eq!(
+        truncated.len(),
+        1,
+        "one over-limit row is recorded as memory_limit: {:?}",
         selection.memory_entries
+    );
+    assert_eq!(truncated[0]["decision"], "truncated");
+    assert_eq!(truncated[0]["reason"], "memory_limit");
+    assert_eq!(
+        truncated[0]["budget"],
+        json!({"unit": "rows", "limit": selector.limit, "used": 2}),
+        "the memory_limit entry records the selector limit and the rows selected"
     );
     let caps: Vec<&serde_json::Value> = selection
         .memory_entries
@@ -913,6 +957,22 @@ async fn run_facts_selection_carries_step_entries_and_store_history_cap() {
     assert_eq!(caps[0]["kind"], "history_cap");
     assert_eq!(caps[0]["source"], "memory");
     assert_eq!(caps[0]["omitted"], 27);
+    assert_eq!(caps[0]["decision"], "omitted");
+    assert_eq!(caps[0]["reason"], "history_cap");
+    assert_eq!(
+        caps[0]["cap"],
+        json!(conveyor_domain::prompt::MANIFEST_HISTORY_CAP)
+    );
+    assert_eq!(caps[0]["kept"], 1);
+    assert_eq!(
+        caps[0]["budget"],
+        json!({
+            "unit": "rows",
+            "limit": conveyor_domain::prompt::MANIFEST_HISTORY_CAP,
+            "used": 1,
+        }),
+        "the history cap pins its budget to the manifest-history constant"
+    );
 }
 
 /// A recipe with no `Memory` section passes no memory selector: no card memory and no prior-step
@@ -1037,11 +1097,73 @@ async fn facts_without_a_memory_section_select_no_memory_or_prior_steps() {
     .await
     .expect("facts with the default selector");
     tx.commit().await.expect("commit");
-    assert_eq!(facts.memory.len(), 1, "{:?}", facts.memory);
-    assert_eq!(facts.prior_steps.len(), 1, "{:?}", facts.prior_steps);
-    assert_eq!(selection.eligible_memory.len(), 1);
-    assert!(!selection.memory_entries.is_empty());
-    assert_eq!(selection.step_entries.len(), 1);
+    assert_eq!(
+        facts
+            .memory
+            .iter()
+            .map(|line| line.body.as_str())
+            .collect::<Vec<_>>(),
+        vec!["a handoff note"],
+        "the default selector selects the card's active memory row"
+    );
+    assert_eq!(
+        facts
+            .prior_steps
+            .iter()
+            .map(|step| (
+                step.id.as_str(),
+                step.action.as_str(),
+                step.status.as_str(),
+                step.body.as_str()
+            ))
+            .collect::<Vec<_>>(),
+        vec![("1.1", "agent.run", "succeeded", "the draft plan")],
+        "the default selector selects the run's prior step"
+    );
+    assert_eq!(
+        selection.eligible_memory,
+        vec![json!({
+            "card_id": seeded.card,
+            "kinds": [],
+            "limit": 8,
+            "include_digest": true,
+            "include_steps": true,
+            "step_limit": 8,
+        })],
+        "the default selector record is the exact eight-row, digest-on, steps-on policy"
+    );
+    assert_eq!(
+        selection.memory_entries.len(),
+        1,
+        "only the selected memory row is recorded: {:?}",
+        selection.memory_entries
+    );
+    assert_eq!(selection.memory_entries[0]["kind"], "memory");
+    assert_eq!(selection.memory_entries[0]["memory_kind"], "fact");
+    assert_eq!(selection.memory_entries[0]["decision"], "included");
+    assert_eq!(selection.memory_entries[0]["code"], "selected");
+    assert_eq!(selection.memory_entries[0]["reason"], "selected");
+    assert_eq!(
+        selection.memory_entries[0]["budget"],
+        json!({"unit": "rows", "limit": 8, "used": 0})
+    );
+    assert_eq!(
+        selection.step_entries.len(),
+        1,
+        "one prior-step manifest entry: {:?}",
+        selection.step_entries
+    );
+    assert_eq!(selection.step_entries[0]["kind"], "step");
+    assert_eq!(selection.step_entries[0]["id"], "1.1");
+    assert_eq!(selection.step_entries[0]["action"], "agent.run");
+    assert_eq!(selection.step_entries[0]["status"], "succeeded");
+    assert_eq!(selection.step_entries[0]["decision"], "included");
+    assert_eq!(selection.step_entries[0]["code"], "selected");
+    assert_eq!(selection.step_entries[0]["reason"], "selected");
+    assert_eq!(
+        selection.step_entries[0]["budget"],
+        json!({"unit": "steps", "limit": 8, "used": 1})
+    );
 }
 
 /// The seeded `agent@2` recipe carries a 60_000-character whole-prompt budget: an oversized

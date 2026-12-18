@@ -439,6 +439,7 @@ pub async fn hot_for_card_tx(
 /// selection is bounded by the recipe's `selector` (default 8, maximum 32) and by the `kinds`
 /// filter; an empty filter means every kind. The outer ordering is chronological so the prompt
 /// reads in the order the work happened.
+#[doc(hidden)]
 pub async fn select_for_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1138,7 +1139,7 @@ pub async fn retire_active_digest_tx(
         "INSERT INTO work_package_memory
              (tenant_id, project_id, card_id, kind, source, body, consolidated_at, valid_from,
               valid_until, supersedes_id, supersedes_reason, meta, created_at)
-         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $5, $6, 'no active memory', $7,
+         VALUES ($1, $2, $3, 'digest', 'system', $4, $5, $5, $5, $6, 'no active memory', $7,
                  $5)
          RETURNING id",
     )
@@ -1375,6 +1376,7 @@ pub async fn enqueue_consolidation_tx(
 
 /// Write a digest row without a caller-supplied `source_run` (tests and pure store callers).
 /// `source_id` is always derived from the card, as the consolidation job does.
+#[doc(hidden)]
 pub async fn write_digest_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

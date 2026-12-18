@@ -975,8 +975,9 @@ pub async fn promote_tx(
         }
         // The derived source projection is missing or stale (e.g. the source rows were deleted,
         // or its passage no longer matches the statement): rebuild it in place against the
-        // governed asset the lesson already recorded. The lesson row itself is unchanged — no
-        // state transition and no version bump.
+        // governed asset the lesson already recorded. The lesson row's state and version are
+        // unchanged — no state transition and no version bump; only the recomputed
+        // `independent_count` and `updated_at` are stamped.
         let asset_id = current
             .promoted_asset_id
             .ok_or_else(|| LessonStoreError::IllegalState {
@@ -1016,9 +1017,9 @@ pub async fn promote_tx(
         )
         .await?;
         // Persist the recomputed count the projection was built from (state and version stay
-        // unchanged).
+        // unchanged; `updated_at` advances to the write instant).
         let sql = format!(
-            "UPDATE lesson SET independent_count = $3 \
+            "UPDATE lesson SET independent_count = $3, updated_at = now() \
              WHERE tenant_id = $1 AND id = $2 \
              RETURNING {COLUMNS}"
         );

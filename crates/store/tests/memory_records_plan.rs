@@ -899,6 +899,40 @@ async fn assert_indexes_exist(db: &support::TestDb, names: &[&str]) {
             "required migration index {name} is missing from pg_indexes; found {found:?}"
         );
     }
+    // The 0222 indexes must index the exact `(tenant_id, created_at DESC, id DESC)` columns
+    // unconditionally, not merely exist by name.
+    for (name, columns) in [
+        (
+            "work_package_memory_tenant_created_idx",
+            "(tenant_id, created_at DESC, id DESC)",
+        ),
+        (
+            "lesson_tenant_created_idx",
+            "(tenant_id, created_at DESC, id DESC)",
+        ),
+    ] {
+        if !names.iter().any(|listed| *listed == name) {
+            continue;
+        }
+        let (definition, predicate): (String, Option<String>) = sqlx::query_as(
+            "SELECT pg_get_indexdef(i.indexrelid), pg_get_expr(i.indpred, i.indrelid)
+               FROM pg_index i
+               JOIN pg_class c ON c.oid = i.indexrelid
+              WHERE c.relname = $1",
+        )
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .unwrap_or_else(|error| panic!("read the definition of index {name}: {error}"));
+        assert!(
+            definition.contains(columns),
+            "index {name} must be defined over {columns}: {definition}"
+        );
+        assert!(
+            predicate.is_none(),
+            "index {name} must be unconditional (no partial predicate): {predicate:?}"
+        );
+    }
 }
 
 async fn seed_plan_rows(db: &support::TestDb, seed: &support::Seeded) -> (Uuid, Uuid) {
@@ -996,6 +1030,10 @@ async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
         .execute(&mut *tx)
         .await
         .expect("disable sequential scans for the plan probe");
+    sqlx::query("SET LOCAL enable_bitmapscan = off")
+        .execute(&mut *tx)
+        .await
+        .expect("disable bitmap scans for the plan probe");
     let plan: Value = sqlx::query_scalar(AssertSqlSafe(sql))
         .bind(seed.tenant)
         .bind(Utc::now())
@@ -1074,6 +1112,10 @@ async fn records_list_plan_with_filters_has_no_subplan() {
         .execute(&mut *tx)
         .await
         .expect("disable sequential scans for the plan probe");
+    sqlx::query("SET LOCAL enable_bitmapscan = off")
+        .execute(&mut *tx)
+        .await
+        .expect("disable bitmap scans for the plan probe");
     let plan: Value = sqlx::query_scalar(AssertSqlSafe(sql))
         .bind(seed.tenant)
         .bind(as_of)
@@ -1092,6 +1134,7 @@ async fn records_list_plan_with_filters_has_no_subplan() {
 
     let rendered = plan.to_string();
     assert_no_subplan(&plan, &rendered);
+    assert_no_sort(&plan, &rendered);
     let mut indexes = Vec::new();
     plan_values(&plan, "Index Name", &mut indexes);
     assert_uses_one_of(
@@ -1204,6 +1247,15 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
         &["work_package_memory_supersedes_idx"],
         "successors reads by the supersession index (migration 0217)",
         &rendered_succ,
+    );
+    let supersedes_scans = succ_indexes
+        .iter()
+        .filter(|index| **index == "work_package_memory_supersedes_idx")
+        .count();
+    assert!(
+        supersedes_scans >= 2,
+        "both the latest_successors CTE and the successors memory arm walk the supersession \
+         index ({supersedes_scans} scan(s)): {rendered_succ}"
     );
 }
 

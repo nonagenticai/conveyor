@@ -1401,8 +1401,9 @@ async fn run_prune_detaches_children_and_evidence_instead_of_failing_the_fk() {
 }
 
 /// A live child under an old terminal parent makes the parent ineligible: `run.prune` skips it
-/// instead of detaching a live child into a second root (which would violate `uq_run_live`), and
-/// the surviving evidence of another tenant is never detached by this tenant's prune.
+/// instead of detaching a live child into a second live root (which would violate `uq_run_live`,
+/// since the card already has a live root), and the surviving evidence of another tenant is
+/// never detached by this tenant's prune.
 #[tokio::test]
 async fn run_prune_skips_a_parent_with_a_running_child_and_leaves_other_tenants_evidence() {
     let db = common::TestDb::fresh().await;
@@ -1465,6 +1466,18 @@ async fn run_prune_skips_a_parent_with_a_running_child_and_leaves_other_tenants_
     .fetch_one(&db.super_pool)
     .await
     .expect("seed a running child under the old parent");
+    // The card already has a live root: detaching the running child from its old parent would
+    // turn it into a second live root and violate `uq_run_live`.
+    let live_root: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, status, depth)
+         VALUES ($1, $2, $3, 'running', 0) RETURNING id",
+    )
+    .bind(a.as_uuid())
+    .bind(project)
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the card's existing live root");
 
     let a_memory: Uuid = sqlx::query_scalar(
         "INSERT INTO work_package_memory
@@ -1525,6 +1538,11 @@ async fn run_prune_skips_a_parent_with_a_running_child_and_leaves_other_tenants_
         "the running child keeps its parent link"
     );
     assert_eq!(
+        count_run(live_root).await,
+        1,
+        "the card's existing live root is untouched"
+    );
+    assert_eq!(
         count_run(old_evidence).await,
         0,
         "the eligible old run is pruned"
@@ -1557,12 +1575,15 @@ async fn run_prune_skips_a_parent_with_a_running_child_and_leaves_other_tenants_
     );
 }
 
+/// The worker's `run.prune` dispatch deletes every eligible old run and skips an old terminal
+/// run with a pending gate together with its evidence. Batching itself is covered by the store
+/// test with a batch of one (`crates/store/tests/s16_prune.rs`).
 #[tokio::test]
-async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
+async fn run_prune_worker_dispatch_deletes_old_runs_and_skips_a_pending_gate_with_its_evidence() {
     let db = common::TestDb::fresh().await;
     let (a, _b) = tenants(&db).await;
-    let project = seed_project(&db, a, "run-prune-batches").await;
-    let card = seed_card(&db, a, project, "batch").await;
+    let project = seed_project(&db, a, "run-prune-dispatch").await;
+    let card = seed_card(&db, a, project, "dispatch").await;
 
     let mut old_ids = Vec::new();
     for _ in 0..5 {
@@ -1580,19 +1601,19 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
         .fetch_one(&db.super_pool)
         .await
         .expect("seed an old terminal run");
-        let step: Uuid = sqlx::query_scalar(
+        sqlx::query(
             "INSERT INTO run_step (tenant_id, run_id, position, action, status)
-             VALUES ($1, $2, 1, 'agent.run', 'succeeded') RETURNING id",
+             VALUES ($1, $2, 1, 'agent.run', 'succeeded')",
         )
         .bind(a.as_uuid())
         .bind(id)
-        .fetch_one(&db.super_pool)
+        .execute(&db.super_pool)
         .await
         .expect("seed a run step");
         sqlx::query(
             "INSERT INTO work_package_memory
                  (tenant_id, project_id, card_id, run_id, kind, source, body)
-             VALUES ($1, $2, $3, $4, 'fact', 'agent', 'memory from a batched run')",
+             VALUES ($1, $2, $3, $4, 'fact', 'agent', 'memory from a pruned run')",
         )
         .bind(a.as_uuid())
         .bind(project)
@@ -1601,7 +1622,6 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
         .execute(&db.super_pool)
         .await
         .expect("seed work_package_memory");
-        let _ = step;
         old_ids.push(id);
     }
 
@@ -1706,7 +1726,7 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
         assert_eq!(
             survives("SELECT count(*) FROM run WHERE id = $1", *id).await,
             0,
-            "every old run is deleted regardless of the batch it landed in"
+            "every eligible old run is deleted by the worker-dispatched prune"
         );
     }
     assert_eq!(

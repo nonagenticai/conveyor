@@ -976,7 +976,7 @@ async fn record_expire_hides_the_record_with_expired_status() {
     assert_eq!(status, 200, "{body}");
     let hot = output(&body)["hot"].as_array().expect("hot rows");
     assert!(
-        hot.iter().all(|row| row["id"] != record_id.to_string()),
+        hot.is_empty(),
         "the expired row must not be recalled: {body}"
     );
 
@@ -1108,7 +1108,7 @@ async fn record_expire_records_the_reason_in_meta_and_event_and_sets_valid_from(
     assert_eq!(status, 200, "{body}");
     let hot = output(&body)["hot"].as_array().expect("hot rows");
     assert!(
-        hot.iter().all(|row| row["id"] != record_id.to_string()),
+        hot.is_empty(),
         "the not-yet-valid row must not be recalled: {body}"
     );
 
@@ -1198,7 +1198,7 @@ async fn record_expire_rejects_a_lesson_with_422_invalid_input() {
         body["detail"],
         format!(
             "memory.record_expire: record {lesson_id} is a lesson; lessons use the lesson \
-             lifecycle, not work-package memory supersession"
+             lifecycle, not work-package memory lifecycle actions"
         ),
         "{body}"
     );
@@ -1884,6 +1884,240 @@ async fn recall_with_a_current_digest_and_no_hits_has_no_digest_stale_warning() 
     );
 }
 
+/// MEM-6: a digest that matches the live active rows by content hash but has not been ingested
+/// yet (no recorded `source_run`) reports a distinct `digest_stale` warning saying it has not
+/// been ingested, not the no-current-digest warning.
+#[tokio::test]
+async fn recall_with_an_un_ingested_digest_reports_a_distinct_digest_stale_warning() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    let source_id = conveyor_domain::memory::digest_source_id(card_uuid);
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let rows = conveyor_store::memory::active_for_consolidation_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("active rows");
+        let built = conveyor_domain::memory::digest(card_uuid, &rows).expect("digest");
+        conveyor_store::memory::write_digest_with_provenance_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            &built,
+            Some(&source_id),
+            None,
+        )
+        .await
+        .expect("write a locally rebuilt digest");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+
+    let strata = recall_query_stub(json!([])).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert!(
+        cold.is_empty(),
+        "an un-ingested digest serves no cold hits: {body}"
+    );
+    assert_eq!(output(&body)["degraded"], false, "{body}");
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.as_str().is_some_and(|text| {
+                text.contains("digest_stale") && text.contains("has not been ingested yet")
+            })),
+        "the un-ingested digest is reported with its own digest_stale warning: {body}"
+    );
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("no current digest matching"))),
+        "the no-current-digest warning is not used for an un-ingested digest: {body}"
+    );
+}
+
+/// MEM-6: a cold query when the tenant has no `strata_rag.token` secret degrades to the hot
+/// rows with a warning instead of failing.
+#[tokio::test]
+async fn recall_without_a_strata_token_degrades_to_hot_rows_with_a_warning() {
+    let _guard = STUBS.lock().await;
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the hot fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let fact_id = text(output(&body), "id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the hot fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    let hot = out["hot"].as_array().expect("hot rows");
+    assert!(
+        hot.iter()
+            .any(|row| row["id"].as_str() == Some(fact_id.as_str())),
+        "the hot row is still returned: {body}"
+    );
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert!(cold.is_empty(), "no cold hits without a token: {body}");
+    assert_eq!(out["degraded"], true, "{body}");
+    let warnings = out["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("strata_rag.token"))),
+        "the warning names the missing strata token: {body}"
+    );
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "degraded recall adds no digest_stale warning: {body}"
+    );
+}
+
+/// MEM-6: with a token and URL but no cached `tenant_memory_store` and no parentless leaf on
+/// the upstream, a cold query degrades to the hot rows with a warning.
+#[tokio::test]
+async fn recall_with_no_memory_store_degrades_to_hot_rows_with_a_warning() {
+    let _guard = STUBS.lock().await;
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the hot fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let fact_id = text(output(&body), "id");
+
+    let strata = empty_stores_stub().await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the hot fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    let hot = out["hot"].as_array().expect("hot rows");
+    assert!(
+        hot.iter()
+            .any(|row| row["id"].as_str() == Some(fact_id.as_str())),
+        "the hot row is still returned: {body}"
+    );
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert!(cold.is_empty(), "no store means no cold hits: {body}");
+    assert_eq!(out["degraded"], true, "{body}");
+    let warnings = out["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("no memory store"))),
+        "the warning names the missing memory store: {body}"
+    );
+}
+
+/// A strata stub whose `/api/stores` reports no existing store.
+async fn empty_stores_stub() -> String {
+    let app =
+        axum::Router::new().route("/api/stores", get(|| async { Json(json!({"stores": []})) }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind empty-stores stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
 async fn recall_query_stub(results: Value) -> String {
     let app = axum::Router::new().route(
         "/api/query",
@@ -2405,6 +2639,12 @@ async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["written"], true, "{body}");
+    let first_digest = Uuid::parse_str(
+        output(&body)["digest_id"]
+            .as_str()
+            .expect("first digest id"),
+    )
+    .expect("first digest uuid");
     let (status, body) = running
         .invoke(
             "memory.record_exclude",
@@ -2417,7 +2657,8 @@ async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
         .await;
     assert_eq!(status, 201, "{body}");
 
-    // Dry run: an active digest exists that would be superseded, so `changed` is true.
+    // Dry run: an active digest exists that would be superseded, so `changed` is true and the
+    // reported digest_id is that active digest.
     let (status, body) = running
         .invoke(
             "memory.digest_rebuild",
@@ -2431,6 +2672,11 @@ async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["changed"], true, "{body}");
     assert_eq!(output(&body)["written"], false, "{body}");
+    assert_eq!(
+        output(&body)["digest_id"],
+        json!(first_digest),
+        "the dry run reports the active digest it would retire: {body}"
+    );
 
     // Confirmed: write the empty-state marker, retiring the stale digest.
     let (status, body) = running
@@ -2446,6 +2692,12 @@ async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(output(&body)["changed"], true, "{body}");
     assert_eq!(output(&body)["written"], true, "{body}");
+    let marker_id = Uuid::parse_str(
+        output(&body)["digest_id"]
+            .as_str()
+            .expect("empty-state marker id"),
+    )
+    .expect("marker uuid");
 
     // No active digest remains, so a second confirmed rebuild is a no-op.
     let (status, body) = running
@@ -2466,6 +2718,30 @@ async fn digest_rebuild_retires_the_digest_when_no_active_memory_remains() {
         digest_row_count(&pg, seeded.tenant, card_uuid).await,
         2,
         "the first digest plus the empty-state marker; the second call wrote none"
+    );
+    let marker: Option<(bool, bool, bool)> = sqlx::query_as(
+        "SELECT COALESCE(meta->>'empty' = 'true', false),
+                valid_from = valid_until,
+                COALESCE(supersedes_id = $3, false)
+           FROM work_package_memory
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(marker_id)
+    .bind(first_digest)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("read the empty-state marker row");
+    let (is_empty, bounds_equal, supersedes_first) =
+        marker.expect("the empty-state marker row exists");
+    assert!(is_empty, "the marker row records meta.empty = true");
+    assert!(
+        bounds_equal,
+        "the marker row has an empty validity window (valid_from = valid_until)"
+    );
+    assert!(
+        supersedes_first,
+        "the marker row supersedes the first digest {first_digest}"
     );
 }
 
@@ -2608,9 +2884,10 @@ async fn remember_is_idempotent_by_client_key_and_validates_meta_and_run() {
             TOKEN,
             json!({
                 "card_id": card,
-                "body": "idempotent memory",
-                "kind": "fact",
-                "client_key": "remember-key-1"
+                "body": "a different retry body that must be ignored",
+                "kind": "decision",
+                "source": "agent",
+                "client_key": "  remember-key-1  "
             }),
             None,
             None,
@@ -2618,10 +2895,32 @@ async fn remember_is_idempotent_by_client_key_and_validates_meta_and_run() {
         )
         .await;
     assert_eq!(retry.0, 201, "{}", retry.1);
+    let first_out = output(&first.1);
+    let retry_out = output(&retry.1);
     assert_eq!(
-        text(output(&retry.1), "id"),
+        text(retry_out, "id"),
         row_id,
         "the retry returns the existing row"
+    );
+    assert_eq!(
+        retry_out["body"], "idempotent memory",
+        "the retry returns the original body, not the retry body: {}",
+        retry.1
+    );
+    assert_eq!(
+        retry_out["kind"], "fact",
+        "the retry returns the original kind: {}",
+        retry.1
+    );
+    assert_eq!(
+        retry_out["source"], first_out["source"],
+        "the retry returns the original source: {}",
+        retry.1
+    );
+    assert_eq!(
+        retry_out["created_at"], first_out["created_at"],
+        "the retry returns the original created_at: {}",
+        retry.1
     );
 
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)

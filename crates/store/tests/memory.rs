@@ -1791,6 +1791,14 @@ async fn prompt_selection_is_bounded_and_emits_one_history_cap() {
         selection.entries
     );
     assert_eq!(caps[0]["omitted"], 75);
+    assert_eq!(caps[0]["kind"], "memory");
+    assert_eq!(caps[0]["decision"], "truncated");
+    assert_eq!(caps[0]["reason"], "history_cap");
+    assert_eq!(
+        caps[0]["budget"],
+        json!({"unit": "rows", "limit": 16, "used": 5}),
+        "the history cap names the 16-row window and the five emitted rows"
+    );
 }
 
 /// MEM-7: a caller-supplied `client_key` makes `memory.remember` idempotent — a retry returns
@@ -1844,6 +1852,16 @@ async fn a_client_key_makes_the_memory_write_idempotent() {
     tx.commit().await.expect("commit");
     assert!(!second.created, "a repeated client_key is not a new row");
     assert_eq!(second.record.id, first.record.id);
+    assert_eq!(
+        second.record.body, "the idempotent fact",
+        "the retry returns the original row's body, not the retry text"
+    );
+    assert_eq!(second.record.kind, first.record.kind);
+    assert_eq!(second.record.source, first.record.source);
+    assert_eq!(
+        second.record.created_at, first.record.created_at,
+        "the retry returns the original row's timestamp"
+    );
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND card_id = $2",
     )
@@ -4154,6 +4172,71 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
         max_stamped,
         Some(created_at),
         "every newly stamped row shares the digest written_at instant"
+    );
+}
+
+/// The empty-state retirement marker's four timestamps (`created_at`, `consolidated_at`,
+/// `valid_from` and `valid_until`) share one write instant, not SQL transaction start (`now()`).
+#[tokio::test]
+async fn retire_active_digest_timestamps_share_the_written_at_instant() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-retire-written-at").await;
+    remember(&db, &seed, seed.card, "the only fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let before = Utc::now();
+    // `before` is taken after the transaction starts, so SQL `now()` (transaction start) is
+    // `<= before`. Delay inside the transaction so the write-time stamp is strictly newer than
+    // `before`; only a write-time timestamp is `> before`.
+    sqlx::query("SELECT pg_sleep(0.05)")
+        .execute(&mut *tx)
+        .await
+        .expect("delay inside the transaction");
+    let marker = retire_active_digest_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("retire")
+        .expect("an active digest was retired");
+    tx.commit().await.expect("commit");
+
+    let (created_at, consolidated_at, valid_from, valid_until): (
+        chrono::DateTime<Utc>,
+        Option<chrono::DateTime<Utc>>,
+        Option<chrono::DateTime<Utc>>,
+        Option<chrono::DateTime<Utc>>,
+    ) = sqlx::query_as(
+        "SELECT created_at, consolidated_at, valid_from, valid_until
+           FROM work_package_memory
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(marker)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("marker timestamps");
+    assert!(
+        created_at > before,
+        "the marker created_at is the write instant, not the transaction start: {created_at} <= {before}"
+    );
+    assert_eq!(valid_from, Some(created_at));
+    assert_eq!(valid_until, Some(created_at));
+    assert_eq!(
+        consolidated_at,
+        Some(created_at),
+        "the marker consolidated_at shares the write instant with the other stamps"
     );
 }
 

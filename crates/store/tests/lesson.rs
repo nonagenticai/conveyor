@@ -749,7 +749,9 @@ async fn reprojecting_a_promoted_lesson_refuses_duplicate_anchors() {
 
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     let refused = promote_tx(&mut tx, tenant, inserted.id, None).await;
-    tx.rollback().await.expect("rollback");
+    // A Rust-level validation error leaves the transaction usable; commit so a write-then-error
+    // regression would stay visible instead of being hidden by a rollback.
+    tx.commit().await.expect("commit");
     assert!(
         matches!(refused, Err(LessonStoreError::EvidenceInsufficient(1))),
         "the recomputed count over duplicate anchors is one: {refused:?}"
@@ -795,6 +797,7 @@ async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
         .expect("promote");
     tx.commit().await.expect("commit");
     let version = promoted.version;
+    let promoted_updated_at = promoted.updated_at;
     let asset_id = promoted.promoted_asset_id.expect("asset id");
     let key = format!("lesson/{}", inserted.id);
 
@@ -817,6 +820,10 @@ async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
         .await
         .expect("delete the source row");
 
+    let before_reprojection = chrono::Utc::now();
+    // Sleep so the re-projection transaction's `now()` (transaction start) is strictly later
+    // than the earlier promotion's `updated_at`.
+    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     let repaired = promote_tx(&mut tx, tenant, inserted.id, None)
         .await
@@ -827,13 +834,24 @@ async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
         repaired.version, version,
         "re-projecting keeps the lesson version unchanged"
     );
+    assert!(
+        repaired.updated_at > before_reprojection,
+        "re-projection advances updated_at to the write instant: {} <= {}",
+        repaired.updated_at,
+        before_reprojection
+    );
+    assert!(
+        repaired.updated_at > promoted_updated_at,
+        "re-projection advances updated_at past the earlier promotion"
+    );
     assert_eq!(repaired.promoted_asset_id, Some(asset_id));
     assert_eq!(
         repaired.independent_count, 2,
         "the returned row carries the recomputed count"
     );
-    let stored: (i32, i64) = sqlx::query_as(
-        "SELECT independent_count, version FROM lesson WHERE tenant_id = $1 AND id = $2",
+    let stored: (i32, i64, chrono::DateTime<chrono::Utc>) = sqlx::query_as(
+        "SELECT independent_count, version, updated_at FROM lesson
+          WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(inserted.id)
@@ -841,9 +859,13 @@ async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
     .await
     .expect("read the lesson row");
     assert_eq!(
-        stored,
+        (stored.0, stored.1),
         (2, version),
         "the recomputed count is persisted with state and version unchanged"
+    );
+    assert_eq!(
+        stored.2, repaired.updated_at,
+        "the stored updated_at is the value the re-projection returned"
     );
     let source_meta: serde_json::Value =
         sqlx::query_scalar("SELECT meta FROM source WHERE tenant_id = $1 AND key = $2")
@@ -1551,7 +1573,9 @@ async fn review_refuses_a_legacy_stored_count_over_duplicate_refs() {
 
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     let refused = review_tx(&mut tx, tenant, id, "approved", reviewer, None).await;
-    tx.rollback().await.expect("rollback");
+    // A Rust-level validation error leaves the transaction usable; commit so a write-then-error
+    // regression would stay visible instead of being hidden by a rollback.
+    tx.commit().await.expect("commit");
     assert!(
         matches!(refused, Err(LessonStoreError::EvidenceInsufficient(1))),
         "approval recounts the stored evidence: {refused:?}"
@@ -1599,7 +1623,9 @@ async fn promote_refuses_a_legacy_stored_count_over_duplicate_refs() {
 
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     let refused = promote_tx(&mut tx, tenant, id, Some(reviewer)).await;
-    tx.rollback().await.expect("rollback");
+    // A Rust-level validation error leaves the transaction usable; commit so a write-then-error
+    // regression would stay visible instead of being hidden by a rollback.
+    tx.commit().await.expect("commit");
     assert!(
         matches!(refused, Err(LessonStoreError::EvidenceInsufficient(1))),
         "promotion recounts the stored evidence: {refused:?}"
@@ -2062,6 +2088,9 @@ async fn record_execution_lesson_matches_a_legacy_fingerprint_null_lesson() {
     let seeded = support::seed_tenant(&db.super_pool, "lesson-legacy-exec").await;
     let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
     let statement = "A legacy pre-fingerprint proposal with no run lesson";
+    // Surrounding whitespace in the stored row makes the match exercise the `btrim(statement)`
+    // trim on the legacy row rather than passing by exact byte equality.
+    let legacy_statement = format!("  {statement}  ");
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     let legacy: Uuid = sqlx::query_scalar(
         "INSERT INTO lesson (tenant_id, programme_id, statement, evidence, independent_count, \
@@ -2070,7 +2099,7 @@ async fn record_execution_lesson_matches_a_legacy_fingerprint_null_lesson() {
     )
     .bind(tenant.as_uuid())
     .bind(seeded.programme)
-    .bind(statement)
+    .bind(&legacy_statement)
     .bind(json!([
         {"kind": "card", "id": seeded.card},
         {"kind": "run", "id": seeded.run},

@@ -978,8 +978,9 @@ async fn record_run_memory(
 ///
 /// Both reapers (`run.reap` and the process `process.step` sweep) fail runs with one bulk
 /// statement. The row and its card's consolidation job still belong to the same transaction, so
-/// they read the row back here and reuse the one writer. A run that vanished, is not terminal or
-/// is card-less writes nothing, exactly as the transition helpers behave.
+/// they read the row back here and reuse the one writer. A run that vanished or is not terminal
+/// writes nothing; a failed card-less root run still records its execution lesson but writes no
+/// memory row and enqueues no consolidation job, exactly as the transition helpers behave.
 pub(crate) async fn record_run_memory_for_id_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

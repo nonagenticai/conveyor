@@ -559,6 +559,7 @@ async fn the_compile_escapes_memory_and_prior_step_text_and_records_step_manifes
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_recipe_without_a_memory_section_compiles_no_memory_or_prior_steps_through_the_manifest()
 {
+    let _guard = ENV_LOCK.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)

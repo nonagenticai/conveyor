@@ -5895,12 +5895,23 @@ pub async fn close_retro_tx(
             .and_then(Value::as_bool)
             .unwrap_or(false)
             || finding.get("kind").and_then(Value::as_str) == Some("systemic");
+        struct PendingKata {
+            signature: String,
+            title: String,
+            rationale: String,
+            target_ref: Value,
+            prediction: Value,
+            binding_id: Uuid,
+            threshold: Option<f64>,
+        }
+        let mut pending_kata: Option<PendingKata> = None;
         let lesson_meta = if systemic {
             // A systemic finding names the improvement it believes is worth opening. When it also
             // names the binding the kata would run on and a pre-registered prediction, the close
             // emits the typed candidate — one kata, one `proposed` candidate row — in this
-            // transaction. A marker without them stays the lesson's note; `kata.open` remains the
-            // only path that makes a kata measurable.
+            // transaction, AFTER the lesson insert succeeds so a duplicate close cannot leave an
+            // orphan candidate behind. A marker without them stays the lesson's note; `kata.open`
+            // remains the only path that makes a kata measurable.
             let kata = finding.get("kata").cloned().unwrap_or(Value::Null);
             let signature = kata
                 .get("signature")
@@ -5937,26 +5948,15 @@ pub async fn close_retro_tx(
                     .is_some_and(|object| !object.is_empty()),
             ) {
                 let threshold = prediction.get("threshold").and_then(Value::as_f64);
-                crate::kata::open_retro_candidate_tx(
-                    &mut *conn,
-                    tenant,
-                    &signature,
-                    &title,
-                    &rationale,
-                    &target_ref,
-                    &prediction,
+                pending_kata = Some(PendingKata {
+                    signature: signature.clone(),
+                    title: title.clone(),
+                    rationale: rationale.clone(),
+                    target_ref: target_ref.clone(),
+                    prediction: prediction.clone(),
                     binding_id,
                     threshold,
-                )
-                .await
-                .map_err(|error| {
-                    tracing::error!(
-                        ?error,
-                        finding = %key,
-                        "close the retro: open its kata candidate"
-                    );
-                    PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key.clone()))
-                })?;
+                });
             }
             serde_json::json!({
                 "kata_candidate": {
@@ -5970,11 +5970,12 @@ pub async fn close_retro_tx(
         } else {
             serde_json::json!({})
         };
-        sqlx::query(
+        let inserted_lesson: Option<Uuid> = sqlx::query_scalar(
             "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
                                  evidence, independent_count, state, source, meta, fingerprint)
              VALUES ($1, $2, $3, $4, $5, $6, $7, 'proposed', 'retro', $8, $9)
-             ON CONFLICT DO NOTHING",
+             ON CONFLICT DO NOTHING
+             RETURNING id",
         )
         .bind(tenant.as_uuid())
         .bind(cadence.programme_id)
@@ -5985,8 +5986,36 @@ pub async fn close_retro_tx(
         .bind(independent_count)
         .bind(&lesson_meta)
         .bind(&fingerprint)
-        .execute(&mut *conn)
+        .fetch_optional(&mut *conn)
         .await?;
+        if inserted_lesson.is_none() {
+            return Err(PlanStoreError::Conflict {
+                what: "lesson",
+                why: "the statement or finding key is already stored",
+            });
+        }
+        if let Some(kata) = pending_kata {
+            crate::kata::open_retro_candidate_tx(
+                &mut *conn,
+                tenant,
+                &kata.signature,
+                &kata.title,
+                &kata.rationale,
+                &kata.target_ref,
+                &kata.prediction,
+                kata.binding_id,
+                kata.threshold,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(
+                    ?error,
+                    finding = %key,
+                    "close the retro: open its kata candidate"
+                );
+                PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key.clone()))
+            })?;
+        }
     }
     sqlx::query(
         "UPDATE card

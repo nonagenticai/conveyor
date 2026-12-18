@@ -609,23 +609,23 @@ async fn a_failed_root_run_records_a_proposed_execution_lesson() {
     assert_eq!(meta["error_class"], "capability_not_ready");
 
     // A succeeded run records the attempt row but no failure lesson.
-    let db = support::TestDb::fresh().await;
-    let seed = support::seed_tenant(&db.super_pool, "run-mem-lesson-ok").await;
-    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+    let ok_db = support::TestDb::fresh().await;
+    let ok_seed = support::seed_tenant(&ok_db.super_pool, "run-mem-lesson-ok").await;
+    let mut tx = begin_scoped(&ok_db.runtime, tenant(&ok_seed))
         .await
         .expect("scope");
-    store::run::transition_run_tx(&mut tx, tenant(&seed), seed.run, RunStatus::Running)
+    store::run::transition_run_tx(&mut tx, tenant(&ok_seed), ok_seed.run, RunStatus::Running)
         .await
         .expect("running");
-    store::run::transition_run_tx(&mut tx, tenant(&seed), seed.run, RunStatus::Succeeded)
+    store::run::transition_run_tx(&mut tx, tenant(&ok_seed), ok_seed.run, RunStatus::Succeeded)
         .await
         .expect("succeeded");
     tx.commit().await.expect("commit");
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM lesson WHERE tenant_id = $1 AND source = 'execution'",
     )
-    .bind(seed.tenant)
-    .fetch_one(&db.super_pool)
+    .bind(ok_seed.tenant)
+    .fetch_one(&ok_db.super_pool)
     .await
     .expect("count lessons");
     assert_eq!(count, 0, "a succeeded run teaches no failure lesson");

@@ -31,6 +31,7 @@ struct Stub {
     ingested: IngestLog,
     attempts: IngestLog,
     pruned: PruneLog,
+    prune_attempts: Arc<AtomicUsize>,
     store_available: Arc<AtomicBool>,
     create_calls: Arc<AtomicUsize>,
     fail_next_ingest: Arc<AtomicBool>,
@@ -47,6 +48,7 @@ impl Default for Stub {
             ingested: Arc::new(Mutex::new(Vec::new())),
             attempts: Arc::new(Mutex::new(Vec::new())),
             pruned: Arc::new(Mutex::new(Vec::new())),
+            prune_attempts: Arc::new(AtomicUsize::new(0)),
             store_available: Arc::new(AtomicBool::new(true)),
             create_calls: Arc::new(AtomicUsize::new(0)),
             fail_next_ingest: Arc::new(AtomicBool::new(false)),
@@ -196,6 +198,7 @@ async fn prune(
     Path(source): Path<String>,
     Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> (StatusCode, axum::Json<Value>) {
+    state.prune_attempts.fetch_add(1, Ordering::SeqCst);
     if state.fail_prune.swap(false, Ordering::SeqCst) {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -754,6 +757,11 @@ async fn a_prune_failure_after_commit_does_not_fail_the_job_or_roll_back() {
         .expect("a prune failure is best-effort");
     assert_eq!(stub.ingested.lock().expect("lock").len(), 1);
     assert!(stub.pruned.lock().expect("lock").is_empty());
+    assert_eq!(
+        stub.prune_attempts.load(Ordering::SeqCst),
+        1,
+        "the post-commit prune was attempted"
+    );
     let digest_rows: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM work_package_memory
           WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
@@ -1228,6 +1236,60 @@ async fn an_empty_active_set_retires_the_stale_digest_for_prompt_and_recall() {
         selection.lines.is_empty(),
         "no active memory means no prompt memory line: {:?}",
         selection.lines
+    );
+    let marker: Option<(Uuid, bool, bool, Option<Uuid>)> = sqlx::query_as(
+        "SELECT id,
+                COALESCE(meta->>'empty' = 'true', false),
+                valid_from = valid_until,
+                supersedes_id
+           FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
+            AND meta->>'empty' = 'true'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_f)
+    .fetch_optional(&db.super_pool)
+    .await
+    .expect("read the empty-state marker row");
+    let (marker_id, is_empty, bounds_equal, marker_supersedes) =
+        marker.expect("the empty-state marker row exists");
+    assert!(is_empty, "the marker row records meta.empty = true");
+    assert!(
+        bounds_equal,
+        "the marker row has an empty validity window (valid_from = valid_until)"
+    );
+    assert_ne!(marker_id, old_digest_id, "the marker is a new digest row");
+    assert_eq!(
+        marker_supersedes,
+        Some(old_digest_id),
+        "the marker row supersedes the stale digest"
+    );
+    let latest_meta = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let meta = conveyor_store::memory::latest_digest_meta_tx(
+            &mut tx,
+            tenant,
+            card_f,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("latest digest meta");
+        tx.commit().await.expect("commit");
+        meta
+    };
+    assert!(
+        latest_meta.is_none(),
+        "the retired marker is not an active digest: {latest_meta:?}"
+    );
+    assert!(
+        selection
+            .entries
+            .iter()
+            .all(|entry| entry["id"] != json!(old_digest_id)),
+        "no prompt manifest entry names the retired digest: {:?}",
+        selection.entries
     );
 
     let recalled = invoke_action(
@@ -1832,6 +1894,16 @@ async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
         second.create_calls.load(Ordering::SeqCst),
         0,
         "no memory store was created"
+    );
+    let cached_store_rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM tenant_memory_store WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("tenant memory store rows");
+    assert_eq!(
+        cached_store_rows, 0,
+        "no cached tenant memory store row is written without an existing store"
     );
 
     // Phase 2: remove the token too. The no-op path cannot resolve its prune prerequisites at

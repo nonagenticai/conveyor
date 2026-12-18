@@ -131,6 +131,72 @@ async fn close(db: &support::TestDb, f: &Fixture) -> Result<(), PlanStoreError> 
     outcome
 }
 
+/// Close in a transaction that commits even when `close_retro_tx` returns a Rust-level validation
+/// error. Such an error leaves the transaction usable; committing makes any write-before-error
+/// regression visible to the assertions instead of hidden by a rollback.
+async fn close_committing_error(db: &support::TestDb, f: &Fixture) -> Result<(), PlanStoreError> {
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let outcome = spine::close_retro_tx(&mut tx, f.tenant, f.cadence).await;
+    tx.commit().await.expect("commit");
+    outcome
+}
+
+/// Seed one active job binding for a systemic finding's kata candidate.
+async fn active_binding(db: &support::TestDb, tenant: TenantId) -> Uuid {
+    let tenant_id = tenant.as_uuid();
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name)
+         VALUES ($1, 'retro_delivery', 'Delivery') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status)
+         VALUES ($1, 'retro_kata_job', $2, 'delivery', 'Retro kata job', 'active')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(industry)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed job");
+    let release_hash = "d".repeat(64);
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job)
+    .bind(&release_hash)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed release");
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title)
+         VALUES ($1, 'retro_kata_process', 'Retro kata process') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process");
+    sqlx::query_scalar(
+        "INSERT INTO job_binding
+             (tenant_id, job_id, release_id, release_hash, release_snapshot,
+              process_id, executor_kind, status)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, 'procedure', 'active') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job)
+    .bind(release)
+    .bind(&release_hash)
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed active binding")
+}
+
 #[tokio::test]
 async fn retro_card_is_the_coachs() {
     let db = support::TestDb::fresh().await;
@@ -202,7 +268,7 @@ async fn retro_cannot_close_without_lessons() {
     .await;
     lesson(&db, &f, "F1").await;
 
-    match close(&db, &f).await {
+    match close_committing_error(&db, &f).await {
         Err(PlanStoreError::Illegal(PlanError::RetroFindingWithoutLesson(key))) => {
             assert_eq!(key, "F2", "the refusal names the finding without a lesson")
         }
@@ -274,7 +340,7 @@ async fn close_retro_counts_distinct_evidence_anchors() {
         }]),
     )
     .await;
-    let refused = close(&db, &f).await;
+    let refused = close_committing_error(&db, &f).await;
     assert!(
         matches!(refused, Err(PlanStoreError::Conflict { .. })),
         "one distinct anchor is not a lesson: {refused:?}"
@@ -297,7 +363,7 @@ async fn close_retro_counts_distinct_evidence_anchors() {
         }]),
     )
     .await;
-    let refused = close(&db, &f).await;
+    let refused = close_committing_error(&db, &f).await;
     assert!(
         matches!(refused, Err(PlanStoreError::Conflict { .. })),
         "a duplicate string ref is one anchor: {refused:?}"
@@ -353,7 +419,7 @@ async fn an_incomplete_finding_is_not_skipped_by_an_unrelated_tenant_lesson() {
     tx.commit().await.expect("commit");
 
     findings(&db, &f, json!([{"key": "F1", "statement": statement}])).await;
-    match close(&db, &f).await {
+    match close_committing_error(&db, &f).await {
         Err(PlanStoreError::Illegal(PlanError::RetroFindingIncomplete(key))) => {
             assert_eq!(key, "F1", "the refusal names the incomplete finding");
         }
@@ -659,7 +725,7 @@ async fn a_duplicate_anchor_finding_is_refused_even_when_its_statement_exists_el
         }]),
     )
     .await;
-    let refused = close(&db, &f).await;
+    let refused = close_committing_error(&db, &f).await;
     assert!(
         matches!(refused, Err(PlanStoreError::Conflict { .. })),
         "one cited card twice is one independent reference: {refused:?}"
@@ -963,5 +1029,120 @@ async fn program_lesson_list_omits_an_excluded_lesson() {
         ids,
         vec![kept],
         "an excluded lesson is omitted from the programme read path"
+    );
+}
+
+/// A concurrent duplicate close hits the lesson insert's conflict and returns `Conflict` without
+/// opening a second (orphan) kata candidate; the settled sequential close is an idempotent no-op.
+#[tokio::test]
+async fn a_duplicate_retro_close_returns_conflict_and_leaves_one_kata_candidate() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let binding = active_binding(&db, f.tenant).await;
+    open(&db, &f).await;
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F-SYS",
+            "statement": "the lease proof was missing again",
+            "evidence": ["retro:note-1", "retro:note-2"],
+            "systemic": true,
+            "kata": {
+                "signature": "lease-proof-close-race",
+                "title": "Pin the lease proof",
+                "rationale": "the same gap recurred",
+                "target_ref": {"kind": "procedure", "id": "lease"},
+                "prediction": {"threshold": 0.5},
+                "job_binding_id": binding.to_string(),
+            }
+        }]),
+    )
+    .await;
+
+    // First close writes the lesson, kata and candidate, but holds its transaction open.
+    let mut tx1 = begin_scoped(&db.owner, f.tenant).await.expect("scope 1");
+    spine::close_retro_tx(&mut tx1, f.tenant, f.cadence)
+        .await
+        .expect("first close");
+
+    // Second close: its pre-checks cannot see tx1's uncommitted lesson, so it reaches the lesson
+    // INSERT and waits on the first transaction's unique-index entry.
+    let mut tx2 = begin_scoped(&db.owner, f.tenant).await.expect("scope 2");
+    let second = {
+        let close_second = spine::close_retro_tx(&mut tx2, f.tenant, f.cadence);
+        let release_first = async {
+            for _ in 0..500 {
+                let waiting: i64 = sqlx::query_scalar(
+                    "SELECT count(*) FROM pg_stat_activity
+                      WHERE datname = current_database()
+                        AND wait_event_type = 'Lock'",
+                )
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("read pg_stat_activity");
+                if waiting > 0 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+            tx1.commit().await.expect("commit the first close");
+        };
+        let (second, ()) = tokio::join!(close_second, release_first);
+        second
+    };
+    tx2.rollback().await.expect("rollback the second close");
+    assert!(
+        matches!(second, Err(PlanStoreError::Conflict { what: "lesson", .. })),
+        "the concurrent duplicate close is a lesson conflict: {second:?}"
+    );
+
+    // One lesson, one kata, one candidate — no orphan from the refused close.
+    let lessons: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count lessons");
+    assert_eq!(
+        lessons, 1,
+        "the refused duplicate close inserted no second lesson"
+    );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(f.tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count katas");
+    assert_eq!(katas, 1, "one kata");
+    let candidates: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM kata_candidate WHERE tenant_id = $1")
+            .bind(f.tenant.as_uuid())
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count kata candidates");
+    assert_eq!(candidates, 1, "no orphan candidate from the refused close");
+
+    // A settled sequential duplicate close is a no-op and adds nothing.
+    close(&db, &f)
+        .await
+        .expect("a settled duplicate close is idempotent");
+    let lessons: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count lessons after the settled close");
+    assert_eq!(lessons, 1, "the settled close inserted no lesson");
+    let candidates: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM kata_candidate WHERE tenant_id = $1")
+            .bind(f.tenant.as_uuid())
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count candidates after the settled close");
+    assert_eq!(
+        candidates, 1,
+        "the settled close opened no orphan candidate"
     );
 }

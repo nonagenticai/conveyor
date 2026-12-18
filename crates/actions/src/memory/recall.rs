@@ -62,9 +62,10 @@ pub struct MemoryRecallOut {
     /// True when a cold query was issued and the semantic half could not be searched.
     pub degraded: bool,
     /// Diagnostics for the semantic half, populated only when a cold `query` was issued: a
-    /// `digest_stale` warning when stale cold hits were dropped or when the card has no current
-    /// digest matching the live active memory, and the detail of why strata was unavailable when
-    /// `degraded` is true. With no query, this is empty.
+    /// `digest_stale` warning when stale cold hits were dropped, when the current digest has not
+    /// been ingested yet, or when the card has no current digest matching the live active memory,
+    /// and the detail of why strata was unavailable when `degraded` is true. With no query, this
+    /// is empty.
     pub warnings: Vec<String>,
 }
 
@@ -148,7 +149,12 @@ async fn memory_recall(
                 let before = hits.len();
                 cold = hits
                     .into_iter()
-                    .filter(|hit| identity.as_ref().is_some_and(|id| hit_is_current(hit, id)))
+                    .filter(|hit| match &identity {
+                        ColdIdentityState::Current(identity) => hit_is_current(hit, identity),
+                        ColdIdentityState::NotIngested | ColdIdentityState::NoCurrentDigest => {
+                            false
+                        }
+                    })
                     .collect();
                 let dropped = before - cold.len();
                 if dropped > 0 {
@@ -156,12 +162,20 @@ async fn memory_recall(
                         "digest_stale: dropped {dropped} stale cold hit(s); the digest does not \
                          match the current live memory"
                     ));
-                } else if identity.is_none() {
-                    warnings.push(
-                        "digest_stale: the card has no current digest matching the live active \
-                         memory; cold hits cannot be served"
-                            .to_owned(),
-                    );
+                } else {
+                    match identity {
+                        ColdIdentityState::Current(_) => {}
+                        ColdIdentityState::NotIngested => warnings.push(
+                            "digest_stale: the current digest has not been ingested yet; cold hits \
+                             cannot be served"
+                                .to_owned(),
+                        ),
+                        ColdIdentityState::NoCurrentDigest => warnings.push(
+                            "digest_stale: the card has no current digest matching the live active \
+                             memory; cold hits cannot be served"
+                                .to_owned(),
+                        ),
+                    }
                 }
             }
             Err(ColdError::Unauthorized(detail)) => {
@@ -219,24 +233,38 @@ async fn digest_truncation_is_current(
     Ok(rows_content_hash(&rows) == recorded)
 }
 
+/// The state of the card's newest active digest against the live hot-row state.
+enum ColdIdentityState {
+    /// A digest matches the live active rows and has been ingested: cold hits can be served
+    /// against its recorded `source_run`.
+    Current(ColdIdentity),
+    /// A digest matches the live active rows by content hash but has not been ingested yet (no
+    /// recorded `source_run`), so no cold hit can be current.
+    NotIngested,
+    /// There is no current digest matching the live active rows.
+    NoCurrentDigest,
+}
+
 /// Validate cold hits against the current digest row and the live hot-row state.
 ///
-/// `None` means there is no current digest that reflects the live active rows: every cold hit
-/// is stale. A digest matches the live state only when its metadata carries the card's
-/// canonical `source_id`, a `source_run`, and the `content_hash` of the active rows now.
+/// [`ColdIdentityState::NoCurrentDigest`] means there is no digest that reflects the live
+/// active rows: every cold hit is stale. A digest matches the live state only when its metadata
+/// carries the card's canonical `source_id`, a `source_run`, and the `content_hash` of the
+/// active rows now; a digest whose content hash matches but that has no recorded `source_run`
+/// is [`ColdIdentityState::NotIngested`].
 async fn cold_identity(
     tx: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
     digest_meta: Option<&Value>,
     as_of: DateTime<Utc>,
-) -> Result<Option<ColdIdentity>, MemoryStoreError> {
+) -> Result<ColdIdentityState, MemoryStoreError> {
     let Some(meta) = digest_meta else {
-        return Ok(None);
+        return Ok(ColdIdentityState::NoCurrentDigest);
     };
     let rows = active_for_consolidation_tx(&mut *tx, tenant, card_id, as_of).await?;
     if rows.is_empty() {
-        return Ok(None);
+        return Ok(ColdIdentityState::NoCurrentDigest);
     }
     // The digest's recorded content hash is the hash of the active rows (`digest()` records the
     // same `rows_content_hash`); computing it directly avoids building a full digest body just
@@ -245,9 +273,15 @@ async fn cold_identity(
     let Some(source_run) =
         conveyor_store::memory::ingested_digest_source_run(meta, card_id, &current_hash)
     else {
-        return Ok(None);
+        return Ok(
+            if meta.get("content_hash").and_then(Value::as_str) == Some(current_hash.as_str()) {
+                ColdIdentityState::NotIngested
+            } else {
+                ColdIdentityState::NoCurrentDigest
+            },
+        );
     };
-    Ok(Some(ColdIdentity {
+    Ok(ColdIdentityState::Current(ColdIdentity {
         source_id: digest_source_id(card_id),
         source_run,
     }))

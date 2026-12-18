@@ -538,6 +538,12 @@ async fn approving_a_zero_ref_execution_lesson_returns_insufficient_evidence() {
         .await;
     assert_eq!(status, 422, "{body}");
     assert_eq!(body["type"], "lesson_evidence_insufficient", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("counted 0 independent evidence")),
+        "the refusal reports the zero evidence count: {body}"
+    );
     assert_eq!(
         lesson_state(&pg, tenant, row.id).await,
         "proposed",
@@ -1270,6 +1276,27 @@ async fn promoting_an_already_promoted_lesson_backfills_a_missing_source_project
     assert_eq!(passages[0]["content"], statement, "{source}");
     assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
     assert_eq!(passages[0]["enabled"], true, "{source}");
+    let recorded_asset: Option<Uuid> =
+        sqlx::query_scalar("SELECT promoted_asset_id FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the lesson's recorded governed asset");
+    let recorded_asset = recorded_asset.expect("promoted lesson records its governed asset");
+    let asset_count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count governed assets for the lesson");
+    assert_eq!(asset_count, 1, "exactly one governed asset for the lesson");
+    assert_eq!(
+        source["origin"]["governed_asset_id"],
+        recorded_asset.to_string(),
+        "the repaired source names the lesson's recorded governed asset: {source}"
+    );
 
     // A second promote with the projection now present is a no-op: no source version bump and
     // no duplicate passage.
@@ -1495,6 +1522,42 @@ async fn lessons_promote_action_repairs_a_stale_passage() {
         passages,
         vec![(0, statement.to_owned(), "reviewed".to_owned(), true)],
         "one repaired enable-reviewed passage carries the lesson statement"
+    );
+    let recorded_asset: Option<Uuid> =
+        sqlx::query_scalar("SELECT promoted_asset_id FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the lesson's recorded governed asset");
+    let recorded_asset = recorded_asset.expect("promoted lesson records its governed asset");
+    let asset_count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM governed_asset WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count governed assets for the lesson");
+    assert_eq!(
+        asset_count, 1,
+        "the repair creates no second governed asset"
+    );
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:alice",
+            json!({"id": source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let source = output(&body);
+    assert_eq!(
+        source["origin"]["governed_asset_id"],
+        recorded_asset.to_string(),
+        "the repaired source names the lesson's recorded governed asset: {source}"
     );
 
     running.shutdown().await;
@@ -1741,6 +1804,17 @@ async fn an_excluded_lesson_is_hidden_and_cannot_be_reviewed_or_promoted() {
             .await
             .expect("count sources");
     assert_eq!(sources, 0, "a refused promotion writes no source");
+    let jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count memory.consolidate jobs");
+    assert_eq!(
+        jobs, 0,
+        "a lesson exclusion enqueues no memory.consolidate job"
+    );
 
     running.shutdown().await;
 }
