@@ -48,7 +48,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -86,7 +87,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -124,7 +126,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -162,7 +165,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -200,7 +204,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -238,7 +243,46 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
+      ],
+      "credential_alias": null,
+      "namespace": null
+    },
+    {
+      "agent_key": "code_duplication_analysis",
+      "toolkit_key": "coding",
+      "effect_ceiling": "write",
+      "expected_tools": [
+        "jobs_create",
+        "jobs_get",
+        "jobs_cancel",
+        "jobs_events",
+        "workspace_create",
+        "workspace_status",
+        "workspace_tree",
+        "workspace_read",
+        "workspace_search",
+        "workspace_apply",
+        "workspace_import",
+        "workspace_diff",
+        "workspace_symbols",
+        "workspace_list",
+        "workspace_delete",
+        "workspace_restore",
+        "jobs_list",
+        "jobs_files",
+        "workspace_blob",
+        "workspace_revisions",
+        "workspace_checkpoint",
+        "github_call",
+        "capabilities_get",
+        "workspace_graph",
+        "workspace_diagrams",
+        "workspace_architecture",
+        "workspace_traceability",
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -276,7 +320,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -314,7 +359,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -352,7 +398,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -390,7 +437,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -428,7 +476,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -466,7 +515,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -504,7 +554,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -542,7 +593,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -580,7 +632,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -618,7 +671,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -656,7 +710,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -694,7 +749,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -732,7 +788,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -770,7 +827,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -808,7 +866,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -846,7 +905,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -884,7 +944,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -922,7 +983,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -960,7 +1022,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -998,7 +1061,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1036,7 +1100,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1074,7 +1139,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1112,7 +1178,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1150,7 +1217,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1188,7 +1256,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1226,7 +1295,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1264,7 +1334,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1302,7 +1373,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1340,7 +1412,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1378,7 +1451,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1416,7 +1490,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null
@@ -1454,7 +1529,8 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact"
+        "workspace_impact",
+        "jobs_artifacts"
       ],
       "credential_alias": null,
       "namespace": null

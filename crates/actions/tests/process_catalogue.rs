@@ -1,4 +1,4 @@
-//! S13 — the shipped 288-process catalogue executes end to end.
+//! S13 — the shipped 292-process catalogue executes end to end.
 //!
 //! The store test proves the catalogue imports twice and publishes. This proves a process from
 //! it **runs**: `bug_analysis.READY` (an agent step judged by laya, then a computed `cards.move`)

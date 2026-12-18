@@ -257,9 +257,9 @@ def live1_errors(evidence: Path) -> list[str]:
                 f"LIVE.1: role-text.json: {key} role text differs from seed/role-agents.json"
             )
     process_agents = role_text.get("process_agents") or []
-    if len(process_agents) != 38:
+    if len(process_agents) != 39:
         errors.append(
-            f"LIVE.1: role-text.json records {len(process_agents)} process agents, expected 38"
+            f"LIVE.1: role-text.json records {len(process_agents)} process agents, expected 39"
         )
 
     # The declaration is the source of the grant counts: the applied grants (coding bindings and

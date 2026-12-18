@@ -57,6 +57,7 @@ CODING_AGENTS = (
     "bdd_test_improvement",
     "bug_analysis",
     "change_impact_analysis",
+    "code_duplication_analysis",
     "code_quality_analysis",
     "code_smell_refactoring",
     "consistency_analysis",
