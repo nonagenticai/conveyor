@@ -923,10 +923,9 @@ enum CodingDuplicationReport {
 #[serde(rename_all = "snake_case")]
 #[allow(dead_code)]
 enum CodingDuplicationMode {
-    /// Exact `/5` behavior with bounded caps and quotas (the default).
+    // snake_case wire values: bounded / exhaustive.
     #[default]
     Bounded,
-    /// Complete enumeration/representation/candidate/verification discovery.
     Exhaustive,
 }
 

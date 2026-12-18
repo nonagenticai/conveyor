@@ -1117,15 +1117,22 @@ async fn writer_agent_cannot_fetch_full_artifact() {
         .expect("inference requests")
         .clone();
     let request_text = serde_json::to_string(&inference).expect("inference request JSON");
+    let tools: BTreeSet<String> = inference
+        .iter()
+        .flat_map(|request| request["tools"].as_array().into_iter().flatten())
+        .filter_map(|tool| tool["function"]["name"].as_str())
+        .map(str::to_owned)
+        .collect();
     for forbidden in [
         "coding_jobs.artifacts",
         "coding_jobs.get",
         "jobs_artifacts",
         "jobs_get",
+        "tools.call",
     ] {
         assert!(
-            !request_text.contains(forbidden),
-            "the writer inference request exposes no {forbidden:?} tool: {request_text}"
+            !tools.contains(forbidden),
+            "the writer inference request exposes no {forbidden:?} tool: {tools:?}"
         );
     }
     let context = serde_json::to_string(&inference).expect("inference JSON");
