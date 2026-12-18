@@ -1529,6 +1529,7 @@ async fn studio_render_start(
             content_type: "application/json",
             kind: "document",
             project_id: record.project_id,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,

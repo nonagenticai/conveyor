@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # @verify=CONV.COD.5 — the #2785 live wiring and no-bash broker proof harness is present.
-# @verify=COD-DUP5-PROBE — the coding live proof harness, presence harness and docs mirror the
-# coding service's `coding.duplication/5` capability surface (analyze_options, analyze_blocks,
-# block thresholds, `coding.duplication/5`, and the `jobs_artifacts` toolkit tool).
-# @verify=COD-DUP5-DIGEST — docs/SPEC_V2.md §11.3 names `coding.duplication/5`, engine 5.0.0,
-# the unchanged `/4` request schema and `coding_jobs.artifacts`; SPEC_V2_SHA256 and every
-# CODING-DRILL test pin equal the sha256 of its file.
-# @verify=COD-DUP5-PUBLISH — the coding toolkit declares 29 tools including `jobs_artifacts`,
-# the registry mirrors agree, and the catalogue embeds `code_duplication_analysis`.
+# @verify=COD-DUP6-PROBE — the coding live proof harness, presence harness and docs mirror the
+# coding service's `coding.duplication/6` capability surface (analyze_options, analyze_blocks,
+# analyze_exhaustive, duplication_modes, block thresholds, `coding.duplication/6`, the bounded
+# summary-projection jobs_list helper and the `jobs_artifacts` toolkit tool).
+# @verify=COD-DUP6-DIGEST — docs/SPEC_V2.md §11.3 names `coding.duplication/6`, engine 6.0.0,
+# exhaustive modes and budget-incomplete disclosure, plus `coding_jobs.artifacts`;
+# SPEC_V2_SHA256 and every CODING-DRILL test pin equal the sha256 of its file.
+# @verify=COD-DUP6-PUBLISH — the coding toolkit declares 29 tools including `jobs_artifacts`,
+# the registry mirrors agree, every code_duplication_analysis process action is registered, and
+# the process sends mode exhaustive with discovery/budget disclosure.
 #
 # Bounded CI-runnable presence check (no live cluster, kubectl, SSH or coding job): proves the
 # harness files exist and are executable, parse cleanly, the coding toolkit carries its 29 tools
-# including `jobs_artifacts` and the round-4/5 capabilities actions are declared, the spec
+# including `jobs_artifacts` and the round-4/6 capabilities actions are declared, the spec
 # digest and test pins agree, the catalogue embeds `code_duplication_analysis`, and the live
 # proof script prints the CONV.COD.5 ok line on success. Live execution against deployed
 # conveyor is deferred to the #2785 acceptance gate (see issue #2826 Dependencies
@@ -69,12 +71,26 @@ for marker in (
     "jobs_cancel",
     "analyze_options",
     "analyze_blocks",
+    "analyze_exhaustive",
+    "duplication_modes",
     "block_min_tokens",
     "block_min_lines",
-    "coding.duplication/5",
+    "coding.duplication/6",
+    "coding_jobs.artifacts",
     "jobs_artifacts",
+    "exhaustive",
+    "budget_exhausted",
+    "discovery",
+    "jobs_list_page_is_bounded",
+    "jobs_list_request",
+    "duplication_store_payload",
+    "--duplication-rollout",
 ):
     assert marker in source, f"coding_live_proof.py lacks the {marker} scenario"
+subprocess.run(
+    [sys.executable, "-I", "scripts/ci/tests/test_coding_live_proof.py"],
+    check=True,
+)
 
 toolkit = json.loads((root / "seed/toolkits/coding.json").read_text(encoding="utf-8"))
 tools = {tool["key"]: tool for tool in toolkit["tools"]}
@@ -110,16 +126,33 @@ for action in (
 ):
     assert action in names, f"actions.json lacks {action}"
 
-# COD-DUP5-DIGEST: the spec mirror, the digest pin and the CODING-DRILL test pins agree.
+# COD-DUP6-PUBLISH: every action the code_duplication_analysis process calls is registered.
+process_yaml = (root / "seed/processes/types/code_duplication_analysis.yaml").read_text(
+    encoding="utf-8"
+)
+process_actions = set(re.findall(r"^\s*action:\s*([A-Za-z0-9_.-]+)", process_yaml, re.M))
+assert process_actions, "code_duplication_analysis.yaml declares no process actions"
+for action in sorted(process_actions):
+    assert action in names, f"actions.json lacks code_duplication_analysis action {action}"
+assert re.search(r'mode:\s*"?exhaustive"?', process_yaml), (
+    "code_duplication_analysis.yaml does not dispatch mode exhaustive"
+)
+for token in ("coding.duplication/6", "6.0.0", "budget_exhausted"):
+    assert token in process_yaml, (
+        f"code_duplication_analysis.yaml lacks {token!r} disclosure/profile"
+    )
+
+# COD-DUP6-DIGEST: the spec mirror, the digest pin and the CODING-DRILL test pins agree.
 spec = (root / "docs/SPEC_V2.md").read_text(encoding="utf-8")
 start = spec.find("### 11.3 The broker")
 end = spec.find("### 11.4", start)
 assert start >= 0 and end > start, "docs/SPEC_V2.md lacks §11.3"
 section = spec[start:end]
 for token in (
-    "coding.duplication/5",
-    "coding-duplication` 5.0.0",
-    "unchanged from `coding.duplication/4`",
+    "coding.duplication/6",
+    "coding-duplication` 6.0.0",
+    "exhaustive",
+    "budget_exhausted",
     "coding_jobs.artifacts",
 ):
     assert token in section, f"docs/SPEC_V2.md §11.3 lacks {token!r}"
@@ -141,7 +174,7 @@ for relative, expected in pinned.items():
         f"{relative} sha256 is {actual}, test-pins.json pins {expected}; refresh the pin"
     )
 
-# COD-DUP5-PUBLISH: registry mirrors agree and the catalogue embeds the duplication type.
+# COD-DUP6-PUBLISH: registry mirrors agree and the catalogue embeds the duplication type.
 subprocess.run(
     [sys.executable, "-I", "scripts/check-registry-invariants.py", "--root", ".", "--quiet"],
     check=True,
@@ -158,6 +191,6 @@ print("coding live proof harness present and valid (no live calls)")
 PY
 
 echo "ok: CONV.COD.5 the #2785 live wiring harness is present, parseable and backed by the 29-tool toolkit (live execution deferred to #2785)"
-echo "ok: COD-DUP5-PROBE the live capabilities probe asserts runner_capabilities.analyze_blocks, the duplication block thresholds, coding.duplication/5 and the jobs_artifacts toolkit tool"
-echo "ok: COD-DUP5-DIGEST docs/SPEC_V2.md §11.3 mirrors coding.duplication/5 and the SPEC_V2_SHA256 and CODING-DRILL test pins equal their file sha256 values"
-echo "ok: COD-DUP5-PUBLISH the coding toolkit declares 29 tools including jobs_artifacts, the registry mirrors agree and the catalogue embeds code_duplication_analysis"
+echo "ok: COD-DUP6-PROBE the live capabilities probe asserts runner_capabilities.analyze_exhaustive, duplication_modes, coding.duplication/6, bounded jobs_list and the jobs_artifacts toolkit tool"
+echo "ok: COD-DUP6-DIGEST docs/SPEC_V2.md §11.3 mirrors coding.duplication/6, exhaustive modes and budget disclosure; SPEC_V2_SHA256 and CODING-DRILL test pins equal their file sha256 values"
+echo "ok: COD-DUP6-PUBLISH the coding toolkit declares 29 tools including jobs_artifacts, the registry mirrors agree, every process action is registered and the duplication card dispatches mode exhaustive"

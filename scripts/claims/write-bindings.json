@@ -2204,6 +2204,10 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
+    },
+    "documents.store_artifact": {
+      "class": "write",
+      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
     }
   },
   "residuals": {

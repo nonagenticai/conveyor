@@ -249,7 +249,6 @@
       "effect_ceiling": "write",
       "expected_tools": [
         "jobs_create",
-        "jobs_get",
         "jobs_cancel",
         "jobs_events",
         "workspace_create",
@@ -275,8 +274,7 @@
         "workspace_diagrams",
         "workspace_architecture",
         "workspace_traceability",
-        "workspace_impact",
-        "jobs_artifacts"
+        "workspace_impact"
       ],
       "credential_alias": null,
       "namespace": null

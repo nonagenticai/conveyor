@@ -76,11 +76,13 @@ use super::render;
 /// lane: §7.7 now states the prompt character ceiling (`prompt.budget_chars`, `PromptOverBudget`),
 /// the seeded draft `agent@2` with its 60,000-character ceiling, and the manifest decision/budget
 /// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again
-/// for #3050 and the merge with the memory-defects lane: §11.3 now names the
-/// `coding.duplication/5` report and artifact semantics (gate verdict and metrics, coverage
-/// partition, sampling, cluster flags, artifact manifest) and the `coding_jobs.artifacts` read
-/// action; the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "d78fb6bc92ee4e2e2b3de9e87a70a26ce558ad7b3919d5a1b62819939a68ea73";
+/// for #3050: §11.3 now names the `coding.duplication/5` report and artifact semantics (gate
+/// verdict and metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
+/// `coding_jobs.artifacts` read action. Re-pinned again for #3061: §11.3 now names the
+/// `coding.duplication/6` exhaustive profile (mode/budget/cursor, discovery/delivery),
+/// `documents.store_artifact` verified evidence storage and the `coding_jobs.artifacts` tool
+/// summary; the model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "51c8eb3e11bfc6fe99cd8f5f206f20d9af4736efb18edde3fb95dfb4f6cdaed9";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

@@ -969,7 +969,7 @@ dependency repositories.
 | **Triggers** | a user request (PM), a kata candidate, a security/eval finding, a dependency upgrade |
 | **Scope** | one repo and one lane per PR; scope is written into the charter before any branch |
 | **Procedure** | design note (structural changes only) → lane branch → implement via coding jobs → CI green (fmt, clippy `-D warnings`, tests, betterleaks) → independent review → merge gate → deploy → live verify → close |
-| **Tools** | the coding fleet's actions (`coding_jobs.create/get/list/files/cancel/events`, `coding_capabilities.get`, `coding_workspaces.*` including graph/diagrams/architecture/traceability/impact, revisions/checkpoint/blob and read-only roots, and `coding_github.call` for the typed GitHub gateway), git/PR/CI status, the conveyor's own eval/benchmark actions |
+| **Tools** | the coding fleet's actions (`coding_jobs.create/get/list/files/cancel/events/artifacts`, `coding_capabilities.get`, `coding_workspaces.*` including graph/diagrams/architecture/traceability/impact, revisions/checkpoint/blob and read-only roots, and `coding_github.call` for the typed GitHub gateway), `documents.store_artifact` for verified job-report evidence, git/PR/CI status, the conveyor's own eval/benchmark actions |
 | **Gates** | design (if architecture/contract change), merge, deploy; rollback plan required |
 | **Never** | modify its own gates, approval policy, or the eval/benchmark instrument that measures it; force-push; merge with red CI; deploy without a live check |
 | **Earned autonomy** | auto-merge is an `approval_policy` row with `approver_kind='auto'` and typed `conditions` — consecutive green runs, revert count, path scope, independent-reviewer requirement, expiry; every value is tenant configuration, never code; the policy is itself a gated change and defaults to off |
@@ -2085,15 +2085,26 @@ constraints) beside `skip_doc_tests`, `test_filter`, `paths` and `result_files`;
 mapping/ignore and `input.parity.behaviour` cases/sides contracts; `parity_perf` remains refused); and the
 code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability` and `impact` take closed
 `input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace diff).
-The `analyze` kind takes closed `input.analyze` options (unchanged from `coding.duplication/4`): `families` from
+The `analyze` kind takes closed `input.analyze` options: `families` from
 `structure`, `complexity`, `duplication`, `dependency`, `quality` and `hunts` (omitted/empty = all applicable);
 `scope` (`path_prefix`, `include`, `exclude`, `languages`, applying to `structure`, `complexity` and `duplication`);
 and `duplication` (`config` `off|repo`, `min_tokens` 1..=100000, `min_lines` 1..=10000,
 `min_similarity_bp`/`threshold_bp` 0..=10000, `kinds` `exact|normalized|near`, `report` `inline|artifact`,
 `granularity` `symbol|block|both` default `symbol`, `block_min_tokens` 1..=10000 default 30, `block_min_lines`
-1..=1000 default 3, `use_default_excludes`). The duplication report is engine `coding-duplication` 5.0.0, contract
-`coding.duplication/5`; `input.analyze` is unchanged from `/4` and the artifact transport accepts `/5` plus legacy
-`/2`–`/4`. The `/5` report carries: a `gate` object (present when a threshold is configured) with `metric`, `basis`,
+1..=1000 default 3, `use_default_excludes`). The additive `coding.duplication/6` request fields are `mode`
+(`bounded|exhaustive`, default `bounded` = exact `/5` behavior), `budget` (`{max_pairs_verified}` >= 1, only with
+`mode: "exhaustive"`) and `cursor` (opaque resume cursor `pairs:<ordinal>`, only with `mode: "exhaustive"`; a
+malformed cursor or one sent with `bounded` is rejected). The default bounded report is engine `coding-duplication`
+5.0.0, contract `coding.duplication/5`; the exhaustive profile is engine `coding-duplication` 6.0.0, contract
+`coding.duplication/6`. The artifact transport accepts `/6`, `/5` plus legacy `/2`–`/4`, and capabilities advertise
+schemas `/2`–`/6`, `runner_capabilities.analyze_exhaustive: true` and `duplication_modes: ["bounded","exhaustive"]`.
+The `/6` report adds `mode`, `discovery` (`complete`, `budget_exhausted`, `cursor`, and `enumeration`/`representation`/
+`candidates`/`verification`/`clustering` stage counters), `delivery` (`clusters_retained`, `clusters_omitted`,
+`items_returned`, `items_omitted`, `complete`) and `scope`-tagged `truncation_details` (`delivery` retention never
+makes `discovery.complete` false; discovery truncation including budget exhaustion carries `scope: "discovery"`);
+`sampling.exhaustive` is true only when `mode == "exhaustive"` and `discovery.complete`; a budget-exhausted result is a
+deterministic partial with `discovery.complete: false`, `budget_exhausted: true` and a resume `cursor`, and the gate
+verdict is `indeterminate` while `discovery.complete` is false. The `/5` report carries: a `gate` object (present when a threshold is configured) with `metric`, `basis`,
 `kinds`, `threshold_bp`, `threshold_origin`, `value_bp`, `passed`, `exact_normalized_value_bp`,
 `exact_normalized_passed`, `comparable_to_jscpd: false`, `enforced: false`, `verdict` (`pass|fail|indeterminate`),
 `indeterminate_reason` (`clustering_truncated|no_primary_metric`) and `metrics` — `exact-normalized-duplicated-lines/v1`
@@ -2122,7 +2133,18 @@ without a commit keeps `resolved_commit: null` with `commit_provenance: "client_
 `coding_jobs.artifacts` (`POST /api/jobs/artifacts`, body `{id, kind, source?}`, closed schema, read effect) fetches
 one stored complete report artifact (`kind: "duplication_report"`) as the exact uncompressed JSON bytes the runner
 uploaded, so `sha256(response body)` equals the job result's `artifact.sha256`; `report: "artifact"` jobs produce
-the manifest and this action is the read path. Non-symbol granularity and block thresholds are refused pre-Pod with
+the manifest and this action is the read path. `documents.store_artifact` (`{job_id, kind: "duplication_report",
+title, category, project_id?, card_id?}`, internal, write effect) is the process-level verified store: it reads the
+terminal coding job result and the artifact bytes, recomputes `sha256` over the fetched bytes, compares it with the
+terminal result's `artifact.sha256`, fails closed on a mismatch or an artifact above the 10 MiB document cap (never
+truncating), stores the unchanged JSON as an `application/json` document attached to the card outside agent context,
+and returns `document_id`/`sha256`/`bytes` plus normalised provenance (`resolved_commit` recorded only for a full
+commit SHA, otherwise null with `commit_provenance: "client_head"`), truncation details, and `/6` discovery
+(`discovery_complete`/`discovery_budget_exhausted`/`discovery_cursor`); a budget-exhausted partial is normalised
+`complete: false`/`exhaustive: false`. The `code_duplication_analysis` DOING process dispatches `mode: "exhaustive"`,
+uses this verified store at step 4, and writes the verified document id/sha/bytes and discovery disclosure into the
+composed evidence meta; its report-only writer agent holds no `tools.call`, `jobs_get` or `jobs_artifacts` grant, so
+the full cluster list never enters its inference request. Non-symbol granularity and block thresholds are refused pre-Pod with
 `sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
 `CODING_RUNNER_ANALYZE_OPTIONS=1`.
 `coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including
