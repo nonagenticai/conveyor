@@ -71,7 +71,7 @@ pub fn url_is_allowed(url: &str) -> bool {
         return true;
     }
     if let Some(rest) = url.strip_prefix('/') {
-        return !(rest.starts_with('/') || rest.starts_with('\\'));
+        return !rest.starts_with('/') && !rest.starts_with('\\');
     }
     false
 }
@@ -287,6 +287,9 @@ pub fn refused_url_message(url: &str) -> String {
 }
 
 /// A DOM-safe id slug derived from a component id (alphanumeric, `-`, `_` only).
+///
+/// The sanitizer is not injective (`a.b` and `a-b` both become `a-b`); DOM ids that must be
+/// unique across a surface are assigned with [`unique_dom_slugs`].
 pub fn dom_slug(id: &str) -> String {
     let cleaned: String = id
         .chars()
@@ -303,6 +306,31 @@ pub fn dom_slug(id: &str) -> String {
     } else {
         cleaned
     }
+}
+
+/// Assign every component id a unique DOM-safe slug.
+///
+/// Distinct component ids can sanitize to the same [`dom_slug`] (`a.b` and `a-b` both become
+/// `a-b`). Ids are processed in sorted order so the assignment is deterministic: each id takes
+/// its sanitized base slug when that is free, otherwise the first free `base-<n>` suffix (`n`
+/// starting at 2). Equal ids map to equal slugs and distinct ids never share one.
+pub fn unique_dom_slugs<'a>(ids: impl IntoIterator<Item = &'a str>) -> HashMap<String, String> {
+    let mut sorted: Vec<&str> = ids.into_iter().collect();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let mut used: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut slugs = HashMap::with_capacity(sorted.len());
+    for id in sorted {
+        let base = dom_slug(id);
+        let mut candidate = base.clone();
+        let mut suffix = 2usize;
+        while !used.insert(candidate.clone()) {
+            candidate = format!("{base}-{suffix}");
+            suffix += 1;
+        }
+        slugs.insert(id.to_owned(), candidate);
+    }
+    slugs
 }
 
 /// The HTML form-control name for a bound input: the binding's last path segment (sanitized),
@@ -431,8 +459,21 @@ const MAX_DEPTH: usize = 64;
 #[derive(Clone)]
 struct RenderContext {
     document: Arc<SurfaceDocument>,
+    dom_slugs: HashMap<String, String>,
     data_model: RwSignal<Value>,
     on_action: Callback<SurfaceAction>,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl RenderContext {
+    /// The unique DOM slug for a component id, falling back to the plain sanitizer for an id
+    /// absent from the document.
+    fn slug(&self, id: &str) -> String {
+        self.dom_slugs
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| dom_slug(id))
+    }
 }
 
 /// Render a parsed surface document to a type-erased Leptos view. Called by
@@ -444,8 +485,10 @@ pub(crate) fn render_surface(
 ) -> AnyView {
     let root_id = document.root_id.clone();
     let data_model = RwSignal::new(document.data_model.clone());
+    let dom_slugs = unique_dom_slugs(document.components.keys().map(String::as_str));
     let context = RenderContext {
         document: Arc::new(document),
+        dom_slugs,
         data_model,
         on_action,
     };
@@ -579,17 +622,35 @@ impl FieldBinding {
     }
 }
 
+/// The shared render guard: resolve a component id and refuse a dangling reference, a cycle or
+/// nesting beyond [`MAX_DEPTH`]. Used by every path that renders a component by id, including
+/// the inline `Text` label path inside a `Button`.
 #[cfg(target_arch = "wasm32")]
-fn render_component(context: &RenderContext, id: &str, stack: &[String]) -> AnyView {
+fn checked_component<'a>(
+    context: &'a RenderContext,
+    id: &str,
+    stack: &[String],
+) -> Result<&'a Value, AnyView> {
     let Some(component) = context.document.components.get(id) else {
-        return error_view(missing_component_message(id));
+        return Err(error_view(missing_component_message(id)));
     };
     if stack.iter().any(|seen| seen == id) {
-        return error_view(format!("A2UI component cycle through \"{id}\""));
+        return Err(error_view(format!("A2UI component cycle through \"{id}\"")));
     }
     if stack.len() >= MAX_DEPTH {
-        return error_view(format!("A2UI component nesting is too deep at \"{id}\""));
+        return Err(error_view(format!(
+            "A2UI component nesting is too deep at \"{id}\""
+        )));
     }
+    Ok(component)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn render_component(context: &RenderContext, id: &str, stack: &[String]) -> AnyView {
+    let component = match checked_component(context, id, stack) {
+        Ok(component) => component,
+        Err(error) => return error,
+    };
     let name = component
         .get("component")
         .and_then(Value::as_str)
@@ -697,7 +758,7 @@ fn render_tabs(context: &RenderContext, id: &str, component: &Value, stack: &[St
     };
     let selected = RwSignal::new(0usize);
     let class = with_extension_class(component, "a2ui-tabs");
-    let slug = dom_slug(id);
+    let slug = context.slug(id);
     let data_model = context.data_model;
     let mut buttons: Vec<AnyView> = Vec::with_capacity(tabs.len());
     let mut panels: Vec<AnyView> = Vec::with_capacity(tabs.len());
@@ -771,10 +832,11 @@ fn render_modal(context: &RenderContext, id: &str, component: &Value, stack: &[S
         ));
     };
     let open = RwSignal::new(false);
+    let trigger_ref = NodeRef::<leptos::html::Div>::new();
     let trigger = render_component(context, trigger_id, stack);
     let content = render_component(context, content_id, stack);
     let class = with_extension_class(component, "a2ui-modal");
-    let dialog_id = format!("a2ui-modal-dialog-{}", dom_slug(id));
+    let dialog_id = format!("a2ui-modal-dialog-{}", context.slug(id));
     let dialog_id_for_trigger = dialog_id.clone();
     view! {
         <div class=class>
@@ -782,12 +844,26 @@ fn render_modal(context: &RenderContext, id: &str, component: &Value, stack: &[S
                 class="a2ui-modal-trigger"
                 role="button"
                 tabindex="0"
+                node_ref=trigger_ref
                 aria-expanded=move || open.get().to_string()
                 aria-controls=dialog_id_for_trigger
                 on:click=move |_event: web_sys::MouseEvent| {
                     open.update(|value| *value = !*value);
                 }
                 on:keydown=move |event: web_sys::KeyboardEvent| {
+                    // Only keydowns on the trigger itself toggle or close the modal: a bubbled
+                    // keydown from a descendant (the trigger's own content) is ignored.
+                    let Some(trigger) = trigger_ref.get() else {
+                        return;
+                    };
+                    let trigger_node: &web_sys::Node = trigger.unchecked_ref();
+                    let target_is_trigger = event
+                        .target()
+                        .and_then(|target| target.dyn_into::<web_sys::Node>().ok())
+                        .is_some_and(|target| trigger_node.is_same_node(Some(&target)));
+                    if !target_is_trigger {
+                        return;
+                    }
                     match event.key().as_str() {
                         "Enter" | " " | "Spacebar" => {
                             event.prevent_default();
@@ -1032,14 +1108,16 @@ fn render_button(
         ));
     };
     // A Text label renders as phrasing content (`<span>`) so the button never contains a `<p>`;
-    // any other child renders through the normal catalog path.
-    let child = match context.document.components.get(child_id) {
-        Some(child_component)
+    // any other child renders through the normal catalog path. The inline branch resolves its
+    // child through the same cycle/depth guard as `render_component`.
+    let child = match checked_component(context, child_id, stack) {
+        Err(error) => error,
+        Ok(child_component)
             if child_component.get("component").and_then(Value::as_str) == Some("Text") =>
         {
             render_text_inline(context, child_component)
         }
-        _ => render_component(context, child_id, stack),
+        Ok(_) => render_component(context, child_id, stack),
     };
     let enabled = actions::event_name(component).is_some();
     let variant = component
@@ -1083,7 +1161,7 @@ fn render_text_field(context: &RenderContext, id: &str, component: &Value) -> An
         .and_then(Value::as_str)
         .unwrap_or("shortText");
     let class = with_extension_class(component, "a2ui-field a2ui-textfield");
-    let field_id = format!("a2ui-field-{}", dom_slug(id));
+    let field_id = format!("a2ui-field-{}", context.slug(id));
     let placeholder_binding = component.get("placeholder").cloned().unwrap_or(Value::Null);
     let field_read = field.clone();
     let field_write = field.clone();
@@ -1199,7 +1277,7 @@ fn render_check_box(context: &RenderContext, id: &str, component: &Value) -> Any
     let field_read = field.clone();
     let field_write = field;
     let class = with_extension_class(component, "a2ui-field a2ui-checkbox");
-    let field_id = format!("a2ui-field-{}", dom_slug(id));
+    let field_id = format!("a2ui-field-{}", context.slug(id));
     let input_id = field_id.clone();
     let name = field_name(id, component.get("value"));
     view! {
@@ -1345,7 +1423,7 @@ fn render_slider(context: &RenderContext, id: &str, component: &Value) -> AnyVie
     let field_read = field.clone();
     let field_write = field;
     let class = with_extension_class(component, "a2ui-field a2ui-slider");
-    let field_id = format!("a2ui-field-{}", dom_slug(id));
+    let field_id = format!("a2ui-field-{}", context.slug(id));
     let input_id = field_id.clone();
     let name = field_name(id, component.get("value"));
     let min_attr = min.to_string();
@@ -1399,7 +1477,7 @@ fn render_date_time_input(context: &RenderContext, id: &str, component: &Value) 
     let field_read = field.clone();
     let field_write = field;
     let class = with_extension_class(component, "a2ui-field a2ui-datetime");
-    let field_id = format!("a2ui-field-{}", dom_slug(id));
+    let field_id = format!("a2ui-field-{}", context.slug(id));
     let input_id = field_id.clone();
     let name = field_name(id, component.get("value"));
     let min_attr = move || {
@@ -1603,6 +1681,28 @@ mod tests {
             "field-1bad"
         );
         assert_eq!(field_name("node-1", Some(&json!({"@path": "/a b"}))), "a-b");
+    }
+
+    #[test]
+    fn distinct_component_ids_get_distinct_dom_slugs() {
+        let ids = ["", "a", "a b", "a-2", "a-b", "a.b", "a_b"];
+        let slugs = unique_dom_slugs(ids);
+        assert_eq!(slugs.len(), ids.len());
+        assert_eq!(slugs[""], "component");
+        assert_eq!(slugs["a"], "a");
+        assert_eq!(slugs["a b"], "a-b");
+        assert_eq!(slugs["a-2"], "a-2");
+        // `a-b` keeps its slug; the ids that sanitize onto it take deterministic suffixes.
+        assert_eq!(slugs["a-b"], "a-b-2");
+        assert_eq!(slugs["a.b"], "a-b-3");
+        assert_eq!(slugs["a_b"], "a_b");
+        assert_ne!(slugs["a-b"], slugs["a.b"]);
+        let distinct: std::collections::HashSet<&String> = slugs.values().collect();
+        assert_eq!(distinct.len(), ids.len());
+        // Deterministic regardless of the input order, and duplicate ids collapse to one slug.
+        let reversed: Vec<&str> = ids.iter().rev().copied().collect();
+        assert_eq!(unique_dom_slugs(reversed), slugs);
+        assert_eq!(unique_dom_slugs(["a.b", "a.b"]).len(), 1);
     }
 
     #[test]

@@ -38,6 +38,26 @@ function surfaceDocument(dataModel: Record<string, unknown> = {}) {
   };
 }
 
+function modalSurfaceDocument() {
+  return {
+    version: "1.0",
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      metadata: { locale: "en", direction: "ltr" },
+      components: [
+        { id: "root", component: "Card", child: "col" },
+        { id: "col", component: "Column", children: ["title", "dialog"] },
+        { id: "title", component: "Text", text: { "@path": "/objective" }, variant: "h2" },
+        { id: "dialog", component: "Modal", trigger: "dialog-trigger", content: "dialog-content" },
+        { id: "dialog-trigger", component: "Text", text: "Open dialog" },
+        { id: "dialog-content", component: "Text", text: "Dialog body" },
+      ],
+      dataModel: { objective: "Launch the customer portal" },
+    },
+  };
+}
+
 async function stubConversation(page: Page, surface: { surface: unknown } | "error") {
   await page.route("**/api/copilot/agents", (route) =>
     route.fulfill({
@@ -225,6 +245,61 @@ test("@verify=S7.4.15 [four-state][refusal] a refused surface action is shown wi
     'surface progress does not declare event "open" on a Button "open-button"',
   );
   await expect(notice).toContainText("unknown_surface_action");
+});
+
+test("@verify=S7.4.23 [four-state][happy] a Modal trigger opens on Enter or Space, closes on Escape and reflects aria-expanded and aria-controls", async ({
+  page,
+}) => {
+  await stubConversation(page, { surface: modalSurfaceDocument() });
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+
+  const trigger = page.locator(".a2ui-modal-trigger");
+  await expect(trigger).toHaveAttribute("role", "button");
+  await expect(trigger).toHaveAttribute("tabindex", "0");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  const dialogId = (await trigger.getAttribute("aria-controls")) ?? "";
+  expect(dialogId).toMatch(/^a2ui-modal-dialog-/);
+  const dialog = page.locator(`[id="${dialogId}"]`);
+  await expect(dialog).toHaveAttribute("role", "dialog");
+  await expect(dialog).toBeHidden();
+
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Dialog body");
+
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeHidden();
+
+  await trigger.focus();
+  await page.keyboard.press("Space");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog).toBeVisible();
+
+  await page.keyboard.press("Space");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeHidden();
+});
+
+test("@verify=S7.4.24 [four-state][happy] a Button label renders inline as a span with no paragraph inside the button", async ({
+  page,
+}) => {
+  await stubConversation(page, { surface: surfaceDocument() });
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+
+  const button = page.getByRole("button", { name: "Open approval" });
+  await expect(button).toBeVisible();
+  const label = button.locator(":scope > span");
+  await expect(label).toHaveCount(1);
+  await expect(label).toHaveText("Open approval");
+  await expect(label).toHaveClass(/a2ui-text/);
+  await expect(button.locator("p")).toHaveCount(0);
 });
 
 test("@verify=S7.4.16 the surface canvas and rail have no horizontal page scroll at 390px", async ({ page }) => {
