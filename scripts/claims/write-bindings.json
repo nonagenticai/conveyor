@@ -837,9 +837,9 @@
       "class": "write",
       "target": "crates/actions/tests/feedback.rs::a_member_submits_and_the_tenant_lists_only_its_own"
     },
-    "governance.dashboard": {
+    "governance.bodies_update": {
       "class": "write",
-      "target": "crates/actions/tests/governance_dashboard.rs::empty_governance_sources_are_unmeasured_not_zero"
+      "target": "crates/actions/tests/governance_waiver.rs::governance_body_update_respects_board_commissioning"
     },
     "governance.policies_set_review": {
       "class": "write",
@@ -2196,6 +2196,10 @@
     "youtube.upload": {
       "class": "write",
       "target": "crates/actions/tests/youtube.rs::upload_enqueues_one_job_carrying_the_validated_parameters"
+    },
+    "documents.store_artifact": {
+      "class": "write",
+      "target": "crates/actions/tests/code_duplication_evidence.rs::mismatched_artifact_bytes_are_refused"
     }
   },
   "residuals": {
