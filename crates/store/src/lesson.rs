@@ -985,7 +985,7 @@ pub async fn promote_tx(
                 state: current.state.clone(),
                 expected: "promoted with a promoted_asset_id".to_owned(),
             })?;
-        let reviewer = reviewer.or(current.reviewed_by);
+        let reviewer = current.reviewed_by.or(reviewer);
         let title = asset_title(&current.statement);
         let independent = independent_count(&current.evidence);
         if independent < 2 {
@@ -1043,7 +1043,7 @@ pub async fn promote_tx(
     if independent < 2 {
         return Err(LessonStoreError::EvidenceInsufficient(independent));
     }
-    let reviewer = reviewer.or(current.reviewed_by);
+    let reviewer = current.reviewed_by.or(reviewer);
     let title = asset_title(&current.statement);
     let asset_id: Uuid = sqlx::query_scalar(
         "INSERT INTO governed_asset \
@@ -1068,7 +1068,7 @@ pub async fn promote_tx(
         &mut *conn,
         tenant,
         &crate::source::LessonSourceDraft {
-            key: key.clone(),
+            key,
             title,
             statement: current.statement.clone(),
             origin: json!({

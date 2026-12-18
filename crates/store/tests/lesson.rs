@@ -698,6 +698,92 @@ async fn promoting_an_already_promoted_lesson_reprojects_a_deleted_source() {
     );
 }
 
+/// Re-projecting an already-promoted lesson keeps the lesson's recorded reviewer even when
+/// `promote_tx` is called by a different actor; the caller is only a fallback.
+#[tokio::test]
+async fn reprojecting_a_promoted_lesson_keeps_the_recorded_reviewer() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let recorded = reviewer(&db).await;
+    let caller = reviewer(&db).await;
+    assert_ne!(recorded, caller, "the two people are distinct");
+    let statement = "a promoted lesson re-projected by another actor";
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let inserted = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            statement,
+            Some(statement_fingerprint(statement)),
+        ),
+    )
+    .await
+    .expect("insert the proposal");
+    review_tx(&mut tx, tenant, inserted.id, "approved", recorded, None)
+        .await
+        .expect("review");
+    let promoted = promote_tx(&mut tx, tenant, inserted.id, Some(recorded))
+        .await
+        .expect("promote");
+    tx.commit().await.expect("commit");
+    let version = promoted.version;
+    let key = format!("lesson/{}", inserted.id);
+
+    // Lose the derived projection, leaving the promoted lesson and its governed asset.
+    sqlx::query("DELETE FROM source WHERE tenant_id = $1 AND key = $2")
+        .bind(tenant.as_uuid())
+        .bind(&key)
+        .execute(&db.super_pool)
+        .await
+        .expect("delete the source row");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let repaired = promote_tx(&mut tx, tenant, inserted.id, Some(caller))
+        .await
+        .expect("re-promote the lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(repaired.state, "promoted");
+    assert_eq!(
+        repaired.version, version,
+        "re-projecting keeps the lesson version unchanged"
+    );
+    assert_eq!(
+        repaired.reviewed_by,
+        Some(recorded),
+        "the lesson keeps its recorded reviewer"
+    );
+
+    let (source_id, reviewed_by): (Uuid, Option<Uuid>) =
+        sqlx::query_as("SELECT id, reviewed_by FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the re-projected source row");
+    assert_eq!(
+        reviewed_by,
+        Some(recorded),
+        "the re-projected source keeps the lesson's recorded reviewer, not the caller"
+    );
+    let passage_reviewed_by: Option<Uuid> = sqlx::query_scalar(
+        "SELECT reviewed_by FROM source_passage WHERE tenant_id = $1 AND source_id = $2 AND ordinal = 0",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the re-projected passage");
+    assert_eq!(
+        passage_reviewed_by,
+        Some(recorded),
+        "the re-projected passage keeps the lesson's recorded reviewer, not the caller"
+    );
+}
+
 /// Round 7: re-projecting an already-promoted lesson refuses evidence whose anchors collapse
 /// to one as `EvidenceInsufficient` before any source row is written.
 #[tokio::test]

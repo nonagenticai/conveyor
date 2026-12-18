@@ -200,7 +200,7 @@ pub async fn upsert_lesson_source_tx(
              content = EXCLUDED.content,
              extract_state = 'extracted',
              review_state = 'reviewed',
-             reviewed_by = COALESCE(EXCLUDED.reviewed_by, p.reviewed_by),
+             reviewed_by = COALESCE(p.reviewed_by, EXCLUDED.reviewed_by),
              reviewed_at = COALESCE(p.reviewed_at, EXCLUDED.reviewed_at),
              enabled = true,
              meta = EXCLUDED.meta,
