@@ -85,6 +85,28 @@
       }
     },
     {
+      "key": "solution_architect",
+      "title": "Solution architect",
+      "family": "architecture",
+      "industry": "software",
+      "department": "delivery",
+      "status": "active",
+      "definition": {
+        "charter": "Design a delivery: run the analysis and architecture inception, compare design options, produce typed architecture artefacts and request the delivery contract.",
+        "capabilities": ["architecture"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-high",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → delivery → solution architecture",
+        "memory": "project hot + architecture digest",
+        "grants": [],
+        "binding": "role agent solution_architect · internal_agent",
+        "limits": {"max_iterations": 16, "timeout_secs": 300, "max_tool_calls": 30, "max_tokens": 60000, "cost_budget_usd": 4},
+        "gates": "design · architecture contract · board approval",
+        "authority": "author design options, artefacts and the contract request; never approve the contract or merge"
+      }
+    },
+    {
       "key": "pm",
       "title": "PM",
       "family": "product",
@@ -127,6 +149,72 @@
         "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
         "gates": "baseline · change · approval",
         "authority": "plan and assign work packages; request approvals; never sole approver"
+      }
+    },
+    {
+      "key": "business_analyst",
+      "title": "Business analyst",
+      "family": "product",
+      "industry": "software",
+      "department": "project office",
+      "status": "active",
+      "definition": {
+        "charter": "Define a proposed project: author the project brief and the analysis/architecture inception covering the problem, objectives, scope, stakeholders, options and success measures; never write the build issue.",
+        "capabilities": ["analysis"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → project office → analysis",
+        "memory": "project brief hot + one digest",
+        "grants": [],
+        "binding": "role agent business_analyst · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "definition of ready · inception review",
+        "authority": "author the brief and inception; request approval; never decide gates or write the build issue"
+      }
+    },
+    {
+      "key": "benefits_manager",
+      "title": "Benefits manager",
+      "family": "product",
+      "industry": "software",
+      "department": "project office",
+      "status": "active",
+      "definition": {
+        "charter": "Own benefit profiles, baselines, targets, transitions and realization measurement for a programme; make benefits measurable and report the evidence; the SRO/BCM signs.",
+        "capabilities": ["program_management"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → project office → benefits",
+        "memory": "benefit profile hot + one digest",
+        "grants": [],
+        "binding": "role agent benefits_manager · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "transition · realization · closure",
+        "authority": "author and measure benefit profiles; raise transitions; never accept realization"
+      }
+    },
+    {
+      "key": "risk_manager",
+      "title": "Risk manager",
+      "family": "product",
+      "industry": "software",
+      "department": "project office",
+      "status": "active",
+      "definition": {
+        "charter": "Assess programme and project risk, maintain the risk register and response strategy, and escalate exposure with a recommended response.",
+        "capabilities": ["program_management"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → project office → risk",
+        "memory": "risk register hot + one digest",
+        "grants": [],
+        "binding": "role agent risk_manager · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "risk assessment · escalation",
+        "authority": "assess risk, maintain the register and recommend responses; never accept a risk"
       }
     },
     {
@@ -247,13 +335,77 @@
         "authority": "verify acceptance criteria and comment evidence; request approvals; never merge"
       }
     },
+    {
+      "key": "quality_manager",
+      "title": "Quality manager",
+      "family": "verification",
+      "industry": "software",
+      "department": "verification",
+      "status": "active",
+      "definition": {
+        "charter": "Own standards conformance and closure/retirement evidence: check mandatory artefacts, run the conformance fixpoint, assemble closure evidence and dispatch independent acceptance.",
+        "capabilities": ["testing"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → verification → quality",
+        "memory": "evidence pack hot + one digest",
+        "grants": [],
+        "binding": "role agent quality_manager · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "conformance · closure · retirement",
+        "authority": "assemble and verify evidence; request acceptance; never approve closure or waive a standard"
+      }
+    },
     { "key": "security_reviewer", "title": "Security reviewer", "family": "verification", "industry": "software", "department": "verification", "status": "draft", "definition": {} },
     { "key": "performance_engineer", "title": "Performance engineer", "family": "verification", "industry": "software", "department": "verification", "status": "draft", "definition": {} },
     { "key": "incident_commander", "title": "Incident commander", "family": "operations", "industry": "software", "department": "operations", "status": "draft", "definition": {} },
     { "key": "platform_operator", "title": "Platform operator", "family": "operations", "industry": "software", "department": "operations", "status": "draft", "definition": {} },
-    { "key": "programme_manager", "title": "Programme manager", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
+    {
+      "key": "programme_manager",
+      "title": "Programme manager",
+      "family": "product",
+      "industry": "software",
+      "department": "project office",
+      "status": "active",
+      "definition": {
+        "charter": "Manage the programme definition: run the intake and scoping conversation, select the expert panel, schedule the definition meeting, assign expert contribution cards, draft the definition as governed assets, WBS and output list, raise the definition approval and revise on feedback.",
+        "capabilities": ["program_management"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → project office → programme",
+        "memory": "programme definition hot + one digest",
+        "grants": [],
+        "binding": "role agent programme_manager · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "definition approval · meeting · baseline",
+        "authority": "manage the programme definition and schedule the meeting; request the definition approval; never sole approver"
+      }
+    },
     { "key": "portfolio_analyst", "title": "Portfolio analyst", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
-    { "key": "kata_facilitator", "title": "Kata facilitator", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
+    {
+      "key": "kata_facilitator",
+      "title": "Kata facilitator",
+      "family": "improvement",
+      "industry": "software",
+      "department": "improvement",
+      "status": "active",
+      "definition": {
+        "charter": "Facilitate a systemic improvement through a kata: open it on a replayable flow, observe, analyse, hypothesise, propose, measure and report the verdict for a person to adopt.",
+        "capabilities": ["kata"],
+        "executor_kind": "internal_agent",
+        "model_ref": "tier-medium",
+        "prompt_recipe": "agent@1",
+        "knowledge": "base → software → improvement → kata",
+        "memory": "kata hot + improvement digest",
+        "grants": [],
+        "binding": "role agent kata_facilitator · internal_agent",
+        "limits": {"max_iterations": 12, "timeout_secs": 300, "max_tool_calls": 20, "max_tokens": 40000, "cost_budget_usd": 2.5},
+        "gates": "adoption (human) · measurement",
+        "authority": "open and run a kata; propose an improvement; never adopt or change production"
+      }
+    },
     { "key": "measurement_engineer", "title": "Measurement engineer", "family": "improvement", "industry": "software", "department": "improvement", "status": "draft", "definition": {} },
     { "key": "rte", "title": "Release Train Engineer", "family": "release", "industry": "software", "department": "delivery", "status": "draft", "definition": {} },
     { "key": "product_management", "title": "Product management", "family": "product", "industry": "software", "department": "project office", "status": "draft", "definition": {} },
