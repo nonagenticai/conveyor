@@ -40,16 +40,14 @@ fn repo() -> RepoRef {
     }
 }
 
-/// One recorded request: what the stub saw, so an assertion can prove the header/body the action
-/// sent (the tenant the caller cannot forge, the edition id, the bearer).
+/// One recorded request: what the stub saw, so an assertion can prove the header/query the
+/// action sent (the pinned ref and the bearer).
 #[derive(Clone, Debug)]
 struct Recorded {
     method: String,
     path: String,
     query: String,
     authorization: String,
-    tenant: String,
-    body: Value,
 }
 
 #[derive(Clone, Default)]
@@ -86,12 +84,6 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
         .and_then(|value| value.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    let tenant = request
-        .headers()
-        .get("x-tenant-id")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default()
-        .to_owned();
     let bytes = to_bytes(request.into_body(), usize::MAX)
         .await
         .unwrap_or_default();
@@ -105,8 +97,6 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
         path: path.clone(),
         query,
         authorization: authorization.clone(),
-        tenant,
-        body: body.clone(),
     });
 
     // A deliberately slow scrape, so a test can prove a client timeout is a typed absence.
