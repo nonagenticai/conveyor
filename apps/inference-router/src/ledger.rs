@@ -581,11 +581,12 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .map(|_| ())
 }
 
-/// One Laya shadow observation, shaped for `inference_laya_shadow` (migration 0018).
+/// One Laya shadow observation, shaped for `inference_laya_shadow` (migrations 0018 and 0022).
 ///
 /// `laya_error` XOR `laya_level` (the table's CHECK): a row is either an answer or a recorded
-/// failure. It is written by a detached task, after the request it observed was answered, and
-/// nothing reads it in the request path.
+/// failure/abstain. It is written by a detached task, after the request it observed was answered,
+/// and nothing reads it in the request path. The tool columns are populated only for a
+/// tool-bearing abstain row (`laya_error = 'abstain_tools'`).
 #[derive(Debug, Clone)]
 pub struct ShadowRow {
     /// The ledger's canonical request fingerprint — the join key to `inference_call`.
@@ -601,17 +602,38 @@ pub struct ShadowRow {
     pub laya_latency_ms: i32,
     pub laya_error: Option<String>,
     pub laya_model: String,
+    /// Number of declared tools for a tool-bearing abstain row; NULL for a tool-free row.
+    pub tool_count: Option<i32>,
+    /// The declared tool names (JSON array of strings) for a tool-bearing abstain row.
+    pub tool_names: Option<Value>,
 }
 
-/// Insert one shadow row. Unlike the ledger, there is no idempotency key: a duplicate observation
-/// is two observations, and a write failure is logged by the caller, never surfaced.
+/// Insert one shadow row, latest-wins by `request_sha256`.
+///
+/// The unique index on `request_sha256` (migration 0022) makes the row for a fingerprint the
+/// latest observation: a repeat UPSERTs the whole row in place (`created_at = now()` too, so the
+/// calibration join against `inference_call` re-anchors to the newest call). A write failure is
+/// logged by the caller, never surfaced.
 pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO inference_laya_shadow (
             request_sha256, tenant_id, route_hint, route_hint_reason,
             laya_level, laya_probabilities, laya_confidence,
-            laya_latency_ms, laya_error, laya_model
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            laya_latency_ms, laya_error, laya_model, tool_count, tool_names
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         ON CONFLICT (request_sha256) DO UPDATE SET
+            created_at = now(),
+            tenant_id = EXCLUDED.tenant_id,
+            route_hint = EXCLUDED.route_hint,
+            route_hint_reason = EXCLUDED.route_hint_reason,
+            laya_level = EXCLUDED.laya_level,
+            laya_probabilities = EXCLUDED.laya_probabilities,
+            laya_confidence = EXCLUDED.laya_confidence,
+            laya_latency_ms = EXCLUDED.laya_latency_ms,
+            laya_error = EXCLUDED.laya_error,
+            laya_model = EXCLUDED.laya_model,
+            tool_count = EXCLUDED.tool_count,
+            tool_names = EXCLUDED.tool_names",
     )
     .bind(&row.request_sha256)
     .bind(row.tenant_id)
@@ -623,6 +645,8 @@ pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::E
     .bind(row.laya_latency_ms)
     .bind(&row.laya_error)
     .bind(&row.laya_model)
+    .bind(row.tool_count)
+    .bind(&row.tool_names)
     .execute(pool)
     .await
     .map(|_| ())

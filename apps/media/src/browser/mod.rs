@@ -67,6 +67,26 @@ pub const CAPTURES: &[Capture] = &[
     },
 ];
 
+/// The macOS keychain switches every Chrome launch must carry so authenticated recordings persist
+/// session cookies across browser processes over SSH without an ad-hoc `CHROME_BIN` wrapper.
+///
+/// Empty on every non-macOS target, where Chrome's keychain flags do not apply.
+pub fn chrome_keychain_args() -> Vec<String> {
+    if cfg!(target_os = "macos") {
+        vec![
+            "--use-mock-keychain".to_string(),
+            "--password-store=basic".to_string(),
+        ]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Extend `args` with [`chrome_keychain_args`]. Call before the positional page URL.
+pub fn append_chrome_keychain_args(args: &mut Vec<String>) {
+    args.extend(chrome_keychain_args());
+}
+
 /// The captured encode quality presets: the same names on the animation and recording routes.
 /// Only the preset's CRF is applied; output dimensions stay the request's own.
 pub(crate) fn preset_crf(name: &str) -> Option<u32> {

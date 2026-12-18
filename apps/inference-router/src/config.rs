@@ -106,8 +106,8 @@ pub struct Config {
     /// `INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS` — no LISTEN/NOTIFY: pgbouncer pools.
     pub policy_epoch_poll_seconds: f64,
     /// `INFERENCE_ROUTER_ROUTE_HINT` — `off` (default), `shadow` or `enforce`. The hint is
-    /// computed and recorded on every call; since #2842 `enforce` is accepted as a record-only
-    /// compatibility mode and never routes by prompt length alone.
+    /// computed and recorded on every call; `shadow` stays record-only, while `enforce` enables
+    /// the guarded deterministic-hint canary (default sample 0, so off until configured).
     pub route_hint_mode: RouteHintMode,
     /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS` — the estimated prompt size at or below
     /// which a tool-free request is hinted `tier-small`.
@@ -115,6 +115,24 @@ pub struct Config {
     /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_ALIAS` — the catalog alias whose owner the hinted
     /// small tier prefers (default `tier-low`, the low tier the catalog already declares).
     pub route_hint_small_alias: String,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_PERCENT` — deterministic 0..=100 sample percentage of
+    /// guard-eligible requests routed to the canary provider in `enforce` mode. Default 0 (off).
+    pub route_hint_canary_percent: u8,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_TENANT` — the single effective tenant identifier the
+    /// canary may route (default `svc-strata-rag`). Any other tenant is refused by the guard.
+    pub route_hint_canary_tenant: String,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_PROVIDER` — provider the canary dispatches to
+    /// (default `mini3-local`). Must be configured in the catalog for the canary to engage.
+    pub route_hint_canary_provider: String,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_MAX_PROMPT_TOKENS` — prompt token estimate ceiling for
+    /// a canary-eligible request (default 32768).
+    pub route_hint_canary_max_prompt_tokens: i64,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_MAX_TOKENS` — request `max_tokens` ceiling for a
+    /// canary-eligible request (default 2048); an absent `max_tokens` is not eligible.
+    pub route_hint_canary_max_tokens: u32,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_CANARY_TIMEOUT_MS` — wall-clock budget for one canary attempt
+    /// before falling back to the default route (default 30000).
+    pub route_hint_canary_timeout_ms: u64,
     /// `INFERENCE_ROUTER_LAYA_MODE` — `off` (default) or `shadow`. `shadow` classifies a sampled
     /// tool-free request with Laya in a DETACHED task and records the answer on
     /// `inference_laya_shadow`; nothing in routing reads it, and there is deliberately no
@@ -144,6 +162,9 @@ pub struct Config {
     /// `INFERENCE_ROUTER_LAYA_LICENCE_TOKEN` — the app-`laya` licence token. Absent is legal:
     /// the shadow is skipped (`no_token`), never a boot failure.
     pub laya_licence_token: Option<LicenceToken>,
+    /// `INFERENCE_ROUTER_EXTRA_CA_CERT` — path to a PEM CA certificate added to the Laya HTTP
+    /// client's default roots (unset/empty keeps the default public roots only).
+    pub laya_extra_ca_cert: Option<String>,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
     /// `INFERENCE_ROUTER_SECRET_KEK` — base64 32-byte KEK for tenant provider credentials.
@@ -221,9 +242,10 @@ impl PolicyMode {
 }
 
 /// `INFERENCE_ROUTER_ROUTE_HINT`. `off` records nothing; `shadow` computes the deterministic
-/// tier hint and records it beside the real choice; `enforce` remains parseable for live
-/// compatibility but is record-only — prompt length alone never selects the small tier (#2842).
-/// An unknown value is a boot error.
+/// tier hint and records it beside the real choice; `enforce` additionally enables the guarded
+/// deterministic-hint canary (default sample 0, so off until configured). Prompt length alone
+/// never selects a provider (#2842): selection reads the hint only through
+/// `route_hint::canary_selected`. An unknown value is a boot error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RouteHintMode {
     Off,
@@ -241,9 +263,9 @@ impl RouteHintMode {
         }
     }
 
-    /// Whether selection may act on the hint. Since #2842 no mode may route on it — `enforce`
-    /// is record-only — so this is always false. Kept so callers cannot reintroduce
-    /// length-only rerouting by checking a mode bit.
+    /// Whether any generic length-only routing may act on the hint. Always false: even in
+    /// `enforce` mode the only path from hint to selection is the separately guarded
+    /// `route_hint::canary_selected`, never a bare tier reroute (#2842).
     pub fn enforces(self) -> bool {
         false
     }
@@ -351,6 +373,14 @@ pub enum ConfigError {
     InvalidRouteHintMode(String),
     #[error("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS is not a token count: {0}")]
     InvalidRouteHintSmallMaxTokens(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_CANARY_PERCENT is not 0..=100: {0}")]
+    InvalidCanaryPercent(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_CANARY_MAX_PROMPT_TOKENS is not a positive integer: {0}")]
+    InvalidCanaryMaxPromptTokens(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_CANARY_MAX_TOKENS is not a positive integer: {0}")]
+    InvalidCanaryMaxTokens(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_CANARY_TIMEOUT_MS is not a positive integer: {0}")]
+    InvalidCanaryTimeout(String),
     #[error("INFERENCE_ROUTER_LAYA_MODE is not one of off/shadow: {0}")]
     InvalidLayaMode(String),
     #[error("INFERENCE_ROUTER_LAYA_TIMEOUT_MS is not a positive number of milliseconds: {0}")]
@@ -674,8 +704,8 @@ impl Config {
                 policy_epoch_poll_seconds.to_string(),
             ));
         }
-        // The route hint is a recording, not a routing rule: absent means off, and a mode this
-        // build cannot honour (`enforce`) is a boot error rather than a silent downgrade.
+        // The route hint defaults off; an unknown mode is a boot error rather than a silent
+        // downgrade. `enforce` only arms the separately guarded canary whose sample defaults 0.
         let route_hint_mode = match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT")) {
             Some(raw) => {
                 RouteHintMode::parse(&raw).ok_or(ConfigError::InvalidRouteHintMode(raw))?
@@ -691,6 +721,65 @@ impl Config {
             };
         let route_hint_small_alias = non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_SMALL_ALIAS"))
             .unwrap_or_else(|| "tier-low".to_owned());
+        let route_hint_canary_percent: u8 =
+            match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_CANARY_PERCENT")) {
+                Some(raw) => {
+                    let value: u8 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidCanaryPercent(raw.clone()))?;
+                    if value > 100 {
+                        return Err(ConfigError::InvalidCanaryPercent(raw));
+                    }
+                    value
+                }
+                None => 0,
+            };
+        let route_hint_canary_tenant =
+            non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_CANARY_TENANT"))
+                .unwrap_or_else(|| crate::route_hint::CANARY_DEFAULT_TENANT.to_owned());
+        let route_hint_canary_provider =
+            non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_CANARY_PROVIDER"))
+                .unwrap_or_else(|| crate::route_hint::CANARY_DEFAULT_PROVIDER.to_owned());
+        let route_hint_canary_max_prompt_tokens: i64 = match non_empty(lookup(
+            "INFERENCE_ROUTER_ROUTE_HINT_CANARY_MAX_PROMPT_TOKENS",
+        )) {
+            Some(raw) => {
+                let value: i64 = raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidCanaryMaxPromptTokens(raw.clone()))?;
+                if value < 1 {
+                    return Err(ConfigError::InvalidCanaryMaxPromptTokens(raw));
+                }
+                value
+            }
+            None => crate::route_hint::CANARY_DEFAULT_MAX_PROMPT_TOKENS,
+        };
+        let route_hint_canary_max_tokens: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_CANARY_MAX_TOKENS")) {
+                Some(raw) => {
+                    let value: u32 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidCanaryMaxTokens(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidCanaryMaxTokens(raw));
+                    }
+                    value
+                }
+                None => crate::route_hint::CANARY_DEFAULT_MAX_COMPLETION_TOKENS,
+            };
+        let route_hint_canary_timeout_ms: u64 =
+            match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_CANARY_TIMEOUT_MS")) {
+                Some(raw) => {
+                    let value: u64 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidCanaryTimeout(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidCanaryTimeout(raw));
+                    }
+                    value
+                }
+                None => crate::route_hint::CANARY_DEFAULT_TIMEOUT_MS,
+            };
         // The Laya shadow is an observation, not a routing rule: absent means off, an unknown
         // mode is a boot error (`enforce` is not implemented on purpose), and a missing token is
         // legal — the observation is skipped, the request is untouched.
@@ -777,6 +866,7 @@ impl Config {
         }
         let laya_licence_token =
             non_empty(lookup("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN")).map(LicenceToken::new);
+        let laya_extra_ca_cert = non_empty(lookup("INFERENCE_ROUTER_EXTRA_CA_CERT"));
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let secret_kek = non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK")).map(SecretKek::new);
@@ -852,6 +942,12 @@ impl Config {
             route_hint_mode,
             route_hint_small_max_tokens,
             route_hint_small_alias,
+            route_hint_canary_percent,
+            route_hint_canary_tenant,
+            route_hint_canary_provider,
+            route_hint_canary_max_prompt_tokens,
+            route_hint_canary_max_tokens,
+            route_hint_canary_timeout_ms,
             laya_mode,
             laya_url,
             laya_model,
@@ -862,6 +958,7 @@ impl Config {
             laya_min_top_probability,
             laya_min_margin,
             laya_licence_token,
+            laya_extra_ca_cert,
             private_api_secret,
             secret_kek,
             byo_base_url_allowlist,
@@ -1331,6 +1428,7 @@ mod tests {
         assert_eq!(config.laya_max_concurrency, 4);
         assert_eq!(config.laya_max_state_chars, 4000);
         assert_eq!(config.laya_licence_token, None);
+        assert_eq!(config.laya_extra_ca_cert, None);
 
         let shadow = parse(&[
             ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),

@@ -10,6 +10,7 @@ mod support;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use conveyor_actions::spec::{ActionKind, Effect, HandlerRef, Scope, validate_input};
 use conveyor_actions::{Authority, InvokeRequest, UsageContext, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_domain::inference::CallerKind;
@@ -41,33 +42,33 @@ impl CodingStub {
     async fn start(reply: Value) -> CodingStub {
         let seen: Seen = Arc::new(tokio::sync::Mutex::new(Vec::new()));
         let fail = Arc::new(AtomicBool::new(false));
-        let app = axum::Router::new()
-            .route(
-                "/api/jobs",
-                axum::routing::post({
-                    let seen = Arc::clone(&seen);
-                    let fail = Arc::clone(&fail);
-                    move |method: axum::http::Method,
-                          uri: axum::http::Uri,
-                          headers: axum::http::HeaderMap,
-                          axum::Json(body): axum::Json<Value>| {
-                        let seen = Arc::clone(&seen);
-                        let fail = Arc::clone(&fail);
-                        let reply = reply.clone();
-                        async move {
-                            seen.lock().await.push((method, uri, headers, body));
-                            if fail.load(Ordering::SeqCst) {
-                                (
-                                    axum::http::StatusCode::INTERNAL_SERVER_ERROR,
-                                    axum::Json(json!({"error": "coding stub failed"})),
-                                )
-                            } else {
-                                (axum::http::StatusCode::OK, axum::Json(reply))
-                            }
-                        }
+        let handler = {
+            let seen = Arc::clone(&seen);
+            let fail = Arc::clone(&fail);
+            let reply = reply.clone();
+            move |method: axum::http::Method,
+                  uri: axum::http::Uri,
+                  headers: axum::http::HeaderMap,
+                  axum::Json(body): axum::Json<Value>| {
+                let seen = Arc::clone(&seen);
+                let fail = Arc::clone(&fail);
+                let reply = reply.clone();
+                async move {
+                    seen.lock().await.push((method, uri, headers, body));
+                    if fail.load(Ordering::SeqCst) {
+                        (
+                            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                            axum::Json(json!({"error": "coding stub failed"})),
+                        )
+                    } else {
+                        (axum::http::StatusCode::OK, axum::Json(reply))
                     }
-                }),
-            )
+                }
+            }
+        };
+        let app = axum::Router::new()
+            .route("/api/jobs", axum::routing::post(handler.clone()))
+            .route("/api/jobs/artifacts", axum::routing::post(handler))
             .fallback(|| async {
                 (
                     axum::http::StatusCode::NOT_FOUND,
@@ -799,6 +800,193 @@ async fn an_analyze_duplication_job_is_submitted_verbatim() {
     assert_eq!(
         sent, &body,
         "the analyze duplication body is passed through verbatim"
+    );
+
+    running.shutdown().await;
+    stub.stop();
+}
+
+/// @verify=COD-DUP5-ARTIFACT-SCHEMA — `coding_jobs.artifacts` mirrors the coding service's
+/// closed artifact fetch: an external POST `/api/jobs/artifacts` read accepting `{id, kind,
+/// source?}` and refusing unknown fields and an empty id; the coding toolkit registers
+/// `jobs_artifacts` as a read tool.
+#[test]
+fn the_artifacts_action_mirrors_the_coding_artifact_request() {
+    let registry = conveyor_actions::registry::registry();
+    let spec = registry
+        .get("coding_jobs.artifacts")
+        .expect("coding_jobs.artifacts registered");
+    assert_eq!(spec.kind, ActionKind::External);
+    assert_eq!(spec.effect, Effect::Read);
+    assert!(
+        spec.idempotent,
+        "an artifact fetch is a read and idempotent"
+    );
+    assert_eq!(spec.timeout_ms, 30_000);
+    assert_eq!(
+        spec.scopes.as_ref(),
+        [Scope::IntegrationsRead],
+        "an artifact fetch is an integrations read"
+    );
+    match &spec.handler {
+        HandlerRef::External {
+            service,
+            method,
+            path,
+            ..
+        } => {
+            assert_eq!(&**service, "coding");
+            assert_eq!(&**method, "POST");
+            assert_eq!(&**path, "/api/jobs/artifacts");
+        }
+        other => panic!("coding_jobs.artifacts is not an external handler: {other:?}"),
+    }
+
+    let schema = spec.input_schema();
+    let properties = schema["properties"].as_object().expect("properties");
+    for field in ["id", "kind", "source"] {
+        assert!(
+            properties.contains_key(field),
+            "coding_jobs.artifacts lacks {field}: {schema}"
+        );
+    }
+    let required: Vec<&str> = schema["required"]
+        .as_array()
+        .expect("required")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(required.contains(&"id"), "{schema}");
+    assert!(required.contains(&"kind"), "{schema}");
+    assert!(
+        !required.contains(&"source"),
+        "source is optional for a single-source job: {schema}"
+    );
+    let kind = deref(&schema, &properties["kind"]);
+    let kinds: Vec<&str> = if let Some(values) = kind["enum"].as_array() {
+        values.iter().filter_map(Value::as_str).collect()
+    } else {
+        kind["oneOf"]
+            .as_array()
+            .unwrap_or_else(|| panic!("kind enum: {kind}"))
+            .iter()
+            .filter_map(|variant| variant["const"].as_str())
+            .collect()
+    };
+    assert_eq!(kinds, vec!["duplication_report"], "kind enum: {kind}");
+
+    let valid = json!({"id": "job-dup-5", "kind": "duplication_report"});
+    assert!(
+        validate_input(&schema, &valid).is_empty(),
+        "the artifact request validates: {:?}",
+        validate_input(&schema, &valid)
+    );
+    let with_source = json!({
+        "id": "job-dup-5",
+        "kind": "duplication_report",
+        "source": "target"
+    });
+    assert!(
+        validate_input(&schema, &with_source).is_empty(),
+        "the multi-source artifact request validates: {:?}",
+        validate_input(&schema, &with_source)
+    );
+    for (name, bad) in [
+        (
+            "unknown field",
+            json!({
+                "id": "job-dup-5",
+                "kind": "duplication_report",
+                "format": "coding.duplication/5"
+            }),
+        ),
+        ("empty id", json!({"id": "", "kind": "duplication_report"})),
+        (
+            "unknown kind",
+            json!({"id": "job-dup-5", "kind": "sbom_report"}),
+        ),
+        ("missing id", json!({"kind": "duplication_report"})),
+    ] {
+        let errors = validate_input(&schema, &bad);
+        assert!(!errors.is_empty(), "{name} must be refused: {bad}");
+    }
+
+    let manifests = conveyor_actions::toolkits::manifest::manifests().expect("manifests validate");
+    let coding = manifests
+        .iter()
+        .find(|manifest| manifest.key == "coding")
+        .expect("coding toolkit");
+    let tool = coding
+        .tools
+        .iter()
+        .find(|tool| tool.key == "jobs_artifacts")
+        .expect("coding toolkit lacks jobs_artifacts");
+    assert_eq!(tool.action, "coding_jobs.artifacts");
+    assert!(
+        tool.idempotency.is_none() && tool.verification.is_none() && tool.verify.is_none(),
+        "a read tool carries no write verification: {tool:?}"
+    );
+}
+
+/// @verify=COD-DUP5-ARTIFACT-CALL — an artifact read `{id, kind: "duplication_report"}`
+/// reaches the coding service's POST `/api/jobs/artifacts` unchanged with the caller's tenant,
+/// and the returned JSON report document passes through unchanged.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_job_artifact_read_is_submitted_verbatim() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let report = json!({
+        "format": "coding.duplication/5",
+        "engine": {
+            "name": "coding-duplication",
+            "version": "5.0.0",
+            "contract": "coding.duplication/5"
+        },
+        "clusters": [{
+            "cluster_id": "cluster-1",
+            "same_file": false,
+            "overlap_lines": 0,
+            "actionable": true
+        }],
+        "units": {"per_file": []}
+    });
+    let stub = CodingStub::start(report.clone()).await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let running = support::Running::start(&pg).await;
+    let body = json!({"id": "job-dup-5", "kind": "duplication_report"});
+    let (status, response) = running
+        .invoke(
+            "coding_jobs.artifacts",
+            "dev:alice",
+            body.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        response["output"], report,
+        "the stored report document passes through unchanged"
+    );
+
+    let calls = stub.calls().await;
+    assert_eq!(calls.len(), 1, "the stub was called once: {calls:?}");
+    let (method, uri, headers, sent) = &calls[0];
+    assert_eq!(*method, axum::http::Method::POST);
+    assert_eq!(uri.path(), "/api/jobs/artifacts");
+    assert_eq!(
+        headers
+            .get(conveyor_actions::invoke::TENANT_HEADER)
+            .and_then(|value| value.to_str().ok()),
+        Some(seeded.tenant.to_string().as_str()),
+        "the coding service sees the caller's tenant"
+    );
+    assert_eq!(
+        sent, &body,
+        "the artifact request body is passed through verbatim"
     );
 
     running.shutdown().await;

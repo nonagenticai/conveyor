@@ -269,6 +269,7 @@
     "coach.triage",
     "coding_capabilities.get",
     "coding_github.call",
+    "coding_jobs.artifacts",
     "coding_jobs.cancel",
     "coding_jobs.create",
     "coding_jobs.events",
