@@ -10501,7 +10501,12 @@ fn spine_samples() -> Vec<Sample> {
                     "programme_id": ctx.pop("programme_lessons.propose"),
                     "cadence_id": ctx.pop("programme_lessons.propose"),
                     "finding_key": "F-1",
-                    "statement": "accept the increment with its evidence",
+                    // The lesson now carries a tenant-wide statement fingerprint, so each
+                    // round's statement is minted fresh (like the other creating samples).
+                    "statement": format!(
+                        "accept the increment with its evidence {}",
+                        Uuid::now_v7().simple()
+                    ),
                     "evidence": ["parity:retro:note", "parity:retro:run"],
                 })
             });
