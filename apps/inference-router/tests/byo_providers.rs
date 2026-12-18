@@ -1750,14 +1750,16 @@ async fn policy_failover_cost_events_carry_per_attempt_hop_attribution() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(fail_stub.hits.lock().expect("hits").len(), 1);
     assert_eq!(ok_stub.hits.lock().expect("hits").len(), 1);
-    let events = recorder.0.lock().expect("recorder");
-    assert_eq!(events.len(), 2, "one cost event per attempt");
-    for (event, (index, reason)) in events.iter().zip([(0, "first"), (1, "failover_error")]) {
-        let usage_extra: Value =
-            serde_json::from_str(event.usage_extra.as_deref().expect("usage_extra"))
-                .expect("usage_extra json");
-        assert_eq!(usage_extra["hop_index"], index, "{usage_extra}");
-        assert_eq!(usage_extra["hop_reason"], reason, "{usage_extra}");
+    {
+        let events = recorder.0.lock().expect("recorder");
+        assert_eq!(events.len(), 2, "one cost event per attempt");
+        for (event, (index, reason)) in events.iter().zip([(0, "first"), (1, "failover_error")]) {
+            let usage_extra: Value =
+                serde_json::from_str(event.usage_extra.as_deref().expect("usage_extra"))
+                    .expect("usage_extra json");
+            assert_eq!(usage_extra["hop_index"], index, "{usage_extra}");
+            assert_eq!(usage_extra["hop_reason"], reason, "{usage_extra}");
+        }
     }
     let row: Value =
         sqlx::query_scalar("SELECT to_jsonb(t) FROM inference_call t ORDER BY id DESC LIMIT 1")

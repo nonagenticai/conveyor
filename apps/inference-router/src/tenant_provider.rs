@@ -518,9 +518,7 @@ fn params_carry_secret(value: &Value) -> bool {
                 || lower.contains("api_key")
                 || lower.contains("apikey")
                 || lower.contains("bearer")
-                || lower == "credential"
-                || lower.ends_with("_credential")
-                || lower.starts_with("credential_")
+                || lower.contains("credential")
                 || lower == "auth"
                 || lower.ends_with("_auth")
                 || lower.starts_with("auth_")

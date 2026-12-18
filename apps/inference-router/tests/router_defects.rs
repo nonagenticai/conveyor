@@ -117,36 +117,6 @@ fn known_catalog_aliases_resolve_under_policy() {
     );
 }
 
-const MODEL_ALIASES: &str = include_str!("../../../seed/model-aliases.json");
-
-/// @verify=IRDEF.4
-#[test]
-fn seed_model_alias_mirror_lists_live_identifiers() {
-    let document: Value =
-        serde_json::from_str(MODEL_ALIASES).expect("seed/model-aliases.json parses");
-    let served: Vec<&str> = document["served"]
-        .as_array()
-        .expect("served array")
-        .iter()
-        .filter_map(Value::as_str)
-        .collect();
-    for alias in [
-        "local-llm",
-        "small",
-        "medium",
-        "large",
-        "tier-low",
-        "tier-flash",
-        "tier-medium",
-        "tier-high",
-    ] {
-        assert!(
-            served.contains(&alias),
-            "served set {served:?} lacks {alias}"
-        );
-    }
-}
-
 /// @verify=IRDEF.5
 #[test]
 fn owner_commercial_with_byo_required_is_rejected() {

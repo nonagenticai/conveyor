@@ -11,8 +11,9 @@
 //!
 //! The hint tier labels recorded on the ledger are `tier-small` / `tier-medium` / `tier-high`
 //! (the DB check constraint's vocabulary). They are distinct from catalog model aliases
-//! (`small`, `tier-low`, `medium`, `tier-medium`, `tier-flash`, `tier-high`) and from the
-//! per-tenant policy document's tier keys (`small` / `medium` / `high`).
+//! (`local-llm`, `small`, `medium`, `large`, `tier-low`, `tier-flash`, `tier-medium`,
+//! `tier-high`) and from the per-tenant policy document's tier keys (`small` / `medium` /
+//! `high`).
 
 use std::time::Duration;
 
