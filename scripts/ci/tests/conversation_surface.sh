@@ -251,7 +251,9 @@ def cs4():
     for rel, names in indirect.items():
         text = read(rel)
         for name in names:
-            require(re.search(rf"\basync fn {name}\s*\(", text),
+            # A test may be a sync wrapper that runs the async body on its own
+            # sized thread (acceptance_journey.rs), so accept `fn` or `async fn`.
+            require(re.search(rf"\b(?:async\s+)?fn {name}\s*\(", text),
                     f"{rel} is missing test `{name}`")
 
 
