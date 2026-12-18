@@ -25,8 +25,9 @@ use conveyor_domain::memory::{MemoryKind, MemorySource};
 use conveyor_store::begin_scoped;
 use conveyor_store::memory::{NewMemory, insert_memory_tx};
 use conveyor_store::memory_records::{
-    MemoryRecordFilter, MemoryRecordRow, exclude_record_tx, expire_record_tx, get_record_as_of_tx,
-    get_record_sql, list_records_as_of_tx, list_records_sql, successors_of_tx, successors_sql,
+    MemoryRecordError, MemoryRecordFilter, MemoryRecordRow, exclude_record_tx, expire_record_tx,
+    get_record_as_of_tx, get_record_sql, get_record_tx, list_records_as_of_tx, list_records_sql,
+    successors_of_tx, successors_sql,
 };
 use serde_json::{Value, json};
 use sqlx::AssertSqlSafe;
@@ -477,16 +478,20 @@ async fn status_precedence_orders_excluded_superseded_expired_and_not_yet_valid(
     )
     .await
     .expect("expire the superseded row");
-    expire_record_tx(
-        &mut tx,
-        tenant,
-        expired_and_future,
-        base - Duration::hours(1),
-        Some(base + Duration::hours(1)),
-        "inverted window",
+    // `expire_record_tx` refuses an explicit inverted window, so seed the expired+not-yet-valid
+    // row directly with a validity update (the legacy shape the read model still derives).
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET valid_from = $3, valid_until = $4
+          WHERE tenant_id = $1 AND id = $2",
     )
+    .bind(seed.tenant)
+    .bind(expired_and_future)
+    .bind(base + Duration::hours(1))
+    .bind(base - Duration::hours(1))
+    .execute(&mut *tx)
     .await
-    .expect("expire and future-valid row");
+    .expect("seed an inverted validity window directly");
     expire_record_tx(
         &mut tx,
         tenant,
@@ -545,6 +550,49 @@ async fn status_precedence_orders_excluded_superseded_expired_and_not_yet_valid(
             .expect("record exists");
         assert_eq!(got.status, status_of(id), "get agrees with list for {id}");
     }
+    tx.rollback().await.expect("rollback");
+}
+
+/// An explicit `valid_from >= valid_until` is refused even on a fresh row with no stored
+/// `valid_until`; the fresh-row clamp only applies when `valid_from` is omitted.
+#[tokio::test]
+async fn expire_record_tx_refuses_an_explicit_inverted_window_on_a_fresh_row() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-expire-explicit-inverted").await;
+    let tenant = tenant(&seed);
+    let fact = remember(
+        &db,
+        &seed,
+        "inverted window on a fresh row",
+        MemoryKind::Fact,
+    )
+    .await;
+    let base = Utc::now();
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = expire_record_tx(
+        &mut tx,
+        tenant,
+        fact,
+        base - Duration::hours(1),
+        Some(base + Duration::hours(1)),
+        "inverted",
+    )
+    .await;
+    match refused {
+        Err(MemoryRecordError::InvalidValidityWindow(id)) => assert_eq!(id, fact),
+        other => {
+            panic!("an explicit inverted window on a fresh row must be refused, got {other:?}")
+        }
+    }
+    let stored = get_record_tx(&mut tx, tenant, fact)
+        .await
+        .expect("read the fresh row")
+        .expect("the row exists");
+    assert_eq!(
+        stored.valid_until, None,
+        "a refused expiry leaves valid_until unset"
+    );
     tx.rollback().await.expect("rollback");
 }
 

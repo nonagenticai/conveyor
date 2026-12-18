@@ -696,7 +696,7 @@ async fn promoting_an_already_promoted_lesson_reprojects_a_deleted_source() {
     );
 }
 
-/// Round 6: re-projecting an already-promoted lesson refuses evidence whose anchors collapse
+/// Round 7: re-projecting an already-promoted lesson refuses evidence whose anchors collapse
 /// to one as `EvidenceInsufficient` before any source row is written.
 #[tokio::test]
 async fn reprojecting_a_promoted_lesson_refuses_duplicate_anchors() {
@@ -764,7 +764,7 @@ async fn reprojecting_a_promoted_lesson_refuses_duplicate_anchors() {
     assert_eq!(sources, 0, "a refused re-projection creates no source row");
 }
 
-/// Round 6: re-projecting an already-promoted lesson persists the recomputed independent count
+/// Round 7: re-projecting an already-promoted lesson persists the recomputed independent count
 /// on the lesson row and the derived source metadata, keeping state and version unchanged.
 #[tokio::test]
 async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
@@ -1916,7 +1916,7 @@ async fn reopening_a_rejected_execution_lesson_turns_it_into_a_proposal() {
     assert_eq!(reopened.independent_count, 3);
 }
 
-/// Round 6: reopening a legacy rejected lesson with `fingerprint IS NULL` fills the
+/// Round 7: reopening a legacy rejected lesson with `fingerprint IS NULL` fills the
 /// fingerprint from the statement, so the row joins `uq_lesson_fingerprint`.
 #[tokio::test]
 async fn reopening_a_legacy_rejected_lesson_sets_its_fingerprint() {
@@ -1989,7 +1989,7 @@ async fn reopening_a_legacy_rejected_lesson_sets_its_fingerprint() {
     tx.rollback().await.expect("rollback");
 }
 
-/// Round 6: adopting a legacy execution lesson with `fingerprint IS NULL` fills the
+/// Round 7: adopting a legacy execution lesson with `fingerprint IS NULL` fills the
 /// fingerprint from the statement, so the row joins `uq_lesson_fingerprint`.
 #[tokio::test]
 async fn adopting_a_legacy_execution_lesson_sets_its_fingerprint() {
@@ -2051,4 +2051,73 @@ async fn adopting_a_legacy_execution_lesson_sets_its_fingerprint() {
         .unwrap_or_else(|| panic!("expected a unique violation, got {duplicate}"));
     assert_eq!(database.constraint(), Some("uq_lesson_fingerprint"));
     tx.rollback().await.expect("rollback");
+}
+
+/// Round 7: recording a failed root run's execution lesson matches a legacy pre-fingerprint
+/// proposal (`fingerprint IS NULL`) by its trimmed statement and returns that row instead of
+/// inserting a second execution lesson.
+#[tokio::test]
+async fn record_execution_lesson_matches_a_legacy_fingerprint_null_lesson() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "lesson-legacy-exec").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
+    let statement = "A legacy pre-fingerprint proposal with no run lesson";
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let legacy: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, programme_id, statement, evidence, independent_count, \
+                             state, source) \
+         VALUES ($1, $2, $3, $4, 2, 'proposed', 'propose') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(seeded.programme)
+    .bind(statement)
+    .bind(json!([
+        {"kind": "card", "id": seeded.card},
+        {"kind": "run", "id": seeded.run},
+    ]))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed a legacy proposal without a fingerprint");
+    tx.commit().await.expect("commit");
+
+    sqlx::query("UPDATE run SET status = 'failed', error_class = 'tool_error' WHERE id = $1")
+        .bind(seeded.run)
+        .execute(&db.super_pool)
+        .await
+        .expect("mark the seeded run failed");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let recorded = record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: seeded.run,
+            card_id: Some(seeded.card),
+            programme_id: Some(seeded.programme),
+            statement: statement.to_owned(),
+            recorded_by: Some(seeded.user),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        recorded.id, legacy,
+        "a legacy fingerprint-NULL row is returned instead of a second lesson"
+    );
+    let rows: Vec<(Uuid, Option<String>, String)> = sqlx::query_as(
+        "SELECT id, fingerprint, source FROM lesson \
+          WHERE tenant_id = $1 AND btrim(statement) = $2 ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("lessons carrying the statement");
+    assert_eq!(rows.len(), 1, "only the legacy row exists: {rows:?}");
+    assert_eq!(rows[0].0, legacy);
+    assert_eq!(rows[0].1, None, "the legacy row stays fingerprint-NULL");
+    assert_eq!(rows[0].2, "propose");
 }

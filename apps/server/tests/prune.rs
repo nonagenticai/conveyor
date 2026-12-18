@@ -1688,18 +1688,9 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
     .await
     .expect("seed the pending run's interruption");
 
-    let deleted = conveyor_store::prune::run_prune(
-        &db.runtime,
-        a,
-        conveyor_store::prune::RUN_RETENTION_DAYS,
-        2,
-    )
-    .await
-    .expect("run.prune in batches of 2");
-    assert_eq!(
-        deleted, 5,
-        "all five old runs are deleted across three batches"
-    );
+    worker::run_kind(&db.runtime, &config(), None, a, "run.prune", &json!({}))
+        .await
+        .expect("run.prune through the worker dispatch");
 
     let survives = |sql: &'static str, id: Uuid| {
         let pool = db.super_pool.clone();

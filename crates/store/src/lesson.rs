@@ -145,6 +145,17 @@ pub struct NewLesson {
     pub meta: Value,
 }
 
+/// One run row read by [`record_execution_tx`]: status, parent, card, project, error class and
+/// error message.
+type ExecutionLessonRunRow = (
+    String,
+    Option<Uuid>,
+    Option<Uuid>,
+    Uuid,
+    Option<String>,
+    Option<String>,
+);
+
 /// The provenance a failed-run lesson records. The run is the origin, not yet an independent
 /// evidence reference — a bad run alone never reaches doctrine.
 pub struct NewExecutionLesson {
@@ -1115,22 +1126,15 @@ pub async fn promote_tx(
 /// `capability_knowledge` pin is touched.
 ///
 /// Parity with `lessons.propose`: the statement carries the `lesson:v1` fingerprint, a repeat
-/// (for this run or another) returns the existing row instead of failing on
-/// `uq_lesson_fingerprint`, and a systemic `meta.kata_candidate` opens its kata candidate
-/// through the one writer.
+/// (for this run or another, including a legacy pre-fingerprint row matched by its trimmed
+/// statement) returns the existing row instead of failing on `uq_lesson_fingerprint`, and a
+/// systemic `meta.kata_candidate` opens its kata candidate through the one writer.
 pub async fn record_execution_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     new: NewExecutionLesson,
 ) -> Result<LessonRow, LessonStoreError> {
-    let run: Option<(
-        String,
-        Option<Uuid>,
-        Option<Uuid>,
-        Uuid,
-        Option<String>,
-        Option<String>,
-    )> = sqlx::query_as(
+    let run: Option<ExecutionLessonRunRow> = sqlx::query_as(
         "SELECT status, parent_run_id, card_id, project_id, error_class, error_message
                FROM run WHERE tenant_id = $1 AND id = $2",
     )
@@ -1195,6 +1199,14 @@ pub async fn record_execution_tx(
         trimmed.to_owned()
     };
     let fingerprint = statement_fingerprint(&statement);
+    // A legacy pre-fingerprint row has no unique index entry to conflict on; match it by its
+    // trimmed statement too, so a repeat returns it instead of inserting a second execution
+    // lesson (and opens no kata candidate, matching the conflict branch below).
+    if let Some(existing) =
+        find_any_by_fingerprint_tx(&mut *conn, tenant, &fingerprint, &statement).await?
+    {
+        return Ok(existing);
+    }
     let sql = format!(
         "INSERT INTO lesson \
              (tenant_id, programme_id, statement, evidence, independent_count, state, source, \

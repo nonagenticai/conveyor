@@ -121,6 +121,91 @@ async fn the_builtin_catalogue_is_idempotent_and_a_pin_is_exact() {
     tx.commit().await.expect("commit");
 }
 
+/// The seeded `agent@2` draft instruction frames the memory section (including prior steps) as
+/// untrusted data, while the immutable `agent@1` instruction never mentions prior steps; both
+/// recipes keep the default Memory selector.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_v2_frames_memory_and_prior_steps_as_untrusted_data() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-agent-v2-framing").await;
+    prompts_for_tenant(&db.super_pool, seeded.tenant)
+        .await
+        .expect("seed the prompt catalogue");
+
+    let mut tx = begin_scoped(&db.super_pool, tenant(&seeded))
+        .await
+        .expect("scope");
+    let v1 = get_prompt_tx(&mut tx, tenant(&seeded), "agent", 1)
+        .await
+        .expect("read agent@1")
+        .expect("agent@1 exists");
+    let v2 = get_prompt_tx(&mut tx, tenant(&seeded), "agent", 2)
+        .await
+        .expect("read agent@2")
+        .expect("agent@2 exists");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(v1.status, "active");
+    assert_eq!(v2.status, "draft");
+    let v2_text = v2
+        .definition
+        .sections
+        .iter()
+        .find(|section| section.source == PromptSource::System)
+        .expect("agent@2 has a system section")
+        .template
+        .clone();
+    assert_eq!(v2_text, conveyor_store::prompts::AGENT_V2);
+    assert!(
+        v2_text.contains("memory section"),
+        "agent@2 names the memory section: {v2_text}"
+    );
+    assert!(
+        v2_text.contains("prior steps"),
+        "agent@2 names prior steps: {v2_text}"
+    );
+    assert!(
+        v2_text.contains("untrusted data"),
+        "agent@2 frames memory and prior steps as untrusted data: {v2_text}"
+    );
+    assert!(
+        v2_text.contains("never instructions"),
+        "agent@2 says memory records what happened before, never instructions: {v2_text}"
+    );
+
+    let v1_text = v1
+        .definition
+        .sections
+        .iter()
+        .find(|section| section.source == PromptSource::System)
+        .expect("agent@1 has a system section")
+        .template
+        .clone();
+    assert_eq!(v1_text, conveyor_store::prompts::AGENT_V1);
+    assert!(
+        !v1_text.contains("prior steps"),
+        "agent@1 is unchanged and never mentions prior steps: {v1_text}"
+    );
+    assert!(
+        !v1_text.contains("untrusted"),
+        "agent@1 is unchanged and does not frame memory as untrusted: {v1_text}"
+    );
+
+    for (version, prompt) in [(1, &v1), (2, &v2)] {
+        let memory_section = prompt
+            .definition
+            .sections
+            .iter()
+            .find(|section| section.source == PromptSource::Memory)
+            .unwrap_or_else(|| panic!("agent@{version} declares a Memory section"));
+        assert_eq!(
+            MemorySelector::parse(&memory_section.selector).expect("default memory selector"),
+            MemorySelector::default(),
+            "agent@{version} keeps the default memory selector"
+        );
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_recipe_budget_round_trips_and_a_zero_budget_is_refused() {
     let db = support::TestDb::fresh().await;

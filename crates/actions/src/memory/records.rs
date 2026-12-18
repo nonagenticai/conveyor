@@ -711,19 +711,6 @@ async fn memory_record_expire(
             "valid_from must be before valid_until",
         ));
     }
-    let original = work_package_record_tx(&mut *tx, ctx.tenant, input.record_id)
-        .await
-        .map_err(|error| record_error(error, ACTION))?;
-    if original.kind.as_deref() == Some("digest") {
-        return Err(ActionError::new(
-            422,
-            "invalid_input",
-            format!(
-                "{ACTION}: record {} is a derived digest; digest rows are rebuilt, not expired",
-                input.record_id
-            ),
-        ));
-    }
     let updated = expire_record_tx(
         &mut *tx,
         ctx.tenant,

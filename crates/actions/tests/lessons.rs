@@ -61,6 +61,59 @@ fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
 
+/// Assert `sources.get` reports a promoted lesson's governed source projection: a `lesson`
+/// source row keyed `lesson/{id}` for the lesson and its governed asset, one ordinal-0
+/// extracted/reviewed/enabled passage carrying the statement, and a chain that stops at
+/// reviewed with nothing published, eligible, retrieved or included.
+async fn assert_lesson_source_projection(
+    running: &support::Running,
+    source_id: Uuid,
+    key: &str,
+    lesson_id: Uuid,
+    asset_id: Uuid,
+    statement: &str,
+) {
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:alice",
+            json!({"id": source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let source = output(&body);
+    assert_eq!(source["kind"], "lesson", "{source}");
+    assert_eq!(source["key"], key, "{source}");
+    assert_eq!(
+        source["origin"]["lesson_id"],
+        lesson_id.to_string(),
+        "{source}"
+    );
+    assert_eq!(
+        source["origin"]["governed_asset_id"],
+        asset_id.to_string(),
+        "{source}"
+    );
+    let passages = source["passages"].as_array().expect("passages");
+    assert_eq!(passages.len(), 1, "{source}");
+    assert_eq!(passages[0]["ordinal"], 0, "{source}");
+    assert_eq!(passages[0]["content"], statement, "{source}");
+    assert_eq!(passages[0]["extract_state"], "extracted", "{source}");
+    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
+    assert_eq!(passages[0]["enabled"], true, "{source}");
+    let chain = &source["chain"];
+    assert_eq!(chain["imported"], true, "{chain}");
+    assert_eq!(chain["extracted"], true, "{chain}");
+    assert_eq!(chain["reviewed"], true, "{chain}");
+    assert_eq!(chain["published"], false, "{chain}");
+    assert_eq!(chain["eligible"], false, "{chain}");
+    assert_eq!(chain["retrieved"], false, "{chain}");
+    assert_eq!(chain["included"], false, "{chain}");
+}
+
 async fn lesson_count_for_cadence(pg: &support::Pg, tenant: TenantId, cadence: Uuid) -> i64 {
     sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
         .bind(tenant.as_uuid())
@@ -986,7 +1039,7 @@ async fn duplicate_non_blank_finding_key_in_one_cadence_is_a_conflict() {
 }
 
 #[tokio::test]
-async fn promotion_projects_the_lesson_into_a_reviewed_source_passage() {
+async fn review_approval_projects_the_lesson_into_a_reviewed_source_passage() {
     let pg = support::Pg::fresh().await;
     let anchor = support::lesson::anchor(&pg).await;
     let tenant = anchor.seeded.tenant;
@@ -1029,49 +1082,16 @@ async fn promotion_projects_the_lesson_into_a_reviewed_source_passage() {
         .and_then(|raw| Uuid::parse_str(raw).ok())
         .unwrap_or_else(|| panic!("the governed asset id: {body}"));
 
+    let key = format!("lesson/{id}");
     let source_id: Uuid =
         sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
             .bind(tenant.as_uuid())
-            .bind(format!("lesson/{id}"))
+            .bind(&key)
             .fetch_one(&pg.super_pool)
             .await
             .expect("the promoted lesson source");
 
-    let (status, body) = running
-        .invoke(
-            "sources.get",
-            "dev:alice",
-            json!({"id": source_id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
-    let source = output(&body);
-    assert_eq!(source["kind"], "lesson", "{source}");
-    assert_eq!(source["key"], format!("lesson/{id}"), "{source}");
-    assert_eq!(source["origin"]["lesson_id"], id.to_string(), "{source}");
-    assert_eq!(
-        source["origin"]["governed_asset_id"],
-        asset_id.to_string(),
-        "{source}"
-    );
-    let passages = source["passages"].as_array().expect("passages");
-    assert_eq!(passages.len(), 1, "{source}");
-    assert_eq!(passages[0]["ordinal"], 0, "{source}");
-    assert_eq!(passages[0]["content"], statement, "{source}");
-    assert_eq!(passages[0]["extract_state"], "extracted", "{source}");
-    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
-    assert_eq!(passages[0]["enabled"], true, "{source}");
-    let chain = &source["chain"];
-    assert_eq!(chain["imported"], true, "{chain}");
-    assert_eq!(chain["extracted"], true, "{chain}");
-    assert_eq!(chain["reviewed"], true, "{chain}");
-    assert_eq!(chain["published"], false, "{chain}");
-    assert_eq!(chain["eligible"], false, "{chain}");
-    assert_eq!(chain["retrieved"], false, "{chain}");
-    assert_eq!(chain["included"], false, "{chain}");
+    assert_lesson_source_projection(&running, source_id, &key, id, asset_id, statement).await;
 
     // Promotion writes no pack membership and no capability pin.
     let packed: i64 = sqlx::query_scalar(
@@ -1361,41 +1381,121 @@ async fn lessons_promote_action_projects_a_reviewed_lesson_into_the_source_chain
             .await
             .expect("the promoted lesson source");
 
+    assert_lesson_source_projection(&running, source_id, &key, id, asset_id, statement).await;
+
+    running.shutdown().await;
+}
+
+/// `lessons.promote` repairs a stale source projection in place: a passage whose content,
+/// enabled flag and review state went stale is re-projected to the lesson statement, enabled and
+/// reviewed with no duplicate passage, while the lesson row's version stays unchanged.
+#[tokio::test]
+async fn lessons_promote_action_repairs_a_stale_passage() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "A stale lesson passage is repaired by the promote action";
+
     let (status, body) = running
         .invoke(
-            "sources.get",
+            "lessons.propose",
             "dev:alice",
-            json!({"id": source_id}),
+            json!({
+                "statement": statement,
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = output_id(&body);
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({"lesson_id": id, "decision": "approve", "note": "reviewed"}),
             None,
             None,
             None,
         )
         .await;
     assert_eq!(status, 200, "{body}");
-    let source = output(&body);
-    assert_eq!(source["kind"], "lesson", "{source}");
-    assert_eq!(source["key"], key, "{source}");
-    assert_eq!(source["origin"]["lesson_id"], id.to_string(), "{source}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+
+    let key = format!("lesson/{id}");
+    let source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the promoted lesson source");
+
+    sqlx::query(
+        "UPDATE source_passage SET content = 'stale', enabled = false, review_state = 'unreviewed'
+          WHERE tenant_id = $1 AND source_id = $2 AND ordinal = 0",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("make the projection stale");
+
+    let version_before: i64 =
+        sqlx::query_scalar("SELECT version FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("lesson version");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.promote",
+            "dev:reviewer",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+
+    let version_after: i64 =
+        sqlx::query_scalar("SELECT version FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("lesson version");
     assert_eq!(
-        source["origin"]["governed_asset_id"],
-        asset_id.to_string(),
-        "{source}"
+        version_after, version_before,
+        "the repair call leaves the lesson version unchanged"
     );
-    let passages = source["passages"].as_array().expect("passages");
-    assert_eq!(passages.len(), 1, "{source}");
-    assert_eq!(passages[0]["ordinal"], 0, "{source}");
-    assert_eq!(passages[0]["content"], statement, "{source}");
-    assert_eq!(passages[0]["extract_state"], "extracted", "{source}");
-    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
-    assert_eq!(passages[0]["enabled"], true, "{source}");
-    let chain = &source["chain"];
-    assert_eq!(chain["imported"], true, "{chain}");
-    assert_eq!(chain["extracted"], true, "{chain}");
-    assert_eq!(chain["reviewed"], true, "{chain}");
-    assert_eq!(chain["published"], false, "{chain}");
-    assert_eq!(chain["eligible"], false, "{chain}");
-    assert_eq!(chain["retrieved"], false, "{chain}");
-    assert_eq!(chain["included"], false, "{chain}");
+    let passages: Vec<(i32, String, String, bool)> = sqlx::query_as(
+        "SELECT ordinal, content, review_state, enabled
+           FROM source_passage
+          WHERE tenant_id = $1 AND source_id = $2
+          ORDER BY ordinal",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the repaired passages");
+    assert_eq!(
+        passages,
+        vec![(0, statement.to_owned(), "reviewed".to_owned(), true)],
+        "one repaired enable-reviewed passage carries the lesson statement"
+    );
 
     running.shutdown().await;
 }
@@ -1641,6 +1741,87 @@ async fn an_excluded_lesson_is_hidden_and_cannot_be_reviewed_or_promoted() {
             .await
             .expect("count sources");
     assert_eq!(sources, 0, "a refused promotion writes no source");
+
+    running.shutdown().await;
+}
+
+/// `programme_lessons.list` omits a lesson excluded through the memory exclusion path while
+/// keeping the programme's other lesson.
+#[tokio::test]
+async fn programme_lessons_list_hides_an_excluded_lesson() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let running = support::Running::start(&pg).await;
+
+    let mut ids = Vec::new();
+    for (finding_key, statement) in [
+        ("F-1", "A lesson that stays in the programme register"),
+        (
+            "F-2",
+            "A lesson that will be excluded from the programme register",
+        ),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "programme_lessons.propose",
+                "dev:alice",
+                json!({
+                    "programme_id": anchor.programme_id,
+                    "cadence_id": anchor.cadence_id,
+                    "finding_key": finding_key,
+                    "statement": statement,
+                    "evidence": [
+                        support::lesson::reference("card", anchor.card_a),
+                        support::lesson::reference("run", anchor.run_b),
+                    ],
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        ids.push(output_id(&body));
+    }
+    let (kept_id, excluded_id) = (ids[0], ids[1]);
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_exclude",
+            "dev:alice",
+            json!({
+                "record_id": excluded_id,
+                "reason": "withdrawn from the programme register"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "programme_lessons.list",
+            "dev:alice",
+            json!({"programme_id": anchor.programme_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = output(&body)["items"].as_array().expect("items");
+    assert!(
+        items
+            .iter()
+            .all(|item| item["id"] != excluded_id.to_string()),
+        "the excluded lesson is absent from programme_lessons.list: {body}"
+    );
+    assert!(
+        items.iter().any(|item| item["id"] == kept_id.to_string()),
+        "the other lesson remains in programme_lessons.list: {body}"
+    );
 
     running.shutdown().await;
 }

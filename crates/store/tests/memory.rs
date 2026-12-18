@@ -358,6 +358,28 @@ async fn the_prompt_selection_is_hot_first_bounded_and_digest_aware() {
     .expect("selection");
     let ids: Vec<Uuid> = selected.iter().map(|line| line.id).collect();
     assert_eq!(ids, vec![second, third], "{ids:?}");
+
+    // The legacy digest has only `content_hash` (no readable `row_ids`), so the fallback
+    // suppresses the consolidated row when there is room for the digest.
+    let selected = select_for_prompt_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: Vec::new(),
+            limit: 4,
+            include_digest: true,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("selection with the legacy digest");
+    let ids: Vec<Uuid> = selected.iter().map(|line| line.id).collect();
+    assert_eq!(
+        ids,
+        vec![first, third, digest],
+        "the consolidated row is suppressed via the legacy fallback: {ids:?}"
+    );
     tx.rollback().await.expect("rollback");
 }
 
@@ -403,6 +425,101 @@ async fn prompt_selection_manifest_reports_a_kind_filter_exclusion() {
         .expect("the filtered row has a manifest entry");
     assert_eq!(entry["decision"], "excluded");
     assert_eq!(entry["code"], "kind_filter");
+}
+
+/// A digest whose `meta.row_ids` is malformed (not readable as UUIDs) falls back to suppressing
+/// every consolidated row: the stamped row stays out of the prompt, and the remaining active
+/// rows are selected alongside the digest.
+#[tokio::test]
+async fn legacy_digest_with_malformed_row_ids_suppresses_only_consolidated_rows() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-digest-malformed-row-ids").await;
+    let stamped = remember_as(
+        &db,
+        &seed,
+        seed.card,
+        MemoryKind::Fact,
+        "stamped legacy fact",
+    )
+    .await;
+    let other_one = remember_as(
+        &db,
+        &seed,
+        seed.card,
+        MemoryKind::Fact,
+        "other active fact one",
+    )
+    .await;
+    let other_two = remember_as(
+        &db,
+        &seed,
+        seed.card,
+        MemoryKind::Fact,
+        "other active fact two",
+    )
+    .await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, stamped, base - Duration::minutes(3)).await;
+    set_created_at(&db, &seed, other_one, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, other_two, base - Duration::minutes(1)).await;
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET consolidated_at = $3
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(stamped)
+    .bind(base - Duration::minutes(3))
+    .execute(&db.super_pool)
+    .await
+    .expect("stamp the legacy row directly");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let active = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let active_hash = rows_content_hash(&active);
+    let digest: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta)
+         VALUES ($1, $2, $3, 'digest', 'system', 'the legacy digest', $4) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .bind(json!({
+        "content_hash": active_hash,
+        "row_ids": ["not-a-uuid"],
+    }))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert malformed-row_ids digest");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: Vec::new(),
+            limit: 4,
+            include_digest: true,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection");
+    let ids: Vec<Uuid> = selection.lines.iter().map(|line| line.id).collect();
+    assert_eq!(
+        ids,
+        vec![other_one, other_two, digest],
+        "the stamped row is suppressed via the consolidated fallback: {ids:?}"
+    );
+    assert!(
+        !selection.lines.iter().any(|line| line.id == stamped),
+        "the stamped row is not selected alongside the digest"
+    );
+    tx.rollback().await.expect("rollback");
 }
 
 #[tokio::test]
@@ -1636,9 +1753,30 @@ async fn prompt_selection_is_bounded_and_emits_one_history_cap() {
         ],
         "the newest four rows are selected, rendered oldest first"
     );
+    let codes: Vec<&str> = selection
+        .entries
+        .iter()
+        .map(|entry| entry["code"].as_str().unwrap_or_default())
+        .collect();
+    assert_eq!(
+        codes,
+        vec![
+            "selected",
+            "selected",
+            "selected",
+            "selected",
+            "memory_limit",
+            "history_cap",
+        ],
+        "the manifest records four selected rows, one memory_limit truncation and one history_cap: {:?}",
+        selection.entries
+    );
     assert!(
-        selection.entries.len() <= 10,
-        "the manifest is bounded, not one entry per historical row: {:?}",
+        selection.entries.iter().all(|entry| matches!(
+            entry["code"].as_str(),
+            Some("selected" | "memory_limit" | "history_cap")
+        )),
+        "no other entry code is emitted for an unfiltered, active fixture: {:?}",
         selection.entries
     );
     let caps: Vec<&serde_json::Value> = selection
@@ -3781,6 +3919,58 @@ async fn extreme_fallback_digest_surfaces_previously_stamped_dropped_rows() {
     assert_eq!(digest_entry["decision"], "included");
     assert_eq!(digest_entry["code"], "digest");
     assert_eq!(digest_entry["truncated"], json!(true));
+
+    // With a limit smaller than the dropped-row count, the non-covered dropped rows could fill
+    // the limit and displace the digest and the newer kept rows; the selection instead chooses
+    // the newest active rows directly and reports the digest truncated.
+    let small_limit: i64 = 50;
+    assert!(
+        built.dropped_row_ids.len() > small_limit as usize,
+        "the fixture drops more rows than the small limit: {}",
+        built.dropped_row_ids.len()
+    );
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: Vec::new(),
+            limit: u32::try_from(small_limit).expect("small limit fits u32"),
+            include_digest: true,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection with a small limit");
+    assert_eq!(
+        selection.lines.len(),
+        small_limit as usize,
+        "the selection is bounded by the limit: {:?}",
+        selection.lines
+    );
+    let selected_ids: Vec<Uuid> = selection.lines.iter().map(|line| line.id).collect();
+    assert!(
+        selected_ids
+            .iter()
+            .all(|id| !built.dropped_row_ids.contains(id)),
+        "the newest active (kept) rows are selected, never the older dropped rows: {selected_ids:?}"
+    );
+    assert!(
+        !selected_ids.iter().any(|id| *id == digest_id),
+        "the digest is truncated, not selected among the lines"
+    );
+    let small_digest_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| {
+            panic!(
+                "the truncated digest has a manifest entry: {:?}",
+                selection.entries
+            )
+        });
+    assert_eq!(small_digest_entry["decision"], "truncated");
+    assert_eq!(small_digest_entry["code"], "memory_limit");
     tx.rollback().await.expect("rollback");
 }
 
@@ -3884,9 +4074,16 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
     remember(&db, &seed, seed.card, "first fact", None).await;
     remember(&db, &seed, seed.card, "second fact", None).await;
 
+    let before = Utc::now();
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
         .expect("scope");
+    // Delay inside the transaction so SQL `now()` (transaction start) would be strictly older
+    // than the written-at instant; only a write-time timestamp is newer than `before`.
+    sqlx::query("SELECT pg_sleep(0.05)")
+        .execute(&mut *tx)
+        .await
+        .expect("delay inside the transaction");
     let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
         .await
         .expect("active rows");
@@ -3911,11 +4108,23 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
     .fetch_one(&db.super_pool)
     .await
     .expect("digest timestamps");
+    assert!(
+        created_at > before,
+        "the digest created_at is the write instant, not the transaction start: {created_at} <= {before}"
+    );
     assert_eq!(valid_from, Some(created_at));
     assert_eq!(
         consolidated_at,
         Some(created_at),
         "the digest row's consolidated_at equals its created_at"
+    );
+    assert!(
+        valid_from.expect("valid_from is set") > before,
+        "the digest valid_from is the write instant"
+    );
+    assert!(
+        consolidated_at.expect("consolidated_at is set") > before,
+        "the digest consolidated_at is the write instant"
     );
 
     let (min_stamped, max_stamped): (Option<chrono::DateTime<Utc>>, Option<chrono::DateTime<Utc>>) =
@@ -3931,6 +4140,10 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
         .fetch_one(&db.super_pool)
         .await
         .expect("stamped row timestamps");
+    assert!(
+        min_stamped.expect("rows are stamped") > before,
+        "every stamped row is stamped at the write instant, after `before`"
+    );
     assert_eq!(
         min_stamped,
         Some(created_at),
@@ -3940,5 +4153,169 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
         max_stamped,
         Some(created_at),
         "every newly stamped row shares the digest written_at instant"
+    );
+}
+
+/// `context_for_card_tx` names only active non-digest rows: superseded, excluded and expired
+/// rows are ignored, duplicate runs collapse, and the distinct ids follow the active rows'
+/// deterministic `created_at, id` order.
+#[tokio::test]
+async fn context_for_card_tx_lists_only_active_runs_and_capabilities_in_row_order() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-context-active").await;
+
+    let mut capabilities = Vec::new();
+    for index in 1..=6 {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability (tenant_id, code, label)
+             VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(format!("context-cap-{index}"))
+        .bind(format!("Context capability {index}"))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert capability");
+        capabilities.push(id);
+    }
+    let mut runs = Vec::new();
+    for _ in 1..=6 {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run (tenant_id, card_id, project_id, status)
+             VALUES ($1, $2, $3, 'succeeded') RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(seed.card)
+        .bind(seed.project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert run");
+        runs.push(id);
+    }
+
+    async fn insert_row(
+        db: &support::TestDb,
+        seed: &support::Seeded,
+        body: &str,
+        run_id: Uuid,
+        capability_id: Uuid,
+        supersedes: Option<Uuid>,
+        valid_until: Option<chrono::DateTime<Utc>>,
+    ) -> Uuid {
+        sqlx::query_scalar(
+            "INSERT INTO work_package_memory
+                 (tenant_id, project_id, card_id, run_id, capability_id, kind, source, body,
+                  supersedes_id, valid_until)
+             VALUES ($1, $2, $3, $4, $5, 'fact', 'agent', $6, $7, $8)
+             RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(seed.project)
+        .bind(seed.card)
+        .bind(run_id)
+        .bind(capability_id)
+        .bind(body)
+        .bind(supersedes)
+        .bind(valid_until)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("insert memory row")
+    }
+
+    let base = Utc::now();
+    let superseded = insert_row(
+        &db,
+        &seed,
+        "superseded context row",
+        runs[3],
+        capabilities[3],
+        None,
+        None,
+    )
+    .await;
+    let excluded = insert_row(
+        &db,
+        &seed,
+        "excluded context row",
+        runs[4],
+        capabilities[4],
+        None,
+        None,
+    )
+    .await;
+    let active_one = insert_row(
+        &db,
+        &seed,
+        "active context row one",
+        runs[0],
+        capabilities[0],
+        None,
+        None,
+    )
+    .await;
+    let active_two = insert_row(
+        &db,
+        &seed,
+        "active context row two",
+        runs[1],
+        capabilities[1],
+        Some(superseded),
+        None,
+    )
+    .await;
+    let expired = insert_row(
+        &db,
+        &seed,
+        "expired context row",
+        runs[5],
+        capabilities[5],
+        None,
+        Some(base - Duration::minutes(1)),
+    )
+    .await;
+    let active_three = insert_row(
+        &db,
+        &seed,
+        "active context row three with a duplicate run",
+        runs[0],
+        capabilities[2],
+        None,
+        None,
+    )
+    .await;
+    set_created_at(&db, &seed, superseded, base - Duration::minutes(60)).await;
+    set_created_at(&db, &seed, excluded, base - Duration::minutes(50)).await;
+    set_created_at(&db, &seed, active_one, base - Duration::minutes(30)).await;
+    set_created_at(&db, &seed, active_two, base - Duration::minutes(20)).await;
+    set_created_at(&db, &seed, expired, base - Duration::minutes(15)).await;
+    set_created_at(&db, &seed, active_three, base - Duration::minutes(10)).await;
+    sqlx::query(
+        "INSERT INTO memory_record_exclusion (tenant_id, record_kind, record_id, reason)
+         VALUES ($1, 'work_package_memory', $2, 'context test exclusion')",
+    )
+    .bind(seed.tenant)
+    .bind(excluded)
+    .execute(&db.super_pool)
+    .await
+    .expect("exclude the context row");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let context = context_for_card_tx(&mut tx, tenant(&seed), seed.card)
+        .await
+        .expect("context");
+    tx.rollback().await.expect("rollback");
+
+    assert_eq!(context.project_id, seed.project);
+    assert_eq!(
+        context.run_ids,
+        vec![runs[0], runs[1]],
+        "only active distinct runs, in active-row created_at, id order"
+    );
+    assert_eq!(
+        context.capability_ids,
+        vec![capabilities[0], capabilities[1], capabilities[2]],
+        "only active distinct capabilities, in active-row created_at, id order"
     );
 }

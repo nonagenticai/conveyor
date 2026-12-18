@@ -5498,7 +5498,7 @@ pub async fn propose_lesson_tx(
     // T8's rule reaches the retro too: the count is the distinct referenced objects, and a
     // single independent reference is never stored (the table CHECK is the backstop).
     let independent_count = crate::lesson::independent_count(evidence);
-    if independent_count == 1 {
+    if independent_count < 2 {
         return Err(PlanStoreError::Conflict {
             what: "lesson",
             why: "a lesson needs at least two independent evidence references; one reference \
@@ -5630,7 +5630,15 @@ pub async fn list_lessons_tx(
 ) -> Result<Vec<LessonRecord>, PlanStoreError> {
     let sql = format!(
         "SELECT {LESSON_COLUMNS} FROM lesson
-          WHERE tenant_id = $1 AND programme_id = $2 ORDER BY created_at, id"
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND NOT EXISTS (
+                SELECT 1
+                  FROM memory_record_exclusion e
+                 WHERE e.tenant_id = lesson.tenant_id
+                   AND e.record_kind = 'lesson'
+                   AND e.record_id = lesson.id
+            )
+          ORDER BY created_at, id"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
@@ -5856,7 +5864,7 @@ pub async fn close_retro_tx(
         // tenant-wide presence skip so a duplicated-evidence finding is never silently accepted
         // because an unrelated lesson shares its statement.
         let independent_count = crate::lesson::independent_count(&evidence);
-        if independent_count == 1 {
+        if independent_count < 2 {
             return Err(PlanStoreError::Conflict {
                 what: "lesson",
                 why: "a lesson needs at least two independent evidence references; one \

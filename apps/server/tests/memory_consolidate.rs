@@ -555,6 +555,36 @@ async fn a_second_consolidation_is_cumulative_and_supersedes_the_old_digest() {
         .expect("replay");
     assert_eq!(stub.ingested.lock().expect("lock").len(), 2);
     assert_eq!(stub.pruned.lock().expect("lock").len(), 3);
+
+    // Prompt selection after the second consolidation sees all active memory: the current digest
+    // carries every cumulative row.
+    let selection = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let selection = conveyor_store::memory::select_for_prompt_with_manifest_tx(
+            &mut tx,
+            tenant,
+            card,
+            &conveyor_domain::prompt::MemorySelector::default(),
+        )
+        .await
+        .expect("prompt selection");
+        tx.commit().await.expect("commit");
+        selection
+    };
+    let selected: String = selection
+        .lines
+        .iter()
+        .map(|line| line.body.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for expected in ["found the cause", "tried a fix", "learned later"] {
+        assert!(
+            selected.contains(expected),
+            "prompt memory after the second consolidation carries {expected:?}: {selected}"
+        );
+    }
 }
 
 /// MEM-5: a retry of the same job payload reuses the consolidation identity and its source_run;
@@ -641,16 +671,67 @@ async fn identical_card_text_yields_two_distinct_documents() {
         text_b.starts_with(&format!("work-package: {card_b}")),
         "{text_b}"
     );
-    for document in &ingested {
+    for (document, card) in [(&ingested[0], card_a), (&ingested[1], card_b)] {
+        let project: Uuid =
+            sqlx::query_scalar("SELECT project_id FROM card WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(card)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("the card's project");
+        let meta = {
+            let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+                .await
+                .expect("scope");
+            let meta = conveyor_store::memory::latest_digest_meta_tx(
+                &mut tx,
+                tenant,
+                card,
+                chrono::Utc::now(),
+            )
+            .await
+            .expect("digest meta")
+            .expect("an active digest exists");
+            tx.commit().await.expect("commit");
+            meta
+        };
         let metadata = &document["metadata"];
-        assert!(metadata["project_id"].is_string(), "{document}");
-        assert!(metadata["card_id"].is_string(), "{document}");
-        assert!(metadata["run_ids"].is_array(), "{document}");
-        assert!(metadata["capability_ids"].is_array(), "{document}");
-        assert!(metadata["consolidation_id"].is_string(), "{document}");
-        assert!(metadata["last_consolidated_at"].is_string(), "{document}");
-        assert!(metadata["rows_offered"].is_number(), "{document}");
+        assert_eq!(metadata["card_id"], json!(card), "{document}");
+        assert_eq!(metadata["project_id"], json!(project), "{document}");
+        assert!(
+            metadata["run_ids"].is_array(),
+            "run_ids is an array: {document}"
+        );
+        assert!(
+            metadata["capability_ids"].is_array(),
+            "capability_ids is an array: {document}"
+        );
+        assert_eq!(
+            metadata["consolidation_id"], document["source_run"],
+            "the consolidation identity is the document's source_run: {document}"
+        );
+        assert_eq!(
+            meta["source_run"], metadata["consolidation_id"],
+            "the committed digest records the same consolidation identity: {meta}"
+        );
+        assert_eq!(
+            metadata["rows_offered"], meta["rows_offered"],
+            "rows_offered matches the committed digest: {document} {meta}"
+        );
+        assert_eq!(
+            metadata["rows_kept"], meta["rows_kept"],
+            "rows_kept matches the committed digest: {document} {meta}"
+        );
+        assert_eq!(
+            metadata["content_hash"], meta["content_hash"],
+            "content_hash matches the committed digest: {document} {meta}"
+        );
         assert!(metadata["truncated"].is_boolean(), "{document}");
+        let last = metadata["last_consolidated_at"]
+            .as_str()
+            .unwrap_or_else(|| panic!("last_consolidated_at is a string: {document}"));
+        chrono::DateTime::parse_from_rfc3339(last)
+            .unwrap_or_else(|error| panic!("last_consolidated_at is RFC3339: {error}: {last}"));
     }
 }
 
@@ -1401,6 +1482,96 @@ async fn an_expired_row_leaves_the_next_digest_and_recall() {
         .expect("expired manifest entry");
     assert_eq!(expired_entry["decision"], "excluded", "{expired_entry}");
     assert_eq!(expired_entry["code"], "expired", "{expired_entry}");
+}
+
+/// U4.2 / MEM-1: superseding a row leaves the next digest and the prompt memory: the corrected
+/// successor replaces the original, the digest covers only the survivor, and the digest meta
+/// lists only that row.
+#[tokio::test]
+async fn a_superseded_row_leaves_the_next_digest() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed_card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let card = add_bare_card(&db, tenant).await;
+
+    let original = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.remember",
+        json!({"card_id": card, "body": "original fact", "kind": "fact"}),
+    )
+    .await;
+    assert_eq!(original.status, 201, "{}", original.body);
+    let original_out = original.body.get("output").unwrap_or(&original.body);
+    let original_id = Uuid::parse_str(original_out["id"].as_str().expect("original record id"))
+        .expect("original uuid");
+
+    let superseded = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.record_supersede",
+        json!({
+            "record_id": original_id,
+            "body": "corrected fact",
+            "reason": "new evidence",
+        }),
+    )
+    .await;
+    assert_eq!(superseded.status, 201, "{}", superseded.body);
+    let superseded_out = superseded.body.get("output").unwrap_or(&superseded.body);
+    let successor_id = Uuid::parse_str(superseded_out["id"].as_str().expect("successor record id"))
+        .expect("successor uuid");
+
+    let (base, stub) = stub().await;
+    set_env(&base);
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidate after supersede");
+
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(ingested.len(), 1, "one document per consolidation");
+    let text = ingested[0]["text"].as_str().expect("digest text");
+    assert!(
+        text.contains("corrected fact"),
+        "the successor is in the digest: {text}"
+    );
+    assert!(
+        !text.contains("original fact"),
+        "the superseded original left the digest: {text}"
+    );
+    assert_eq!(ingested[0]["metadata"]["rows_kept"], 1, "{}", ingested[0]);
+
+    let meta = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let meta = conveyor_store::memory::latest_digest_meta_tx(
+            &mut tx,
+            tenant,
+            card,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("digest meta")
+        .expect("an active digest exists");
+        tx.commit().await.expect("commit");
+        meta
+    };
+    let row_ids: Vec<Uuid> = meta["row_ids"]
+        .as_array()
+        .expect("row_ids array")
+        .iter()
+        .map(|value| Uuid::parse_str(value.as_str().expect("row id string")).expect("row id uuid"))
+        .collect();
+    assert_eq!(
+        row_ids,
+        vec![successor_id],
+        "the digest meta covers only the successor: {meta}"
+    );
 }
 
 /// MEM-5 / MEM-1: two concurrent consolidations of one card serialise on the per-card advisory

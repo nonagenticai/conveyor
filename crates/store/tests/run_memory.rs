@@ -823,3 +823,45 @@ async fn each_terminal_run_enqueues_a_distinct_identified_consolidation_job() {
         );
     }
 }
+
+/// A cancelled root run records its attempt row and enqueues one consolidation job but
+/// teaches no execution lesson.
+#[tokio::test]
+async fn a_cancelled_root_run_records_no_execution_lesson() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "run-mem-cancel-lesson").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    store::run::transition_run_tx(&mut tx, tenant(&seed), seed.run, RunStatus::Running)
+        .await
+        .expect("queued -> running");
+    store::run::transition_run_tx(&mut tx, tenant(&seed), seed.run, RunStatus::Cancelled)
+        .await
+        .expect("running -> cancelled");
+    tx.commit().await.expect("commit");
+
+    let written = rows(&db, &seed, seed.card).await;
+    assert_eq!(written.len(), 1, "one attempt row: {written:?}");
+    assert_eq!(written[0].0, "attempt");
+    let lessons: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM lesson WHERE tenant_id = $1 AND source = 'execution'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count execution lessons");
+    assert_eq!(lessons, 0, "a cancelled run teaches no failure lesson");
+    let jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count consolidation jobs");
+    assert_eq!(
+        jobs, 1,
+        "a cancelled root run enqueues one consolidation job"
+    );
+}

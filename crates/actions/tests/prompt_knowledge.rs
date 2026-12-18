@@ -18,6 +18,9 @@ use uuid::Uuid;
 const TOKEN: &str = "dev:alice";
 const LEAF: &str = "0195f48b-d000-7000-8000-0000000000aa";
 
+/// Serialises tests that set `CONVEYOR_EXTERNAL_STRATA_RAG_URL` in this process.
+static ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
@@ -226,6 +229,7 @@ async fn strata_stub() -> String {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_compile_carries_the_pack_content_the_memory_rows_and_the_card() {
+    let _guard = ENV_LOCK.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -401,6 +405,7 @@ async fn seed_run_with_prior_step(
 /// `## ` headings are the recipe's, and the step manifest records identity without the body.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_compile_escapes_memory_and_prior_step_text_and_records_step_manifest_entries() {
+    let _guard = ENV_LOCK.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)

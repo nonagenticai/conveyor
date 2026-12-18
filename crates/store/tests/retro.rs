@@ -450,7 +450,7 @@ async fn a_blank_key_lesson_prevents_a_duplicate_on_retro_close() {
     assert_eq!(rows, 2, "re-closing the retro inserted no duplicate lesson");
 }
 
-/// Round 6 — a blank retro finding key is stored blank (the same shape `lessons.propose`
+/// Round 7 — a blank retro finding key is stored blank (the same shape `lessons.propose`
 /// stores) while the statement fingerprint lives in `fingerprint`; two keyless proposals in
 /// one cadence coexist and a non-blank duplicate key under that cadence is a conflict rather
 /// than a database error.
@@ -623,7 +623,7 @@ async fn retro_lesson_inserts_store_the_statement_fingerprint() {
     );
 }
 
-/// Round 6 — a complete finding whose evidence cites one object twice is refused as a
+/// Round 7 — a complete finding whose evidence cites one object twice is refused as a
 /// conflict even when an unrelated tenant lesson already carries the same statement: the
 /// independent-evidence check runs before the tenant-wide presence skip.
 #[tokio::test]
@@ -687,7 +687,7 @@ async fn a_duplicate_anchor_finding_is_refused_even_when_its_statement_exists_el
     );
 }
 
-/// Round 6 — a legacy pre-fingerprint retro lesson (`fingerprint IS NULL`) blocks a duplicate
+/// Round 7 — a legacy pre-fingerprint retro lesson (`fingerprint IS NULL`) blocks a duplicate
 /// close for the same statement in another cadence: the tenant-wide presence lookup matches
 /// such rows by their trimmed statement, not only by fingerprint.
 #[tokio::test]
@@ -765,7 +765,7 @@ async fn a_legacy_fingerprint_null_lesson_blocks_a_duplicate_retro_close_elsewhe
     assert_eq!(other_rows, 0, "the other cadence inserted no lesson");
 }
 
-/// Round 6 — `propose_lesson_tx` matches a legacy pre-fingerprint lesson by its trimmed
+/// Round 7 — `propose_lesson_tx` matches a legacy pre-fingerprint lesson by its trimmed
 /// statement, so proposing the same statement is a conflict instead of a second row.
 #[tokio::test]
 async fn a_legacy_fingerprint_null_lesson_blocks_a_duplicate_retro_proposal() {
@@ -816,7 +816,7 @@ async fn a_legacy_fingerprint_null_lesson_blocks_a_duplicate_retro_proposal() {
     assert_eq!(rows, vec![legacy], "no duplicate lesson is stored");
 }
 
-/// Round 6 — a blank-key retro proposal and a blank-key retro close in the same cadence
+/// Round 7 — a blank-key retro proposal and a blank-key retro close in the same cadence
 /// coexist: both store `finding_key = ''` (the partial unique index exempts blank keys), and
 /// their distinct statements keep their own fingerprint.
 #[tokio::test]
@@ -896,5 +896,72 @@ async fn blank_key_retro_propose_and_retro_close_coexist() {
             ),
         ],
         "both keyless lessons coexist with blank finding keys and their own fingerprints"
+    );
+}
+
+/// Round 7: the programme lesson read path omits a lesson excluded through
+/// `memory_record_exclusion`, just as `lessons.list`/`lessons.get` do.
+#[tokio::test]
+async fn program_lesson_list_omits_an_excluded_lesson() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+
+    let kept = {
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        let id = spine::propose_lesson_tx(
+            &mut tx,
+            f.tenant,
+            f.programme,
+            Some(f.cadence),
+            "",
+            "the kept programme lesson",
+            &json!([{"run_id": "r-1"}, {"run_id": "r-2"}]),
+            &json!({}),
+        )
+        .await
+        .expect("propose the kept lesson");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let excluded = {
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        let id = spine::propose_lesson_tx(
+            &mut tx,
+            f.tenant,
+            f.programme,
+            Some(f.cadence),
+            "",
+            "the excluded programme lesson",
+            &json!([{"run_id": "r-3"}, {"run_id": "r-4"}]),
+            &json!({}),
+        )
+        .await
+        .expect("propose the excluded lesson");
+        tx.commit().await.expect("commit");
+        id
+    };
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    conveyor_store::memory_records::exclude_record_tx(
+        &mut tx,
+        f.tenant,
+        excluded,
+        "withdrawn from recall",
+        None,
+    )
+    .await
+    .expect("exclude the programme lesson");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let lessons = spine::list_lessons_tx(&mut tx, f.tenant, f.programme)
+        .await
+        .expect("list the programme's lessons");
+    tx.commit().await.expect("commit");
+    let ids: Vec<Uuid> = lessons.iter().map(|lesson| lesson.id).collect();
+    assert_eq!(
+        ids,
+        vec![kept],
+        "an excluded lesson is omitted from the programme read path"
     );
 }

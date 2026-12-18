@@ -425,13 +425,20 @@ pub async fn hot_for_card_tx(
 /// The memory a prompt section selects: newest active kind-matching rows first, then at most one
 /// active digest, rendered oldest first.
 ///
+/// Test convenience wrapper around [`select_for_prompt_with_manifest_tx`], which returns the
+/// manifest's per-entry decisions; production callers use
+/// [`select_for_prompt_with_manifest_tx`] directly so the decisions are recorded.
+///
 /// Hot rows are the record and the digest is derived, so a digest is appended only when the
 /// selection leaves room — it never displaces a row. Consolidated active rows stay eligible when
 /// the digest is disabled or no valid active digest is available; only an enabled, valid digest
-/// suppresses them (see [`select_for_prompt_with_manifest_tx`]). The selection is bounded by the
-/// recipe's `selector` (default 8, maximum 32) and by the `kinds` filter; an empty filter means
-/// every kind. The outer ordering is chronological so the prompt reads in the order the work
-/// happened.
+/// suppresses the rows it covers, and only when the remaining non-covered kind-matching active
+/// rows leave room for the digest within the row limit (see
+/// [`select_for_prompt_with_manifest_tx`]). Otherwise the newest active rows are selected
+/// directly and the digest is reported truncated, so no active memory is silently lost. The
+/// selection is bounded by the recipe's `selector` (default 8, maximum 32) and by the `kinds`
+/// filter; an empty filter means every kind. The outer ordering is chronological so the prompt
+/// reads in the order the work happened.
 pub async fn select_for_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -511,12 +518,18 @@ struct DigestCandidateRow {
 /// Rust: newest active, kind-matching hot rows (the shared active-memory predicate as of the
 /// caller clock), truncated to the selector's limit, rendered oldest first, then at most one
 /// active digest when room remains and `include_digest` is true. While the selector enables a
-/// valid active digest (one whose recorded `content_hash` matches the active rows), only active
+/// valid active digest (one whose recorded `content_hash` matches the active rows), the active
 /// rows listed in the digest's stored `meta.row_ids` — the rows actually rendered into the
-/// digest body — are suppressed; rows dropped by the extreme fallback (`meta.dropped_row_ids`)
-/// are not in `row_ids` and remain hot, so no active row is silently lost. When no active
-/// digest is available, the digest is disabled, or its recorded `content_hash` no longer
-/// matches the active rows, all active rows (including consolidated ones) are eligible. A
+/// digest body — are suppressed only when the remaining kind-matching active rows leave room for
+/// the digest within the row limit: suppression happens when fewer than `limit` non-covered
+/// kind-matching active rows remain. Otherwise covered rows stay in the candidate pool, the
+/// newest active rows are selected directly, and the digest is reported truncated
+/// (`memory_limit`) — so neither newer kept rows nor the digest are lost to older non-covered
+/// rows filling the limit. Rows dropped by the extreme fallback (`meta.dropped_row_ids`) are not
+/// in `row_ids` and remain hot, so no active row is silently lost. A legacy digest without a
+/// readable `row_ids` array treats every consolidated row as covered. When no active digest is
+/// available, the digest is disabled, or its recorded `content_hash` no longer matches the
+/// active rows, all active rows (including consolidated ones) are eligible. A
 /// rejected digest candidate (missing or differing hash, or an empty active set) is reported as
 /// an excluded `digest_stale` entry instead of being selected. The manifest explains at most
 /// `PROMPT_HISTORY_WINDOW` recent non-selected rows and collapses the rest into one
@@ -643,22 +656,36 @@ pub async fn select_for_prompt_with_manifest_tx(
 
     // The bounded selection itself, decided from the same snapshot: active, kind-matching hot
     // rows, newest first, one extra row so the first row over the limit can be reported as
-    // truncated. While an enabled, valid digest is selected, rows covered by its rendered
-    // `row_ids` are suppressed; rows dropped by the extreme fallback (`dropped_row_ids`) are not
-    // covered and stay hot so active memory is never silently omitted. When the selector
-    // disables the digest or no valid active digest is available (none exists, the newest
-    // digest is inactive/excluded/expired, or it is stale), every active row is eligible.
-    let mut candidates: Vec<MemoryLine> = active_rows
+    // truncated. Covered rows (those listed in the digest's rendered `row_ids`, or all
+    // consolidated rows for a legacy digest without readable `row_ids`; rows dropped by the
+    // extreme fallback are not covered and stay hot) are suppressed only when the remaining
+    // non-covered kind-matching active rows leave room for the digest within the row limit. If
+    // non-covered rows alone would fill or exceed the limit, covered rows stay in the candidate
+    // pool: the newest active rows are selected directly and the digest is reported truncated
+    // below, so the digest and newer kept rows cannot be displaced by older dropped rows. When
+    // the selector disables the digest or no valid active digest is available (none exists, the
+    // newest digest is inactive/excluded/expired, or it is stale), every active row is eligible.
+    let mut kind_ok_rows: Vec<(MemoryLine, bool)> = Vec::new();
+    for (line, consolidated_at) in active_rows {
+        let kind_ok =
+            kinds.is_empty() || kinds.iter().any(|kind| kind.as_str() == line.kind.as_str());
+        if !kind_ok {
+            continue;
+        }
+        let covered_by_digest = match &digest_row_ids {
+            Some(covered) => covered.contains(&line.id),
+            None => consolidated_at.is_some(),
+        };
+        kind_ok_rows.push((line, covered_by_digest));
+    }
+    let non_covered_kind_ok = kind_ok_rows
+        .iter()
+        .filter(|(_, covered_by_digest)| !covered_by_digest)
+        .count() as i64;
+    let suppress_covered = has_valid_digest && limit > 0 && non_covered_kind_ok < limit;
+    let mut candidates: Vec<MemoryLine> = kind_ok_rows
         .into_iter()
-        .filter(|(line, consolidated_at)| {
-            let kind_ok =
-                kinds.is_empty() || kinds.iter().any(|kind| kind.as_str() == line.kind.as_str());
-            let covered_by_digest = match &digest_row_ids {
-                Some(covered) => covered.contains(&line.id),
-                None => consolidated_at.is_some(),
-            };
-            kind_ok && (!has_valid_digest || !covered_by_digest)
-        })
+        .filter(|(_, covered_by_digest)| !suppress_covered || !*covered_by_digest)
         .map(|(line, _)| line)
         .collect();
     candidates.sort_by(|left, right| {
@@ -972,7 +999,8 @@ pub async fn context_for_card_tx(
            FROM work_package_memory m
           WHERE m.tenant_id = $1 AND m.card_id = $2
             AND m.kind <> 'digest'
-            AND {active}"
+            AND {active}
+          ORDER BY m.created_at, m.id"
     );
     let rows: Vec<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())

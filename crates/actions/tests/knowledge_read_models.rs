@@ -898,7 +898,9 @@ async fn record_expire_hides_the_record_with_expired_status() {
         .await;
     assert_eq!(status, 422, "{body}");
 
-    let valid_until = chrono::Utc::now() - chrono::Duration::hours(1);
+    let valid_until =
+        chrono::DateTime::<chrono::Utc>::from_timestamp(chrono::Utc::now().timestamp() - 3600, 0)
+            .expect("valid_until");
     let (status, body) = running
         .invoke(
             "memory.record_expire",
@@ -920,6 +922,13 @@ async fn record_expire_hides_the_record_with_expired_status() {
         .as_str()
         .unwrap_or_else(|| panic!("validity.valid_from is a string: {body}"))
         .to_owned();
+    let parsed_valid_from = chrono::DateTime::parse_from_rfc3339(&resulting_valid_from)
+        .expect("validity.valid_from is rfc3339")
+        .with_timezone(&chrono::Utc);
+    assert_eq!(
+        parsed_valid_from, valid_until,
+        "a fresh retroactive expire with omitted valid_from clamps to valid_until: {body}"
+    );
     assert!(
         output(&body)["validity"]["valid_until"].is_string(),
         "the validity window is returned: {body}"
@@ -1357,6 +1366,91 @@ async fn supersession_status_and_history_in_records_list() {
         output(&body)["successor"]["id"],
         successor.to_string(),
         "{body}"
+    );
+}
+
+/// U4.2 — a supersede hides the original from recall hot rows; `records_list` keeps both rows and
+/// names the successor.
+#[tokio::test]
+async fn record_supersede_hides_original_from_recall_hot() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "original fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let original = Uuid::parse_str(&text(output(&body), "id")).expect("original id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({
+                "record_id": original,
+                "body": "corrected",
+                "reason": "new evidence"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let successor = Uuid::parse_str(&text(output(&body), "id")).expect("successor id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let hot_ids: Vec<String> = output(&body)["hot"]
+        .as_array()
+        .expect("hot rows")
+        .iter()
+        .map(|row| row["id"].as_str().expect("hot row id").to_owned())
+        .collect();
+    assert_eq!(
+        hot_ids,
+        vec![successor.to_string()],
+        "recall hot carries only the successor: {body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "memory.records_list",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = output(&body)["items"].as_array().expect("items");
+    assert_eq!(items.len(), 2, "history keeps both rows: {body}");
+    let original_row = items
+        .iter()
+        .find(|item| item["id"] == original.to_string())
+        .unwrap_or_else(|| panic!("the original is listed: {body}"));
+    assert_eq!(original_row["status"], "superseded", "{original_row}");
+    assert_eq!(
+        original_row["supersession"]["superseded_by"],
+        successor.to_string(),
+        "{original_row}"
     );
 }
 

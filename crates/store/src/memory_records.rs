@@ -583,12 +583,15 @@ pub async fn work_package_record_tx(
 /// `meta.expiry_reason` and returned in the caller's audit event.
 ///
 /// A derived digest row is refused ([`MemoryRecordError::DerivedDigest`]): digest rows are
-/// rebuilt or retired, not given a validity window. When `valid_from` is omitted on a row whose
-/// stored `valid_until` is unset and whose stored start is not before the new `valid_until` (a
-/// fresh row's first retroactive expiry), the stored start is clamped to `valid_until` — an
-/// empty `[T, T)` window (reported `expired` once `T` is not in the future; a future start reads
-/// `not_yet_valid` until then) — rather than storing an inverted window. A row that already has a stored `valid_until` is guarded: an effective
-/// start at or after `valid_until` is refused as [`MemoryRecordError::InvalidValidityWindow`].
+/// rebuilt or retired, not given a validity window. An explicit `valid_from` at or after
+/// `valid_until` is always refused as [`MemoryRecordError::InvalidValidityWindow`], even on a
+/// fresh row. When `valid_from` is omitted on a row whose stored `valid_until` is unset and
+/// whose stored start is not before the new `valid_until` (a fresh row's first retroactive
+/// expiry), the stored start is clamped to `valid_until` — an empty `[T, T)` window (reported
+/// `expired` once `T` is not in the future; a future start reads `not_yet_valid` until then) —
+/// rather than storing an inverted window. A row that already has a stored `valid_until` is
+/// guarded: an effective start at or after `valid_until` is refused as
+/// [`MemoryRecordError::InvalidValidityWindow`].
 pub async fn expire_record_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -600,11 +603,12 @@ pub async fn expire_record_tx(
     // Lock the current row and read its kind and stored window so the effective `valid_from`
     // (the input's when supplied, otherwise the stored one the UPDATE would keep) can be checked
     // against the new `valid_until`. Without this, a second expiry that omits `valid_from` after
-    // an earlier future `valid_from` stored an inverted window (`valid_from >= valid_until`). The
-    // inversion refusal is applied to a row that already has a window: a fresh row's first
-    // retroactive expiry (`valid_until` in the past, the `expired` path existing callers rely
-    // on) is clamped to the empty window instead, and the action layer keeps its own
-    // explicit-input pre-check.
+    // an earlier future `valid_from` stored an inverted window (`valid_from >= valid_until`). An
+    // explicit `valid_from >= valid_until` is always refused, on a fresh row too. When
+    // `valid_from` is omitted and the row already has a stored `valid_until`, an effective start
+    // at or after `valid_until` is refused; a fresh row's first retroactive expiry (`valid_until`
+    // in the past, the `expired` path existing callers rely on) is clamped to the empty window
+    // instead.
     let current: Option<(String, DateTime<Utc>, Option<DateTime<Utc>>)> = sqlx::query_as(
         "SELECT kind, COALESCE(valid_from, created_at), valid_until
            FROM work_package_memory
@@ -630,11 +634,12 @@ pub async fn expire_record_tx(
     if kind == "digest" {
         return Err(MemoryRecordError::DerivedDigest(record_id));
     }
-    if stored_valid_until.is_some() {
-        let effective_from = valid_from.unwrap_or(stored_valid_from);
-        if effective_from >= valid_until {
+    if let Some(from) = valid_from {
+        if from >= valid_until {
             return Err(MemoryRecordError::InvalidValidityWindow(record_id));
         }
+    } else if stored_valid_until.is_some() && stored_valid_from >= valid_until {
+        return Err(MemoryRecordError::InvalidValidityWindow(record_id));
     }
     let bound_valid_from = match valid_from {
         Some(from) => Some(from),
