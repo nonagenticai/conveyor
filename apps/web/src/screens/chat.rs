@@ -90,6 +90,49 @@ pub struct AgentsPage {
     pub agents: Vec<Agent>,
 }
 
+/// The queued async question shown after `POST /api/copilot/conversations/{id}/ask` (S7.2).
+/// The answer itself is never polled for: the rail's `conversation:{id}` subscription bumps
+/// `conversation_events` and the turns refetch brings the assistant turn in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct AskQueued {
+    card_id: String,
+    run_id: String,
+}
+
+/// The manager `job_key` a subject addresses by default (S7.1): a project, meeting, card or
+/// approval asks the project manager; a programme asks the programme manager; a project request
+/// asks the manager of its scope (`programme` → programme manager, otherwise project manager).
+pub fn default_recipient_job_key(
+    subject_kind: Option<&str>,
+    scope_kind: Option<&str>,
+) -> Option<&'static str> {
+    match subject_kind {
+        Some("project") => Some("project_manager"),
+        Some("programme") => Some("programme_manager"),
+        Some("project_request") => Some(if scope_kind == Some("programme") {
+            "programme_manager"
+        } else {
+            "project_manager"
+        }),
+        Some("meeting" | "card" | "approval") => Some("project_manager"),
+        _ => None,
+    }
+}
+
+/// The roster position the subject preselects: the first agent whose `job_key` is the default
+/// manager for the subject. `None` when the roster has no such conversational seat.
+pub fn default_recipient_position(
+    agents: &[Agent],
+    subject_kind: Option<&str>,
+    scope_kind: Option<&str>,
+) -> Option<String> {
+    let job_key = default_recipient_job_key(subject_kind, scope_kind)?;
+    agents
+        .iter()
+        .find(|agent| agent.job_key == job_key && !agent.position_id.trim().is_empty())
+        .map(|agent| agent.position_id.clone())
+}
+
 /// The hydrated surface returned by `GET /api/copilot/conversations/{id}/surface`
 /// (`{"surface": null}` reads as `None`).
 #[derive(Clone, Debug, Deserialize)]
@@ -237,18 +280,40 @@ pub async fn create_conversation(
     }
 }
 
-/// Create a project request and its conversation in one step (the rail's "New request").
+/// Why a project request could not be turned into a conversation (the rail's "New request").
 ///
-/// `POST /api/copilot/conversations` accepts a subject pair only when both members are present
-/// and the subject row exists, so the request is created first through the real
-/// `project_requests.create` action (`external_ref` is its identity key; `external_origin`
-/// names this client) and the conversation is then anchored to it (`subject_kind`
-/// `"project_request"`, `subject_id` the request id), optionally bound to the chosen seat.
-pub async fn create_request_conversation(
-    ctx: AppCtx,
-    title: &str,
-    position_id: Option<String>,
-) -> Result<(String, String), String> {
+/// `project_requests.create` and `POST /api/copilot/conversations` are two separate writes. When
+/// the second fails the request already exists, so the error carries its id: the rail keeps it
+/// visible and retries the conversation alone rather than silently orphaning the draft or
+/// creating a second request (S4.4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RequestConversationError {
+    /// The request itself was not created; nothing was written.
+    Request(String),
+    /// The request was created (`request_id`) but its conversation could not be opened.
+    Conversation { request_id: String, message: String },
+}
+
+impl std::fmt::Display for RequestConversationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Request(message) => write!(f, "{message}"),
+            Self::Conversation {
+                request_id,
+                message,
+            } => write!(
+                f,
+                "project request {} was created but its conversation could not be opened: {message}",
+                short_id(Some(request_id))
+            ),
+        }
+    }
+}
+
+/// Create the `project_request` row through the real `project_requests.create` action
+/// (`external_ref` is its identity key; `external_origin` names this client) and return its id.
+/// The caller anchors a conversation to it with [`anchor_request_conversation`].
+pub async fn create_project_request(ctx: AppCtx, title: &str) -> Result<String, String> {
     if !ctx.has_action("project_requests.create") {
         return Err("this tenant does not offer project_requests.create to your role".to_owned());
     }
@@ -281,15 +346,46 @@ pub async fn create_request_conversation(
         )
         .await
         .map_err(|error| error.to_string())?;
-    let request_id = invocation
+    invocation
         .output
         .get("id")
         .and_then(Value::as_str)
         .map(str::to_owned)
         .filter(|id| !id.is_empty())
-        .ok_or_else(|| "project_requests.create returned no request id".to_owned())?;
-    let subject = Subject::new("project_request", Some(request_id.clone()));
-    let conversation_id = create_conversation(ctx, Some(subject), position_id).await?;
+        .ok_or_else(|| "project_requests.create returned no request id".to_owned())
+}
+
+/// Anchor a conversation to an existing project request (`subject_kind` `"project_request"`,
+/// `subject_id` the request id), optionally bound to the chosen seat. Retrying this after the
+/// request exists reuses the same request instead of creating a second orphan (S4.4).
+pub async fn anchor_request_conversation(
+    ctx: AppCtx,
+    request_id: &str,
+    position_id: Option<String>,
+) -> Result<String, String> {
+    let subject = Subject::new("project_request", Some(request_id.to_owned()));
+    create_conversation(ctx, Some(subject), position_id).await
+}
+
+/// Create a project request and its conversation in one step (the rail's "New request").
+///
+/// `POST /api/copilot/conversations` accepts a subject pair only when both members are present
+/// and the subject row exists, so the request is created first and the conversation is then
+/// anchored to it. A conversation failure leaves the request id in the error for recovery.
+pub async fn create_request_conversation(
+    ctx: AppCtx,
+    title: &str,
+    position_id: Option<String>,
+) -> Result<(String, String), RequestConversationError> {
+    let request_id = create_project_request(ctx, title)
+        .await
+        .map_err(RequestConversationError::Request)?;
+    let conversation_id = anchor_request_conversation(ctx, &request_id, position_id)
+        .await
+        .map_err(|message| RequestConversationError::Conversation {
+            request_id: request_id.clone(),
+            message,
+        })?;
     Ok((request_id, conversation_id))
 }
 
@@ -359,6 +455,36 @@ pub fn ProposalPanel(
 
 // ── the rail ────────────────────────────────────────────────────────────────────────────────
 
+fn selected_conversation<'a>(
+    page: &'a ConversationsPage,
+    id: Option<&str>,
+) -> Option<&'a Conversation> {
+    let id = id?;
+    page.items
+        .iter()
+        .find(|conversation| conversation.id.as_str() == id)
+}
+
+/// The recipient agent's `title` for a conversation bound to a seat (roster lookup by
+/// `position_id`), falling back to the seat's short id when the roster no longer carries it.
+fn conversation_recipient(
+    conversation: &Conversation,
+    agents: &[(String, String)],
+) -> Option<String> {
+    let position_id = conversation.position_id.as_deref()?.trim();
+    if position_id.is_empty() {
+        return None;
+    }
+    Some(
+        agents
+            .iter()
+            .find(|(id, _)| id.as_str() == position_id)
+            .map(|(_, title)| title.trim().to_owned())
+            .filter(|title| !title.is_empty())
+            .unwrap_or_else(|| short_id(Some(position_id))),
+    )
+}
+
 fn conversation_label(conversation: &Conversation) -> String {
     let title = conversation.title.trim();
     if title.is_empty() {
@@ -423,9 +549,17 @@ pub fn ChatRail() -> impl IntoView {
     let draft = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
     let recipient = RwSignal::new(String::new());
+    let recipient_touched = RwSignal::new(false);
     let bind_subject = RwSignal::new(true);
     let subscription = RwSignal::new(Option::<Subscription>::None);
     let subscribed_for = RwSignal::new(Option::<String>::None);
+    // S4.4: the request id created before its conversation POST failed, kept until the retry
+    // anchors a conversation or the person dismisses it.
+    let pending_request = RwSignal::new(Option::<String>::None);
+    // S7.2: the last queued board question for the active conversation.
+    let ask_state = RwSignal::new(Option::<AskQueued>::None);
+    // S7.1: the selected conversation's `project_request` subject id, when it has one.
+    let request_subject = RwSignal::new(Option::<String>::None);
 
     // A tenant switch starts a fresh session view: no conversation from another tenant stays
     // selected and no refusal from the previous stream lingers.
@@ -438,10 +572,15 @@ pub fn ChatRail() -> impl IntoView {
             ctx.chat_proposal.set(None);
             notice.set(None);
             stream_refusal.set(None);
+            ask_state.set(None);
+            pending_request.set(None);
+            recipient_touched.set(false);
+            recipient.set(String::new());
         }
     });
 
-    // Selecting another conversation clears the previous conversation's proposal/notice.
+    // Selecting another conversation clears the previous conversation's proposal/notice and
+    // queued-question state.
     let last_conversation = RwSignal::new(ctx.conversation.get_untracked());
     Effect::new(move |_| {
         let current = ctx.conversation.get();
@@ -449,6 +588,7 @@ pub fn ChatRail() -> impl IntoView {
             last_conversation.set(current);
             ctx.chat_proposal.set(None);
             notice.set(None);
+            ask_state.set(None);
         }
     });
 
@@ -502,6 +642,98 @@ pub fn ChatRail() -> impl IntoView {
         }
     });
     let retry_turns = Callback::new(move |_| turns.refetch());
+
+    // S7.1: the selected conversation's `project_request` subject, so its `scope_kind` can pick
+    // the default manager (`programme` → programme manager, otherwise project manager).
+    Effect::new(move |_| {
+        let selected = ctx.conversation.get();
+        let page = conversations.get();
+        let id = match page.as_ref() {
+            Some(Ok(page)) => selected_conversation(page, selected.as_deref())
+                .filter(|row| row.subject_kind.as_deref() == Some("project_request"))
+                .and_then(|row| row.subject_id.clone()),
+            _ => None,
+        };
+        request_subject.set(id);
+    });
+
+    // The request's `scope_kind`, read through the real `project_requests.get` action when the
+    // manifest offers it and the user has not overridden the recipient picker. An absent action
+    // or a failed read yields `None`, which defaults a project_request to the project manager.
+    let request_scope = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let touched = recipient_touched.get();
+        let id = request_subject.get();
+        let can_read = ctx.has_action("project_requests.get");
+        let client = ctx.client();
+        async move {
+            if touched || !can_read {
+                return None;
+            }
+            let id = id.filter(|id| !id.trim().is_empty())?;
+            match client
+                .invoke(
+                    "project_requests.get",
+                    json!({ "id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => invocation
+                    .output
+                    .get("scope_kind")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                Err(_) => None,
+            }
+        }
+    });
+
+    // S7.1: preselect the subject's default manager while the user has not overridden the
+    // recipient picker. The roster is matched by `job_key`; a project_request resolves its
+    // manager from the request's `scope_kind`.
+    Effect::new(move |_| {
+        if recipient_touched.get() {
+            return;
+        }
+        let path = pathname.get();
+        let route = route_subject(&path);
+        let selected = ctx.conversation.get();
+        let page = conversations.get();
+        let conversation = match page.as_ref() {
+            Some(Ok(page)) => selected_conversation(page, selected.as_deref()),
+            _ => None,
+        };
+        let subject_kind = route
+            .as_ref()
+            .map(|subject| subject.kind.to_owned())
+            .or_else(|| conversation.and_then(|row| row.subject_kind.clone()));
+        let scope_kind = match subject_kind.as_deref() {
+            Some("project_request") => request_scope.get().flatten(),
+            _ => None,
+        };
+        let Some(Ok(agents_page)) = agents.get() else {
+            return;
+        };
+        let desired = default_recipient_position(
+            &agents_page.agents,
+            subject_kind.as_deref(),
+            scope_kind.as_deref(),
+        );
+        let current = recipient.get_untracked();
+        match desired {
+            Some(position_id) => {
+                if current != position_id {
+                    recipient.set(position_id);
+                }
+            }
+            None => {
+                if !current.is_empty() {
+                    recipient.set(String::new());
+                }
+            }
+        }
+    });
 
     // The subject's conversations are the rail's default when the route names a subject row.
     Effect::new(move |_| {
@@ -629,8 +861,14 @@ pub fn ChatRail() -> impl IntoView {
 
     // "New request": a `project_request` conversation (created through the real
     // `project_requests.create` action so the subject row exists first), on the chosen recipient
-    // seat when one is picked, then the canvas home so the intake surface can be shown.
+    // seat when one is picked, then the canvas home so the intake surface can be shown. When the
+    // conversation POST fails after the request exists, the request id stays in
+    // `pending_request`: the recovery panel shows it and the retry anchors the conversation to
+    // that same request instead of creating a second orphan (S4.4).
     let new_request = Callback::new(move |_: ()| {
+        if busy.get_untracked() {
+            return;
+        }
         let position_id = {
             let value = recipient.get_untracked();
             let value = value.trim().to_owned();
@@ -642,15 +880,34 @@ pub fn ChatRail() -> impl IntoView {
         notice.set(None);
         draft.set(String::new());
         leptos::task::spawn_local(async move {
-            match create_request_conversation(ctx, "New project request", position_id).await {
+            let existing = pending_request.get_untracked();
+            let outcome = match existing {
+                Some(request_id) => {
+                    match anchor_request_conversation(ctx, &request_id, position_id).await {
+                        Ok(conversation_id) => Ok((request_id, conversation_id)),
+                        Err(message) => Err(RequestConversationError::Conversation {
+                            request_id,
+                            message,
+                        }),
+                    }
+                }
+                None => create_request_conversation(ctx, "New project request", position_id).await,
+            };
+            match outcome {
                 Ok((_request_id, conversation_id)) => {
+                    pending_request.set(None);
                     ctx.chat_proposal.set(None);
                     ctx.conversation.set(Some(conversation_id));
                     ctx.conversation_events.update(|count| *count += 1);
                     notice.set(None);
                     navigate("/copilot", NavigateOptions::default());
                 }
-                Err(error) => notice.set(Some(error)),
+                Err(error) => {
+                    if let RequestConversationError::Conversation { request_id, .. } = &error {
+                        pending_request.set(Some(request_id.clone()));
+                    }
+                    notice.set(Some(error.to_string()));
+                }
             }
             busy.set(false);
         });
@@ -689,6 +946,104 @@ pub fn ChatRail() -> impl IntoView {
                     ctx.conversation_events.update(|count| *count += 1);
                 }
                 Err(error) => notice.set(Some(error.to_string())),
+            }
+            busy.set(false);
+        });
+    });
+
+    // S7.2: queue the composer's question on the board for the addressed agent. The server
+    // creates the card and starts the bound run; the answer turn arrives on the conversation's
+    // `conversation:{id}` SSE frame (the subscription above bumps `conversation_events`, which
+    // refetches the turns). No polling loop. `position_id` is sent only as an override: when the
+    // conversation has no seat, or the user picked a different recipient agent.
+    let ask_via_board = Callback::new(move |_: ()| {
+        if busy.get_untracked() {
+            return;
+        }
+        let Some(id) = ctx.conversation.get_untracked() else {
+            notice.set(Some("Start a conversation first.".into()));
+            return;
+        };
+        let body = draft.get_untracked().trim().to_owned();
+        if body.is_empty() {
+            notice.set(Some("Write a message first.".into()));
+            return;
+        }
+        let position_id = {
+            let picked = recipient.get_untracked().trim().to_owned();
+            let seat = {
+                let page = conversations.get_untracked();
+                match page.as_ref() {
+                    Some(Ok(page)) => selected_conversation(page, Some(&id))
+                        .and_then(|row| row.position_id.clone())
+                        .map(|value| value.trim().to_owned())
+                        .filter(|value| !value.is_empty()),
+                    _ => None,
+                }
+            };
+            if picked.is_empty() {
+                None
+            } else if seat.as_deref() == Some(picked.as_str()) {
+                None
+            } else if seat.is_none() || recipient_touched.get_untracked() {
+                Some(picked)
+            } else {
+                None
+            }
+        };
+        let ctx = ctx;
+        busy.set(true);
+        notice.set(None);
+        ask_state.set(None);
+        leptos::task::spawn_local(async move {
+            let mut request = serde_json::Map::new();
+            request.insert("body".to_owned(), json!(body));
+            if let Some(position_id) = position_id {
+                request.insert("position_id".to_owned(), json!(position_id));
+            }
+            match ctx
+                .client()
+                .post_problem(
+                    &format!("/api/copilot/conversations/{id}/ask"),
+                    Value::Object(request),
+                )
+                .await
+            {
+                Ok(value) => {
+                    draft.set(String::new());
+                    let card_id = value
+                        .get("card_id")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned();
+                    let run_id = value
+                        .get("run_id")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned();
+                    ask_state.set(Some(AskQueued { card_id, run_id }));
+                    ctx.chat_proposal.set(None);
+                    ctx.conversation_events.update(|count| *count += 1);
+                }
+                Err((error, problem)) => {
+                    let code = problem
+                        .kind
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|code| !code.is_empty());
+                    let detail = problem
+                        .detail
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|detail| !detail.is_empty());
+                    let message = match (code, detail) {
+                        (Some(code), Some(detail)) => format!("{code}: {detail}"),
+                        (Some(code), None) => code.to_owned(),
+                        (None, Some(detail)) => detail.to_owned(),
+                        (None, None) => error.to_string(),
+                    };
+                    notice.set(Some(message));
+                }
             }
             busy.set(false);
         });
@@ -748,6 +1103,42 @@ pub fn ChatRail() -> impl IntoView {
                     <p>{message}</p>
                 </div>
             })}
+            {move || pending_request.get().map(|request_id| view! {
+                <div
+                    class="callout"
+                    role="status"
+                    data-testid="chat-request-recovery"
+                    data-request-id=request_id.clone()
+                >
+                    <p>
+                        "Project request "
+                        <span class="mono">{short_id(Some(&request_id))}</span>
+                        " was created, but its conversation could not be opened. Retry the conversation to reuse the same request."
+                    </p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button
+                            type="button"
+                            class="btn small"
+                            data-testid="chat-request-retry"
+                            disabled=move || busy.get()
+                            on:click=move |_| new_request.run(())
+                        >
+                            "Retry conversation"
+                        </button>
+                        <button
+                            type="button"
+                            class="btn small"
+                            data-testid="chat-request-dismiss"
+                            on:click=move |_| {
+                                pending_request.set(None);
+                                notice.set(None);
+                            }
+                        >
+                            "Dismiss"
+                        </button>
+                    </div>
+                </div>
+            })}
 
             <section class="chat-new" aria-label="New conversation">
                 <div class="ph"><span>"New conversation"</span></div>
@@ -757,7 +1148,10 @@ pub fn ChatRail() -> impl IntoView {
                         aria-label="Recipient"
                         data-testid="chat-recipient"
                         prop:value=move || recipient.get()
-                        on:change=move |event| recipient.set(event_target_value(&event))
+                        on:change=move |event| {
+                            recipient_touched.set(true);
+                            recipient.set(event_target_value(&event));
+                        }
                     >
                         <option value="">"Generic copilot"</option>
                         {move || match agents.get() {
@@ -840,6 +1234,14 @@ pub fn ChatRail() -> impl IntoView {
                                 <Empty message="No conversations yet. Start one above.".to_owned()/>
                             }.into_any()
                         } else {
+                            let recipients: Vec<(String, String)> = match agents.get() {
+                                Some(Ok(roster)) => roster
+                                    .agents
+                                    .into_iter()
+                                    .map(|agent| (agent.position_id, agent.title))
+                                    .collect(),
+                                _ => Vec::new(),
+                            };
                             view! {
                                 <div class="chat-list">
                                     {page.items.into_iter().map(|conversation| {
@@ -848,6 +1250,8 @@ pub fn ChatRail() -> impl IntoView {
                                         let id_for_click = conversation.id.clone();
                                         let label = conversation_label(&conversation);
                                         let meta = conversation_meta(&conversation);
+                                        let recipient =
+                                            conversation_recipient(&conversation, &recipients);
                                         view! {
                                             <button
                                                 type="button"
@@ -861,6 +1265,14 @@ pub fn ChatRail() -> impl IntoView {
                                                 on:click=move |_| select.run(id_for_click.clone())
                                             >
                                                 <span class="chat-list-title">{label}</span>
+                                                {recipient.map(|label| view! {
+                                                    <span
+                                                        class="chat-list-meta muted"
+                                                        data-testid="chat-list-recipient"
+                                                    >
+                                                        {label}
+                                                    </span>
+                                                })}
                                                 <span class="chat-list-meta muted">{meta}</span>
                                             </button>
                                         }
@@ -906,10 +1318,41 @@ pub fn ChatRail() -> impl IntoView {
                                 on:input=move |event| draft.set(event_target_value(&event))
                                 placeholder="Ask the copilot to do something in this tenant."
                             ></textarea>
-                            <button class="btn primary" type="submit" disabled=move || busy.get()>
-                                {move || if busy.get() { "Thinking…" } else { "Send" }}
-                            </button>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                <button
+                                    class="btn primary"
+                                    type="submit"
+                                    data-testid="chat-send"
+                                    disabled=move || busy.get()
+                                >
+                                    {move || if busy.get() { "Thinking…" } else { "Send" }}
+                                </button>
+                                <button
+                                    class="btn"
+                                    type="button"
+                                    data-testid="chat-ask-board"
+                                    title="Queue the question on the board for the recipient agent; the answer returns here"
+                                    disabled=move || busy.get()
+                                    on:click=move |_| ask_via_board.run(())
+                                >
+                                    "Ask via board"
+                                </button>
+                            </div>
                         </form>
+                        {move || ask_state.get().map(|queued| view! {
+                            <div class="callout" role="status" data-testid="chat-ask-state">
+                                <p>
+                                    {format!(
+                                        "Queued on the board · card {} · run {}",
+                                        short_id(Some(&queued.card_id)),
+                                        short_id(Some(&queued.run_id)),
+                                    )}
+                                </p>
+                                <p class="muted">
+                                    "The answer arrives in this conversation when the recipient agent answers."
+                                </p>
+                            </div>
+                        })}
                     }.into_any(),
                 }}
                 {move || ctx.chat_proposal.get().map(|id| view! {
