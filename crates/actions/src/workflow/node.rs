@@ -492,7 +492,7 @@ async fn finish_run(
             // S7.2 (CD-6.1): an ask-linked run failed here still answers the asking conversation
             // with its failure detail, in the same finish transaction.
             crate::executor::write_back_ask_failure_tx(
-                &mut *tx,
+                &mut tx,
                 tenant,
                 run_id,
                 "workflow_failed",

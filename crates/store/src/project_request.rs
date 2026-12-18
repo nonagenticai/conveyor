@@ -864,7 +864,14 @@ async fn existing_blocker_tx(
     tenant: TenantId,
     external_ref: &str,
 ) -> Result<Option<ProjectRequestStoreError>, sqlx::Error> {
-    let existing: Option<(String, Option<Uuid>, Option<String>, Option<Uuid>)> = sqlx::query_as(
+    #[derive(sqlx::FromRow)]
+    struct ExistingBlockerRow {
+        status: String,
+        project_id: Option<Uuid>,
+        scope_kind: Option<String>,
+        scope_id: Option<Uuid>,
+    }
+    let existing: Option<ExistingBlockerRow> = sqlx::query_as(
         "SELECT status, project_id, scope_kind, scope_id FROM project_request
           WHERE tenant_id = $1 AND external_ref = $2",
     )
@@ -873,13 +880,16 @@ async fn existing_blocker_tx(
     .fetch_optional(&mut *conn)
     .await?;
     Ok(match existing {
-        Some((status, project_id, scope_kind, scope_id)) if status == "promoted" => {
-            Some(ProjectRequestStoreError::Promoted {
-                project_id,
-                scope: promoted_scope(scope_kind.as_deref(), scope_id, project_id),
-            })
-        }
-        Some((status, _, _, _)) if status != "draft" && status != "rejected" => {
+        Some(ExistingBlockerRow {
+            status,
+            project_id,
+            scope_kind,
+            scope_id,
+        }) if status == "promoted" => Some(ProjectRequestStoreError::Promoted {
+            project_id,
+            scope: promoted_scope(scope_kind.as_deref(), scope_id, project_id),
+        }),
+        Some(ExistingBlockerRow { status, .. }) if status != "draft" && status != "rejected" => {
             Some(ProjectRequestStoreError::Locked { status })
         }
         _ => None,
