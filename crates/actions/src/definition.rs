@@ -444,6 +444,7 @@ fn surface_show_out(surface: SurfaceRef) -> SurfaceShowOut {
 
 /// `project_requests.definition_start` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct DefinitionStartIn {
     /// The proposed project request.
     pub id: Uuid,
@@ -494,6 +495,7 @@ pub struct DefinitionStartOut {
 
 /// One definition asset the manager supplies to `definition_synthesize`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct DefinitionAssetDraftIn {
     /// One of `programme_brief | charter | blueprint | benefits_strategy | risk_strategy |
     /// quality_strategy`.
@@ -508,6 +510,7 @@ pub struct DefinitionAssetDraftIn {
 
 /// `project_requests.definition_synthesize` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct DefinitionSynthesizeIn {
     /// The project request whose definition meeting was started.
     pub id: Uuid,

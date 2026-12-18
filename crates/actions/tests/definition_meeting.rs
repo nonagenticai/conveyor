@@ -18,7 +18,9 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, UsageContext, invoke, registry};
+use conveyor_actions::{
+    Authority, InvokeOutcome, InvokeRequest, UsageContext, invoke, registry, validate_input,
+};
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::ExecutorKind;
@@ -2588,5 +2590,50 @@ async fn definition_approval_lookup_is_scoped_to_the_request() {
     assert!(
         !project_text.contains(second_approval.to_string().as_str()),
         "the sibling approval never appears on the project surface: {project_surface}"
+    );
+}
+
+#[test]
+fn definition_inputs_are_closed_to_unknown_fields() {
+    let schema = |name: &str| {
+        registry()
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is missing"))
+            .input_schema()
+    };
+    let start = validate_input(
+        &schema("project_requests.definition_start"),
+        &json!({
+            "id": Uuid::now_v7(),
+            "list_id": Uuid::now_v7(),
+            "unexpected": true,
+        }),
+    );
+    assert!(
+        start
+            .iter()
+            .any(|error| error.code == "unknown_field" && error.field == "unexpected"),
+        "{start:?}"
+    );
+    // The nested asset draft is closed too, so a misspelt asset field cannot reach the handler.
+    let synth = validate_input(
+        &schema("project_requests.definition_synthesize"),
+        &json!({
+            "id": Uuid::now_v7(),
+            "unexpected": true,
+            "assets": [{"kind": "charter", "extra": 1}],
+        }),
+    );
+    assert!(
+        synth
+            .iter()
+            .any(|error| error.code == "unknown_field" && error.field == "unexpected"),
+        "{synth:?}"
+    );
+    assert!(
+        synth
+            .iter()
+            .any(|error| error.code == "unknown_field" && error.field == "assets.0.extra"),
+        "{synth:?}"
     );
 }
