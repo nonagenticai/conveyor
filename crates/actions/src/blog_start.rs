@@ -79,7 +79,7 @@ pub struct BriefIn {
     /// The falsifiable claim the article tests, verbatim.
     #[serde(default)]
     pub claim: String,
-    /// The research questions and stances (`RQ-3:supports`).
+    /// The research questions and stances (`RQ-3:supports`); empty for a zero-RQ article.
     #[serde(default)]
     pub rqs: Vec<String>,
     /// The source ids the article rests on.
@@ -123,9 +123,10 @@ pub struct BlogStartIn {
     /// The pinned homepage ref. Absent means `main`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_ref: Option<String>,
-    /// The commissioner's brief; a fresh start requires it with a non-empty `claim`,
-    /// `RQ-n:stance` `rqs`, an `audience` and a `word_target` so `blog.contract_build` and
-    /// Commission receive complete inputs.
+    /// The commissioner's brief; a fresh start requires it with a non-empty `claim`, an
+    /// `audience` and a `word_target`, and any `rqs` entries in `RQ-n:stance` form (an empty
+    /// list is allowed for a zero-RQ article) so `blog.contract_build` and Commission receive
+    /// complete inputs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brief: Option<BriefIn>,
     /// How many independent claim batches the brief carries. Default 1.
@@ -358,12 +359,18 @@ fn build_brief(
             "none".to_owned()
         }
     });
+    let rqs: Vec<String> = brief
+        .rqs
+        .iter()
+        .map(|entry| entry.trim().to_owned())
+        .filter(|entry| !entry.is_empty())
+        .collect();
     json!({
         "row": input.backlog_row.trim(),
         "slug": input.slug.trim().to_ascii_lowercase(),
         "series": input.series.trim(),
         "claim": brief.claim.clone(),
-        "rqs": brief.rqs.clone(),
+        "rqs": rqs,
         "sources": brief.sources.clone(),
         "artefacts": brief.artefacts.clone(),
         "dependency": dependency,
@@ -428,8 +435,9 @@ fn require_brief(brief: Option<&BriefIn>) -> Result<&BriefIn, ActionError> {
         ActionError::invalid_input(vec![FieldError {
             field: "brief".to_owned(),
             code: "brief_required".to_owned(),
-            detail: "blog.start requires a brief with claim, rqs (RQ-n:stance), audience and \
-                     word_target so downstream contract_build and Commission inputs are complete"
+            detail: "blog.start requires a brief with claim, audience and word_target, and any \
+                     rqs entries as RQ-n:stance, so downstream contract_build and Commission \
+                     inputs are complete"
                 .to_owned(),
         }])
     })
@@ -455,7 +463,8 @@ async fn validate_brief(
         });
     }
     let audience = brief.audience.as_deref().map(str::trim);
-    if !audience.is_some_and(|value| !value.is_empty()) {
+    let audience_ok = matches!(audience, Some(value) if !value.is_empty());
+    if !audience_ok {
         errors.push(FieldError {
             field: "brief.audience".to_owned(),
             code: "audience_required".to_owned(),
@@ -530,7 +539,7 @@ async fn validate_brief(
         }
     }
     for stance in stances {
-        if !taxonomy.stance.contains(&stance) {
+        if !taxonomy.stance.contains(stance.as_str()) {
             errors.push(FieldError {
                 field: "brief.rqs".to_owned(),
                 code: "vocab_unknown_stance".to_owned(),

@@ -899,7 +899,12 @@ fn set_status_line(raw: &str, status: &str) -> String {
     let after = &rest[leading_len..];
     let trailing_len = after.len() - after.trim_end().len();
     let trailing = &after[after.len() - trailing_len..];
-    format!("{prefix}:{leading}{status}{trailing}{ending}")
+    let spacing = if leading.is_empty() && after.trim().is_empty() {
+        " "
+    } else {
+        leading
+    };
+    format!("{prefix}:{spacing}{status}{trailing}{ending}")
 }
 
 /// The normalized status a register `status:` line carries, as `parse_register_entries` reads it.
@@ -980,6 +985,17 @@ fn apply_register_edit_one(
             format!("{REGISTER_PATH} {rq} has a malformed articles: list: {value:?}"),
         )
     })?;
+    if let Some((_, existing)) = entries.iter().find(|(slug, _)| slug == article_slug)
+        && existing.as_deref() != Some(stance)
+    {
+        return Err(refusal(
+            "files",
+            "register_stance_conflict",
+            format!(
+                "{REGISTER_PATH} {rq} already lists {article_slug} with stance {existing:?}, not {stance:?}"
+            ),
+        ));
+    }
     let already_listed = entries.iter().any(|(slug, _)| slug == article_slug);
     let status_at = if let Some(moved) = status_for_stance(stance) {
         let Some(index) = block_status(&plain, start, end) else {
@@ -994,7 +1010,7 @@ fn apply_register_edit_one(
         None
     };
     let status_changed =
-        status_at.is_some_and(|(index, moved)| status_of_line(&plain[index]) != moved);
+        status_at.is_some_and(|(index, moved)| status_of_line(plain[index]) != moved);
     if already_listed && !status_changed {
         // Idempotent repeat: the same slug is already listed and the status line agrees.
         return Ok(base.to_vec());
@@ -2076,11 +2092,12 @@ mod tests {
         let text = String::from_utf8(applied.clone()).expect("utf8");
         assert_eq!(
             text,
-            base.replacen(
-                "articles: —\n",
-                "articles: `lineage-article` (supports)\n",
-                1
-            )
+            base.replacen("status: open\n", "status: supported\n", 1)
+                .replacen(
+                    "articles: —\n",
+                    "articles: `lineage-article` (supports)\n",
+                    1
+                )
         );
         let appended = apply_register_edit(base.as_bytes(), &register_edit("RQ-2"), "complicates")
             .expect("the edit appends");
@@ -2090,6 +2107,10 @@ mod tests {
                 "articles: `a` (context), `b` (supports), `lineage-article` (complicates)\n"
             ),
             "{appended}"
+        );
+        assert!(
+            appended.contains("status: partial\n"),
+            "RQ-2's complicates stance moves its status: {appended}"
         );
         let repeat = apply_register_edit(&applied, &register_edit("RQ-1"), "supports")
             .expect("the repeat edit is a no-op");

@@ -143,6 +143,13 @@ fn register_edit_status_for_each_stance() {
             .unwrap_or_else(|error| panic!("repeat {stance} edit refused: {error:?}"));
         assert_eq!(repeat, first, "the {stance} repeat listing is a no-op");
     }
+    let listed = "# Research questions\n\n\
+        RQ-1 — Determinism pays\n\n\
+        status: open\n\
+        articles: `lineage` (context)\n";
+    let conflict = apply_register_edit(listed.as_bytes(), &edit("lineage"), "supports")
+        .expect_err("a differing existing stance is refused");
+    assert_eq!(conflict.code, "register_stance_conflict");
 }
 
 struct Fixture {
@@ -278,7 +285,7 @@ async fn start_refuses_missing_brief() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn start_refuses_malformed_brief() {
     let fixture = fixture(false, false, MIN_TAXONOMY).await;
-    let cases: Vec<(Value, &str, &str)> = vec![
+    let cases = [
         (
             {
                 let mut b = brief();
