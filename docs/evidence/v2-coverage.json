@@ -15,7 +15,7 @@
   },
   "counts": {
     "exists": 74,
-    "extend": 5
+    "extend": 6
   },
   "rows": [
     {
@@ -931,6 +931,16 @@
         "apps/web/src/app.rs: route '/studio' found",
         "apps/web/e2e/studio.spec.ts: present",
         "apps/web/e2e/studio.spec.ts: route '/studio' referenced by a test"
+      ]
+    },
+    {
+      "id": "destination:Canvas and chat rail",
+      "spec_ref": "§10.5",
+      "kind": "destination",
+      "concept": "Canvas and chat rail",
+      "verdict": "extend",
+      "evidence": [
+        "apps/web/src/app.rs: route '/copilot' found"
       ]
     }
   ]
