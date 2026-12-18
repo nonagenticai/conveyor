@@ -219,7 +219,7 @@ processes:
         sop: code_duplication_analysis.system
         on_result: fail
         max_attempts: 1
-        outputs: [id, document_id, sha256, bytes, content_type, format, engine, engine_name, engine_version, engine_contract, mode, complete, artifact_complete, exhaustive, truncated, truncation_reasons, truncation_details, sampling, discovery, discovery_complete, discovery_budget_exhausted, discovery_cursor, delivery, coverage, coverage_complete, options, by_kind, by_kind_detail, gate, clusters, locations, compressed_bytes, uncompressed_bytes, resolved_commit, commit_provenance]
+        outputs: [id, document_id, sha256, bytes, content_type, format, engine, mode, complete, artifact_complete, exhaustive, truncated, truncation_reasons, truncation_details, sampling, discovery, discovery_complete, discovery_budget_exhausted, discovery_cursor, delivery, coverage, options, by_kind, by_kind_detail, gate, clusters, locations, compressed_bytes, uncompressed_bytes, resolved_commit, commit_provenance]
         input_template:
           job_id: "{{steps.2.output.id}}"
           kind: duplication_report
@@ -251,16 +251,13 @@ processes:
             requested_ref: "{{card.meta.git_ref}}"
             repository_url: "{{card.meta.repository_url}}"
             source_scope: "{{card.meta.scope}}"
-            engine_name: "{{steps.4.output.engine_name}}"
-            engine_version: "{{steps.4.output.engine_version}}"
-            engine_contract: "{{steps.4.output.engine_contract}}"
+            engine: "{{steps.4.output.engine}}"
             artifact_format: "{{steps.4.output.format}}"
             mode: "{{steps.4.output.mode}}"
             options: "{{steps.4.output.options}}"
             by_kind: "{{steps.4.output.by_kind}}"
             by_kind_detail: "{{steps.4.output.by_kind_detail}}"
             coverage: "{{steps.4.output.coverage}}"
-            coverage_complete: "{{steps.4.output.coverage_complete}}"
             truncated: "{{steps.4.output.truncated}}"
             truncation_reasons: "{{steps.4.output.truncation_reasons}}"
             truncation_details: "{{steps.4.output.truncation_details}}"

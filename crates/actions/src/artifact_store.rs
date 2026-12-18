@@ -90,15 +90,6 @@ pub struct StoreArtifactOut {
     /// The artifact engine identity.
     #[serde(default)]
     pub engine: Value,
-    /// Flattened engine name for process templates that declare scalar outputs.
-    #[serde(default)]
-    pub engine_name: Value,
-    /// Flattened engine version for process templates that declare scalar outputs.
-    #[serde(default)]
-    pub engine_version: Value,
-    /// Flattened engine contract for process templates that declare scalar outputs.
-    #[serde(default)]
-    pub engine_contract: Value,
     /// The duplication mode (`bounded` | `exhaustive`), when reported.
     #[serde(default)]
     pub mode: Option<String>,
@@ -134,9 +125,6 @@ pub struct StoreArtifactOut {
     /// Coverage partition.
     #[serde(default)]
     pub coverage: Value,
-    /// Flattened coverage.complete for process templates that declare scalar outputs.
-    #[serde(default)]
-    pub coverage_complete: Value,
     /// Effective options.
     #[serde(default)]
     pub options: Value,
@@ -395,9 +383,6 @@ fn normalise_metadata(
         pick(artifact, duplication, "engine"),
         &["name", "version", "contract"],
     );
-    let engine_name = engine.get("name").cloned().unwrap_or(Value::Null);
-    let engine_version = engine.get("version").cloned().unwrap_or(Value::Null);
-    let engine_contract = engine.get("contract").cloned().unwrap_or(Value::Null);
     let mode = pick(artifact, duplication, "mode")
         .as_str()
         .map(str::to_owned);
@@ -415,7 +400,6 @@ fn normalise_metadata(
         .map(str::to_owned);
     let delivery = pick(artifact, duplication, "delivery");
     let coverage = object_with_keys(pick(artifact, duplication, "coverage"), &["complete"]);
-    let coverage_complete = coverage.get("complete").cloned().unwrap_or(Value::Null);
     let options = pick(artifact, duplication, "options");
     let by_kind = pick(artifact, duplication, "by_kind");
     let by_kind_detail = pick(artifact, duplication, "by_kind_detail");
@@ -477,9 +461,6 @@ fn normalise_metadata(
     NormalisedMetadata {
         format,
         engine,
-        engine_name,
-        engine_version,
-        engine_contract,
         mode,
         complete,
         exhaustive,
@@ -493,7 +474,6 @@ fn normalise_metadata(
         discovery_cursor: cursor,
         delivery,
         coverage,
-        coverage_complete,
         options,
         by_kind,
         by_kind_detail,
@@ -516,9 +496,6 @@ fn normalise_metadata(
 struct NormalisedMetadata {
     format: Value,
     engine: Value,
-    engine_name: Value,
-    engine_version: Value,
-    engine_contract: Value,
     mode: Option<String>,
     complete: bool,
     exhaustive: bool,
@@ -532,7 +509,6 @@ struct NormalisedMetadata {
     discovery_cursor: Option<String>,
     delivery: Value,
     coverage: Value,
-    coverage_complete: Value,
     options: Value,
     by_kind: Value,
     by_kind_detail: Value,
@@ -744,9 +720,6 @@ async fn store_artifact(
         content_type: "application/json".to_owned(),
         format: meta_fields.format,
         engine: meta_fields.engine,
-        engine_name: meta_fields.engine_name,
-        engine_version: meta_fields.engine_version,
-        engine_contract: meta_fields.engine_contract,
         mode: meta_fields.mode,
         complete: meta_fields.complete,
         artifact_complete: meta_fields.complete,
@@ -761,7 +734,6 @@ async fn store_artifact(
         discovery_cursor: meta_fields.discovery_cursor,
         delivery: meta_fields.delivery,
         coverage: meta_fields.coverage,
-        coverage_complete: meta_fields.coverage_complete,
         options: meta_fields.options,
         by_kind: meta_fields.by_kind,
         by_kind_detail: meta_fields.by_kind_detail,

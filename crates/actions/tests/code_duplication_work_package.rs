@@ -1150,13 +1150,13 @@ async fn creates_exhaustive_v6_duplication_job() {
     assert_eq!(meta["commit_provenance"], json!("job_result"), "{document}");
     assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT), "{document}");
     assert_eq!(
-        meta["engine_name"],
+        meta["engine"]["name"],
         json!("coding-duplication"),
         "{document}"
     );
-    assert_eq!(meta["engine_version"], json!("6.0.0"), "{document}");
+    assert_eq!(meta["engine"]["version"], json!("6.0.0"), "{document}");
     assert_eq!(
-        meta["engine_contract"],
+        meta["engine"]["contract"],
         json!("coding.duplication/6"),
         "{document}"
     );
@@ -1176,7 +1176,7 @@ async fn creates_exhaustive_v6_duplication_job() {
         Some(3),
         "{document}"
     );
-    assert_eq!(meta["coverage_complete"], json!(true), "{document}");
+    assert_eq!(meta["coverage"]["complete"], json!(true), "{document}");
     assert_eq!(meta["truncated"], json!(false), "{document}");
     assert_eq!(meta["truncation_reasons"], json!([]), "{document}");
     assert_eq!(meta["sampling"]["exhaustive"], json!(true), "{document}");
@@ -1342,9 +1342,9 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["requested_ref"], json!(SOURCE_COMMIT));
     assert_eq!(meta["repository_url"], json!(REPO_URL));
     assert_eq!(meta["source_scope"], duplication_scope());
-    assert_eq!(meta["engine_name"], json!("coding-duplication"));
-    assert_eq!(meta["engine_version"], json!("6.0.0"));
-    assert_eq!(meta["engine_contract"], json!("coding.duplication/6"));
+    assert_eq!(meta["engine"]["name"], json!("coding-duplication"));
+    assert_eq!(meta["engine"]["version"], json!("6.0.0"));
+    assert_eq!(meta["engine"]["contract"], json!("coding.duplication/6"));
     assert_eq!(meta["artifact_format"], json!("coding.duplication/6"));
     assert_eq!(meta["mode"], json!("exhaustive"));
     assert_eq!(meta["discovery_complete"], json!(true));
@@ -1362,7 +1362,7 @@ async fn the_duplication_process_stores_the_report_with_provenance_meta_and_no_g
     assert_eq!(meta["by_kind_detail"].as_array().map(Vec::len), Some(1));
     assert_eq!(meta["coverage"]["files_walked"], json!(2));
     assert_eq!(meta["coverage"]["files_analyzed"], json!(2));
-    assert_eq!(meta["coverage_complete"], json!(true));
+    assert_eq!(meta["coverage"]["complete"], json!(true));
     assert_eq!(meta["truncated"], json!(false));
     assert_eq!(meta["truncation_reasons"], json!([]));
     assert_eq!(meta["sampling"]["exhaustive"], json!(true));
