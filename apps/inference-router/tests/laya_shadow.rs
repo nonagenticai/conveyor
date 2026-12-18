@@ -26,8 +26,11 @@ use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
 use conveyor_inference_router::laya::{
-    LayaClient, LayaError, parse_answer, request_body, state_text,
+    LayaClient, LayaError, SATURATION_WAIT_PERCENT, parse_answer, request_body, request_sha,
+    sampling_bucket, saturation_bucket, state_text,
 };
+use conveyor_inference_router::ledger::{self, ShadowRow};
+use conveyor_inference_router::metrics;
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
 use serde_json::{Value, json};
@@ -42,8 +45,12 @@ const CALLER_TENANT: &str = "7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55";
 enum LayaKind {
     /// Answer `score` (0-based) after a short, realistic delay.
     Answer(i64),
+    /// Answer `score` (0-based) after holding the request for 400 ms (for a saturated pool).
+    SlowAnswer(i64),
     /// Answer every call with a 500.
     Down,
+    /// Send 200 headers at once, then stall the body past the classify timeout.
+    SlowBody,
     /// Never answer inside the test's lifetime.
     Hang,
 }
@@ -88,8 +95,13 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
             "the shadow must send a state: {body}"
         );
         match handle.kind {
-            LayaKind::Answer(level) => {
-                tokio::time::sleep(Duration::from_millis(10)).await;
+            LayaKind::Answer(level) | LayaKind::SlowAnswer(level) => {
+                let delay = if matches!(handle.kind, LayaKind::SlowAnswer(_)) {
+                    400
+                } else {
+                    10
+                };
+                tokio::time::sleep(Duration::from_millis(delay)).await;
                 // The LIVE shape: a float expected-level `score` plus the level distribution
                 // (the parser takes the argmax; the fake must put it on `level`).
                 let (score, probabilities) = match level {
@@ -121,6 +133,17 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
                 Json(json!({"detail": "stub down"})),
             )
                 .into_response(),
+            LayaKind::SlowBody => {
+                let stream = futures_util::stream::once(async {
+                    tokio::time::sleep(Duration::from_secs(30)).await;
+                    Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"{}"))
+                });
+                Response::builder()
+                    .status(axum::http::StatusCode::OK)
+                    .header(axum::http::header::CONTENT_TYPE, "application/json")
+                    .body(axum::body::Body::from_stream(stream))
+                    .expect("the slow-body response builds")
+            }
             LayaKind::Hang => {
                 tokio::time::sleep(Duration::from_secs(30)).await;
                 Json(json!({})).into_response()
@@ -241,10 +264,50 @@ fn tool_bearing_request() -> axum::body::Body {
             "model": "stub-model",
             "messages": [{"role": "user", "content": "look it up"}],
             "max_tokens": 8,
-            "tools": [{"type": "function", "function": {"name": "lookup", "parameters": {}}}]
+            "tools": [
+                {"type": "function", "function": {"name": "lookup", "parameters": {}}},
+                {"type": "function", "function": {"name": "fetch", "parameters": {}}}
+            ]
         })
         .to_string(),
     )
+}
+
+/// A tool-free request carrying `text`, for bucket-selected tests.
+fn tool_free_request_with_text(text: &str) -> axum::body::Body {
+    axum::body::Body::from(
+        json!({
+            "model": "stub-model",
+            "messages": [{"role": "user", "content": text}],
+            "max_tokens": 8
+        })
+        .to_string(),
+    )
+}
+
+/// The request fingerprint and admission buckets for `text` (the same body the test sends).
+fn buckets_for_text(text: &str) -> (String, u16, u16) {
+    let value = json!({
+        "model": "stub-model",
+        "messages": [{"role": "user", "content": text}],
+        "max_tokens": 8
+    });
+    let request: ChatCompletionRequest = serde_json::from_value(value).expect("a request");
+    let sha = request_sha(&request);
+    (sha.clone(), sampling_bucket(&sha), saturation_bucket(&sha))
+}
+
+/// Find a tool-free prompt whose saturation bucket is below (when `selected`) or at/above the
+/// overflow threshold, so the deterministic admission test names a real fingerprint.
+fn prompt_with_saturation_bucket(selected: bool) -> String {
+    for index in 0..1000 {
+        let text = format!("bucket probe {index}");
+        let (_, _, bucket) = buckets_for_text(&text);
+        if (bucket < SATURATION_WAIT_PERCENT) == selected {
+            return text;
+        }
+    }
+    panic!("no prompt found for selected={selected}");
 }
 
 fn stream_request() -> axum::body::Body {
@@ -368,8 +431,9 @@ async fn a_tool_free_shadow_row_records_the_laya_answer_and_keeps_the_choice() {
     );
 }
 
+/// @verify=LSR-3.1
 #[tokio::test]
-async fn a_tool_bearing_request_is_never_classified() {
+async fn a_tool_bearing_request_records_a_tool_abstain_row_without_a_laya_call() {
     let provider = stub_provider().await;
     let (laya, handle) = laya_stub(LayaKind::Answer(1)).await;
     let db = migrated().await;
@@ -387,13 +451,79 @@ async fn a_tool_bearing_request_is_never_classified() {
     let response = send_request(state, tool_bearing_request()).await;
     assert_eq!(response.status(), axum::http::StatusCode::OK);
 
-    // Give a wrongly-spawned task ample time to call the stub.
-    tokio::time::sleep(Duration::from_millis(150)).await;
+    // The structured abstain row replaces the old no-row path; Laya is never dialled.
+    let rows = wait_for_shadow_rows(&db.pool, 1).await;
+    assert_eq!(rows.len(), 1);
+    let shadow = &rows[0];
+    assert_eq!(shadow["laya_error"], "abstain_tools");
+    assert_eq!(shadow["laya_level"], Value::Null);
+    assert_eq!(shadow["laya_probabilities"], Value::Null);
+    assert_eq!(shadow["laya_confidence"], Value::Null);
+    assert_eq!(shadow["laya_latency_ms"], 0);
+    assert_eq!(shadow["tool_count"], 2);
+    assert_eq!(shadow["tool_names"], json!(["lookup", "fetch"]));
+    assert_eq!(shadow["route_hint"], "tier-medium");
+    assert_eq!(shadow["route_hint_reason"], "tools");
+    assert_eq!(shadow["tenant_id"], CALLER_TENANT);
     assert_eq!(handle.hits(), 0, "a tool-bearing request was classified");
-    assert_eq!(shadow_count(&db.pool).await, 0);
+
     let row = one_ledger_row(&db.pool).await;
     assert_eq!(row["route_hint"], "tier-medium");
     assert_eq!(row["route_hint_reason"], "tools");
+    assert_eq!(shadow["request_sha256"], row["request_sha256"]);
+}
+
+/// @verify=LSR-1.1
+#[tokio::test]
+async fn the_same_request_updates_one_shadow_row_to_the_latest_answer() {
+    let db = migrated().await;
+    let sha = "ab".repeat(32);
+    let first = ShadowRow {
+        request_sha256: sha.clone(),
+        tenant_id: None,
+        route_hint: Some("tier-small".to_owned()),
+        route_hint_reason: Some("short_prompt".to_owned()),
+        laya_level: Some(1),
+        laya_probabilities: Some(json!({"0": 0.9, "1": 0.1, "2": 0.0})),
+        laya_confidence: Some(0.9),
+        laya_latency_ms: 12,
+        laya_error: None,
+        laya_model: "laya-english-0.4.1".to_owned(),
+        tool_count: None,
+        tool_names: None,
+    };
+    ledger::insert_shadow(&db.pool, &first)
+        .await
+        .expect("first insert");
+    let second = ShadowRow {
+        request_sha256: sha.clone(),
+        tenant_id: None,
+        route_hint: Some("tier-small".to_owned()),
+        route_hint_reason: Some("short_prompt".to_owned()),
+        laya_level: Some(3),
+        laya_probabilities: Some(json!({"0": 0.05, "1": 0.05, "2": 0.9})),
+        laya_confidence: Some(0.85),
+        laya_latency_ms: 40,
+        laya_error: None,
+        laya_model: "laya-english-0.4.2".to_owned(),
+        tool_count: None,
+        tool_names: None,
+    };
+    ledger::insert_shadow(&db.pool, &second)
+        .await
+        .expect("second insert");
+
+    assert_eq!(
+        shadow_count(&db.pool).await,
+        1,
+        "one row per request_sha256"
+    );
+    let rows = wait_for_shadow_rows(&db.pool, 1).await;
+    assert_eq!(rows[0]["laya_level"], 3, "latest answer wins");
+    assert_eq!(rows[0]["laya_latency_ms"], 40);
+    assert_eq!(rows[0]["laya_model"], "laya-english-0.4.2");
+    assert_eq!(rows[0]["laya_probabilities"]["2"], 0.9);
+    assert_eq!(rows[0]["laya_error"], Value::Null);
 }
 
 #[tokio::test]
@@ -531,7 +661,7 @@ async fn off_makes_no_call_and_writes_no_row() {
 }
 
 #[tokio::test]
-async fn sampling_and_saturation_skip_without_a_row() {
+async fn zero_sampling_skips_without_a_row() {
     let provider = stub_provider().await;
 
     // 0% sampling: a sampled-out request is never dialled.
@@ -553,41 +683,261 @@ async fn sampling_and_saturation_skip_without_a_row() {
     tokio::time::sleep(Duration::from_millis(150)).await;
     assert_eq!(handle.hits(), 0, "a 0% sample made a call");
     assert_eq!(shadow_count(&zero_db.pool).await, 0);
+}
 
-    // Saturation: one permit, a hanging call holds it, the second request is skipped.
-    let (hang, hang_handle) = laya_stub(LayaKind::Hang).await;
-    let sat_db = migrated().await;
-    let sat_state = shadow_state(
-        sat_db.pool.clone(),
+/// @verify=LSR-2.1
+#[tokio::test]
+async fn a_full_permit_pool_admits_only_the_deterministic_subset() {
+    let provider = stub_provider().await;
+
+    // One permit, held for 400 ms by the first observation.
+    let (laya, handle) = laya_stub(LayaKind::SlowAnswer(1)).await;
+    let db = migrated().await;
+    let state = shadow_state(
+        db.pool.clone(),
         provider,
         &[
+            ("INFERENCE_ROUTER_ROUTE_HINT", "shadow"),
             ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
-            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{hang}")),
+            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{laya}")),
             ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
-            ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "800"),
+            ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "2000"),
             ("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY", "1"),
         ],
     )
     .await;
-    let first = send_request(sat_state.clone(), tool_free_request()).await;
+    let first = send_request(state.clone(), tool_free_request()).await;
     assert_eq!(first.status(), axum::http::StatusCode::OK);
     // Wait until the first observation is in flight and holding the only permit.
     for _ in 0..200 {
-        if hang_handle.hits() == 1 {
+        if handle.hits() == 1 {
             break;
         }
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
-    assert_eq!(hang_handle.hits(), 1, "the first observation never started");
-    let second = send_request(sat_state, tool_free_request()).await;
-    assert_eq!(second.status(), axum::http::StatusCode::OK);
+    assert_eq!(handle.hits(), 1, "the first observation never started");
 
-    // Exactly one row: the first observation's timeout. The second never called and never wrote.
-    let rows = wait_for_shadow_rows(&sat_db.pool, 1).await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(rows.len(), 1);
-    assert_eq!(shadow_count(&sat_db.pool).await, 1);
-    assert_eq!(hang_handle.hits(), 1, "the saturated request made a call");
+    // Pick two real prompts whose fingerprints fall on opposite sides of the overflow bucket.
+    let selected_text = prompt_with_saturation_bucket(true);
+    let skipped_text = prompt_with_saturation_bucket(false);
+    let (selected_sha, selected_sample, selected_sat) = buckets_for_text(&selected_text);
+    let (skipped_sha, skipped_sample, skipped_sat) = buckets_for_text(&skipped_text);
+    assert!(selected_sat < SATURATION_WAIT_PERCENT);
+    assert!(skipped_sat >= SATURATION_WAIT_PERCENT);
+    assert!(selected_sample < 100 && skipped_sample < 100);
+
+    // Sat at the handler: the selected request's task waits for the permit; the skipped one is
+    // dropped deterministically at admission.
+    let selected = send_request(state.clone(), tool_free_request_with_text(&selected_text)).await;
+    assert_eq!(selected.status(), axum::http::StatusCode::OK);
+    let skipped = send_request(state, tool_free_request_with_text(&skipped_text)).await;
+    assert_eq!(skipped.status(), axum::http::StatusCode::OK);
+
+    // Two rows, one per admitted request fingerprint: the first and the selected overflow one.
+    let rows = wait_for_shadow_rows(&db.pool, 2).await;
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert_eq!(shadow_count(&db.pool).await, 2);
+    assert_eq!(handle.hits(), 2, "the selected request was not classified");
+    let shas: Vec<String> = rows
+        .iter()
+        .map(|row| {
+            row["request_sha256"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned()
+        })
+        .collect();
+    assert!(
+        shas.contains(&selected_sha),
+        "the selected request wrote no row"
+    );
+    assert!(
+        !shas.contains(&skipped_sha),
+        "the skipped request wrote a row"
+    );
+    // SlowAnswer(1) is the probabilities argmax on key "1", which is Laya level 2.
+    assert!(rows.iter().all(|row| row["laya_level"] == 2));
+}
+
+// ── observability: pod/version/model labels and the body-timeout error class ─────────────────
+
+async fn metrics_text() -> String {
+    let response = metrics::router()
+        .oneshot(
+            axum::http::Request::builder()
+                .uri("/metrics")
+                .body(axum::body::Body::empty())
+                .expect("metrics request"),
+        )
+        .await
+        .expect("metrics answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 8 * 1024 * 1024)
+        .await
+        .expect("metrics body");
+    String::from_utf8(bytes.to_vec()).expect("metrics body is UTF-8")
+}
+
+/// @verify=LSR-4.1
+#[tokio::test]
+async fn laya_metrics_carry_pod_version_model_and_error_labels() {
+    // Install the process-wide recorder BEFORE the request records its metrics: a metrics call
+    // made before any recorder is installed is dropped, so the scrape would miss the series.
+    let _ = metrics::router();
+    let provider = stub_provider().await;
+
+    // One successful classification: the shadow family carries pod/version/model labels.
+    let (laya, _handle) = laya_stub(LayaKind::Answer(1)).await;
+    let ok_db = migrated().await;
+    let ok_state = shadow_state(
+        ok_db.pool.clone(),
+        provider,
+        &[
+            ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
+            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{laya}")),
+            ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
+        ],
+    )
+    .await;
+    let response = send_request(ok_state, tool_free_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let rows = wait_for_shadow_rows(&ok_db.pool, 1).await;
+    assert_eq!(rows[0]["laya_level"], 2);
+
+    let exposition = metrics_text().await;
+    let ok_line = exposition
+        .lines()
+        .find(|line| {
+            line.starts_with("inference_router_laya_shadow_total{")
+                && line.contains("outcome=\"ok\"")
+                && line.contains("model=\"laya-english-0.4.2\"")
+        })
+        .unwrap_or_else(|| panic!("no labelled ok shadow series:\n{exposition}"));
+    assert!(ok_line.contains("pod=\""), "pod label missing: {ok_line}");
+    assert!(
+        ok_line.contains("version=\""),
+        "version label missing: {ok_line}"
+    );
+    assert!(
+        !ok_line.contains("pod=\"\""),
+        "pod label must be bounded non-empty: {ok_line}"
+    );
+
+    // A 200 whose body stalls past the classify timeout is `timeout`, not `invalid_body`.
+    let (slow_body, _handle) = laya_stub(LayaKind::SlowBody).await;
+    let timeout_db = migrated().await;
+    let timeout_state = shadow_state(
+        timeout_db.pool.clone(),
+        provider,
+        &[
+            ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
+            ("INFERENCE_ROUTER_LAYA_URL", &format!("http://{slow_body}")),
+            ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "test-licence-token"),
+            ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "200"),
+        ],
+    )
+    .await;
+    let response = send_request(timeout_state, tool_free_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let rows = wait_for_shadow_rows(&timeout_db.pool, 1).await;
+    assert_eq!(rows[0]["laya_error"], "timeout");
+
+    let exposition = metrics_text().await;
+    let error_line = exposition
+        .lines()
+        .find(|line| {
+            line.starts_with("inference_router_laya_shadow_errors_total{")
+                && line.contains("reason=\"timeout\"")
+        })
+        .unwrap_or_else(|| panic!("no timeout error series:\n{exposition}"));
+    assert!(
+        error_line.contains("pod=\"")
+            && error_line.contains("version=\"")
+            && error_line.contains("model=\""),
+        "error series labels missing: {error_line}"
+    );
+    let invalid_body = exposition
+        .lines()
+        .filter(|line| {
+            line.starts_with("inference_router_laya_shadow_errors_total{")
+                && line.contains("reason=\"invalid_body\"")
+                && line.contains("model=\"jev-latest\"")
+        })
+        .map(|line| {
+            line.rsplit(' ')
+                .next()
+                .unwrap_or("0")
+                .trim()
+                .parse::<f64>()
+                .unwrap_or(0.0)
+        })
+        .sum::<f64>();
+    assert_eq!(
+        invalid_body, 0.0,
+        "a stalled body must not be counted as invalid_body"
+    );
+}
+
+// ── extra CA certificate (INFERENCE_ROUTER_EXTRA_CA_CERT) ───────────────────────────────────
+
+/// A throwaway self-signed certificate used only to prove a PEM CA file loads into the Laya
+/// client; it is never a secret and authenticates nothing.
+const TEST_CA_PEM: &str = "\
+-----BEGIN CERTIFICATE-----
+MIIBhDCCASmgAwIBAgIUaXL18Owb16FZMiKOLOti4FTDAtowCgYIKoZIzj0EAwIw
+FzEVMBMGA1UEAwwMbGF5YS10ZXN0LWNhMB4XDTI2MTIxODA5NTk0MVoXDTM2MTIx
+NTA5NTk0MVowFzEVMBMGA1UEAwwMbGF5YS10ZXN0LWNhMFkwEwYHKoZIzj0CAQYI
+KoZIzj0DAQcDQgAEDLaGErQB31t+DdOdgZj+Tn7EHl73TaReNx11w5U18XmmVdi4
+OORjUChxlyZur8bOgMP7ZFXNLVOPdAmmR8S28KNTMFEwHQYDVR0OBBYEFFYtJ9lx
+1M2xz8YQvBgXOZOshTufMB8GA1UdIwQYMBaAFFYtJ9lx1M2xz8YQvBgXOZOshTuf
+MA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDSQAwRgIhAJd6oohZ9OHbbDLt
+D3viTJHcxu+N2e9WwXr0VgfvnqO1AiEAtNlaLBK7n2XB4DZqt9XeFNjiDk+rPT6v
+Avi4eqWR6X8=
+-----END CERTIFICATE-----
+";
+
+/// @verify=LSR-5.1
+#[test]
+fn extra_ca_cert_is_loaded_and_unset_keeps_defaults() {
+    // Unset and blank keep the default public roots (no extra certificate loaded).
+    let unset = Config::from_lookup(|_| None).expect("config");
+    assert!(!LayaClient::from_config(&unset).extra_ca_loaded());
+    let blank = Config::from_lookup(|key| {
+        (key == "INFERENCE_ROUTER_EXTRA_CA_CERT").then(|| "   ".to_owned())
+    })
+    .expect("config");
+    assert!(!LayaClient::from_config(&blank).extra_ca_loaded());
+
+    // A readable PEM path is loaded and added to the client's roots.
+    let path = std::env::temp_dir().join(format!(
+        "laya-extra-ca-{}-{}.pem",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    std::fs::write(&path, TEST_CA_PEM).expect("write the test CA");
+    let path_text = path.to_string_lossy().into_owned();
+    let loaded_config = Config::from_lookup(|key| {
+        (key == "INFERENCE_ROUTER_EXTRA_CA_CERT").then(|| path_text.clone())
+    })
+    .expect("config");
+    let loaded = LayaClient::from_config(&loaded_config);
+    assert!(
+        loaded.extra_ca_loaded(),
+        "the extra CA certificate was not loaded"
+    );
+
+    // An unreadable path is logged and leaves the default roots; it never panics or fails boot.
+    let missing = format!("{path_text}.missing");
+    let missing_config = Config::from_lookup(|key| {
+        (key == "INFERENCE_ROUTER_EXTRA_CA_CERT").then(|| missing.clone())
+    })
+    .expect("config");
+    assert!(!LayaClient::from_config(&missing_config).extra_ca_loaded());
+
+    let _ = std::fs::remove_file(&path);
 }
 
 // ── context-aware state and rubric ───────────────────────────────────────────────────────────

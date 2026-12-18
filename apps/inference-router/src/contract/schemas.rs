@@ -167,6 +167,12 @@ pub struct ChatCompletionRequest {
     pub tool_choice: serde_json::Value,
     #[serde(default)]
     pub tools: Option<Vec<ToolSpec>>,
+    /// Internal reasoning level (`low` | `medium` | `high` | `none`) supplied by a protocol
+    /// adapter (the Anthropic Messages route). It is not part of the OpenAI wire contract, so it
+    /// is hidden from the served schema; `None` leaves the provider's default untouched.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(ignore)]
+    pub reasoning_effort: Option<String>,
 }
 
 /// One message in the prompt or the model's answer.

@@ -1952,6 +1952,7 @@ impl Browser {
             format!("--virtual-time-budget={}", self.timeout.as_millis()),
         ];
         args.extend(extra);
+        crate::browser::append_chrome_keychain_args(&mut args);
         args.push(url.to_string());
         let finished = run_bounded(&self.binary, &args, self.timeout).await;
         // Best effort: a profile that cannot be removed is scratch bytes in the job's emptyDir,

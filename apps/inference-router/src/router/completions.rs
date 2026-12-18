@@ -160,7 +160,8 @@ pub async fn create_chat_completion(
         .get("x-provider")
         .and_then(|value| value.to_str().ok());
     // The route hint is computed from the request alone and recorded on the row; since #2842
-    // it is record-only and never passed to selection.
+    // prompt length alone never selects a provider. In `enforce` mode the ONLY path from the
+    // hint to selection is the guarded deterministic-hint canary below (default sample 0).
     let hint = crate::route_hint::compute(
         state.config().route_hint_mode,
         &request,
@@ -222,16 +223,50 @@ pub async fn create_chat_completion(
         "admitted",
         pre_dispatch_started.elapsed(),
     );
-    let outcome = state
-        .router()
-        .complete_with_access_for_tenant(
-            &request,
-            x_provider,
-            hops,
-            access,
-            effective.tenant_id.as_deref(),
-        )
-        .await;
+    // The guarded deterministic-hint enforce canary (see `route_hint::canary_selected`). This
+    // non-streaming path is the only place the hint can reach selection; streaming never does.
+    let canary_policy = crate::route_hint::HintCanaryPolicy::from_config(state.config());
+    let outcome = match crate::route_hint::canary_selected(
+        &canary_policy,
+        &request,
+        hint,
+        effective.tenant_id.as_deref(),
+        x_provider,
+        decision.is_some(),
+    ) {
+        Ok(()) => {
+            let canary = crate::routing::HintCanaryRoute {
+                provider: canary_policy.provider.clone(),
+                timeout: canary_policy.timeout,
+            };
+            state
+                .router()
+                .complete_with_hint_canary(
+                    &request,
+                    x_provider,
+                    hops,
+                    access,
+                    effective.tenant_id.as_deref(),
+                    &canary,
+                )
+                .await
+        }
+        Err(skip) => {
+            if state.config().route_hint_mode == crate::config::RouteHintMode::Enforce {
+                crate::metrics::record_hint_canary_skipped(skip.as_str());
+            }
+            state
+                .router()
+                .complete_with_access_for_tenant(
+                    &request,
+                    x_provider,
+                    hops,
+                    access,
+                    effective.tenant_id.as_deref(),
+                )
+                .await
+        }
+    };
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -1326,6 +1361,10 @@ async fn finalise_stream(
             finish_reason: capture.finish_reason(),
             response_sha256: response_sha256.as_deref(),
             response_json_valid: capture.response_json_valid(),
+            prompt_tokens: capture
+                .usage
+                .as_ref()
+                .and_then(|usage| i32::try_from(usage.prompt_tokens).ok()),
             status: if status == STREAM_COMPLETED {
                 "ok"
             } else {
@@ -1406,6 +1445,7 @@ async fn record_unopened_stream(
             finish_reason: None,
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: status.as_u16().to_string(),
             stream_status: None,
         },

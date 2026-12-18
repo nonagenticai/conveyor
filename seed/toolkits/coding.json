@@ -116,6 +116,10 @@
       "action": "coding_jobs.files"
     },
     {
+      "key": "jobs_artifacts",
+      "action": "coding_jobs.artifacts"
+    },
+    {
       "key": "workspace_blob",
       "action": "coding_workspaces.blob"
     },

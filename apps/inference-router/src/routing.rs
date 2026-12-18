@@ -373,6 +373,16 @@ pub struct CompletionOutcome {
     pub served_hop: Option<ServedHop>,
 }
 
+/// The dispatch target the guarded deterministic-hint canary selected. Config-derived; never
+/// built from request content.
+#[derive(Debug, Clone)]
+pub struct HintCanaryRoute {
+    /// Provider name from the catalog (default `mini3-local`).
+    pub provider: String,
+    /// Wall-clock budget for the canary attempt before it falls back.
+    pub timeout: Duration,
+}
+
 /// A stream that opened: the first chunk is already consumed, exactly as the reference reads
 /// one chunk before it decides the attempt served (so a provider that accepts the connection
 /// and then fails still fails over).
@@ -860,6 +870,172 @@ impl RouterService {
                 served_hop: None,
             },
         }
+    }
+
+    /// Serve one non-streaming completion through the guarded deterministic-hint canary.
+    ///
+    /// Dispatches to `canary.provider` under `canary.timeout`; on a timeout, 5xx, connect /
+    /// transport failure, slot-shed or blank answer it falls back to the normal dispatch (the
+    /// default route: `local-llm` pins `pgx-local`). The failed canary attempt stays in
+    /// `attempts` ahead of the fallback attempts, so the ledger row's `served_provider` and
+    /// every cost event carry the provider that actually served (the write path marks every
+    /// attempt after the first as `fallback_used`, so the served fallback cost event carries
+    /// it too).
+    pub async fn complete_with_hint_canary(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        access: DispatchAccess,
+        tenant_id: Option<&str>,
+        canary: &HintCanaryRoute,
+    ) -> CompletionOutcome {
+        if policy.is_some()
+            || x_provider
+                .map(str::trim)
+                .is_some_and(|name| !name.is_empty())
+        {
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if let Err(refusal) = check_model_access(&request.model, access) {
+            return CompletionOutcome {
+                response: Err(refusal),
+                attempts: Vec::new(),
+                served_hop: None,
+            };
+        }
+        let snap = self.snapshot();
+        if snap.catalog.provider(&canary.provider).is_none()
+            || !snap.providers.contains_key(&canary.provider)
+        {
+            crate::metrics::record_hint_canary_skipped("provider_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if !snap.providers.contains_key(LOCAL_PROVIDER) {
+            crate::metrics::record_hint_canary_skipped("fallback_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        if self.scheduler.is_open(&canary.provider) {
+            crate::metrics::record_hint_canary_skipped("provider_unhealthy");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        }
+        let Some(provider) = snap.providers.get(&canary.provider) else {
+            crate::metrics::record_hint_canary_skipped("provider_unconfigured");
+            return self
+                .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+                .await;
+        };
+        let ground_truth = snap
+            .catalog
+            .provider(&canary.provider)
+            .is_some_and(|entry| entry.ground_truth);
+        crate::metrics::record_hint_canary_attempt(&canary.provider);
+        let started = Instant::now();
+        let result = dispatch_complete(
+            &canary.provider,
+            provider,
+            request,
+            None,
+            AttemptOptions {
+                budget: Some(canary.timeout),
+                slot_wait: None,
+            },
+        )
+        .await;
+        let attempt = attempt_of(&canary.provider, PATH_PINNED, None, started, &result);
+        let failure_reason = match result {
+            Ok(upstream) => {
+                let mut response = upstream.response;
+                let blank = !ground_truth
+                    && matches!(
+                        crate::empty::completion_reason(&response),
+                        Some(crate::empty::EmptyReason::Blank)
+                    )
+                    && crate::empty::every_choice_blank(&response);
+                if !blank {
+                    self.scheduler.record_success(&canary.provider);
+                    crate::metrics::record_hint_canary_served(&canary.provider, false);
+                    record_hint_canary_latency(&attempt);
+                    response.served_provider = Some(canary.provider.clone());
+                    return CompletionOutcome {
+                        response: Ok(response),
+                        attempts: vec![attempt],
+                        served_hop: None,
+                    };
+                }
+                "upstream_empty_response"
+            }
+            Err(error) => {
+                if !canary_should_fallback(&error) {
+                    let refusal = if let UpstreamError::BadRequest { message, .. } = &error {
+                        Refusal::openai(
+                            StatusCode::BAD_REQUEST,
+                            message.clone(),
+                            "invalid_request_error",
+                        )
+                    } else {
+                        let status = refusal_status(&error);
+                        paced(
+                            Refusal::detail(
+                                status,
+                                format!(
+                                    "Canary provider '{}' failed: {}",
+                                    canary.provider,
+                                    error.describe()
+                                ),
+                                error.classification(),
+                            ),
+                            &error,
+                        )
+                    };
+                    self.scheduler.record_failure(&canary.provider);
+                    record_hint_canary_latency(&attempt);
+                    return CompletionOutcome {
+                        response: Err(refusal),
+                        attempts: vec![attempt],
+                        served_hop: None,
+                    };
+                }
+                error.classification()
+            }
+        };
+        self.scheduler.record_failure(&canary.provider);
+        crate::metrics::record_hint_canary_error(&canary.provider, failure_reason);
+        record_hint_canary_latency(&attempt);
+        let mut fallback_outcome = self
+            .complete_with_access_for_tenant(request, x_provider, policy, access, tenant_id)
+            .await;
+        let fallback_to = match &fallback_outcome.response {
+            Ok(response) => response
+                .served_provider
+                .clone()
+                .unwrap_or_else(|| LOCAL_PROVIDER.to_owned()),
+            Err(_) => LOCAL_PROVIDER.to_owned(),
+        };
+        crate::metrics::record_hint_canary_fallback(&canary.provider, &fallback_to);
+        for fallback_attempt in &fallback_outcome.attempts {
+            crate::metrics::record_hint_canary_attempt(&fallback_attempt.provider);
+            record_hint_canary_latency(fallback_attempt);
+            canary_record_error(fallback_attempt);
+        }
+        if fallback_outcome.response.is_ok()
+            && let Some(served) = fallback_outcome.attempts.last()
+        {
+            crate::metrics::record_hint_canary_served(&served.provider, true);
+        }
+        let mut attempts = Vec::with_capacity(fallback_outcome.attempts.len() + 1);
+        attempts.push(attempt);
+        attempts.extend(fallback_outcome.attempts);
+        fallback_outcome.attempts = attempts;
+        fallback_outcome
     }
 
     /// Check a non-streaming or streaming request against the large/deepseek gate WITHOUT
@@ -2008,6 +2184,53 @@ async fn dispatch_complete(
     }
 }
 
+/// Whether a failed canary attempt falls back to the default route.
+///
+/// A timeout, an upstream 5xx, a connect/transport failure and a saturated-slot shed say nothing
+/// about the request, so the default provider can answer it. A 400 (or any other 4xx), an auth,
+/// schema, malformed-JSON or empty-stream failure is returned to the caller rather than sent to
+/// a second provider.
+fn canary_should_fallback(error: &UpstreamError) -> bool {
+    match error {
+        UpstreamError::Timeout { .. }
+        | UpstreamError::Transport { .. }
+        | UpstreamError::QueueRejected { .. } => true,
+        UpstreamError::Status { status, .. } => (500..=599).contains(status),
+        _ => false,
+    }
+}
+
+/// The bounded `outcome` label for the canary latency histogram.
+fn canary_outcome_label(outcome: &str) -> &'static str {
+    match outcome {
+        OUTCOME_OK => "ok",
+        OUTCOME_EMPTY => "empty",
+        OUTCOME_EMPTY_RESULT => "empty_result",
+        _ => "error",
+    }
+}
+
+/// Observe one canary-path attempt on the canary latency histogram.
+fn record_hint_canary_latency(attempt: &ProviderAttempt) {
+    crate::metrics::record_hint_canary_latency(
+        &attempt.provider,
+        canary_outcome_label(attempt.outcome),
+        attempt.latency,
+    );
+}
+
+/// Count a canary-path attempt that ended in an error or a blank answer, under its bounded
+/// classification.
+fn canary_record_error(attempt: &ProviderAttempt) {
+    if attempt.outcome == OUTCOME_ERROR
+        && let Some(failure) = attempt.failure.as_ref()
+    {
+        crate::metrics::record_hint_canary_error(&attempt.provider, failure.classification);
+    } else if attempt.outcome == OUTCOME_EMPTY {
+        crate::metrics::record_hint_canary_error(&attempt.provider, "upstream_empty_response");
+    }
+}
+
 /// Open a provider stream and consume its first chunk. The chunk is returned to the caller, not
 /// dropped: the client must receive it, and the relay's capture must see it.
 ///
@@ -2334,6 +2557,7 @@ default_chain: [pgx-local, deepseek]
             temperature: 0.1,
             tool_choice: serde_json::Value::Null,
             tools: None,
+            reasoning_effort: None,
         }
     }
 
