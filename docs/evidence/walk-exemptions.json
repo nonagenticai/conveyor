@@ -2131,9 +2131,30 @@
     {
       "disposition": "plan",
       "expires": "2027-03-18",
+      "reason": "web-first: the clarification question is raised from the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no intake destination yet",
+      "signer": "conversation-surface lane delivery author",
+      "surface": "project_requests.clarify"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-18",
       "reason": "web-first: the S4.4 intake rail and canvas (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5) call this action from apps/web; the walk has no intake destination yet",
       "signer": "conversation-surface lane delivery author",
       "surface": "project_requests.create"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-18",
+      "reason": "web-first: the manager starts the definition meeting from the request rail (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no definition-meeting destination yet",
+      "signer": "conversation-surface lane delivery author",
+      "surface": "project_requests.definition_start"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-18",
+      "reason": "web-first: the manager drafts and revises the definition from the request rail (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no definition-meeting destination yet",
+      "signer": "conversation-surface lane delivery author",
+      "surface": "project_requests.definition_synthesize"
     },
     {
       "disposition": "plan",
@@ -2855,6 +2876,13 @@
       "reason": "web-only: the M5V editor's history read; the walk hosts no editing surface",
       "signer": "conveyor#1749 delivery author",
       "surface": "studio.timeline_revisions"
+    },
+    {
+      "disposition": "plan",
+      "expires": "2027-03-18",
+      "reason": "web-first: the conversation agent selects a canvas surface (conversation-surface, SPEC_V2 \u00a76.9/\u00a710.5); the walk has no A2UI canvas destination yet",
+      "signer": "conversation-surface lane delivery author",
+      "surface": "surfaces.show"
     },
     {
       "disposition": "plan",
