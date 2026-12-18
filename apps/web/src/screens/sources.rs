@@ -6,9 +6,10 @@
 //! missing is `409 knowledge_degraded`, an optional one is a warning on an answer, never a silent
 //! empty set. The source-transformation side is the authoring catalogue (`authoring.assets`) and
 //! the recorded source model: `authoring.intake` records an SOP/RDF/OWL/BPMN intake,
-//! `authoring.review` records the human decision and `authoring.publish` releases the reviewed
-//! asset, while `sources.list` / `sources.get` expose each imported source with its extracted
-//! passages and derived seven-state chain.
+//! `authoring.draft` writes the asset draft citing it, `authoring.review` records the human
+//! decision and `authoring.publish` releases the reviewed asset, while `sources.list` /
+//! `sources.get` expose each imported source with its extracted passages and derived seven-state
+//! chain.
 //!
 //! conveyor#2736: the source transformation inspector renders the seven-state chain
 //! (`imported → extracted → reviewed → published → eligible → retrieved → included`) and the
@@ -204,9 +205,9 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     <h1>"Sources & retrieval"</h1>
                     <p class="muted">
                         "Retrieval is capability-bound: the conveyor owns the binding, strata owns the
-                        packs. A source becomes an asset only through authoring.intake and the
-                        authoring.review → authoring.publish gate; the catalogue below is the
-                        drafts those gates produced."
+                        packs. A source becomes an asset only through authoring.intake,
+                        authoring.draft and the authoring.review → authoring.publish gate; the
+                        catalogue below is the drafts those gates produced."
                     </p>
                 </div>
             })}
@@ -366,7 +367,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                         None => view! { <p class="muted">"Reading the intake catalogue…"</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                         Some(Ok(rows)) if rows.is_empty() => view! {
-                            <Empty message="No authored asset yet. An SOP/RDF/OWL/BPMN intake through authoring.intake drafts one; authoring.review and authoring.publish release it.".to_owned()/>
+                            <Empty message="No authored asset yet. An SOP/RDF/OWL/BPMN intake is recorded through authoring.intake, authoring.draft writes the draft, and authoring.review and authoring.publish release it.".to_owned()/>
                         }.into_any(),
                         Some(Ok(rows)) => view! {
                             <table class="table">
@@ -394,9 +395,10 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                         }.into_any(),
                     }}
                     <p class="muted">
-                        "The source transformation starts with authoring.intake; the review and
-                        publication gate is authoring.review → authoring.publish on the authoring
-                        screen. This catalogue is the read side."
+                        "The source transformation starts with authoring.intake; authoring.draft
+                        writes the asset draft, and the review and publication gate is
+                        authoring.review → authoring.publish on the authoring screen. This
+                        catalogue is the read side."
                     </p>
                 </div>
             </div>
@@ -425,7 +427,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             None => view! { <p class="muted">"Reading sources…"</p> }.into_any(),
                             Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                             Some(Ok(rows)) if rows.is_empty() => view! {
-                                <Empty message="No source is recorded. An authoring.intake imports the original; its extracted passages and seven-state chain appear here once the row exists.".to_owned()/>
+                                <Empty message="No source is recorded. A source row records the original; its extracted passages and seven-state chain are derived from it and appear here once the row exists.".to_owned()/>
                             }.into_any(),
                             Some(Ok(rows)) => {
                                 let chosen_id = selected_source.get();

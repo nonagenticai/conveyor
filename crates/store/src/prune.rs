@@ -342,10 +342,14 @@ pub async fn action_invocation_prune(
 ///
 /// Approvals themselves are never pruned (data-arch §6): the pruned run detaches, the human's
 /// decision and its reason survive. The same rule holds for the other evidence a run names:
-/// before deleting, surviving child runs are detached (`parent_run_id` and `workflow_step_id`
-/// cleared together so `run_parent_step_check` holds), and `work_package_memory.run_id`,
-/// `decision.run_id`/`run_step_id`, `run_annotation.run_id`/`run_step_id` and
-/// `coach_interruption.failed_run_id` are set to NULL rather than deleting the evidence. The
+/// before deleting, a surviving child's link is cleared only when it names the pruned run (its
+/// `parent_run_id`, or a `workflow_step_id` that is one of the pruned run's `run_step` rows);
+/// a link to a surviving run is preserved. `run_parent_step_check` requires a child to name
+/// exactly one step kind, so a workflow child whose only step link is being cleared has its
+/// `parent_run_id` cleared too — the constraint, not the prune, forces that detach.
+/// Surviving evidence — `work_package_memory.run_id`, `decision.run_id`/`run_step_id`,
+/// `run_annotation.run_id`/`run_step_id` and `coach_interruption.failed_run_id` — is set to
+/// NULL rather than deleting the evidence. The
 /// run's own `run_step` rows cascade (`0218`). The return value stays the number of deleted
 /// runs; per-table counts are logged.
 pub async fn run_prune(
@@ -469,13 +473,34 @@ pub async fn run_prune(
         }
         empty_rechecks = 0;
 
-        // Surviving child runs are detached first, clearing both columns together so
-        // `run_parent_step_check` holds after the deleted parent's `run_step` rows cascade
-        // (`run_workflow_step_id` would otherwise be nulled while `parent_run_id` is still set).
+        // Surviving child runs are detached from what is being pruned, and only from that:
+        // `parent_run_id` is cleared when it names a pruned run, and `workflow_step_id` when
+        // it names a `run_step` of a pruned run. A live link survives the prune.
+        // `run_parent_step_check` requires a child to name exactly one step kind, so a
+        // workflow child that has no process step and whose workflow step is being pruned
+        // must lose its parent link as well; otherwise the update would violate the check.
         detached_children += sqlx::query(
             "UPDATE run r
-                SET parent_run_id = NULL,
-                    workflow_step_id = NULL
+                SET parent_run_id = CASE
+                        WHEN r.parent_run_id = ANY($2) THEN NULL
+                        WHEN r.workflow_step_id IS NOT NULL
+                             AND r.step_id IS NULL
+                             AND EXISTS (
+                                   SELECT 1 FROM run_step s
+                                    WHERE s.tenant_id = $1
+                                      AND s.id = r.workflow_step_id
+                                      AND s.run_id = ANY($2)) THEN NULL
+                        ELSE r.parent_run_id
+                    END,
+                    workflow_step_id = CASE
+                        WHEN r.workflow_step_id IS NOT NULL
+                             AND EXISTS (
+                                   SELECT 1 FROM run_step s
+                                    WHERE s.tenant_id = $1
+                                      AND s.id = r.workflow_step_id
+                                      AND s.run_id = ANY($2)) THEN NULL
+                        ELSE r.workflow_step_id
+                    END
               WHERE r.tenant_id = $1
                 AND r.id <> ALL($2)
                 AND (r.parent_run_id = ANY($2)

@@ -313,6 +313,146 @@ async fn only_root_card_runs_record_memory() {
     );
 }
 
+/// A failed child run writes no memory row, no execution lesson and enqueues no consolidation
+/// job (CONTRACT §24: a child is part of the parent's attempt). The failed ROOT run does record
+/// the attempt row and lesson and enqueue its consolidation job.
+#[tokio::test]
+async fn a_failed_child_run_enqueues_no_consolidation_job_but_a_failed_root_does() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "run-mem-failed-child-job").await;
+
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title) VALUES ($1, 'coach-failed', 'Coach') RETURNING id",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("process");
+    let step: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, kind)
+         VALUES ($1, $2, 1, 'call') RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("step");
+    let child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, parent_run_id, step_id, depth)
+         VALUES ($1, $2, $3, 'queued', $4, $5, 1) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .bind(seed.project)
+    .bind(seed.run)
+    .bind(step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a child under the card's root");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let failed_child = store::run::fail_run_tx(
+        &mut tx,
+        tenant(&seed),
+        child,
+        Some("child_failed"),
+        Some("child boom"),
+    )
+    .await
+    .expect("fail the child")
+    .expect("the child was live");
+    assert_eq!(failed_child.id, child);
+    tx.commit().await.expect("commit");
+
+    let child_jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count consolidation jobs after a failed child");
+    assert_eq!(
+        child_jobs, 0,
+        "a failed child run enqueues no consolidation job"
+    );
+    let child_memory: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM work_package_memory WHERE tenant_id = $1")
+            .bind(seed.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count memory rows after a failed child");
+    assert_eq!(child_memory, 0, "a failed child run writes no memory row");
+    let child_lessons: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM lesson WHERE tenant_id = $1 AND source = 'execution'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count lessons after a failed child");
+    assert_eq!(
+        child_lessons, 0,
+        "a failed child run records no execution lesson of its own"
+    );
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let failed_root = store::run::fail_run_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.run,
+        Some("capability_not_ready"),
+        Some("the release pins no prompt"),
+    )
+    .await
+    .expect("fail the root")
+    .expect("the root was live");
+    assert_eq!(failed_root.id, seed.run);
+    tx.commit().await.expect("commit");
+
+    let jobs: Vec<(String, serde_json::Value)> = sqlx::query_as(
+        "SELECT dedupe_key, payload FROM job
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(seed.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("consolidation jobs after a failed root");
+    assert_eq!(
+        jobs.len(),
+        1,
+        "a failed root run enqueues one job: {jobs:?}"
+    );
+    assert_eq!(
+        jobs[0].0,
+        format!("memory.consolidate:{}:{}", seed.card, seed.run),
+        "the job is keyed by the card and the triggering root run"
+    );
+    assert_eq!(jobs[0].1["run_id"], serde_json::json!(seed.run));
+    let root_memory: Vec<(String, Option<Uuid>)> =
+        sqlx::query_as("SELECT kind, run_id FROM work_package_memory WHERE tenant_id = $1")
+            .bind(seed.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("memory rows after a failed root");
+    assert_eq!(root_memory.len(), 1, "one attempt row: {root_memory:?}");
+    assert_eq!(root_memory[0].0, "attempt");
+    assert_eq!(root_memory[0].1, Some(seed.run));
+    let root_lessons: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM lesson WHERE tenant_id = $1 AND source = 'execution'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count lessons after a failed root");
+    assert_eq!(
+        root_lessons, 1,
+        "the failed root records one execution lesson"
+    );
+}
+
 /// MEM-4 across two terminal runs: the second consolidation digests the first run's attempt row
 /// too (cumulative), and its digest row supersedes the first digest.
 #[tokio::test]
@@ -436,7 +576,7 @@ async fn a_failed_root_run_records_a_proposed_execution_lesson() {
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
         .expect("scope");
-    store::run::fail_run_tx(
+    let failed = store::run::fail_run_tx(
         &mut tx,
         tenant(&seed),
         seed.run,
@@ -444,7 +584,9 @@ async fn a_failed_root_run_records_a_proposed_execution_lesson() {
         Some("the release pins no prompt"),
     )
     .await
-    .expect("fail the run");
+    .expect("fail the run")
+    .expect("the run was live");
+    assert_eq!(failed.id, seed.run);
     tx.commit().await.expect("commit");
 
     let lessons: Vec<(String, String, String, serde_json::Value)> = sqlx::query_as(

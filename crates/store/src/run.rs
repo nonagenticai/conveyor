@@ -963,10 +963,12 @@ async fn record_run_memory(
             },
         )
         .await?;
-        // A child run shares its parent's card and is part of the parent's attempt: it writes
-        // no memory row and enqueues no consolidation job of its own (CONTRACT §24).
-        crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id))
-            .await?;
+        // This block runs for a root run only: a child run shares its parent's card and is
+        // part of the parent's attempt, so it writes no memory row and enqueues no
+        // consolidation job of its own (CONTRACT §24).
+        let _ =
+            crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id))
+                .await?;
     }
     Ok(())
 }

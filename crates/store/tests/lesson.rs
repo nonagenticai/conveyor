@@ -696,6 +696,181 @@ async fn promoting_an_already_promoted_lesson_reprojects_a_deleted_source() {
     );
 }
 
+/// Round 6: re-projecting an already-promoted lesson refuses evidence whose anchors collapse
+/// to one as `EvidenceInsufficient` before any source row is written.
+#[tokio::test]
+async fn reprojecting_a_promoted_lesson_refuses_duplicate_anchors() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "a promoted lesson whose anchors collapse to one";
+    let card = Uuid::now_v7();
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let inserted = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            statement,
+            Some(statement_fingerprint(statement)),
+        ),
+    )
+    .await
+    .expect("insert the proposal");
+    review_tx(&mut tx, tenant, inserted.id, "approved", reviewer, None)
+        .await
+        .expect("review");
+    let promoted = promote_tx(&mut tx, tenant, inserted.id, Some(reviewer))
+        .await
+        .expect("promote");
+    tx.commit().await.expect("commit");
+    assert_eq!(promoted.state, "promoted");
+
+    let key = format!("lesson/{}", inserted.id);
+    sqlx::query("UPDATE lesson SET evidence = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(inserted.id)
+        .bind(json!([
+            {"kind": "card", "id": card},
+            {"card_id": card},
+        ]))
+        .execute(&db.super_pool)
+        .await
+        .expect("replace the stored evidence with duplicate anchors");
+    sqlx::query("DELETE FROM source WHERE tenant_id = $1 AND key = $2")
+        .bind(tenant.as_uuid())
+        .bind(&key)
+        .execute(&db.super_pool)
+        .await
+        .expect("delete the source row");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let refused = promote_tx(&mut tx, tenant, inserted.id, None).await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(refused, Err(LessonStoreError::EvidenceInsufficient(1))),
+        "the recomputed count over duplicate anchors is one: {refused:?}"
+    );
+    let sources: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count sources");
+    assert_eq!(sources, 0, "a refused re-projection creates no source row");
+}
+
+/// Round 6: re-projecting an already-promoted lesson persists the recomputed independent count
+/// on the lesson row and the derived source metadata, keeping state and version unchanged.
+#[tokio::test]
+async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "a legacy promoted row missing its independent count";
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let inserted = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            statement,
+            Some(statement_fingerprint(statement)),
+        ),
+    )
+    .await
+    .expect("insert the proposal");
+    review_tx(&mut tx, tenant, inserted.id, "approved", reviewer, None)
+        .await
+        .expect("review");
+    let promoted = promote_tx(&mut tx, tenant, inserted.id, Some(reviewer))
+        .await
+        .expect("promote");
+    tx.commit().await.expect("commit");
+    let version = promoted.version;
+    let asset_id = promoted.promoted_asset_id.expect("asset id");
+    let key = format!("lesson/{}", inserted.id);
+
+    // Simulate a legacy promoted row whose stored count is zero: the promoted CHECK requires
+    // >= 2, so drop it on this ephemeral database before lowering the stored count.
+    sqlx::query("ALTER TABLE lesson DROP CONSTRAINT lesson_promoted_is_sourced")
+        .execute(&db.super_pool)
+        .await
+        .expect("drop the promoted-asset CHECK on this ephemeral database");
+    sqlx::query("UPDATE lesson SET independent_count = 0 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(inserted.id)
+        .execute(&db.super_pool)
+        .await
+        .expect("lower the stored independent count to zero");
+    sqlx::query("DELETE FROM source WHERE tenant_id = $1 AND key = $2")
+        .bind(tenant.as_uuid())
+        .bind(&key)
+        .execute(&db.super_pool)
+        .await
+        .expect("delete the source row");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let repaired = promote_tx(&mut tx, tenant, inserted.id, None)
+        .await
+        .expect("re-project the promoted lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(repaired.state, "promoted");
+    assert_eq!(
+        repaired.version, version,
+        "re-projecting keeps the lesson version unchanged"
+    );
+    assert_eq!(repaired.promoted_asset_id, Some(asset_id));
+    assert_eq!(
+        repaired.independent_count, 2,
+        "the returned row carries the recomputed count"
+    );
+    let stored: (i32, i64) = sqlx::query_as(
+        "SELECT independent_count, version FROM lesson WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(inserted.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the lesson row");
+    assert_eq!(
+        stored,
+        (2, version),
+        "the recomputed count is persisted with state and version unchanged"
+    );
+    let source_meta: serde_json::Value =
+        sqlx::query_scalar("SELECT meta FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the source meta");
+    assert_eq!(
+        source_meta["independent_count"],
+        json!(2),
+        "the derived source records the recomputed count"
+    );
+    let asset_meta: serde_json::Value =
+        sqlx::query_scalar("SELECT meta FROM governed_asset WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(asset_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the governed asset meta");
+    assert_eq!(
+        asset_meta["independent_count"],
+        json!(2),
+        "the governed asset records the recomputed count"
+    );
+}
+
 /// MEDIUM (round 4): a zero-ref execution lesson recorded for a failed run is adopted when a
 /// human proposal names the same statement with two independent refs. The row becomes a
 /// `propose` proposal with the evidence and proposer, and is then reviewable and promotable;
@@ -1589,6 +1764,25 @@ async fn approving_a_zero_ref_execution_lesson_is_refused_but_rejecting_is_allow
     .expect("reject the zero-ref lesson");
     tx.commit().await.expect("commit");
     assert_eq!(rejected.state, "rejected");
+
+    // Approving an already-rejected zero-ref lesson is an illegal state transition (409), not
+    // an evidence refusal (422): the state guard runs before the approval evidence guard.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let already_rejected =
+        review_tx(&mut tx, tenant, recorded.id, "approved", reviewer, None).await;
+    tx.rollback().await.expect("rollback");
+    match already_rejected {
+        Err(LessonStoreError::IllegalState {
+            id,
+            state,
+            expected,
+        }) => {
+            assert_eq!(id, recorded.id);
+            assert_eq!(state, "rejected");
+            assert_eq!(expected, "proposed");
+        }
+        other => panic!("expected IllegalState for a rejected lesson, got {other:?}"),
+    }
 }
 
 /// Round 4 defect fix: reopening a rejected `execution` lesson turns it into a human proposal
@@ -1720,4 +1914,141 @@ async fn reopening_a_rejected_execution_lesson_turns_it_into_a_proposal() {
     assert_eq!(reopened.source, "propose");
     assert_eq!(reopened.state, "proposed");
     assert_eq!(reopened.independent_count, 3);
+}
+
+/// Round 6: reopening a legacy rejected lesson with `fingerprint IS NULL` fills the
+/// fingerprint from the statement, so the row joins `uq_lesson_fingerprint`.
+#[tokio::test]
+async fn reopening_a_legacy_rejected_lesson_sets_its_fingerprint() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "A legacy rejected lesson without a fingerprint";
+    let old_a = Uuid::now_v7();
+    let old_b = Uuid::now_v7();
+    let fresh = Uuid::now_v7();
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, \
+                             source, reviewed_by, reviewed_at) \
+         VALUES ($1, $2, $3, 2, 'rejected', 'propose', $4, now()) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .bind(json!([
+        {"kind": "card", "id": old_a},
+        {"kind": "card", "id": old_b},
+    ]))
+    .bind(reviewer)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a legacy rejected row without a fingerprint");
+    tx.commit().await.expect("commit");
+
+    let evidence = json!([
+        {"kind": "card", "id": old_a},
+        {"kind": "card", "id": old_b},
+        {"kind": "card", "id": fresh},
+    ]);
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let reopened = reopen_rejected_tx(
+        &mut tx,
+        tenant,
+        id,
+        evidence,
+        3,
+        Some((reviewer, "user".to_owned())),
+        json!({}),
+    )
+    .await
+    .expect("reopen the legacy rejected lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(reopened.state, "proposed");
+    assert_eq!(
+        reopened.fingerprint.as_deref(),
+        Some(statement_fingerprint(statement).as_str()),
+        "reopen fills a missing fingerprint from the statement"
+    );
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let duplicate = sqlx::query(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, source, \
+                             fingerprint) \
+         VALUES ($1, 'a different statement', $2, 2, 'propose', $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(json!([{"run_id": "r-1"}, {"run_id": "r-2"}]))
+    .bind(statement_fingerprint(statement))
+    .execute(&mut *tx)
+    .await
+    .expect_err("the unique fingerprint index refuses a second row");
+    let database = duplicate
+        .as_database_error()
+        .unwrap_or_else(|| panic!("expected a unique violation, got {duplicate}"));
+    assert_eq!(database.constraint(), Some("uq_lesson_fingerprint"));
+    tx.rollback().await.expect("rollback");
+}
+
+/// Round 6: adopting a legacy execution lesson with `fingerprint IS NULL` fills the
+/// fingerprint from the statement, so the row joins `uq_lesson_fingerprint`.
+#[tokio::test]
+async fn adopting_a_legacy_execution_lesson_sets_its_fingerprint() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let statement = "A legacy zero-ref execution lesson without a fingerprint";
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source) \
+         VALUES ($1, $2, '[]'::jsonb, 0, 'proposed', 'execution') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert a legacy execution row without a fingerprint");
+    tx.commit().await.expect("commit");
+
+    let evidence = vec![
+        ResolvedEvidence {
+            kind: "card".to_owned(),
+            id: Uuid::now_v7(),
+            anchor: "card:1".to_owned(),
+        },
+        ResolvedEvidence {
+            kind: "run".to_owned(),
+            id: Uuid::now_v7(),
+            anchor: "run:1".to_owned(),
+        },
+    ];
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let adopted = adopt_execution_lesson_tx(&mut tx, tenant, id, &evidence, None, json!({}))
+        .await
+        .expect("adopt the legacy execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(adopted.source, "propose");
+    assert_eq!(adopted.state, "proposed");
+    assert_eq!(adopted.independent_count, 2);
+    assert_eq!(
+        adopted.fingerprint.as_deref(),
+        Some(statement_fingerprint(statement).as_str()),
+        "adoption fills a missing fingerprint from the statement"
+    );
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let duplicate = sqlx::query(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, source, \
+                             fingerprint) \
+         VALUES ($1, 'a different statement', $2, 2, 'propose', $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(json!([{"run_id": "r-1"}, {"run_id": "r-2"}]))
+    .bind(statement_fingerprint(statement))
+    .execute(&mut *tx)
+    .await
+    .expect_err("the unique fingerprint index refuses a second row");
+    let database = duplicate
+        .as_database_error()
+        .unwrap_or_else(|| panic!("expected a unique violation, got {duplicate}"));
+    assert_eq!(database.constraint(), Some("uq_lesson_fingerprint"));
+    tx.rollback().await.expect("rollback");
 }

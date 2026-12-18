@@ -9,9 +9,10 @@
 //!    filter for `excluded` matches them) and derive their taxonomy from `meta.taxonomy` when it
 //!    names one of the seven known taxonomies (`verdict` is reachable), else `lesson_candidate`.
 //! 3. `successors_of_tx` returns every direct successor newest-first from one statement.
-//! 4. The EXPLAIN plan of the production SQL has no `SubPlan` nodes and uses the new
-//!    `(tenant_id, created_at DESC, id DESC)` indexes (list), the primary keys (get), and the
-//!    supersession index (successors).
+//! 4. The EXPLAIN plan of the production SQL has no correlated `SubPlan` nodes (CTE `InitPlan`
+//!    markers named `CTE …` are allowed) and uses the new `(tenant_id, created_at DESC, id DESC)`
+//!    indexes (list, including with filters), the primary keys (get), and the supersession index
+//!    (successors).
 //!
 //! `cargo test -p conveyor-store --test memory_records_plan`.
 
@@ -713,12 +714,102 @@ fn plan_values<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
     }
 }
 
+/// Collect every `SubPlan` marker in an `EXPLAIN (FORMAT JSON)` tree.
+///
+/// PostgreSQL never emits a `"Node Type": "SubPlan"` node: a correlated subplan is a node (of its
+/// real node type, e.g. `Aggregate`) carrying `"Parent Relationship": "SubPlan"` and a
+/// `"Subplan Name"` such as `SubPlan expr_1`. A CTE, however, is planned as an `InitPlan` node
+/// whose `"Subplan Name"` starts with `"CTE "` (measured on PG19: every production read-model
+/// plan carries `InitPlan` / `CTE record_exclusions` for its CTE), so those CTE markers are not
+/// correlated subplans and are allowed; any other `InitPlan`, any `SubPlan` relationship and any
+/// non-CTE `Subplan Name` (e.g. `InitPlan 1 (returns $0)`) is a finding.
+fn subplan_markers(plan: &Value) -> Vec<String> {
+    fn walk(value: &Value, markers: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                let parent = map.get("Parent Relationship").and_then(Value::as_str);
+                let name = map.get("Subplan Name").and_then(Value::as_str);
+                let cte_initplan =
+                    parent == Some("InitPlan") && name.is_some_and(|name| name.starts_with("CTE "));
+                match (cte_initplan, parent, name) {
+                    // A CTE planned as an InitPlan is part of the read-model SQL shape, not a
+                    // correlated subplan.
+                    (true, _, _) => {}
+                    (false, Some("SubPlan" | "InitPlan"), _) => markers.push(format!(
+                        "Parent Relationship {parent:?} with Subplan Name {name:?}"
+                    )),
+                    (false, _, Some(name)) => markers.push(format!("Subplan Name {name:?}")),
+                    (false, _, None) => {}
+                }
+                for child in map.values() {
+                    walk(child, markers);
+                }
+            }
+            Value::Array(items) => {
+                for item in items {
+                    walk(item, markers);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut markers = Vec::new();
+    walk(plan, &mut markers);
+    markers
+}
+
 fn assert_no_subplan(plan: &Value, rendered: &str) {
-    let mut node_types = Vec::new();
-    plan_values(plan, "Node Type", &mut node_types);
+    let markers = subplan_markers(plan);
     assert!(
-        node_types.iter().all(|kind| *kind != "SubPlan"),
-        "the read model must not plan a correlated SubPlan: {rendered}"
+        markers.is_empty(),
+        "the read model must not plan a correlated SubPlan ({markers:?}): {rendered}"
+    );
+}
+
+/// The subplan detector catches real PG19 correlated-subplan JSON (a `SubPlan` node with
+/// `Subplan Name: SubPlan expr_1`) and a scalar `InitPlan`, while allowing the `InitPlan` /
+/// `Subplan Name: "CTE …"` nodes PostgreSQL emits for every CTE in the read-model plans.
+#[test]
+fn subplan_detector_catches_correlated_subplans_and_allows_cte_initplans() {
+    // Measured on PG19 for: SELECT (SELECT count(*) FROM card c WHERE c.tenant_id = t.id)
+    // FROM tenant t.
+    let correlated = json!([{
+        "Plan": {
+            "Node Type": "Bitmap Heap Scan",
+            "Plans": [
+                {
+                    "Node Type": "Aggregate",
+                    "Parent Relationship": "SubPlan",
+                    "Subplan Name": "SubPlan expr_1"
+                }
+            ]
+        }
+    }]);
+    assert!(
+        !subplan_markers(&correlated).is_empty(),
+        "a SubPlan relationship must be detected"
+    );
+    let scalar_initplan = json!([{
+        "Plan": {
+            "Node Type": "Result",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "InitPlan 1 (returns $0)"
+        }
+    }]);
+    assert!(
+        !subplan_markers(&scalar_initplan).is_empty(),
+        "a scalar InitPlan must be detected"
+    );
+    let cte_initplan = json!([{
+        "Plan": {
+            "Node Type": "Unique",
+            "Parent Relationship": "InitPlan",
+            "Subplan Name": "CTE record_exclusions"
+        }
+    }]);
+    assert!(
+        subplan_markers(&cte_initplan).is_empty(),
+        "a CTE InitPlan is not a correlated subplan"
     );
 }
 
@@ -782,7 +873,10 @@ async fn seed_plan_rows(db: &support::TestDb, seed: &support::Seeded) -> (Uuid, 
         .expect("exclude plan lesson");
     tx.commit().await.expect("commit");
     // Seed a representative population before ANALYZE so PG19 has realistic statistics and can
-    // choose the tenant/created indexes rather than a plan driven by a near-empty table.
+    // choose the tenant/created indexes rather than a plan driven by a near-empty table. The
+    // lesson population is large enough that the single-id probe walks `lesson_pkey` instead of
+    // a bitmap scan through a non-probing tenant-only index (measured on PG19: with 81 lessons
+    // the planner preferred `lesson_fingerprint_idx` filtered on `id`).
     sqlx::query(
         "INSERT INTO work_package_memory
              (tenant_id, project_id, card_id, kind, source, body, meta, created_at)
@@ -799,7 +893,7 @@ async fn seed_plan_rows(db: &support::TestDb, seed: &support::Seeded) -> (Uuid, 
     sqlx::query(
         "INSERT INTO lesson (tenant_id, statement, state, source, meta)
          SELECT $1, 'plan bulk lesson ' || g, 'proposed', 'propose', '{}'::jsonb
-           FROM generate_series(1, 80) AS g",
+           FROM generate_series(1, 400) AS g",
     )
     .bind(seed.tenant)
     .execute(&db.super_pool)
@@ -901,6 +995,77 @@ async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
     );
 }
 
+/// MEM-10: the list statement with every filter populated (card, record kind, taxonomy, status,
+/// include-excluded, cursor and limit) still has no correlated `SubPlan` and still walks the
+/// 0222 tenant/created index for the work-package arm and both CTE indexes.
+#[tokio::test]
+async fn records_list_plan_with_filters_has_no_subplan() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-plan-filters").await;
+    let _ = seed_plan_rows(&db, &seed).await;
+    assert_indexes_exist(
+        &db,
+        &[
+            "work_package_memory_tenant_created_idx",
+            "lesson_tenant_created_idx",
+            "memory_record_exclusion_record_idx",
+            "work_package_memory_supersedes_idx",
+        ],
+    )
+    .await;
+
+    let as_of = Utc::now();
+    // A page cursor older than the fixture rows: the work-package arm still walks the
+    // `(tenant_id, created_at DESC, id DESC)` index with the cursor as an index condition.
+    let cursor_at = as_of - Duration::hours(1);
+    let sql = format!("EXPLAIN (FORMAT JSON) {}", list_records_sql());
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .expect("disable sequential scans for the plan probe");
+    let plan: Value = sqlx::query_scalar(AssertSqlSafe(sql))
+        .bind(seed.tenant)
+        .bind(as_of)
+        .bind(Some(seed.card))
+        .bind(Some("work_package_memory"))
+        .bind(Some("claim"))
+        .bind(Some("active"))
+        .bind(true)
+        .bind(Some(cursor_at))
+        .bind(Some(Uuid::nil()))
+        .bind(50_i64)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("EXPLAIN filtered list_records");
+    tx.rollback().await.expect("rollback");
+
+    let rendered = plan.to_string();
+    assert_no_subplan(&plan, &rendered);
+    let mut indexes = Vec::new();
+    plan_values(&plan, "Index Name", &mut indexes);
+    assert_uses_one_of(
+        &indexes,
+        &["work_package_memory_tenant_created_idx"],
+        "the filtered work-package arm must still walk its tenant/created index (migration 0222)",
+        &rendered,
+    );
+    assert_uses_one_of(
+        &indexes,
+        &["memory_record_exclusion_record_idx"],
+        "the exclusion CTE must scan the exclusion index",
+        &rendered,
+    );
+    assert_uses_one_of(
+        &indexes,
+        &["work_package_memory_supersedes_idx"],
+        "the latest-successor CTE must scan the supersession index (migration 0217)",
+        &rendered,
+    );
+}
+
 /// MEM-10: the get and successors statements have no `SubPlan` nodes; get reads by index
 /// (memory primary key, lesson primary key or tenant-created index) and successors reads by the
 /// supersession index.
@@ -954,17 +1119,15 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
         "get reads memory by an index, not a scan",
         &rendered_get,
     );
-    // The lesson arm predicates on `(tenant_id, id)` with the ordering index available, so PG19
-    // may pick the primary key, `lesson_tenant_created_idx`, or the tenant-leading fingerprint
-    // index; all are index probes (verified on PG19: the fingerprint index is chosen).
+    // The lesson arm predicates on `(tenant_id, id)` and must walk a predicate/order index that
+    // genuinely serves that lookup — the primary key or the 0222 tenant/created index — never a
+    // non-probing tenant-only index such as `lesson_fingerprint_idx`, whose index condition is
+    // only `tenant_id` and which filters on `id` after reading the heap (verified on PG19: the
+    // fresh fixture below makes PG19 choose `lesson_pkey`).
     assert_uses_one_of(
         &get_indexes,
-        &[
-            "lesson_pkey",
-            "lesson_tenant_created_idx",
-            "lesson_fingerprint_idx",
-        ],
-        "get reads lessons by an index, not a scan",
+        &["lesson_pkey", "lesson_tenant_created_idx"],
+        "get reads lessons by a predicate/order index, not a non-probing tenant scan",
         &rendered_get,
     );
     assert_uses_one_of(

@@ -8,6 +8,8 @@
 //!
 //! `strata_rag` is never the system of record: hot rows are, and a digest is derived from them.
 
+use std::collections::HashSet;
+
 use chrono::{DateTime, Utc};
 use conveyor_domain::memory::{
     DIGEST_HEADER_PREFIX, Digest, MemoryKind, MemoryLine, MemorySource, digest_source_id,
@@ -498,19 +500,30 @@ struct DigestCandidateRow {
 
 /// Select the prompt's memory with the manifest's per-entry decisions.
 ///
+/// The content hash that validates the digest must cover the complete active non-digest row
+/// set for the card, so a digest can never be paired with a different active set; therefore the
+/// single snapshot statement loads every active non-digest row for the card (the shared
+/// active-memory predicate is applied in SQL, and no kind, limit or consolidated filter is
+/// pushed into SQL). Only the manifest and the selected lines are bounded afterwards in Rust.
+///
 /// One MVCC snapshot read loads every active non-digest row (the content hash covers the full
 /// active set) plus the newest active leaf digest candidate; the selection itself is bounded in
 /// Rust: newest active, kind-matching hot rows (the shared active-memory predicate as of the
 /// caller clock), truncated to the selector's limit, rendered oldest first, then at most one
-/// active digest when room remains and `include_digest` is true. Hot rows are un-consolidated
-/// only while the selector enables the digest and a valid active digest covers the card; when
-/// no active digest is available, the digest is disabled, or its recorded `content_hash` no
-/// longer matches the active rows, consolidated active rows are included too so active memory
-/// is never silently omitted. A rejected digest candidate (missing or differing hash, or an
-/// empty active set) is reported as an excluded `digest_stale` entry instead of being selected.
-/// The manifest explains at most `PROMPT_HISTORY_WINDOW` recent non-selected rows and
-/// collapses the rest into one `history_cap` entry, so the manifest no longer grows with the
-/// card's age.
+/// active digest when room remains and `include_digest` is true. While the selector enables a
+/// valid active digest (one whose recorded `content_hash` matches the active rows), only active
+/// rows listed in the digest's stored `meta.row_ids` — the rows actually rendered into the
+/// digest body — are suppressed; rows dropped by the extreme fallback (`meta.dropped_row_ids`)
+/// are not in `row_ids` and remain hot, so no active row is silently lost. When no active
+/// digest is available, the digest is disabled, or its recorded `content_hash` no longer
+/// matches the active rows, all active rows (including consolidated ones) are eligible. A
+/// rejected digest candidate (missing or differing hash, or an empty active set) is reported as
+/// an excluded `digest_stale` entry instead of being selected. The manifest explains at most
+/// `PROMPT_HISTORY_WINDOW` recent non-selected rows and collapses the rest into one
+/// `history_cap` entry, so the manifest no longer grows with the card's age. The hash inputs,
+/// digest candidate and selection share the single MVCC snapshot; the manifest's exclusion
+/// explanations are read immediately after in a separate statement under READ COMMITTED and are
+/// best-effort.
 pub async fn select_for_prompt_with_manifest_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -612,21 +625,39 @@ pub async fn select_for_prompt_with_manifest_tx(
             }
             None => (None, None),
         };
-    // A disabled digest is not selected, so its consolidated rows must remain available to the
-    // selection below; only an enabled, valid digest suppresses consolidated rows.
+    // A disabled digest is not selected, so its rows must remain available to the selection
+    // below; only an enabled, valid digest suppresses the rows it actually rendered.
     let has_valid_digest = selector.include_digest && digest.is_some();
+    // The rows the digest body actually rendered, from its stored `meta.row_ids` (the kept rows,
+    // never `dropped_row_ids`). A legacy digest without a readable `row_ids` array falls back to
+    // suppressing every consolidated row so older metadata keeps the previous behaviour.
+    let digest_row_ids: Option<HashSet<Uuid>> = digest.as_ref().and_then(|candidate| {
+        candidate
+            .meta
+            .get("row_ids")?
+            .as_array()?
+            .iter()
+            .map(|value| value.as_str().and_then(|id| Uuid::parse_str(id).ok()))
+            .collect::<Option<HashSet<Uuid>>>()
+    });
 
     // The bounded selection itself, decided from the same snapshot: active, kind-matching hot
     // rows, newest first, one extra row so the first row over the limit can be reported as
-    // truncated. Normally only un-consolidated rows are hot; when the selector disables the
-    // digest or no valid active digest is available (none exists, the newest digest is
-    // inactive/excluded/expired, or it is stale) the consolidated active rows are included too,
-    // so the prompt never omits all active memory.
+    // truncated. While an enabled, valid digest is selected, rows covered by its rendered
+    // `row_ids` are suppressed; rows dropped by the extreme fallback (`dropped_row_ids`) are not
+    // covered and stay hot so active memory is never silently omitted. When the selector
+    // disables the digest or no valid active digest is available (none exists, the newest
+    // digest is inactive/excluded/expired, or it is stale), every active row is eligible.
     let mut candidates: Vec<MemoryLine> = active_rows
         .into_iter()
         .filter(|(line, consolidated_at)| {
-            (kinds.is_empty() || kinds.iter().any(|kind| kind.as_str() == line.kind.as_str()))
-                && (!has_valid_digest || consolidated_at.is_none())
+            let kind_ok =
+                kinds.is_empty() || kinds.iter().any(|kind| kind.as_str() == line.kind.as_str());
+            let covered_by_digest = match &digest_row_ids {
+                Some(covered) => covered.contains(&line.id),
+                None => consolidated_at.is_some(),
+            };
+            kind_ok && (!has_valid_digest || !covered_by_digest)
         })
         .map(|(line, _)| line)
         .collect();
@@ -676,7 +707,10 @@ pub async fn select_for_prompt_with_manifest_tx(
     // Query B — a bounded, newest-first window that explains why recent rows were not
     // selected (excluded, superseded, expired, not yet valid, filtered by kind). Consolidated
     // rows and rows simply past the limit are historical residue: they are not emitted one by
-    // one, they roll into the one history_cap entry below.
+    // one, they roll into the one history_cap entry below. It runs immediately after the
+    // snapshot as a separate statement under READ COMMITTED, so these explanations are
+    // best-effort: a concurrent exclusion/supersession/expiry between the two reads may change
+    // an explanation without changing what was selected from the snapshot.
     let history_sql = format!(
         "SELECT m.id, m.kind, ex.reason AS exclusion_reason,
                 EXISTS (
@@ -865,48 +899,6 @@ pub async fn select_for_prompt_with_manifest_tx(
         entries,
         eligible_memory,
     })
-}
-
-/// The active rows a delta consolidation has not yet covered, oldest first. Currently exercised
-/// by the store tests only; the consolidation job and digest rebuild use
-/// [`active_for_consolidation_tx`], the canonical cumulative selector.
-pub async fn unconsolidated_for_card_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    card_id: Uuid,
-) -> Result<Vec<MemoryLine>, MemoryStoreError> {
-    let as_of = Utc::now();
-    let active = active_memory_predicate("$3");
-    let sql = format!(
-        "SELECT m.id, m.kind, m.source, m.body, m.created_at
-           FROM work_package_memory m
-          WHERE m.tenant_id = $1 AND m.card_id = $2
-            AND m.consolidated_at IS NULL AND m.kind <> 'digest'
-            AND {active}
-          ORDER BY m.created_at, m.id"
-    );
-    let rows: Vec<(Uuid, String, String, String, DateTime<Utc>)> =
-        sqlx::query_as(sqlx::AssertSqlSafe(sql))
-            .bind(tenant.as_uuid())
-            .bind(card_id)
-            .bind(as_of)
-            .fetch_all(&mut *conn)
-            .await?;
-    rows.into_iter()
-        .map(|(id, kind, source, body, created_at)| {
-            let kind = MemoryKind::parse(&kind)
-                .ok_or_else(|| MemoryStoreError::UnknownKind(kind.clone()))?;
-            let source = MemorySource::parse(&source)
-                .ok_or_else(|| MemoryStoreError::UnknownSource(source.clone()))?;
-            Ok(MemoryLine {
-                id,
-                kind,
-                source,
-                body,
-                created_at,
-            })
-        })
-        .collect()
 }
 
 /// The ONE canonical cumulative consolidation selector: every active non-digest row for the
@@ -1137,7 +1129,8 @@ pub async fn retire_active_digest_tx(
 ///
 /// The new digest supersedes the previous digest row (`supersedes_id`), so only the newest
 /// digest satisfies the active-memory predicate. Previously stamped rows keep their original
-/// `consolidated_at`; newly rendered rows are stamped now — every row a digest rendered is
+/// `consolidated_at`; newly rendered rows are stamped with the same `written_at` instant as the
+/// digest row's `created_at`/`valid_from`/`consolidated_at` — every row a digest rendered is
 /// stamped, and a rebuild that renders the same rows changes no stamp.
 pub async fn write_digest_with_provenance_tx(
     conn: &mut PgConnection,
@@ -1182,15 +1175,17 @@ pub async fn write_digest_with_provenance_tx(
     if let Some(source_run) = source_run {
         meta["source_run"] = json!(source_run);
     }
-    // Stamp `created_at` at the actual write, not at transaction start (`DEFAULT now()`): a
-    // transaction that waited on the consolidation lock would otherwise write an earlier
-    // timestamp than the digest it supersedes.
+    // Stamp every timestamp at the actual write, not at transaction start (`now()`): a
+    // transaction that waited on the consolidation lock would otherwise write an earlier digest
+    // timestamp than the digest it supersedes. One `written_at` instant feeds the digest row's
+    // `consolidated_at`, `valid_from` and `created_at`, and the stamping UPDATE below, so the
+    // digest row and the rows it newly stamps agree.
     let written_at = Utc::now();
     let sql = format!(
         "INSERT INTO work_package_memory
              (tenant_id, project_id, card_id, kind, source, body, consolidated_at, valid_from,
               supersedes_id, meta, created_at)
-         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $6, $7, $8)
+         VALUES ($1, $2, $3, 'digest', 'system', $4, $5, $5, $6, $7, $8)
          RETURNING {COLUMNS}"
     );
     let row: MemoryRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -1209,10 +1204,12 @@ pub async fn write_digest_with_provenance_tx(
     // this write, and its earlier stamp, if any, is kept (the COALESCE only fills gaps; nothing is
     // cleared). A dropped row therefore stays active and un-stamped when it was never stamped, is
     // offered again by the next consolidation and may be dropped again until the active set fits;
-    // a row stamped by an earlier consolidation keeps its original timestamp.
+    // a row stamped by an earlier consolidation keeps its original timestamp. Prompt selection
+    // suppresses only rows in the digest's `meta.row_ids`, so a previously stamped dropped row is
+    // still surfaced as a hot row rather than lost.
     sqlx::query(
         "UPDATE work_package_memory
-            SET consolidated_at = COALESCE(consolidated_at, now())
+            SET consolidated_at = COALESCE(consolidated_at, $4::timestamptz)
           WHERE tenant_id = $1 AND card_id = $2
             AND kind <> 'digest'
             AND id = ANY($3)",
@@ -1220,6 +1217,7 @@ pub async fn write_digest_with_provenance_tx(
     .bind(tenant.as_uuid())
     .bind(card_id)
     .bind(&digest.row_ids)
+    .bind(written_at)
     .execute(&mut *conn)
     .await?;
 

@@ -35,8 +35,9 @@ const RECORD_VIEWS: [(&str, &str); 3] = [
     ("derivation", "Derivation"),
 ];
 
-/// One line of the `memory.digest_rebuild` summary: the factual output fields only. The
-/// dry-run/written state is named by the notice prefix, never restated here.
+/// One line of the `memory.digest_rebuild` summary: the action's factual output fields
+/// (`changed`, `written`, counts, truncation, content hash and digest id). The notice prefix
+/// names the outcome (dry-run preview, rebuilt, changed-not-written or unchanged).
 fn digest_summary(body: &Value) -> String {
     let mut parts = Vec::new();
     for key in ["changed", "written"] {
@@ -1154,6 +1155,12 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                         view! {
                                             <p class="muted" data-testid="memory-record-expire-lesson-gate">
                                                 "memory.record_expire sets the validity window of a work-package memory record only; a lesson is curated through the lesson lifecycle (lessons.review and lessons.promote), so no expiry form is offered here."
+                                            </p>
+                                        }.into_any()
+                                    } else if memory_kind == "digest" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-expire-digest-gate">
+                                                "A derived digest cannot be expired: memory.digest_rebuild rebuilds it from the hot rows, and an expiry applies to a hot row so the digest is derived again."
                                             </p>
                                         }.into_any()
                                     } else if ctx.has_action("memory.record_expire") {

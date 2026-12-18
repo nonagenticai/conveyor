@@ -3,10 +3,11 @@ import { expect, test } from "../fixture";
 import { createBoardCard, invoke } from "../helpers";
 
 // conveyor#1966 P1 — the memory domain: the write action and the workbench recall are the same
-// row. `memory.remember` writes a hot row; the record lifecycle actions (`memory.record_supersede`,
-// `memory.record_exclude`, `memory.record_expire`) curate it, `memory.digest_rebuild` derives the
-// digest from it, and the card handoff (`cards.assign`) writes its note through the same
-// `remember_tx`; `memory.recall` returns the hot rows (the record) before any derived digest.
+// row. This spec proves `memory.remember` writes a hot row, the workbench's real `memory.recall`
+// shows it, and the action's own answer returns the row in `hot` with `degraded` and `truncated`
+// false and no warnings on a clean recall. The lifecycle and digest actions
+// (`memory.record_supersede`, `memory.record_exclude`, `memory.record_expire`,
+// `memory.digest_rebuild`) and the card handoff's `remember_tx` write are not exercised here.
 
 type MemoryOut = { id: string; card_id: string; body: string; kind: string; source: string };
 type RecallOut = {

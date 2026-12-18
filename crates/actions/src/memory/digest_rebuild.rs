@@ -174,7 +174,7 @@ async fn memory_digest_rebuild(
         )
         .await
         .map_err(memory_error)?;
-        conveyor_store::memory::enqueue_consolidation_tx(
+        let _ = conveyor_store::memory::enqueue_consolidation_tx(
             &mut *tx,
             ctx.tenant,
             input.card_id,
@@ -200,7 +200,7 @@ async fn memory_digest_rebuild(
             .and_then(|meta| ingested_digest_source_run(meta, input.card_id, &built.content_hash))
             .is_some();
         if !ingested && let Some(trigger_id) = current_id {
-            conveyor_store::memory::enqueue_consolidation_tx(
+            let _ = conveyor_store::memory::enqueue_consolidation_tx(
                 &mut *tx,
                 ctx.tenant,
                 input.card_id,

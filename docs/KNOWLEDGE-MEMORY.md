@@ -207,8 +207,8 @@ window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place, recording
 `kind='digest'` row superseding the previous digest and stamp the rendered rows (or, when the active set is
 empty and an active digest exists, retire it with the empty-state marker above); a rebuild previews a dry run
 (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
-records what it learned through `memory.remember`, never by SQL; hot rows are the record and the digest is
-derived.
+can record what it learned by invoking `memory.remember`, never by SQL (no automatic caller exists beyond the
+action and `cards.assign`); hot rows are the record and the digest is derived.
 
 ## 9. The binding chain
 
@@ -231,6 +231,7 @@ different from its card type's default (a split, a repair), and the record shows
 | action | `capability_agents.create|update|list|get` | admin scope |
 | action | `knowledge.query` | retrieval only — **no** `knowledge.answer` |
 | action | `memory.remember`, `memory.recall`, `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`, `memory.record_expire`, `memory.digest_rebuild` | hot write, hot+cold read, record read model and lifecycle, derived digest rebuild (dry-run, then confirm) |
+| action | `lessons.propose`, `lessons.review`, `lessons.promote`, `lessons.list`, `lessons.get` | proposed → reviewed → promoted/rejected lesson lifecycle; review and promote are human acts; list/get read the register |
 | job | `memory.consolidate` | `dedupe_key = memory.consolidate:{card_id}:{trigger_id}` (the card and the triggering run/row); idempotent |
 | event | `memory.recorded` | produced by `memory.remember`, `memory.record_supersede`, `memory.record_expire`, and the card handoff (`cards.assign` through `remember_tx`) |
 | event | `knowledge.bound` | produced by `capabilities.bind_knowledge` |

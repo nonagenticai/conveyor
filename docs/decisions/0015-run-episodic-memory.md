@@ -51,9 +51,10 @@ rework `v1-p45-1` (the prior-steps clause) and `v1-p76-2`
 SPEC_V2 §4.5 assembles the internal agent's prompt from four sources — Knowledge, Memory, Request
 and Tools — and names the Memory source as the run's prior steps, the card's hot memory and the
 consolidated digest. Steps 1–6 built the knowledge source, the card hot rows and the digest, the
-Request source and the tool grant. The run's prior steps were never read: `read_step`
-(`crates/store/src/prompt.rs:321`) selects position/action/node_id/on_result only, and nothing
-queries `run_step` for earlier outputs. Rework `v1-p45-1` names the remainder in its acceptance. A
+Request source and the tool grant. The run's prior steps were never read: `read_step` in
+`crates/store/src/prompt.rs` (at the time of writing; the line has since moved and selects more
+columns) selected position/action/node_id/on_result only, and nothing queried `run_step` for
+earlier outputs. Rework `v1-p45-1` names the remainder in its acceptance. A
 multi-step run therefore re-derives context it already produced, and a retry cannot see why the
 previous attempt failed.
 
@@ -108,9 +109,9 @@ The decision above stands; the implementation later added:
 - **Prior-step body rule.** The body is `output->>'text'` only when
   `jsonb_typeof(output->'text') = 'string'`; a null or non-string `text` renders the compact output
   JSON. A failed attempt's body is its `error`.
-- **Successor memory lifecycle actions and migrations.** The "No new action, scope, route,
-  served-spec operation or migration" consequence held for the original prior-steps delivery; the
-  memory record lifecycle later added actions `memory.record_expire` and `memory.digest_rebuild`
-  (beside `memory.record_supersede` / `memory.record_exclude`), the read model actions
-  `memory.records_list` / `memory.record_get`, and migrations 0217–0222. Decision 9's "No
+- **Memory lifecycle actions and migrations.** The "No new action, scope, route, served-spec
+  operation or migration" consequence held for the original prior-steps delivery; the memory
+  record read model and curating actions (`memory.records_list`, `memory.record_get`,
+  `memory.record_supersede`, `memory.record_exclude`) already existed on main. This lane adds only
+  `memory.record_expire` and `memory.digest_rebuild` plus migrations 0217–0222. Decision 9's "No
   migration" is likewise scoped to this ADR's original delivery.

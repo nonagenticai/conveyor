@@ -603,6 +603,127 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   ).toHaveValue("");
 });
 
+test("a truncated recall and digest rebuild render the truncation notices", async ({ page }) => {
+  const recordId = "00000000-0000-4000-8000-00000000c001";
+  const cardId = "00000000-0000-4000-8000-00000000c002";
+  const record = {
+    id: recordId,
+    record_kind: "work_package_memory",
+    taxonomy: "summary",
+    status: "active",
+    body: "The digest summarises the card's hot rows.",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T08:00:00Z",
+      valid_from: "2026-12-15T08:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: null },
+    exclusion: null,
+    card_id: cardId,
+    created_at: "2026-12-15T08:00:00Z",
+    source: "system",
+  };
+
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions ??= [];
+    const present = new Set(body.actions.map((entry) => entry.name));
+    for (const name of [
+      "memory.recall",
+      "memory.records_list",
+      "memory.record_get",
+      "memory.digest_rebuild",
+    ]) {
+      if (!present.has(name)) body.actions.push({ name });
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/memory.recall/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          hot: [{ id: recordId, kind: "fact", source: "human", body: "A recalled fact." }],
+          cold: ["a cold hit from the shortened digest"],
+          degraded: false,
+          truncated: true,
+          warnings: [],
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/memory.records_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [record], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/memory.record_get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          record,
+          successor: null,
+          successors: [],
+          exclusion: null,
+          exclusion_reason: null,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/memory.digest_rebuild/invocations", (route) => {
+    const input = (route.request().postDataJSON() as { input?: { dry_run?: boolean } }).input;
+    const dryRun = input?.dry_run === true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          card_id: cardId,
+          dry_run: dryRun,
+          changed: true,
+          written: !dryRun,
+          rows_offered: 2,
+          rows_kept: 1,
+          truncated: true,
+          content_hash: "abcdef1234567890abcdef",
+          digest_id: "11111111-2222-4333-8444-555555555555",
+        },
+      }),
+    });
+  });
+
+  await page.goto("/knowledge/memory");
+  await expect(page.getByTestId("memory-workbench")).toBeVisible();
+  await page.locator('label.field:has-text("Card id") input').fill(cardId);
+  await page.getByRole("button", { name: "Recall" }).click();
+  await expect(page.getByTestId("memory-counts")).toContainText("1 hot row(s) · 1 cold hit(s)");
+  await expect(page.getByTestId("memory-counts")).toContainText("the digest was truncated");
+  await expect(page.getByTestId("memory-truncated")).toBeVisible();
+  await expect(page.getByTestId("memory-truncated")).toContainText(
+    "shortened to fit its byte cap",
+  );
+  await expect(page.getByTestId("memory-recall")).toContainText("A recalled fact.");
+
+  await page
+    .getByTestId("memory-record-row")
+    .first()
+    .getByRole("button", { name: "Inspect" })
+    .click();
+  await expect(page.getByTestId("memory-record-inspector")).toBeVisible();
+  await page.getByRole("tab", { name: "Derivation" }).click();
+  await page.getByTestId("memory-digest-preview").click();
+  const notice = page.getByTestId("memory-digest-notice");
+  await expect(notice).toContainText("Dry-run preview — nothing written");
+  await expect(page.getByTestId("memory-digest-summary")).toContainText("truncated true");
+});
+
 test("a stale-success memory mutation still refreshes the list without touching the newly selected record", async ({
   page,
 }) => {

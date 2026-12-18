@@ -393,7 +393,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `capability_relation` | inference | force | append-only | 5 | `0020_capability.sql` |
 | `inference_call` | inference | force | append-only | 28 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
-| `memory_record_exclusion` | inference | force | configuration | 7 | `0205_knowledge_read_models.sql` |
+| `memory_record_exclusion` | inference | force | append-only | 7 | `0205_knowledge_read_models.sql` |
 | `prompt` | inference | force | mutable | 9 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
 | `prompt_audit_finding` | inference | force | mutable | 15 | `0024_s16_inference_audit.sql` |

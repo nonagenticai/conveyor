@@ -16,9 +16,15 @@
 #[path = "support/mod.rs"]
 mod support;
 
+use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
+use conveyor_domain::memory::{MemoryKind, MemorySource};
 use conveyor_domain::prompt::{MemorySelector, PromptSource};
 use conveyor_store::begin_scoped;
+use conveyor_store::memory::{NewMemory, insert_memory_tx};
+use conveyor_store::memory_records::{
+    MemoryRecordFilter, expire_record_tx, get_record_tx, list_records_as_of_tx,
+};
 use conveyor_store::prompt::{facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx};
 use conveyor_store::seed::prompts_for_tenant;
 use serde_json::json;
@@ -1036,4 +1042,301 @@ async fn agent_v2_budget_refuses_an_oversized_prompt_and_accepts_a_normal_one() 
         }
         other => panic!("expected PromptOverBudget, got {other:?}"),
     }
+}
+
+async fn remember_memory(
+    db: &support::TestDb,
+    seeded: &support::Seeded,
+    body: &str,
+    supersedes: Option<Uuid>,
+) -> Uuid {
+    let mut tx = begin_scoped(&db.runtime, tenant(seeded))
+        .await
+        .expect("scope");
+    let record = insert_memory_tx(
+        &mut tx,
+        tenant(seeded),
+        &NewMemory {
+            card_id: seeded.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body,
+            supersedes_id: supersedes,
+            supersedes_reason: supersedes.map(|_| "corrected"),
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await
+    .expect("insert memory");
+    tx.commit().await.expect("commit");
+    record.id
+}
+
+/// A prompt selects only the current successor row; the superseded original is explained in the
+/// manifest as `excluded` / `superseded`, while the read model still returns both rows with
+/// their derived statuses.
+#[tokio::test]
+async fn prompt_selection_shows_only_the_successor_and_explains_the_superseded_row() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-successor").await;
+    let original = remember_memory(&db, &seeded, "the original claim", None).await;
+    let successor = remember_memory(&db, &seeded, "the corrected claim", Some(original)).await;
+
+    let selector = MemorySelector {
+        include_digest: false,
+        ..MemorySelector::default()
+    };
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let (facts, selection) = facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        None,
+        &selector,
+        None,
+    )
+    .await
+    .expect("facts and selection");
+    assert_eq!(
+        facts.memory.iter().map(|line| line.id).collect::<Vec<_>>(),
+        vec![successor],
+        "only the active successor is selected"
+    );
+    let original_entry = selection
+        .memory_entries
+        .iter()
+        .find(|entry| entry["id"] == json!(original))
+        .unwrap_or_else(|| panic!("superseded entry present: {:?}", selection.memory_entries));
+    assert_eq!(original_entry["decision"], "excluded");
+    assert_eq!(original_entry["code"], "superseded");
+    assert_eq!(original_entry["reason"], "superseded");
+    let successor_entry = selection
+        .memory_entries
+        .iter()
+        .find(|entry| entry["id"] == json!(successor))
+        .unwrap_or_else(|| panic!("successor entry present: {:?}", selection.memory_entries));
+    assert_eq!(successor_entry["decision"], "included");
+    assert_eq!(successor_entry["code"], "selected");
+
+    let listed = list_records_as_of_tx(
+        &mut tx,
+        tenant(&seeded),
+        &MemoryRecordFilter {
+            card_id: Some(seeded.card),
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+        Utc::now(),
+    )
+    .await
+    .expect("list records");
+    assert_eq!(listed.len(), 2, "history keeps both rows: {listed:?}");
+    let original_row = listed
+        .iter()
+        .find(|row| row.id == original)
+        .expect("original listed");
+    assert_eq!(original_row.status, "superseded");
+    assert_eq!(original_row.superseded_by, Some(successor));
+    let successor_row = listed
+        .iter()
+        .find(|row| row.id == successor)
+        .expect("successor listed");
+    assert_eq!(successor_row.status, "active");
+    tx.rollback().await.expect("rollback");
+}
+
+/// An expired fact is not selected into the prompt, is explained as `excluded` / `expired` in the
+/// manifest, and the read model reports the same `expired` status.
+#[tokio::test]
+async fn expired_memory_is_not_selected_and_is_explained_as_expired() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-expired").await;
+    let fact = remember_memory(&db, &seeded, "an expired fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let expired = expire_record_tx(
+        &mut tx,
+        tenant(&seeded),
+        fact,
+        Utc::now() - Duration::hours(1),
+        None,
+        "no longer true",
+    )
+    .await
+    .expect("expire the fact");
+    assert_eq!(expired.status, "expired");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let selector = MemorySelector::default();
+    let (facts, selection) = facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        None,
+        &selector,
+        None,
+    )
+    .await
+    .expect("facts and selection");
+    assert!(
+        facts.memory.is_empty(),
+        "an expired fact is not selected: {:?}",
+        facts.memory
+    );
+    let expired_entry = selection
+        .memory_entries
+        .iter()
+        .find(|entry| entry["id"] == json!(fact))
+        .unwrap_or_else(|| panic!("expired entry present: {:?}", selection.memory_entries));
+    assert_eq!(expired_entry["decision"], "excluded");
+    assert_eq!(expired_entry["code"], "expired");
+    assert_eq!(expired_entry["reason"], "expired");
+
+    let record = get_record_tx(&mut tx, tenant(&seeded), fact)
+        .await
+        .expect("read the expired record")
+        .expect("the fact exists in history");
+    assert_eq!(record.status, "expired");
+    assert!(
+        record.valid_from <= record.valid_until.expect("valid_until set"),
+        "the stored validity window is not inverted"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// With `step_limit: 2` and three succeeded prior steps plus one running current step, the two
+/// newest qualifying steps are selected and the manifest records `step_limit` with `omitted: 1`.
+#[tokio::test]
+async fn prior_steps_over_step_limit_emit_a_step_limit_entry() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-step-limit").await;
+    insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        1,
+        1,
+        "succeeded",
+        json!({"text": "step one"}),
+        None,
+    )
+    .await;
+    insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        2,
+        1,
+        "succeeded",
+        json!({"text": "step two"}),
+        None,
+    )
+    .await;
+    insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        3,
+        1,
+        "succeeded",
+        json!({"text": "step three"}),
+        None,
+    )
+    .await;
+    let current = insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        4,
+        1,
+        "running",
+        json!({}),
+        None,
+    )
+    .await;
+
+    let selector = MemorySelector {
+        step_limit: 2,
+        ..MemorySelector::default()
+    };
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let (facts, selection) = facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        Some(current),
+        &selector,
+        None,
+    )
+    .await
+    .expect("facts and selection");
+
+    assert_eq!(
+        facts
+            .prior_steps
+            .iter()
+            .map(|step| step.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["2.1", "3.1"],
+        "the newest two qualifying steps are selected, oldest first"
+    );
+    assert_eq!(facts.prior_steps[0].status, "succeeded");
+    assert_eq!(facts.prior_steps[1].status, "succeeded");
+    assert_eq!(
+        selection.step_entries.len(),
+        3,
+        "{:?}",
+        selection.step_entries
+    );
+    let included: Vec<&serde_json::Value> = selection
+        .step_entries
+        .iter()
+        .filter(|entry| entry["kind"] == "step" && entry["decision"] == "included")
+        .collect();
+    assert_eq!(included.len(), 2);
+    for (entry, expected_id) in included.iter().copied().zip(["2.1", "3.1"]) {
+        assert_eq!(entry["id"], expected_id);
+        assert_eq!(entry["action"], "agent.run");
+        assert_eq!(entry["status"], "succeeded");
+        assert_eq!(entry["code"], "selected");
+        assert_eq!(entry["reason"], "selected");
+        assert_eq!(entry["step_limit"], json!(2));
+        assert_eq!(entry["selected"], json!(2));
+        assert_eq!(
+            entry["budget"],
+            json!({"unit": "steps", "limit": 2, "used": 2})
+        );
+    }
+    let capped = selection
+        .step_entries
+        .iter()
+        .find(|entry| entry["code"] == "step_limit")
+        .unwrap_or_else(|| panic!("step_limit entry present: {:?}", selection.step_entries));
+    assert_eq!(capped["kind"], "step");
+    assert_eq!(capped["decision"], "truncated");
+    assert_eq!(capped["code"], "step_limit");
+    assert_eq!(capped["reason"], "step_limit");
+    assert_eq!(capped["step_limit"], json!(2));
+    assert_eq!(capped["selected"], json!(2));
+    assert_eq!(capped["qualifying"], json!(3));
+    assert_eq!(capped["omitted"], json!(1));
+    assert_eq!(
+        capped["budget"],
+        json!({"unit": "steps", "limit": 2, "used": 2})
+    );
+    tx.commit().await.expect("commit");
 }

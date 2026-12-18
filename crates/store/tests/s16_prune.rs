@@ -164,6 +164,45 @@ async fn seed_old_run(
     .expect("seed an old terminal run")
 }
 
+/// Seed a recent terminal child run (younger than the retention window) under `parent_run_id`.
+async fn seed_recent_child(
+    db: &support::TestDb,
+    tenant: Uuid,
+    project: Uuid,
+    card: Uuid,
+    parent_run_id: Uuid,
+    step_id: Option<Uuid>,
+    workflow_step_id: Option<Uuid>,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id,
+                          workflow_step_id, status, started_at, finished_at, created_at,
+                          updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'succeeded',
+                 now() - interval '30 minutes', now() - interval '29 minutes',
+                 now() - interval '30 minutes', now() - interval '29 minutes')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(project)
+    .bind(card)
+    .bind(parent_run_id)
+    .bind(step_id)
+    .bind(workflow_step_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a recent terminal child")
+}
+
+/// `(parent_run_id, step_id, workflow_step_id)` of a surviving child run.
+async fn run_links(db: &support::TestDb, id: Uuid) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
+    sqlx::query_as("SELECT parent_run_id, step_id, workflow_step_id FROM run WHERE id = $1")
+        .bind(id)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the surviving child")
+}
+
 #[tokio::test]
 async fn run_prune_detaches_children_and_evidence_of_an_old_run() {
     let db = support::TestDb::fresh().await;
@@ -729,9 +768,12 @@ async fn run_prune_terminates_on_a_parent_cycle() {
         .expect("b's parent is a");
 
     // A live child under `b` is reachable from both cycle nodes through the recursive CTE.
+    // `a` is already the attempt-1 child of `b` on `process_step` (`uq_run_child_attempt`
+    // keys on (tenant_id, parent_run_id, step_id, attempt)); the new live child is attempt 2.
     let live_child: Uuid = sqlx::query_scalar(
-        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id, status, depth)
-         VALUES ($1, $2, $3, $4, $5, 'queued', 1) RETURNING id",
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id, status, depth,
+                          attempt)
+         VALUES ($1, $2, $3, $4, $5, 'queued', 1, 2) RETURNING id",
     )
     .bind(seeded.tenant)
     .bind(seeded.project)
@@ -770,4 +812,421 @@ async fn run_prune_terminates_on_a_parent_cycle() {
         Some(b),
         "the live child keeps its parent link"
     );
+}
+
+/// A pure parent cycle (two old terminal runs naming each other as parent, no live
+/// descendant) terminates, both nodes are selected, and both are pruned.
+#[tokio::test]
+async fn run_prune_prunes_a_pure_parent_cycle_and_terminates() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "s16-prune-run-pure-cycle").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title)
+         VALUES ($1, 'prune-pure-cycle', 'Prune pure cycle') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process");
+    let process_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, kind)
+         VALUES ($1, $2, 1, 'call') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process step");
+
+    let a = seed_old_run(&db, &seeded, "succeeded").await;
+    let b = seed_old_run(&db, &seeded, "failed").await;
+    sqlx::query("UPDATE run SET parent_run_id = $3, step_id = $4 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(a)
+        .bind(b)
+        .bind(process_step)
+        .execute(&db.super_pool)
+        .await
+        .expect("a's parent is b");
+    sqlx::query("UPDATE run SET parent_run_id = $3, step_id = $4 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(b)
+        .bind(a)
+        .bind(process_step)
+        .execute(&db.super_pool)
+        .await
+        .expect("b's parent is a");
+
+    let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
+        .await
+        .expect("run.prune must terminate on a pure parent cycle");
+    assert_eq!(
+        deleted, 2,
+        "both cycle nodes are old terminal runs and prune"
+    );
+
+    let ids = vec![a, b];
+    let left: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND id = ANY($2)")
+            .bind(seeded.tenant)
+            .bind(&ids)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the pure cycle runs");
+    assert_eq!(left, 0, "both cycle runs are deleted");
+}
+
+/// Pruning one tenant's old run detaches only that run's evidence: a live run's fresh
+/// annotation and another tenant's old evidence stay attached.
+#[tokio::test]
+async fn run_prune_leaves_evidence_on_live_run_and_other_tenant_attached() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "s16-prune-run-live-evidence").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+    let other = support::seed_tenant(&db.super_pool, "s16-prune-run-other-evidence").await;
+
+    let a_old = seed_old_run(&db, &seeded, "succeeded").await;
+    let a_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(a_old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the old run's step");
+    let a_memory: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, run_id, kind, source, body)
+         VALUES ($1, $2, $3, $4, 'fact', 'agent', 'old evidence from tenant A')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .bind(a_old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the old run's memory");
+    let a_decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO decision (tenant_id, kind, rung, actor_kind, run_id, run_step_id)
+         VALUES ($1, 'run.prune.live_evidence', 'rule', 'system', $2, $3) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(a_old)
+    .bind(a_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the old run's decision");
+    let a_annotation: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body)
+         VALUES ($1, $2, $3, $4, 'annotation on the old run') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(a_old)
+    .bind(a_step)
+    .bind(Uuid::now_v7())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the old run's annotation");
+
+    // Fresh evidence on the tenant's live root run: it must stay attached.
+    let live_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'running') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the live run's step");
+    let live_annotation: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body)
+         VALUES ($1, $2, $3, $4, 'fresh annotation on the live run') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.run)
+    .bind(live_step)
+    .bind(Uuid::now_v7())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a fresh annotation on the live run");
+
+    // Another tenant's old run and its evidence: untouched by tenant A's prune.
+    let b_old = seed_old_run(&db, &other, "failed").await;
+    let b_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'failed') RETURNING id",
+    )
+    .bind(other.tenant)
+    .bind(b_old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant B's step");
+    let b_memory: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, run_id, kind, source, body)
+         VALUES ($1, $2, $3, $4, 'fact', 'agent', 'old evidence from tenant B')
+         RETURNING id",
+    )
+    .bind(other.tenant)
+    .bind(other.project)
+    .bind(other.card)
+    .bind(b_old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant B's memory");
+    let b_decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO decision (tenant_id, kind, rung, actor_kind, run_id, run_step_id)
+         VALUES ($1, 'run.prune.other_tenant', 'rule', 'system', $2, $3) RETURNING id",
+    )
+    .bind(other.tenant)
+    .bind(b_old)
+    .bind(b_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant B's decision");
+    let b_annotation: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_annotation (tenant_id, run_id, run_step_id, author_id, body)
+         VALUES ($1, $2, $3, $4, 'annotation on tenant B old run') RETURNING id",
+    )
+    .bind(other.tenant)
+    .bind(b_old)
+    .bind(b_step)
+    .bind(Uuid::now_v7())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed tenant B's annotation");
+
+    let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
+        .await
+        .expect("run.prune");
+    assert_eq!(deleted, 1, "only tenant A's old run is pruned");
+
+    let a_old_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE id = $1")
+        .bind(a_old)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count tenant A's old run");
+    assert_eq!(a_old_left, 0, "tenant A's old run is pruned");
+
+    let a_memory_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT run_id FROM work_package_memory WHERE id = $1")
+            .bind(a_memory)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read tenant A's detached memory");
+    assert_eq!(a_memory_run, None, "tenant A's old memory detaches");
+    let (a_dec_run, a_dec_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM decision WHERE id = $1")
+            .bind(a_decision)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read tenant A's detached decision");
+    assert_eq!((a_dec_run, a_dec_step), (None, None));
+    let (a_ann_run, a_ann_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM run_annotation WHERE id = $1")
+            .bind(a_annotation)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read tenant A's detached annotation");
+    assert_eq!((a_ann_run, a_ann_step), (None, None));
+
+    let live_evidence: (Uuid, Uuid) = sqlx::query_as(
+        "SELECT r.id, s.id
+           FROM run_annotation a
+           JOIN run r ON r.tenant_id = a.tenant_id AND r.id = a.run_id
+           JOIN run_step s ON s.tenant_id = a.tenant_id AND s.id = a.run_step_id
+          WHERE a.id = $1",
+    )
+    .bind(live_annotation)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the live annotation stays attached to the live run and step");
+    assert_eq!(live_evidence, (seeded.run, live_step));
+
+    let b_run_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE id = $1")
+        .bind(b_old)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count tenant B's old run");
+    assert_eq!(b_run_left, 1, "tenant B's old run is untouched");
+    let b_memory_run: Option<Uuid> =
+        sqlx::query_scalar("SELECT run_id FROM work_package_memory WHERE id = $1")
+            .bind(b_memory)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read tenant B's memory");
+    assert_eq!(
+        b_memory_run,
+        Some(b_old),
+        "tenant B's memory stays attached to its old run"
+    );
+    let (b_dec_run, b_dec_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM decision WHERE id = $1")
+            .bind(b_decision)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read tenant B's decision");
+    assert_eq!((b_dec_run, b_dec_step), (Some(b_old), Some(b_step)));
+    let (b_ann_run, b_ann_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT run_id, run_step_id FROM run_annotation WHERE id = $1")
+            .bind(b_annotation)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read tenant B's annotation");
+    assert_eq!((b_ann_run, b_ann_step), (Some(b_old), Some(b_step)));
+}
+
+/// The surviving-child detach clears only links that name a pruned run. A link to a live run
+/// survives; a workflow child whose only step link is pruned is detached from its parent too
+/// because `run_parent_step_check` requires a child to name exactly one step kind.
+#[tokio::test]
+async fn run_prune_narrows_the_surviving_child_detach() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "s16-prune-run-narrow-detach").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+    let live_card = extra_card(&db, &seeded, "Live parent card").await;
+
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title)
+         VALUES ($1, 'prune-narrow', 'Prune narrow') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process");
+    let process_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, kind)
+         VALUES ($1, $2, 1, 'call') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process step");
+
+    // The old terminal run that will be pruned, and its own step.
+    let old = seed_old_run(&db, &seeded, "succeeded").await;
+    let old_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(old)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the pruned run's step");
+
+    // A surviving live root run and its own step.
+    let live: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, status)
+         VALUES ($1, $2, $3, 'running') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(live_card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a live run");
+    let live_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, action, status)
+         VALUES ($1, $2, 1, 'agent.run', 'running') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(live)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed the live run's step");
+
+    // X: parent is the live run, workflow step belongs to the pruned run. The constraint forces
+    // the parent link to clear too (a parented child must name exactly one step kind).
+    let child_x = seed_recent_child(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.card,
+        live,
+        None,
+        Some(old_step),
+    )
+    .await;
+    // Y: parent is the pruned run, workflow step belongs to the live run. The live step link
+    // survives.
+    let child_y = seed_recent_child(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.card,
+        old,
+        None,
+        Some(live_step),
+    )
+    .await;
+    // Z: both links belong to the pruned run.
+    let child_z = seed_recent_child(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.card,
+        old,
+        None,
+        Some(old_step),
+    )
+    .await;
+    // W: a process child of the pruned run keeps its unrelated `step_id`.
+    let child_w = seed_recent_child(
+        &db,
+        seeded.tenant,
+        seeded.project,
+        seeded.card,
+        old,
+        Some(process_step),
+        None,
+    )
+    .await;
+
+    let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
+        .await
+        .expect("run.prune must satisfy run_parent_step_check on every detach branch");
+    assert_eq!(deleted, 1, "the one old run is pruned");
+
+    assert_eq!(
+        run_links(&db, child_x).await,
+        (None, None, None),
+        "a workflow child whose only step link is pruned detaches from its parent too"
+    );
+    assert_eq!(
+        run_links(&db, child_y).await,
+        (None, None, Some(live_step)),
+        "the parent link to the pruned run clears; the live workflow step link survives"
+    );
+    assert_eq!(
+        run_links(&db, child_z).await,
+        (None, None, None),
+        "both links to the pruned run clear"
+    );
+    assert_eq!(
+        run_links(&db, child_w).await,
+        (None, Some(process_step), None),
+        "a process child clears its parent link and keeps its process step"
+    );
+
+    let live_state: (String, i64) = sqlx::query_as(
+        "SELECT r.status, (SELECT count(*) FROM run_step s WHERE s.run_id = r.id)
+           FROM run r WHERE r.id = $1",
+    )
+    .bind(live)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the surviving live run");
+    assert_eq!(live_state, ("running".to_owned(), 1));
+    let old_step_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run_step WHERE id = $1")
+        .bind(old_step)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count the pruned run's step");
+    assert_eq!(old_step_left, 0, "the pruned run's step cascades");
 }

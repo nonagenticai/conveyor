@@ -214,6 +214,13 @@ fn record_error(error: MemoryRecordError, action: &str) -> ActionError {
                  work-package memory supersession"
             ),
         ),
+        MemoryRecordError::DerivedDigest(id) => ActionError::new(
+            422,
+            "invalid_input",
+            format!(
+                "{action}: record {id} is a derived digest; digest rows are rebuilt, not expired"
+            ),
+        ),
         MemoryRecordError::InvalidValidityWindow(_) => invalid(
             "valid_from",
             "invalid_value",
@@ -359,6 +366,10 @@ pub struct MemoryRecordExpireIn {
     /// `valid_until` relative to the caller clock = expired).
     pub valid_until: DateTime<Utc>,
     /// When its validity starts, when being adjusted too; must be before `valid_until`.
+    ///
+    /// When omitted the stored `valid_from` is kept; on a row that has no stored validity window
+    /// yet, a first retroactive expiry (a `valid_until` already in the past) sets the persisted
+    /// `valid_from` to `valid_until` so the persisted window is never inverted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub valid_from: Option<DateTime<Utc>>,
     /// Why the validity window is updated (required; history is kept).
@@ -698,6 +709,19 @@ async fn memory_record_expire(
             "valid_from",
             "invalid_value",
             "valid_from must be before valid_until",
+        ));
+    }
+    let original = work_package_record_tx(&mut *tx, ctx.tenant, input.record_id)
+        .await
+        .map_err(|error| record_error(error, ACTION))?;
+    if original.kind.as_deref() == Some("digest") {
+        return Err(ActionError::new(
+            422,
+            "invalid_input",
+            format!(
+                "{ACTION}: record {} is a derived digest; digest rows are rebuilt, not expired",
+                input.record_id
+            ),
         ));
     }
     let updated = expire_record_tx(

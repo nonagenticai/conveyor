@@ -450,10 +450,12 @@ async fn a_blank_key_lesson_prevents_a_duplicate_on_retro_close() {
     assert_eq!(rows, 2, "re-closing the retro inserted no duplicate lesson");
 }
 
-/// MEM-8 — a blank retro finding key falls back to the statement fingerprint, and a non-blank
-/// duplicate key under one cadence is a conflict rather than a database error.
+/// Round 6 — a blank retro finding key is stored blank (the same shape `lessons.propose`
+/// stores) while the statement fingerprint lives in `fingerprint`; two keyless proposals in
+/// one cadence coexist and a non-blank duplicate key under that cadence is a conflict rather
+/// than a database error.
 #[tokio::test]
-async fn retro_proposals_use_the_statement_fingerprint_for_a_blank_finding_key() {
+async fn retro_proposals_store_blank_finding_keys_with_the_statement_fingerprint() {
     let db = support::TestDb::fresh().await;
     let f = fixture(&db).await;
     let evidence = json!([
@@ -477,25 +479,31 @@ async fn retro_proposals_use_the_statement_fingerprint_for_a_blank_finding_key()
         .expect("a keyless retro proposal");
         tx.commit().await.expect("commit");
     }
-    // Compare as an exact set of derived keys: the two inserts committed in separate
-    // transactions can share a created_at tie, so insertion order is not a stable assertion.
-    let keys: Vec<String> = sqlx::query_scalar(
-        "SELECT finding_key FROM lesson WHERE tenant_id = $1 AND cadence_id = $2
-          ORDER BY finding_key",
+    let rows: Vec<(String, Option<String>, String)> = sqlx::query_as(
+        "SELECT finding_key, fingerprint, statement FROM lesson
+          WHERE tenant_id = $1 AND cadence_id = $2
+          ORDER BY statement",
     )
     .bind(f.tenant.as_uuid())
     .bind(f.cadence)
     .fetch_all(&db.super_pool)
     .await
     .expect("the keyless lessons");
-    let mut expected = vec![
-        statement_fingerprint("first keyless statement"),
-        statement_fingerprint("second keyless statement"),
-    ];
-    expected.sort();
     assert_eq!(
-        keys, expected,
-        "blank finding keys are derived from the statement, so they never collide on ''"
+        rows,
+        vec![
+            (
+                String::new(),
+                Some(statement_fingerprint("first keyless statement")),
+                "first keyless statement".to_owned(),
+            ),
+            (
+                String::new(),
+                Some(statement_fingerprint("second keyless statement")),
+                "second keyless statement".to_owned(),
+            ),
+        ],
+        "blank finding keys are stored blank; the statement fingerprint is the identity"
     );
 
     // Repeating the same keyless statement collides on its derived key and is a conflict.
@@ -612,5 +620,281 @@ async fn retro_lesson_inserts_store_the_statement_fingerprint() {
     assert_eq!(
         closed.as_deref(),
         Some(statement_fingerprint(closed_statement).as_str())
+    );
+}
+
+/// Round 6 — a complete finding whose evidence cites one object twice is refused as a
+/// conflict even when an unrelated tenant lesson already carries the same statement: the
+/// independent-evidence check runs before the tenant-wide presence skip.
+#[tokio::test]
+async fn a_duplicate_anchor_finding_is_refused_even_when_its_statement_exists_elsewhere() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let statement = "the same statement already exists elsewhere in the tenant";
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, source, \
+                             fingerprint) \
+         VALUES ($1, $2, $3, 2, 'propose', $4)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(statement)
+    .bind(json!(["retro:a", "retro:b"]))
+    .bind(statement_fingerprint(statement))
+    .execute(&mut *tx)
+    .await
+    .expect("seed an unrelated tenant lesson");
+    tx.commit().await.expect("commit");
+
+    let same = Uuid::now_v7();
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "F1",
+            "statement": statement,
+            "evidence": [{"card_id": same}, {"card_id": same}],
+        }]),
+    )
+    .await;
+    let refused = close(&db, &f).await;
+    assert!(
+        matches!(refused, Err(PlanStoreError::Conflict { .. })),
+        "one cited card twice is one independent reference: {refused:?}"
+    );
+    let closed: bool = sqlx::query_scalar(
+        "SELECT coalesce((meta->>'retro_closed')::boolean, false) FROM card
+          WHERE tenant_id = $1 AND meta->>'cadence_id' = $2 LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the card");
+    assert!(!closed, "the refused close wrote nothing");
+    let rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the cadence lessons");
+    assert_eq!(
+        rows, 0,
+        "the refused close inserted no lesson in the cadence"
+    );
+}
+
+/// Round 6 — a legacy pre-fingerprint retro lesson (`fingerprint IS NULL`) blocks a duplicate
+/// close for the same statement in another cadence: the tenant-wide presence lookup matches
+/// such rows by their trimmed statement, not only by fingerprint.
+#[tokio::test]
+async fn a_legacy_fingerprint_null_lesson_blocks_a_duplicate_retro_close_elsewhere() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let other_cadence: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence (tenant_id, programme_id, kind, period, meta)
+         SELECT tenant_id, programme_id, kind, 'PI 2 retro', meta
+           FROM programme_cadence WHERE id = $1
+         RETURNING id",
+    )
+    .bind(f.cadence)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a second retro cadence");
+    let other = Fixture {
+        tenant: f.tenant,
+        programme: f.programme,
+        cadence: other_cadence,
+    };
+
+    let statement = "a legacy pre-fingerprint retro lesson";
+    let legacy_statement = format!("  {statement}  ");
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let legacy: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement, \
+                             evidence, independent_count, source) \
+         VALUES ($1, $2, $3, 'F-OLD', $4, $5, 2, 'retro') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .bind(f.cadence)
+    .bind(&legacy_statement)
+    .bind(json!(["retro:a", "retro:b"]))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed a legacy pre-fingerprint lesson");
+    tx.commit().await.expect("commit");
+
+    open(&db, &other).await;
+    findings(
+        &db,
+        &other,
+        json!([{
+            "key": "F-NEW",
+            "statement": statement,
+            "evidence": ["retro:c", "retro:d"],
+        }]),
+    )
+    .await;
+    close(&db, &other)
+        .await
+        .expect("the legacy lesson already carries the statement");
+
+    let rows: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND btrim(statement) = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(statement)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the lessons carrying the statement");
+    assert_eq!(
+        rows,
+        vec![legacy],
+        "no duplicate lesson was inserted anywhere"
+    );
+    let other_rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(other_cadence)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count the other cadence's lessons");
+    assert_eq!(other_rows, 0, "the other cadence inserted no lesson");
+}
+
+/// Round 6 — `propose_lesson_tx` matches a legacy pre-fingerprint lesson by its trimmed
+/// statement, so proposing the same statement is a conflict instead of a second row.
+#[tokio::test]
+async fn a_legacy_fingerprint_null_lesson_blocks_a_duplicate_retro_proposal() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    let statement = "a legacy pre-fingerprint statement";
+    let legacy_statement = format!("  {statement}  ");
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let legacy: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement, \
+                             evidence, independent_count, source) \
+         VALUES ($1, $2, $3, '', $4, $5, 2, 'retro') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.programme)
+    .bind(f.cadence)
+    .bind(&legacy_statement)
+    .bind(json!(["retro:a", "retro:b"]))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("seed a legacy pre-fingerprint lesson");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+    let refused = spine::propose_lesson_tx(
+        &mut tx,
+        f.tenant,
+        f.programme,
+        Some(f.cadence),
+        "",
+        statement,
+        &json!([{"run_id": "r-1"}, {"run_id": "r-2"}]),
+        &json!({}),
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    assert!(
+        matches!(refused, Err(PlanStoreError::Conflict { .. })),
+        "a legacy fingerprint-NULL row matches by its trimmed statement: {refused:?}"
+    );
+    let rows: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND btrim(statement) = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(statement)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the lessons carrying the statement");
+    assert_eq!(rows, vec![legacy], "no duplicate lesson is stored");
+}
+
+/// Round 6 — a blank-key retro proposal and a blank-key retro close in the same cadence
+/// coexist: both store `finding_key = ''` (the partial unique index exempts blank keys), and
+/// their distinct statements keep their own fingerprint.
+#[tokio::test]
+async fn blank_key_retro_propose_and_retro_close_coexist() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+
+    let proposed_statement = "the proposed keyless statement";
+    let inserted = {
+        let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
+        let id = spine::propose_lesson_tx(
+            &mut tx,
+            f.tenant,
+            f.programme,
+            Some(f.cadence),
+            "   ",
+            proposed_statement,
+            &json!([{"run_id": "r-1"}, {"run_id": "r-2"}]),
+            &json!({}),
+        )
+        .await
+        .expect("a blank-key retro proposal");
+        tx.commit().await.expect("commit");
+        id
+    };
+
+    let closed_statement = "the closed keyless statement";
+    findings(
+        &db,
+        &f,
+        json!([{
+            "key": "",
+            "statement": closed_statement,
+            "evidence": ["retro:c", "retro:d"],
+        }]),
+    )
+    .await;
+    close(&db, &f)
+        .await
+        .expect("the keyless finding closes beside the keyless proposal");
+
+    let closed_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM lesson
+          WHERE tenant_id = $1 AND cadence_id = $2 AND statement = $3",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence)
+    .bind(closed_statement)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the closed keyless lesson id");
+    let rows: Vec<(Uuid, String, Option<String>, String)> = sqlx::query_as(
+        "SELECT id, finding_key, fingerprint, statement FROM lesson
+          WHERE tenant_id = $1 AND cadence_id = $2
+          ORDER BY statement",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("the cadence lessons");
+    assert_eq!(
+        rows,
+        vec![
+            (
+                closed_id,
+                String::new(),
+                Some(statement_fingerprint(closed_statement)),
+                closed_statement.to_owned(),
+            ),
+            (
+                inserted,
+                String::new(),
+                Some(statement_fingerprint(proposed_statement)),
+                proposed_statement.to_owned(),
+            ),
+        ],
+        "both keyless lessons coexist with blank finding keys and their own fingerprints"
     );
 }

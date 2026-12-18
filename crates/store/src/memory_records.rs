@@ -108,6 +108,9 @@ pub enum MemoryRecordError {
     /// The action targeted a lesson with a work-package-memory operation.
     #[error("record {0} is a lesson; lessons use the lesson lifecycle")]
     NotAWorkPackageRecord(Uuid),
+    /// The action targeted a derived digest row with a validity mutation.
+    #[error("record {0} is a derived digest; digest rows are rebuilt, not expired")]
+    DerivedDigest(Uuid),
     /// The resulting validity window would be empty or inverted (`valid_from >= valid_until`).
     #[error("record {0}: valid_from must be before valid_until")]
     InvalidValidityWindow(Uuid),
@@ -578,6 +581,14 @@ pub async fn work_package_record_tx(
 /// supplied). Updating validity is allowed under the append-only body/supersession rules: the
 /// body, kind, source and supersession chain are never rewritten. The required reason is kept in
 /// `meta.expiry_reason` and returned in the caller's audit event.
+///
+/// A derived digest row is refused ([`MemoryRecordError::DerivedDigest`]): digest rows are
+/// rebuilt or retired, not given a validity window. When `valid_from` is omitted on a row whose
+/// stored `valid_until` is unset and whose stored start is not before the new `valid_until` (a
+/// fresh row's first retroactive expiry), the stored start is clamped to `valid_until` — the
+/// empty `[T, T)` window, whose derived status precedence yields `expired` — rather than storing
+/// an inverted window. A row that already has a stored `valid_until` is guarded: an effective
+/// start at or after `valid_until` is refused as [`MemoryRecordError::InvalidValidityWindow`].
 pub async fn expire_record_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -586,15 +597,16 @@ pub async fn expire_record_tx(
     valid_from: Option<DateTime<Utc>>,
     reason: &str,
 ) -> Result<MemoryRecordRow, MemoryRecordError> {
-    // Lock the current row and read its stored window so the effective `valid_from` (the input's
-    // when supplied, otherwise the stored one the UPDATE would keep) can be checked against the
-    // new `valid_until`. Without this, a second expiry that omits `valid_from` after an earlier
-    // future `valid_from` stored an inverted window (`valid_from >= valid_until`). The check is
-    // applied to a row that already has a window: a fresh row's first retroactive expiry
-    // (`valid_until` in the past, the `expired` path existing callers rely on) is left as before,
-    // and the action layer keeps its own explicit-input pre-check.
-    let current: Option<(DateTime<Utc>, Option<DateTime<Utc>>)> = sqlx::query_as(
-        "SELECT COALESCE(valid_from, created_at), valid_until
+    // Lock the current row and read its kind and stored window so the effective `valid_from`
+    // (the input's when supplied, otherwise the stored one the UPDATE would keep) can be checked
+    // against the new `valid_until`. Without this, a second expiry that omits `valid_from` after
+    // an earlier future `valid_from` stored an inverted window (`valid_from >= valid_until`). The
+    // inversion refusal is applied to a row that already has a window: a fresh row's first
+    // retroactive expiry (`valid_until` in the past, the `expired` path existing callers rely
+    // on) is clamped to the empty window instead, and the action layer keeps its own
+    // explicit-input pre-check.
+    let current: Option<(String, DateTime<Utc>, Option<DateTime<Utc>>)> = sqlx::query_as(
+        "SELECT kind, COALESCE(valid_from, created_at), valid_until
            FROM work_package_memory
           WHERE tenant_id = $1 AND id = $2
           FOR UPDATE",
@@ -603,7 +615,7 @@ pub async fn expire_record_tx(
     .bind(record_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((stored_valid_from, stored_valid_until)) = current else {
+    let Some((kind, stored_valid_from, stored_valid_until)) = current else {
         let lesson: Option<Uuid> =
             sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND id = $2")
                 .bind(tenant.as_uuid())
@@ -615,12 +627,22 @@ pub async fn expire_record_tx(
         }
         return Err(MemoryRecordError::NotFound(record_id));
     };
+    if kind == "digest" {
+        return Err(MemoryRecordError::DerivedDigest(record_id));
+    }
     if stored_valid_until.is_some() {
         let effective_from = valid_from.unwrap_or(stored_valid_from);
         if effective_from >= valid_until {
             return Err(MemoryRecordError::InvalidValidityWindow(record_id));
         }
     }
+    let bound_valid_from = match valid_from {
+        Some(from) => Some(from),
+        None if stored_valid_until.is_none() && stored_valid_from >= valid_until => {
+            Some(valid_until)
+        }
+        None => None,
+    };
     sqlx::query(
         "UPDATE work_package_memory
             SET valid_until = $3,
@@ -634,7 +656,7 @@ pub async fn expire_record_tx(
     .bind(tenant.as_uuid())
     .bind(record_id)
     .bind(valid_until)
-    .bind(valid_from)
+    .bind(bound_valid_from)
     .bind(reason.trim())
     .execute(&mut *conn)
     .await?;

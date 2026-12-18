@@ -251,11 +251,11 @@ event(seq bigserial pk, id uuid not null default uuidv7(), tenant_id uuid not nu
 
 ## 10. Local development and tests
 
-- `compose.yaml`: `postgres:18` + pgvector, published `127.0.0.1:5439`, database `conveyor_dev`. The app binds
+- `compose.yaml`: `pgvector/pgvector:0.8.7-pg19` (Postgres 19 + pgvector), published `127.0.0.1:5439`, database `conveyor_dev`. The app binds
   `0.0.0.0:8930`; **the same port inside and outside a container** — which for Postgres requires the service to
   start it as `command: ["postgres", "-p", "5439"]` (the image defaults to 5432, so a plain `-p 5439:5432`
   mapping would break the rule), and pgbouncer listens on `6439` inside and out.
-- Integration tests start their **own** ephemeral `postgres:18` container on a random host port and remove it at
+- Integration tests start their **own** ephemeral `postgres:19` container (CI pins `mirror.gcr.io/library/postgres:19`) on a random host port and remove it at
   teardown. Never `5432`; never the compose database; never a shared cluster database.
 - `DATABASE_MIGRATE_URL` points directly at Postgres; `DATABASE_URL` points at PgBouncer. Startup `migrate`
   runs as a separate subcommand, not implicitly in `serve`.
@@ -511,8 +511,8 @@ kind (`mcp` for the agent's licence principal), never a hard-coded name list.
   `consolidated_at`; and the run's terminal transition may append one `kind='attempt'`, `source='system'` row for a
   terminal root run of a card (the runtime's record of the attempt, written through
   `store::memory::insert_memory_tx` in the same transaction — S21 step 6, CONTRACT §24). Nothing else writes SQL. A
-  copilot turn or an `agent.run` step records what it learned through `memory.remember`, never by SQL. Hot rows are
-  the record; the digest is derived.
+  copilot turn or an `agent.run` step can record what it learned by invoking `memory.remember`, never by SQL (no
+  automatic caller exists beyond the action and `cards.assign`). Hot rows are the record; the digest is derived.
 - **The copilot is not a work executor.** S10's turn runner is an interactive, user-scoped loop over the same action
   surface. It uses the tenant default model via `completions.create`, records model/tool calls on
   `conversation_turn.meta`, and needs no `capability_agent`. A card-scoped turn may read the card's capability for
@@ -982,7 +982,11 @@ at most 64 non-included history entries, and replaces/merges the store's pre-cap
 `kind: "history_cap"`, `source: "memory"`, `decision: "omitted"`, `code: "history_cap"` entry
 (with `cap`, `kept`, `omitted`). Budget accounting carries `prompt_budget_chars`,
 `sections`, `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
-`rendered_chars`.
+`rendered_chars`. The prompt snapshot is one MVCC statement that loads the card's full active
+non-digest row set (the content hash covers every active row) plus the newest active leaf digest
+candidate; the selection is then bounded by the selector's `limit`, and the manifest's exclusion
+explanations are read immediately after the snapshot as a bounded newest-first window under READ
+COMMITTED, so they are best-effort relative to a concurrent exclude or supersede.
 
 **Selection.** Prior steps come from the same `run_id` only; statuses `succeeded` and `failed` only
 (a `queued`/`running` row is future work, a `skipped` row did not execute); a row qualifies when

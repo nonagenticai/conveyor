@@ -40961,7 +40961,7 @@
       "context": "inference",
       "created_in": "0205_knowledge_read_models.sql",
       "tenancy": "force",
-      "lifecycle_class": "configuration",
+      "lifecycle_class": "append-only",
       "definition": "The `memory_record_exclusion` table stores memory record exclusion records in the inference bounded context.",
       "glossary_term": "memory_record_exclusion",
       "owner": "conveyor-inference-data-owner",

@@ -855,6 +855,11 @@ async fn two_proposals_without_a_finding_key_under_one_cadence_are_two_rows() {
         output(&body)["finding_key"].is_null(),
         "an omitted finding key stays absent: {body}"
     );
+    assert_eq!(
+        output(&body)["cadence_id"],
+        anchor.cadence_id.to_string(),
+        "the cadence context is echoed: {body}"
+    );
 
     let (status, body) = running
         .invoke(
@@ -873,6 +878,11 @@ async fn two_proposals_without_a_finding_key_under_one_cadence_are_two_rows() {
     assert_eq!(status, 201, "{body}");
     let second = output_id(&body);
     assert_ne!(first, second);
+    assert_eq!(
+        output(&body)["cadence_id"],
+        anchor.cadence_id.to_string(),
+        "the second keyless proposal echoes its cadence: {body}"
+    );
     assert_eq!(
         lesson_count_for_cadence(&pg, tenant, anchor.cadence_id).await,
         2,
@@ -896,6 +906,15 @@ async fn two_proposals_without_a_finding_key_under_one_cadence_are_two_rows() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
+    assert!(
+        output(&body)["finding_key"].is_null(),
+        "a blank finding key stays null in the view: {body}"
+    );
+    assert_eq!(
+        output(&body)["cadence_id"],
+        anchor.cadence_id.to_string(),
+        "the blank-key proposal echoes its cadence: {body}"
+    );
     assert_eq!(
         lesson_count_for_cadence(&pg, tenant, anchor.cadence_id).await,
         3
@@ -1265,6 +1284,227 @@ async fn promoting_an_already_promoted_lesson_backfills_a_missing_source_project
     .await
     .expect("count passages");
     assert_eq!(passages_after, 1, "no duplicate passage is created");
+
+    running.shutdown().await;
+}
+
+/// `lessons.promote` is the action that projects a reviewed lesson into the source chain: a
+/// reviewed lesson with two independent refs becomes a promoted lesson, a governed asset, a
+/// `source` row and a reviewed ordinal-0 passage readable through `sources.get`.
+#[tokio::test]
+async fn lessons_promote_action_projects_a_reviewed_lesson_into_the_source_chain() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "A reviewed lesson promoted through the action projects a source passage";
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": statement,
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+    let id = output_id(&body);
+
+    // Put the lesson in the reviewed state `lessons.promote` requires (review approval promotes
+    // in the same act, so a reviewed-not-yet-promoted row is seeded here).
+    let reviewer_id = support::reviewer_id(&pg).await;
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    sqlx::query(
+        "UPDATE lesson SET state = 'reviewed', reviewed_by = $3, reviewed_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(reviewer_id)
+    .execute(&mut *tx)
+    .await
+    .expect("mark lesson reviewed");
+    tx.commit().await.expect("commit");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.promote",
+            "dev:reviewer",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+    let asset_id = output(&body)["source_asset_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .unwrap_or_else(|| panic!("the governed asset id: {body}"));
+
+    let key = format!("lesson/{id}");
+    let source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the promoted lesson source");
+
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:alice",
+            json!({"id": source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let source = output(&body);
+    assert_eq!(source["kind"], "lesson", "{source}");
+    assert_eq!(source["key"], key, "{source}");
+    assert_eq!(source["origin"]["lesson_id"], id.to_string(), "{source}");
+    assert_eq!(
+        source["origin"]["governed_asset_id"],
+        asset_id.to_string(),
+        "{source}"
+    );
+    let passages = source["passages"].as_array().expect("passages");
+    assert_eq!(passages.len(), 1, "{source}");
+    assert_eq!(passages[0]["ordinal"], 0, "{source}");
+    assert_eq!(passages[0]["content"], statement, "{source}");
+    assert_eq!(passages[0]["extract_state"], "extracted", "{source}");
+    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
+    assert_eq!(passages[0]["enabled"], true, "{source}");
+    let chain = &source["chain"];
+    assert_eq!(chain["imported"], true, "{chain}");
+    assert_eq!(chain["extracted"], true, "{chain}");
+    assert_eq!(chain["reviewed"], true, "{chain}");
+    assert_eq!(chain["published"], false, "{chain}");
+    assert_eq!(chain["eligible"], false, "{chain}");
+    assert_eq!(chain["retrieved"], false, "{chain}");
+    assert_eq!(chain["included"], false, "{chain}");
+
+    running.shutdown().await;
+}
+
+/// A promoted lesson's source and lesson are invisible to a second tenant: both `sources.get`
+/// and `lessons.get` answer 404 for the other tenant.
+#[tokio::test]
+async fn promoted_lesson_source_is_invisible_to_a_second_tenant() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "A promoted lesson must stay inside its own tenant";
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": statement,
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = output_id(&body);
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({"lesson_id": id, "decision": "approve", "note": "reviewed"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+
+    let key = format!("lesson/{id}");
+    let source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the promoted lesson source");
+
+    // Control: the owning tenant reads both.
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:alice",
+            json!({"id": source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["key"], key, "{body}");
+    let (status, body) = running
+        .invoke(
+            "lessons.get",
+            "dev:alice",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["id"], id.to_string(), "{body}");
+
+    let _other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:bob",
+            json!({"id": source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 404,
+        "a second tenant must not read the source: {body}"
+    );
+    let (status, body) = running
+        .invoke(
+            "lessons.get",
+            "dev:bob",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 404,
+        "a second tenant must not read the lesson: {body}"
+    );
 
     running.shutdown().await;
 }
@@ -2119,6 +2359,135 @@ async fn keyless_proposals_without_a_cadence_are_distinct_and_duplicates_conflic
         lesson_count(&pg, tenant).await,
         2,
         "only the two distinct statements were stored"
+    );
+
+    running.shutdown().await;
+}
+
+/// A retro closed on a finding with a blank key stores the blank key on the lesson: the action
+/// view maps a blank `finding_key` to null, the row's fingerprint is set, and a second close
+/// inserts no duplicate lesson.
+#[tokio::test]
+async fn blank_finding_key_retro_lesson_view_is_null_with_a_fingerprint_and_reclose_does_not_duplicate()
+ {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    // Give the retro cadence a board with an intake lane and a card type, as
+    // `retros.record_findings` opens the coach card from the cadence metadata.
+    let board_id: Uuid = sqlx::query_scalar(
+        "SELECT b.id FROM card c JOIN board b ON b.id = c.board_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(anchor.card_a)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the anchor board");
+    sqlx::query(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Intake', 0, 'intake')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(board_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the intake lane");
+    sqlx::query("UPDATE programme_cadence SET meta = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(anchor.cadence_id)
+        .bind(json!({"board_id": board_id, "card_type_code": "lesson"}))
+        .execute(&pg.super_pool)
+        .await
+        .expect("attach the retro board");
+
+    let statement = "A retro finding recorded without a key still carries a fingerprint";
+    let (status, body) = running
+        .invoke(
+            "retros.record_findings",
+            "dev:alice",
+            json!({
+                "cadence_id": anchor.cadence_id,
+                "findings": [{
+                    "key": "",
+                    "statement": statement,
+                    "evidence": [
+                        support::lesson::reference("card", anchor.card_a),
+                        support::lesson::reference("run", anchor.run_a),
+                    ],
+                }],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "retros.close",
+            "dev:alice",
+            json!({"cadence_id": anchor.cadence_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let rows: Vec<(Uuid, Option<String>)> = sqlx::query_as(
+        "SELECT id, fingerprint FROM lesson
+          WHERE tenant_id = $1 AND cadence_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(anchor.cadence_id)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the retro lesson");
+    assert_eq!(rows.len(), 1, "the close writes one lesson: {rows:?}");
+    let (lesson_id, fingerprint) = &rows[0];
+    let expected_fingerprint = lesson::statement_fingerprint(statement);
+    assert_eq!(
+        fingerprint.as_deref(),
+        Some(expected_fingerprint.as_str()),
+        "the lesson carries the statement fingerprint"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "lessons.get",
+            "dev:alice",
+            json!({"lesson_id": lesson_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        output(&body)["finding_key"].is_null(),
+        "a blank finding_key maps to null in the action view: {body}"
+    );
+    assert_eq!(output(&body)["statement"], statement, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "retros.close",
+            "dev:alice",
+            json!({"cadence_id": anchor.cadence_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        lesson_count_for_cadence(&pg, tenant, anchor.cadence_id).await,
+        1,
+        "re-closing the retro inserts no duplicate lesson"
     );
 
     running.shutdown().await;

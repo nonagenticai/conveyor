@@ -5505,18 +5505,49 @@ pub async fn propose_lesson_tx(
                   is not evidence",
         });
     }
-    // A blank finding key has no identity of its own: fall back to the statement hash so a
-    // cadence can carry one lesson per statement without colliding on the empty string, and the
-    // partial unique index keeps that one-per-key rule for every non-blank key.
+    // A blank finding key is stored as the trimmed empty string (the same shape
+    // `lessons.propose` stores); the statement hash lives in `fingerprint`, and the partial
+    // unique index `uq_lesson_cadence_finding_key` exempts blank keys, so a cadence can carry
+    // one lesson per statement without colliding on the empty string. The effective key is
+    // kept only for presence matching.
     let trimmed_key = finding_key.trim();
     let fingerprint = crate::lesson::statement_fingerprint(statement);
+    let statement = statement.trim();
     let effective_key = if trimmed_key.is_empty() {
         fingerprint.clone()
     } else {
         trimmed_key.to_owned()
     };
-    // A retro lesson carries the same statement fingerprint as a `lessons.propose` row, so the
-    // unique index `uq_lesson_fingerprint` and `lessons.propose`'s cross-source lookup see it.
+    // Presence matches both the statement fingerprint and legacy pre-fingerprint rows
+    // (`fingerprint IS NULL`, matched by their trimmed statement) as well as the cadence
+    // finding key within this cadence. A retro lesson carries the same statement fingerprint as
+    // a `lessons.propose` row, so `uq_lesson_fingerprint` and `lessons.propose`'s cross-source
+    // lookup see it.
+    let present: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM lesson
+              WHERE tenant_id = $1
+                AND (
+                    fingerprint = $2
+                    OR (fingerprint IS NULL AND btrim(statement) = $3)
+                    OR (cadence_id IS NOT NULL AND cadence_id = $4 AND finding_key = $5)
+                )
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&fingerprint)
+    .bind(statement)
+    .bind(cadence_id)
+    .bind(&effective_key)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(PlanStoreError::Database)?;
+    if present {
+        return Err(PlanStoreError::Conflict {
+            what: "lesson",
+            why: "the cadence already has a lesson for this finding key",
+        });
+    }
     let inserted: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO lesson (tenant_id, programme_id, cadence_id, finding_key, statement,
                              evidence, independent_count, meta, fingerprint)
@@ -5527,8 +5558,8 @@ pub async fn propose_lesson_tx(
     .bind(tenant.as_uuid())
     .bind(programme_id)
     .bind(cadence_id)
-    .bind(&effective_key)
-    .bind(statement.trim())
+    .bind(trimmed_key)
+    .bind(statement)
     .bind(evidence)
     .bind(independent_count)
     .bind(meta)
@@ -5762,8 +5793,10 @@ pub async fn close_retro_tx(
             .trim()
             .to_owned();
         let evidence = finding.get("evidence").cloned().unwrap_or(Value::Null);
-        // A blank finding key falls back to the statement hash: the cadence can still hold one
-        // lesson per statement, and no two blank-key rows collide on the empty string.
+        // A blank finding key is stored blank (the same shape `lessons.propose` stores); the
+        // statement hash lives in `fingerprint`, and the partial unique index exempts blank
+        // keys, so no two blank-key rows collide on the empty string. The effective key is
+        // kept only for presence matching.
         let trimmed_key = key.trim();
         let fingerprint = crate::lesson::statement_fingerprint(&statement);
         let effective_key = if trimmed_key.is_empty() {
@@ -5817,23 +5850,11 @@ pub async fn close_retro_tx(
                 key,
             )));
         }
-        // A complete finding whose statement another lesson in the tenant already carries (for
-        // instance a `lessons.propose` row in another cadence) is not inserted twice.
-        let fingerprint_present: bool = sqlx::query_scalar(
-            "SELECT EXISTS (
-                SELECT 1 FROM lesson WHERE tenant_id = $1 AND fingerprint = $2
-            )",
-        )
-        .bind(tenant.as_uuid())
-        .bind(&fingerprint)
-        .fetch_one(&mut *conn)
-        .await?;
-        if fingerprint_present {
-            continue;
-        }
         // T8's rule: the count is the distinct referenced objects, never the array length. A
         // finding that cites one object twice has one independent reference and is refused
-        // before any kata side effect is opened.
+        // before the duplicate lookup and any kata side effect. This runs before the
+        // tenant-wide presence skip so a duplicated-evidence finding is never silently accepted
+        // because an unrelated lesson shares its statement.
         let independent_count = crate::lesson::independent_count(&evidence);
         if independent_count == 1 {
             return Err(PlanStoreError::Conflict {
@@ -5841,6 +5862,25 @@ pub async fn close_retro_tx(
                 why: "a lesson needs at least two independent evidence references; one \
                       reference is not evidence",
             });
+        }
+        // A complete finding whose statement another lesson in the tenant already carries (for
+        // instance a `lessons.propose` row in another cadence, or a legacy pre-fingerprint row
+        // whose fingerprint is NULL) is not inserted twice.
+        let fingerprint_present: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM lesson
+                 WHERE tenant_id = $1
+                   AND (fingerprint = $2
+                        OR (fingerprint IS NULL AND btrim(statement) = $3))
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&fingerprint)
+        .bind(statement.trim())
+        .fetch_one(&mut *conn)
+        .await?;
+        if fingerprint_present {
+            continue;
         }
         let systemic = finding
             .get("systemic")
@@ -5931,7 +5971,7 @@ pub async fn close_retro_tx(
         .bind(tenant.as_uuid())
         .bind(cadence.programme_id)
         .bind(cadence_id)
-        .bind(&effective_key)
+        .bind(trimmed_key)
         .bind(&statement)
         .bind(&evidence)
         .bind(independent_count)

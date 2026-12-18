@@ -718,12 +718,16 @@ pub async fn reopen_rejected_tx(
     if new.is_empty() {
         return Err(LessonStoreError::RejectedWithoutNewEvidence(id));
     }
+    // A legacy row may predate the fingerprint column; fill it from the statement so the
+    // reopened row joins `uq_lesson_fingerprint`.
+    let fingerprint = statement_fingerprint(&current.statement);
     let sql = format!(
         "UPDATE lesson SET \
              state = 'proposed', \
              source = CASE WHEN source = 'execution' THEN 'propose' ELSE source END, \
              evidence = $3, independent_count = $4, proposer_id = $5, \
-             proposer_kind = $6, meta = $7, reviewed_by = NULL, reviewed_at = NULL, \
+             proposer_kind = $6, meta = $7, fingerprint = COALESCE(fingerprint, $8), \
+             reviewed_by = NULL, reviewed_at = NULL, \
              review_note = NULL, promoted_asset_id = NULL, promoted_at = NULL, \
              version = version + 1, updated_at = now() \
          WHERE tenant_id = $1 AND id = $2 AND state = 'rejected' \
@@ -737,6 +741,7 @@ pub async fn reopen_rejected_tx(
         .bind(proposer.as_ref().map(|(id, _)| *id))
         .bind(proposer.as_ref().map(|(_, kind)| kind.as_str()))
         .bind(&meta)
+        .bind(&fingerprint)
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or(LessonStoreError::IllegalState {
@@ -752,8 +757,9 @@ pub async fn reopen_rejected_tx(
 /// provenance, not an independent reference. Adoption merges the refs it already held with the
 /// resolved evidence the proposal brings (deduped by anchor), requires at least two independent
 /// refs, and turns the row into a `propose` proposal with that evidence, the proposer and the
-/// proposal's meta. Its state stays `proposed`, its version bumps, and its fingerprint, cadence
-/// and programme are left unchanged. A row that is not an `execution` proposal, is not
+/// proposal's meta. Its state stays `proposed`, its version bumps, a missing fingerprint is
+/// filled from the statement, and an existing fingerprint, cadence and programme are left
+/// unchanged. A row that is not an `execution` proposal, is not
 /// `proposed`, or already carries independent refs is refused as [`LessonStoreError::IllegalState`].
 pub async fn adopt_execution_lesson_tx(
     conn: &mut PgConnection,
@@ -788,10 +794,14 @@ pub async fn adopt_execution_lesson_tx(
     if independent < 2 {
         return Err(LessonStoreError::EvidenceInsufficient(independent));
     }
+    // A legacy execution row may predate the fingerprint column; fill it from the statement so
+    // the adopted row joins `uq_lesson_fingerprint`.
+    let fingerprint = statement_fingerprint(&current.statement);
     let sql = format!(
         "UPDATE lesson SET \
              source = 'propose', evidence = $3, independent_count = $4, proposer_id = $5, \
-             proposer_kind = $6, meta = $7, version = version + 1, updated_at = now() \
+             proposer_kind = $6, meta = $7, fingerprint = COALESCE(fingerprint, $8), \
+             version = version + 1, updated_at = now() \
          WHERE tenant_id = $1 AND id = $2 \
            AND source = 'execution' AND state = 'proposed' AND independent_count = 0 \
          RETURNING {COLUMNS}"
@@ -804,6 +814,7 @@ pub async fn adopt_execution_lesson_tx(
         .bind(proposer.as_ref().map(|(id, _)| *id))
         .bind(proposer.as_ref().map(|(_, kind)| kind.as_str()))
         .bind(&meta)
+        .bind(&fingerprint)
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or_else(|| LessonStoreError::IllegalState {
@@ -841,8 +852,17 @@ pub async fn review_tx(
             });
         }
     };
+    // The state guard comes before the approval evidence guard: approving a lesson that is no
+    // longer proposed is IllegalState (409), not EvidenceInsufficient (422).
+    let current = get_tx(&mut *conn, tenant, id).await?;
+    if current.state != "proposed" {
+        return Err(LessonStoreError::IllegalState {
+            id,
+            state: current.state,
+            expected: "proposed".to_owned(),
+        });
+    }
     let independent = if state == "reviewed" {
-        let current = get_tx(&mut *conn, tenant, id).await?;
         let independent = independent_count(&current.evidence);
         if independent < 2 {
             return Err(LessonStoreError::EvidenceInsufficient(independent));
@@ -921,8 +941,10 @@ async fn lesson_source_projection_current_tx(
 /// `source_passage` carrying the statement. Idempotent on an already-promoted row: when the
 /// source row and its ordinal-0 enabled reviewed passage already carry the lesson's current
 /// statement the call is a true no-op (no version bump); when the projection is missing or
-/// stale it is re-projected in place against the recorded `promoted_asset_id`, leaving the
-/// lesson row's state and version unchanged. No `source_pack`, no `capability_knowledge` pin,
+/// stale it is re-projected in place against the recorded `promoted_asset_id`, persisting the
+/// recomputed independent count and leaving the lesson row's state and version unchanged; a
+/// recomputed count below two is refused as [`LessonStoreError::EvidenceInsufficient`] before
+/// any source is written. No `source_pack`, no `capability_knowledge` pin,
 /// nothing is published, and no model is called: publication stays a separate gate.
 pub async fn promote_tx(
     conn: &mut PgConnection,
@@ -954,6 +976,9 @@ pub async fn promote_tx(
         let reviewer = reviewer.or(current.reviewed_by);
         let title = asset_title(&current.statement);
         let independent = independent_count(&current.evidence);
+        if independent < 2 {
+            return Err(LessonStoreError::EvidenceInsufficient(independent));
+        }
         crate::source::upsert_lesson_source_tx(
             &mut *conn,
             tenant,
@@ -979,7 +1004,20 @@ pub async fn promote_tx(
             },
         )
         .await?;
-        return Ok(current);
+        // Persist the recomputed count the projection was built from (state and version stay
+        // unchanged).
+        let sql = format!(
+            "UPDATE lesson SET independent_count = $3 \
+             WHERE tenant_id = $1 AND id = $2 \
+             RETURNING {COLUMNS}"
+        );
+        let updated = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .bind(independent)
+            .fetch_one(&mut *conn)
+            .await?;
+        return Ok(updated);
     }
     if current.state != "reviewed" {
         return Err(LessonStoreError::IllegalState {

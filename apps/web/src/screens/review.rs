@@ -312,20 +312,18 @@ pub fn ReviewScreen() -> impl IntoView {
             .get_untracked()
             .filter(|detached| row.item_id.as_deref() == Some(detached.id.as_str()))
             .map(|detached| detached.state);
-        detached_annotation.set(
-            (row.kind == "annotation" && row.run_id.is_none())
-                .then(|| {
-                    row.item_id.clone().map(|id| AnnotationRow {
-                        id,
-                        body: row.body.clone().unwrap_or_default(),
-                        timecode_ms: row.timecode_ms,
-                        state: prior_state.unwrap_or_else(|| "open".to_owned()),
-                        author_id: row.author_id.clone().unwrap_or_else(|| "—".to_owned()),
-                        created_at: row.created_at.clone(),
-                    })
-                })
-                .flatten(),
-        );
+        detached_annotation.set(if row.kind == "annotation" && row.run_id.is_none() {
+            row.item_id.clone().map(|id| AnnotationRow {
+                id,
+                body: row.body.clone().unwrap_or_default(),
+                timecode_ms: row.timecode_ms,
+                state: prior_state.unwrap_or_else(|| "open".to_owned()),
+                author_id: row.author_id.clone().unwrap_or_else(|| "—".to_owned()),
+                created_at: row.created_at.clone(),
+            })
+        } else {
+            None
+        });
         selected.set(Some(row));
     };
     let close = move |_event: web_sys::MouseEvent| {

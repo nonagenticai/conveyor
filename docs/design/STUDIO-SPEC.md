@@ -609,19 +609,19 @@ summary, lesson candidate** — and six questions:
 | When was it applicable? | recorded time, validity period and supersession |
 | Who can use it? | **human inspection authority and agent recall eligibility, separately** |
 | What changed? | corrections, superseding records and derived summaries |
-| Did it help? | recall usage, evaluation evidence and linked findings |
+| Did it help? | recorded time and source (recall usage and evaluation evidence are proposed) |
 
 **Current / History / Derivation** are distinct views. Cold hits from the derived digest are listed
-beside their supporting hot records in the Recall panel; the Derivation view names that included and
-omitted hot rows and conflicts belong beside the record and offers the rebuild (a dry-run preview
-of counts, truncation and content hash, then explicit confirmation). The actions are remember
-(write a hot row), correct
-by adding a successor (the original is retained), exclude from recall (a reason is required and
-history is kept), set the validity window (`memory.record_expire`, work-package memory records
-only), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no table
-or action). Actions that change a release, exclusion or promotion show their reviewer
-role and approval requirement in the review queue; each record shows its recall usage and
-evaluation evidence.
+as a raw list in the Recall panel's "Cold hits (the derived digest)" section; the Derivation view
+notes that included and omitted hot rows and conflicts belong beside the record and offers the
+rebuild (a dry-run preview of counts, truncation and content hash, then explicit confirmation). The
+actions are remember (write a hot row), correct by adding a successor (the original is retained),
+exclude from recall (a reason is required and history is kept), set the validity window
+(`memory.record_expire`, work-package memory records only; a derived digest cannot be expired or
+superseded), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no
+table or action). Lessons are reviewed and promoted on the memory screen through `lessons.review`
+and `lessons.promote`; the Current view's "Did it help?" row shows the record's recorded time and
+source.
 
 The **scope selector** groups the levels by **organisation, work, execution and lifecycle**. One record
 can appear in several authorised views without creating several memory stores; a tenant
@@ -672,10 +672,13 @@ memory records, policies and jobs. The subject table makes the measured thing ex
 | Knowledge extraction | missing content, incorrect extraction and evidence fidelity |
 | Retrieval | expected-evidence recall, relevance and citation coverage |
 | Procedural knowledge | missing action text, invalid PDDL literals, contradictory effects and scenario coverage |
-| Memory | recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions |
+| Memory | **proposed — not wired**: recall usefulness, stale/conflicting facts, unsupported synthesis and digest omissions |
 | Scope policies | cross-card/project/tenant exclusion and authorised recall |
 | Job outcomes | acceptance, failures, latency, context size and cost |
 
+Memory evaluation is proposed and not built: the `eval.subject_kind` CHECK allows only
+`completions`, `copilot`, `process`, `external` and `agent_run`
+(`migrations/0035_process_tree.sql`), so there is no memory eval subject yet.
 Comparing **memory disabled / current policy / candidate policy** is a documented non-goal (no table
 or action). Replay tests
 have a defined time cutoff and isolated memory state so later information cannot leak into earlier
@@ -735,7 +738,8 @@ only daily checks derived from real answers.
 |---|---|
 | Capability → procedure → step, pack pins, retrieval, hot/cold work-package memory, lessons, evals, benchmarks, hillclimb, prompt audit | **V1 · implemented** (S15–S21) |
 | Effective job-release configuration over industry/department/job, `department_conflict`, job-layer resolution, dependents | **V2 · proposed** (T0/T3); no V2 code |
-| Seven-state source transformation, passage inspector, correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension**; no committed table or action |
+| Seven-state source transformation and passage inspector | **V1 · implemented** — `source`, `source_passage`, `source_pack`, `source_pack_member` (migration 0205), `sources.list` / `sources.get` and the sources screen (`apps/web/src/screens/sources.rs`) |
+| Correction drafts, per-object evaluation and candidate cases | **V2 · proposed design extension** — no correction-draft table or action, no source/memory eval subject kind, and no dedicated candidate-case model (a miss is saved through `eval_cases.create` with tags/meta) |
 | Memory taxonomy, Current/History/Derivation, successor/exclude/expire/digest-rebuild actions | **V1 hot rows and consolidation + curation actions implemented; memory policy compare stays a documented non-goal (no table/action)** |
 | Procedure workspace, source review, PDDL steps, knowledge-pack pairing and publication gates | **V2 · implemented** (T16, #448) |
 | Explain-context manifest | **V1 · implemented** — `runs.context_get` serves the recorded per-call manifest (prompt identity and `prompt_sha256`, eligible sources/memory, per-entry decisions with reasons and budgets, reconstructability and missing inputs) under SPEC_V2 §7.7; the compiled prompt text is never stored |
@@ -971,9 +975,16 @@ manifest and per-object evaluation). The studio renders these as labelled previe
 
 The V1 retention is concrete: capability packs, `strata_ingest`/`strata_rag` retrieval, hot
 work-package rows and cold digests, lesson promotion, the compiled-prompt pipeline and the S17–S21
-instruments exist in the Rust app. The workbench's organisation inheritance, source/passage
-inspector, record taxonomy and actions, procedure workspace, explain-context manifest and object
-evaluation are design previews; no table or action was added by this pack.
+instruments exist in the Rust app. The design pack itself is a static preview and adds no table or
+action of its own. The Rust app independently implements the source model and seven-state
+inspection (`source*` tables in migration 0205; `sources.list` / `sources.get`), the memory-record
+read model, taxonomy, Current/History/Derivation views and lifecycle actions
+(`memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`,
+`memory.record_expire`, `memory.digest_rebuild`), memory exclusions
+(`memory_record_exclusion`), the run-context manifest (`run_context_manifest`,
+`run_context_call`; `runs.context_get`), the procedure workspace (T16) and the knowledge, sources
+and memory screens (`apps/web/src/screens/`). Organisation inheritance (`department_conflict`
+resolution) and per-object evaluation remain design previews.
 
 ## Files and boundaries
 

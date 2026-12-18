@@ -1147,7 +1147,7 @@ fn EvaluationTab() -> impl IntoView {
                     <span>"Object id"</span>
                     <input
                         type="text"
-                        placeholder="the source, procedure, job or memory id"
+                        placeholder="the object id for the chosen subject kind"
                         prop:value=move || id.get()
                         on:input=move |event| id.set(event_target_value(&event))
                     />

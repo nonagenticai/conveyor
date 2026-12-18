@@ -151,7 +151,7 @@ pub(crate) async fn remember_tx(
         if out.supersedes_id.is_some() {
             // A superseding write changes the active set exactly as `memory.record_supersede`
             // does: enqueue consolidation keyed by the trigger row so a digest is rebuilt.
-            enqueue_consolidation_tx(&mut *tx, ctx.tenant, out.card_id, out.id, out.run_id)
+            let _ = enqueue_consolidation_tx(&mut *tx, ctx.tenant, out.card_id, out.id, out.run_id)
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, action, "consolidation enqueue failed");

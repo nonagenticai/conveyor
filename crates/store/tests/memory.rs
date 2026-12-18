@@ -28,12 +28,12 @@ use conveyor_store::memory::{
     ingested_digest_source_run, insert_memory_tx, insert_memory_with_outcome_tx,
     latest_digest_content_hash_tx, latest_digest_id_tx, latest_digest_meta_tx,
     retire_active_digest_tx, select_for_prompt_tx, select_for_prompt_with_manifest_tx,
-    set_tenant_memory_store_tx, tenant_memory_store_tx, unconsolidated_for_card_tx,
-    write_digest_tx, write_digest_with_provenance_tx,
+    set_tenant_memory_store_tx, tenant_memory_store_tx, write_digest_tx,
+    write_digest_with_provenance_tx,
 };
 use conveyor_store::memory_records::{
-    MemoryRecordFilter, exclude_record_tx, expire_record_tx, get_record_as_of_tx, get_record_tx,
-    list_records_tx, successors_of_tx,
+    MemoryRecordError, MemoryRecordFilter, exclude_record_tx, expire_record_tx,
+    get_record_as_of_tx, get_record_tx, list_records_tx, successors_of_tx,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -518,9 +518,9 @@ async fn a_digest_covers_the_unconsolidated_rows_once() {
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
         .expect("scope");
-    let rows = unconsolidated_for_card_tx(&mut tx, tenant(&seed), seed.card)
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
         .await
-        .expect("unconsolidated");
+        .expect("active rows");
     assert_eq!(rows.len(), 2);
     let digest = digest(seed.card, &rows).expect("digest");
     let context = context_for_card_tx(&mut tx, tenant(&seed), seed.card)
@@ -531,11 +531,18 @@ async fn a_digest_covers_the_unconsolidated_rows_once() {
     let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &digest)
         .await
         .expect("write digest");
-    let after = unconsolidated_for_card_tx(&mut tx, tenant(&seed), seed.card)
-        .await
-        .expect("unconsolidated after");
-    assert!(
-        after.is_empty(),
+    let unconsolidated: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'
+            AND consolidated_at IS NULL",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count unconsolidated after digest");
+    assert_eq!(
+        unconsolidated, 0,
         "a covered row must not be consolidated again"
     );
 
@@ -2341,16 +2348,20 @@ async fn prompt_selection_falls_back_to_consolidated_active_rows_without_a_valid
     let other_digest = write_digest_tx(&mut tx, tenant(&seed), other_card, &built)
         .await
         .expect("write other digest");
-    let expired = expire_record_tx(
-        &mut tx,
-        tenant(&seed),
-        other_digest,
-        Utc::now() - Duration::hours(1),
-        None,
-        "digest expired",
-    )
-    .await
-    .expect("expire the digest");
+    // A digest row cannot be expired through `expire_record_tx` (derived digests are refused);
+    // the legacy expired-digest selection behaviour below is set up with a direct validity
+    // update to simulate such a row already existing.
+    sqlx::query("UPDATE work_package_memory SET valid_until = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seed.tenant)
+        .bind(other_digest)
+        .bind(Utc::now() - Duration::hours(1))
+        .execute(&mut *tx)
+        .await
+        .expect("expire the digest row directly");
+    let expired = get_record_tx(&mut tx, tenant(&seed), other_digest)
+        .await
+        .expect("read the expired digest")
+        .expect("digest row exists");
     assert_eq!(expired.status, "expired");
     tx.commit().await.expect("commit");
 
@@ -3475,5 +3486,459 @@ async fn truncation_keeps_a_short_row_intact_and_marks_only_the_long_row() {
         lines[2].ends_with(TRUNCATION_MARKER),
         "only the long row is marked: {}...",
         lines[2].chars().take(40).collect::<String>()
+    );
+}
+
+/// MEM-7: `client_key` is scoped per tenant — reusing a key in another tenant creates that
+/// tenant's own row — and a replay with surrounding whitespace normalises to the existing row.
+#[tokio::test]
+async fn a_client_key_is_tenant_scoped_and_trimmed_on_replay() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-7-client-key-tenant-a").await;
+    let other = support::seed_tenant(&db.super_pool, "mem-7-client-key-tenant-b").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope a");
+    let first = insert_memory_with_outcome_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "tenant a facts",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("remember-once-1"),
+        },
+    )
+    .await
+    .expect("insert in tenant a");
+    assert!(first.created);
+    tx.commit().await.expect("commit a");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&other))
+        .await
+        .expect("scope b");
+    let second = insert_memory_with_outcome_tx(
+        &mut tx,
+        tenant(&other),
+        &NewMemory {
+            card_id: other.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "tenant b facts",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("remember-once-1"),
+        },
+    )
+    .await
+    .expect("same client_key in another tenant creates a new row");
+    assert!(second.created, "another tenant's key is a fresh row");
+    assert_ne!(second.record.id, first.record.id);
+    assert_eq!(second.record.card_id, other.card);
+    assert_eq!(second.record.project_id, other.project);
+    tx.commit().await.expect("commit b");
+
+    let counts: Vec<(Uuid, i64)> = sqlx::query_as(
+        "SELECT tenant_id, count(*) FROM work_package_memory
+          WHERE client_key = 'remember-once-1' GROUP BY tenant_id ORDER BY tenant_id",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("count client_key rows per tenant");
+    assert_eq!(counts.len(), 2, "each tenant owns one row: {counts:?}");
+    assert!(counts.iter().all(|(_, count)| *count == 1));
+
+    // A replay with surrounding whitespace normalises to the stored key and returns the row.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope a replay");
+    let replay = insert_memory_with_outcome_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Agent,
+            body: "tenant a retry",
+            supersedes_id: None,
+            supersedes_reason: None,
+            meta: json!({}),
+            client_key: Some("  remember-once-1  "),
+        },
+    )
+    .await
+    .expect("whitespace-normalised replay");
+    assert!(
+        !replay.created,
+        "a normalised replay is an idempotent repeat"
+    );
+    assert_eq!(replay.record.id, first.record.id);
+    tx.commit().await.expect("commit replay");
+
+    let stored_key: String = sqlx::query_scalar(
+        "SELECT client_key FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(first.record.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("stored client_key");
+    assert_eq!(stored_key, "remember-once-1");
+}
+
+/// An extreme-fallback digest drops the oldest rows from its rendered body while its
+/// `content_hash` still covers every active row. A dropped row that an earlier digest had
+/// already stamped must still surface as a hot prompt row (and be decided in the manifest),
+/// while the kept rows stay suppressed so they are not duplicated next to the digest.
+#[tokio::test]
+async fn extreme_fallback_digest_surfaces_previously_stamped_dropped_rows() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-extreme-fallback-stamped").await;
+
+    // First generation: 100 old rows, consolidated once so every row carries a stamp.
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta, created_at)
+         SELECT $1, $2, $3, 'fact', 'agent', 'old fact ' || g, '{}'::jsonb,
+                now() - interval '10 days' + (g || ' milliseconds')::interval
+           FROM generate_series(1, 100) AS g",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed old rows");
+    let old_ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'
+          ORDER BY created_at ASC, id ASC",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("old row ids");
+    assert_eq!(old_ids.len(), 100);
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let first_rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("first active rows");
+    assert_eq!(first_rows.len(), 100);
+    let first_digest = digest(seed.card, &first_rows).expect("first digest");
+    write_digest_tx(&mut tx, tenant(&seed), seed.card, &first_digest)
+        .await
+        .expect("write first digest");
+    tx.commit().await.expect("commit");
+    let first_stamped: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'
+            AND consolidated_at IS NOT NULL",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count first-generation stamps");
+    assert_eq!(first_stamped, 100, "the first digest stamps its rows");
+
+    // Second generation: enough newer rows that the old stamped rows fall into the extreme
+    // fallback's dropped oldest prefix while the digest hash still covers them.
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta, created_at)
+         SELECT $1, $2, $3, 'fact', 'agent', 'new fact ' || g, '{}'::jsonb,
+                now() - (g || ' seconds')::interval
+           FROM generate_series(1, 2400) AS g",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed newer rows");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("second active rows");
+    assert_eq!(rows.len(), 2500);
+    let built = digest(seed.card, &rows).expect("second digest");
+    assert!(built.truncated);
+    assert!(built.dropped_row_ids.len() > old_ids.len());
+    assert_eq!(
+        &built.dropped_row_ids[..old_ids.len()],
+        &old_ids[..],
+        "the oldest previously stamped rows are dropped from the body"
+    );
+    assert!(
+        old_ids.iter().all(|id| !built.row_ids.contains(id)),
+        "dropped rows are not in row_ids"
+    );
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write second digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let meta = latest_digest_meta_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("digest meta")
+        .expect("the second digest is active");
+    assert_eq!(meta["row_ids"], json!(built.row_ids));
+    assert_eq!(meta["dropped_row_ids"], json!(built.dropped_row_ids));
+    let still_stamped: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2
+            AND id = ANY($3) AND consolidated_at IS NOT NULL
+          ORDER BY created_at ASC, id ASC",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .bind(&old_ids)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("old rows keep their earlier stamps");
+    assert_eq!(still_stamped, old_ids);
+
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: Vec::new(),
+            limit: 300,
+            include_digest: true,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection");
+    let mut expected_ids = built.dropped_row_ids.clone();
+    expected_ids.push(digest_id);
+    let selected_ids: Vec<Uuid> = selection.lines.iter().map(|line| line.id).collect();
+    assert_eq!(
+        selected_ids, expected_ids,
+        "dropped active rows surface as hot rows and the kept rows stay in the digest body only"
+    );
+    assert!(
+        selection
+            .lines
+            .iter()
+            .all(|line| !built.row_ids.contains(&line.id)),
+        "no kept digest row is duplicated as a hot line"
+    );
+    let included_hot = selection
+        .entries
+        .iter()
+        .filter(|entry| entry["decision"] == "included" && entry["code"] == "selected")
+        .count();
+    assert_eq!(
+        included_hot,
+        built.dropped_row_ids.len(),
+        "every dropped row has one included manifest entry: {:?}",
+        selection.entries
+    );
+    for id in &old_ids {
+        let entry = selection
+            .entries
+            .iter()
+            .find(|entry| entry["id"] == json!(id))
+            .unwrap_or_else(|| {
+                panic!(
+                    "dropped row {id} has a manifest entry: {:?}",
+                    selection.entries
+                )
+            });
+        assert_eq!(entry["decision"], "included");
+        assert_eq!(entry["code"], "selected");
+        assert_eq!(entry["reason"], "selected");
+    }
+    let digest_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .unwrap_or_else(|| panic!("digest entry present: {:?}", selection.entries));
+    assert_eq!(digest_entry["decision"], "included");
+    assert_eq!(digest_entry["code"], "digest");
+    assert_eq!(digest_entry["truncated"], json!(true));
+    tx.rollback().await.expect("rollback");
+}
+
+/// A derived digest row cannot be expired through the record lifecycle: the store refuses it
+/// with the typed `DerivedDigest` error and leaves the digest active.
+#[tokio::test]
+async fn expiring_a_derived_digest_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-expire-digest-refused").await;
+    remember(&db, &seed, seed.card, "fact to digest", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    let refused = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        digest_id,
+        Utc::now() - Duration::hours(1),
+        None,
+        "cannot expire a derived digest",
+    )
+    .await;
+    match refused {
+        Err(MemoryRecordError::DerivedDigest(id)) => assert_eq!(id, digest_id),
+        other => panic!("a derived digest must be refused with DerivedDigest, got {other:?}"),
+    }
+    let row = get_record_tx(&mut tx, tenant(&seed), digest_id)
+        .await
+        .expect("read digest")
+        .expect("digest exists");
+    assert_eq!(row.status, "active");
+    assert_eq!(row.valid_until, None);
+    tx.rollback().await.expect("rollback");
+}
+
+/// A fresh row's first retroactive expiry clamps `valid_from` to `valid_until` (the empty
+/// `[T, T)` window, reported `expired`) instead of storing an inverted window; a second expiry
+/// that omits `valid_from` with an earlier `valid_until` is refused.
+#[tokio::test]
+async fn first_retroactive_expire_clamps_the_start_and_a_second_earlier_expire_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-retroactive-expire").await;
+    let fact = remember(&db, &seed, seed.card, "expired in the past", None).await;
+    let base = chrono::DateTime::from_timestamp(Utc::now().timestamp(), 0)
+        .expect("a whole-second timestamp");
+    let first_until = base - Duration::hours(1);
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let updated = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        fact,
+        first_until,
+        None,
+        "retroactive expiry",
+    )
+    .await
+    .expect("first retroactive expiry");
+    assert_eq!(updated.valid_until, Some(first_until));
+    assert_eq!(
+        updated.valid_from, first_until,
+        "the fresh row's start is clamped to the new end"
+    );
+    assert!(updated.valid_from <= first_until);
+    assert_eq!(updated.status, "expired");
+
+    let earlier_until = first_until - Duration::minutes(1);
+    let refused = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        fact,
+        earlier_until,
+        None,
+        "earlier expiry without a start",
+    )
+    .await;
+    match refused {
+        Err(MemoryRecordError::InvalidValidityWindow(id)) => assert_eq!(id, fact),
+        other => panic!("an earlier second expiry must be refused, got {other:?}"),
+    }
+    tx.rollback().await.expect("rollback");
+}
+
+/// The digest write uses one `written_at` instant: the digest row's `created_at`,
+/// `valid_from` and `consolidated_at` agree, and every newly stamped row's `consolidated_at`
+/// matches it rather than SQL `now()` at transaction start.
+#[tokio::test]
+async fn digest_write_timestamps_share_the_written_at_instant() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-digest-written-at").await;
+    remember(&db, &seed, seed.card, "first fact", None).await;
+    remember(&db, &seed, seed.card, "second fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    assert_eq!(rows.len(), 2);
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    let (created_at, consolidated_at, valid_from): (
+        chrono::DateTime<Utc>,
+        Option<chrono::DateTime<Utc>>,
+        Option<chrono::DateTime<Utc>>,
+    ) = sqlx::query_as(
+        "SELECT created_at, consolidated_at, valid_from
+           FROM work_package_memory
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(digest_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest timestamps");
+    assert_eq!(valid_from, Some(created_at));
+    assert_eq!(
+        consolidated_at,
+        Some(created_at),
+        "the digest row's consolidated_at equals its created_at"
+    );
+
+    let (min_stamped, max_stamped): (Option<chrono::DateTime<Utc>>, Option<chrono::DateTime<Utc>>) =
+        sqlx::query_as(
+            "SELECT min(consolidated_at), max(consolidated_at)
+           FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2
+            AND kind <> 'digest' AND id = ANY($3)",
+        )
+        .bind(seed.tenant)
+        .bind(seed.card)
+        .bind(&built.row_ids)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("stamped row timestamps");
+    assert_eq!(
+        min_stamped,
+        Some(created_at),
+        "no newly stamped row is earlier than the digest created_at"
+    );
+    assert_eq!(
+        max_stamped,
+        Some(created_at),
+        "every newly stamped row shares the digest written_at instant"
     );
 }

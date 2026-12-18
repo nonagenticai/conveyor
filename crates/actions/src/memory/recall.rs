@@ -14,7 +14,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use conveyor_domain::TenantId;
-use conveyor_domain::memory::{digest, digest_source_id, rows_content_hash};
+use conveyor_domain::memory::{digest_source_id, rows_content_hash};
 use conveyor_store::parent::{Parent, ParentError, ensure_parent_tx};
 use conveyor_store::secret::{SecretError, open_named_tx};
 
@@ -238,11 +238,12 @@ async fn cold_identity(
     if rows.is_empty() {
         return Ok(None);
     }
-    let Ok(digest) = digest(card_id, &rows) else {
-        return Ok(None);
-    };
+    // The digest's recorded content hash is the hash of the active rows (`digest()` records the
+    // same `rows_content_hash`); computing it directly avoids building a full digest body just
+    // to validate a cold hit.
+    let current_hash = rows_content_hash(&rows);
     let Some(source_run) =
-        conveyor_store::memory::ingested_digest_source_run(meta, card_id, &digest.content_hash)
+        conveyor_store::memory::ingested_digest_source_run(meta, card_id, &current_hash)
     else {
         return Ok(None);
     };

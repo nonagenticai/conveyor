@@ -125,12 +125,15 @@ pub enum MemoryError {
     /// A digest is written only by the consolidation job, never by `memory.remember`.
     #[error("the digest kind is derived and cannot be written by an action")]
     DerivedKind,
-    /// Consolidation was asked for with nothing to consolidate.
-    #[error("there are no un-consolidated memory rows")]
+    /// Consolidation was asked for a card with no active memory rows (none exist, or every row
+    /// was excluded, superseded or expired).
+    #[error("there are no active memory rows to consolidate")]
     EmptyDigest,
-    /// A single row could not fit the digest cap (impossible while `MAX_BODY_CHARS` is far
-    /// below `MAX_DIGEST_BYTES`; kept typed rather than panicking).
-    #[error("a memory row is larger than the digest cap")]
+    /// Even the header and the minimum per-row overhead (line prefix, separator and reserved
+    /// truncation marker) cannot fit [`MAX_DIGEST_BYTES`]. Bodies are shortened first, so a long
+    /// body (up to 64 KiB of 4-byte UTF-8 characters from [`MAX_BODY_CHARS`]) truncates rather
+    /// than failing; this only fires when not even one row's prefix can fit.
+    #[error("the digest header and row prefixes exceed the digest cap")]
     DigestTooLarge,
 }
 
@@ -229,8 +232,8 @@ pub fn rows_content_hash(rows: &[MemoryLine]) -> String {
     }
     let digest = hasher.finalize();
     let mut hash = String::with_capacity(64);
-    for byte in digest.iter() {
-        use std::fmt::Write as _;
+    use std::fmt::Write as _;
+    for byte in digest {
         let _ = write!(hash, "{byte:02x}");
     }
     hash
@@ -591,25 +594,29 @@ mod tests {
 
         let fits = "x".repeat(max_intact);
         let rows = vec![line(1, MemoryKind::Fact, MemorySource::Agent, &fits, 100)];
-        let digest = digest(card, &rows).expect("digest at the boundary");
+        let at_boundary = digest(card, &rows).expect("digest at the boundary");
         assert!(
-            !digest.truncated,
+            !at_boundary.truncated,
             "a body at the exact content budget is intact"
         );
-        assert!(!digest.body.contains(TRUNCATION_MARKER));
+        assert!(!at_boundary.body.contains(TRUNCATION_MARKER));
         assert_eq!(
-            digest.body.len(),
+            at_boundary.body.len(),
             MAX_DIGEST_BYTES - TRUNCATION_MARKER.len()
         );
 
         let over = "x".repeat(max_intact + 1);
         let rows = vec![line(1, MemoryKind::Fact, MemorySource::Agent, &over, 100)];
-        let digest = digest(card, &rows).expect("digest one byte over the boundary");
-        assert!(digest.truncated, "one byte more forces truncation");
-        assert_eq!(digest.body.matches(TRUNCATION_MARKER).count(), 1);
-        assert_eq!(digest.body.len(), MAX_DIGEST_BYTES);
-        assert!(digest.body.len() <= MAX_DIGEST_BYTES);
-        assert!(digest.body.starts_with(&format!("work-package: {card}\n")));
+        let over_boundary = digest(card, &rows).expect("digest one byte over the boundary");
+        assert!(over_boundary.truncated, "one byte more forces truncation");
+        assert_eq!(over_boundary.body.matches(TRUNCATION_MARKER).count(), 1);
+        assert_eq!(over_boundary.body.len(), MAX_DIGEST_BYTES);
+        assert!(over_boundary.body.len() <= MAX_DIGEST_BYTES);
+        assert!(
+            over_boundary
+                .body
+                .starts_with(&format!("work-package: {card}\n"))
+        );
     }
 
     #[test]
