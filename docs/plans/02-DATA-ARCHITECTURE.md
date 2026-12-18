@@ -628,8 +628,8 @@ work_package_memory · S15 · hot memory; the record, consolidated into strata a
   fk project_id→project, card_id→card, run_id→run on delete set null (0218), capability_id→capability, supersedes_id→work_package_memory
   ix (tenant_id, card_id, created_at) · ix (tenant_id) where consolidated_at is null
   ix (tenant_id, supersedes_id) where supersedes_id is not null (0217)
-  ix (tenant_id, run_id) where run_id is not null (0218)
-  uq (tenant_id, client_key) where client_key is not null (0220)
+  ix work_package_memory_run_idx (tenant_id, run_id) where run_id is not null (0218)
+  uq uq_work_package_memory_client_key (tenant_id, client_key) where client_key is not null (0220)
   ix (tenant_id, created_at desc, id desc) (0222)
   rls YES · ret none
 ```
@@ -639,10 +639,16 @@ work_package_memory · S15 · hot memory; the record, consolidated into strata a
 current exclusion), and `tenant_memory_store` (0219) caches the tenant's one `strata_rag` memory store id
 under RLS. 0218 detaches `work_package_memory.run_id` with `ON DELETE SET NULL` (and likewise
 `decision`, `run_annotation`, `coach_interruption` and the run tree's `parent_run_id`/`workflow_step_id`)
-so `run.prune` can delete a terminal run; 0221 replaces the unconditional `lesson` finding-key unique
-constraint with a partial unique index (`cadence_id is not null and btrim(finding_key) <> ''`); 0222
-adds the `(tenant_id, created_at desc, id desc)` indexes on `work_package_memory` and `lesson` for the
-memory read model.
+so `run.prune` can delete a terminal run, and adds `work_package_memory_run_idx`, `decision_run_idx`,
+`coach_interruption_failed_run_idx`, `run_parent_run_idx` and `run_workflow_step_idx`; 0220 adds the
+partial unique `uq_work_package_memory_client_key` on `(tenant_id, client_key)` where `client_key is
+not null`; 0221 replaces the unconditional `lesson_cadence_finding_key` constraint with the partial
+unique index `uq_lesson_cadence_finding_key` on `(tenant_id, cadence_id, finding_key) where
+cadence_id is not null and btrim(finding_key) <> ''` (prior-release reads and writes remain
+compatible because uniqueness is only relaxed for blank keys, but rolling back across 0221 to the
+old unconditional constraint is not data-safe if more than one blank-key lesson exists for a
+cadence); 0222 adds the `(tenant_id, created_at desc, id desc)` indexes on `work_package_memory`
+and `lesson` for the memory read model.
 
 ### 2.16 Count
 
@@ -1432,13 +1438,17 @@ its parent's card and is part of the parent's attempt, and a card-less run has n
 the execution lesson is recorded for a failed root run even when card-less. The attempt row and the
 terminal status commit together or not at all. The prompt's memory selector applies the shared
 active-memory predicate (not excluded via `memory_record_exclusion`, no successor in
-`supersedes_id`, `valid_from <= as_of`, `valid_until` null or later) and suppresses consolidated
-rows only while a valid active leaf digest covers the card (an active leaf digest whose metadata
-`content_hash` equals the hash of the live active non-digest rows, read in one MVCC snapshot).
-When `include_digest` is false a valid digest is excluded and recorded in the manifest as
+`supersedes_id`, `valid_from <= as_of`, `valid_until` null or later) and, while the selector
+enables a valid active leaf digest (an active leaf digest whose metadata `content_hash` equals the
+hash of the live active non-digest rows, read in one MVCC snapshot), suppresses exactly the rows in
+that digest's stored `meta.row_ids` — a legacy digest without a readable `row_ids` array falls back
+to suppressing every row with `consolidated_at IS NOT NULL`, and extreme-fallback `dropped_row_ids`
+stay hot. When `include_digest` is false a valid digest is excluded and recorded in the manifest as
 `digest_disabled`; when the newest leaf digest exists but its hash no longer matches the active
-rows it is excluded and recorded as `digest_stale`; in either case, and also when no active digest
-exists, consolidated active rows are included too so active memory is never silently omitted. The
+rows it is excluded and recorded as `digest_stale`; with no enabled valid digest all active rows,
+consolidated included, are eligible so active memory is never silently omitted. When non-covered
+rows fill the limit the newest active rows are selected directly and the digest is reported
+truncated (`memory_limit`). The
 **budget** is not this level's: `run_budget_tx` and the invoke precheck are the #526 lane's
 `v1-p75-1`/`v1-w4a-1`, and `ReleaseLimits.max_tokens` remains that gate's residual.
 
@@ -1927,8 +1937,8 @@ Two consequences are part of the design, not accidents:
 
 - **`approval` is never pruned.** `0012` re-created `approval.run_id` as `ON DELETE SET NULL`, so a pruned run
   detaches and the human decision — with `approval_decision.note`, which exists nowhere else — survives. A
-  `run_step` row goes the other way: **S11 must declare `run_step.run_id ON DELETE CASCADE`**, and `run.prune`
-  then carries the steps for free.
+  `run_step` row goes the other way: `run_step.run_id` is `ON DELETE CASCADE` (implemented in migration
+  0218), so `run.prune` carries the steps for free.
 - A run whose gate is still `pending` is **skipped**: `uq_appr_pending` is partial on
   `(tenant_id, run_id, gate) WHERE status = 'pending'`, and a detached NULL `run_id` would defeat it.
 

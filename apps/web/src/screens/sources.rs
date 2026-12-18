@@ -20,7 +20,6 @@
 //! `eval_cases.create` action (gated by the manifest).
 
 use leptos::prelude::*;
-use leptos_router::components::A;
 use serde_json::Value;
 
 use crate::api::{ApiError, InvokeOptions};
@@ -374,8 +373,6 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                 <thead><tr><th>"Key"</th><th>"Kind"</th><th>"Status"</th><th>"Intake"</th><th></th></tr></thead>
                                 <tbody>
                                     {rows.into_iter().map(|row| {
-                                        let raw_id = text(&row, "id");
-                                        let id = if raw_id == "—" { text(&row, "key") } else { raw_id };
                                         view! {
                                             <tr>
                                                 <td><strong>{text(&row, "key")}</strong></td>
@@ -383,9 +380,9 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                                 <td><StatusPill status=text(&row, "status")/></td>
                                                 <td class="mono">{short(&text(&row, "intake_id"))}</td>
                                                 <td>
-                                                    <A href=format!("/evals?subject=completions&id={id}") attr:class="btn small">
-                                                        "Evaluate"
-                                                    </A>
+                                                    <span class="muted" data-testid="source-asset-eval-none">
+                                                        "No eval subject kind covers authored assets yet."
+                                                    </span>
                                                 </td>
                                             </tr>
                                         }

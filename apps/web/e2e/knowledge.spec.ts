@@ -132,11 +132,10 @@ test("memory recalls a work package and refuses a lesson with one evidence ref",
 
 // conveyor#2736 — the knowledge workbench carries the source inspector (the seven-state chain
 // and passages) and the memory record lifecycle (Current / History / Derivation, successor and
-// exclusion reason). The reads are the #2671 record model; while that is in flight the manifest
-// and the two read responses are injected at the network seam so the screen's rendering is the
-// subject, with the exact output shapes #2671 serves (`sources.list`, `memory.records_list`,
-// `memory.record_get`). Once the actions are on main the manifest entries are already present
-// and the same assertions hold.
+// exclusion reason). The record read model (`sources.list`, `memory.records_list`,
+// `memory.record_get`) and the curation actions are on this branch; the test still injects the
+// manifest entries and the read responses at the network seam so the screen's rendering is the
+// subject, with the exact output shapes those actions serve.
 test("@verify=KN1.1 the source inspector and memory lifecycle views render their records", async ({
   page,
 }) => {
@@ -225,10 +224,14 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
     const present = new Set(body.actions.map((entry) => entry.name));
     for (const name of [
       "sources.list",
+      "authoring.assets",
       "memory.records_list",
       "memory.record_get",
       "memory.record_supersede",
       "memory.record_exclude",
+      "lessons.propose",
+      "lessons.review",
+      "lessons.promote",
     ]) {
       if (!present.has(name)) body.actions.push({ name });
     }
@@ -239,6 +242,26 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({ output: { items: [source], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/authoring.assets/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              id: "00000000-0000-4000-8000-000000002742",
+              key: "e2e-asset-2736",
+              kind: "document",
+              status: "draft",
+              intake_id: "00000000-0000-4000-8000-000000002743",
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
     }),
   );
   await page.route("**/api/actions/memory.records_list/invocations", (route) =>
@@ -286,6 +309,15 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
   await expect(passages).toContainText("A rollback restores the previous release pin.");
   await expect(passages).toContainText("reviewed");
   await expect(passages).toContainText("enabled");
+  // The authored asset row carries a muted note: no eval subject kind covers authored assets.
+  const assetRow = page
+    .locator('[data-testid="sources-catalogue"] tbody tr')
+    .filter({ hasText: "e2e-asset-2736" });
+  await expect(assetRow).toBeVisible();
+  await expect(assetRow.getByTestId("source-asset-eval-none")).toBeVisible();
+  await expect(
+    page.locator('a[href^="/evals?subject=copilot"], a[href^="/evals?subject=completions"]'),
+  ).toHaveCount(0);
 
   await page.goto("/knowledge/memory");
   await expect(page.locator('[data-testid="memory-record-lifecycle"]')).toBeVisible();
@@ -301,6 +333,9 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
   await expect(page.getByTestId("memory-record-exclusion-reason")).toContainText(
     "superseded by a corrected work-package claim",
   );
+  await expect(
+    page.locator('a[href^="/evals?subject=copilot"], a[href^="/evals?subject=completions"]'),
+  ).toHaveCount(0);
 });
 
 test("memory workbench remembers, expires and rebuilds the digest (preview → confirm)", async ({
@@ -351,6 +386,7 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   const digestInputs: unknown[] = [];
   const excludeInputs: unknown[] = [];
   const supersedeInputs: unknown[] = [];
+  const lessonReplyId = "00000000-0000-4000-8000-00000000a006";
 
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
@@ -366,11 +402,28 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
       "memory.record_exclude",
       "memory.record_supersede",
       "memory.digest_rebuild",
+      "lessons.propose",
+      "lessons.review",
+      "lessons.promote",
     ]) {
       if (!present.has(name)) body.actions.push({ name });
     }
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
+  await page.route("**/api/actions/lessons.propose/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          id: lessonReplyId,
+          statement: "A lesson from the workbench",
+          state: "proposed",
+          independent_count: 2,
+        },
+      }),
+    }),
+  );
   await page.route("**/api/actions/memory.recall/invocations", (route) =>
     route.fulfill({
       status: 200,
@@ -601,6 +654,17 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   await expect(
     inspector.locator('label.field:has-text("Exclusion reason") input'),
   ).toHaveValue("");
+
+  // A lesson row offers no Evaluate link: no eval subject kind covers lessons yet.
+  await page.locator('label.field:has-text("Statement") input').fill("A lesson from the workbench");
+  await page.locator('label.field:has-text("Evidence 1") input').fill(cardId);
+  await page.locator('label.field:has-text("Evidence 2") input').fill(secondId);
+  await page.getByRole("button", { name: "Propose" }).click();
+  await expect(page.getByTestId("memory-lesson")).toContainText("proposed");
+  await expect(page.getByTestId("memory-lesson-eval-none")).toBeVisible();
+  await expect(
+    page.locator('a[href^="/evals?subject=copilot"], a[href^="/evals?subject=completions"]'),
+  ).toHaveCount(0);
 });
 
 test("a truncated recall and digest rebuild render the truncation notices", async ({ page }) => {
@@ -635,6 +699,9 @@ test("a truncated recall and digest rebuild render the truncation notices", asyn
       "memory.records_list",
       "memory.record_get",
       "memory.digest_rebuild",
+      "lessons.propose",
+      "lessons.review",
+      "lessons.promote",
     ]) {
       if (!present.has(name)) body.actions.push({ name });
     }
@@ -724,6 +791,96 @@ test("a truncated recall and digest rebuild render the truncation notices", asyn
   await expect(page.getByTestId("memory-digest-summary")).toContainText("truncated true");
 });
 
+test("a derived digest record renders the digest gates instead of successor or expiry forms", async ({
+  page,
+}) => {
+  const recordId = "00000000-0000-4000-8000-00000000d001";
+  const cardId = "00000000-0000-4000-8000-00000000d002";
+  const record = {
+    id: recordId,
+    record_kind: "work_package_memory",
+    kind: "digest",
+    taxonomy: "summary",
+    status: "active",
+    body: "work-package: 00000000-0000-4000-8000-00000000d002\n- [fact/human#row] A derived digest.",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T08:00:00Z",
+      valid_from: "2026-12-15T08:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: null },
+    exclusion: null,
+    card_id: cardId,
+    created_at: "2026-12-15T08:00:00Z",
+    source: "system",
+  };
+
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions ??= [];
+    const present = new Set(body.actions.map((entry) => entry.name));
+    for (const name of [
+      "memory.records_list",
+      "memory.record_get",
+      "memory.record_supersede",
+      "memory.record_expire",
+    ]) {
+      if (!present.has(name)) body.actions.push({ name });
+    }
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.route("**/api/actions/memory.records_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [record], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/memory.record_get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          record,
+          successor: null,
+          successors: [],
+          exclusion: null,
+          exclusion_reason: null,
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/knowledge/memory");
+  const lifecycle = page.getByTestId("memory-record-lifecycle");
+  await expect(lifecycle).toBeVisible();
+  await lifecycle
+    .getByTestId("memory-record-row")
+    .first()
+    .getByRole("button", { name: "Inspect" })
+    .click();
+  const inspector = page.getByTestId("memory-record-inspector");
+  await expect(inspector).toBeVisible();
+  await expect(inspector).toContainText("A derived digest.");
+  // Both curation actions are in the manifest, yet a digest is neither superseded nor expired:
+  // the gates explain why and the successor and expiry forms stay absent.
+  await expect(inspector.getByTestId("memory-record-supersede-digest-gate")).toContainText(
+    "cannot be superseded",
+  );
+  await expect(inspector.getByTestId("memory-record-expire-digest-gate")).toContainText(
+    "cannot be expired",
+  );
+  await expect(inspector.getByTestId("memory-record-supersede-gate")).toHaveCount(0);
+  await expect(inspector.getByTestId("memory-record-expire-gate")).toHaveCount(0);
+  await expect(inspector.locator('label.field:has-text("Successor body") input')).toHaveCount(0);
+  await expect(inspector.locator('label.field:has-text("Valid until") input')).toHaveCount(0);
+  await expect(inspector.getByRole("button", { name: "Add successor" })).toHaveCount(0);
+  await expect(inspector.getByRole("button", { name: "Set validity" })).toHaveCount(0);
+});
+
 test("a stale-success memory mutation still refreshes the list without touching the newly selected record", async ({
   page,
 }) => {
@@ -767,6 +924,7 @@ test("a stale-success memory mutation still refreshes the list without touching 
     source: "human",
   };
   let recordAExcluded = false;
+  let recordBSuperseded = false;
   let recordsListCalls = 0;
   let excludeArrivedResolve: () => void = () => {};
   const excludeArrived = new Promise<void>((resolve) => {
@@ -776,13 +934,26 @@ test("a stale-success memory mutation still refreshes the list without touching 
   const excludeReleased = new Promise<void>((resolve) => {
     releaseExclude = resolve;
   });
+  let supersedeArrivedResolve: () => void = () => {};
+  const supersedeArrived = new Promise<void>((resolve) => {
+    supersedeArrivedResolve = resolve;
+  });
+  let releaseSupersede: () => void = () => {};
+  const supersedeReleased = new Promise<void>((resolve) => {
+    releaseSupersede = resolve;
+  });
 
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as { actions?: { name: string }[] };
     body.actions ??= [];
     const present = new Set(body.actions.map((entry) => entry.name));
-    for (const name of ["memory.records_list", "memory.record_get", "memory.record_exclude"]) {
+    for (const name of [
+      "memory.records_list",
+      "memory.record_get",
+      "memory.record_exclude",
+      "memory.record_supersede",
+    ]) {
       if (!present.has(name)) body.actions.push({ name });
     }
     await route.fulfill({ response, body: JSON.stringify(body) });
@@ -800,10 +971,20 @@ test("a stale-success memory mutation still refreshes the list without touching 
           },
         }
       : recordA;
+    const second = recordBSuperseded
+      ? {
+          ...recordB,
+          status: "superseded",
+          supersession: {
+            supersedes_id: null,
+            superseded_by: "00000000-0000-4000-8000-00000000b005",
+          },
+        }
+      : recordB;
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ output: { items: [first, recordB], next_cursor: null } }),
+      body: JSON.stringify({ output: { items: [first, second], next_cursor: null } }),
     });
   });
   await page.route("**/api/actions/memory.record_get/invocations", (route) => {
@@ -841,6 +1022,16 @@ test("a stale-success memory mutation still refreshes the list without touching 
       }),
     });
   });
+  await page.route("**/api/actions/memory.record_supersede/invocations", async (route) => {
+    supersedeArrivedResolve();
+    await supersedeReleased;
+    recordBSuperseded = true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { ...recordB, status: "superseded" } }),
+    });
+  });
 
   await page.goto("/knowledge/memory");
   const lifecycle = page.getByTestId("memory-record-lifecycle");
@@ -875,6 +1066,31 @@ test("a stale-success memory mutation still refreshes the list without touching 
   await expect(inspector).toContainText("Second claim for record B.");
   await expect(page.getByTestId("memory-record-notice")).toHaveCount(0);
   await expect(bReason).toHaveValue("B's own draft reason");
+
+  // A stale supersede success on B likewise refreshes the list without touching A's notice or
+  // successor draft.
+  await inspector
+    .locator('label.field:has-text("Successor body") input')
+    .fill("B's own successor draft");
+  await inspector
+    .locator('label.field:has-text("Supersession reason") input')
+    .fill("B's own supersession reason");
+  const callsBeforeSupersede = recordsListCalls;
+  await inspector.getByRole("button", { name: "Add successor" }).click();
+  await supersedeArrived;
+
+  // Select record A while B's supersede response is still in flight.
+  await rowA.getByRole("button", { name: "Inspect" }).click();
+  await expect(inspector).toContainText("First claim for record A.");
+  const aSuccessor = inspector.locator('label.field:has-text("Successor body") input');
+  await aSuccessor.fill("A's own successor draft");
+  releaseSupersede();
+
+  await expect(rowB).toContainText("superseded");
+  expect(recordsListCalls).toBeGreaterThan(callsBeforeSupersede);
+  await expect(inspector).toContainText("First claim for record A.");
+  await expect(page.getByTestId("memory-record-notice")).toHaveCount(0);
+  await expect(aSuccessor).toHaveValue("A's own successor draft");
 });
 
 test("measure renders the retained instruments", async ({ page }) => {

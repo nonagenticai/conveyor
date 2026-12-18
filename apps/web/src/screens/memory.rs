@@ -20,7 +20,6 @@
 //! digest.
 
 use leptos::prelude::*;
-use leptos_router::components::A;
 use serde_json::{Value, json};
 
 use crate::api::{ApiError, InvokeOptions};
@@ -606,7 +605,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             </div>
                                         })}
                                         {if hot.is_empty() {
-                                            view! { <Empty message="No hot row exists for this card: no run has recorded a fact, attempt, decision or blocker yet.".to_owned()/> }.into_any()
+                                            view! { <Empty message="No hot row is active for this card: nothing has been remembered yet, or every row is excluded, superseded or expired.".to_owned()/> }.into_any()
                                         } else {
                                             view! {
                                                 <table class="table">
@@ -640,67 +639,113 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                         "The lesson family exposes propose, review and promote; the screen shows the
                         lesson each call returns (T8)."
                     </p>
-                    <form class="toolbar" on:submit=move |event| {
-                        event.prevent_default();
-                        propose(());
-                    }>
-                        <label class="field">
-                            <span>"Statement"</span>
-                            <input type="text" placeholder="what the organisation should learn"
-                                prop:value=move || statement.get()
-                                on:input=move |event| set_statement.set(event_target_value(&event))/>
-                        </label>
-                        <label class="field">
-                            <span>"Evidence 1"</span>
-                            <select on:change=move |event| set_kind_one.set(event_target_value(&event))>
-                                <option value="card">"card"</option>
-                                <option value="run">"run"</option>
-                            </select>
-                            <input type="text" placeholder="card or run UUID"
-                                prop:value=move || ref_one.get()
-                                on:input=move |event| set_ref_one.set(event_target_value(&event))/>
-                        </label>
-                        <label class="field">
-                            <span>"Evidence 2"</span>
-                            <select on:change=move |event| set_kind_two.set(event_target_value(&event))>
-                                <option value="run">"run"</option>
-                                <option value="card">"card"</option>
-                            </select>
-                            <input type="text" placeholder="a different card or run UUID"
-                                prop:value=move || ref_two.get()
-                                on:input=move |event| set_ref_two.set(event_target_value(&event))/>
-                        </label>
-                        <button class="btn" type="submit" disabled=move || busy.get()>"Propose"</button>
-                    </form>
+                    {move || {
+                        if !ctx.has_action("lessons.propose") {
+                            return view! {
+                                <p class="muted" data-testid="memory-lessons-propose-gate">
+                                    "lessons.propose is not in this role's manifest; no lesson can be proposed from this screen."
+                                </p>
+                            }.into_any();
+                        }
+                        view! {
+                            <form class="toolbar" on:submit=move |event| {
+                                event.prevent_default();
+                                propose(());
+                            }>
+                                <label class="field">
+                                    <span>"Statement"</span>
+                                    <input type="text" placeholder="what the organisation should learn"
+                                        prop:value=move || statement.get()
+                                        on:input=move |event| set_statement.set(event_target_value(&event))/>
+                                </label>
+                                <label class="field">
+                                    <span>"Evidence 1"</span>
+                                    <select on:change=move |event| set_kind_one.set(event_target_value(&event))>
+                                        <option value="card">"card"</option>
+                                        <option value="run">"run"</option>
+                                    </select>
+                                    <input type="text" placeholder="card or run UUID"
+                                        prop:value=move || ref_one.get()
+                                        on:input=move |event| set_ref_one.set(event_target_value(&event))/>
+                                </label>
+                                <label class="field">
+                                    <span>"Evidence 2"</span>
+                                    <select on:change=move |event| set_kind_two.set(event_target_value(&event))>
+                                        <option value="run">"run"</option>
+                                        <option value="card">"card"</option>
+                                    </select>
+                                    <input type="text" placeholder="a different card or run UUID"
+                                        prop:value=move || ref_two.get()
+                                        on:input=move |event| set_ref_two.set(event_target_value(&event))/>
+                                </label>
+                                <button class="btn" type="submit" disabled=move || busy.get()>"Propose"</button>
+                            </form>
+                        }.into_any()
+                    }}
 
-                    <form class="toolbar" on:submit=move |event| {
-                        event.prevent_default();
-                        review(());
-                    }>
-                        <label class="field">
-                            <span>"Lesson id"</span>
-                            <input type="text" placeholder="the proposed lesson UUID"
-                                prop:value=move || lesson_id.get()
-                                on:input=move |event| set_lesson_id.set(event_target_value(&event))/>
-                        </label>
-                        <label class="field">
-                            <span>"Decision"</span>
-                            <select on:change=move |event| set_decision.set(event_target_value(&event))>
-                                <option value="approve">"approve"</option>
-                                <option value="reject">"reject"</option>
-                            </select>
-                        </label>
-                        <label class="field">
-                            <span>"Note"</span>
-                            <input type="text" placeholder="the reviewer's note"
-                                prop:value=move || note.get()
-                                on:input=move |event| set_note.set(event_target_value(&event))/>
-                        </label>
-                        <button class="btn" type="submit" disabled=move || busy.get()>"Review"</button>
-                        <button class="btn" type="button" disabled=move || busy.get() on:click=move |_| promote(())>
-                            "Promote"
-                        </button>
-                    </form>
+                    {move || {
+                        if !ctx.has_action("lessons.review") && !ctx.has_action("lessons.promote") {
+                            return view! {
+                                <p class="muted" data-testid="memory-lessons-review-gate">
+                                    "lessons.review and lessons.promote are not in this role's manifest; the lesson lifecycle is read-only for this role."
+                                </p>
+                            }.into_any();
+                        }
+                        view! {
+                            <form class="toolbar" on:submit=move |event| {
+                                event.prevent_default();
+                                if ctx.has_action("lessons.review") {
+                                    review(());
+                                }
+                            }>
+                                <label class="field">
+                                    <span>"Lesson id"</span>
+                                    <input type="text" placeholder="the proposed lesson UUID"
+                                        prop:value=move || lesson_id.get()
+                                        on:input=move |event| set_lesson_id.set(event_target_value(&event))/>
+                                </label>
+                                <label class="field">
+                                    <span>"Decision"</span>
+                                    <select on:change=move |event| set_decision.set(event_target_value(&event))>
+                                        <option value="approve">"approve"</option>
+                                        <option value="reject">"reject"</option>
+                                    </select>
+                                </label>
+                                <label class="field">
+                                    <span>"Note"</span>
+                                    <input type="text" placeholder="the reviewer's note"
+                                        prop:value=move || note.get()
+                                        on:input=move |event| set_note.set(event_target_value(&event))/>
+                                </label>
+                                {move || {
+                                    if ctx.has_action("lessons.review") {
+                                        view! { <button class="btn" type="submit" disabled=move || busy.get()>"Review"</button> }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-lessons-review-gate">
+                                                "lessons.review is not in this role's manifest; a lesson cannot be reviewed from this screen."
+                                            </p>
+                                        }.into_any()
+                                    }
+                                }}
+                                {move || {
+                                    if ctx.has_action("lessons.promote") {
+                                        view! {
+                                            <button class="btn" type="button" disabled=move || busy.get() on:click=move |_| promote(())>
+                                                "Promote"
+                                            </button>
+                                        }.into_any()
+                                    } else {
+                                        view! {
+                                            <p class="muted" data-testid="memory-lessons-promote-gate">
+                                                "lessons.promote is not in this role's manifest; a lesson cannot be promoted from this screen."
+                                            </p>
+                                        }.into_any()
+                                    }
+                                }}
+                            </form>
+                        }.into_any()
+                    }}
 
                     {move || match lesson.get() {
                         None => view! { <p class="muted">"The lifecycle is proposed → reviewed → promoted (or rejected)."</p> }.into_any(),
@@ -717,9 +762,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             <td class="num">{int(&body, "independent_count")}</td>
                                             <td>{text(&body, "statement")}</td>
                                             <td>
-                                                <A href=format!("/evals?subject=copilot&id={lesson_id}") attr:class="btn small">
-                                                    "Evaluate"
-                                                </A>
+                                                <span class="muted" data-testid="memory-lesson-eval-none">
+                                                    "No eval subject kind covers lessons yet."
+                                                </span>
                                             </td>
                                         </tr>
                                     </tbody>

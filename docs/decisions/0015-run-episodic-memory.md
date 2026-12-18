@@ -93,11 +93,16 @@ answers; the fix makes hot mean the record in both reads.
 The decision above stands; the implementation later added:
 
 - **Digest validity and selection fallback.** The card's hot selection is the newest active
-  kind-matching rows. Un-consolidated rows alone are selected only while a valid active leaf digest
-  covers the card — an active leaf whose metadata `content_hash` matches the hash of the current
-  active non-digest rows, computed in one MVCC snapshot. When no valid active digest exists
-  (missing, inactive, retired or hash-stale), consolidated active rows are included too. A rejected
-  stale digest candidate is recorded in the manifest as `excluded` with code `digest_stale`; when
+  kind-matching rows. A digest is injected only when its recorded `content_hash` matches the hash of
+  the current active non-digest rows, computed in one MVCC snapshot. While the selector enables a
+  valid active leaf digest, only the rows that digest actually rendered are suppressed — exactly its
+  stored `meta.row_ids` (a legacy digest without a readable `row_ids` array falls back to suppressing
+  every row with `consolidated_at IS NOT NULL`); rows dropped by the extreme fallback
+  (`meta.dropped_row_ids`) are not in `row_ids` and stay hot. When no valid active digest exists
+  (missing, inactive, retired or hash-stale) or `include_digest` is false, all active rows,
+  consolidated included, are eligible. When non-covered rows fill the limit the newest active rows
+  are selected directly and the digest is reported truncated (`memory_limit`). A rejected stale
+  digest candidate is recorded in the manifest as `excluded` with code `digest_stale`; when
   `include_digest` is false a valid digest is excluded (`digest_disabled`) and active rows,
   consolidated included, are included (a stale candidate is still recorded as `digest_stale`).
 - **Framed and escaped data.** Prior steps render under the literal subheading

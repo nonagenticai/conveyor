@@ -508,11 +508,16 @@ kind (`mcp` for the agent's licence principal), never a hard-coded name list.
   successor row; `memory.record_expire` updates the validity window
   (`valid_from`/`valid_until`) and `meta.expiry_reason` in place; `memory.record_exclude` appends an exclusion row.
   The `memory.consolidate` job and the `memory.digest_rebuild` action may append one `kind='digest'` row and stamp
-  `consolidated_at`; and the run's terminal transition may append one `kind='attempt'`, `source='system'` row for a
-  terminal root run of a card (the runtime's record of the attempt, written through
-  `store::memory::insert_memory_tx` in the same transaction — S21 step 6, CONTRACT §24). Nothing else writes SQL. A
-  copilot turn or an `agent.run` step can record what it learned by invoking `memory.remember`, never by SQL (no
-  automatic caller exists beyond the action and `cards.assign`). Hot rows are the record; the digest is derived.
+  `consolidated_at` — or, when the active set is empty and a prior active digest exists, retire it with an
+  empty-state retirement row (`kind='digest'`, `meta.empty: true`, `valid_until = valid_from`) that supersedes the
+  old digest; and `record_run_memory` writes `work_package_memory` on every terminal root run of a card (one
+  `kind='attempt'`, `source='system'` row through `store::memory::insert_memory_tx` in the same transaction —
+  S21 step 6, CONTRACT §24; a failed root run also writes an execution lesson through
+  `store::lesson::record_execution_tx` in that transaction, see §24 and `crates/store/src/run.rs:890-970`).
+  Nothing else writes SQL. A copilot turn or an `agent.run` step can record what it learned by invoking
+  `memory.remember`, never by SQL; beyond the action and `cards.assign`, the sanctioned automatic callers are
+  `record_run_memory` (terminal root-run memory) and `record_execution_tx` (failed-root-run execution lessons).
+  Hot rows are the record; the digest is derived.
 - **The copilot is not a work executor.** S10's turn runner is an interactive, user-scoped loop over the same action
   surface. It uses the tenant default model via `completions.create`, records model/tool calls on
   `conversation_turn.meta`, and needs no `capability_agent`. A card-scoped turn may read the card's capability for
@@ -933,12 +938,17 @@ guard (`crates/store/src/run.rs`). This is the sanctioned runtime writer named i
 record lifecycle actions in §17 curate existing rows).
 
 **What a card's run reads back.** The prompt's memory source selects the card's newest active
-kind-matching hot rows (`[attempt/system#<id>] …`): un-consolidated rows while a valid active leaf
-digest covers the card — an active digest whose metadata `content_hash` matches the hash of the
-current active non-digest rows, both read in one MVCC snapshot — and all active rows, consolidated
-included, when no valid active digest exists (missing, inactive, retired or hash-stale). The
-compiled text is never stored; the row ids are part of the prompt hash, and the digest is derived,
-never the record.
+kind-matching hot rows (`[attempt/system#<id>] …`). While the selector enables a valid active leaf
+digest — an active digest whose metadata `content_hash` matches the hash of the current active
+non-digest rows, both read in one MVCC snapshot — the rows that digest actually rendered are
+suppressed: exactly the ids in its stored `meta.row_ids`; a legacy digest without a readable
+`row_ids` array falls back to suppressing every row with `consolidated_at IS NOT NULL`, and rows
+dropped by the extreme fallback (`meta.dropped_row_ids`) are never in `row_ids` and stay hot. When
+no valid active digest exists (missing, inactive, retired or hash-stale) or `include_digest` is
+false, all active rows, consolidated included, are eligible. When non-covered rows fill the limit
+the newest active rows are selected directly and the digest is reported truncated (`memory_limit`).
+The compiled text is never stored; the row ids are part of the prompt hash, and the digest is
+derived, never the record.
 
 **Every terminal path records it.** A process run (`process_runs.start`) reaches the same row
 through its own terminal paths — `process.step` finishes through `transition_run_tx`/`fail_run_tx` —
@@ -959,16 +969,20 @@ newest active hot rows, then at most one digest. The spec's four sources are unc
 run-scoped class is the one §4.5 named and the compiler did not read.
 
 **Memory selection and digest validity.** Hot rows are the card's newest active kind-matching rows
-up to `limit` (default 8, maximum 32), rendered oldest first. While a valid active leaf digest
-covers the card — an active leaf whose metadata `content_hash` equals the hash of the current
-active non-digest rows, computed in one MVCC snapshot — only rows consolidation has not yet stamped
-(`consolidated_at IS NULL`) are hot; when no valid active digest exists (missing, inactive, retired
-or hash-stale) consolidated active rows are included too, so active memory is never silently
-omitted. A digest is injected only when its recorded `content_hash` matches the current active
-rows; a rejected stale digest candidate is recorded in the manifest as `decision: excluded`,
-`code: digest_stale`. When `include_digest` is false a valid digest is excluded
-(`decision: excluded`, `code: digest_disabled`) and active rows, consolidated included, are
-included; a stale candidate is still recorded as `digest_stale`.
+up to `limit` (default 8, maximum 32), rendered oldest first. A digest is injected only when its
+recorded `content_hash` matches the current active rows, computed in one MVCC snapshot. While the
+selector enables a valid active leaf digest, only the rows that digest rendered are suppressed:
+exactly the ids in its stored `meta.row_ids` (a legacy digest without a readable `row_ids` array
+falls back to `consolidated_at IS NOT NULL`), so rows dropped by the extreme fallback
+(`meta.dropped_row_ids`) stay hot and no active row is silently lost. With no enabled valid digest
+(missing, inactive, retired or hash-stale, or `include_digest` false), all active rows including
+consolidated ones are eligible; with an enabled valid digest, the rows not covered by its `row_ids`
+are the candidates, and when those non-covered rows fill the limit the newest active rows are
+selected directly while the digest is reported truncated (`decision: truncated`,
+`code: memory_limit`). A rejected stale digest candidate is recorded in the manifest as
+`decision: excluded`, `code: digest_stale`. When `include_digest` is false a valid digest is
+excluded (`decision: excluded`, `code: digest_disabled`) and active rows, consolidated included,
+are included; a stale candidate is still recorded as `digest_stale`.
 
 **Manifest vocabulary.** Store selection emits `kind: "memory"` entries: `included`/`selected`
 (rows), `included`/`digest` (the digest, with `truncated` and `metadata`), `truncated`/`memory_limit`,

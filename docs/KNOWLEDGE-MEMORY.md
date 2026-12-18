@@ -30,7 +30,7 @@ This document defines the four things the rewrite needs, in the owner's own spli
 | **Capability** | a named unit of ability: what the organisation can do (design, build, test, govern, operate). It is an aggregate, not a label. | `capability` |
 | **Capability agent** | the configured executor of a capability: model, prompt, parameters, permitted actions, limits, and the knowledge/memory bindings it may use. | `capability_agent` |
 | **Work package** | the unit an agent works on: **the card** in its list, plus the runs it spawns. The card id is the work-package id — no second identity. | `card` |
-| **Procedure** | executable documentation for one path through a capability: ordered steps, each an action plus an optional gate. | `procedure`, `procedure_step` (S11) |
+| **Procedure** | executable documentation for one path through a capability: ordered steps, each an action plus an optional gate. | `process`, `process_step` (S11; renamed from `procedure`/`procedure_step` in migration 0035) |
 | **Capability maturity** | a computed grade (C0–C5) from evidence, never a stored opinion. | computed from execution history |
 
 ## 3. The model
@@ -55,8 +55,8 @@ capability            id, tenant_id, code (natural key), label, description,
 capability_relation   from_capability_id, to_capability_id, kind ∈ requires|enables|concern
 ```
 
-`code` is the stable key. S08's planned `project_capability.capability_code` remains a text reference to it (S08 is
-not built; when it is, it may promote to an FK).
+`code` is the stable key. S08's `project_capability` table (created in migration 0008, dropped in 0011 as unused) is
+not live; if a project-to-capability link is added later it may promote to an FK.
 
 **The ontology** is the directed graph `capability → procedure → step → action|gate`, plus `capability_relation`
 between capabilities. A procedure may belong to a capability directly (`procedure.capability_id`) or through its
@@ -159,8 +159,8 @@ notes make that collision likely; a card-id header makes every digest unique.
 Digest size is bounded in bytes (64 KiB): individual row bodies are shortened first (UTF-8-safe) with a
 deterministic ` [truncated]` marker; only in the extreme case where even the empty prefixes cannot fit are the
 oldest rows dropped (their ids are recorded in `dropped_row_ids`), and the digest meta records `truncated`,
-`rows_offered`, `rows_kept` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
-silent. Only the rendered rows are stamped `consolidated_at`; a dropped row (extreme fallback) is not stamped by this write and keeps any earlier stamp (a never-stamped dropped row stays active and un-stamped, and is offered again by the next consolidation). The `content_hash` is a SHA-256 over the active rows ordered by `(created_at, id)` and covers each row's id, kind, source, `created_at` (microseconds), body length and untruncated body (not `card_id`, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
+`rows_offered`, `rows_kept`, `row_ids`, `last_row_id` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
+silent. Prompt selection suppresses exactly the rows in a valid active digest's `meta.row_ids` (a legacy digest without a readable `row_ids` array falls back to `consolidated_at IS NOT NULL`), so rows in `dropped_row_ids` stay hot. Only the rendered rows are stamped `consolidated_at`; a dropped row (extreme fallback) is not stamped by this write and keeps any earlier stamp (a never-stamped dropped row stays active and un-stamped, and is offered again by the next consolidation). The `content_hash` is a SHA-256 over the active rows ordered by `(created_at, id)` and covers each row's id, kind, source, `created_at` (microseconds), body length and untruncated body (not `card_id`, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
 
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
 `DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new
@@ -207,8 +207,10 @@ window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place, recording
 `kind='digest'` row superseding the previous digest and stamp the rendered rows (or, when the active set is
 empty and an active digest exists, retire it with the empty-state marker above); a rebuild previews a dry run
 (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step
-can record what it learned by invoking `memory.remember`, never by SQL (no automatic caller exists beyond the
-action and `cards.assign`); hot rows are the record and the digest is derived.
+can record what it learned by invoking `memory.remember`, never by SQL; beyond the action and `cards.assign`,
+the sanctioned automatic callers are the terminal root run (one `kind='attempt'` row through `record_run_memory`)
+and a failed root run's execution lesson (`record_execution_tx`); hot rows are the record and the digest is
+derived.
 
 ## 9. The binding chain
 
