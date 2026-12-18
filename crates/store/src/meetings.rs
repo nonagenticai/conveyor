@@ -2294,7 +2294,7 @@ pub fn binding_convenes(meta: &Value, meeting_type_key: &str) -> bool {
             Value::String(value) => names_type(value),
             Value::Array(items) => items
                 .iter()
-                .any(|item| item.as_str().is_some_and(|value| names_type(value))),
+                .any(|item| item.as_str().is_some_and(names_type)),
             _ => false,
         };
     }

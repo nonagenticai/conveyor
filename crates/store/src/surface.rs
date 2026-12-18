@@ -165,7 +165,7 @@ fn url_is_allowed(url: &str) -> bool {
         return true;
     }
     if let Some(rest) = url.strip_prefix('/') {
-        return !(rest.starts_with('/') || rest.starts_with('\\'));
+        return !rest.starts_with('/') && !rest.starts_with('\\');
     }
     false
 }
@@ -400,14 +400,16 @@ pub async fn read_question_tx(
             let prompt = description
                 .map(str::to_owned)
                 .unwrap_or_else(|| format!("{} ({})", row.gate, row.kind));
-            let context = row
+            let proposed_answer = row
                 .meta
                 .get("proposed_answer")
                 .and_then(Value::as_str)
                 .map(str::trim)
-                .filter(|text| !text.is_empty())
-                .map(|answer| format!("Proposed answer: {answer}"))
-                .or_else(|| Some(format!("Status: {}", row.status)));
+                .filter(|text| !text.is_empty());
+            let context = Some(match proposed_answer {
+                Some(answer) => format!("Proposed answer: {answer}"),
+                None => format!("Status: {}", row.status),
+            });
             let mut fields = question_fields_from_meta(&row.meta);
             if fields.is_empty() {
                 fields = default_answer_fields();
@@ -465,9 +467,8 @@ pub async fn read_question_tx(
                     if fields.is_empty() {
                         fields = default_answer_fields();
                     }
-                    let context = objective
-                        .clone()
-                        .map(|objective| format!("Request objective: {objective}"));
+                    let context =
+                        objective.map(|objective| format!("Request objective: {objective}"));
                     Ok(Some(QuestionRow {
                         prompt,
                         context,
@@ -1328,7 +1329,7 @@ pub async fn read_outputs_tx(
                     .bind(request_id)
                     .fetch_optional(&mut *conn)
                     .await?;
-                    row.map(|row| row.outputs).unwrap_or(Value::Null)
+                    row.map_or(Value::Null, |row| row.outputs)
                 }
                 None => Value::Null,
             };

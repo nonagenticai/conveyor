@@ -1623,10 +1623,10 @@ async fn conversation_subject_board_tx(
     tenant: TenantId,
     conversation: &Conversation,
 ) -> Result<Option<Uuid>, sqlx::Error> {
-    if let Some(project_id) = conversation.project_id {
-        if let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await? {
-            return Ok(Some(board_id));
-        }
+    if let Some(project_id) = conversation.project_id
+        && let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await?
+    {
+        return Ok(Some(board_id));
     }
     let (Some(kind), Some(subject_id)) = (
         conversation.subject_kind.as_deref(),
@@ -1660,10 +1660,10 @@ async fn conversation_subject_board_tx(
             let Some((project_id, card_id)) = row else {
                 return Ok(None);
             };
-            if let Some(project_id) = project_id {
-                if let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await? {
-                    return Ok(Some(board_id));
-                }
+            if let Some(project_id) = project_id
+                && let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await?
+            {
+                return Ok(Some(board_id));
             }
             match card_id {
                 Some(card_id) => card_board_tx(&mut *conn, tenant, card_id).await,
@@ -1682,10 +1682,10 @@ async fn conversation_subject_board_tx(
             let Some((project_id, scope_kind, scope_id)) = row else {
                 return Ok(None);
             };
-            if let Some(project_id) = project_id {
-                if let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await? {
-                    return Ok(Some(board_id));
-                }
+            if let Some(project_id) = project_id
+                && let Some(board_id) = project_board_tx(&mut *conn, tenant, project_id).await?
+            {
+                return Ok(Some(board_id));
             }
             match (scope_kind.as_deref(), scope_id) {
                 (Some("project"), Some(project_id)) => {
@@ -1781,10 +1781,9 @@ pub async fn resolve_ask_lane_tx(
     }
     if let Some(subject_board) =
         conversation_subject_board_tx(&mut *conn, tenant, conversation).await?
+        && let Some(lane) = live_lane_on_board_tx(&mut *conn, tenant, subject_board).await?
     {
-        if let Some(lane) = live_lane_on_board_tx(&mut *conn, tenant, subject_board).await? {
-            return Ok(lane);
-        }
+        return Ok(lane);
     }
     let fallback: Option<(Uuid, Uuid, Uuid)> = sqlx::query_as(
         "SELECT l.id, l.board_id, b.project_id
@@ -1842,20 +1841,19 @@ pub async fn record_ask_link_tx(
     .execute(&mut *conn)
     .await?;
     if let Some(record) = crate::card::get_card_record_tx(&mut *conn, tenant, card_id).await? {
-        let mut meta = match record.meta.clone() {
-            Value::Object(map) => Value::Object(map),
-            _ => Value::Object(serde_json::Map::new()),
+        let mut map = match record.meta {
+            Value::Object(map) => map,
+            _ => serde_json::Map::new(),
         };
-        if let Value::Object(map) = &mut meta {
-            map.insert(
-                "ask".to_owned(),
-                serde_json::json!({
-                    "conversation_id": conversation_id.to_string(),
-                    "run_id": run_key,
-                    "position_id": position_id.to_string(),
-                }),
-            );
-        }
+        map.insert(
+            "ask".to_owned(),
+            serde_json::json!({
+                "conversation_id": conversation_id.to_string(),
+                "run_id": run_key,
+                "position_id": position_id.to_string(),
+            }),
+        );
+        let meta = Value::Object(map);
         // A concurrent card edit loses the optimistic guard; the conversation link above is the
         // authority for the answer write-back, so a stale card meta is not fatal.
         let _ =
@@ -1937,7 +1935,7 @@ pub async fn ask_link_for_run_tx(
     let Some(conversation_id) = conversation_id else {
         return Ok(None);
     };
-    if linked_run.is_some_and(|linked| linked != run_key) {
+    if linked_run.is_some_and(|linked| linked != run_key.as_str()) {
         return Ok(None);
     }
     Ok(Some(AskLink {
