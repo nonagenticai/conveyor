@@ -355,6 +355,9 @@ DATA=(
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
   "node docs/design/scripts/check-coverage.cjs --self-test"
+  # #3040: the open-unit set excludes closed seed issues and rollup containers; the gate refuses
+  # both, and the studio's linked count reads the filtered set.
+  "bash scripts/ci/tests/coverage_open_units.sh"
   "node docs/design/scripts/check-data.cjs"
   # #3026: the studio Proofs destination renders the published certificates and named gaps.
   "node docs/design/scripts/check-proofs.cjs"
