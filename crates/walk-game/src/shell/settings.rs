@@ -113,11 +113,15 @@ pub(super) fn toggle(commands: &mut Commands, tokens: &Tokens, stack: &mut Modal
         )
     };
     let view = add("hud.view", "Camera  V");
+    let reset = add("hud.reset", "Reset view  R");
     let contrast = add("hud.contrast", "Contrast  F4");
     let zoom_out = add("hud.zoom-out", "Zoom out  [");
     let zoom_in = add("hud.zoom-in", "Zoom in  ]");
     let lab = add("hud.lab", "UI lab  F2");
 
+    commands
+        .entity(reset)
+        .observe(|_: On<Activate>, mut boom: ResMut<Boom>| boom.reset_view());
     commands
         .entity(view)
         .observe(|_: On<Activate>, mut boom: ResMut<Boom>| {

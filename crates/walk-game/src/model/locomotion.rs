@@ -63,15 +63,7 @@ impl GroundMotion {
             WALK_SPEED
         };
         let intent = intent.normalize_or_zero();
-        let acceleration = if intent == Vec2::ZERO { 12.0 } else { 7.5 };
-        let turn_factor = if self.velocity.length_squared() > 0.04 {
-            0.45 + 0.55 * ((self.velocity.normalize().dot(intent) + 1.0) / 2.0)
-        } else {
-            1.0
-        };
-        let desired = intent * speed * turn_factor;
-        let change = (desired - self.velocity).clamp_length_max(acceleration * dt);
-        self.velocity += change;
+        self.velocity = steer_velocity(self.velocity, intent, speed, dt);
         let displacement = self.velocity * dt;
         let (mut x, mut z) = colliders.resolve_with_characters(
             position.x,
@@ -108,8 +100,22 @@ impl GroundMotion {
     }
 }
 
-// Travel equivalents from the source clips, in idle/relaxed/brisk/jog order.
-const CLIP_SPEEDS: [f32; 4] = [0.0, 1.3, 1.7, 2.8];
+/// Shed momentum before pushing off in a new direction. A hard reverse
+/// should have the same stopping distance as releasing the controls.
+fn steer_velocity(velocity: Vec2, intent: Vec2, speed: f32, dt: f32) -> Vec2 {
+    let alignment = if velocity.length_squared() > 0.04 {
+        velocity.normalize().dot(intent)
+    } else {
+        1.0
+    };
+    let turn_factor = 0.45 + 0.55 * ((alignment + 1.0) / 2.0);
+    let desired = intent * speed * turn_factor;
+    let braking = intent == Vec2::ZERO || alignment < -0.5;
+    let acceleration = if braking { 12.0 } else { 7.5 };
+    velocity + (desired - velocity).clamp_length_max(acceleration * dt)
+}
+
+pub mod feet;
 
 /// Stop the shoulder camera at the obstruction this frame and ease out once there is room.
 pub fn recover_boom_distance(previous: f32, clear: f32, dt: f32) -> f32 {
@@ -123,6 +129,7 @@ pub fn recover_boom_distance(previous: f32, clear: f32, dt: f32) -> f32 {
 pub struct Gait {
     pub weights: [f32; 4],
     pub phase: f32,
+    pub stride: f32,
 }
 
 impl Default for Gait {
@@ -130,19 +137,13 @@ impl Default for Gait {
         Self {
             weights: [1.0, 0.0, 0.0, 0.0],
             phase: 0.0,
+            stride: 1.1,
         }
     }
 }
 
 impl Gait {
-    pub fn advance(
-        &mut self,
-        speed: f32,
-        distance: f32,
-        dt: f32,
-        durations: [f32; 4],
-        on_stairs: bool,
-    ) {
+    pub fn advance(&mut self, speed: f32, distance: f32, dt: f32, on_stairs: bool) {
         let moving = ramp(speed, 0.06, 0.52);
         let (brisk, jog) = if on_stairs {
             (1.0, 0.0)
@@ -160,20 +161,14 @@ impl Gait {
             *weight += (target - *weight) * blend;
         }
         if moving > 0.0 {
-            let cycle_distance = if on_stairs {
-                // The source brisk loop contains four steps. Match their cadence
-                // to four treads while the controller follows the flight.
-                super::traversal::STAIR_TREAD * 4.0
+            // One same-foot stride. Shorten slow approaches and avoid the
+            // split stance of the source jog. Each clip spans two strides.
+            self.stride = if on_stairs {
+                2. * super::traversal::STAIR_TREAD
             } else {
-                target
-                    .iter()
-                    .zip(durations)
-                    .zip(CLIP_SPEEDS)
-                    .map(|((&weight, duration), pace)| weight * duration * pace)
-                    .sum::<f32>()
-                    / moving
+                0.85 + 0.53 * ramp(speed, 0.25, 1.65) + 0.66 * jog
             };
-            self.phase = (self.phase + distance / cycle_distance.max(0.1)).rem_euclid(1.0);
+            self.phase = (self.phase + distance / (2. * self.stride)).rem_euclid(1.);
         }
     }
 }
@@ -188,6 +183,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn reversing_a_jog_brakes_before_the_next_push_off() {
+        for hz in [30, 60, 120] {
+            let dt = 1.0 / hz as f32;
+            let mut velocity = Vec2::X * JOG_SPEED;
+            let mut overshoot = 0.;
+            for _ in 0..hz {
+                velocity = steer_velocity(velocity, -Vec2::X, JOG_SPEED, dt);
+                overshoot += velocity.x.max(0.) * dt;
+            }
+            assert!((0.33..0.42).contains(&overshoot));
+            assert_eq!(velocity, -Vec2::X * JOG_SPEED);
+        }
+    }
+
+    #[test]
     fn the_camera_retracts_immediately_and_recovers_at_the_same_rate_across_frame_rates() {
         assert_eq!(recover_boom_distance(3.0, 0.6, 1.0 / 60.0), 0.6);
         let at_30_fps = recover_boom_distance(0.6, 3.0, 1.0 / 30.0);
@@ -200,23 +210,21 @@ mod tests {
 
     #[test]
     fn stopping_releases_the_gait_and_holds_foot_phase() {
-        let durations = [6.0, 2.0, 1.733, 1.467];
         let mut gait = Gait::default();
-        gait.advance(WALK_SPEED, 0.4, 0.25, durations, false);
+        gait.advance(WALK_SPEED, 0.4, 0.25, false);
         assert!(gait.weights[0] < 0.1);
         let phase = gait.phase;
-        gait.advance(0.0, 0.0, 0.35, durations, false);
+        gait.advance(0.0, 0.0, 0.35, false);
         assert!(gait.weights[0] > 0.98);
         assert_eq!(gait.phase, phase);
     }
 
     #[test]
     fn transition_to_jog_preserves_the_cycle_and_normalised_blend() {
-        let durations = [6.0, 2.0, 1.733, 1.467];
         let mut gait = Gait::default();
-        gait.advance(WALK_SPEED, 0.8, 0.5, durations, false);
+        gait.advance(WALK_SPEED, 0.8, 0.5, false);
         let phase = gait.phase;
-        gait.advance(2.2, 0.0, 0.1, durations, false);
+        gait.advance(2.2, 0.0, 0.1, false);
         assert_eq!(gait.phase, phase);
         assert!(gait.weights[2] > 0.0 && gait.weights[3] > 0.0);
         assert!((gait.weights.iter().sum::<f32>() - 1.0).abs() < 1e-5);

@@ -35,11 +35,12 @@ pub fn sync(
     existing: Query<Entity, With<PlatformRoot>>,
     windows: Query<&Window>,
     scale: Res<UiScale>,
-    mut last: Local<Option<(u64, bool)>>,
+    mut last: Local<Option<(u64, bool, bool)>>,
 ) {
     let layout = (
         runtime::revision(),
         style::compact_viewport(&windows, &scale),
+        windows.single().is_ok_and(|w| w.width() / scale.0 < 350.),
     );
     if !existing.is_empty() && *last == Some(layout) && !theme.is_changed() {
         return;
@@ -48,10 +49,10 @@ pub fn sync(
     for entity in &existing {
         commands.entity(entity).despawn();
     }
-    spawn(&mut commands, &theme.tokens, layout.1);
+    spawn(&mut commands, &theme.tokens, layout.1, layout.2);
 }
 
-fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
+fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool, tiny: bool) {
     let (status, title, subtitle) = runtime::with(|rt| {
         let title = match (&rt.principal, rt.status) {
             (_, Status::TenantRequired) => "Choose a workspace".to_string(),
@@ -68,6 +69,12 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
         (rt.status, title, subtitle)
     });
 
+    // A healthy guest session fits next to the location on phones. Keep the
+    // regular scrolling panel for errors, workspace choice and tenant actions.
+    let problem = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text()));
+    let guest = status == Status::SignedOut && problem.is_none() && subtitle.is_none();
+    let beside_location = guest && narrow && !tiny;
+    let horizontal = guest && !beside_location;
     let (background, border) = style::panel_colours(tokens);
     let panel = commands
         .spawn((
@@ -77,19 +84,47 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
             ScrollArea,
             Node {
                 position_type: PositionType::Absolute,
-                top: Val::Px(if narrow { 154.0 } else { 58.0 }),
+                top: Val::Px(if beside_location {
+                    16.
+                } else if narrow {
+                    154.
+                } else {
+                    58.
+                }),
                 right: Val::Px(16.0),
-                width: Val::Px(232.0),
+                width: Val::Px(if beside_location {
+                    116.
+                } else if horizontal {
+                    200.
+                } else {
+                    232.
+                }),
+                flex_direction: if horizontal {
+                    FlexDirection::Row
+                } else {
+                    FlexDirection::Column
+                },
+                align_items: if horizontal {
+                    AlignItems::Center
+                } else {
+                    AlignItems::Stretch
+                },
+                column_gap: Val::Px(8.),
                 max_width: Val::Percent(88.0),
                 max_height: Val::Vh(40.0),
                 overflow: Overflow::scroll_y(),
-                ..style::panel_node(tokens, 9.0)
+                ..style::panel_node(tokens, if guest { 6. } else { 9. })
             },
             background,
             border,
         ))
         .id();
-    let heading = commands.spawn(style::row_node(tokens)).id();
+    let mut heading_node = style::row_node(tokens);
+    if horizontal {
+        heading_node.width = Val::Auto;
+        heading_node.flex_grow = 1.;
+    }
+    let heading = commands.spawn(heading_node).id();
     commands.entity(panel).add_child(heading);
     let dot = commands
         .spawn((
@@ -108,7 +143,17 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
         ))
         .id();
     commands.entity(heading).add_child(dot);
-    let label = style::spawn_line(commands, heading, tokens, TextRole::Body, title);
+    let label = style::spawn_line(
+        commands,
+        heading,
+        tokens,
+        if beside_location {
+            TextRole::Hint
+        } else {
+            TextRole::Body
+        },
+        title,
+    );
     commands.entity(label).insert(Node {
         flex_grow: 1.0,
         min_width: Val::Px(0.0),
@@ -118,12 +163,16 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, subtitle);
     }
 
-    if let Some(problem) = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text())) {
+    if let Some(problem) = problem {
         style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
     }
 
     let mut button_row = style::row_node(tokens);
     button_row.flex_wrap = FlexWrap::Wrap;
+    if horizontal {
+        button_row.width = Val::Auto;
+        button_row.flex_shrink = 0.;
+    }
     let row = commands.spawn(button_row).id();
     commands.entity(panel).add_child(row);
 
@@ -139,6 +188,17 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, narrow: bool) {
                     kind: ButtonKind::Primary,
                 },
             );
+            if narrow {
+                commands
+                    .entity(sign_in)
+                    .entry::<Node>()
+                    .and_modify(move |mut n| {
+                        n.min_height = Val::Px(44.);
+                        if beside_location {
+                            n.flex_grow = 1.;
+                        }
+                    });
+            }
             commands
                 .entity(sign_in)
                 .observe(|_: On<Activate>| runtime::sign_in());

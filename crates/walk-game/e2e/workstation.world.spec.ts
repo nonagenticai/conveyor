@@ -28,6 +28,10 @@ type Game = {
     floor: number;
     avatar: [number, number];
     speed: number;
+    avatarY: number;
+    floorBase: number;
+    yaw: number;
+    firstPerson: boolean;
     prompt: string;
     dialogue: string;
     speakingRoom: string | null;
@@ -39,7 +43,7 @@ type Game = {
   };
   inventory: () => {
     code: string;
-    people: { room: string; name: string; role: string; x: number }[];
+    people: { room: string; name: string; role: string; x: number; z: number }[];
   };
   platform: () => {
     status: string;
@@ -137,8 +141,8 @@ async function walkUntil(
   }
 }
 
-async function expectRoomSheet(page: Page, room = ROOM) {
-  await expect(page).toHaveURL(room === ROOM ? ROOM_URL : new RegExp(`#\\/floor\\/5\\/room\\/${room}$`));
+async function expectRoomSheet(page: Page, room = ROOM, floor = 5) {
+  await expect(page).toHaveURL(room === ROOM ? ROOM_URL : new RegExp(`#/floor/${floor}/room/${room}$`));
   await expect.poll(async () => {
     const state = await inspect(page, "state");
     return { selected: state.selected, sheetOpen: state.sheetOpen };
@@ -611,6 +615,7 @@ test("@verify=W1970.P3.3 a click that cannot act says why", async ({ page }) => 
 });
 
 test("@verify=WALK-STATIONS.2 an O1 workstation opens its own destination on O1", async ({ page }) => {
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
   await page.goto("/");
   await page.waitForFunction(() => {
     const game = (window as unknown as { __walkGame?: Game }).__walkGame;
@@ -736,4 +741,370 @@ test("@verify=G1970.P2.2 a zone chip filters the floor view", async ({ page }) =
   await expect.poll(() => zoneStates(page), { timeout: t(10_000) }).toEqual(
     zonesExcept("kata"),
   );
+});
+
+test("office routines continue while a conversation partner stays in place", async ({ page }, testInfo) => {
+  test.setTimeout(t(90_000));
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
+  await page.goto("/#/floor/5/room/op9");
+  await page.waitForFunction(() => (window as unknown as {__walkGame?: Game}).__walkGame?.platform().status === "signed-out");
+  await expectRoomSheet(page);
+  await clickNode(page, "world.sheet.visit");
+  await expectColleagueContext(page);
+  const initial = (await inspect(page, "inventory")).people;
+  const partner = initial.find(person => person.room === ROOM);
+  expect(partner).toBeDefined();
+  await expect.poll(async () => {
+    const current = (await inspect(page, "inventory")).people;
+    return current.filter(person => {
+      const start = initial.find(other => other.room === person.room);
+      return start && person.room !== ROOM && Math.hypot(person.x - start.x, person.z - start.z) > 0.6;
+    }).length;
+  }, { timeout: t(30_000) }).toBeGreaterThanOrEqual(2);
+  expect((await inspect(page, "inventory")).people.find(person => person.room === ROOM)).toEqual(partner);
+  await expectColleagueContext(page);
+  await page.screenshot({ path: testInfo.outputPath("office.png") });
+});
+
+test("agent visit from search walks to the named colleague and opens related work", async ({ page }, testInfo) => {
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
+  const calls: string[] = [];
+  page.on("request", request => {
+    if (request.url().includes("/invocations")) calls.push(request.url());
+  });
+  await page.goto("/");
+  await page.waitForFunction(() => (window as unknown as {__walkGame?: Game}).__walkGame?.platform().status === "signed-out");
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("Control+Shift+P");
+  await expectFocus(page, "palette.search");
+  await page.keyboard.type("lily banks");
+  await expect.poll(async () => (await inspect(page, "ui")).palette.results).toEqual(["room:5:op9"]);
+  await page.keyboard.press("Enter");
+  await expectRoomSheet(page);
+  await page.screenshot({ path: testInfo.outputPath("station.png") });
+  await clickNode(page, "world.sheet.visit");
+  await expect.poll(async () => (await inspect(page, "state")).prompt).toContain("Walking to Lily Banks");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: testInfo.outputPath("guided-walk.png") });
+  await expectColleagueContext(page);
+  // Let the shoulder camera settle into the conversation.
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: testInfo.outputPath("arrival.png") });
+  await page.keyboard.press("KeyE");
+  await expectRoomSheet(page);
+  await clickNode(page, "world.sheet.ask");
+  await expect.poll(async () => (await inspect(page, "ui")).texts["world.colleague.thread"]).toContain("Sign in");
+  await clickNode(page, "world.colleague.close");
+  await expect.poll(async () => (await inspect(page, "ui")).nodes["world.colleague.thread"]).toBeUndefined();
+  await expectRoomSheet(page);
+  await clickNode(page, "world.sheet.tools");
+  await expect.poll(async () => (await inspect(page, "ui")).texts["world.toolkits"]).toContain("Sign in");
+  await page.screenshot({ path: testInfo.outputPath("workspaces.png") });
+  await clickNode(page, "world.workspace/design/requirements");
+  await expect(page).toHaveURL(/#\/floor\/5\/dest\/design\/requirements$/);
+  expect(calls).toEqual([]);
+});
+
+test.describe("compact agent visit", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("cancel a guided walk by tapping the route prompt", async ({ page }, testInfo) => {
+    await page.route("**/config.json", route => route.fulfill({ json: {} }));
+    await page.goto("/#/floor/5/room/op9");
+    await page.waitForFunction(() => (window as unknown as { __walkGame?: Game }).__walkGame?.platform().status === "signed-out");
+    await expectRoomSheet(page);
+    const tap = async (key: string) => {
+      await expect.poll(async () => (await inspect(page, "ui")).nodes[key]).toBeDefined();
+      const [x, y, w, h] = (await inspect(page, "ui")).nodes[key];
+      await page.touchscreen.tap(x + w / 2, y + h / 2);
+    };
+    await tap("world.sheet.visit");
+    await expect.poll(async () => (await inspect(page, "state")).prompt).toContain("Walking to Lily Banks");
+    await expect.poll(async () => (await inspect(page, "ui")).nodes[SEAT_TAKE]).toBeUndefined();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: testInfo.outputPath("compact-route.png") });
+    await tap("hud.prompt.Esc");
+    await expect.poll(async () => (await inspect(page, "state")).prompt).not.toContain("Walking to");
+    await page.waitForTimeout(500);
+    const stopped = (await inspect(page, "state")).avatar;
+    await page.waitForTimeout(400);
+    expect((await inspect(page, "state")).avatar).toEqual(stopped);
+    expect((await inspect(page, "state")).speakingRoom).toBeNull();
+  });
+
+  for (const mode of ["history", "discover", "records", "denied"]) {
+    const canCall = mode !== "denied";
+    const discovery = mode !== "history";
+    test(`job activity and seat thread with tool calls ${mode} (fixture)`, async ({ page }, testInfo) => {
+      const grants = ["positions.list", "messages.list", "tool_bindings.list", "runs.list", "runs.get", "tool_calls.list"];
+      if (canCall) grants.push("tools.call");
+      if (discovery) grants.push("tools.list", "tools.get");
+      const operation = { toolkit: "models", toolkit_version: 3, tool: "search.by_name", effect: "read", status: "published", summary: "Find models by name." };
+      let completed = false;
+      let messageReads = 0;
+      const calls: unknown[] = [];
+      const tenant = { tenant_id: "visit-tenant", slug: "visit", name: "Visit", role: "member" };
+      const principal = { id: "walker", display_name: "Walker", subject: "dev:walker" };
+      const reads: unknown[] = [];
+      await page.context().addCookies([{ name: "conveyor_dev", value: "visit-fixture", url: "http://127.0.0.1:8977" }]);
+      await page.route("**/config.json", route => route.fulfill({ json: { dev_auth: true } }));
+      await page.route("**/api/me", route => route.fulfill({ json: { principal, memberships: [tenant], active_tenant: tenant } }));
+      await page.route("**/api/actions", route => route.fulfill({ json: {
+        actions: grants.map(name => ({ name, idempotent: name !== "tools.call" })),
+      } }));
+      await page.route("**/api/actions/*/invocations", route => {
+        const request = route.request();
+        const action = new URL(request.url()).pathname.split("/")[3];
+        const input = request.postDataJSON().input;
+        expect(request.headers()["x-active-tenant"]).toBe(tenant.tenant_id);
+        const send = (output: unknown) => route.fulfill({ json: { output } });
+        if (action === "positions.list") return send([
+          { id: "lily", title: "Design", status: "active", binding_id: "design-job", meta: { station: ROOM } },
+        ]);
+        if (action === "decisions.list") return send({ items: [] });
+        if (action === "runs.list") {
+          expect(input).toEqual({ limit: 200 });
+          const run = { status: completed ? "succeeded" : "running", attempt: 1, created_at: "2026-12-16T08:00:00Z", executor_kind: "agent" };
+          return send({ items: [
+            { ...run, id: "foreign", job_binding_id: "other-job" },
+            { ...run, id: "design-1", job_binding_id: "design-job" },
+            { ...run, id: "design-2", job_binding_id: "design-job", status: "succeeded" },
+          ] });
+        }
+        if (action === "tool_calls.list") {
+          expect(["design-1", "design-2"]).toContain(input.run_id);
+          if (discovery) return send({ items: [] });
+          const call = { status: "ok", toolkit_version: 3, latency_ms: 28, input: { secret: "never replay" } };
+          return send({ items: [
+            { ...call, run_id: "foreign", tool: "foreign.tool" },
+            { ...call, run_id: input.run_id, tool: "models.find" },
+          ] });
+        }
+        if (action === "tools.list") {
+          expect(input).toEqual({ page: { limit: 200 } });
+          return send({ items: [
+            { ...operation, toolkit: "other" },
+            { ...operation, toolkit_version: 2 },
+            { ...operation, effect: "write" },
+            operation,
+          ] });
+        }
+        if (action === "tools.get") {
+          expect(input).toEqual({ toolkit: "models", toolkit_version: 3, tool: operation.tool });
+          return send({ ...operation, input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } });
+        }
+        if (action === "tools.call") {
+          calls.push(input);
+          return send({ status: "ok", data: mode === "records"
+            ? { rows: ["First", "Second", "Third", "Fourth"].map((name, id) => ({ id, name })) }
+            : discovery ? { rows: "x".repeat(350), tail: "Finished" } : { count: 2 } });
+        }
+        if (action === "runs.get") return send({ run: { id: input.id, status: "running" } });
+        reads.push({ action, input });
+        if (action === "tool_bindings.list") return send({ items: [
+          { job_binding_id: "design-job", toolkit_key: "models", toolkit_version: 3, enabled: true, effect_ceiling: "read" },
+          { job_binding_id: "other-job", toolkit_key: "unrelated", toolkit_version: 1, enabled: true, effect_ceiling: "write" },
+        ] });
+        if (action === "messages.list") {
+          messageReads++;
+          if (mode === "denied" && messageReads > 1) {
+            const note = { id: "n1", intent: "inform", created_at: "2026-12-16T08:01:00Z" };
+            if (input.cursor === "n1") {
+              return send({ messages: [{ ...note, id: "n2", to_position_id: "lily", body: "Review ready" }] });
+            }
+            return send({ messages: [{ ...note, to_position_id: "another-seat", body: "Wrong seat" }], next_cursor: "n1" });
+          }
+          return send({ messages: [], threads: [] });
+        }
+        return route.abort();
+      });
+      await page.goto("/#/floor/5/room/op9");
+      await page.waitForFunction(count => (window as unknown as {__walkGame?: Game}).__walkGame?.platform().manifestCount === count, grants.length);
+      await expectRoomSheet(page);
+      const tap = async (key: string) => {
+        await expect.poll(async () => (await inspect(page, "ui")).nodes[key]).toBeDefined();
+        const [x, y, w, h] = (await inspect(page, "ui")).nodes[key];
+        await page.touchscreen.tap(x + w / 2, y + h / 2);
+      };
+      const start = (await inspect(page, "state")).avatar;
+      await expect.poll(async () => (await inspect(page, "ui")).texts["world.sheet.job"]).toContain("Latest job · running");
+      await page.screenshot({ path: testInfo.outputPath("compact-station.png") });
+      await tap("world.sheet.tools");
+      await expect.poll(async () => (await inspect(page, "ui")).texts["world.toolkits"]).toBe("models v3 · read");
+      await page.screenshot({ path: testInfo.outputPath("compact-tools.png") });
+      await tap("world.activity.open");
+      await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.run"]).toContain("design-1");
+      await tap("world.activity.older");
+      await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.run"]).toContain("design-2");
+      expect((await inspect(page, "ui")).nodes["world.activity.prepare.0"]).toBeUndefined();
+      await tap("world.activity.newer");
+      await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.run"]).toContain("design-1");
+      await page.screenshot({ path: testInfo.outputPath("history.png") });
+      if (canCall) {
+        if (discovery) {
+          await tap("world.activity.discover");
+          await expect.poll(async () => (await inspect(page, "ui")).nodes["world.activity.operation.0"]).toBeDefined();
+          expect((await inspect(page, "ui")).nodes["world.activity.operation.1"]).toBeUndefined();
+          await page.screenshot({ path: testInfo.outputPath("discovery.png") });
+          await tap("world.activity.operation.0");
+          await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.fields"]).toContain("query (string, required)");
+        } else {
+          await tap("world.activity.prepare.0");
+        }
+        const field = discovery ? "world.activity.call.query" : "world.activity.call.input";
+        await tap(field);
+        await expectFocus(page, field);
+        await page.keyboard.type(discovery ? "flow" : '{"query":"flow"}');
+        await page.screenshot({ path: testInfo.outputPath("prepare.png") });
+        expect(calls).toEqual([]);
+        await tap("world.activity.call.submit");
+        if (mode === "records") {
+          await tap("world.activity.result.open.0");
+          await tap("world.activity.nextResult");
+          await page.screenshot({ path: testInfo.outputPath("rows.png") });
+          await tap("world.activity.result.open.3");
+          await tap("world.activity.result.open.1");
+          await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.result"]).toContain("Fourth");
+          await tap("world.activity.result.up");
+          await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.result.path"]).toContain("Row 4");
+          await tap("world.activity.result.up");
+          await expect.poll(async () => (await inspect(page, "ui")).nodes["world.activity.result.open.3"]).toBeDefined();
+          await tap("world.activity.result.raw");
+          await tap("world.activity.result.browse");
+        } else if (discovery) {
+          await tap("world.activity.nextResult");
+          await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.result"]).toContain("Finished");
+          await tap("world.activity.refresh");
+          await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.run"]).toContain("design-1");
+        } else {
+          await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.status"]).toContain('{"count":2}');
+        }
+        expect(calls).toEqual([{ run_id: "design-1", tool: discovery ? "models.search.by_name" : "models.find", input: { query: "flow" } }]);
+      } else {
+        expect((await inspect(page, "ui")).nodes["world.activity.prepare.0"]).toBeUndefined();
+        await tap("world.activity.discover");
+        await expect.poll(async () => (await inspect(page, "ui")).texts["world.activity.status"]).toContain("cannot submit");
+        expect((await inspect(page, "ui")).nodes["world.activity.operation.0"]).toBeUndefined();
+        expect(calls).toEqual([]);
+      }
+      await tap("world.activity.back");
+      await tap("world.toolbox.close");
+      await expect.poll(async () => (await inspect(page, "ui")).nodes["world.toolbox"]).toBeUndefined();
+      if (mode === "discover") {
+        completed = true;
+        await expect.poll(async () => (await inspect(page, "ui")).texts["world.sheet.job"], { timeout: 22_000 }).toContain("Latest job · succeeded");
+      }
+      await tap("world.sheet.ask");
+      await expect.poll(async () => (await inspect(page, "ui")).texts["world.colleague.thread"]).toContain("No messages");
+      expect((await inspect(page, "ui")).nodes["world.colleague.ask.submit"]).toBeUndefined();
+      expect((await inspect(page, "state")).avatar).toEqual(start);
+      expect(reads).toEqual([
+        { action: "tool_bindings.list", input: { job_binding_id: "design-job", enabled: true, page: { limit: 200 } } },
+        ...(discovery ? [{ action: "tool_bindings.list", input: { job_binding_id: "design-job", enabled: true, page: { limit: 200 } } }] : []),
+        { action: "messages.list", input: { to_position_id: "lily" } },
+      ]);
+      if (mode === "denied") {
+        const thread = async () => (await inspect(page, "ui")).texts["world.colleague.thread"];
+        await expect.poll(thread, { timeout: 25_000 }).toContain("Review ready");
+        expect(await thread()).not.toContain("Wrong seat");
+        expect(reads.at(-1)).toEqual({ action: "messages.list", input: { to_position_id: "lily", cursor: "n1" } });
+        await page.screenshot({ path: testInfo.outputPath("thread-update.png") });
+      }
+      await tap("world.colleague.close");
+      await tap("world.sheet.tools");
+      await tap("world.activity.open");
+      await tap("world.activity.detail");
+      await expect(page).toHaveURL(/#\/floor\/5\/dest\/runs\/design-1$/);
+      await expect.poll(async () => (await inspect(page, "ui")).texts["dest.read.0.table.row.0.cell.0"]).toBe("running");
+    });
+  }
+});
+
+test("agent visit across floors can be cancelled and resumed from the station", async ({ page }, testInfo) => {
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
+  await page.goto("/");
+  await page.waitForFunction(() => (window as unknown as {__walkGame?: Game}).__walkGame?.platform().status === "signed-out");
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("Control+Shift+P");
+  await expectFocus(page, "palette.search");
+  await page.keyboard.type("sofia moss");
+  await expect.poll(async () => (await inspect(page, "ui")).palette.results).toEqual(["room:2:lead3"]);
+  await page.keyboard.press("Enter");
+  await expectRoomSheet(page, "lead3", 2);
+  expect((await inspect(page, "state")).floor).toBe(2);
+  await clickNode(page, "world.sheet.visit");
+  await expect.poll(async () => (await inspect(page, "state")).prompt).toContain("Walking to Sofia Moss");
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await inspect(page, "state")).prompt).not.toContain("Walking to");
+  expect((await inspect(page, "state")).speakingRoom).toBeNull();
+  await page.goBack();
+  await expectRoomSheet(page, "lead3", 2);
+  await clickNode(page, "world.sheet.visit");
+  await expect.poll(async () => (await inspect(page, "state")).speakingRoom, { timeout: t(35_000) }).toBe("lead3");
+  await page.screenshot({ path: testInfo.outputPath("it-operations.png") });
+  await clickNode(page, "hud.prompt.Q");
+  await expect.poll(async () => (await inspect(page, "ui")).texts["world.colleague.thread"]).toContain("Sign in");
+  await clickNode(page, "world.colleague.close");
+  await expect.poll(async () => (await inspect(page, "ui")).nodes["hud.prompt.Q"]).toBeDefined();
+  expect((await inspect(page, "state")).speakingRoom).toBe("lead3");
+  await clickNode(page, SEAT_TAKE);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes[SEAT_STAND], { timeout: t(20_000) }).toBeDefined();
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await inspect(page, "state")).firstPerson).toBe(true);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes["world.reticle"]).toBeDefined();
+  await expect.poll(async () => Math.abs((await inspect(page, "state")).devices.lead3?.[0] - 640)).toBeLessThan(12);
+  await clickWorldTarget(page, "devices", "lead3");
+  await expect(page).toHaveURL(/#\/floor\/2\/dest\/operations$/);
+});
+
+test("agent visit on T2 keeps the seated walker on the floor and resets the camera", async ({ page }, testInfo) => {
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
+  test.setTimeout(t(100_000));
+  await page.goto("/#/floor/2/room/lead3");
+  await page.waitForFunction(() => (window as unknown as {__walkGame?: Game}).__walkGame?.platform().status === "signed-out");
+  await expectRoomSheet(page, "lead3", 2);
+  await clickNode(page, "world.sheet.visit");
+  await expect.poll(async () => (await inspect(page, "state")).speakingRoom, { timeout: t(35_000) }).toBe("lead3");
+  await clickNode(page, SEAT_TAKE);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes[SEAT_STAND], { timeout: t(20_000) }).toBeDefined();
+  await expect.poll(async () => {
+    const seated = await inspect(page, "state");
+    return seated.floorBase - seated.avatarY;
+  }).toBeCloseTo(0.35, 2);
+  await page.screenshot({ path: testInfo.outputPath("seated.png") });
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await inspect(page, "state")).firstPerson).toBe(true);
+  await expect.poll(async () => (await inspect(page, "state")).yaw).toBe(0);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes["world.reticle"]).toBeDefined();
+  await page.screenshot({ path: testInfo.outputPath("desk-view.png") });
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await inspect(page, "state")).firstPerson).toBe(false);
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("KeyE");
+  await expectRoomSheet(page, "lead3", 2);
+  await clickNode(page, "world.sheet.close");
+  await expect.poll(async () => (await inspect(page, "state")).sheetOpen).toBe(false);
+  await clickNode(page, SEAT_STAND);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes[SEAT_TAKE]).toBeDefined();
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("KeyV");
+  await expect.poll(async () => (await inspect(page, "state")).firstPerson).toBe(true);
+  const position = (await inspect(page, "state")).avatar;
+  await page.keyboard.press("KeyR");
+  await expect.poll(async () => (await inspect(page, "state")).yaw).toBe(0);
+  expect((await inspect(page, "state")).firstPerson).toBe(true);
+  expect((await inspect(page, "state")).avatar).toEqual(position);
+  await page.keyboard.press("KeyV");
+  await clickNode(page, SEAT_TAKE);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes[SEAT_STAND]).toBeDefined();
+  await page.keyboard.press("Control+Shift+P");
+  await expectFocus(page, "palette.search");
+  await page.keyboard.type("lily banks");
+  await expect.poll(async () => (await inspect(page, "ui")).palette.results).toEqual(["room:5:op9"]);
+  await page.keyboard.press("Enter");
+  await expectRoomSheet(page);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes[SEAT_STAND]).toBeUndefined();
+  expect((await inspect(page, "ui")).texts[SEAT_ROLE]).toBeUndefined();
 });

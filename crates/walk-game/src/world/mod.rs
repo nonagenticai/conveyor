@@ -7,16 +7,23 @@
 //! and rebuilds the collision map from the new floor's own geometry. That is the F-UI0
 //! load/unload subject: after a change exactly one floor root exists.
 
+mod activity;
 mod camera;
 pub(crate) mod character;
+mod contact;
 pub(crate) mod environment;
 mod input;
 pub(crate) use input::WorldPrompt;
 mod labels;
+pub(crate) mod monitor;
+pub(crate) mod pulse;
+mod reticle;
 mod scene;
 mod sheet;
 mod state;
+mod toolbox;
 pub(crate) mod touch;
+mod trail;
 pub(crate) mod travel;
 
 use bevy::app::RunFixedMainLoopSystems;
@@ -62,6 +69,22 @@ pub struct Boom {
     /// The boom's length in metres.
     pub distance: f32,
     pub first_person: bool,
+    /// Manual input this frame releases conversational framing.
+    pub manual_orbit: bool,
+    reset_requested: bool,
+    arrival_yaw: Option<f32>,
+    zoom_target: f32,
+}
+
+impl Boom {
+    pub(crate) fn reset_view(&mut self) {
+        *self = Self {
+            first_person: self.first_person,
+            manual_orbit: true,
+            reset_requested: true,
+            ..default()
+        };
+    }
 }
 
 impl Default for Boom {
@@ -74,6 +97,10 @@ impl Default for Boom {
             pitch: 0.10,
             distance: 3.4,
             first_person: false,
+            manual_orbit: false,
+            reset_requested: false,
+            arrival_yaw: None,
+            zoom_target: 3.4,
         }
     }
 }
@@ -206,7 +233,19 @@ impl Plugin for WorldPlugin {
                     .chain()
                     .before(bevy::picking::PickingSystems::Input),
             )
-            .add_systems(Update, touch::paint)
+            .add_systems(
+                Update,
+                (
+                    touch::paint,
+                    (pulse::refresh, monitor::update).chain(),
+                    toolbox::sync,
+                    activity::sync,
+                ),
+            )
+            .add_systems(
+                PostUpdate,
+                reticle::update.after(bevy::transform::TransformSystems::Propagate),
+            )
             .init_resource::<input::Motion>()
             .init_resource::<input::GroundInput>()
             .init_resource::<input::InspectRequests>()
@@ -217,6 +256,7 @@ impl Plugin for WorldPlugin {
             // work cycles and the HUD's `hud.clock` line.
             .init_resource::<WallClock>()
             .init_resource::<WorldPrompt>()
+            .init_resource::<pulse::Pulse>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
             // The player's seat and the floor view's zone filter (#2147 G1970.P2.1/P2.2): the two
@@ -230,6 +270,9 @@ impl Plugin for WorldPlugin {
             .init_resource::<crate::building::scene::Hovered>()
             // Start the GLB loads and build the materials before furnishing the first floor.
             // The model scenes attach when their GLBs are ready.
+            .add_systems(Startup, (trail::setup, contact::setup))
+            .add_systems(Update, contact::attach)
+            .add_systems(Update, trail::place)
             .add_systems(
                 Startup,
                 (character::load, scene::build_art, scene::setup).chain(),
@@ -261,9 +304,9 @@ impl Plugin for WorldPlugin {
                     character::build_walk,
                     character::track_status,
                     character::attach_players,
-                    character::configure_picking,
+                    (character::configure_picking, character::dress_actors),
                     // Seating runs before the animation drive so a colleague that sits this
-                    // frame is frozen in the same frame. The player's seat runs next to it: the
+                    // frame bends their knees in the same frame. The player's seat runs next to it: the
                     // colleague machine is clock-driven, this one is keyed, and they never share
                     // a chair (#2147 G1970.P2.1).
                     crate::building::scene::update_seating,
@@ -289,6 +332,13 @@ impl Plugin for WorldPlugin {
                     crate::building::scene::hover_tooltip,
                 )
                     .chain(),
+            )
+            .add_systems(
+                PostUpdate,
+                (character::pose_actors, contact::project)
+                    .chain()
+                    .after(bevy::app::AnimationSystems)
+                    .before(TransformSystems::Propagate),
             )
             .add_systems(
                 PostUpdate,

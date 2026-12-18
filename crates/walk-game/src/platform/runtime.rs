@@ -1144,20 +1144,20 @@ fn install_pop() {
     POP_CALLBACK.with(|slot| *slot.borrow_mut() = Some(callback));
 }
 
-fn session_get(key: &str) -> String {
+pub(crate) fn session_get(key: &str) -> String {
     call("sessionGet", &[JsValue::from_str(key)])
         .ok()
         .and_then(|value| value.as_string())
         .unwrap_or_default()
 }
 
-fn session_set(key: &str, value: &str) {
+pub(crate) fn session_set(key: &str, value: &str) {
     let _ = call(
         "sessionSet",
         &[JsValue::from_str(key), JsValue::from_str(value)],
     );
 }
 
-fn session_remove(key: &str) {
+pub(crate) fn session_remove(key: &str) {
     let _ = call("sessionRemove", &[JsValue::from_str(key)]);
 }

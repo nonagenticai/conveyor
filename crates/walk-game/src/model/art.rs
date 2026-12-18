@@ -282,6 +282,38 @@ pub fn roughness_map(size: u32, base: f32, spread: f32, seed: u32) -> Vec<u8> {
     data
 }
 
+/// A glass office elevation. Group neighbouring lights into suites, then
+/// vary the blinds and reflections pane by pane behind the bronze framing.
+pub fn facade() -> Vec<u8> {
+    let mut pixels = Vec::with_capacity(128 * 256 * 4);
+    for y in 0..256 {
+        for x in 0..128 {
+            let bay = x / 16;
+            let floor = y / 16;
+            let suite = hash(bay / 2, floor, 213);
+            let tint = (hash(bay, floor, 214) * 28.) as u8;
+            let [r, g, b] = if y % 16 < 4 || x % 16 == 0 {
+                [29, 38, 51]
+            } else if y % 16 == 4 || x % 16 == 1 {
+                [114, 105, 104]
+            } else if x % 8 == 0 {
+                [47, 54, 68]
+            } else if suite > 0.69 && y % 16 > 5 + u32::from(tint) / 5 {
+                if suite > 0.9 {
+                    [132 + tint, 164 + tint, 197 + tint]
+                } else {
+                    [224 + tint, 167 + tint, 99 + tint]
+                }
+            } else {
+                let dusk = (x / 4) as u8 + tint;
+                [46 + dusk, 65 + dusk / 2, 88 + dusk / 3]
+            };
+            pixels.extend_from_slice(&[r, g, b, 255]);
+        }
+    }
+    pixels
+}
+
 /// The city backdrop: a dusk gradient with a lit skyline, drawn unlit on a far plane.
 ///
 /// The plane's v axis runs up the wall and v = 0 samples the image's first row, so row 0 is
@@ -314,9 +346,9 @@ pub fn backdrop(width: u32, height: u32) -> Vec<u8> {
         let cell = hash(column / 5, 7, 71);
         let tower_w = 8 + (cell * 30.0) as u32;
         let tower_h = ((0.05 + hash(column / 5, 9, 72) * 0.18) * height as f32) as u32;
-        let start_row = horizon_row.saturating_sub(tower_h);
+        let roof = (horizon_row + tower_h).min(height);
         let shade = 0.07 + hash(column / 5, 11, 73) * 0.07;
-        for y in start_row..horizon_row.min(height) {
+        for y in horizon_row..roof {
             for x in column..(column + tower_w).min(width) {
                 let index = ((y * width + x) * 4) as usize;
                 data[index] = byte(shade);
@@ -365,10 +397,12 @@ mod tests {
             roughness_map(TEX, 0.3, 0.2, 1),
             normal_map(TEX, stone_height, 4.0),
             backdrop(BACKDROP_W, BACKDROP_H),
+            facade(),
         ] {
             assert_eq!(data.len() % 4, 0);
             assert!(data.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 255));
         }
+        assert_eq!(facade().len(), 128 * 256 * 4);
         assert_eq!(stone_slabs(TEX).len(), (TEX * TEX * 4) as usize);
         assert_eq!(
             backdrop(BACKDROP_W, BACKDROP_H).len(),
@@ -380,6 +414,7 @@ mod tests {
     fn the_patterns_are_deterministic() {
         assert_eq!(stone_slabs(TEX), stone_slabs(TEX));
         assert_eq!(wood(TEX), wood(TEX));
+        assert_eq!(facade(), facade());
         assert_eq!(
             backdrop(BACKDROP_W, BACKDROP_H),
             backdrop(BACKDROP_W, BACKDROP_H)
@@ -474,6 +509,16 @@ mod tests {
     #[test]
     fn the_backdrop_writes_the_ground_first_and_the_sky_last() {
         let data = backdrop(BACKDROP_W, BACKDROP_H);
+        let above_horizon = ((BACKDROP_H / 3) * BACKDROP_W * 4) as usize;
+        let row = &data[above_horizon..][..(BACKDROP_W * 4) as usize];
+        assert!(
+            row.as_chunks::<4>().0.iter().any(|pixel| pixel[0] < 60),
+            "missing towers"
+        );
+        assert!(
+            row.as_chunks::<4>().0.iter().any(|pixel| pixel[0] > 200),
+            "missing sky"
+        );
         // Row 0 is the bottom of the plate (the ground, dark); the last rows are the sky.
         let ground = &data[..4];
         let sky = &data[(((BACKDROP_H - 1) * BACKDROP_W) * 4) as usize..][..4];

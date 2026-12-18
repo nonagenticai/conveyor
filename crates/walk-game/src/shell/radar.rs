@@ -3,25 +3,39 @@
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
+use crate::building::{
+    has_andon,
+    scene::{CORD_POSITION, FigureMarker},
+};
 use crate::look::CondensedFont;
 use crate::model::building::Building;
-use crate::model::layout::map_floor;
+use crate::model::layout::{SLAB_D, SLAB_W, map_floor};
 use crate::model::navigation::ClickWalk;
 use crate::model::traversal::{
-    LIFT_BACK, LIFT_DOOR, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP,
+    LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP,
 };
 use crate::ui::render::focus::UiKey;
 use crate::ui::render::style;
 use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::tokens::Tokens;
-use crate::world::{ActiveFloor, Avatar, Boom};
+use crate::world::{ActiveFloor, Avatar, Boom, BuildingData, travel::Travel};
 
 use super::map::{self, MapState};
 
 #[derive(Component)]
 pub(super) enum Marker {
     Player(u32),
+    Colleague(String),
     Waypoint(u32),
+    Beacon(u32),
+    Trail(u32, usize),
+}
+
+#[derive(Component)]
+pub(super) struct Readout;
+
+fn round() -> BorderRadius {
+    BorderRadius::all(Val::Percent(50.))
 }
 
 pub(super) fn spawn(
@@ -42,12 +56,13 @@ pub(super) fn spawn(
                 bottom: Val::Px(16.0),
                 width: Val::Px(if narrow { 163.0 } else { 205.0 }),
                 flex_direction: FlexDirection::Column,
+                border_radius: BorderRadius::all(Val::Px(tokens.radius)),
                 padding: UiRect::all(Val::Px(6.0)),
                 row_gap: Val::Px(5.0),
                 border: UiRect::all(Val::Px(1.0)),
                 ..default()
             },
-            BackgroundColor(style::color(tokens.wood_dark)),
+            BackgroundColor(style::color(tokens.panel)),
             BorderColor::all(style::color(tokens.panel_border)),
         ))
         .id();
@@ -57,7 +72,7 @@ pub(super) fn spawn(
             Pickable::IGNORE,
             Node {
                 width: Val::Percent(100.0),
-                aspect_ratio: Some(crate::model::layout::SLAB_W / crate::model::layout::SLAB_D),
+                aspect_ratio: Some(SLAB_W / SLAB_D),
                 overflow: Overflow::clip(),
                 border: UiRect::all(Val::Px(1.0)),
                 ..default()
@@ -68,59 +83,230 @@ pub(super) fn spawn(
         .id();
     commands.entity(card).add_child(plan);
     let layout = map_floor(&building.rooms_on(floor));
+    // A faint grid gives the open lobby a scale even on sparse floors.
+    commands.entity(plan).with_children(|grid| {
+        for (vertical, span) in [(true, SLAB_W), (false, SLAB_D)] {
+            for i in 1..(span / 4.).ceil() as usize {
+                let offset = Val::Percent(i as f32 * 400. / span);
+                grid.spawn((
+                    Pickable::IGNORE,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: if vertical { offset } else { Val::Px(0.) },
+                        top: if vertical { Val::Px(0.) } else { offset },
+                        width: if vertical {
+                            Val::Px(1.)
+                        } else {
+                            Val::Percent(100.)
+                        },
+                        height: if vertical {
+                            Val::Percent(100.)
+                        } else {
+                            Val::Px(1.)
+                        },
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgba(0.52, 0.78, 0.88, 0.10)),
+                ));
+            }
+        }
+    });
     map::draw_bands(commands, tokens, plan, building, &layout.bands);
     commands.entity(plan).with_children(|map| {
         for point in layout.points {
             map.spawn((
                 Pickable::IGNORE,
-                marker_at(point.x, point.z, 3.0),
-                BackgroundColor(style::color(tokens.muted)),
+                Node {
+                    height: Val::Px(2.5),
+                    ..marker_at(point.x, point.z, 5.)
+                },
+                BackgroundColor(style::color(tokens.wood_dark)),
+            ));
+            map.spawn((
+                Marker::Colleague(point.room),
+                Visibility::Hidden,
+                Pickable::IGNORE,
+                Node {
+                    border_radius: round(),
+                    ..marker_at(point.x, point.z, 4.)
+                },
+                BackgroundColor(style::color(tokens.parchment)),
             ));
         }
-        for (text, x, z) in [
-            ("L", LIFT_X, (LIFT_BACK + LIFT_DOOR) / 2.0),
+        // Floor features use the same extents as physical traversal, so a
+        // landing is visible even as the player marker reaches its opposite end.
+        for (x, z, w, d, stairs) in [
             (
-                "S",
-                (STAIR_LEFT + STAIR_RIGHT) / 2.0,
-                (STAIR_BOTTOM + STAIR_TOP) / 2.0,
+                LIFT_X - LIFT_WIDTH / 2.,
+                LIFT_BACK,
+                LIFT_WIDTH,
+                LIFT_DOOR - LIFT_BACK,
+                false,
+            ),
+            (
+                STAIR_LEFT,
+                STAIR_BOTTOM,
+                STAIR_RIGHT - STAIR_LEFT,
+                STAIR_TOP - STAIR_BOTTOM,
+                true,
             ),
         ] {
             map.spawn((
                 Pickable::IGNORE,
                 Node {
-                    align_items: AlignItems::Center,
-                    justify_content: JustifyContent::Center,
-                    ..marker_at(x, z, 14.0)
+                    width: Val::Percent(100. * w / SLAB_W),
+                    height: Val::Percent(100. * d / SLAB_D),
+                    border: UiRect::all(Val::Px(1.)),
+                    border_radius: BorderRadius::all(Val::Px(2.)),
+                    ..map::point(x, z)
                 },
+                BorderColor::all(style::color(tokens.accent_secondary)),
                 BackgroundColor(style::color(tokens.wood_dark)),
             ))
-            .with_child((
-                Text::new(text),
-                TextFont::from_font_size(11.0),
-                TextColor(style::color(tokens.accent_secondary)),
-                CondensedFont,
+            .with_children(|symbol| {
+                for i in 1..if stairs { 6 } else { 2 } {
+                    symbol.spawn((
+                        Pickable::IGNORE,
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: Val::Percent(if stairs { 8. } else { 50. }),
+                            top: Val::Percent(if stairs { i as f32 * 100. / 6. } else { 8. }),
+                            width: if stairs {
+                                Val::Percent(84.)
+                            } else {
+                                Val::Px(1.)
+                            },
+                            height: if stairs {
+                                Val::Px(1.)
+                            } else {
+                                Val::Percent(84.)
+                            },
+                            ..default()
+                        },
+                        BackgroundColor(style::color(tokens.muted)),
+                    ));
+                }
+            });
+        }
+        let andon = has_andon(floor).then_some((
+            "ANDON",
+            CORD_POSITION.x,
+            CORD_POSITION.y + 1.25,
+            tokens.accent,
+        ));
+        for (text, x, z, ink) in [
+            ("LIFT", LIFT_X, LIFT_DOOR + 0.25, tokens.accent_secondary),
+            (
+                "STAIRS",
+                (STAIR_LEFT + STAIR_RIGHT) / 2.,
+                STAIR_TOP + 0.1,
+                tokens.accent_secondary,
+            ),
+        ]
+        .into_iter()
+        .chain(andon)
+        {
+            map.spawn((
                 Pickable::IGNORE,
+                Node {
+                    width: Val::Px(34.),
+                    margin: UiRect::left(Val::Px(-17.)),
+                    ..map::point(x, z)
+                },
+                Text::new(text),
+                TextFont::from_font_size(10.5),
+                TextLayout::justify(Justify::Center),
+                TextColor(style::color(ink)),
+                CondensedFont,
             ));
         }
+        if has_andon(floor) {
+            map.spawn((
+                Pickable::IGNORE,
+                Node {
+                    border_radius: round(),
+                    border: UiRect::all(Val::Px(2.)),
+                    ..marker_at(CORD_POSITION.x, CORD_POSITION.y, 9.)
+                },
+                BorderColor::all(style::color(tokens.accent)),
+                BackgroundColor(style::color(tokens.wood_dark)),
+            ));
+        }
+        // The scale bar follows the plan's inner width on both HUD sizes.
         map.spawn((
             Pickable::IGNORE,
             Node {
                 position_type: PositionType::Absolute,
-                right: Val::Px(4.0),
-                top: Val::Px(2.0),
+                bottom: Val::Px(5.),
+                left: Val::Px(6.),
+                height: Val::Px(4.),
+                width: Val::Percent(500. / SLAB_W),
+                border: UiRect::all(Val::Px(1.)).with_top(Val::Px(0.)),
                 ..default()
             },
-            Text::new("N"),
-            TextFont::from_font_size(11.0),
-            TextColor(style::color(tokens.muted)),
-            CondensedFont,
+            BorderColor::all(style::color(tokens.muted)),
+        ));
+        for (label, node) in [
+            (
+                "5 m",
+                Node {
+                    bottom: Val::Px(10.),
+                    left: Val::Px(6.),
+                    ..default()
+                },
+            ),
+            (
+                "N",
+                Node {
+                    top: Val::Px(3.),
+                    right: Val::Px(6.),
+                    ..default()
+                },
+            ),
+        ] {
+            map.spawn((
+                Pickable::IGNORE,
+                Node {
+                    position_type: PositionType::Absolute,
+                    ..node
+                },
+                Text::new(label),
+                TextFont::from_font_size(12.),
+                TextColor(style::color(tokens.muted)),
+                CondensedFont,
+            ));
+        }
+        for i in 0..32 {
+            map.spawn((
+                Marker::Trail(floor, i),
+                Visibility::Hidden,
+                Pickable::IGNORE,
+                marker_at(0., 0., 2.5),
+                UiTransform::default(),
+                BackgroundColor(style::color(tokens.accent)),
+            ));
+        }
+        map.spawn((
+            Marker::Beacon(floor),
+            Visibility::Hidden,
+            Pickable::IGNORE,
+            Node {
+                border_radius: round(),
+                border: UiRect::all(Val::Px(1.5)),
+                ..marker_at(0., 0., 18.)
+            },
+            BorderColor::all(style::color(tokens.accent)),
         ));
         map.spawn((
             Marker::Waypoint(floor),
             UiKey::new("hud.minimap.pin"),
             Visibility::Hidden,
             Pickable::IGNORE,
-            marker_at(0.0, 0.0, 8.0),
+            Node {
+                border: UiRect::all(Val::Px(1.)),
+                ..marker_at(0., 0., 9.)
+            },
+            BorderColor::all(style::color(tokens.wood_dark)),
             UiTransform::from_rotation(Rot2::radians(std::f32::consts::FRAC_PI_4)),
             BackgroundColor(style::color(tokens.accent)),
         ));
@@ -133,10 +319,26 @@ pub(super) fn spawn(
                 border_radius: BorderRadius::all(Val::Percent(50.0)),
                 ..marker_at(0.0, 0.0, 16.0)
             },
-            BackgroundColor(style::color(tokens.wood_dark)),
+            BackgroundColor(style::color(tokens.accent_secondary)),
             UiTransform::default(),
         ))
         .with_children(|arrow| {
+            // The fan and arrow rotate together. The world stays north-up.
+            for i in 0..6 {
+                let w = 9. + i as f32 * 2.5;
+                arrow.spawn((
+                    Pickable::IGNORE,
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: Val::Px(8. - w / 2.),
+                        top: Val::Px(-3. - i as f32 * 2.),
+                        width: Val::Px(w),
+                        height: Val::Px(2.1),
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgba(0.39, 0.98, 0.93, 0.49 - i as f32 * 0.07)),
+                ));
+            }
             for (x, y, height, angle) in [
                 (5.0, 2.0, 7.0, std::f32::consts::FRAC_PI_4),
                 (9.0, 2.0, 7.0, -std::f32::consts::FRAC_PI_4),
@@ -153,7 +355,7 @@ pub(super) fn spawn(
                         ..default()
                     },
                     UiTransform::from_rotation(Rot2::radians(angle)),
-                    BackgroundColor(style::color(tokens.parchment)),
+                    BackgroundColor(style::color(tokens.wood_dark)),
                 ));
             }
         });
@@ -165,12 +367,29 @@ pub(super) fn spawn(
         tokens,
         &ButtonSpec {
             key: "hud.map".into(),
-            label: "Building map  M".into(),
+            label: if narrow { "Map" } else { "Map   M" }.into(),
             kind: ButtonKind::Default,
         },
     );
     commands
         .entity(map_button)
+        .entry::<Node>()
+        .and_modify(|mut n| {
+            n.justify_content = JustifyContent::SpaceBetween;
+            n.padding.left = Val::Px(9.);
+            n.padding.right = Val::Px(9.);
+        });
+    commands
+        .entity(map_button)
+        .with_child((
+            Readout,
+            UiKey::new("hud.minimap.readout"),
+            Pickable::IGNORE,
+            Text::new(""),
+            TextFont::from_font_size(13.),
+            TextColor(style::color(tokens.accent_secondary)),
+            CondensedFont,
+        ))
         .observe(|_: On<Activate>, mut state: ResMut<MapState>| state.requested = true);
 }
 
@@ -183,19 +402,89 @@ fn marker_at(x: f32, z: f32, size: f32) -> Node {
     }
 }
 
+// Show the current leg rather than measuring through floors or furniture.
+// The trail is sampled from the destination in 85 cm steps. Summing its
+// segments also accounts for the partially walked first interval.
+fn readout(
+    avatar: Vec2,
+    trail: &[(Vec2, Vec2)],
+    walk: &ClickWalk,
+    boom: &Boom,
+    travel: &Travel,
+    floor: u32,
+    building: &Building,
+) -> String {
+    let code = |level| building.level(level).map_or("--", |l| l.code.as_str());
+    if let Some(flight) = travel.stairs {
+        return format!("{} / {}", code(flight.upper), code(flight.lower()));
+    }
+    if travel.lift.locks_movement() {
+        return format!("Lift to {}", code(travel.lift.target));
+    }
+    if let Some(target) = walk.target(floor) {
+        let mut last = avatar;
+        let mut distance = 0.;
+        for &(point, _) in trail {
+            distance += last.distance(point);
+            last = point;
+        }
+        distance += last.distance(target);
+        let tag = if walk.guiding() {
+            "Lift"
+        } else if walk.visiting().is_some() {
+            "Visit"
+        } else {
+            "Pin"
+        };
+        return format!("{tag}   {:.0} m", distance.ceil());
+    }
+    let octant = (-boom.yaw / std::f32::consts::FRAC_PI_4).round() as i32;
+    let heading = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][octant.rem_euclid(8) as usize];
+    format!("{}   /   {heading}", code(floor))
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sync(
     active: Res<ActiveFloor>,
+    building: Res<BuildingData>,
+    travel: Res<Travel>,
+    time: Res<Time>,
+    mut lines: Query<&mut Text, With<Readout>>,
     avatar: Query<&Transform, With<Avatar>>,
     boom: Res<Boom>,
+    people: Query<(&FigureMarker, &Transform)>,
     walk: Res<ClickWalk>,
     mut markers: Query<(&Marker, &mut Node, &mut Visibility, &mut UiTransform)>,
 ) {
+    let trail = avatar
+        .single()
+        .map(|player| walk.trail(active.level, player.translation.xz()))
+        .unwrap_or_default();
+    if let (Ok(player), Ok(mut text)) = (avatar.single(), lines.single_mut()) {
+        let line = readout(
+            player.translation.xz(),
+            &trail,
+            &walk,
+            &boom,
+            &travel,
+            active.level,
+            &building.0,
+        );
+        if text.0 != line {
+            text.0 = line;
+        }
+    }
     for (marker, mut node, mut visible, mut transform) in &mut markers {
         let target = match *marker {
             Marker::Player(floor) if floor == active.level => {
                 avatar.single().ok().map(|avatar| avatar.translation.xz())
             }
-            Marker::Waypoint(floor) => walk.target(floor),
+            Marker::Trail(floor, i) if floor == active.level => trail.get(i).map(|p| p.0),
+            Marker::Waypoint(floor) | Marker::Beacon(floor) => walk.target(floor),
+            Marker::Colleague(ref room) => people
+                .iter()
+                .find(|(figure, _)| figure.level == active.level && figure.room == *room)
+                .map(|(_, transform)| transform.translation.xz()),
             _ => None,
         };
         let Some(target) = target else {
@@ -210,6 +499,8 @@ pub(super) fn sync(
         }
         if matches!(marker, Marker::Player(_)) {
             transform.set_if_neq(UiTransform::from_rotation(Rot2::radians(-boom.yaw)));
+        } else if matches!(marker, Marker::Beacon(_)) {
+            transform.scale = Vec2::splat(1. + 0.16 * (time.elapsed_secs() * 4.).sin());
         }
     }
 }

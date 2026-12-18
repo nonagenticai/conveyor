@@ -5,6 +5,7 @@ type Rect = [number, number, number, number];
 type Walk = {
   avatar: [number, number];
   avatarY: number;
+  speed: number;
   yaw: number;
   floor: number;
   floorBase: number;
@@ -68,6 +69,24 @@ async function walkUntil(page: Page, key: string, reaches: (state: Walk) => bool
     await page.keyboard.up(key);
   }
 }
+
+test("a jogging walker can reverse across the lobby and settle to rest", async ({ page }) => {
+  await page.route("**/config.json", route => route.fulfill({ json: {} }));
+  await page.goto("/");
+  await ready(page);
+  const [start] = (await read(page, "state")).avatar;
+  await page.keyboard.down("Shift");
+  try {
+    await walkUntil(page, "KeyA", ({ avatar, speed }) => avatar[0] < start - 2 && speed > 2.9);
+    await walkUntil(page, "KeyD", ({ avatar, speed }) => avatar[0] >= start && speed > 2.9);
+  } finally {
+    await page.keyboard.up("Shift");
+  }
+  await expect.poll(async () => (await read(page, "state")).speed).toBeLessThan(0.01);
+  const stopped = await read(page, "state");
+  await expect.poll(async () => (await read(page, "state")).frame).toBeGreaterThan(stopped.frame + 5);
+  expect((await read(page, "state")).avatar).toEqual(stopped.avatar);
+});
 
 test("the building map previews floors and opens a room record", async ({ page }, testInfo) => {
   await page.goto("/");

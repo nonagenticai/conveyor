@@ -6,10 +6,16 @@ use bevy::gltf::Gltf;
 use bevy::prelude::*;
 use bevy::world_serialization::WorldAssetRoot;
 
-use crate::building::scene::FigureMarker;
-use crate::model::locomotion::Gait;
+use crate::building::scene::{FigureMarker, FloorRoutine};
+use crate::model::locomotion::{
+    Gait, JOG_SPEED,
+    feet::{LowerBody, Step},
+};
+use crate::model::seating::SEATED_DROP;
 
 use super::{Avatar, input::Motion, travel::Travel};
+
+use crate::model::character_motion as motion;
 
 #[derive(Resource)]
 pub struct Character {
@@ -23,7 +29,6 @@ pub struct CharacterWalk {
     player: Option<Rig>,
     staff: Option<Rig>,
     pub walking: bool,
-    gait: Gait,
 }
 
 struct Rig {
@@ -47,8 +52,25 @@ pub(crate) struct ActorAnimation {
     avatar: bool,
     nodes: Vec<AnimationNodeIndex>,
     phase: f32,
-    /// The figure root this player belongs to (`None` for the avatar): the seating system's
-    /// phase freezes the idle clip while the colleague occupies its seat.
+    gait: Gait,
+    seed: usize,
+    idle: motion::IdlePose,
+    greeting: f32,
+    stride_phase: f32,
+    stride_weight: f32,
+    resting: f32,
+    lower: LowerBody,
+    attention: f32,
+    gaze: Vec2,
+    working: f32,
+    arms: [ArmPose; 2],
+    lean: f32,
+    stair_pitch: f32,
+    reaction: motion::Reaction,
+    balance: motion::Balance,
+    breathing: motion::Breathing,
+    chest: Vec3,
+    sit: f32,
     figure: Option<Entity>,
 }
 
@@ -166,6 +188,25 @@ pub fn attach_players(
                         nodes: rig.nodes.clone(),
                         phase: figure.map_or(0.0, |figure| figure.phase),
                         figure: figure_root,
+                        lower: default(),
+                        gait: default(),
+                        seed: style_seed(figure),
+                        idle: default(),
+                        greeting: 0.,
+                        stride_phase: 0.,
+                        stride_weight: 0.,
+                        resting: 1.,
+                        attention: 0.,
+                        gaze: Vec2::ZERO,
+                        working: 0.,
+                        arms: Default::default(),
+                        lean: 0.,
+                        stair_pitch: 0.,
+                        reaction: default(),
+                        balance: default(),
+                        breathing: default(),
+                        chest: Vec3::ONE,
+                        sit: 0.,
                     },
                 ));
             }
@@ -216,76 +257,725 @@ pub fn track_status(
         .fold(0.0, f32::max);
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn drive_avatar(
     time: Res<Time>,
     mut motion: ResMut<Motion>,
     travel: Res<Travel>,
     mut walk: ResMut<CharacterWalk>,
     seated: Query<&crate::building::scene::SeatedAgent>,
-    mut players: Query<(&ActorAnimation, &mut AnimationPlayer)>,
+    seat: Res<crate::building::scene::PlayerSeatDrop>,
+    prompt: Res<super::WorldPrompt>,
+    figures: Query<(&Transform, &FigureMarker, &FloorRoutine), Without<Avatar>>,
+    floor: Res<super::ActiveFloor>,
+    mut players: Query<(&mut ActorAnimation, &mut AnimationPlayer)>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
     let distance = std::mem::take(&mut motion.distance);
     let Ok(mut avatar) = avatar.single_mut() else {
         return;
     };
-    let moving = motion.ground.speed > 0.18 && !travel.lift.locks_movement();
-    let direction = if moving {
-        motion.ground.direction.normalize_or_zero() * 0.8 + motion.ground.intent * 0.2
+    let seat_distance = seat.stride.length();
+    let speed = if seat_distance > 0.0 {
+        seat_distance / time.delta_secs().max(0.001)
+    } else {
+        motion.ground.speed
+    };
+    let moving = speed > 0.18 && !travel.lift.locks_movement();
+    let direction = if seat.occupied {
+        Vec2::NEG_Y
+    } else if seat_distance > 0.0 {
+        seat.stride.normalize()
+    } else if moving {
+        let heading = motion.ground.direction.normalize_or_zero();
+        // Begin a reversal as we plant the braking foot. Waiting for the
+        // velocity to cross zero makes the next stride travel backwards.
+        if heading.dot(motion.ground.intent) < -0.65 {
+            motion.ground.intent
+        } else {
+            heading * 0.8 + motion.ground.intent * 0.2
+        }
+    } else if motion.ground.intent == Vec2::ZERO
+        && !travel.lift.locks_movement()
+        && let Some((other, marker, _)) = prompt.speaking.and_then(|id| figures.get(id).ok())
+        && marker.level == floor.level
+    {
+        // A stopped walker faces the speaker without steering the camera or
+        // overriding the next movement input.
+        (other.translation.xz() - avatar.translation.xz()).normalize_or_zero()
     } else {
         motion.ground.intent
     };
     if direction.length_squared() > 0.01 {
         let facing = direction.x.atan2(direction.y);
         let target = Quat::from_rotation_y(facing);
-        avatar.rotation = avatar
-            .rotation
-            .slerp(target, 1.0 - (-12.0 * time.delta_secs()).exp());
+        let dt = time.delta_secs();
+        let angle = avatar.rotation.angle_between(target);
+        // Keep a reversal from snapping through most of a half turn in one
+        // frame. Ease out once facing the last few degrees of the new heading.
+        let fraction = (1.0 - (-12.0 * dt).exp()).min(9.0 * dt / angle.max(0.001));
+        avatar.rotation = avatar.rotation.slerp(target, fraction);
     }
     walk.walking = moving;
     let Some(durations) = walk.player.as_ref().map(|rig| rig.durations) else {
         return;
     };
-    walk.gait.advance(
-        motion.ground.speed,
-        distance,
-        time.delta_secs().min(0.1),
-        durations,
-        travel.stairs.is_some(),
-    );
-    for (actor, mut player) in &mut players {
-        if !actor.avatar {
-            let idle = actor.nodes[0];
-            let occupied = actor
-                .figure
-                .and_then(|figure| seated.get(figure).ok())
-                .is_some_and(|agent| agent.assignment.seated());
-            if occupied {
-                // No rig carries a sitting clip, so the seated pose is the documented
-                // compromise (`model::seating`): the seating system lowers the figure to seat
-                // height, and this freezes a deterministic idle frame in place of the sway.
-                let animation = player.play(idle).repeat();
-                animation.set_speed(0.0).set_seek_time(actor.phase % 5.0);
-            } else if player.animation(idle).is_none() {
-                player.play(idle).repeat().set_seek_time(actor.phase % 5.0);
-            } else if let Some(animation) = player.animation_mut(idle) {
-                // A released colleague resumes its idle from the frozen frame.
-                animation.set_speed(1.0);
-            }
+    let blend = 1.0 - (-10.0 * time.delta_secs()).exp();
+    for (mut actor, mut player) in &mut players {
+        let agent = actor.figure.and_then(|id| seated.get(id).ok());
+        let drop = if actor.avatar {
+            seat.drop
+        } else {
+            agent.map_or(0.0, |a| a.drop)
+        };
+        actor.sit = (drop / SEATED_DROP).clamp(0., 1.);
+        let engaged = actor.figure.is_some() && actor.figure == prompt.speaking;
+
+        let colleague = actor.figure.and_then(|id| figures.get(id).ok());
+        let stride = colleague.map_or(0.0, |(_, _, routine)| routine.stride.length());
+        let greeting = colleague.map_or(0., |(_, _, routine)| routine.greeting);
+        actor.greeting += (greeting * (1. - actor.attention) - actor.greeting) * blend;
+        actor.stride_weight += (f32::from(stride > 0.) - actor.stride_weight) * blend;
+        let dt = time.delta_secs();
+        let walker = actor.avatar;
+        let talking = if walker {
+            prompt.speaking.is_some() && !moving && !seat.occupied
+        } else {
+            engaged
+        };
+        actor.attention += (f32::from(talking) - actor.attention) * blend;
+        let seed = actor.seed;
+        actor.reaction.advance(talking, walker, seed, dt);
+        let (body, pace) = if walker {
+            (&*avatar, speed)
+        } else if let Some((figure, _, _)) = colleague {
+            (figure, stride / dt.max(0.001))
+        } else {
             continue;
+        };
+        let forward = body.rotation * Vec3::Z;
+        actor.chest = actor.breathing.advance(seed, pace, dt);
+        actor.balance.advance(forward.x.atan2(forward.z), pace, dt);
+        let maya = actor.nodes.len() == 1;
+        let stairs = walker && travel.stairs.is_some();
+        // Lead the climb with the chest and counterbalance on descent.
+        // Fade at both landings and when the player stops mid-flight.
+        let incline = if stairs {
+            (motion.ground.direction.normalize_or_zero().y * pace
+                / crate::model::locomotion::STAIR_SPEED)
+                .clamp(-1., 1.)
+        } else {
+            0.
+        };
+        actor.stair_pitch += (incline * 0.11 - actor.stair_pitch) * blend;
+        actor.gait.advance(
+            pace,
+            if walker {
+                distance + seat_distance
+            } else {
+                stride
+            },
+            dt.min(0.1),
+            stairs,
+        );
+        actor.stride_phase = (actor.gait.phase - 7. / 52.) * 2. * std::f32::consts::TAU
+            + std::f32::consts::FRAC_PI_2;
+        actor.resting = if maya { 1. } else { actor.gait.weights[0] };
+        // Both directions use floor-local coordinates. Preview floors never
+        // react to a walker on the opposite side of the slab.
+        let partner = actor
+            .figure
+            .or(prompt.speaking)
+            .and_then(|id| figures.get(id).ok())
+            .filter(|(_, marker, _)| marker.level == floor.level);
+        let gaze = partner.map_or(Vec2::ZERO, |(other, marker, _)| {
+            let from_player = other.translation.xz() - avatar.translation.xz();
+            let height = if marker.maya { 0.09 } else { 0.0 };
+            let eye_delta = height - other.translation.y - seat.drop;
+            if actor.avatar {
+                gaze_target(avatar.rotation, from_player, eye_delta) * f32::from(!moving)
+            } else if engaged || (actor.sit < 0.1 && stride == 0.0) {
+                gaze_target(other.rotation, -from_player, -eye_delta)
+            } else {
+                Vec2::ZERO
+            }
+        });
+        let previous = actor.gaze;
+        actor.gaze += (gaze - previous) * blend;
+        let working = agent.is_some_and(|agent| {
+            agent.assignment.pace.pace() == crate::model::simulation::Pace::Working
+        });
+        actor.working += (f32::from(working && !engaged) - actor.working) * blend;
+        let idle_weight = actor.resting
+            * (1. - actor.stride_weight)
+            * (1. - actor.sit)
+            * (1. - actor.greeting)
+            * (1. - actor.attention)
+            * (1. - actor.gaze.length().min(1.));
+        actor.idle = motion::IdlePose::sample(time.elapsed_secs(), actor.seed, idle_weight);
+        {
+            let actor = &mut *actor;
+            actor.lower.solve(Step {
+                gait: &actor.gait,
+                maya,
+                position: body.translation.xz(),
+                yaw: forward.x.atan2(forward.z),
+                sit: actor.sit,
+                pivot: actor.balance.pivot,
+                idle_shift: actor.idle.shift,
+                stairs,
+            });
         }
+        actor.arms = std::array::from_fn(|side| {
+            ArmPose::sample(
+                &actor,
+                side,
+                time.elapsed_secs() + actor.phase,
+                actor.gait.weights[3],
+            )
+        });
+        actor.lean = actor.balance.turn * (pace / JOG_SPEED).min(1.0);
         for (index, &node) in actor.nodes.iter().enumerate() {
-            let weight = walk.gait.weights[index];
+            let weight = if maya { 1. } else { actor.gait.weights[index] };
             if weight < 0.002 {
                 player.stop(node);
                 continue;
             }
             let animation = player.play(node).repeat().set_weight(weight);
-            if index != 0 {
+            if index == 0 && !walker {
+                if animation.elapsed() == 0.0 {
+                    animation.set_seek_time(actor.phase % 5.0);
+                }
+                let tempo = 0.94 + actor.phase.sin() * 0.12;
+                animation.set_speed(tempo * (1.0 - actor.sit * 0.6));
+            } else if index != 0 {
                 animation
                     .set_speed(0.0)
-                    .set_seek_time(walk.gait.phase * durations[index]);
+                    .set_seek_time(motion::clip_phase(index, actor.gait.phase) * durations[index]);
             }
         }
+    }
+}
+
+/// Keep the eyes on a nearby conversation partner without looking backwards.
+/// Pitch is positive looking down. A soft range limit eases out passing glances.
+fn gaze_target(rotation: Quat, offset: Vec2, eye_delta: f32) -> Vec2 {
+    let local = rotation.inverse() * Vec3::new(offset.x, 0.0, offset.y);
+    let distance = offset.length();
+    let strength = ((3.5 - distance) / 1.4).clamp(0.0, 1.0)
+        * (local.z / distance.max(0.01) * 3.0).clamp(0.0, 1.0);
+    Vec2::new(
+        local.x.atan2(local.z).clamp(-0.74, 0.74),
+        eye_delta.atan2(distance).clamp(-0.38, 0.38),
+    ) * strength
+}
+
+#[derive(Default, Copy, Clone)]
+struct ArmPose {
+    shoulder: Quat,
+    elbow: Quat,
+    wrist: f32,
+    palm: f32,
+    sleeve_roll: Quat,
+    cuff_roll: Quat,
+    swing: motion::ArmSwing,
+    stride: f32,
+    moving_shoulder: Quat,
+    moving_elbow: Quat,
+    moving_wrist: Quat,
+    forward_lean: f32,
+}
+
+impl ArmPose {
+    fn sample(actor: &ActorAnimation, side: usize, t: f32, jog: f32) -> Self {
+        let mirror = if side == 0 { 1.0 } else { -1.0 };
+        let sit = actor.sit;
+        let maya = actor.nodes.len() == 1;
+        let beat = actor.stride_phase - std::f32::consts::FRAC_PI_2;
+        let weight = 1. - actor.gait.weights[0];
+        let stride = (weight * (1. - sit) * (1. - actor.greeting)).clamp(0., 1.);
+        let swing = motion::ArmSwing::sample(beat, side, jog);
+        // Both models have mirrored clavicles. Express the target upper arm
+        // in that local frame, with the elbow hanging just outside the hip.
+        let clavicle = if maya {
+            Quat::from_xyzw(-0.024, -0.013 * mirror, -0.754 * mirror, 0.656)
+        } else {
+            Quat::from_xyzw(-0.032, -0.010 * mirror, -0.767 * mirror, 0.640)
+        }
+        .normalize();
+        let moving_shoulder = clavicle.inverse()
+            * Quat::from_rotation_x(-swing.reach)
+            * Quat::from_rotation_z(-mirror * (std::f32::consts::PI - 0.16))
+            * Quat::from_rotation_y(mirror * (0.03 + 0.15 * jog));
+        let moving_elbow =
+            Quat::from_rotation_z(-0.18 * mirror) * Quat::from_rotation_x(swing.bend);
+        let moving_wrist = Quat::from_rotation_x(-0.065 - 0.05 * jog)
+            * Quat::from_rotation_y(mirror * (0.69 - 0.14 * jog));
+        let work = sit * actor.working;
+        let typing = work * (t * 13.0 + side as f32 * 2.2).sin();
+        let wave = if side == 1 {
+            actor.greeting * (1. - sit)
+        } else {
+            0.
+        };
+        let check = if side == 0 { actor.idle.check } else { 0. };
+        let gesture = actor.reaction.hands[side] * actor.resting;
+        let open = actor.reaction.palms[side] * actor.resting;
+        let emphasis = gesture + wave;
+        let shrug = actor.idle.shrug * (0.65 + 0.35 * mirror);
+        let relaxed = actor.resting * (1.0 - sit);
+        let shift = (t * 0.75 + mirror).sin() * relaxed;
+        let reach = 0.38 * sit + 0.18 * work + 0.23 * emphasis - 0.11 * relaxed
+            + 0.04 * shift
+            + 0.46 * check
+            + 0.26 * wave
+            + 0.08 * shrug;
+        let bend = 0.87 * sit
+            + 0.12 * work
+            + 0.035 * typing
+            + (1.0 - 0.62 * sit) * emphasis
+            + 0.23 * relaxed
+            - 0.06 * shift
+            + 1.18 * check
+            + 0.35 * wave
+            + 0.4 * shrug;
+        // The GLBs' clavicle Y axes and upper-arm Z axes are mirrored.
+        // Rotate about the lateral axis expressed in each parent's idle frame.
+        let shoulder_axis = Vec3::new(-0.16, mirror, 0.03 * mirror).normalize();
+        let elbow_axis = if actor.nodes.len() == 1 {
+            Vec3::new(-0.05, 0.35 * mirror, -0.94 * mirror)
+        } else {
+            Vec3::new(-0.12, 0.49 * mirror, -0.87 * mirror)
+        };
+        // Resting elbows on Sam flare out by 29 degrees while his forearms
+        // already angle inward. Bring the elbow close, then counter-rotate the
+        // forearm to clear the hip. Maya has a straighter elbow at rest.
+        let (adduct, release) = if actor.nodes.len() == 1 {
+            (0.20, 0.03)
+        } else {
+            (0.32, 0.24)
+        };
+        let tuck = actor.resting * (1.0 - 0.40 * sit);
+        // Both idle clips twist the upper arm about 83 degrees from bind,
+        // folding the sleeve across itself. The walk twist is smaller and
+        // the jog has almost none. Distribute relief along the arm bones.
+        let roll = mirror * (0.65 + 0.43 * actor.resting - 0.60 * jog);
+        Self {
+            swing,
+            stride,
+            moving_shoulder,
+            moving_elbow,
+            moving_wrist,
+            forward_lean: stride * (0.043 + 0.062 * jog),
+            sleeve_roll: Quat::from_rotation_y(-roll),
+            cuff_roll: Quat::from_rotation_y(-0.57 * roll),
+            shoulder: Quat::from_rotation_z(
+                mirror * (0.3 * wave + 0.14 * shrug + 0.19 * gesture - adduct * tuck),
+            ) * Quat::from_axis_angle(shoulder_axis, -reach),
+            elbow: Quat::from_rotation_x(-release * tuck)
+                * Quat::from_axis_angle(elbow_axis.normalize(), -bend),
+            wrist: mirror * (0.09 * typing + 0.17 * (open + wave) + 0.26 * wave * (t * 15.).sin()),
+            palm: mirror * (open + wave - check),
+        }
+    }
+}
+
+/// Layer on the sampled local transforms before propagating to skinned meshes.
+/// Both assets key every joint below on each frame, including the detached feet.
+pub(super) fn pose_actors(
+    time: Res<Time>,
+    actors: Query<&ActorAnimation>,
+    mut joints: Query<(&AnimatedBy, &Name, &mut Transform)>,
+) {
+    for (owner, name, mut joint) in &mut joints {
+        let Ok(actor) = actors.get(owner.0) else {
+            continue;
+        };
+        let name = name.as_str();
+        let side = usize::from(name.ends_with("_r"));
+        let leg = actor.lower.legs[side];
+        let arm = actor.arms[side];
+        let mirror = if side == 0 { 1.0 } else { -1.0 };
+        match name {
+            "pelvis" => {
+                joint.translation = actor.lower.pelvis;
+                joint.rotation = actor.lower.orientation;
+            }
+            "head" => {
+                // Keep glasses and facial proportions independent of chest size.
+                joint.scale /= actor.chest;
+                let profile = ((actor.seed >> 10) % 7) as f32 - 3.;
+                if !actor.avatar {
+                    joint.scale *= Vec3::new(1. + 0.024 * profile, 1. - 0.012 * profile, 1.);
+                }
+                let t = time.elapsed_secs() + actor.phase;
+                let glance = actor.idle.yaw - actor.idle.twist
+                    + (t * 0.79).sin() * 0.055 * (1.0 - actor.attention);
+                let pitch = -0.74 * actor.stair_pitch + 0.43 * actor.idle.glance_down
+                    - 0.78 * arm.forward_lean
+                    + 0.09 * actor.greeting
+                    + actor.gaze.y
+                    + actor.reaction.nod
+                    - 0.72 * actor.reaction.lean
+                    - actor.attention * 0.04
+                    + actor.sit * (0.12 * actor.working - 0.10);
+                joint.rotation *= Quat::from_rotation_y(
+                    actor.balance.turn * 0.2 + actor.gaze.x + glance + actor.reaction.look
+                        - 0.85 * actor.reaction.twist
+                        - 0.46 * arm.swing.chest_yaw * arm.stride,
+                ) * Quat::from_rotation_x(pitch)
+                    * Quat::from_rotation_z(
+                        0.09 * actor.idle.shrug + 0.08 * actor.greeting + actor.reaction.tilt
+                            - 0.68 * arm.swing.chest_roll * arm.stride,
+                    );
+            }
+            "spine_03" => {
+                joint.scale *= actor.chest;
+                let shift = 0.032
+                    * (time.elapsed_secs() * 0.7 + actor.phase).sin()
+                    * actor.resting
+                    * (1.0 - actor.sit);
+                let pivot = actor.balance.turn * (1.0 - actor.sit);
+                let lean = actor.balance.pitch * (1.0 - actor.sit);
+                joint.rotation *= Quat::from_rotation_y(
+                    0.12 * pivot
+                        + actor.idle.twist
+                        + actor.reaction.twist
+                        + 0.13 * actor.idle.check
+                        + arm.swing.chest_yaw * arm.stride,
+                ) * Quat::from_rotation_z(
+                    -0.15 * actor.lean + shift - 0.075 * actor.idle.shift
+                        + arm.swing.chest_roll * arm.stride,
+                ) * Quat::from_rotation_x(
+                    0.10 * actor.sit
+                        + 0.04 * actor.attention
+                        + lean
+                        + arm.forward_lean
+                        + actor.stair_pitch
+                        + actor.reaction.lean,
+                );
+            }
+            // The bones run along local Y. Undo each parent's axial roll
+            // before posing its child, preserving elbow and wrist targets.
+            "upperarm_l" | "upperarm_r" => {
+                joint.rotation = (arm.shoulder * joint.rotation * arm.sleeve_roll)
+                    .slerp(arm.moving_shoulder, arm.stride);
+            }
+            "lowerarm_l" | "lowerarm_r" => {
+                joint.rotation =
+                    (arm.sleeve_roll.inverse() * arm.elbow * joint.rotation * arm.cuff_roll)
+                        .slerp(arm.moving_elbow, arm.stride);
+            }
+            "hand_l" | "hand_r" => {
+                // Turn resting palms toward the thigh and soften into the
+                // open-palm gesture when addressing a colleague.
+                let relaxed = actor.resting * (1.0 - actor.sit) * (1.0 - arm.palm.abs());
+                joint.rotation = (arm.cuff_roll.inverse()
+                    * Quat::from_rotation_z(arm.wrist)
+                    * joint.rotation
+                    * Quat::from_rotation_y(0.43 * arm.palm - 0.34 * mirror * relaxed))
+                .slerp(arm.moving_wrist, arm.stride);
+            }
+            // Relax the curved second knuckles when presenting an open palm.
+            "index_02_l" | "index_02_r" | "middle_02_l" | "middle_02_r" | "ring_02_l"
+            | "ring_02_r" | "pinky_02_l" | "pinky_02_r" => {
+                joint.rotation =
+                    Quat::from_rotation_x(arm.swing.curl * arm.stride - 0.31 * arm.palm.abs())
+                        * joint.rotation;
+            }
+            "index_03_l" | "index_03_r" | "middle_03_l" | "middle_03_r" | "ring_03_l"
+            | "ring_03_r" | "pinky_03_l" | "pinky_03_r" => {
+                joint.rotation =
+                    Quat::from_rotation_x(0.52 * arm.swing.curl * arm.stride) * joint.rotation;
+            }
+            "thigh_l" | "thigh_r" => joint.rotation = leg.thigh,
+            "calf_l" | "calf_r" => joint.rotation = leg.calf,
+            "foot_l" | "foot_r" => {
+                joint.translation = leg.ankle;
+                joint.rotation = leg.shoe;
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Reuse a bounded set of material variants across floors. Keep the hair masks
+/// and strand detail and leave the original shared materials and skin intact.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn dress_actors(
+    mut commands: Commands,
+    joints: Query<(Entity, &Name, &ChildOf), Added<AnimatedBy>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut accessories: Local<Option<Accessories>>,
+    mut fitted: Local<std::collections::HashSet<AssetId<Mesh>>>,
+    mut surfaces: Query<
+        (
+            &ChildOf,
+            &bevy::gltf::GltfMaterialName,
+            &Mesh3d,
+            &mut MeshMaterial3d<StandardMaterial>,
+        ),
+        Added<MeshMaterial3d<StandardMaterial>>,
+    >,
+    parents: Query<&ChildOf>,
+    actors: Query<Option<&FigureMarker>, With<DemoModel>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut wardrobe: Local<
+        std::collections::HashMap<(AssetId<StandardMaterial>, usize), Handle<StandardMaterial>>,
+    >,
+) {
+    for (entity, name, parent) in &joints {
+        if !matches!(name.as_str(), "head" | "hand_l") {
+            continue;
+        }
+        let Some(figure) = actor_for_mesh(parent, &parents, &actors) else {
+            continue;
+        };
+        let style = style_seed(figure);
+        let kit = accessories.get_or_insert_with(|| Accessories::new(&mut meshes, &mut materials));
+        if name.as_str() == "head" && figure.is_some_and(|_| style % 3 == 1) {
+            kit.glasses(&mut commands, entity, figure.is_some_and(|f| f.maya));
+        } else if name.as_str() == "hand_l" && style.is_multiple_of(2) {
+            kit.watch(&mut commands, entity);
+        }
+    }
+    const COLORS: [[u8; 3]; 9] = [
+        [20, 136, 146],
+        [124, 69, 101],
+        [46, 82, 130],
+        [163, 85, 56],
+        [70, 109, 91],
+        [90, 76, 138],
+        [179, 176, 157],
+        [114, 147, 161],
+        [180, 130, 54],
+    ];
+    const LEATHER: [[u8; 3]; 3] = [[37, 36, 44], [72, 43, 30], [49, 32, 35]];
+    const TROUSERS: [[u8; 3]; 4] = [[34, 45, 64], [68, 61, 58], [50, 55, 60], [90, 83, 72]];
+    // Linear multipliers preserve the shape and transparency of each hair card.
+    const HAIR: [[f32; 3]; 5] = [
+        [1.0, 0.96, 0.90],
+        [2.4, 1.15, 0.78],
+        [0.64, 0.74, 0.92],
+        [3.7, 3.9, 4.5],
+        [4.6, 2.8, 1.6],
+    ];
+    for (parent, name, mesh, mut surface) in &mut surfaces {
+        // Fit each shared skinned primitive once, before applying wardrobe
+        // variants. Sam's waistband and shirt overlap between 0.895 and
+        // 1.013 m in bind space. Preserve the silhouette below the hem.
+        let part = name.0.as_str();
+        if matches!(
+            part,
+            "Sam | anatomical body.body" | "Sam | original bottom" | "Sam | original top"
+        ) && !fitted.contains(&mesh.id())
+            && let Some(mut garment) = meshes.get_mut(&mesh.0)
+            && let Some(bevy::mesh::VertexAttributeValues::Float32x3(vertices)) =
+                garment.attribute_mut(Mesh::ATTRIBUTE_POSITION)
+        {
+            for [x, y, z] in vertices {
+                match part {
+                    "Sam | original bottom" => {
+                        let waist = ((*y - 0.86) / 0.063).clamp(0., 1.);
+                        *z *= 1. - 0.21 * waist;
+                        *x *= 1. - 0.085 * waist;
+                    }
+                    "Sam | original top" => {
+                        let hem = ((1.06 - *y) / 0.10).clamp(0., 1.)
+                            * ((0.27 - x.abs()) / 0.06).clamp(0., 1.);
+                        *z *= 1. + 0.065 * hem;
+                        *y -= 0.014 * hem;
+                    }
+                    _ => {
+                        // Taper chest clearance before the exposed neck.
+                        let weight = ((1.52 - *y) / 0.06).clamp(0., 1.)
+                            * ((*y - 1.30) / 0.07).clamp(0., 1.)
+                            * ((0.35 - x.abs()) / 0.1).clamp(0., 1.);
+                        *z *= 1. - 0.28 * weight;
+                        *y -= 0.021 * weight * (x.abs() / 0.12).min(1.);
+                    }
+                }
+            }
+            fitted.insert(mesh.id());
+        }
+        let Some(figure) = actor_for_mesh(parent, &parents, &actors) else {
+            continue;
+        };
+        let seed = style_seed(figure);
+        let skin = matches!(
+            part,
+            "Maya | anatomical body.body" | "Sam | anatomical body.body"
+        );
+        const TINTS: [[f32; 3]; 5] = [
+            [1., 1., 1.],
+            [0.86, 0.72, 0.62],
+            [0.57, 0.40, 0.33],
+            [1.08, 1.03, 1.],
+            [0.40, 0.27, 0.23],
+        ];
+        let (palette, index) = match name.0.as_str() {
+            _ if skin => (&[][..], (seed >> 17) % TINTS.len()),
+            "Maya | plum satin full-length top" | "Sam | original top" => {
+                let top = if figure.is_some() {
+                    1 + seed % (COLORS.len() - 1)
+                } else {
+                    0
+                };
+                (&COLORS[..], top)
+            }
+            "Maya | charcoal tailored trousers" | "Sam | original bottom" => {
+                (&TROUSERS[..], (seed >> 6) % TROUSERS.len())
+            }
+            "Maya | anatomical body.shoes03" | "Sam | anatomical body.shoes01" => {
+                (&LEATHER[..], (seed >> 9) % LEATHER.len())
+            }
+            "Sam | anatomical body.short01"
+            | "Maya | anatomical body.ponytail01"
+            | "Sam | fine hair roots"
+            | "Maya | fine hair roots"
+            | "Sam | anatomical body.eyebrow001"
+            | "Maya | anatomical body.eyebrow006" => (&[][..], (seed >> 12) % HAIR.len()),
+            _ => continue,
+        };
+        let key = (surface.id(), index);
+        if let Some(handle) = wardrobe.get(&key) {
+            surface.0 = handle.clone();
+            continue;
+        }
+        let Some(original) = materials.get(&surface.0) else {
+            continue;
+        };
+        let mut variant = original.clone();
+        if palette.is_empty() {
+            let [r, g, b] = if skin { TINTS[index] } else { HAIR[index] };
+            variant.base_color = Color::linear_rgb(r, g, b);
+        } else {
+            let [r, g, b] = palette[index];
+            variant.base_color = Color::srgb_u8(r, g, b);
+            variant.base_color_texture = None;
+            if name.0.contains("body.shoes") {
+                variant.perceptual_roughness = 0.42;
+            }
+        }
+        surface.0 = materials.add(variant);
+        wardrobe.insert(key, surface.0.clone());
+    }
+}
+
+fn actor_for_mesh<'a>(
+    parent: &ChildOf,
+    parents: &Query<&ChildOf>,
+    actors: &'a Query<Option<&FigureMarker>, With<DemoModel>>,
+) -> Option<Option<&'a FigureMarker>> {
+    let mut root = parent.parent();
+    loop {
+        if let Ok(figure) = actors.get(root) {
+            return Some(figure);
+        }
+        root = parents.get(root).ok()?.parent();
+    }
+}
+
+fn style_seed(figure: Option<&FigureMarker>) -> usize {
+    figure.map_or(0, |f| {
+        f.name.bytes().fold(0_u32, |hash, byte| {
+            hash.wrapping_mul(31).wrapping_add(u32::from(byte))
+        }) as usize
+    })
+}
+
+/// Rigid accessories follow the animated joints. Shared geometry and materials
+/// survive floor changes, but the instances leave with the character hierarchy.
+pub(super) struct Accessories {
+    cube: Handle<Mesh>,
+    frame: Handle<StandardMaterial>,
+    face: Handle<StandardMaterial>,
+}
+
+impl Accessories {
+    fn new(meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>) -> Self {
+        Self {
+            cube: meshes.add(Cuboid::new(1.0, 1.0, 1.0)),
+            frame: materials.add(StandardMaterial {
+                base_color: Color::srgb_u8(33, 32, 41),
+                perceptual_roughness: 0.33,
+                ..default()
+            }),
+            face: materials.add(StandardMaterial {
+                base_color: Color::srgb_u8(114, 191, 195),
+                metallic: 0.4,
+                perceptual_roughness: 0.22,
+                ..default()
+            }),
+        }
+    }
+
+    fn part(
+        &self,
+        parent: &mut ChildSpawnerCommands,
+        center: Vec3,
+        size: Vec3,
+        material: &Handle<StandardMaterial>,
+    ) {
+        parent.spawn((
+            Mesh3d(self.cube.clone()),
+            MeshMaterial3d(material.clone()),
+            Transform::from_translation(center).with_scale(size),
+            Pickable::IGNORE,
+            bevy::light::NotShadowCaster,
+        ));
+    }
+
+    fn glasses(&self, commands: &mut Commands, head: Entity, maya: bool) {
+        // Head-local eye centres and depth measured from each rig's eyelash
+        // mesh in bind space. Leave the lens openings transparent.
+        let (y, z) = if maya { (0.030, 0.094) } else { (0.034, 0.107) };
+        commands.entity(head).with_children(|p| {
+            self.part(
+                p,
+                Vec3::new(0., y + 0.006, z),
+                Vec3::new(0.018, 0.004, 0.004),
+                &self.frame,
+            );
+            for sign in [-1., 1.] {
+                for edge in [-1., 1.] {
+                    self.part(
+                        p,
+                        Vec3::new(sign * 0.033, y + edge * 0.016, z),
+                        Vec3::new(0.054, 0.004, 0.005),
+                        &self.frame,
+                    );
+                    self.part(
+                        p,
+                        Vec3::new(sign * (0.033 + edge * 0.025), y, z),
+                        Vec3::new(0.004, 0.032, 0.005),
+                        &self.frame,
+                    );
+                }
+                self.part(
+                    p,
+                    Vec3::new(sign * 0.059, y + 0.012, z - 0.045),
+                    Vec3::new(0.004, 0.005, 0.09),
+                    &self.frame,
+                );
+            }
+        });
+    }
+
+    fn watch(&self, commands: &mut Commands, hand: Entity) {
+        commands.entity(hand).with_children(|p| {
+            self.part(
+                p,
+                Vec3::new(0., -0.025, 0.),
+                Vec3::new(0.062, 0.023, 0.051),
+                &self.frame,
+            );
+            self.part(
+                p,
+                Vec3::new(0., -0.025, -0.027),
+                Vec3::new(0.035, 0.035, 0.008),
+                &self.face,
+            );
+        });
     }
 }

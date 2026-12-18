@@ -14,13 +14,15 @@ use crate::ui::render::focus::UiKey;
 /// The label layer's z: above the world, below the game bar (`shell/hud.rs`, z 10).
 const LAYER_Z: i32 = 8;
 /// A plate's pixel width, and how far above the projected head point its top sits.
-const PLATE_WIDTH: f32 = 120.0;
-const PLATE_LIFT: f32 = 36.0;
+fn plate_width(name: &str) -> f32 {
+    let count = name.lines().map(str::len).max().unwrap_or_default();
+    (count as f32 * 7. + 20.).clamp(48., 218.)
+}
 /// The head anchor in figure-local space — above a 1.7–1.8 m figure.
 const HEAD: Vec3 = Vec3::new(0.0, 1.9, 0.0);
 /// The player's plate wears a brighter ink; both carry a shadow so they read over any floor.
 const YOU_INK: Color = Color::srgb(0.98, 0.95, 0.82);
-const NAME_INK: Color = Color::srgb(0.82, 0.85, 0.81);
+const NAME_INK: Color = Color::srgb(0.96, 0.98, 0.99);
 
 /// A nameplate: the UI text node floating over one figure. It lives and dies with its figure —
 /// a floor change despawns the figures, and with them their plates.
@@ -41,16 +43,29 @@ pub(super) struct LabelsLayer;
 pub(super) fn nameplates(
     mut commands: Commands,
     active: Res<ActiveFloor>,
+    pulse: Option<Res<super::pulse::Pulse>>,
+    walk: Option<Res<crate::model::navigation::ClickWalk>>,
+    boom: Option<Res<super::Boom>>,
+    prompt: Option<Res<super::WorldPrompt>>,
+    selection: Option<Res<super::Selection>>,
     figures: Query<(Entity, &FigureMarker, &GlobalTransform)>,
-    avatar: Query<(Entity, &GlobalTransform), With<Avatar>>,
-    camera: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
+    avatar: Query<(Entity, &Transform, &Visibility), With<Avatar>>,
+    camera: Query<(&Camera, &Transform), With<Camera3d>>,
     windows: Query<&Window>,
+    (scale, map, travel): (
+        Option<Res<UiScale>>,
+        Option<Res<crate::model::collision::CollisionMap>>,
+        Option<Res<super::travel::Travel>>,
+    ),
     mut plates: Query<(Entity, &Nameplate, &mut Node, &mut Text)>,
     layers: Query<Entity, With<LabelsLayer>>,
 ) {
     let Ok((camera, camera_transform)) = camera.single() else {
         return;
     };
+    // Camera and avatar are scene roots. Their GlobalTransform still belongs
+    // to the previous frame until PostUpdate, causing labels to trail turns.
+    let camera_transform = &GlobalTransform::from(*camera_transform);
     // Without a window (the native test app) there are no screen bounds to enforce; the
     // projection itself still fails for anything behind the camera.
     let (width, height) = windows
@@ -58,22 +73,52 @@ pub(super) fn nameplates(
         .map(|window| (window.width(), window.height()))
         .unwrap_or((f32::INFINITY, f32::INFINITY));
 
-    // What the floor should wear this frame: every figure on the active level plus the player.
+    let zoom = scale.map_or(1., |s| s.0);
+    let viewport = Vec2::new(width, height) / zoom;
+    // While talking or inspecting a desk, keep only the chosen colleague in view.
     // The key is the room for a colleague and `you` for the player, so the bridge's ui surface
     // names every plate the way the work sheet names its lines.
     let mut wanted: Vec<(Entity, String, String, bool, Vec3)> = Vec::new();
+    let speaking = prompt.as_ref().and_then(|p| p.speaking);
+    let first_person = boom.as_ref().is_some_and(|b| b.first_person);
+    let focus = speaking.or_else(|| prompt.as_ref().and_then(|p| p.nearby));
+    let room = selection
+        .as_ref()
+        .and_then(|s| s.room.as_deref())
+        .or_else(|| walk.as_ref().and_then(|w| w.visiting()));
     for (entity, figure, transform) in figures.iter() {
-        if figure.level == active.level {
+        if figure.level == active.level
+            && (room.is_some() || focus.is_none_or(|id| id == entity))
+            && room.is_none_or(|id| id == figure.room)
+        {
+            let status = pulse.as_ref().and_then(|p| p.status(&figure.room));
             wanted.push((
                 entity,
-                figure.name.clone(),
+                if focus == Some(entity) {
+                    format!("{}\n{}", figure.name, figure.role)
+                } else {
+                    match status {
+                        Some("running") => format!("{}\nJob running", figure.name),
+                        Some("waiting_approval") => format!("{}\nJob awaits approval", figure.name),
+                        _ => figure.name.clone(),
+                    }
+                },
                 format!("world.label.{}", figure.room),
                 false,
-                transform.transform_point(HEAD),
+                if first_person && focus == Some(entity) {
+                    transform.translation() + Vec3::Y * 1.43
+                } else {
+                    transform.transform_point(HEAD)
+                },
             ));
         }
     }
-    if let Ok((entity, transform)) = avatar.single() {
+    if !first_person
+        && speaking.is_none()
+        && room.is_none()
+        && let Ok((entity, transform, visibility)) = avatar.single()
+        && *visibility != Visibility::Hidden
+    {
         wanted.push((
             entity,
             "YOU".to_owned(),
@@ -83,6 +128,71 @@ pub(super) fn nameplates(
         ));
     }
 
+    // Keep the focused colleague readable when the player stands directly
+    // in front of them. Reserve the player's label before background names.
+    let eye = camera_transform.translation();
+    let priority = |entity, player| {
+        if Some(entity) == focus {
+            0
+        } else if player {
+            1
+        } else {
+            2
+        }
+    };
+    wanted.sort_by(|a, b| {
+        priority(a.0, a.3).cmp(&priority(b.0, b.3)).then_with(|| {
+            eye.distance_squared(a.4)
+                .total_cmp(&eye.distance_squared(b.4))
+        })
+    });
+    let mut occupied: Vec<Rect> = Vec::new();
+    let wanted: Vec<_> = wanted
+        .into_iter()
+        .filter_map(|(entity, name, key, player, head)| {
+            let point = camera.world_to_viewport(camera_transform, head).ok()? / zoom;
+            if point.min_element() < 0. || point.x > viewport.x || point.y > viewport.y {
+                return None;
+            }
+            // Trace from the person's head to avoid their own chair footprint.
+            // Never project a destination on the other side of a closed lift.
+            if !player && let (Some(map), Some(travel)) = (&map, &travel) {
+                if travel.lift.locks_movement() || travel.stairs.is_some() {
+                    return None;
+                }
+                let clear = crate::model::camera::clear_reach(
+                    head,
+                    eye,
+                    map,
+                    active.level,
+                    false,
+                    &travel.lift,
+                );
+                if clear + 0.02 < eye.distance(head) {
+                    return None;
+                }
+            }
+            let size = Vec2::new(
+                plate_width(&name),
+                if name.contains('\n') { 46. } else { 29. },
+            );
+            let mut origin = (point - Vec2::new(size.x * 0.5, size.y))
+                .clamp(Vec2::ZERO, (viewport - size).max(Vec2::ZERO));
+            let mut area = Rect::from_corners(origin, origin + size);
+            if occupied.iter().any(|r| !r.intersect(area).is_empty()) {
+                if !player || origin.y < size.y + 5. {
+                    return None;
+                }
+                origin.y -= size.y + 5.;
+                area = Rect::from_corners(origin, origin + size);
+                if occupied.iter().any(|r| !r.intersect(area).is_empty()) {
+                    return None;
+                }
+            }
+            occupied.push(area.inflate(2.));
+            Some((entity, name, key, player, area))
+        })
+        .collect();
     let layer = match layers.iter().next() {
         Some(entity) => entity,
         None => commands
@@ -112,7 +222,7 @@ pub(super) fn nameplates(
         if text.0 != *name {
             text.0 = name.clone();
         }
-        place(&mut node, camera, camera_transform, head, width, height);
+        place(&mut node, head);
     }
     for (entity, name, key, player, head) in wanted {
         if kept.contains(&entity) {
@@ -120,18 +230,28 @@ pub(super) fn nameplates(
         }
         let mut node = Node {
             position_type: PositionType::Absolute,
-            width: Val::Px(PLATE_WIDTH),
+            border_radius: BorderRadius::all(Val::Px(5.)),
+            border: UiRect::bottom(Val::Px(2.)),
+            padding: UiRect::axes(Val::Px(4.), Val::Px(3.)),
             justify_content: JustifyContent::Center,
             ..default()
         };
-        place(&mut node, camera, camera_transform, head, width, height);
+        place(&mut node, head);
         let plate = commands
             .spawn((
                 Nameplate { figure: entity },
                 UiKey::new(key),
                 node,
                 Text::new(name),
-                TextFont::from_font_size(13.0),
+                TextLayout::justify(Justify::Center),
+                TextFont::from_font_size(if player { 12. } else { 14. }),
+                crate::look::CondensedFont,
+                BackgroundColor(Color::srgba(0.025, 0.038, 0.073, 0.82)),
+                BorderColor::all(if player {
+                    YOU_INK
+                } else {
+                    Color::srgb(0.36, 0.90, 0.84)
+                }),
                 TextColor(if player { YOU_INK } else { NAME_INK }),
                 TextShadow {
                     color: Color::srgba(0.0, 0.0, 0.0, 0.6),
@@ -144,26 +264,11 @@ pub(super) fn nameplates(
     }
 }
 
-/// Positions one plate at the figure's projected head point, or hides it when the projection
-/// cannot put it on screen. The projection is the bridge's (`state.rs`): pixels, y down.
-fn place(
-    node: &mut Node,
-    camera: &Camera,
-    camera_transform: &GlobalTransform,
-    head: Vec3,
-    width: f32,
-    height: f32,
-) {
-    match camera.world_to_viewport(camera_transform, head) {
-        Ok(point) if point.x >= 0.0 && point.x <= width && point.y >= 0.0 && point.y <= height => {
-            node.left = Val::Px(point.x - PLATE_WIDTH / 2.0);
-            node.top = Val::Px(point.y - PLATE_LIFT);
-            node.display = Display::Flex;
-        }
-        _ => {
-            node.display = Display::None;
-        }
-    }
+fn place(node: &mut Node, area: Rect) {
+    node.width = Val::Px(area.width());
+    node.left = Val::Px(area.min.x);
+    node.top = Val::Px(area.min.y);
+    node.display = Display::Flex;
 }
 
 #[cfg(test)]

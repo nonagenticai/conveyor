@@ -76,6 +76,7 @@ pub(super) fn sample(
     mut window_events: MessageMutator<WindowEvent>,
     mut fingers: ResMut<Fingers>,
     capture: Res<KeyboardCapture>,
+    selection: Res<super::Selection>,
     windows: Query<&Window>,
     buttons: Query<(&Pad, &ComputedNode, &UiGlobalTransform)>,
 ) {
@@ -84,7 +85,7 @@ pub(super) fn sample(
     let interrupted = INTERRUPTED.replace(false);
     if interrupted {
         fingers.contacts.clear();
-    } else if capture.blocked || buttons.is_empty() {
+    } else if capture.blocked || selection.room.is_some() || buttons.is_empty() {
         fingers
             .contacts
             .retain(|_, contact| matches!(contact, Contact::Other));
@@ -114,7 +115,7 @@ pub(super) fn sample(
                 if interrupted {
                     continue;
                 }
-                let contact = if capture.blocked || buttons.is_empty() {
+                let contact = if capture.blocked || selection.room.is_some() || buttons.is_empty() {
                     Contact::Other
                 } else if let Some(button) = hit(point) {
                     Contact::Button(button)
@@ -140,7 +141,12 @@ pub(super) fn sample(
                     dragged,
                 }) = fingers.contacts.get_mut(&id)
                 {
-                    *dragged |= point.distance(*start) > 8.0;
+                    if !*dragged && point.distance(*start) > 8.0 {
+                        // Consume the tap slop instead of jumping by eight pixels
+                        // when a slow finger movement becomes a camera drag.
+                        *last = *start + (point - *start).normalize() * 8.;
+                        *dragged = true;
+                    }
                     if *dragged {
                         let delta = point - *last;
                         *last = point;

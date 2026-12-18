@@ -5,6 +5,7 @@
 //! `inventory` are wasm-only and consume it.
 
 use crate::model::building::{Building, LEVELS};
+use crate::model::collision::{COLLEAGUE_RADIUS, CharacterBody};
 use crate::model::layout::map_floor;
 
 #[cfg(target_arch = "wasm32")]
@@ -160,6 +161,41 @@ pub fn plan_floor(building: &Building, level: u32) -> Option<FloorPlan> {
 /// The station counts per kind, in `StationKind::ALL` order.
 pub fn counts(plan: &FloorPlan) -> [usize; 4] {
     StationKind::ALL.map(|kind| plan.stations.iter().filter(|s| s.kind == kind).count())
+}
+
+/// The station's solid, in plan: the body plus the chairs in front of it.
+pub fn station_collider_size(kind: StationKind) -> (f32, f32) {
+    let (w, d) = kind.footprint();
+    match kind {
+        StationKind::Desk => (w + 0.15, d + 1.35),
+        StationKind::Council => (w + 0.3, d + 1.9),
+        StationKind::Board => (w + 0.1, d + 0.35),
+        StationKind::Server => (w + 0.1, d + 0.1),
+    }
+}
+
+/// Where the station's solid sits relative to the body's centre: the chairs are on the aisle
+/// side, so the box shifts towards them for the seated kinds.
+pub fn station_collider_offset(kind: StationKind) -> f32 {
+    match kind {
+        StationKind::Desk | StationKind::Council => 0.45,
+        StationKind::Board => -0.1,
+        StationKind::Server => 0.0,
+    }
+}
+
+pub fn colleague_body(station: &Station) -> CharacterBody {
+    CharacterBody {
+        // Beside the desk, not in front of it. The old approach point (+1.55 on the aisle
+        // side) stood the figure between the camera and the monitor, so its silhouette
+        // covered the monitor's projected point: a click aimed at the workstation landed
+        // on the colleague and the destination never opened (#1970 WALK-STATIONS.1, measured
+        // at both a 0.6 m and a 2.5 m strafe). At this offset the sight line to the monitor
+        // clears the figure from the aisle side; a seated colleague still takes the chair.
+        x: station.x + crate::model::seating::STANDING_X,
+        z: station.z + crate::model::seating::STANDING_Z,
+        radius: COLLEAGUE_RADIUS,
+    }
 }
 
 #[cfg(test)]

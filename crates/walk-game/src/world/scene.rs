@@ -186,6 +186,7 @@ pub(crate) fn setup(
         boom_transform(avatar_start, &boom),
     ));
 
+    scene::spawn_city(&mut commands, meshes.as_mut(), &art);
     scene::spawn_stair_flights(&mut commands, meshes.as_mut(), &art, &building.0.stairs);
     spawn_floor(
         &mut commands,
@@ -259,6 +260,9 @@ pub(super) fn apply_floor_change(
         if physical.is_none() {
             travel.reset();
         }
+        // A chair and its saved return point belong to the departing floor.
+        commands.insert_resource(crate::model::seating::PlayerSeat::default());
+        commands.insert_resource(scene::PlayerSeatDrop::default());
         active.level = target;
         selection.room = None;
         *prompt = WorldPrompt::default();
@@ -288,7 +292,7 @@ pub(super) fn apply_floor_change(
                 let occupied =
                     crate::building::plan_floor(&building.0, target).is_some_and(|floor| {
                         floor.stations.iter().any(|station| {
-                            scene::colleague_body(station).overlaps(
+                            crate::building::colleague_body(station).overlaps(
                                 position.x,
                                 position.z,
                                 AVATAR_RADIUS,

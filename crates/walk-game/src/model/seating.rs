@@ -7,11 +7,8 @@
 //! takes no collision map, so a desk in the way can no longer pin it against the desk face and
 //! leave the sit never completing.
 //!
-//! The seated pose is a documented compromise: neither rig carries a sitting clip (Sam's clips
-//! are Idle_Standing, Walk_Relaxed, Walk_Brisk, Jog; Maya ships a single idle), so a seated
-//! colleague is lowered to seat height by [`SEATED_DROP`] and its idle clip is frozen on a
-//! deterministic frame (`world::character::drive_avatar`). The drop sinks the rig's straight
-//! legs below the slab; the opaque floor hides them from the boom camera's eye level.
+//! Neither rig includes a seated clip. The renderer blends a procedural leg pose over
+//! the idle clip as the player or colleague settles by [`SEATED_DROP`].
 
 use bevy_ecs::component::Component;
 use bevy_ecs::resource::Resource;
@@ -25,8 +22,8 @@ use super::simulation::{WallClock, WorkCycle};
 /// seat is the chair.
 pub const CHAIR_Z: f32 = 0.62;
 /// The colleague's standing point beside the station — the figure's spawn and its return point.
-pub const STANDING_X: f32 = 0.72;
-pub const STANDING_Z: f32 = 1.55;
+pub const STANDING_X: f32 = 1.35;
+pub const STANDING_Z: f32 = 0.55;
 /// A colleague's pace to and from the seat, in metres per second — slower than the avatar's
 /// walk, so the shift reads as a person rather than a courier.
 pub const SEAT_SPEED: f32 = 1.05;
@@ -34,14 +31,10 @@ pub const SEAT_SPEED: f32 = 1.05;
 pub const SEAT_ARRIVE: f32 = 0.04;
 /// How far the figure is lowered when seated, in metres (see the module note on the pose).
 pub const SEATED_DROP: f32 = 0.35;
-/// Seconds after a floor is furnished before its shift starts. Colleagues stand at their
-/// stations — the look every e2e colleague interaction pins — and only then walk to their
-/// seats. The delay is deterministic per floor visit (the clock starts when the floor is
-/// furnished) and outlasts the longest e2e colleague phase, so the specs keep seeing the
-/// standing floor while a played floor fills up.
-pub const SHIFT_START: f32 = 120.0;
-/// Per-figure stagger, in seconds, so a floor's colleagues do not walk in lockstep.
-pub const SHIFT_STAGGER: f32 = 0.4;
+/// Start work during the first few seconds of play. Spread the starts
+/// across each floor rather than seating a whole row at once.
+pub const SHIFT_START: f32 = 0.8;
+pub const SHIFT_STAGGER: f32 = 1.25;
 
 /// One colleague's place in the occupancy machine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +47,7 @@ pub enum SeatingPhase {
     Seated,
     /// Released: walking back toward the standing point.
     Returning,
-    /// Standing at the station again; the shift is over for this floor visit.
+    /// Standing at the station again; waiting for the next work interval.
     Standing,
 }
 
@@ -138,6 +131,18 @@ impl SeatAssignment {
             SeatingPhase::Seated | SeatingPhase::Standing => {}
         }
         self.phase
+    }
+
+    /// A player claiming this chair takes precedence even mid-stride. An
+    /// assignment that has yet to start waits until the player walks away.
+    pub fn make_room(&mut self, player: &PlayerSeat) -> bool {
+        if player.walks() || player.seat != self.seat {
+            return false;
+        }
+        if matches!(self.phase, SeatingPhase::Moving | SeatingPhase::Seated) {
+            self.phase = SeatingPhase::Returning;
+        }
+        self.phase == SeatingPhase::Assigned
     }
 
     /// Release the seat: only a seated colleague stands and returns. A release while the
@@ -456,6 +461,24 @@ mod tests {
     use super::*;
     use crate::model::collision::Aabb2;
 
+    #[test]
+    fn claiming_a_chair_holds_the_shift_and_releases_an_occupant() {
+        let mut player = PlayerSeat::default();
+        let mut colleague = SeatAssignment::new(Vec2::X, Vec2::Y, 1.);
+        assert!(!colleague.make_room(&player));
+        assert!(player.claim(Vec2::ZERO, Vec2::Y, "Designer"));
+        assert!(colleague.make_room(&player));
+        for phase in [SeatingPhase::Moving, SeatingPhase::Seated] {
+            colleague.phase = phase;
+            assert!(!colleague.make_room(&player));
+            assert_eq!(colleague.phase, SeatingPhase::Returning);
+        }
+        colleague.seat = Vec2::X;
+        colleague.phase = SeatingPhase::Seated;
+        assert!(!colleague.make_room(&player));
+        assert!(colleague.seated());
+    }
+
     /// A desk like the floor's: the body plus the chair in front, the box the seat sits inside.
     fn desk_map() -> CollisionMap {
         let mut map = CollisionMap::default();
@@ -563,7 +586,7 @@ mod tests {
             }
             assert!(step < 999, "the return must arrive");
         }
-        // Standing is terminal for this floor visit.
+        // Only the floor routine schedules another work interval.
         for _ in 0..10 {
             assert_eq!(
                 assignment.advance(&mut position, &map, 0.016),

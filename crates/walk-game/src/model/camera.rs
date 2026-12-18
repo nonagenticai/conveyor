@@ -1,0 +1,310 @@
+//! Camera collision uses a finite lens clearance and the current shoulder ray.
+//! Only distance is filtered, so a change of heading cannot drag the lens through a wall.
+use super::{
+    collision::{Aabb2, COLLEAGUE_RADIUS, CollisionMap},
+    lift::Lift,
+    locomotion::recover_boom_distance,
+    traversal::{LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, floor_base},
+};
+use crate::building::{StationKind, station_collider_size};
+use bevy_math::Vec3;
+
+const LENS: f32 = 0.18;
+
+#[derive(Default)]
+pub struct CameraArm {
+    previous: Option<f32>,
+    hold: f32,
+    hidden: bool,
+}
+
+impl CameraArm {
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    pub fn hide_avatar(&mut self, reach: f32, clearance: f32) -> bool {
+        self.hidden = reach < clearance + if self.hidden { 0.16 } else { 0. };
+        self.hidden
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn resolve(
+        &mut self,
+        focus: Vec3,
+        desired: Vec3,
+        colliders: &CollisionMap,
+        level: u32,
+        shaft: bool,
+        lift: &Lift,
+        bystanders: &[Vec3],
+        dt: f32,
+    ) -> Vec3 {
+        let static_limit = clear_reach(focus, desired, colliders, level, shaft, lift);
+        let safe = crowd_reach(focus, desired, static_limit, bystanders);
+        let previous = self.previous.unwrap_or(safe);
+        // Brief occluder gaps between adjacent pillars should not drive a zoom cycle.
+        self.hold = if safe < previous - 0.025 && safe + 0.02 < focus.distance(desired) {
+            if safe < static_limit { 0.16 } else { 0.09 }
+        } else {
+            (self.hold - dt).max(0.)
+        };
+        let reach = if self.hold > 0. {
+            previous.min(safe)
+        } else {
+            recover_boom_distance(previous, safe, dt * 0.44)
+        };
+        self.previous = Some(reach);
+        focus + (desired - focus).normalize_or_zero() * reach
+    }
+}
+
+/// Restrict the arm to the clear space between its pivot and passing bodies.
+/// Feet are world-space roots, including the vertical drop of seated actors.
+/// A soft band starts shortening the arm before a shoulder crosses the ray.
+/// All limits use the original ray so the result is independent of actor order.
+pub fn crowd_reach(focus: Vec3, eye: Vec3, limit: f32, bystanders: &[Vec3]) -> f32 {
+    let dir = (eye - focus).normalize_or_zero();
+    let mut reach = limit;
+    const BAND: f32 = 0.32;
+    for &feet in bystanders {
+        // Overlapping volumes taper above the shoulders. This allows looking
+        // over seated colleagues without clipping a standing actor's head.
+        for (height, radius) in [
+            (0.48, 0.22),
+            (0.92, 0.24),
+            (1.32, COLLEAGUE_RADIUS),
+            (1.63, 0.17),
+        ] {
+            let center = feet + Vec3::Y * height - focus;
+            let along = center.dot(dir);
+            let pad = radius + LENS;
+            if along <= 0. || along - pad >= reach {
+                continue;
+            }
+            let miss = (center - dir * along).length();
+            // Taper the guard at the pivot. An actor standing alongside
+            // the player must not cause a zoom jump as the camera pans past.
+            let band = BAND.min(along * 0.5);
+            if miss >= pad + band {
+                continue;
+            }
+            // The closest possible contact stays ahead of the lens throughout
+            // the padded volume. Ease out to full reach on a grazing pass.
+            let weight = ((miss - pad) / band).clamp(0., 1.);
+            let weight = weight * weight * (3. - 2. * weight);
+            let stop = (along - pad).max(0.);
+            reach = reach.min(stop + (limit - stop) * weight);
+        }
+    }
+    reach
+}
+
+// The movement footprint includes the chair. A raised lens can clear a desk
+// or conference table. Unknown footprints remain full-height obstacles.
+fn solid_height(solid: Aabb2) -> f32 {
+    for kind in [
+        StationKind::Desk,
+        StationKind::Council,
+        StationKind::Board,
+        StationKind::Server,
+    ] {
+        let (w, d) = station_collider_size(kind);
+        if (solid.max_x - solid.min_x - w).abs() < 0.001
+            && (solid.max_z - solid.min_z - d).abs() < 0.001
+        {
+            return kind.height() + 0.12;
+        }
+    }
+    f32::INFINITY
+}
+
+struct Ray {
+    start: Vec3,
+    delta: Vec3,
+    fraction: f32,
+}
+
+impl Ray {
+    fn limit(&mut self, axis: usize, low: f32, high: f32) {
+        let step = self.delta[axis];
+        if step.abs() > 1e-5 {
+            let face = if step > 0. { high } else { low };
+            self.fraction = self.fraction.min((face - self.start[axis]) / step);
+        }
+    }
+
+    fn obstacle(&mut self, solid: Aabb2, height: f32) {
+        let end = self.start + self.delta;
+        if self.start.y.min(end.y) > height + LENS {
+            return;
+        }
+        let start = [self.start.x, self.start.z];
+        let finish = [end.x, end.z];
+        let bounds = solid.expand(LENS);
+        // The seated player's focus can be within its own movement footprint.
+        if bounds.contains(start[0], start[1]) {
+            return;
+        }
+        let Some(mut hit) = bounds.segment_entry(start, finish) else {
+            return;
+        };
+        if self.start.y + self.delta.y * hit > height + LENS {
+            if self.delta.y >= 0. {
+                return;
+            }
+            hit = (height + LENS - self.start.y) / self.delta.y;
+            let at = self.start + self.delta * hit;
+            if !bounds.contains(at.x, at.z) {
+                return;
+            }
+        }
+        self.fraction = self.fraction.min(hit);
+    }
+}
+
+pub fn clear_reach(
+    focus: Vec3,
+    desired: Vec3,
+    colliders: &CollisionMap,
+    level: u32,
+    shaft: bool,
+    lift: &Lift,
+) -> f32 {
+    let mut ray = Ray {
+        start: focus - Vec3::Y * (floor_base(level) + lift.car_offset),
+        delta: desired - focus,
+        fraction: 1.,
+    };
+    let bounds = colliders.bounds.expand(-LENS);
+    ray.limit(0, bounds.min_x, bounds.max_x);
+    ray.limit(2, bounds.min_z, bounds.max_z);
+    if !shaft {
+        ray.limit(1, 0.40, 3.17);
+        for &solid in &colliders.solids {
+            ray.obstacle(solid, solid_height(solid));
+        }
+        let half = LIFT_WIDTH / 2.;
+        // Match building::scene::animate_lift, including the portion of a
+        // sliding door that projects outside the cabin footprint.
+        for sign in [-1., 1.] {
+            let x = LIFT_X + sign * half * (0.5 + lift.doors);
+            ray.obstacle(Aabb2::from_centre(x, LIFT_DOOR, half, LIFT_LEAF_DEPTH), 2.6);
+            ray.obstacle(
+                Aabb2::from_centre(LIFT_X + sign * half, LIFT_DOOR, 0.20, 0.24),
+                2.78,
+            );
+        }
+        // Keep the lens below the lintel when passing through open doors.
+        let cabin = Aabb2::from_bounds(LIFT_X - half, LIFT_BACK, LIFT_X + half, LIFT_DOOR + 0.12);
+        if cabin
+            .expand(LENS)
+            .segment_entry([focus.x, focus.z], [desired.x, desired.z])
+            .is_some()
+        {
+            ray.limit(1, 0.36, 2.52 - LENS);
+        }
+    }
+    ray.delta.length() * ray.fraction.clamp(0., 1.)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn reach(map: &CollisionMap, start: Vec3, end: Vec3, lift: &Lift) -> f32 {
+        clear_reach(start, end, map, 8, false, lift)
+    }
+    #[test]
+    fn lens_clears_desk_top_but_not_full_height_board() {
+        let start = Vec3::new(0., 1.45, -6.);
+        let end = start + Vec3::new(0., 1., 4.);
+        for kind in [StationKind::Desk, StationKind::Board] {
+            let mut map = CollisionMap::default();
+            let (w, d) = station_collider_size(kind);
+            map.add(Aabb2::from_centre(0., -4., w, d));
+            let lift = Lift::default();
+            assert!(reach(&map, start, start + Vec3::Z * 4., &lift) < 2.);
+            assert_eq!(
+                reach(&map, start, end, &lift) == start.distance(end),
+                kind == StationKind::Desk
+            );
+        }
+    }
+    #[test]
+    fn sees_through_open_car_but_respects_sliding_leaves() {
+        let map = CollisionMap::default();
+        let start = Vec3::new(LIFT_X, 1.5, LIFT_DOOR + 1.);
+        let end = start - Vec3::Z * 3.;
+        let mut lift = Lift::default();
+        assert!(reach(&map, start, end, &lift) < 0.8);
+        lift.doors = 0.5;
+        assert_eq!(reach(&map, start, end, &lift), 3.);
+        let side = Vec3::X * 0.65;
+        assert!(reach(&map, start + side, end + side, &lift) < 0.8);
+        lift.doors = 1.;
+        assert_eq!(reach(&map, start + side, end + side, &lift), 3.);
+    }
+    #[test]
+    fn sudden_wall_contact_is_safe_and_release_is_damped() {
+        let mut arm = CameraArm::default();
+        let mut map = CollisionMap::default();
+        let start = Vec3::new(0., 1.5, -5.);
+        let end = start + Vec3::Z * 3.;
+        let solve = |arm: &mut CameraArm, map: &CollisionMap| {
+            arm.resolve(start, end, map, 8, false, &Lift::default(), &[], 0.016)
+        };
+        assert_eq!(solve(&mut arm, &map), end);
+        map.add(Aabb2::from_centre(0., -4., 1., 0.2));
+        let blocked = solve(&mut arm, &map);
+        assert!(blocked.z <= -4.27);
+        map.clear();
+        assert_eq!(solve(&mut arm, &map), blocked);
+        for _ in 0..90 {
+            solve(&mut arm, &map);
+        }
+        assert!(solve(&mut arm, &map).distance(end) < 0.001);
+        assert!(arm.hide_avatar(0.35, 0.4));
+        assert!(arm.hide_avatar(0.46, 0.4));
+        assert!(!arm.hide_avatar(0.7, 0.4));
+    }
+
+    #[test]
+    fn bystanders_only_block_between_the_lens_and_focus() {
+        let start = Vec3::Y * 1.6;
+        let end = start + Vec3::Z * 4.;
+        let crossing = Vec3::Z * 2.;
+        let near = crowd_reach(start, end, 4., &[crossing]);
+        assert!((1.5..1.7).contains(&near));
+        assert_eq!(crowd_reach(start, end, 4., &[-crossing, Vec3::Z * 5.]), 4.);
+        assert_eq!(crowd_reach(start, end, 1., &[crossing]), 1.);
+        assert_eq!(crowd_reach(start, end, 4., &[crossing, Vec3::Z * 3.]), near);
+        assert_eq!(crowd_reach(start, end, 4., &[Vec3::Z * 3., crossing]), near);
+        assert_eq!(crowd_reach(start, end + Vec3::Y * 2., 4., &[crossing]), 4.);
+        assert_eq!(crowd_reach(start, end, 4., &[Vec3::new(0.6, 0., 0.05)]), 4.);
+        let graze = crowd_reach(start, end, 4., &[crossing + Vec3::X * 0.56]);
+        assert!(near < graze && graze < 4.);
+    }
+
+    #[test]
+    fn brief_gap_between_walkers_does_not_extend_the_arm() {
+        let mut arm = CameraArm::default();
+        let start = Vec3::new(0., 1.5, -5.);
+        let end = start + Vec3::Z * 3.;
+        let map = CollisionMap::default();
+        let mut step = |people: &[Vec3]| {
+            arm.resolve(start, end, &map, 8, false, &Lift::default(), people, 0.033)
+        };
+        let crossing = [Vec3::new(0., 0., -3.)];
+        assert_eq!(step(&[]), end);
+        let close = step(&crossing);
+        assert!(close.z < -3.3);
+        for _ in 0..4 {
+            assert_eq!(step(&[]), close);
+        }
+        assert_eq!(step(&crossing), close);
+        for _ in 0..45 {
+            step(&[]);
+        }
+        assert!(step(&[]).distance(end) < 0.001);
+    }
+}

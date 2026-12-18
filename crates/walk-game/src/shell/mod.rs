@@ -23,6 +23,8 @@ use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
 
 use crate::model::building::Building;
+use crate::model::round::Round;
+use crate::platform::runtime;
 use crate::ui::render::widgets::modal::{self, ModalStack};
 use crate::ui::render::{KeyboardCapture, Theme};
 use crate::world::{ActiveFloor, BuildingData, PendingFloor, Selection};
@@ -54,6 +56,9 @@ impl Plugin for ShellPlugin {
             .init_resource::<palette::PaletteState>()
             .init_resource::<palette::PaletteEntries>()
             .init_resource::<directory::DirectoryState>()
+            .init_resource::<Round>()
+            .add_systems(Startup, restore_round)
+            .add_systems(Last, save_round)
             .init_resource::<lab::LabState>()
             .init_resource::<inbox::InboxPanel>()
             .init_resource::<andon::AndonPanelState>()
@@ -281,5 +286,24 @@ pub(crate) fn toggle_lab(
         modal::close_modal(commands, stack, "lab");
     } else {
         lab::open(commands, tokens, stack, state);
+    }
+}
+
+const ROUND_KEY: &str = "walk.round.v1";
+
+fn restore_round(building: Res<BuildingData>, mut round: ResMut<Round>) {
+    if let Some(saved) = Round::restore(&runtime::session_get(ROUND_KEY), &building.0) {
+        *round = saved;
+    }
+}
+
+fn save_round(round: Res<Round>) {
+    if !round.is_changed() {
+        return;
+    }
+    if round.pending.is_empty() {
+        runtime::session_remove(ROUND_KEY);
+    } else if let Ok(raw) = serde_json::to_string(&*round) {
+        runtime::session_set(ROUND_KEY, &raw);
     }
 }

@@ -8,6 +8,7 @@
 //! `Art::textured` counts the materials that carry a base-colour texture; the state surface
 //! publishes it, so the browser spec proves the look is textured rather than trusting prose.
 
+mod signs;
 use std::collections::HashMap;
 
 use bevy::asset::RenderAssetUsages;
@@ -22,6 +23,17 @@ use crate::model::building::{Building, hex_to_srgb};
 /// The generated material set for one boot.
 #[derive(Resource)]
 pub struct Art {
+    pub(super) signs: HashMap<u32, signs::FloorSigns>,
+    pub(super) skyline: [Handle<StandardMaterial>; 3],
+    pub(super) cabin_directory: Handle<StandardMaterial>,
+    pub(super) boards: HashMap<String, Handle<StandardMaterial>>,
+    pub(super) zone_headers: HashMap<String, Handle<StandardMaterial>>,
+    /// Three silkscreen landscapes shared by the wall lightboxes.
+    pub prints: [Handle<StandardMaterial>; 3],
+    /// Walnut acoustic fins on graphite felt.
+    pub fins: Handle<StandardMaterial>,
+    /// Soft contact under stationary furniture.
+    pub contact: Handle<StandardMaterial>,
     /// The polished aisle floor.
     pub floor: Handle<StandardMaterial>,
     /// Painted plaster walls.
@@ -58,6 +70,7 @@ pub struct Art {
     pub cove: Handle<StandardMaterial>,
     /// The far city backdrop (unlit).
     pub city: Handle<StandardMaterial>,
+    pub(super) facade: Handle<StandardMaterial>,
     /// The ground far below the building (unlit).
     pub ground: Handle<StandardMaterial>,
     /// Plant foliage.
@@ -159,7 +172,7 @@ fn data_or(data: &[u8], index: usize) -> u8 {
     data.get(index).copied().unwrap_or(0)
 }
 
-fn image(size: u32, height: u32, data: Vec<u8>, srgb: bool, repeat: bool) -> Image {
+pub(crate) fn image(size: u32, height: u32, data: Vec<u8>, srgb: bool, repeat: bool) -> Image {
     let format = if srgb {
         TextureFormat::Rgba8UnormSrgb
     } else {
@@ -191,6 +204,105 @@ fn carpet_tint(hex: &str) -> Color {
         (g * 1.22).min(1.0),
         (b * 1.22).min(1.0),
     )
+}
+
+/// A small series of architectural prints. The sun, contour bands and offset
+/// horizons change between panels, but they share the building's accent colours.
+fn landscape(index: usize) -> Image {
+    let (sky, sun, ridge, valley, ink) = match index {
+        0 => (
+            [245, 196, 146],
+            [247, 66, 75],
+            [209, 99, 86],
+            [98, 53, 89],
+            [31, 26, 60],
+        ),
+        1 => (
+            [119, 204, 194],
+            [255, 240, 181],
+            [54, 154, 165],
+            [35, 83, 115],
+            [18, 38, 64],
+        ),
+        _ => (
+            [76, 58, 121],
+            [253, 183, 117],
+            [189, 79, 132],
+            [111, 53, 112],
+            [29, 22, 57],
+        ),
+    };
+    let mut data = Vec::with_capacity(384 * 192 * 4);
+    let offset = index as f32 * 2.3;
+    let centre = [0.28, 0.68, 0.48][index];
+    for y in 0..192 {
+        for x in 0..384 {
+            let u = x as f32 / 384.;
+            let v = y as f32 / 192.;
+            let far = 0.5 + 0.11 * (10. * u + offset).sin() + 0.04 * (31. * u).cos();
+            let mid = 0.62 + 0.12 * (7. * u - offset).cos();
+            let near = 0.78 + 0.13 * (8. * u + offset).sin();
+            let rgb = if !(6..378).contains(&x) || !(6..186).contains(&y) {
+                [249, 229, 198]
+            } else if v > near {
+                if ((v - near) * 22.).fract() < 0.08 {
+                    valley
+                } else {
+                    ink
+                }
+            } else if v > mid {
+                valley
+            } else if v > far {
+                ridge
+            } else if (2. * (u - centre)).powi(2) + (v - 0.39).powi(2) < 0.061 {
+                sun
+            } else {
+                sky
+            };
+            data.extend_from_slice(&rgb);
+            data.push(255);
+        }
+    }
+    image(384, 192, data, true, false)
+}
+
+/// One tile covers eight vertical walnut fins. Baking the reveal and bevels
+/// into a mipmapped texture avoids hundreds of narrow, shimmering meshes.
+fn acoustic_tile() -> Image {
+    let mut tile = Vec::with_capacity(128 * 128 * 4);
+    for y in 0..128 {
+        for x in 0..128 {
+            let fibre = art::noise(x as f32 * 0.125, y as f32 * 0.015625, 16, 97);
+            let gain = match x % 16 {
+                0..=3 => 0.19,
+                4 => 1.26,
+                14 => 0.72,
+                15 => 0.38,
+                _ => 0.84 + fibre * 0.26,
+            };
+            tile.extend_from_slice(&[
+                (201. * gain) as u8,
+                (148. * gain) as u8,
+                (103. * gain) as u8,
+                255,
+            ]);
+        }
+    }
+    image(128, 128, tile, true, true)
+}
+
+/// Rounded footprint with a diffuse edge, shared by every desk.
+fn furniture_contact() -> Image {
+    let mut tile = Vec::with_capacity(64 * 64 * 4);
+    for y in 0..64 {
+        for x in 0..64 {
+            let d = (Vec2::new(x as f32, y as f32) - Vec2::splat(31.5)).abs();
+            let edge = (d - Vec2::new(13., 10.)).max(Vec2::ZERO).length() / 18.;
+            let fade = (1. - edge * edge).max(0.);
+            tile.extend_from_slice(&[9, 10, 19, (110. * fade * fade) as u8]);
+        }
+    }
+    image(64, 64, tile, true, false)
 }
 
 impl Art {
@@ -285,7 +397,74 @@ impl Art {
             true,
             false,
         ));
-        let image_count = 16;
+        let prints: [Handle<StandardMaterial>; 3] = std::array::from_fn(|index| {
+            let print = images.add(landscape(index));
+            materials.add(StandardMaterial {
+                base_color_texture: Some(print.clone()),
+                emissive_texture: Some(print),
+                emissive: LinearRgba::rgb(0.65, 0.65, 0.65),
+                perceptual_roughness: 0.82,
+                ..default()
+            })
+        });
+        let contact = materials.add(StandardMaterial {
+            base_color_texture: Some(images.add(furniture_contact())),
+            alpha_mode: AlphaMode::Blend,
+            unlit: true,
+            ..default()
+        });
+        let tile = images.add(acoustic_tile());
+        let fins = materials.add(StandardMaterial {
+            base_color_texture: Some(tile.clone()),
+            emissive_texture: Some(tile),
+            emissive: LinearRgba::rgb(0.23, 0.18, 0.15),
+            uv_transform: Affine2::from_scale(Vec2::new(5., 1.)),
+            perceptual_roughness: 0.78,
+            ..default()
+        });
+        let signs: HashMap<_, _> = building
+            .levels
+            .iter()
+            .map(|floor| {
+                (
+                    floor.index,
+                    signs::FloorSigns::build(building, floor, images, materials),
+                )
+            })
+            .collect();
+        let zone_headers: HashMap<_, _> = building
+            .zones
+            .iter()
+            .map(|zone| {
+                (
+                    zone.id.clone(),
+                    signs::zone(&zone.label, &zone.colour, images, materials),
+                )
+            })
+            .collect();
+        let boards: HashMap<_, _> = building
+            .rooms
+            .iter()
+            .filter(|room| room.kind == "board")
+            .map(|room| {
+                (
+                    room.id.clone(),
+                    signs::brief(room, building, images, materials),
+                )
+            })
+            .collect();
+        let skyline: [Handle<StandardMaterial>; 3] =
+            std::array::from_fn(|i| signs::skyline(i, images, materials));
+        let cabin_directory = signs::cabin_directory(building, images, materials);
+        let signs_count = boards.len()
+            + skyline.len()
+            + 1
+            + zone_headers.len()
+            + signs
+                .values()
+                .map(signs::FloorSigns::image_count)
+                .sum::<usize>();
+        let image_count = 19 + prints.len() + signs_count;
 
         // A warm, honed stone: the texture carries the slabs and the joints, so the tint is the
         // stone's own colour at mostly full strength rather than a grey multiplied down.
@@ -301,12 +480,14 @@ impl Art {
             ..default()
         });
         let wall = materials.add(StandardMaterial {
+            // Indirect bounce from the cove lighting over the plaster.
+            emissive: LinearRgba::rgb(0.085, 0.088, 0.10),
             base_color: Color::srgb(0.88, 0.86, 0.82),
             base_color_texture: Some(plaster_tex.clone()),
             metallic_roughness_texture: Some(plaster_rough.clone()),
             normal_map_texture: Some(plaster_normal.clone()),
             perceptual_roughness: 1.0,
-            uv_transform: Affine2::from_scale(Vec2::new(3.0, 1.5)),
+            uv_transform: Affine2::from_scale(Vec2::new(8.0, 1.5)),
             ..default()
         });
         let concrete = materials.add(StandardMaterial {
@@ -319,6 +500,7 @@ impl Art {
             ..default()
         });
         let ceiling = materials.add(StandardMaterial {
+            emissive: LinearRgba::rgb(0.046, 0.051, 0.062),
             base_color: Color::srgb(0.90, 0.89, 0.87),
             base_color_texture: Some(plaster_tex),
             metallic_roughness_texture: Some(plaster_rough),
@@ -415,12 +597,17 @@ impl Art {
         });
         let cove = materials.add(StandardMaterial {
             base_color: Color::srgb(1.0, 0.96, 0.88),
-            emissive: LinearRgba::rgb(4.0, 3.4, 2.5),
+            emissive: LinearRgba::rgb(2.7, 2.32, 1.95),
             ..default()
         });
         let city = materials.add(StandardMaterial {
             base_color: Color::WHITE,
             base_color_texture: Some(city_tex),
+            unlit: true,
+            ..default()
+        });
+        let facade = materials.add(StandardMaterial {
+            base_color_texture: Some(images.add(image(128, 256, art::facade(), true, false))),
             unlit: true,
             ..default()
         });
@@ -430,7 +617,7 @@ impl Art {
             ..default()
         });
         let plant = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.15, 0.36, 0.19),
+            base_color: Color::srgb(0.26, 0.57, 0.32),
             perceptual_roughness: 0.72,
             ..default()
         });
@@ -524,8 +711,13 @@ impl Art {
             &dark_metal,
             &fabric,
             &city,
+            &facade,
+            &contact,
+            &fins,
         ]
         .len()
+            + signs_count
+            + prints.len()
             + carpets.len()
             + tints.len();
 
@@ -548,6 +740,14 @@ impl Art {
             + tints.len();
 
         Self {
+            signs,
+            zone_headers,
+            boards,
+            skyline,
+            cabin_directory,
+            prints,
+            contact,
+            fins,
             floor,
             wall,
             concrete,
@@ -566,6 +766,7 @@ impl Art {
             screen,
             cove,
             city,
+            facade,
             ground,
             plant,
             ceramic,
