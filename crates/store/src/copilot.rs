@@ -260,8 +260,8 @@ pub enum SeatError {
         /// The requested position.
         position_id: Uuid,
     },
-    /// The position exists but has no active binding, or its release anatomy is unusable
-    /// (`seat_not_bound`).
+    /// The position exists but has no active binding, its release anatomy is unusable, or its
+    /// capability agent is missing or not active (`seat_not_bound`).
     #[error(
         "seat_not_bound: position {position_id} has no active conversational job binding: {detail}"
     )]
@@ -820,6 +820,7 @@ struct SeatAgentRow {
     id: Uuid,
     capability_id: Uuid,
     key: String,
+    status: String,
     model_ref: String,
     prompt_ref: Option<String>,
     params: Value,
@@ -832,10 +833,12 @@ struct SeatAgentRow {
 /// capability agent.
 ///
 /// Refusals are distinct: [`SeatError::NotFound`] when the position is absent from the tenant,
-/// [`SeatError::NotBound`] when it has no active binding (or no usable release anatomy / agent),
-/// [`SeatError::NotConversational`] when the binding's executor is not an `internal_agent`, and
-/// [`SeatError::Ambiguous`] when the seat names only a job and more than one active binding
-/// exists for it. `None` is never used to mean both "no seat" and "ambiguous".
+/// [`SeatError::NotBound`] when it has no active binding, its release anatomy is unusable, its
+/// capability agent is missing or its `capability_agent.status` is not `active` (draft or retired
+/// — the detail names the agent id and status), [`SeatError::NotConversational`] when the
+/// binding's executor is not an `internal_agent`, and [`SeatError::Ambiguous`] when the seat
+/// names only a job and more than one active binding exists for it. `None` is never used to mean
+/// both "no seat" and "ambiguous".
 pub async fn resolve_conversation_seat_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -903,7 +906,7 @@ pub async fn resolve_conversation_seat_tx(
         });
     };
     let agent: Option<SeatAgentRow> = sqlx::query_as(
-        "SELECT id, capability_id, key, model_ref, prompt_ref, params, allowed_actions, \
+        "SELECT id, capability_id, key, status, model_ref, prompt_ref, params, allowed_actions, \
                 max_iterations, timeout_secs
            FROM capability_agent
           WHERE tenant_id = $1 AND id = $2",
@@ -918,6 +921,15 @@ pub async fn resolve_conversation_seat_tx(
             detail: format!("capability agent {agent_id} does not exist in this tenant"),
         });
     };
+    if agent.status != "active" {
+        return Err(SeatError::NotBound {
+            position_id,
+            detail: format!(
+                "capability agent {} is {}, not active",
+                agent.id, agent.status
+            ),
+        });
+    }
 
     let scope = ConversationScope {
         kind: position.scope_kind.clone(),
@@ -966,10 +978,13 @@ async fn active_binding_for_position_tx(
     if let Some(binding_id) = position.binding_id {
         return match job_binding_get_tx(&mut *conn, tenant, binding_id).await {
             Ok(binding) if binding.status == "active" => Ok(binding),
-            Ok(binding) => Err(SeatError::NotBound {
-                position_id,
-                detail: format!("binding {binding_id} is {}", binding.status),
-            }),
+            Ok(binding) => {
+                let status = binding.status;
+                Err(SeatError::NotBound {
+                    position_id,
+                    detail: format!("binding {binding_id} is {status}"),
+                })
+            }
             Err(OrganisationStoreError::NotFound(_)) => Err(SeatError::NotBound {
                 position_id,
                 detail: format!("binding {binding_id} does not exist in this tenant"),
@@ -1010,7 +1025,8 @@ async fn active_binding_for_position_tx(
 ///
 /// The candidate query narrows to positions naming a binding or job; the seat resolver is the
 /// authoritative predicate, so the roster never lists a seat the resolver would refuse (a
-/// procedure binding, a draft/retired binding or an unusable anatomy is skipped).
+/// procedure binding, a draft/retired binding, a draft/retired capability agent or an unusable
+/// anatomy is skipped).
 pub async fn conversational_positions_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2015,8 +2031,9 @@ pub fn conversation_turn_event(
     card_id: Option<Uuid>,
     run_id: Option<Uuid>,
 ) -> crate::outbox::NewEvent {
+    let conversation_id = turn.conversation_id;
     crate::outbox::NewEvent {
-        topic: format!("conversation:{}", turn.conversation_id),
+        topic: format!("conversation:{conversation_id}"),
         event_type: "conversation_turn.created".to_owned(),
         aggregate_type: "conversation_turn".to_owned(),
         aggregate_id: turn.id,

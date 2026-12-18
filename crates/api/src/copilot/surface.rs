@@ -313,7 +313,8 @@ fn parse_intake_submit(surface: &SurfaceRef, context: &Value) -> Result<IntakeSu
         ));
     }
     if let Some(stage) = context.get("stage")
-        && !(stage.is_null() || stage.is_string())
+        && !stage.is_null()
+        && !stage.is_string()
     {
         return Err(invalid_context("context.stage must be a string"));
     }
@@ -592,7 +593,8 @@ fn valid_route(url: &str) -> Option<&str> {
         return Some(trimmed);
     }
     if let Some(rest) = trimmed.strip_prefix('/')
-        && !(rest.starts_with('/') || rest.starts_with('\\'))
+        && !rest.starts_with('/')
+        && !rest.starts_with('\\')
     {
         return Some(trimmed);
     }

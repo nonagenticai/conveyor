@@ -15,7 +15,8 @@ use conveyor_domain::executor::{ExecutorKind, Registry};
 use conveyor_domain::organisation::BindingStatus;
 use conveyor_store::actions::{NewDepartment, department_create};
 use conveyor_store::copilot::{
-    NewConversation, insert_conversation_tx, resolve_conversation_seat_tx,
+    CopilotStoreError, NewConversation, SeatError, conversational_positions_tx,
+    insert_conversation_tx, resolve_conversation_seat_tx,
 };
 use conveyor_store::organisation::{
     NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
@@ -552,6 +553,135 @@ async fn an_unbound_or_non_conversational_seat_is_refused_with_its_distinct_code
             "/problems/seat_not_conversational"
         ],
         "{rows:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_inactive_capability_agent_seat_is_refused_not_bound() {
+    let fx = fixture().await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&fx.pg, &model).await;
+
+    let active_seat = {
+        let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the seat read");
+        let seat = resolve_conversation_seat_tx(&mut tx, fx.tenant, fx.conversational)
+            .await
+            .expect("the active seat resolves");
+        tx.commit().await.expect("commit the seat read");
+        seat
+    };
+    let agent_id = active_seat.capability_agent_id;
+
+    // A conversation naming the seat is inserted raw so the refusal is proved on the turn path
+    // even after the agent leaves the active state (the create path is checked per status below).
+    for status in ["draft", "retired"] {
+        sqlx::query("UPDATE capability_agent SET status = $2 WHERE tenant_id = $1 AND id = $3")
+            .bind(fx.tenant_id)
+            .bind(status)
+            .bind(agent_id)
+            .execute(&fx.pg.super_pool)
+            .await
+            .expect("flip the agent status");
+
+        // Direct resolution refuses with `seat_not_bound`, naming the agent and its status.
+        let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the seat read");
+        let error = resolve_conversation_seat_tx(&mut tx, fx.tenant, fx.conversational)
+            .await
+            .expect_err("an inactive capability agent is not a conversational seat");
+        tx.rollback().await.expect("rollback the seat read");
+        match error {
+            SeatError::NotBound {
+                position_id,
+                detail,
+            } => {
+                assert_eq!(position_id, fx.conversational);
+                assert!(
+                    detail.contains(&agent_id.to_string()) && detail.contains(status),
+                    "the refusal names agent {agent_id} and its {status} status: {detail}"
+                );
+            }
+            other => panic!("expected seat_not_bound for a {status} agent, got {other:?}"),
+        }
+
+        // Creating a conversation bound to the seat is refused at create time.
+        let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the refused create");
+        let created = insert_conversation_tx(
+            &mut tx,
+            fx.tenant,
+            &NewConversation {
+                user_id: Some(fx.user_id),
+                project_id: None,
+                subject_kind: None,
+                subject_id: None,
+                position_id: Some(fx.conversational),
+                title: "Refused seat".to_owned(),
+            },
+        )
+        .await;
+        tx.rollback().await.expect("rollback the refused create");
+        assert!(
+            matches!(
+                created,
+                Err(CopilotStoreError::SeatNotReceivable(
+                    SeatError::NotBound { .. }
+                ))
+            ),
+            "a {status} agent seat refuses creation: {created:?}"
+        );
+
+        // The askable roster never lists a seat the resolver would refuse.
+        let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the roster read");
+        let roster = conversational_positions_tx(&mut tx, fx.tenant)
+            .await
+            .expect("the roster");
+        tx.commit().await.expect("commit the roster read");
+        assert!(
+            roster
+                .iter()
+                .all(|agent| agent.position_id != fx.conversational),
+            "a {status} agent seat is not on the roster: {roster:?}"
+        );
+
+        // A seat turn on a conversation naming the seat keeps the stable `seat_not_bound` code
+        // and is never answered by the generic copilot.
+        let conversation = raw_conversation(&fx, Some(fx.conversational)).await;
+        let (code, body) = copilot::turn(&running, TOKEN, conversation, "hi").await;
+        assert_eq!(code, 409, "seat_not_bound: {body}");
+        assert_eq!(body["type"], "seat_not_bound", "{body}");
+        let detail = body["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains(&agent_id.to_string()) && detail.contains(status),
+            "the turn refusal names the agent and its {status} status: {detail}"
+        );
+    }
+
+    // Restoring the agent to `active` resolves the same seat again (active unchanged).
+    sqlx::query("UPDATE capability_agent SET status = 'active' WHERE tenant_id = $1 AND id = $2")
+        .bind(fx.tenant_id)
+        .bind(agent_id)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("restore the agent status");
+    let mut tx = conveyor_store::begin_scoped(&fx.pg.runtime, fx.tenant)
+        .await
+        .expect("scope the restored seat read");
+    let restored = resolve_conversation_seat_tx(&mut tx, fx.tenant, fx.conversational)
+        .await
+        .expect("the restored active seat resolves");
+    tx.commit().await.expect("commit the restored seat read");
+    assert_eq!(restored.capability_agent_id, agent_id);
+    assert_eq!(
+        model.hits(),
+        0,
+        "a refused seat is never answered by the generic copilot"
     );
 }
 
