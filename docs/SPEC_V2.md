@@ -1132,9 +1132,13 @@ a seat turn run as the seat's agent principal over the intersected surface — `
 grants ∩ `job_authority` ∩ `position_authority` — and the assistant turn is attributed to the position. An
 unauthenticated or unauthorised caller, or an absent, unbound, ambiguous or non-conversational seat, is
 refused with its distinct refusal (`seat_not_found`, `seat_not_bound`, `seat_not_conversational`,
-`seat_ambiguous`) and is never answered by the generic copilot. `GET /api/copilot/agents` lists the
-tenant's active positions holding a conversational binding (the recipient roster); conversations can be
-listed and created by subject and position. Creating a conversation whose named seat does not resolve as a
+`seat_ambiguous`) and is never answered by the generic copilot. A seat is unbound when its position has
+no active binding, its release anatomy is unusable, or its `capability_agent` is missing or not
+`active`: a `draft` or `retired` capability agent is refused `seat_not_bound` (the detail names the
+agent and its status). `GET /api/copilot/agents` lists the tenant's active positions holding a
+conversational binding and an active capability agent (the recipient roster, resolved through the seat
+resolver so an inactive-agent seat is excluded); conversations can be listed and created by subject
+and position. Creating a conversation whose named seat does not resolve as a
 conversational seat is refused `422` with that seat code, and resolving a conversation's autonomy scope
 fails closed: an unresolvable seat is `403 seat_unresolved` (a database fault is `500`), never read as
 "no ceiling set". The rail preselects a default recipient manager from the subject: `project` →

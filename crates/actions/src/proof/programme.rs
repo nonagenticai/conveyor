@@ -75,9 +75,10 @@ use super::render;
 /// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for the
 /// conversation-surface lane: §6.9 the conversation surface and the canvas, the §10.5 canvas
 /// and chat rail row and shell rules, and §15.1 D88–D99 (session 6: chain/step failure and
-/// bodyless-success ask answers, programme progress surface); the model is unchanged, so this
-/// is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "1a170a2377748a2e0f517e9b98f099ebe902a778d7c0c3442f3ee8e82168b8a2";
+/// bodyless-success ask answers, programme progress surface; session 8: §6.9 seat resolution
+/// requires an active capability agent and the roster excludes an inactive-agent seat); the
+/// model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "66eff9bc134763309e80ceca5920235a2ee3ae11a0b4855cf591207abaf0cedc";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
