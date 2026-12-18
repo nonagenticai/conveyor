@@ -798,16 +798,35 @@ def receipt_failures(row_id: str, evidence: dict) -> list[str]:
     return failures
 
 
+def reauth_source_ids(ledger: dict) -> set[str]:
+    """The former output ids a PROVEN re-authored successor supersedes (#3043).
+
+    A governed re-author publishes a successor and unpublishes the source; the published design
+    pack may still list the source until its snapshot refreshes. The successor's
+    `reauth.source_document_id` names the source it replaced, and only a PROVEN successor
+    accounts for it.
+    """
+    superseded: set[str] = set()
+    for row in ledger.get("rows", []):
+        if row.get("kind") != "output" or row.get("verdict") != "PROVEN":
+            continue
+        source = (row.get("reauth") or {}).get("source_document_id")
+        if isinstance(source, str) and source.strip():
+            superseded.add(f"output:{source.strip()}")
+    return superseded
+
+
 def missing_published_outputs(ledger: dict, index: dict) -> list[str]:
     """The published output ids the ledger does not carry.
 
     The check is set-based, not count-based. A ledger rebuilt without the index keeps every
     remaining row internally consistent and passes `check_rows` — which is how PR #2533 dropped
     2,180 output rows and 72 category rows while `--check` stayed green (measured 2026-12-14).
+    A published id superseded by a PROVEN re-authored successor (#3043) is carried, not missing.
     """
     published = {claim["id"] for claim in output_claims(index)}
     recorded = {row.get("id") for row in ledger.get("rows", [])}
-    return sorted(published - recorded)
+    return sorted(published - recorded - reauth_source_ids(ledger))
 
 
 def owner_problem(registry: dict[int, dict], value: object) -> str | None:

@@ -494,6 +494,19 @@ class Claims(unittest.TestCase):
         }
         self.assertEqual(module.missing_published_outputs(ledger(), complete), [])
 
+        # #3043: a published id superseded by a PROVEN re-authored successor is carried, not
+        # missing; a non-PROVEN successor does not account for its source.
+        source = "01a27f49-15d6-731d-b22f-454e49f22774"
+        stale = {"outputs": [{"id": source, "category": "programme-plan"}]}
+        self.assertEqual(module.missing_published_outputs(ledger(), stale), [])
+        mutated = json.loads(json.dumps(ledger()))
+        for row in mutated["rows"]:
+            if (row.get("reauth") or {}).get("source_document_id") == source:
+                row["verdict"] = "UNPROVEN"
+        self.assertEqual(
+            module.missing_published_outputs(mutated, stale), [f"output:{source}"]
+        )
+
     # @verify=CLAIMS27.1
     def test_every_published_output_has_a_ledger_row(self) -> None:
         # The published index is built by the design pack; a checkout that does not carry it
@@ -508,7 +521,22 @@ class Claims(unittest.TestCase):
         output_rows = [row for row in ledger()["rows"] if row["kind"] == "output"]
         recorded = [row["subject"] for row in output_rows]
         self.assertEqual(len(recorded), len(set(recorded)), "the ledger repeats an output row")
-        self.assertEqual(set(recorded), set(published))
+        # #3043: the published pack may predate a governed re-author — a source it still lists is
+        # superseded by the PROVEN successor carrying reauth.source_document_id, and that
+        # successor is the only recorded row allowed to be absent from the stale index.
+        superseded = {
+            source.removeprefix("output:") for source in module.reauth_source_ids(ledger())
+        }
+        successors = {row["subject"] for row in output_rows if row.get("reauth")}
+        self.assertTrue(
+            set(published) - superseded <= set(recorded),
+            "a published output has no ledger row",
+        )
+        self.assertTrue(set(recorded) - set(published) <= successors)
+        self.assertTrue(set(published) - set(recorded) <= superseded)
+        for row in output_rows:
+            if row["subject"] in successors:
+                self.assertEqual(row.get("verdict"), "PROVEN", row["id"])
         categories = {item.get("category") or "uncategorised" for item in index["outputs"]}
         category_rows = [row for row in ledger()["rows"] if row["kind"] == "output-category"]
         self.assertEqual({row["subject"] for row in category_rows}, categories)
