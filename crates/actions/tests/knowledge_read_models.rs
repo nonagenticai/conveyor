@@ -2363,6 +2363,300 @@ async fn recall_counting_stub(counter: Arc<AtomicUsize>) -> String {
     base
 }
 
+/// A recall stub that records every requested `top_k` and answers the request at index `n` with
+/// the `n`-th scripted result list (empty once the script is exhausted).
+async fn recall_scripted_stub(top_ks: Arc<Mutex<Vec<i64>>>, responses: Vec<Value>) -> String {
+    let app = axum::Router::new().route(
+        "/api/query",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let top_ks = top_ks.clone();
+            let responses = responses.clone();
+            async move {
+                let top_k = body
+                    .get("top_k")
+                    .and_then(Value::as_i64)
+                    .expect("the query body carries an integer top_k");
+                let index = {
+                    let mut recorded = top_ks.lock().expect("top_ks");
+                    recorded.push(top_k);
+                    recorded.len() - 1
+                };
+                let results = responses.get(index).cloned().unwrap_or_else(|| json!([]));
+                Json(json!({"results": results}))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind scripted recall stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// Seed a `memory.recall` cold fixture: the tenant's strata token secret, one live active fact,
+/// a digest matching that active row with `source_run = "current-run"`, and the cached tenant
+/// memory store. Returns the card's canonical digest `source_id`.
+async fn seed_recall_digest(
+    pg: &support::Pg,
+    tenant: TenantId,
+    running: &support::Running,
+    card: &str,
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let card_uuid = Uuid::parse_str(card).expect("card uuid");
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    let source_id = conveyor_domain::memory::digest_source_id(card_uuid);
+    {
+        let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+        let rows = conveyor_store::memory::active_for_consolidation_tx(
+            &mut tx,
+            tenant,
+            card_uuid,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("active rows");
+        let built = conveyor_domain::memory::digest(card_uuid, &rows).expect("digest");
+        conveyor_store::memory::write_digest_with_provenance_tx(
+            &mut tx,
+            tenant,
+            card_uuid,
+            &built,
+            Some(&source_id),
+            Some("current-run"),
+        )
+        .await
+        .expect("write digest");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+    source_id
+}
+
+/// `memory.recall` over-fetches when older-run digest hits fill the requested `top_k` and would
+/// otherwise hide current-run hits: the retry doubles `top_k`, returns the current hits, drops
+/// the stale ones, and reports only the stale hits dropped from the final examined page.
+#[tokio::test]
+async fn recall_retries_with_a_larger_top_k_when_stale_hits_fill_the_first_page() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let source_id = seed_recall_digest(&pg, seeded.tenant, &running, &card).await;
+
+    let top_ks = Arc::new(Mutex::new(Vec::new()));
+    let strata = recall_scripted_stub(
+        top_ks.clone(),
+        vec![
+            json!([
+                {
+                    "id": "stale-1",
+                    "text": "old digest",
+                    "source_id": source_id,
+                    "source_run": "older-run"
+                },
+                {
+                    "id": "stale-2",
+                    "text": "old digest",
+                    "source_id": source_id,
+                    "source_run": "older-run"
+                }
+            ]),
+            json!([
+                {
+                    "id": "stale-3",
+                    "text": "old digest",
+                    "source_id": source_id,
+                    "source_run": "older-run"
+                },
+                {
+                    "id": "current-1",
+                    "text": "the live fact",
+                    "source_id": source_id,
+                    "source_run": "current-run"
+                },
+                {
+                    "id": "current-2",
+                    "text": "the live fact",
+                    "source_id": source_id,
+                    "source_run": "current-run"
+                },
+                {
+                    "id": "stale-4",
+                    "text": "old digest",
+                    "source_id": source_id,
+                    "source_run": "older-run"
+                }
+            ]),
+        ],
+    )
+    .await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact", "limit": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    let cold_ids: Vec<&str> = cold.iter().filter_map(|hit| hit["id"].as_str()).collect();
+    assert_eq!(
+        cold_ids,
+        vec!["current-1", "current-2"],
+        "the retry reaches the current hits hidden behind the stale first page: {body}"
+    );
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("dropped 2 stale cold hit(s)"))),
+        "the two stale hits of the final page are reported: {body}"
+    );
+    let recorded = top_ks.lock().expect("top_ks").clone();
+    assert_eq!(
+        recorded,
+        vec![2, 4],
+        "one retry at double top_k is issued: {body}"
+    );
+}
+
+/// When strata returns fewer hits than the requested `top_k`, the upstream is exhausted: recall
+/// does not retry even when the page holds fewer current hits than `limit`.
+#[tokio::test]
+async fn recall_does_not_retry_a_short_upstream_page() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let source_id = seed_recall_digest(&pg, seeded.tenant, &running, &card).await;
+
+    let top_ks = Arc::new(Mutex::new(Vec::new()));
+    let strata = recall_scripted_stub(
+        top_ks.clone(),
+        vec![json!([{
+            "id": "current-only",
+            "text": "the live fact",
+            "source_id": source_id,
+            "source_run": "current-run"
+        }])],
+    )
+    .await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact", "limit": 2}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    let cold_ids: Vec<&str> = cold.iter().filter_map(|hit| hit["id"].as_str()).collect();
+    assert_eq!(cold_ids, vec!["current-only"], "{body}");
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.is_empty(),
+        "a short page of current hits adds no warning: {body}"
+    );
+    let recorded = top_ks.lock().expect("top_ks").clone();
+    assert_eq!(
+        recorded,
+        vec![2],
+        "a result shorter than top_k ends the search without a retry: {body}"
+    );
+}
+
+/// Cold hits are truncated to the caller's `limit` even when strata returns more current hits
+/// than requested, and no surplus triggers a retry.
+#[tokio::test]
+async fn recall_truncates_cold_hits_to_limit() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let source_id = seed_recall_digest(&pg, seeded.tenant, &running, &card).await;
+
+    let top_ks = Arc::new(Mutex::new(Vec::new()));
+    let strata = recall_scripted_stub(
+        top_ks.clone(),
+        vec![json!([
+            {
+                "id": "current-1",
+                "text": "the live fact",
+                "source_id": source_id,
+                "source_run": "current-run"
+            },
+            {
+                "id": "current-2",
+                "text": "the live fact",
+                "source_id": source_id,
+                "source_run": "current-run"
+            }
+        ])],
+    )
+    .await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact", "limit": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    let cold_ids: Vec<&str> = cold.iter().filter_map(|hit| hit["id"].as_str()).collect();
+    assert_eq!(
+        cold_ids,
+        vec!["current-1"],
+        "cold is truncated to the caller's limit: {body}"
+    );
+    let recorded = top_ks.lock().expect("top_ks").clone();
+    assert_eq!(
+        recorded,
+        vec![1],
+        "enough current hits end the search without a retry: {body}"
+    );
+}
+
 /// MEM-6: exclude, supersede and expire each enqueue a digest rebuild keyed by card + trigger,
 /// with the consolidation identity in the payload and retries enabled.
 #[tokio::test]

@@ -185,7 +185,11 @@ confirmed rebuild reports `changed: false`, `written: false`.
 is given, semantic hits from `strata_rag` filtered by `source_ids: ["conveyor:work:<card_id>"]`. Cold hits are
 validated against the card's current digest before being returned: the canonical `source_id`
 (`conveyor:work:<card_id>`), the ingested digest's `source_run`, and the `content_hash` over the live active rows
-must match the newest digest row. When a cold query is given (non-blank) and the strata search succeeds, stale
+must match the newest digest row. The strata query starts at `top_k = limit`; when stale hits fill that page
+while a current digest exists and hide current-run hits, recall retries with a doubled `top_k` (at most 4
+requests, capped at 800) until it has `limit` current hits or strata returns fewer than requested, and the
+returned `cold` list is truncated to `limit` (the `digest_stale` dropped count is the stale hits removed from
+the final examined result set). When a cold query is given (non-blank) and the strata search succeeds, stale
 hits are dropped with a `digest_stale` warning, and the same `digest_stale` warning is recorded when there is no
 current digest matching the live active memory, even when the query returns zero hits. A current digest matching
 the live active rows by `content_hash` (with the canonical `source_id`) but not yet ingested (no recorded

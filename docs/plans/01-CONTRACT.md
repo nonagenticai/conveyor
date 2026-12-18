@@ -1039,7 +1039,12 @@ below the procedure and capability blocks, under the system section's data rule.
 **Recall is honest about hot and digest.** `memory.recall`'s `hot` excludes `digest`; the digest is
 reachable through the prompt selector's `include_digest` and the cold/strata read. Cold hits are
 validated against the card's current digest (canonical `source_id`, the ingested digest's
-`source_run`, and `content_hash` over live active rows); when a cold query is issued (`query`
+`source_run`, and `content_hash` over live active rows); the strata query starts at
+`top_k = limit` and, when stale hits fill that page while a current digest exists and hide
+current-run hits, retries with a doubled `top_k` (at most 4 requests, capped at 800) until it
+has `limit` current hits or strata returns fewer than requested, and `cold` is truncated to
+`limit` (the `digest_stale` dropped count is the stale hits removed from the final examined
+result set); when a cold query is issued (`query`
 present and non-blank), stale hits are dropped with a `digest_stale` warning, and a
 `digest_stale` warning is also recorded when there is no current digest matching live memory. A
 current digest that matches live rows by `content_hash` (and the canonical `source_id`) but has
