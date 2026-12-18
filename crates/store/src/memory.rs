@@ -985,7 +985,8 @@ pub struct MemoryContext {
 }
 
 /// Resolve the digest metadata for a card in one read, over the same active non-digest rows the
-/// canonical cumulative selector digests.
+/// canonical cumulative selector digests. The distinct `run_ids` and `capability_ids` are
+/// returned in active-row `created_at, id` order (deterministic).
 pub async fn context_for_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

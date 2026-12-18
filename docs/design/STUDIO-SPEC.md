@@ -583,13 +583,14 @@ reviewed knowledge → published pack → consuming jobs**, and keeps seven achi
 7. included in this call (the context manifest).
 
 An imported source is not necessarily extracted correctly; a published source is not necessarily
-eligible for this job. The inspector is read-only: it shows the original beside the extracted
-passage and its locator (page/section), and shows the passage's review state; enabling or disabling
-a passage, and recording its review state, have no action yet (see Honest status). Corrections are
-proposed as **versioned drafts**, never in-place edits. Quality signals are explicit: parsing
-errors, missing tables, duplicates, conflicting statements, freshness, provenance/licence and the
-jobs that consume the source. Each source also shows a named verifier, the next review date and the
-approval requirement.
+eligible for this job. The inspector is read-only: it shows the source's origin/provenance metadata
+beside the extracted passages and their locator (page/section), and shows each passage's review
+state; `source` has no original-content column and `SourceOut` exposes no approval-requirement
+field. Enabling or disabling a passage, and recording its review state, have no action yet (see
+Honest status). Corrections are proposed as **versioned drafts**, never in-place edits. Quality
+signals are explicit: parsing errors, missing tables, duplicates, conflicting statements, freshness,
+provenance/licence and the jobs that consume the source. Each source also shows its named verifier
+and next review date when assigned/scheduled; no approval requirement is exposed.
 
 **Test retrieval sits beside the content.** The tenant supplies a question and the evidence it
 expects, then inspects the returned passages with locator, score and layer. When the expected
@@ -606,7 +607,7 @@ summary, lesson candidate** — and six questions:
 | Question | Required information |
 |---|---|
 | What is this? | type and status (claim ≠ verified conclusion) |
-| Where did it originate? | card, run and actor (the record's source; no step or supporting evidence is recorded) |
+| Where did it originate? | kind, card, project, run, capability and source (source is a kind — agent, human, system, retro, propose or execution — not an actor id; no step field). A lesson's supporting evidence refs are recorded in `lesson.evidence` and returned by `memory.record_get` as `evidence`, though the Current view does not display them |
 | When was it applicable? | recorded time, validity period and supersession |
 | Who can use it? | **human inspection authority and agent recall eligibility, separately** |
 | What changed? | corrections, superseding records and derived summaries |
@@ -975,12 +976,14 @@ programme layer (`programme_tranche`, `benefit_profile`, `benefit_link`, `benefi
 `architecture_skill_assessment`); the decision tables and laya client; PM/coach/kata/development/
 operations jobs; lessons; SOP/RDF/BPMN ingestion; tenant asset authoring; the tool estate (`tool`,
 `toolkit`, `tool_binding`, `tool_call`, the broker, BYO and authoring); metering roll-ups; the
-MinIO storage adapter; and the knowledge and memory workbench (effective job-release
-configuration, the seven-state source transformation, memory record lifecycle and derivation
-views, the explain-context manifest) are implemented in the Rust app (migrations 0040–0055 and
-later; the actions in the served spec). The review/release queue and per-object evaluation remain
-proposed (Honest status above). The design pack renders these surfaces as labelled previews; the
-Rust app implements the live destinations that have a route and a screen.
+MinIO storage adapter; and the knowledge and memory workbench (the implemented subset of
+effective job-release configuration, the seven-state source transformation, memory record
+lifecycle and derivation views, the explain-context manifest) are implemented in the Rust app
+(migrations 0040–0055 and later; the actions in the served spec). The change-set review/release
+queue (distinct from the implemented `review.inbox`/`review.artifacts` queue over `review_item`)
+and per-object evaluation remain proposed (Honest status above). The design pack renders these
+surfaces as labelled previews; the Rust app implements the live destinations that have a route and
+a screen.
 
 The V1 retention is concrete: capability packs, `strata_ingest`/`strata_rag` retrieval, hot
 work-package rows and cold digests, lesson promotion, the compiled-prompt pipeline and the S17–S21

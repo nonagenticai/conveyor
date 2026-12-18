@@ -672,13 +672,16 @@ async fn identical_card_text_yields_two_distinct_documents() {
         "{text_b}"
     );
     for (document, card) in [(&ingested[0], card_a), (&ingested[1], card_b)] {
-        let project: Uuid =
-            sqlx::query_scalar("SELECT project_id FROM card WHERE tenant_id = $1 AND id = $2")
-                .bind(tenant.as_uuid())
-                .bind(card)
-                .fetch_one(&db.super_pool)
-                .await
-                .expect("the card's project");
+        let project: Uuid = sqlx::query_scalar(
+            "SELECT b.project_id FROM card c \
+             JOIN board b ON b.id = c.board_id AND b.tenant_id = c.tenant_id \
+             WHERE c.tenant_id = $1 AND c.id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(card)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the card's project");
         let meta = {
             let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
                 .await

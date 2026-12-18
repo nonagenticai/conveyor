@@ -4074,12 +4074,13 @@ async fn digest_write_timestamps_share_the_written_at_instant() {
     remember(&db, &seed, seed.card, "first fact", None).await;
     remember(&db, &seed, seed.card, "second fact", None).await;
 
-    let before = Utc::now();
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
         .expect("scope");
-    // Delay inside the transaction so SQL `now()` (transaction start) would be strictly older
-    // than the written-at instant; only a write-time timestamp is newer than `before`.
+    let before = Utc::now();
+    // `before` is taken after the transaction starts, so SQL `now()` (transaction start) is
+    // `<= before`. Delay inside the transaction so the write-time stamps are strictly newer
+    // than `before`; only a write-time timestamp is `> before`.
     sqlx::query("SELECT pg_sleep(0.05)")
         .execute(&mut *tx)
         .await
@@ -4288,7 +4289,7 @@ async fn context_for_card_tx_lists_only_active_runs_and_capabilities_in_row_orde
     set_created_at(&db, &seed, active_one, base - Duration::minutes(30)).await;
     set_created_at(&db, &seed, active_two, base - Duration::minutes(20)).await;
     set_created_at(&db, &seed, expired, base - Duration::minutes(15)).await;
-    set_created_at(&db, &seed, active_three, base - Duration::minutes(10)).await;
+    set_created_at(&db, &seed, active_three, base - Duration::minutes(40)).await;
     sqlx::query(
         "INSERT INTO memory_record_exclusion (tenant_id, record_kind, record_id, reason)
          VALUES ($1, 'work_package_memory', $2, 'context test exclusion')",
@@ -4315,7 +4316,7 @@ async fn context_for_card_tx_lists_only_active_runs_and_capabilities_in_row_orde
     );
     assert_eq!(
         context.capability_ids,
-        vec![capabilities[0], capabilities[1], capabilities[2]],
-        "only active distinct capabilities, in active-row created_at, id order"
+        vec![capabilities[2], capabilities[0], capabilities[1]],
+        "only active distinct capabilities, in active-row created_at, id order (active_three is earliest)"
     );
 }

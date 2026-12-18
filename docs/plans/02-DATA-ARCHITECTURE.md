@@ -1440,15 +1440,19 @@ terminal status commit together or not at all. The prompt's memory selector appl
 active-memory predicate (not excluded via `memory_record_exclusion`, no successor in
 `supersedes_id`, `valid_from <= as_of`, `valid_until` null or later) and, while the selector
 enables a valid active leaf digest (an active leaf digest whose metadata `content_hash` equals the
-hash of the live active non-digest rows, read in one MVCC snapshot), suppresses exactly the rows in
-that digest's stored `meta.row_ids` — a legacy digest without a readable `row_ids` array falls back
-to suppressing every row with `consolidated_at IS NOT NULL`, and extreme-fallback `dropped_row_ids`
-stay hot. When `include_digest` is false a valid digest is excluded and recorded in the manifest as
-`digest_disabled`; when the newest leaf digest exists but its hash no longer matches the active
-rows it is excluded and recorded as `digest_stale`; with no enabled valid digest all active rows,
+hash of the live active non-digest rows, read in one MVCC snapshot) and the non-covered
+kind-matching active rows leave room within the row limit (`non_covered_kind_ok < limit`),
+suppresses exactly the rows in that digest's stored `meta.row_ids` — a legacy digest without a
+readable `row_ids` array falls back to suppressing every row with `consolidated_at IS NOT NULL`,
+and extreme-fallback `dropped_row_ids` stay hot. When `include_digest` is false a valid digest is
+excluded and recorded in the manifest as `digest_disabled`; when the newest active leaf digest
+exists but its hash no longer matches the active rows it is excluded and recorded as
+`digest_stale` (an inactive, excluded or expired leaf is filtered out before the candidate check
+and is not reported as `digest_stale`); with no enabled valid digest all active rows,
 consolidated included, are eligible so active memory is never silently omitted. When non-covered
-rows fill the limit the newest active rows are selected directly and the digest is reported
-truncated (`memory_limit`). The
+rows fill the limit, covered rows are not suppressed: all active rows remain candidates, the
+newest active rows are selected directly, and the digest is reported truncated (`decision:
+truncated`, `code: memory_limit`). The
 **budget** is not this level's: `run_budget_tx` and the invoke precheck are the #526 lane's
 `v1-p75-1`/`v1-w4a-1`, and `ReleaseLimits.max_tokens` remains that gate's residual.
 
