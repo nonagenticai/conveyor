@@ -306,6 +306,56 @@ async fn prompt_cost_round(
         .await
 }
 
+/// Start a `cost_usd` climb whose cost walk sits at the `prompt_climb` lever (lever 3).
+async fn start_prompt_cost_climb(running: &support::Running, eval_id: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "eval_climbs.start",
+            TOKEN,
+            json!({
+                "eval_id": eval_id,
+                "goal": {
+                    "target": "cost_usd",
+                    "direction": "lower",
+                    "hold": [{ "metric": "label_accuracy", "min": 0.8 }],
+                    "lever": 3,
+                },
+                "stopping": "plateau",
+                "plateau_k": 5,
+                "delta": 0.2,
+                "reps": 4,
+                "approve_each_round": false,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    body["output"]["id"].as_str().expect("climb id").to_owned()
+}
+
+/// Turn a ready instrument's eval into a `prompt` subject bound to the seeded `prompt_audit@1`
+/// recipe. The runner compiles `environment.prompt` only for a `prompt` subject, so a prompt_climb
+/// round is only meaningful on one.
+async fn bind_prompt_subject(pg: &support::Pg, tenant: TenantId, eval_id: &str) {
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scoped tx");
+    let updated = sqlx::query(
+        "UPDATE eval
+            SET subject_kind = 'prompt',
+                prompt_ref = 'prompt_audit@1',
+                entry_action = 'completions.create'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(eval_id).expect("eval uuid"))
+    .execute(&mut *tx)
+    .await
+    .expect("bind the eval to a prompt subject");
+    assert_eq!(updated.rows_affected(), 1, "the eval row is updated");
+    tx.commit().await.expect("commit");
+}
+
 /// The `eval.case.run` jobs a run owns.
 async fn case_jobs(pg: &support::Pg, tenant: TenantId, run_id: &str) -> Vec<String> {
     let prefix = format!("{run_id}:%");
@@ -808,32 +858,8 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
     let (eval_id, version_id) = ready_instrument(&running, 20).await;
-
-    let (status, body) = running
-        .invoke(
-            "eval_climbs.start",
-            TOKEN,
-            json!({
-                "eval_id": eval_id,
-                "goal": {
-                    "target": "cost_usd",
-                    "direction": "lower",
-                    "hold": [{ "metric": "label_accuracy", "min": 0.8 }],
-                    "lever": 3,
-                },
-                "stopping": "plateau",
-                "plateau_k": 5,
-                "delta": 0.2,
-                "reps": 4,
-                "approve_each_round": false,
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{body}");
-    let climb_id = body["output"]["id"].as_str().expect("climb id").to_owned();
+    bind_prompt_subject(&pg, seeded.tenant, &eval_id).await;
+    let climb_id = start_prompt_cost_climb(&running, &eval_id).await;
     approve_plan(&running, &eval_id).await;
     seed_baseline(&pg, seeded.tenant, &eval_id, &version_id).await;
 
@@ -907,6 +933,44 @@ async fn a_prompt_climb_round_binds_a_recipe_version_before_a_run_exists() {
         environment["prompt"], "prompt_audit@1",
         "the round's environment snapshots the bound pin the runner compiles: {environment}"
     );
+}
+
+/// A `prompt_climb` round on a non-`prompt` eval is refused: the runner compiles
+/// `environment.prompt` only for a `prompt` subject, so the bound recipe would be silently
+/// ignored and the round would measure nothing it claims to measure.
+#[tokio::test]
+async fn a_prompt_climb_round_refuses_a_non_prompt_subject() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = ready_instrument(&running, 20).await;
+    let climb_id = start_prompt_cost_climb(&running, &eval_id).await;
+    approve_plan(&running, &eval_id).await;
+    seed_baseline(&pg, seeded.tenant, &eval_id, &version_id).await;
+
+    let (status, body) = prompt_cost_round(&running, &climb_id, Some("prompt_audit@1")).await;
+    assert_eq!(status, 422, "{body}");
+    let errors = body["errors"].as_array().expect("field errors");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error["field"] == "target" && error["code"] == "prompt_subject_required"),
+        "the refusal names `target` with prompt_subject_required: {body}"
+    );
+
+    // No run row: the refusal precedes run creation.
+    let eval_uuid = Uuid::parse_str(&eval_id).expect("eval uuid");
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let runs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM eval_run WHERE tenant_id = $1 AND eval_id = $2 AND round > 0",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(eval_uuid)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count round runs");
+    tx.commit().await.expect("commit");
+    assert_eq!(runs, 0, "a refused prompt_climb subject creates no run row");
 }
 
 /// `(split hash, [(ordinal, split)])` — the whole of what "the split" means for a version.

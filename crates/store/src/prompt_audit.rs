@@ -38,8 +38,12 @@ pub enum PromptAuditStoreError {
     /// A transition the domain's state machine does not allow.
     #[error("{0}")]
     Illegal(String),
-    /// A finding was already decided, and the caller asked for a different decision.
-    #[error("the finding is already {0}")]
+    /// A finding's status does not allow the requested transition (a different decision, or an
+    /// application of a finding that is not accepted).
+    #[error(
+        "the finding cannot transition from status {0}: only an open finding can be decided and \
+         only an accepted finding can be applied"
+    )]
     AlreadyDecided(String),
     /// A finding draft the DDL would refuse.
     #[error(transparent)]

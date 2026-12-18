@@ -291,12 +291,12 @@ async fn fill_run(
 }
 
 /// The ledger row the runner writes for one call of `run_id`: `caller_kind='eval'`, the run's
-/// id, and the prompt ref that places it in its slot.
+/// id, and the call role that places it in its slot.
 async fn ledger_call(
     pg: &support::Pg,
     tenant: TenantId,
     run_id: Uuid,
-    prompt_ref: &str,
+    call_role: &str,
     prompt_tokens: i32,
     completion_tokens: i32,
     outcome: &str,
@@ -314,10 +314,10 @@ async fn ledger_call(
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: Some(run_id),
-            prompt_ref: Some(prompt_ref),
+            prompt_ref: None,
             prompt_version: None,
             prompt_sha256: None,
-            call_role: None,
+            call_role: Some(call_role),
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {
@@ -381,10 +381,10 @@ async fn ledger_cache_call(
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: Some(run_id),
-            prompt_ref: Some("eval:completions.create"),
+            prompt_ref: None,
             prompt_version: None,
             prompt_sha256: None,
-            call_role: None,
+            call_role: Some("subject"),
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {
@@ -544,7 +544,7 @@ async fn the_report_and_the_climb_agree_to_the_cent_on_the_same_model() {
             &pg,
             seeded.tenant,
             v1,
-            "eval:completions.create",
+            "subject",
             PROMPT_TOKENS,
             COMPLETION_TOKENS,
             "ok",
@@ -554,19 +554,10 @@ async fn the_report_and_the_climb_agree_to_the_cent_on_the_same_model() {
     // ── P2.1: the other two kinds of billed call the row sum used to drop ──
     // Two judge calls at (2000·3 + 1000·15) / 10 000 = 2.1 cents each …
     for _ in 0..2 {
-        ledger_call(&pg, seeded.tenant, v1, "eval_judge", 2000, 1000, "ok").await;
+        ledger_call(&pg, seeded.tenant, v1, "judge", 2000, 1000, "ok").await;
     }
     // … and one billed failure at (400·3 + 200·15) / 10 000 = 0.42 cents.
-    ledger_call(
-        &pg,
-        seeded.tenant,
-        v1,
-        "eval:completions.create",
-        400,
-        200,
-        "error",
-    )
-    .await;
+    ledger_call(&pg, seeded.tenant, v1, "subject", 400, 200, "error").await;
 
     // ── the climb's spend, from the same ledger ──
     let (status, body) = running
@@ -699,7 +690,7 @@ async fn subject_ledger(
             pg,
             tenant,
             run_id,
-            "eval:completions.create",
+            "subject",
             prompt_tokens,
             completion_tokens,
             "ok",
@@ -711,22 +702,13 @@ async fn subject_ledger(
 /// Judge calls the result rows never carry.
 async fn judge_ledger(pg: &support::Pg, tenant: TenantId, run_id: Uuid, calls: usize) {
     for _ in 0..calls {
-        ledger_call(pg, tenant, run_id, "eval_judge", 2000, 1000, "ok").await;
+        ledger_call(pg, tenant, run_id, "judge", 2000, 1000, "ok").await;
     }
 }
 
 /// One billed failed attempt the result rows never carry.
 async fn failed_ledger(pg: &support::Pg, tenant: TenantId, run_id: Uuid) {
-    ledger_call(
-        pg,
-        tenant,
-        run_id,
-        "eval:completions.create",
-        400,
-        200,
-        "error",
-    )
-    .await;
+    ledger_call(pg, tenant, run_id, "subject", 400, 200, "error").await;
 }
 
 async fn run_summary(pg: &support::Pg, tenant: TenantId, run_id: Uuid) -> Value {
@@ -982,7 +964,7 @@ async fn a_regrade_charges_the_subject_once() {
             &pg,
             seeded.tenant,
             source,
-            "eval:completions.create",
+            "subject",
             PROMPT_TOKENS,
             COMPLETION_TOKENS,
             "ok",
@@ -995,7 +977,7 @@ async fn a_regrade_charges_the_subject_once() {
     let regrade = run_row(&pg, seeded.tenant, &eval_id, &version_id, "v2", 0).await;
     fill_run(&pg, seeded.tenant, &version_id, regrade, &json!({})).await;
     for _ in 0..2 {
-        ledger_call(&pg, seeded.tenant, regrade, "eval_judge", 2000, 1000, "ok").await;
+        ledger_call(&pg, seeded.tenant, regrade, "judge", 2000, 1000, "ok").await;
     }
 
     // ── the two reports: the subject is priced on the source, the judge on the regrade ──
@@ -1194,7 +1176,7 @@ async fn the_two_ceilings_refuse_at_distinct_boundaries() {
             &pg,
             seeded.tenant,
             v1,
-            "eval:completions.create",
+            "subject",
             PROMPT_TOKENS,
             COMPLETION_TOKENS,
             "ok",
@@ -1202,7 +1184,7 @@ async fn the_two_ceilings_refuse_at_distinct_boundaries() {
         .await;
     }
     for _ in 0..2 {
-        ledger_call(&pg, seeded.tenant, v1, "eval_judge", 2000, 1000, "ok").await;
+        ledger_call(&pg, seeded.tenant, v1, "judge", 2000, 1000, "ok").await;
     }
 
     // ── P4.1: the hard execution ceiling — the run refuses to execute more work ──

@@ -591,10 +591,11 @@ async fn documents_compose(
     // from caller-supplied meta alone — an agent that omits the flag is still a model. A declared
     // `generated: true` is honoured too.
     //
-    // `prompt_ref` is deliberately NOT a discriminator: every process step carries
-    // `prompt_ref = process:<key>` (the compiled-prompt identity, `process/step.rs`), so a
-    // deterministic step composing its declared output would be misread as a model draft. The
-    // direct model paths are the copilot/agent-run callers and any turn-scoped call.
+    // `prompt_ref` is deliberately NOT a discriminator: pre-dispatch process steps and workflow
+    // nodes compile no recipe and carry `prompt_ref = None` with `call_role = 'attempt'`
+    // (`process/step.rs`, `process/wait.rs`, `workflow/node.rs`), so a deterministic step
+    // composing its declared output must not be misread as a model draft. The direct model paths
+    // are the copilot/agent-run callers and any turn-scoped call.
     let attributed = ctx.usage.as_ref().is_some_and(|usage| {
         usage.conversation_turn_id.is_some()
             || matches!(

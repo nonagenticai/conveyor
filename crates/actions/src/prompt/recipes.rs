@@ -322,6 +322,14 @@ async fn prompt_recipes_list(
     })
 }
 
+/// The most overridden findings embedded in one acknowledgement `audit_event`.
+///
+/// The event details are capped at [`store::audit::MAX_DETAILS_BYTES`] (8 KiB); every finding
+/// embeds a 64-character digest and a location, so ~55+ findings overflow the cap and would turn
+/// a valid activation into a 500. The event carries the first 20 findings plus the total and the
+/// omitted count, and stops early when the serialized details approach the cap.
+const ACKNOWLEDGED_FINDINGS_LIMIT: usize = 20;
+
 /// Activate one version, retiring the key's current active version in the same transaction.
 ///
 /// The deterministic prompt-audit gate runs over the exact target version first. A high
@@ -383,17 +391,30 @@ async fn prompt_recipes_activate(
         .with_errors(errors));
     }
     if check.blocking && input.acknowledge_findings {
-        let findings: Vec<Value> = blocking
-            .iter()
-            .map(|finding| {
-                json!({
-                    "location": finding.location,
-                    "pattern": finding.pattern,
-                    "confidence": finding.confidence,
-                    "section_sha256": section_sha_for(&target, &finding.location).unwrap_or_default(),
-                })
-            })
-            .collect();
+        let total = blocking.len();
+        let mut findings: Vec<Value> = Vec::new();
+        for finding in blocking.iter().take(ACKNOWLEDGED_FINDINGS_LIMIT) {
+            findings.push(json!({
+                "location": finding.location,
+                "pattern": finding.pattern,
+                "confidence": finding.confidence,
+                "section_sha256": section_sha_for(&target, &finding.location).unwrap_or_default(),
+            }));
+            let candidate = json!({
+                "key": input.key,
+                "version": input.version,
+                "findings_total": total,
+                "findings_omitted": total - findings.len(),
+                "findings": &findings,
+            });
+            if serde_json::to_vec(&candidate)
+                .is_ok_and(|bytes| bytes.len() > store::audit::MAX_DETAILS_BYTES)
+            {
+                findings.pop();
+                break;
+            }
+        }
+        let omitted = total - findings.len();
         let mut entry = store::AuditEntry::service("prompt_recipes.activate", "ok");
         entry.actor_id = Some(ctx.actor_id);
         entry.actor_kind = ctx.actor_kind.clone();
@@ -403,6 +424,8 @@ async fn prompt_recipes_activate(
         entry.details = json!({
             "key": input.key,
             "version": input.version,
+            "findings_total": total,
+            "findings_omitted": omitted,
             "findings": findings,
         });
         store::audit::record(&mut *tx, ctx.tenant, &entry)

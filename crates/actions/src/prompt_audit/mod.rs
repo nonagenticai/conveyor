@@ -67,7 +67,10 @@ pub(crate) fn store_error(error: PromptAuditStoreError, action: &str) -> ActionE
         PromptAuditStoreError::AlreadyDecided(status) => ActionError::new(
             409,
             "prompt_finding.already_decided",
-            format!("the finding is already {status}"),
+            format!(
+                "the finding is in status {status}: only an open finding can be decided \
+                 and only an accepted finding can be applied"
+            ),
         ),
         PromptAuditStoreError::Invalid(inner) => {
             ActionError::new(422, "prompt_finding.invalid", inner.to_string())

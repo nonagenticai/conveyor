@@ -1717,8 +1717,19 @@
       "step": "I click \".button\"",
       "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
       "actions": [
+        "prompt_budgets.report",
+        "prompt_findings.apply"
+      ]
+    },
+    {
+      "scenario": "apps/walk/features/portfolio.feature::/ mounts its destination",
+      "step": "I click \".button\"",
+      "why": "the shell palette lists every served action from GET /api/actions and opens its schema sheet; this step opens the palette",
+      "actions": [
         "prompt_recipes.activate",
         "prompt_recipes.create",
+        "prompt_recipes.diff",
+        "prompt_recipes.discard",
         "prompt_recipes.get",
         "prompt_recipes.retire"
       ]

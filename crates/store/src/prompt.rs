@@ -788,9 +788,15 @@ fn domain_budget(value: i32) -> Result<u32, PromptStoreError> {
     })
 }
 
-/// A requested budget that must fit the stored `int` column (`i32::MAX` is the effective
-/// ceiling; over that Postgres would raise `22003` and the action would look like a 500).
+/// A requested budget that must fit the stored `int` column and be positive: `1..=i32::MAX`.
+/// Over `i32::MAX` Postgres would raise `22003`, and zero violates the `budget_chars > 0` CHECK
+/// (`23514`); either would surface as a raw Db error (500) instead of a typed refusal.
 fn stored_budget(value: u32) -> Result<i32, PromptStoreError> {
+    if value == 0 {
+        return Err(PromptStoreError::BudgetOutOfRange {
+            value: i64::from(value),
+        });
+    }
     i32::try_from(value).map_err(|_| PromptStoreError::BudgetOutOfRange {
         value: i64::from(value),
     })
@@ -1049,8 +1055,10 @@ pub async fn activate_prompt_tx(
     .bind(target_id)
     .execute(&mut *conn)
     .await?;
+    // Re-activating a previously retired version clears its stale `superseded_by`: leaving it
+    // would point the now-active version at the version it just retired, a two-row cycle.
     sqlx::query(
-        "UPDATE prompt SET status = 'active', updated_at = now()
+        "UPDATE prompt SET status = 'active', updated_at = now(), superseded_by = NULL
           WHERE tenant_id = $1 AND key = $2 AND version = $3",
     )
     .bind(tenant.as_uuid())

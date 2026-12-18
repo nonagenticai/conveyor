@@ -717,7 +717,7 @@ async fn a_handoff_note_is_a_hot_memory_row_the_facts_select() {
     assert_eq!(line.source, conveyor_domain::memory::MemorySource::Human);
 }
 
-// ── Unit 4: catalogue hardening (migration 0217, budget bound, selectors, duplicates, lineage) ──
+// ── Unit 4: catalogue hardening (migration 0220, budget bound, selectors, duplicates, lineage) ──
 
 /// A one-section literal recipe for the catalogue-hardening tests.
 fn literal_recipe(key: &str) -> NewPrompt {
@@ -791,6 +791,52 @@ async fn a_budget_over_i32_max_is_refused_typed_not_silently_unbounded() {
     .await
     .expect("count refused rows");
     assert_eq!(rows, 0, "a refused create writes no prompt row");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_zero_budget_is_refused_typed_not_by_a_database_check() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-zero-budget").await;
+    let tenant = tenant(&seeded);
+
+    // A zero whole-prompt ceiling would hit `prompt_budget_chars_positive` (23514) in Postgres
+    // and surface as a raw Db error (500). The store refuses it typed, before any write.
+    let mut prompt = literal_recipe("zero_budget");
+    prompt.budget_chars = Some(0);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(
+            refused,
+            Err(PromptStoreError::BudgetOutOfRange { value: 0 })
+        ),
+        "a zero prompt budget is refused typed, not Db: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // The same rule applies to a section's own ceiling.
+    let mut prompt = literal_recipe("zero_section_budget");
+    prompt.sections[0].budget_chars = Some(0);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let refused = create_prompt_tx(&mut tx, tenant, &prompt).await;
+    assert!(
+        matches!(
+            refused,
+            Err(PromptStoreError::BudgetOutOfRange { value: 0 })
+        ),
+        "a zero section budget is refused typed, not Db: {refused:?}"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM prompt
+          WHERE tenant_id = $1 AND key IN ('zero_budget', 'zero_section_budget')",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count refused rows");
+    assert_eq!(rows, 0, "a refused zero-budget create writes no prompt row");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -974,6 +1020,85 @@ async fn activation_records_lineage_and_standalone_retire_does_not() {
         .unwrap_or_default()
         .to_owned();
     assert_eq!(constraint, "prompt_superseded_by_not_self", "{refused:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reactivating_a_retired_version_clears_its_superseded_by_lineage() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-reactivate").await;
+    let tenant = tenant(&seeded);
+
+    // Activate v1, then create and activate v2: v1 is retired with `superseded_by = v2.id`.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v1 = create_prompt_tx(&mut tx, tenant, &literal_recipe("reactivate"))
+        .await
+        .expect("create v1");
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 1)
+        .await
+        .expect("activate v1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v2 = create_prompt_tx(&mut tx, tenant, &literal_recipe("reactivate"))
+        .await
+        .expect("create v2");
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 2)
+        .await
+        .expect("activate v2");
+    tx.commit().await.expect("commit");
+
+    // Re-activating the retired v1 must clear v1's stale `superseded_by` (otherwise v1 points at
+    // v2 while v2 points back at v1 — a cycle).
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    activate_prompt_tx(&mut tx, tenant, "reactivate", 1)
+        .await
+        .expect("re-activate v1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let read_v1 = get_prompt_tx(&mut tx, tenant, "reactivate", 1)
+        .await
+        .expect("read v1")
+        .expect("v1 exists");
+    let read_v2 = get_prompt_tx(&mut tx, tenant, "reactivate", 2)
+        .await
+        .expect("read v2")
+        .expect("v2 exists");
+    tx.commit().await.expect("commit");
+    assert_eq!(read_v1.status, "active");
+    assert_eq!(read_v2.status, "retired");
+
+    let v1_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'reactivate' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read v1 lineage");
+    assert_eq!(
+        v1_link, None,
+        "the re-activated version carries no successor"
+    );
+    let v2_link: Option<Uuid> = sqlx::query_scalar(
+        "SELECT superseded_by FROM prompt
+          WHERE tenant_id = $1 AND key = 'reactivate' AND version = 2",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read v2 lineage");
+    assert_eq!(
+        v2_link,
+        Some(v1.id),
+        "the version retired by the re-activation names the version that replaced it"
+    );
+    assert_eq!(
+        (v1_link, v2_link),
+        (None, Some(v1.id)),
+        "the lineage has no cycle: v1 -> none, v2 -> v1"
+    );
+    assert_ne!(v2_link, Some(v2.id), "a row never names itself");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

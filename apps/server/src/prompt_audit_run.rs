@@ -22,7 +22,6 @@ use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_domain::capability::PromptRef;
 use conveyor_domain::inference::CallerKind;
-use conveyor_domain::prompt::cache_hostile_layout;
 use conveyor_domain::prompt_audit::{
     AuditScope, AuditStatus, Confidence, FindingAction, FindingDraft, FindingIdentity, Pattern,
     Surface,
@@ -43,6 +42,8 @@ const MAX_ITEMS: usize = 200;
 const MAX_INVENTORY_CHARS: usize = 60_000;
 /// The most findings one answer may carry; a longer list is a malformed answer, not a discovery.
 const MAX_FINDINGS: usize = 200;
+/// The most catalogue rows one status query reads when the scope names no explicit recipes.
+const RECIPE_LIST_LIMIT: i64 = 500;
 
 /// Run one `prompt_audit.run` job.
 pub async fn run(
@@ -90,38 +91,25 @@ pub async fn run(
     // audit has no conversation, so a recipe whose text renders conversation facts is refused
     // (typed) by `compile_for_audit`; a literal recipe compiles to the executed text. The
     // compiled identity rides the surface item, so a finding names the text that ran.
-    let mut deterministic_findings: Vec<FindingDraft> = Vec::new();
+    // Cache-hostile layout is not checked here: `compile_for_audit` compiles an all-System
+    // recipe with `PromptFacts::default()`, so every block is stable and the check could never
+    // fire. It is recorded where a recipe compiles with run facts (the `agent.run` manifest
+    // budget's `cache_hostile` field).
     let copilot = if scope.surfaces.contains(&Surface::Copilot) {
-        match conveyor_actions::prompt::compile_for_audit_with_layout(
+        match conveyor_actions::prompt::compile_for_audit(
             pool,
             tenant,
             conveyor_api::copilot::SYSTEM_PROMPT_REF,
         )
         .await
         {
-            Ok((compiled, layout)) => {
-                let total = u32::try_from(compiled.text.chars().count()).unwrap_or(u32::MAX);
-                if let Some(hostile) = cache_hostile_layout(&layout, total) {
-                    deterministic_findings.push(FindingDraft {
-                        location: "copilot:SYSTEM_PROMPT".to_owned(),
-                        evidence: hostile.evidence(),
-                        pattern: hostile.pattern(),
-                        why_obsolete: "a volatile block before substantial stable text defeats \
-                                       prompt caching; put stable content first"
-                            .to_owned(),
-                        confidence: hostile.confidence(),
-                        action: hostile.action(),
-                        replacement: None,
-                    });
-                }
-                Some((
-                    compiled.text,
-                    format!(
-                        "{}@{} sha256:{}",
-                        compiled.key, compiled.version, compiled.sha256
-                    ),
-                ))
-            }
+            Ok(compiled) => Some((
+                compiled.text,
+                format!(
+                    "{}@{} sha256:{}",
+                    compiled.key, compiled.version, compiled.sha256
+                ),
+            )),
             Err(error) if matches!(error, conveyor_actions::prompt::PromptError::Store(_)) => {
                 return Err(JobFailure::retryable(format!("prompt catalogue: {error}")));
             }
@@ -148,7 +136,7 @@ pub async fn run(
             }),
         );
     }
-    let items = match inventory(
+    let (items, catalogue_truncated) = match inventory(
         pool,
         tenant,
         &scope,
@@ -158,17 +146,23 @@ pub async fn run(
     )
     .await
     {
-        Ok(items) => items,
+        Ok(result) => result,
         Err(error) => {
             let failure = JobFailure::permanent(error.clone());
             return Err(fail_with(pool, tenant, audit_id, &error, failure).await);
         }
     };
-    let (inventory_text, truncated) = render_inventory(&items);
+    let (inventory_text, render_truncated) = render_inventory(&items);
+    let truncated = render_truncated || catalogue_truncated;
     if truncated && let Some(object) = recorded_scope.as_object_mut() {
         object.insert("inventory_truncated".to_owned(), json!(true));
-        object.insert("inventory_max_items".to_owned(), json!(MAX_ITEMS));
-        object.insert("inventory_max_chars".to_owned(), json!(MAX_INVENTORY_CHARS));
+        if render_truncated {
+            object.insert("inventory_max_items".to_owned(), json!(MAX_ITEMS));
+            object.insert("inventory_max_chars".to_owned(), json!(MAX_INVENTORY_CHARS));
+        }
+        if catalogue_truncated {
+            object.insert("inventory_max_recipes".to_owned(), json!(RECIPE_LIST_LIMIT));
+        }
     }
     let recipe_identities: BTreeMap<String, FindingIdentity> = items
         .iter()
@@ -179,7 +173,7 @@ pub async fn run(
             pool,
             tenant,
             audit_id,
-            &deterministic_findings,
+            &[],
             &recipe_identities,
             truncated,
             Some(&recorded_scope),
@@ -269,15 +263,11 @@ pub async fn run(
             return Err(fail_with(pool, tenant, audit_id, &error, failure).await);
         }
     };
-    // The deterministic layout finding rides beside the model's findings; Medium confidence, so
-    // it never blocks the activation gate.
-    let mut findings = deterministic_findings;
-    findings.extend(model_findings);
     finish_succeeded(
         pool,
         tenant,
         audit_id,
-        &findings,
+        &model_findings,
         &recipe_identities,
         truncated,
         Some(&recorded_scope),
@@ -286,15 +276,20 @@ pub async fn run(
     Ok(())
 }
 
-/// The inventory named by the audit's scope. The `actions` surface is empty by construction
-/// (S16 CCR-7): `ActionSpec` carries no authored description.
+/// The inventory named by the audit's scope, plus whether the recipe catalogue read hit its row
+/// cap. The `actions` surface is empty by construction (S16 CCR-7): `ActionSpec` carries no
+/// authored description.
+///
+/// The recipe query is bounded, so the boolean is how the run reports catalogue truncation beside
+/// `render_inventory`'s item and character caps.
 async fn inventory(
     pool: &PgPool,
     tenant: TenantId,
     scope: &AuditScope,
     copilot: Option<(&str, &str)>,
-) -> Result<Vec<scan::SurfaceItem>, String> {
+) -> Result<(Vec<scan::SurfaceItem>, bool), String> {
     let mut items = Vec::new();
+    let mut catalogue_truncated = false;
     if scope.surfaces.contains(&Surface::Processes) {
         let mut tx = store::begin_scoped(pool, tenant)
             .await
@@ -342,13 +337,33 @@ async fn inventory(
             .map_err(|error| format!("database: {error}"))?;
         let mut records = Vec::new();
         if scope.prompt_refs.is_empty() {
-            // No explicit pins: every key's active version plus its latest draft, bounded.
-            let rows = store::prompt::list_prompts_tx(&mut tx, tenant, None, None, 500)
-                .await
-                .map_err(|error| format!("read the prompt catalogue: {error}"))?;
+            // No explicit pins: every key's active version plus its latest draft, bounded. Query
+            // by status so retired versions cannot crowd out active/draft keys at the row cap;
+            // hitting the cap means later keys may be missing, and that is reported.
+            let active = store::prompt::list_prompts_tx(
+                &mut tx,
+                tenant,
+                None,
+                Some("active"),
+                RECIPE_LIST_LIMIT + 1,
+            )
+            .await
+            .map_err(|error| format!("read the active prompt catalogue: {error}"))?;
+            let draft = store::prompt::list_prompts_tx(
+                &mut tx,
+                tenant,
+                None,
+                Some("draft"),
+                RECIPE_LIST_LIMIT + 1,
+            )
+            .await
+            .map_err(|error| format!("read the draft prompt catalogue: {error}"))?;
+            if active.len() as i64 > RECIPE_LIST_LIMIT || draft.len() as i64 > RECIPE_LIST_LIMIT {
+                catalogue_truncated = true;
+            }
             let mut seen_active = std::collections::BTreeSet::new();
             let mut seen_draft = std::collections::BTreeSet::new();
-            for row in rows {
+            for row in active.into_iter().chain(draft) {
                 let take = match row.status.as_str() {
                     "active" => seen_active.insert(row.key.clone()),
                     "draft" => seen_draft.insert(row.key.clone()),
@@ -385,7 +400,7 @@ async fn inventory(
             items.extend(scan::recipe_items(record));
         }
     }
-    Ok(items)
+    Ok((items, catalogue_truncated))
 }
 
 /// The server-computed recipe identity of one inventory item: location

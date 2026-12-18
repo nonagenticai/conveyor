@@ -650,6 +650,252 @@ async fn activating_a_draft_with_a_high_finding_refuses_until_acknowledged() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_clean_activation_writes_no_acknowledgement_audit_event() {
+    let (pg, running, seeded) = fixture().await;
+    create(&running, budget_recipe("clean_activation", None)).await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "clean_activation", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "active");
+
+    let ack_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate'
+            AND resource_type = 'prompt'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count ack events");
+    assert_eq!(
+        ack_events, 0,
+        "an activation with no blocking findings acknowledges nothing"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reactivating_a_retired_version_runs_the_same_gate_only_when_blocking() {
+    let (pg, running, seeded) = fixture().await;
+
+    // Blocking recipe: activate with acknowledgement, retire, then re-activate.
+    let template = "Think step by step and answer.";
+    create(
+        &running,
+        json!({
+            "key": "retired_gate",
+            "title": "Retired gate",
+            "sections": [{
+                "position": 1,
+                "source_kind": "system",
+                "required": true,
+                "template": template
+            }]
+        }),
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.retire",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "retired");
+
+    // A retired version with a blocking finding is refused without acknowledgement.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        body["type"]
+            .as_str()
+            .unwrap_or_default()
+            .ends_with("prompt_audit_findings"),
+        "{body}"
+    );
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'retired_gate' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("prompt id");
+    let status_after_refusal: String =
+        sqlx::query_scalar("SELECT status FROM prompt WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(prompt_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read status");
+    assert_eq!(
+        status_after_refusal, "retired",
+        "a refusal activates nothing"
+    );
+
+    // Acknowledging re-activates it and records a second acknowledgement event.
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "retired_gate", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(text(output(&body), "status"), "active");
+    let ack_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(prompt_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count ack events");
+    assert_eq!(ack_events, 2, "both acknowledged activations are recorded");
+
+    // A clean recipe re-activates from retired with no acknowledgement and no ack event.
+    create(&running, budget_recipe("retired_clean", None)).await;
+    for (action, label, expected) in [
+        ("prompt_recipes.activate", "activate", 200_u16),
+        ("prompt_recipes.retire", "retire", 200_u16),
+        ("prompt_recipes.activate", "re-activate", 200_u16),
+    ] {
+        let (status, body) = running
+            .invoke(
+                action,
+                TOKEN,
+                json!({"key": "retired_clean", "version": 1}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, expected, "{label}: {body}");
+    }
+    let clean_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'retired_clean' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("clean prompt id");
+    let clean_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(clean_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count clean ack events");
+    assert_eq!(
+        clean_events, 0,
+        "a clean retired→active activation acknowledges nothing"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn acknowledging_many_findings_caps_the_audit_event_details() {
+    let (pg, running, seeded) = fixture().await;
+    let sections: Vec<Value> = (1..=60)
+        .map(|position| {
+            json!({
+                "position": position,
+                "source_kind": "system",
+                "required": false,
+                "template": "Think step by step."
+            })
+        })
+        .collect();
+    create(
+        &running,
+        json!({
+            "key": "many_findings",
+            "title": "Many findings",
+            "sections": sections
+        }),
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.activate",
+            TOKEN,
+            json!({"key": "many_findings", "version": 1, "acknowledge_findings": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "60 blocking findings are acknowledged without overflowing the audit details: {body}"
+    );
+    assert_eq!(text(output(&body), "status"), "active");
+
+    let prompt_id: Uuid = sqlx::query_scalar(
+        "SELECT id FROM prompt WHERE tenant_id = $1 AND key = 'many_findings' AND version = 1",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("prompt id");
+    let (details,): (Value,) = sqlx::query_as(
+        "SELECT details FROM audit_event
+          WHERE tenant_id = $1 AND action = 'prompt_recipes.activate' AND resource_id = $2
+          ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(prompt_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("acknowledgement audit event");
+    let findings = details["findings"].as_array().expect("findings array");
+    assert_eq!(
+        findings.len(),
+        20,
+        "the persisted list is capped: {details}"
+    );
+    assert_eq!(details["findings_total"], 60);
+    assert_eq!(details["findings_omitted"], 40);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn diff_reports_exactly_the_changed_added_removed_and_unchanged_sections() {
     let (_pg, running, _seeded) = fixture().await;
     let v1 = json!({

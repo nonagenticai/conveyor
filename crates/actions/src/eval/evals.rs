@@ -48,7 +48,7 @@ pub struct EvalCreateIn {
     /// What the eval is for; `""` is legal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub purpose: Option<String>,
-    /// `completions | copilot | process | external | agent_run`.
+    /// `completions | copilot | process | external | agent_run | prompt`.
     pub subject_kind: String,
     /// The registered action name a run enters through.
     pub entry_action: String,
@@ -192,6 +192,15 @@ async fn evals_create(
             "entry_action",
             "unknown_action",
             format!("no action {entry_action:?} is registered"),
+        ));
+    }
+    // A prompt subject always executes through `completions.create`: the runner compiles the
+    // pinned recipe and calls that action regardless of what the row names.
+    if subject_kind == SubjectKind::Prompt && entry_action != "completions.create" {
+        return Err(invalid(
+            "entry_action",
+            "invalid_value",
+            "a prompt subject's entry_action must be completions.create",
         ));
     }
 
@@ -354,8 +363,16 @@ async fn evals_update(
         Some(raw) => blank_to_none(Some(raw)).map(str::to_owned),
         None => current.prompt_ref.clone(),
     };
+    // Re-validate only a pin the patch itself supplies: an unrelated update (e.g. `name`) must
+    // still work after the stored recipe version has since been retired.
     let prompt_ref = if current.subject_kind == SubjectKind::Prompt {
-        Some(validate_prompt_ref(&mut *tx, ctx.tenant, ctx.action, prompt_ref.as_deref()).await?)
+        match input.prompt_ref.as_deref() {
+            Some(_) => Some(
+                validate_prompt_ref(&mut *tx, ctx.tenant, ctx.action, prompt_ref.as_deref())
+                    .await?,
+            ),
+            None => prompt_ref,
+        }
     } else {
         prompt_ref
     };
@@ -644,11 +661,21 @@ async fn validate_prompt_ref(
             tracing::error!(%error, action, reference, "resolve the eval's prompt_ref");
             ActionError::internal()
         })?;
-    if record.is_none() {
+    let Some(record) = record else {
         return Err(invalid(
             "prompt_ref",
             "prompt_unresolved",
             format!("prompt {reference:?} is not in this tenant's catalogue"),
+        ));
+    };
+    if record.status != "active" {
+        return Err(invalid(
+            "prompt_ref",
+            "prompt_not_active",
+            format!(
+                "prompt {reference:?} is {}; only an active recipe version may be pinned",
+                record.status
+            ),
         ));
     }
     Ok(parsed.as_string())

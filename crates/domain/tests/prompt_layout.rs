@@ -113,9 +113,67 @@ fn full_facts() -> PromptFacts {
 fn block(source: PromptSource, chars: u32, volatile: bool) -> Block {
     Block {
         source,
+        position: 0,
         chars,
         volatile,
     }
+}
+
+#[test]
+fn rendered_blocks_carry_their_authored_recipe_positions() {
+    // Deliberately not in recipe order: the renderer reorders sections by trust rank, while each
+    // block keeps the position its recipe section was authored at.
+    let recipe = PromptDefinition {
+        key: "agent".to_owned(),
+        version: 1,
+        title: "Agent".to_owned(),
+        sections: vec![
+            section(4, PromptSource::ProjectCard, ""),
+            section(9, PromptSource::System, "You act only by calling tools."),
+            section(2, PromptSource::Process, ""),
+            section(7, PromptSource::Memory, ""),
+        ],
+        budget_chars: None,
+    };
+    let (_, layout) = compile_with_layout(&recipe, &full_facts()).expect("compile");
+    let placed: Vec<(PromptSource, i32)> = layout
+        .iter()
+        .map(|block| (block.source, block.position))
+        .collect();
+    assert_eq!(
+        placed,
+        vec![
+            (PromptSource::System, 9),
+            (PromptSource::Process, 2),
+            (PromptSource::Memory, 7),
+            (PromptSource::ProjectCard, 4),
+        ],
+        "trust order reorders the blocks, but each keeps its authored position"
+    );
+}
+
+#[test]
+fn duplicate_kind_sections_keep_distinct_positions_in_the_layout() {
+    let recipe = PromptDefinition {
+        key: "agent".to_owned(),
+        version: 1,
+        title: "Agent".to_owned(),
+        sections: vec![
+            section(3, PromptSource::System, "first instruction"),
+            section(1, PromptSource::System, "second instruction"),
+        ],
+        budget_chars: None,
+    };
+    let (_, layout) = compile_with_layout(&recipe, &PromptFacts::default()).expect("compile");
+    let placed: Vec<(PromptSource, i32)> = layout
+        .iter()
+        .map(|block| (block.source, block.position))
+        .collect();
+    assert_eq!(
+        placed,
+        vec![(PromptSource::System, 1), (PromptSource::System, 3)],
+        "same-rank sections are ordered by their authored position"
+    );
 }
 
 #[test]

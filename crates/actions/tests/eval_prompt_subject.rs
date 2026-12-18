@@ -1,9 +1,9 @@
 //! Unit 5 — a prompt recipe version is an eval subject.
 //!
 //! `evals.create` and `evals.update` parse a prompt subject's `<key>@<version>` pin with the
-//! catalogue grammar and resolve it in the caller's tenant before any write. A missing, malformed
-//! or foreign pin is a typed 422 on `prompt_ref`, never a constraint failure or a cross-tenant
-//! read.
+//! catalogue grammar and resolve it in the caller's tenant before any write. A missing, malformed,
+//! foreign or non-active pin is a typed 422 on `prompt_ref`, never a constraint failure or a
+//! cross-tenant read. A prompt subject's `entry_action` must be `completions.create`.
 
 mod support;
 
@@ -153,6 +153,82 @@ async fn evals_create_and_update_validate_a_prompt_subject_pin() {
             .iter()
             .any(|(field, code)| field == "prompt_ref" && code == "prompt_unresolved"),
         "a pin from another tenant must not resolve: {errors:?} in {body}"
+    );
+
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn evals_create_refuses_a_non_active_prompt_pin() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // A draft pin and a retired pin are both resolvable by name but not active, so neither may
+    // be bound to an eval: the runner's resolve() refuses them at execution time.
+    for status_value in ["draft", "retired"] {
+        sqlx::query(
+            "UPDATE prompt SET status = $2
+              WHERE tenant_id = $1 AND key = 'prompt_audit' AND version = 1",
+        )
+        .bind(seeded.tenant_id)
+        .bind(status_value)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the seeded recipe's status");
+
+        let (status, body) = prompt_subject(&running, Some("prompt_audit@1")).await;
+        assert_eq!(status, 422, "{status_value}: {body}");
+        let errors = field_codes(&body);
+        assert!(
+            errors
+                .iter()
+                .any(|(field, code)| field == "prompt_ref" && code == "prompt_not_active"),
+            "{status_value}: expected prompt_ref/prompt_not_active, got {errors:?} in {body}"
+        );
+        assert!(
+            body.to_string().contains(status_value),
+            "{status_value}: the refusal names the status: {body}"
+        );
+    }
+
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn evals_create_refuses_a_non_completions_entry_action_for_a_prompt_subject() {
+    let pg = support::Pg::fresh().await;
+    let _seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    // `evals.create` is a registered action, so the refusal is the prompt-subject rule and not
+    // the unknown-action check.
+    let (status, body) = running
+        .invoke(
+            "evals.create",
+            TOKEN,
+            json!({
+                "name": "prompt subject with the wrong entry action",
+                "subject_kind": "prompt",
+                "entry_action": "evals.create",
+                "prompt_ref": "prompt_audit@1",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    let errors = field_codes(&body);
+    assert!(
+        errors
+            .iter()
+            .any(|(field, code)| field == "entry_action" && code == "invalid_value"),
+        "expected entry_action/invalid_value, got {errors:?} in {body}"
+    );
+    assert!(
+        body.to_string().contains("completions.create"),
+        "the refusal names the required entry action: {body}"
     );
 
     running.shutdown().await;

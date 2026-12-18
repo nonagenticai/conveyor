@@ -941,12 +941,12 @@ pub fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some(format!("agent:{action}")),
-            prompt_version: None,
+            prompt_ref: Some("agent@1".to_owned()),
+            prompt_version: Some("1".to_owned()),
             prompt_sha256: None,
             correlation_id: Some("corr-b07".to_owned()),
             benchmark_case_id: None,
-            call_role: None,
+            call_role: Some("subject".to_owned()),
         }),
     }
 }

@@ -101,12 +101,12 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
             run_step_id: Some(step_id),
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("process:test".to_owned()),
-            prompt_version: Some("1:2".to_owned()),
+            prompt_ref: None,
+            prompt_version: None,
             prompt_sha256: None,
             correlation_id: Some("corr-1".to_owned()),
             benchmark_case_id: None,
-            call_role: None,
+            call_role: Some("attempt".to_owned()),
         }),
     };
     let outcome = invoke(&pg.runtime, registry(), seeded.tenant, request)
@@ -172,8 +172,14 @@ async fn a_real_external_call_records_the_router_usage_field_for_field() {
         Some("corr-1"),
         "X-Correlation-Id is stored"
     );
-    assert_eq!(row.prompt_ref.as_deref(), Some("process:test"));
-    assert_eq!(row.prompt_version.as_deref(), Some("1:2"));
+    assert!(
+        row.prompt_ref.is_none(),
+        "a caller with no compiled prompt records no prompt ref"
+    );
+    assert!(
+        row.prompt_version.is_none(),
+        "a caller with no compiled prompt records no prompt version"
+    );
     assert!(
         row.prompt_sha256.is_none(),
         "a caller with no compiled prompt records no compiled hash — the messages array is the \
@@ -299,12 +305,12 @@ async fn a_capture_failure_keeps_the_call_and_never_retries_the_paid_request() {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
-            prompt_ref: Some("process:capture-failure".to_owned()),
-            prompt_version: Some("1:1".to_owned()),
+            prompt_ref: None,
+            prompt_version: None,
             prompt_sha256: None,
             correlation_id: Some("corr-capture-failure".to_owned()),
             benchmark_case_id: None,
-            call_role: None,
+            call_role: Some("attempt".to_owned()),
         }),
     };
     let outcome = invoke(&pg.runtime, registry(), seeded.tenant, request)

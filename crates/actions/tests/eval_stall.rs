@@ -207,10 +207,10 @@ async fn ledger_call(pg: &support::Pg, tenant: TenantId, run_id: Uuid) {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: Some(run_id),
-            prompt_ref: Some("eval_judge"),
+            prompt_ref: None,
             prompt_version: None,
             prompt_sha256: None,
-            call_role: None,
+            call_role: Some("judge"),
             model: "stub-model",
             served_model: None,
             usage: Some(Usage {

@@ -117,12 +117,12 @@ fn usage_for(run_id: Uuid) -> UsageContext {
         run_step_id: None,
         conversation_turn_id: None,
         eval_run_id: None,
-        prompt_ref: Some("process:coding-jobs".to_owned()),
-        prompt_version: Some("1".to_owned()),
+        prompt_ref: None,
+        prompt_version: None,
         prompt_sha256: None,
         correlation_id: Some("corr-coding-jobs".to_owned()),
         benchmark_case_id: None,
-        call_role: None,
+        call_role: Some("attempt".to_owned()),
     }
 }
 

@@ -603,8 +603,9 @@ pub async fn compile_for_audit(
         .0)
 }
 
-/// [`compile_for_audit`] with the rendered block layout, so the audit can check the compiled
-/// layout for cache-hostile ordering.
+/// [`compile_for_audit`] with the rendered block layout. Only literal all-`System` recipes
+/// compile without run facts, so every block here is non-volatile: cache-hostile ordering is
+/// evaluated where a recipe compiles with run facts ([`compile_for_run_with_manifest`]).
 pub async fn compile_for_audit_with_layout(
     pool: &sqlx::PgPool,
     tenant: TenantId,

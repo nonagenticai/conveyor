@@ -107,7 +107,7 @@ async fn board_lane_card(running: &support::Running) -> (String, String, String,
     (project_id, board_id, lane_id, text(output(&created), "id"))
 }
 
-async fn create_recipe(running: &support::Running, key: &str) {
+async fn create_recipe(running: &support::Running, key: &str, query: &str) {
     let (status, body) = running
         .invoke(
             "prompt_recipes.create",
@@ -119,7 +119,7 @@ async fn create_recipe(running: &support::Running, key: &str) {
                     {"position": 1, "source_kind": "system", "required": true,
                      "template": "CONTEXT MANIFEST SENTINEL: never store this system prompt text."},
                     {"position": 2, "source_kind": "knowledge",
-                     "selector": {"query": "the header", "top_k": 4}},
+                     "selector": {"query": query, "top_k": 4}},
                     {"position": 3, "source_kind": "memory",
                      "selector": {"limit": 1, "include_digest": false}},
                     {"position": 4, "source_kind": "project_card"}
@@ -400,7 +400,7 @@ async fn context_manifest_lists_included_and_excluded_entries() {
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
     let (project, _board, _lane, card) = board_lane_card(&running).await;
     let (capability, agent) = seed_agent(&pg, &seeded, "knowledge_read@1", "router/medium").await;
-    create_recipe(&running, "knowledge_read").await;
+    create_recipe(&running, "knowledge_read", "the header").await;
 
     let (status, body) = running
         .invoke(
@@ -645,6 +645,126 @@ async fn context_manifest_lists_included_and_excluded_entries() {
     assert!(
         !compiled.contains("excluded passage secret text"),
         "{compiled}"
+    );
+}
+
+/// U4.1 reconstruction honesty — memory entries excluded or truncated by policy and a knowledge
+/// query capped at 2,000 characters make the manifest non-reconstructable and are named in
+/// `missing`.
+#[tokio::test]
+async fn context_manifest_reports_reconstructable_false_naming_memory_and_truncated_query() {
+    let (pg, seeded, running) = fixture().await;
+    let (project, _board, _lane, card) = board_lane_card(&running).await;
+    let (capability, agent) =
+        seed_agent(&pg, &seeded, "reconstruct_probe@1", "router/medium").await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    // No bound pack: the 2,000-char query cap still applies, and retrieval needs no network.
+    sqlx::query("DELETE FROM capability_knowledge WHERE tenant_id = $1 AND capability_id = $2")
+        .bind(seeded.tenant.as_uuid())
+        .bind(capability)
+        .execute(&mut *tx)
+        .await
+        .expect("unbind pack");
+    // Three memory rows: one selected, one excluded, one truncated by the selector limit of 1.
+    let mut ids = Vec::new();
+    for (index, (kind, body)) in [
+        ("fact", "the selected claim"),
+        ("fact", "the excluded claim"),
+        ("fact", "the overflow claim"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO work_package_memory
+                 (tenant_id, project_id, card_id, capability_id, kind, source, body, meta,
+                  created_at)
+             VALUES ($1, $2, $3, $4, $5, 'human', $6, '{}',
+                     now() - ($7::int * interval '1 minute'))
+             RETURNING id",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(Uuid::parse_str(&project).expect("project"))
+        .bind(Uuid::parse_str(&card).expect("card"))
+        .bind(capability)
+        .bind(kind)
+        .bind(body)
+        .bind(i32::try_from(index).expect("index"))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("memory row");
+        ids.push(id);
+    }
+    sqlx::query(
+        "INSERT INTO memory_record_exclusion
+             (tenant_id, record_kind, record_id, reason)
+         VALUES ($1, 'work_package_memory', $2, 'superseded by a later claim')",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(ids[1])
+    .execute(&mut *tx)
+    .await
+    .expect("exclude the stale memory row");
+    tx.commit().await.expect("commit");
+
+    let long_query = format!("{} overflow", "q".repeat(2_100));
+    create_recipe(&running, "reconstruct_probe", &long_query).await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let run_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO run
+             (tenant_id, project_id, card_id, capability_id, capability_agent_id, status)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(Uuid::parse_str(&project).expect("project"))
+    .bind(Uuid::parse_str(&card).expect("card"))
+    .bind(capability)
+    .bind(agent)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("run");
+    tx.commit().await.expect("commit");
+
+    let compiled = conveyor_actions::prompt::compile_for_run_with_manifest(
+        &pg.runtime,
+        seeded.tenant,
+        run_id,
+        None,
+        "reconstruct_probe@1",
+        None,
+    )
+    .await
+    .expect("compile with manifest");
+    let manifest = compiled.manifest;
+    assert!(
+        !manifest.reconstructable,
+        "missing entries make the manifest non-reconstructable: {:?}",
+        manifest.missing
+    );
+    assert_eq!(manifest.missing.len(), 3, "{:?}", manifest.missing);
+    for expected in [
+        "knowledge_query_truncated".to_owned(),
+        format!("memory_excluded:{}", ids[1]),
+        format!("memory_truncated:{}", ids[2]),
+    ] {
+        assert!(
+            manifest.missing.iter().any(|missing| missing == &expected),
+            "missing {expected:?} in {:?}",
+            manifest.missing
+        );
+    }
+    let entries = manifest.entries.as_array().expect("entries");
+    assert!(
+        entries.iter().any(|entry| entry["kind"] == "knowledge"
+            && entry["id"] == "query"
+            && entry["decision"] == "truncated"),
+        "the truncated query is recorded as an entry: {entries:?}"
     );
 }
 

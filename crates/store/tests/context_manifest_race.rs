@@ -53,10 +53,14 @@ async fn concurrent_calls_in_one_run_get_distinct_dense_call_indices() {
         let barrier = Arc::clone(&barrier);
         let run_id = seeded.run;
         racers.spawn(async move {
+            // Wait for all racers BEFORE taking a pooled connection: the pool's default
+            // max_connections (10) is smaller than RACERS (16), so holding a connection at the
+            // barrier would deadlock the pool. Waking first lets all 16 contend for the
+            // transaction-scoped advisory lock inside `record_call_tx`.
+            barrier.wait().await;
             let mut tx = begin_scoped(&pool, tenant)
                 .await
                 .expect("scope the manifest write");
-            barrier.wait().await;
             let call = call();
             let id = record_call_tx(&mut tx, tenant, run_id, &call)
                 .await

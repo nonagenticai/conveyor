@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-296 tables in 13 bounded contexts; 3652 columns; 28 core entities.
+296 tables in 13 bounded contexts; 3662 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -387,12 +387,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `capability_domain` | inference | force | mutable | 7 | `0188_capability_domain_patterns.sql` |
 | `capability_knowledge` | inference | force | mutable | 9 | `0020_capability.sql` |
 | `capability_relation` | inference | force | append-only | 5 | `0020_capability.sql` |
-| `inference_call` | inference | force | append-only | 28 | `0024_s16_inference_audit.sql` |
+| `inference_call` | inference | force | append-only | 29 | `0024_s16_inference_audit.sql` |
 | `laya_inference_config` | inference | force | mutable | 8 | `0040_organisation.sql` |
 | `memory_record_exclusion` | inference | force | configuration | 7 | `0205_knowledge_read_models.sql` |
-| `prompt` | inference | force | mutable | 9 | `0030_prompt_catalogue.sql` |
+| `prompt` | inference | force | mutable | 11 | `0030_prompt_catalogue.sql` |
 | `prompt_audit` | inference | force | mutable | 11 | `0024_s16_inference_audit.sql` |
-| `prompt_audit_finding` | inference | force | mutable | 15 | `0024_s16_inference_audit.sql` |
+| `prompt_audit_finding` | inference | force | mutable | 22 | `0024_s16_inference_audit.sql` |
 | `prompt_section` | inference | force | append-only | 10 | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only | 9 | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only | 14 | `0041_runner.sql` |

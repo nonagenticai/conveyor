@@ -805,6 +805,22 @@ async fn apply_add_appends_and_remove_deletes_whole_sections() {
         .await;
     assert_eq!(status, 200, "{body}");
 
+    let surviving: (String, Option<Uuid>) = sqlx::query_as(
+        "SELECT status, applied_prompt_id
+           FROM prompt_audit_finding
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(add)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the applied finding survives the discard");
+    assert_eq!(surviving.0, "applied");
+    assert_eq!(
+        surviving.1, None,
+        "ON DELETE SET NULL clears applied_prompt_id"
+    );
+
     let second_sha = conveyor_actions::spec::sha256_hex(second.as_bytes());
     let remove = seed_recipe_finding(
         &pg,
@@ -847,4 +863,100 @@ async fn apply_add_appends_and_remove_deletes_whole_sections() {
     .await
     .expect("the remaining sections");
     assert_eq!(remaining, vec![(1, first.to_owned())]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn apply_refuses_a_finding_with_no_recipe_identity_and_an_unknown_or_foreign_id() {
+    let (pg, running, seeded) = fixture().await;
+    let audit_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt_audit (tenant_id, target_model, prompt_ref, status)
+         VALUES ($1, 'm', 'prompt_audit@1', 'succeeded') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed audit");
+    // An accepted finding with NULL recipe identity (prompt_key/version/position/sha absent).
+    let identityless: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt_audit_finding
+             (tenant_id, audit_id, location, evidence, pattern, why_obsolete, confidence, action,
+              replacement, status, decided_by, decided_at)
+         VALUES ($1, $2, 'process:abc', 'OLD TEXT', '1a', 'obsolete', 'high', 'rewrite',
+                 'NEW TEXT', 'accepted', $3, now())
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(audit_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed identityless finding");
+
+    let (status, body) = running
+        .invoke(
+            "prompt_findings.apply",
+            TOKEN,
+            json!({"finding_id": identityless}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert!(
+        error_code_is(&body, "prompt_finding.not_applicable"),
+        "{body}"
+    );
+
+    // An unknown finding id is a typed 404.
+    let (status, body) = running
+        .invoke(
+            "prompt_findings.apply",
+            TOKEN,
+            json!({"finding_id": Uuid::now_v7()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], "not_found", "{body}");
+
+    // A finding belonging to another tenant is absent from this tenant, never applied.
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let other_audit: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt_audit (tenant_id, target_model, prompt_ref, status)
+         VALUES ($1, 'm', 'prompt_audit@1', 'succeeded') RETURNING id",
+    )
+    .bind(other.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed other tenant audit");
+    let foreign: Uuid = sqlx::query_scalar(
+        "INSERT INTO prompt_audit_finding
+             (tenant_id, audit_id, location, evidence, pattern, why_obsolete, confidence, action,
+              status, decided_by, decided_at)
+         VALUES ($1, $2, 'process:def', 'OLD TEXT', '1a', 'obsolete', 'high', 'flag',
+                 'accepted', $3, now())
+         RETURNING id",
+    )
+    .bind(other.tenant_id)
+    .bind(other_audit)
+    .bind(other.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("seed foreign finding");
+
+    let (status, body) = running
+        .invoke(
+            "prompt_findings.apply",
+            TOKEN,
+            json!({"finding_id": foreign}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], "not_found", "{body}");
 }

@@ -182,7 +182,6 @@ pub async fn execute_node(
         card_id: context.card_id,
         depth,
         steps: index_steps(&rows),
-        workflow_key: workflow.key.clone(),
         capability_agent_id: context.capability_agent_id,
     };
     let plan =
@@ -533,7 +532,6 @@ struct Host<'a> {
     card_id: Option<Uuid>,
     depth: u8,
     steps: BTreeMap<(String, u32), RunStepRow>,
-    workflow_key: String,
     /// The `capability_agent` an `agent.run` node resolves its step input from (S13 step 8).
     capability_agent_id: Option<Uuid>,
 }

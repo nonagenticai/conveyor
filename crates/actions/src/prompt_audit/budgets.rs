@@ -10,7 +10,9 @@
 //! its character ceiling is a recipe-budget refusal at compile time, already enforced before any
 //! call, so this report never labels a comparison of prompt tokens with a character ceiling a
 //! budget breach. The only miscalibration it flags is measured rendered characters against the
-//! authored per-section character budgets recorded in the same manifest `budget` document.
+//! authored per-section character budgets recorded in the same manifest `budget` document,
+//! matched by recipe position. Because the compiler refuses a section whose rendered size exceeds
+//! its own `budget_chars` at compile time, this is a defensive check over recorded manifests.
 
 use conveyor_store as store;
 use schemars::JsonSchema;
@@ -127,16 +129,25 @@ fn prompt_budget_row(row: store::context_manifest::PromptBudgetReportRow) -> Pro
 
 /// Sections whose measured rendered size exceeds their authored character budget.
 ///
-/// Only the manifest's own `sections` (authored `budget_chars` per `source_kind`) and `blocks`
-/// (measured `chars` per rendered section) are compared; tokens are never compared with
-/// characters. When a recipe has several sections of one source kind, the largest authored
-/// ceiling is used and the largest rendered block is compared against it.
+/// Only the manifest's own `sections` (authored `budget_chars` per recipe `position` and
+/// `source_kind`) and `blocks` (measured `chars` per rendered section) are compared; tokens are
+/// never compared with characters. Each block is matched to the authored section at the same
+/// recipe `position`, so duplicate sections of one source kind are checked individually rather
+/// than collapsed into a max-vs-max comparison. Blocks recorded before `position` was written
+/// (an older manifest JSON) fall back to the former largest-ceiling-vs-largest-block match per
+/// `source_kind`.
+///
+/// This is a defensive check over recorded manifests: the compiler already refuses a section
+/// whose measured rendered size exceeds its authored `budget_chars` at compile time
+/// (`PromptCompileError::SectionOverBudget`), so a well-formed manifest can never exceed its own
+/// section budget.
 fn miscalibrated_sections(budget: &Value) -> Vec<MiscalibratedSection> {
     use std::collections::BTreeMap;
     let Some(sections) = budget.get("sections").and_then(Value::as_array) else {
         return Vec::new();
     };
-    let mut authored: BTreeMap<String, i64> = BTreeMap::new();
+    let mut authored_by_position: BTreeMap<i64, (String, i64)> = BTreeMap::new();
+    let mut authored_by_kind: BTreeMap<String, i64> = BTreeMap::new();
     for section in sections {
         let Some(source_kind) = section.get("source_kind").and_then(Value::as_str) else {
             continue;
@@ -144,12 +155,17 @@ fn miscalibrated_sections(budget: &Value) -> Vec<MiscalibratedSection> {
         let Some(budget_chars) = section.get("budget_chars").and_then(Value::as_i64) else {
             continue;
         };
-        authored
+        if let Some(position) = section.get("position").and_then(Value::as_i64) {
+            authored_by_position
+                .entry(position)
+                .or_insert_with(|| (source_kind.to_owned(), budget_chars));
+        }
+        authored_by_kind
             .entry(source_kind.to_owned())
             .and_modify(|current| *current = (*current).max(budget_chars))
             .or_insert(budget_chars);
     }
-    if authored.is_empty() {
+    if authored_by_kind.is_empty() {
         return Vec::new();
     }
     let blocks = budget
@@ -157,7 +173,8 @@ fn miscalibrated_sections(budget: &Value) -> Vec<MiscalibratedSection> {
         .and_then(Value::as_array)
         .map(Vec::as_slice)
         .unwrap_or(&[]);
-    let mut measured: BTreeMap<String, i64> = BTreeMap::new();
+    let mut out = Vec::new();
+    let mut legacy_measured: BTreeMap<String, i64> = BTreeMap::new();
     for block in blocks {
         let Some(source_kind) = block.get("source").and_then(Value::as_str) else {
             continue;
@@ -165,14 +182,30 @@ fn miscalibrated_sections(budget: &Value) -> Vec<MiscalibratedSection> {
         let Some(chars) = block.get("chars").and_then(Value::as_i64) else {
             continue;
         };
-        measured
-            .entry(source_kind.to_owned())
-            .and_modify(|current| *current = (*current).max(chars))
-            .or_insert(chars);
+        match block.get("position").and_then(Value::as_i64) {
+            Some(position) => {
+                let Some((authored_kind, budget_chars)) = authored_by_position.get(&position)
+                else {
+                    continue;
+                };
+                if authored_kind.as_str() == source_kind && chars > *budget_chars {
+                    out.push(MiscalibratedSection {
+                        source_kind: source_kind.to_owned(),
+                        budget_chars: *budget_chars,
+                        rendered_chars: chars,
+                    });
+                }
+            }
+            None => {
+                legacy_measured
+                    .entry(source_kind.to_owned())
+                    .and_modify(|current| *current = (*current).max(chars))
+                    .or_insert(chars);
+            }
+        }
     }
-    let mut out = Vec::new();
-    for (source_kind, budget_chars) in authored {
-        if let Some(&rendered_chars) = measured.get(&source_kind)
+    for (source_kind, rendered_chars) in legacy_measured {
+        if let Some(&budget_chars) = authored_by_kind.get(&source_kind)
             && rendered_chars > budget_chars
         {
             out.push(MiscalibratedSection {
@@ -182,6 +215,12 @@ fn miscalibrated_sections(budget: &Value) -> Vec<MiscalibratedSection> {
             });
         }
     }
+    out.sort_by(|left, right| {
+        left.source_kind
+            .cmp(&right.source_kind)
+            .then(left.budget_chars.cmp(&right.budget_chars))
+            .then(left.rendered_chars.cmp(&right.rendered_chars))
+    });
     out
 }
 
@@ -200,9 +239,9 @@ mod tests {
                 {"position": 3, "source_kind": "memory", "required": false, "budget_chars": null}
             ],
             "blocks": [
-                {"source": "system", "chars": 80, "volatile": false},
-                {"source": "knowledge", "chars": 450, "volatile": true},
-                {"source": "memory", "chars": 9_000, "volatile": true}
+                {"source": "system", "position": 1, "chars": 80, "volatile": false},
+                {"source": "knowledge", "position": 2, "chars": 450, "volatile": true},
+                {"source": "memory", "position": 3, "chars": 9_000, "volatile": true}
             ],
             "rendered_chars": 9_550
         });
@@ -226,5 +265,51 @@ mod tests {
             "blocks": [{"source": "system", "chars": 5000}]
         });
         assert!(miscalibrated_sections(&unbounded).is_empty());
+    }
+
+    #[test]
+    fn duplicate_kind_sections_are_matched_by_recipe_position() {
+        let budget = json!({
+            "sections": [
+                {"position": 1, "source_kind": "system", "budget_chars": 100},
+                {"position": 2, "source_kind": "system", "budget_chars": 500}
+            ],
+            "blocks": [
+                {"source": "system", "position": 1, "chars": 120},
+                {"source": "system", "position": 2, "chars": 300}
+            ]
+        });
+        assert_eq!(
+            miscalibrated_sections(&budget),
+            vec![MiscalibratedSection {
+                source_kind: "system".to_owned(),
+                budget_chars: 100,
+                rendered_chars: 120,
+            }],
+            "position 1 is over its own budget; the larger position-2 ceiling must not mask it"
+        );
+    }
+
+    #[test]
+    fn legacy_blocks_without_position_fall_back_to_source_kind_matching() {
+        let budget = json!({
+            "sections": [
+                {"position": 1, "source_kind": "system", "budget_chars": 100},
+                {"position": 2, "source_kind": "system", "budget_chars": 500}
+            ],
+            "blocks": [
+                {"source": "system", "chars": 120},
+                {"source": "system", "chars": 600}
+            ]
+        });
+        assert_eq!(
+            miscalibrated_sections(&budget),
+            vec![MiscalibratedSection {
+                source_kind: "system".to_owned(),
+                budget_chars: 500,
+                rendered_chars: 600,
+            }],
+            "an older manifest without block positions uses the largest authored ceiling"
+        );
     }
 }

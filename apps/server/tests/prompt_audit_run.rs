@@ -203,6 +203,55 @@ async fn a_truncated_answer_fails_the_audit_with_the_length_error() {
     );
 }
 
+/// The audit's own model call is ledgered with its audit role and instruction pin, and the
+/// cadence counter excludes it so a run cannot re-trigger the cadence it is servicing.
+#[tokio::test]
+async fn the_audit_ledger_row_carries_its_role_and_is_excluded_from_the_cadence() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) = seed_audit(&db).await;
+    let base = stub(json!({"findings": []}).to_string()).await;
+    set_router(&base);
+
+    prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect("the audit run");
+
+    let rows: Vec<(Option<String>, Option<String>)> =
+        sqlx::query_as("SELECT call_role, prompt_ref FROM inference_call WHERE tenant_id = $1")
+            .bind(tenant.as_uuid())
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the audit's ledger rows");
+    assert_eq!(rows.len(), 1, "one bounded model call: {rows:?}");
+    assert_eq!(
+        rows[0].0.as_deref(),
+        Some("audit"),
+        "the row carries the audit role: {rows:?}"
+    );
+    assert_eq!(
+        rows[0].1.as_deref(),
+        Some("prompt_audit@1"),
+        "the row carries the audit instruction pin: {rows:?}"
+    );
+
+    let mut tx = conveyor_store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scope");
+    let since = conveyor_store::prompt_audit::calls_since_last_audit_tx(&mut tx, tenant)
+        .await
+        .expect("cadence count");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        since, 0,
+        "the audit's own call must not count toward the next cadence trigger"
+    );
+}
+
 /// A stub that records each request body, so a test can read the inventory the model was sent.
 async fn stub_capturing(
     answer: String,

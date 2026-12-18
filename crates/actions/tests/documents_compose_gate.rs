@@ -107,12 +107,12 @@ fn model_usage() -> UsageContext {
         run_step_id: None,
         conversation_turn_id: Some(Uuid::now_v7()),
         eval_run_id: None,
-        prompt_ref: Some("copilot:draft".to_owned()),
-        prompt_version: Some("3".to_owned()),
+        prompt_ref: Some("copilot_system@1".to_owned()),
+        prompt_version: Some("1".to_owned()),
         prompt_sha256: Some("a".repeat(64)),
         correlation_id: Some("corr-documents-compose-gate".to_owned()),
         benchmark_case_id: None,
-        call_role: None,
+        call_role: Some("subject".to_owned()),
     }
 }
 
@@ -211,7 +211,7 @@ async fn a_model_draft_without_the_flag_is_recognised() {
     );
     assert_eq!(
         meta["generated_by"]["prompt_ref"],
-        json!("copilot:draft"),
+        json!("copilot_system@1"),
         "{meta}"
     );
 }

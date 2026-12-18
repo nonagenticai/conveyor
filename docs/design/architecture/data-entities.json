@@ -8845,6 +8845,60 @@
       "definition": "A time-boxed approved deviation from a compliance control or obligation, with residual risk, compensating control, approval link and closure record.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "call_role",
+      "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "superseded_by",
+      "definition": "Identifier of the prompt version that replaced a retired row.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "deprecation_note",
+      "definition": "Why a prompt version was retired.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "prompt_key",
+      "definition": "Recipe key of the prompt section a finding names.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "section_position",
+      "definition": "Position of the prompt section a finding names within its recipe version.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "section_sha256",
+      "definition": "SHA-256 lower-case hex digest of the section template text a finding names.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "applied_by",
+      "definition": "Principal that applied a prompt-audit finding to its recipe.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "applied_at",
+      "definition": "Timestamp when a prompt-audit finding was applied to its recipe.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
+    },
+    {
+      "term": "applied_prompt_id",
+      "definition": "Identifier of the draft prompt version created when a finding was applied.",
+      "owner": "conveyor-inference-data-owner",
+      "steward": "conveyor-inference-data-steward"
     }
   ],
   "external_stores": [
@@ -29835,7 +29889,8 @@
           "nullable": false,
           "default": null,
           "constraints": [
-            "check: (subject_kind IN ('completions', 'copilot', 'process', 'external', 'agent_run'))",
+            "check: ( subject_kind <> 'prompt' OR (prompt_ref IS NOT NULL AND prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$') )",
+            "check: (subject_kind IN ('completions', 'copilot', 'process', 'external', 'agent_run', 'prompt'))",
             "check: (subject_kind IN ('completions','copilot','procedure','external','agent_run'))"
           ],
           "definition": "Text value Subject kind recorded on the Eval row.",
@@ -29873,7 +29928,9 @@
           "type": "text",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: ( subject_kind <> 'prompt' OR (prompt_ref IS NOT NULL AND prompt_ref ~ '^[a-z][a-z0-9_]*@[1-9][0-9]*$') )"
+          ],
           "definition": "Text value Prompt ref recorded on the Eval row.",
           "glossary_term": "prompt_ref",
           "owner": "conveyor-eval-data-owner",
@@ -34681,7 +34738,9 @@
           "type": "text",
           "nullable": true,
           "default": null,
-          "constraints": [],
+          "constraints": [
+            "check: (prompt_sha256 IS NULL OR prompt_sha256 ~ '^[0-9a-f]{64}$')"
+          ],
           "definition": "Hash digest of Prompt recorded on the Inference call row.",
           "glossary_term": "prompt_sha256",
           "owner": "conveyor-inference-data-owner",
@@ -34910,6 +34969,20 @@
           ],
           "definition": "Text value Cause recorded on the Inference call row.",
           "glossary_term": "cause",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "permanent"
+        },
+        {
+          "name": "call_role",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (call_role IS NULL OR call_role IN ('subject','judge','audit','attempt'))"
+          ],
+          "definition": "Role the model call played in the prompt ledger: subject, judge, audit or attempt (NULL on legacy rows).",
+          "glossary_term": "call_role",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "permanent"
@@ -50537,7 +50610,12 @@
       "retention_class": "tenant-lifetime",
       "core": false,
       "notes": "",
-      "relationships": [],
+      "relationships": [
+        {
+          "to": "prompt",
+          "kind": "foreign_key"
+        }
+      ],
       "columns": [
         {
           "name": "id",
@@ -50545,6 +50623,7 @@
           "nullable": false,
           "default": "uuidv7()",
           "constraints": [
+            "check: (superseded_by IS NULL OR superseded_by <> id)",
             "primary key"
           ],
           "definition": "Primary identifier of the Prompt row.",
@@ -50660,6 +50739,33 @@
           ],
           "definition": "Numeric value Budget chars recorded on the Prompt row.",
           "glossary_term": "budget_chars",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "superseded_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (superseded_by IS NULL OR superseded_by <> id)",
+            "references prompt(id)"
+          ],
+          "definition": "Identifier of the prompt version that replaced this retired row.",
+          "glossary_term": "superseded_by",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "deprecation_note",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Why the prompt version was retired, recorded when a successor supersedes it.",
+          "glossary_term": "deprecation_note",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -50837,6 +50943,10 @@
       "core": false,
       "notes": "",
       "relationships": [
+        {
+          "to": "prompt",
+          "kind": "foreign_key"
+        },
         {
           "to": "prompt_audit",
           "kind": "foreign_key"
@@ -51037,6 +51147,101 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Prompt audit finding row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prompt_key",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (prompt_key IS NULL AND prompt_version IS NULL AND section_position IS NULL AND section_sha256 IS NULL) OR (prompt_key IS NOT NULL AND prompt_version IS NOT NULL AND section_position IS NOT NULL AND section_sha256 IS NOT NULL) )"
+          ],
+          "definition": "Recipe key of the prompt section the finding names; all-or-none with prompt_version, section_position and section_sha256.",
+          "glossary_term": "prompt_key",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "prompt_version",
+          "type": "int",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (prompt_key IS NULL AND prompt_version IS NULL AND section_position IS NULL AND section_sha256 IS NULL) OR (prompt_key IS NOT NULL AND prompt_version IS NOT NULL AND section_position IS NOT NULL AND section_sha256 IS NOT NULL) )"
+          ],
+          "definition": "Recipe version of the prompt section the finding names; all-or-none with prompt_key, section_position and section_sha256.",
+          "glossary_term": "prompt_version",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "section_position",
+          "type": "int",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (prompt_key IS NULL AND prompt_version IS NULL AND section_position IS NULL AND section_sha256 IS NULL) OR (prompt_key IS NOT NULL AND prompt_version IS NOT NULL AND section_position IS NOT NULL AND section_sha256 IS NOT NULL) )"
+          ],
+          "definition": "Position of the prompt section the finding names within its recipe version.",
+          "glossary_term": "section_position",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "section_sha256",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (prompt_key IS NULL AND prompt_version IS NULL AND section_position IS NULL AND section_sha256 IS NULL) OR (prompt_key IS NOT NULL AND prompt_version IS NOT NULL AND section_position IS NOT NULL AND section_sha256 IS NOT NULL) )",
+            "check: (section_sha256 IS NULL OR section_sha256 ~ '^[0-9a-f]{64}$')"
+          ],
+          "definition": "SHA-256 lower-case hex digest of the section template text the finding names.",
+          "glossary_term": "section_sha256",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "applied_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Principal that applied the finding to its recipe.",
+          "glossary_term": "applied_by",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "applied_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Timestamp when the finding was applied to its recipe.",
+          "glossary_term": "applied_at",
+          "owner": "conveyor-inference-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "applied_prompt_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references prompt(id)"
+          ],
+          "definition": "Identifier of the draft prompt version created when the finding was applied.",
+          "glossary_term": "applied_prompt_id",
           "owner": "conveyor-inference-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

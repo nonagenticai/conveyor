@@ -569,6 +569,9 @@ pub struct CompiledPrompt {
 pub struct Block {
     /// What the section rendered from.
     pub source: PromptSource,
+    /// The authored recipe position of the section this block renders. It lets a measured block
+    /// be matched to its own recipe section even when two sections share a source kind.
+    pub position: i32,
     /// The rendered size of the block, heading included, in characters.
     pub chars: u32,
     /// Whether the block's text changes between calls with the same recipe and different run
@@ -604,7 +607,7 @@ pub fn compile_with_layout(
     facts: &PromptFacts,
 ) -> Result<(CompiledPrompt, Vec<Block>), PromptCompileError> {
     let mut ordered: Vec<&PromptSection> = definition.sections.iter().collect();
-    ordered.sort_by_key(|section| section.source.trust_rank());
+    ordered.sort_by_key(|section| (section.source.trust_rank(), section.position));
 
     let mut blocks: Vec<String> = Vec::with_capacity(ordered.len());
     let mut layout: Vec<Block> = Vec::with_capacity(ordered.len());
@@ -624,6 +627,7 @@ pub fn compile_with_layout(
                 }
                 layout.push(Block {
                     source: section.source,
+                    position: section.position,
                     chars: measured,
                     volatile: is_volatile(section.source, facts),
                 });

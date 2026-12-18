@@ -34,7 +34,7 @@ use conveyor_domain::eval::climb::{
     StopReason, Stopping, content_round_refused, delta_above_floor, keep_or_revert,
     prompt_climb_target, stopping_reached, triage_required,
 };
-use conveyor_domain::eval::{Readiness, RunStatus, Variant};
+use conveyor_domain::eval::{Readiness, RunStatus, SubjectKind, Variant};
 use conveyor_store as store;
 use conveyor_store::eval::climb as climb_store;
 use conveyor_store::eval::climb::Climb;
@@ -159,7 +159,8 @@ pub struct RoundIn {
     /// The patch under test.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub change_patch: Option<String>,
-    /// The surface being changed (a file, a prompt, a step); recorded, not enforced.
+    /// The surface being changed (a file, a prompt, a step); free prose except at the `prompt_climb`
+    /// lever, where it must be a `<key>@<version>` recipe pin and is enforced.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
     /// The pre-registered prediction. Required for a content round.
@@ -1510,6 +1511,27 @@ async fn eval_climbs_round(
     // `<key>@<version>` pin rather than free prose. The pure rule refuses an unbound or malformed
     // target before any run row exists.
     let prompt_target = prompt_climb_target(input.lever.as_deref(), input.target.as_deref())?;
+    if prompt_target.is_some() {
+        // The runner honours `environment.prompt` only for a `prompt` subject; on any other
+        // subject the bound recipe would be silently ignored and the round would measure the
+        // unchanged eval. Refuse before a run row exists instead.
+        let eval = store::eval::get_eval_tx(&mut *tx, ctx.tenant, climb.eval_id)
+            .await
+            .map_err(|error| eval_error(error, ctx.action))?;
+        if eval.subject_kind != SubjectKind::Prompt {
+            return Err(invalid(
+                "target",
+                "prompt_subject_required",
+                format!(
+                    "{}: a `prompt_climb` round binds `target` to a recipe version, but eval {} \
+                     has subject_kind `{}`; only a `prompt` subject compiles the bound prompt",
+                    ctx.action,
+                    eval.id,
+                    eval.subject_kind.as_str()
+                ),
+            ));
+        }
+    }
 
     // ── the guardrails ─────────────────────────────────────────────────────────────────
     if let Some(patch) = input.change_patch.as_deref() {
