@@ -46,6 +46,15 @@ A key with an unpublished draft is refused rather than overwritten, and the reco
 tenant-scoped and never runs automatically. Like `--process-catalogue`, the flag requires an
 explicit `--tenant`.
 
+> ⚠️ **Intentional destructive seed-owned overwrite.** Reconcile compares the embedded seed
+> definition with the published version and has no way to distinguish a tenant edit to a seed key
+> from a stale seed. Any tenant customization of a seed key (a changed title, description, step
+> or input template, workflow definition, outputs, capability or list binding) makes the published
+> version differ from the seed and is therefore replaced by the seed definition in a new published
+> version, retiring the tenant-edited version. Tenant customization of seed keys is **not
+> preserved** — customize under a non-seed key, or do not run reconcile for that tenant. Only
+> unpublished drafts are protected (the run refuses them); published edits are not.
+
 ## Files
 
 | path | what |

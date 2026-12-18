@@ -83,6 +83,10 @@ pub async fn seed_process_catalogue(
 /// automatically. Installs missing rows like [`seed_process_catalogue`], publishes one new version
 /// for a workflow or process whose seed-owned definition differs from the published one (retiring
 /// the prior version), leaves unchanged keys untouched, and is idempotent on a second run.
+///
+/// ⚠️ Intentional destructive seed-owned overwrite: a tenant edit to a seed key is
+/// indistinguishable from a stale seed, so reconcile replaces it with the seed definition and does
+/// not preserve tenant customization of seed keys.
 pub async fn reconcile_process_catalogue(
     pool: &PgPool,
     tenant_slug: &str,

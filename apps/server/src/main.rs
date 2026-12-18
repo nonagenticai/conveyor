@@ -83,6 +83,10 @@ enum Command {
         /// catalogue: install missing rows, and publish one new version (retiring the prior one)
         /// when a seed-owned definition differs from the published one. Unchanged keys are
         /// untouched and a second run is a no-op; an unpublished draft in the way is refused.
+        ///
+        /// ⚠️ Destructive seed-owned overwrite: a tenant edit to a seed key is indistinguishable
+        /// from a stale seed, so it is replaced by the seed definition (prior version retired).
+        /// Tenant customization of seed keys is not preserved.
         #[arg(long, requires = "tenant", conflicts_with_all = ["seed", "process_catalogue", "reconcile_agent_models"])]
         reconcile_process_catalogue: bool,
         /// Register the DB-backed test tenant from a runtime fixture document (ordinary rows,

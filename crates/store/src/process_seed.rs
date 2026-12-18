@@ -1521,6 +1521,10 @@ pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, Pr
 /// whose seed-owned definition differs from the embedded seed gets one new published version
 /// (the prior version is retired); an unchanged key is untouched. Tenant-scoped by the same
 /// scoped transaction and idempotent: a second run returns the all-zero [`SeedCounts`].
+///
+/// ⚠️ This is an intentional destructive seed-owned overwrite: the comparison cannot distinguish
+/// a tenant edit to a seed key from a stale seed, so tenant customization of a seed key is
+/// replaced by the seed definition and is not preserved (an unpublished draft is refused).
 pub async fn reconcile_all(
     pool: &PgPool,
     tenant: TenantId,
