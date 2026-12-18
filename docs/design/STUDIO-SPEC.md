@@ -980,10 +980,11 @@ MinIO storage adapter; and the knowledge and memory workbench (the implemented s
 effective job-release configuration, the seven-state source transformation, memory record
 lifecycle and derivation views, the explain-context manifest) are implemented in the Rust app
 (migrations 0040–0055 and later; the actions in the served spec). The change-set review/release
-queue (distinct from the implemented `review.inbox`/`review.artifacts` queue over `review_item`)
-and per-object evaluation remain proposed (Honest status above). The design pack renders these
-surfaces as labelled previews; the Rust app implements the live destinations that have a route and
-a screen.
+queue (distinct from the implemented `review.inbox` queue over `review_item`, and the four-class
+cross-project `review.artifacts` union over `document`, `delivery-manifest`, `review_item`/`run`
+and `run_annotation`) and per-object evaluation remain proposed (Honest status above). The design
+pack renders these surfaces as labelled previews; the Rust app implements the live destinations
+that have a route and a screen.
 
 The V1 retention is concrete: capability packs, `strata_ingest`/`strata_rag` retrieval, hot
 work-package rows and cold digests, lesson promotion, the compiled-prompt pipeline and the S17–S21
