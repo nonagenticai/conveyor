@@ -2787,7 +2787,7 @@ fn theme_background(theme: &Theme) -> String {
 
 /// The `<style>` and logo `<img>` that paint a resolved theme over an animation frame. Reuses
 /// the title card's asset encoding and placement so both modes render one theme the same way.
-fn animation_theme_parts(theme: &Theme, width: u32) -> (String, String) {
+fn animation_theme_parts(theme: &Theme, width: u32, height: u32) -> (String, String) {
     let (font_faces, body_font, title_font) = theme_fonts(theme);
     let background = theme_background(theme);
     let style = format!(
@@ -2807,13 +2807,43 @@ fn animation_theme_parts(theme: &Theme, width: u32) -> (String, String) {
             let src = logo_data_url(path).unwrap_or_else(|| css_url(path));
             format!(
                 "<img class=\"conveyor-theme-logo\" src=\"{src}\" alt=\"\" \
-                 style=\"position: fixed; {} width: {logo_width}px; z-index: 2147483647;\">",
-                logo_position_css(&theme.logo_position)
+                 style=\"{} width: {logo_width}px; z-index: 2147483647;\">",
+                animation_logo_position_css(&theme.logo_position, width, height)
             )
         }
         None => String::new(),
     };
     (style, logo)
+}
+
+/// Position the animation logo in requested-frame pixels. Chrome on macOS headless clamps its
+/// layout viewport (minimum width / window chrome), so viewport-relative `bottom`/`right`
+/// percentages can place a logo outside the requested screenshot; anchoring to the requested
+/// width and height with `translate(-100%, -100%)` is identical on every platform.
+fn animation_logo_position_css(position: &str, width: u32, height: u32) -> String {
+    let margin_x = (f64::from(width) * 0.04).round() as u32;
+    let margin_y = (f64::from(height) * 0.04).round() as u32;
+    match position {
+        "top-left" => format!("position: absolute; left: {margin_x}px; top: {margin_y}px;"),
+        "top-right" => format!(
+            "position: absolute; left: {}px; top: {margin_y}px; transform: translateX(-100%);",
+            width.saturating_sub(margin_x)
+        ),
+        "bottom-left" => format!(
+            "position: absolute; left: {margin_x}px; top: {}px; transform: translateY(-100%);",
+            height.saturating_sub(margin_y)
+        ),
+        "bottom-right" => format!(
+            "position: absolute; left: {}px; top: {}px; transform: translate(-100%, -100%);",
+            width.saturating_sub(margin_x),
+            height.saturating_sub(margin_y)
+        ),
+        _ => format!(
+            "position: absolute; left: {}px; top: {}px; transform: translate(-50%, -50%);",
+            width / 2,
+            height / 2
+        ),
+    }
 }
 
 /// Render a title card into `params`' own shape.
@@ -3421,7 +3451,7 @@ async fn produce_animation(
         let time_ms = frame as f64 * 1000.0 / f64::from(fps);
         let mut document = html.to_string();
         if theme_requested {
-            let (theme_style, logo) = animation_theme_parts(&theme, width);
+            let (theme_style, logo) = animation_theme_parts(&theme, width, height);
             document = inject_head(&document, &theme_style);
             if !logo.is_empty() {
                 document = inject_tail(&document, &logo);
