@@ -788,9 +788,14 @@ pub async fn read_definition_tx(
                 })
                 .unwrap_or_default();
             let outputs = definition_outputs_from_json(&row.outputs);
+            // Request-scoped assets: only the governed assets linked to this request
+            // (`links.project_request_id` / `meta.project_request_id` or `request_id`), never
+            // every asset of a project the request happens to name. A request linked to a
+            // project can share that `project_id` with a sibling request, so passing the project
+            // column here would leak the sibling's assets onto this request-scoped surface (the
+            // same rule the request-links-only approval lookup follows).
             let assets =
-                definition_assets_tx(&mut *conn, tenant, row.project_id, None, Some(subject_id))
-                    .await?;
+                definition_assets_tx(&mut *conn, tenant, None, None, Some(subject_id)).await?;
             let wbs_summary = definition_wbs_summary_tx(&mut *conn, tenant, row.project_id).await?;
             let approval_id =
                 definition_approval_id_tx(&mut *conn, tenant, Some(subject_id)).await?;
@@ -1367,6 +1372,12 @@ struct ProjectProgressRecord {
 }
 
 #[derive(sqlx::FromRow)]
+struct ProgrammeProgressRecord {
+    name: String,
+    status: String,
+}
+
+#[derive(sqlx::FromRow)]
 struct ProgressDeliverableRecord {
     name: String,
     status: String,
@@ -1380,7 +1391,18 @@ struct RequestProgressRecord {
     external_ref: String,
 }
 
-/// Read the `progress` surface's live rows for a project or a project request.
+/// Read the `progress` surface's live rows for a project, a project request or a programme.
+///
+/// * `project` — the project's `project_deliverable` rows (title, status, description), falling
+///   back to one `Current phase` item carrying the project status when it has no deliverables;
+///   `open_url` is `/projects/{id}`.
+/// * `programme` — the programme's projects (`project.programme_id = id`, ordered by
+///   `created_at, id`) as the work items, falling back to one `Current phase` item carrying the
+///   programme status when it has no child projects (the same fallback shape as the project
+///   arm); `open_url` is `/portfolio/{id}` (`apps/web/src/app.rs` route
+///   `/portfolio/:programme_id`). Only an absent programme row returns `None`.
+/// * `project_request` — the stored intake stage as one `Intake stage` item; `open_url` is
+///   `None`.
 pub async fn read_progress_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1427,6 +1449,48 @@ pub async fn read_progress_tx(
                 title: project.name,
                 items,
                 open_url: Some(format!("/projects/{subject_id}")),
+            }))
+        }
+        "programme" => {
+            let programme: Option<ProgrammeProgressRecord> = sqlx::query_as(
+                "SELECT name, status FROM programme WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let Some(programme) = programme else {
+                return Ok(None);
+            };
+            let rows: Vec<ProjectProgressRecord> = sqlx::query_as(
+                "SELECT name, status
+                   FROM project
+                  WHERE tenant_id = $1 AND programme_id = $2
+                  ORDER BY created_at, id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_all(&mut *conn)
+            .await?;
+            let mut items: Vec<ProgressItemRow> = rows
+                .into_iter()
+                .map(|row| ProgressItemRow {
+                    title: row.name,
+                    status: row.status,
+                    detail: None,
+                })
+                .collect();
+            if items.is_empty() {
+                items.push(ProgressItemRow {
+                    title: "Current phase".to_owned(),
+                    status: programme.status.clone(),
+                    detail: None,
+                });
+            }
+            Ok(Some(ProgressRow {
+                title: programme.name,
+                items,
+                open_url: Some(format!("/portfolio/{subject_id}")),
             }))
         }
         "project_request" => {

@@ -57,6 +57,89 @@ async fn insert_project(pg: &support::Pg, tenant: Uuid, name: &str) -> Uuid {
     .expect("insert project")
 }
 
+async fn insert_programme(pg: &support::Pg, tenant: Uuid, name: &str, status: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, status) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(name)
+    .bind(status)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert programme")
+}
+
+async fn insert_programme_project(
+    pg: &support::Pg,
+    tenant: Uuid,
+    programme_id: Uuid,
+    name: &str,
+    status: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, description, programme_id, status)
+         VALUES ($1, $2, $3, 'A project of the programme', $4, $5)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("PRJ-{}", Uuid::now_v7().simple()))
+    .bind(name)
+    .bind(programme_id)
+    .bind(status)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert programme project")
+}
+
+async fn insert_linked_project_request(
+    pg: &support::Pg,
+    tenant: Uuid,
+    objective: &str,
+    project_id: Uuid,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project_request
+             (tenant_id, external_ref, external_origin, payload, objective, size_estimate,
+              complexity, autonomy, outputs, stage, project_id)
+         VALUES ($1, $2, 'test', '{}'::jsonb, $3, 'm', 'moderate', 'approval', '[]'::jsonb,
+                 'clarifying', $4)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("REQ-{}", Uuid::now_v7().simple()))
+    .bind(objective)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert linked project_request")
+}
+
+async fn insert_governed_asset(
+    pg: &support::Pg,
+    tenant: Uuid,
+    title: &str,
+    project_id: Option<Uuid>,
+    request_id: Option<Uuid>,
+) -> Uuid {
+    let links = match request_id {
+        Some(request_id) => json!({"project_request_id": request_id.to_string()}),
+        None => json!({}),
+    };
+    sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, body, status, project_id, links)
+         VALUES ($1, 'charter', $2, $3, 'Asset body', 'approved', $4, $5)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("asset-{}", Uuid::now_v7().simple()))
+    .bind(title)
+    .bind(project_id)
+    .bind(links)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert governed asset")
+}
+
 async fn insert_approval(pg: &support::Pg, tenant: Uuid, meta: Value) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
@@ -1526,4 +1609,276 @@ async fn a_voided_or_expired_approval_surface_refuses_decision_states_with_409()
             .expect("approval status after the refusal");
         assert_eq!(status_col, state, "the stored {state} status is unchanged");
     }
+}
+
+/// CD-6.3: a `progress` surface over a `programme` subject lists the programme's projects as its
+/// work items, titles the surface with the programme name and opens `/portfolio/{programme_id}`
+/// (the `/portfolio/:programme_id` web route).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_programme_progress_surface_lists_its_projects_and_open_route() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let programme_id = insert_programme(&pg, seeded.tenant_id, "Transformation", "active").await;
+    insert_programme_project(
+        &pg,
+        seeded.tenant_id,
+        programme_id,
+        "Customer portal",
+        "active",
+    )
+    .await;
+    insert_programme_project(&pg, seeded.tenant_id, programme_id, "Billing", "paused").await;
+
+    let conversation = conversation_with_subject(&running, TOKEN, "programme", programme_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "progress",
+        "programme",
+        programme_id,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    assert_eq!(hydrated["surface"]["surface_id"], surface_id, "{hydrated}");
+    assert_eq!(hydrated["surface"]["kind"], "progress", "{hydrated}");
+    assert_eq!(
+        hydrated["surface"]["subject_kind"], "programme",
+        "{hydrated}"
+    );
+    let document = &hydrated["surface"]["document"];
+    let text = document.to_string();
+    assert!(
+        text.contains("Transformation"),
+        "the surface is titled with the programme name: {document}"
+    );
+    assert!(
+        text.contains("Customer portal"),
+        "the programme's projects are its work items: {document}"
+    );
+    assert!(
+        text.contains("Billing"),
+        "every project of the programme is listed: {document}"
+    );
+    assert!(
+        text.contains("Status: active") && text.contains("Status: paused"),
+        "each item carries its project status: {document}"
+    );
+    assert!(
+        !text.contains("Current phase"),
+        "a programme with projects uses the richer items, not the fallback: {document}"
+    );
+
+    let components = document["createSurface"]["components"]
+        .as_array()
+        .expect("components");
+    let open_button = components
+        .iter()
+        .find(|component| component["id"] == "open")
+        .expect("open button");
+    assert_eq!(
+        open_button
+            .pointer("/action/event/name")
+            .and_then(Value::as_str),
+        Some("open"),
+        "{open_button}"
+    );
+    assert_eq!(
+        open_button.pointer("/action/event/context/url").cloned(),
+        Some(json!(format!("/portfolio/{programme_id}"))),
+        "the open button carries the programme detail route: {open_button}"
+    );
+
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "route", "{body}");
+    assert_eq!(
+        body["route"],
+        format!("/portfolio/{programme_id}"),
+        "{body}"
+    );
+}
+
+/// A programme with no projects falls back to the project arm's shape (one `Current phase` item
+/// carrying the programme status). An absent programme is a 404 from `surfaces.show` and a
+/// `{"surface": null}` from the GET when its row has vanished.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_programme_progress_surface_falls_back_and_an_absent_programme_is_none() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let programme_id = insert_programme(&pg, seeded.tenant_id, "Empty programme", "active").await;
+    let conversation = conversation_with_subject(&running, TOKEN, "programme", programme_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "progress",
+        "programme",
+        programme_id,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    let document = &hydrated["surface"]["document"];
+    let text = document.to_string();
+    assert!(
+        text.contains("Empty programme"),
+        "the surface is titled with the programme name: {document}"
+    );
+    assert!(
+        text.contains("Current phase"),
+        "a programme with no projects falls back to Current phase: {document}"
+    );
+    assert!(
+        text.contains("Status: active"),
+        "the fallback item carries the programme status: {document}"
+    );
+
+    // A vanished subject row is the documented `{"surface": null}` (200).
+    sqlx::query("DELETE FROM programme WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(programme_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete the programme");
+    let (status, gone) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{gone}");
+    assert!(
+        gone["surface"].is_null(),
+        "an absent programme hydrates to null: {gone}"
+    );
+
+    // `surfaces.show` refuses a programme that does not exist with 404.
+    let (status, body) = running
+        .invoke(
+            "surfaces.show",
+            TOKEN,
+            json!({
+                "kind": "progress",
+                "subject_kind": "programme",
+                "subject_id": Uuid::now_v7()
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], "subject_not_found", "{body}");
+}
+
+/// A pointer whose subject row still exists but whose `(kind, subject_kind)` pair has no
+/// renderable document is refused explicitly (`422 surface_unavailable`), never a silent null.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unsupported_surface_pair_is_refused_explicitly() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let project_id = insert_project(&pg, seeded.tenant_id, "Portal").await;
+    let conversation = conversation_with_subject(&running, TOKEN, "project", project_id).await;
+    // `surfaces.show` accepts the vocabulary and the existing subject; the `meeting` surface has
+    // no reader for a `project` subject.
+    let (_turn, _surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "meeting",
+        "project",
+        project_id,
+    )
+    .await;
+
+    let (status, body) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "surface_unavailable", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("meeting") && detail.contains("project"),
+        "the refusal names the surface kind and the subject kind: {body}"
+    );
+}
+
+/// A `project_request`-subject definition surface lists only the governed assets linked to that
+/// request. A sibling request linked to the same project must not leak its assets onto this
+/// request-scoped surface (its assets share the `project_id` column).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_request_definition_surface_lists_only_the_assets_linked_to_that_request() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let project_id = insert_project(&pg, seeded.tenant_id, "Shared project").await;
+    let first =
+        insert_linked_project_request(&pg, seeded.tenant_id, "First request objective", project_id)
+            .await;
+    let second = insert_linked_project_request(
+        &pg,
+        seeded.tenant_id,
+        "Second request objective",
+        project_id,
+    )
+    .await;
+    insert_governed_asset(
+        &pg,
+        seeded.tenant_id,
+        "First request charter",
+        Some(project_id),
+        Some(first),
+    )
+    .await;
+    insert_governed_asset(
+        &pg,
+        seeded.tenant_id,
+        "Second request charter",
+        Some(project_id),
+        Some(second),
+    )
+    .await;
+
+    let conversation = conversation_with_subject(&running, TOKEN, "project_request", first).await;
+    let (_turn, _surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "definition",
+        "project_request",
+        first,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    let text = hydrated["surface"]["document"].to_string();
+    assert!(
+        text.contains("First request charter"),
+        "the request surface lists the asset linked to it: {hydrated}"
+    );
+    assert!(
+        !text.contains("Second request charter"),
+        "a sibling request's asset never appears on this request-scoped surface: {hydrated}"
+    );
 }

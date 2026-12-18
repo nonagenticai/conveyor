@@ -6,7 +6,9 @@
 //!   request time (`conveyor_actions::surfaces::hydrate_surface_tx`). No document is stored on
 //!   the turn. The response is `{"surface": {"surface_id","kind","subject_kind","subject_id",
 //!   "document": <createSurface>}}`, or `{"surface": null}` (200) when the conversation has
-//!   shown no surface yet or the pointer's subject row has vanished.
+//!   shown no surface yet or the pointer's subject row has vanished. A pointer whose subject
+//!   row still exists but whose `(kind, subject_kind)` pair has no renderable document (or the
+//!   emitter dropped it) is refused `422 surface_unavailable` rather than a silent null.
 //! * `POST /api/copilot/conversations/{id}/surface/actions` accepts
 //!   `{surface_id, name, source_component_id, context}` and validates the declared event
 //!   against the server's freshly re-emitted document: the component with id
@@ -110,7 +112,9 @@ async fn owned_conversation(
 }
 
 /// `GET /api/copilot/conversations/{id}/surface` — the conversation's current surface pointer
-/// and its document hydrated from the live rows (or `{"surface": null}` when none is current).
+/// and its document hydrated from the live rows (or `{"surface": null}` when none is current or
+/// the pointer's subject row has vanished; `422 surface_unavailable` when the subject row still
+/// exists but the surface cannot be rendered for that subject kind).
 #[utoipa::path(
     get,
     path = "/api/copilot/conversations/{id}/surface",
@@ -120,7 +124,8 @@ async fn owned_conversation(
         (status = 200, description = "The current surface pointer with its live hydrated document, or null"),
         (status = 401, description = "No credential, or one that is refused", body = crate::error::ProblemDetail),
         (status = 403, description = "The licence does not permit this tenant", body = crate::error::ProblemDetail),
-        (status = 404, description = "No such conversation for this caller in this tenant", body = crate::error::ProblemDetail)
+        (status = 404, description = "No such conversation for this caller in this tenant", body = crate::error::ProblemDetail),
+        (status = 422, description = "The current pointer's surface cannot be rendered for its subject kind", body = crate::error::ProblemDetail)
     )
 )]
 pub async fn get_surface(
@@ -152,7 +157,31 @@ pub async fn get_surface(
                         "document": document,
                     }
                 }),
-                None => json!({ "surface": Value::Null }),
+                None => {
+                    // A vanished subject row is the documented `{"surface": null}`; a subject
+                    // that still exists means this surface kind has no renderable document for
+                    // that subject kind (or the emitter dropped it) — refuse explicitly instead
+                    // of a silent null the UI cannot explain.
+                    let subject_exists = surface_store::subject_exists_tx(
+                        &mut tx,
+                        tenant,
+                        &surface_ref.subject_kind,
+                        surface_ref.subject_id,
+                    )
+                    .await
+                    .map_err(surface_store_error)?;
+                    if subject_exists {
+                        return Err(ApiError::new(
+                            StatusCode::UNPROCESSABLE_ENTITY,
+                            "surface_unavailable",
+                            format!(
+                                "the {} surface cannot be rendered for the {} subject {}",
+                                surface_ref.kind, surface_ref.subject_kind, surface_ref.subject_id
+                            ),
+                        ));
+                    }
+                    json!({ "surface": Value::Null })
+                }
             }
         }
     };
