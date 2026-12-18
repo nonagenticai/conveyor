@@ -21,6 +21,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::copilot::ConversationSeat;
 use crate::memory::MemoryStoreError;
 
 /// One stored recipe: the definition plus the status the caller checks before using it.
@@ -363,6 +364,148 @@ pub async fn facts_for_conversation_tx(
         facts.project = read_project(conn, tenant, project_id).await?;
     }
     Ok(facts)
+}
+
+/// The facts a seat-bound conversation compiles from: the seat's release and agent (as the
+/// process, capability and role sources) and the conversation's subject rows, with **no `run`
+/// row**.
+///
+/// What is included:
+/// - `process` — the release anatomy's own Request source (`request_facts`: job key, title,
+///   charter, procedure ref, authority, gate), exactly as a plain run with no published procedure
+///   renders it;
+/// - `capability` — the seat's effective capability (the binding's narrowed capability when it
+///   names one, else the agent row's own capability) plus the agent configuration, with the
+///   release's model pin and limits applied as the run compiler applies them; `capability_agent.intended_role`
+///   carries `seat.agent_role` so the `role` section renders;
+/// - `project` — the conversation's `project` subject row, else its `project_id` when set;
+/// - `card` — the conversation's `card` subject row, plus that card's prompt memory;
+/// - `knowledge` — the capability's pinned packs (`capability_knowledge`).
+///
+/// The facts model has typed fields only for project and card. Subject kinds `programme`,
+/// `portfolio`, `approval`, `meeting` and `project_request` contribute no typed block here; the
+/// conversation keeps the subject reference and the seat's charter still renders through
+/// `process`.
+pub async fn facts_for_conversation_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    seat: &ConversationSeat,
+) -> Result<PromptFacts, PromptStoreError> {
+    Ok(facts_for_conversation_seat_with_selection_tx(
+        conn,
+        tenant,
+        conversation_id,
+        seat,
+        &MemorySelector::default(),
+    )
+    .await?
+    .0)
+}
+
+/// [`facts_for_conversation_seat_tx`] with the recipe's memory selector and the selection manifest
+/// the context manifest records.
+pub async fn facts_for_conversation_seat_with_selection_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Uuid,
+    seat: &ConversationSeat,
+    memory_selector: &MemorySelector,
+) -> Result<(PromptFacts, PromptSelection), PromptStoreError> {
+    let mut facts = PromptFacts::default();
+    let mut selection = PromptSelection::default();
+
+    let subject: Option<(Option<Uuid>, Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT project_id, subject_kind, subject_id FROM conversation
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (conversation_project, subject_kind, subject_id) = subject.unwrap_or((None, None, None));
+
+    // The seat's release is the execution authority (ADR 0010): the Request source renders the
+    // job's charter, procedure reference and authority just as a plain run's compile does.
+    facts.process = Some(request_facts(&seat.release_anatomy));
+
+    // Capability facts from the seat: the effective capability row supplies code/label; the
+    // agent row's configuration supplies the rest, narrowed by the release's model pin/limits.
+    let capability_id = seat.capability_id.unwrap_or(seat.agent_capability_id);
+    let capability: Option<(String, String)> =
+        sqlx::query_as("SELECT code, label FROM capability WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(capability_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if let Some((key, title)) = capability {
+        facts.capability = Some(CapabilityFacts {
+            id: capability_id,
+            key,
+            title,
+            agent_key: seat.agent_key.clone(),
+            model_ref: seat.effective_model_ref().to_owned(),
+            intended_role: seat.agent_role.clone().unwrap_or_default(),
+            allowed_actions: seat.allowed_actions.clone(),
+            max_iterations: i32::from(
+                seat.release_anatomy
+                    .effective_max_iterations(seat.max_iterations),
+            ),
+            timeout_secs: i32::try_from(
+                seat.release_anatomy.effective_timeout_ms(seat.timeout_secs) / 1000,
+            )
+            .unwrap_or(seat.timeout_secs),
+        });
+        let packs: Vec<(String, i32, bool)> = sqlx::query_as(
+            "SELECT pack_key, pack_version, required FROM capability_knowledge
+              WHERE tenant_id = $1 AND capability_id = $2
+              ORDER BY pack_key, pack_version",
+        )
+        .bind(tenant.as_uuid())
+        .bind(capability_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        let mut pins = Vec::with_capacity(packs.len());
+        for (key, version, required) in packs {
+            let pin = format!("{key}@{version}");
+            selection.eligible_sources.push(serde_json::json!({
+                "kind": "pack",
+                "pin": pin,
+                "pack_key": key,
+                "pack_version": version,
+                "required": required,
+            }));
+            pins.push(pin);
+        }
+        facts.knowledge = KnowledgeFacts {
+            packs: pins,
+            hits: Vec::new(),
+        };
+    }
+
+    // Subject facts: `project` and `card` are the typed subjects. A project subject wins over
+    // the conversation's `project_id`; a card subject may still carry a `project_id` alongside.
+    let project_id = match (subject_kind.as_deref(), subject_id) {
+        (Some("project"), Some(id)) => Some(id),
+        _ => conversation_project,
+    };
+    if let Some(project_id) = project_id {
+        facts.project = read_project(conn, tenant, project_id).await?;
+    }
+    if let (Some("card"), Some(card_id)) = (subject_kind.as_deref(), subject_id) {
+        facts.card = read_card(conn, tenant, card_id).await?;
+        let memory = crate::memory::select_for_prompt_with_manifest_tx(
+            &mut *conn,
+            tenant,
+            card_id,
+            memory_selector,
+        )
+        .await?;
+        facts.memory = memory.lines;
+        selection.memory_entries = memory.entries;
+        selection.eligible_memory.push(memory.eligible_memory);
+    }
+    Ok((facts, selection))
 }
 
 /// The agent a process step binds, when the run itself records none (a process that names a
