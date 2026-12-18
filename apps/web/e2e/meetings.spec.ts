@@ -517,18 +517,16 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
 }) => {
   const meeting = await seedMeeting(request, `Playwright transient stream ${Date.now()}`);
   let attempts = 0;
-  let releaseRecovery!: () => void;
-  const recoveryGate = new Promise<void>((resolve) => {
-    releaseRecovery = resolve;
-  });
+  let recovered = false;
   await page.route("**/api/events*", async (route) => {
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
     if (!topics.includes(`meeting:${meeting.id}`)) return route.fallback();
     attempts += 1;
-    // Both the rail and the room subscribe to `meeting:{id}`: the first request from each
-    // stream gets the transient 503, so the room always observes the refusal whichever stream
-    // reaches the route first.
-    if (attempts <= 2) {
+    // Both the rail and the room subscribe to `meeting:{id}`: while the transient failure is in
+    // effect every matching request from either subscriber is refused, independent of which
+    // stream reaches the route first. Once recovered, every retry and fresh subscription falls
+    // back to the real event stream.
+    if (!recovered) {
       return route.fulfill({
         status: 503,
         contentType: "application/problem+json",
@@ -540,9 +538,6 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
         }),
       });
     }
-    // A retry is held at the gate so the transient notice is observed before the reconnect
-    // goes live; releasing it falls back to the real event stream.
-    await recoveryGate;
     return route.fallback();
   });
   await page.goto(`/meetings/${meeting.id}`);
@@ -551,7 +546,7 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
   await expect(refusal).toContainText("temporarily unavailable");
   await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "stale");
 
-  releaseRecovery();
+  recovered = true;
   await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "live", {
     timeout: 20_000,
   });

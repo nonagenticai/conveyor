@@ -129,29 +129,30 @@ pub fn normalize_direction(locale: &str, direction: Option<&str>) -> String {
     }
 }
 
-/// Read `(locale, direction)` from the canonical `metadata.{locale, direction}` dialect; when a
-/// key is absent there, fall back to the legacy `metadata.extensions.{locale, direction}` and
-/// `metadata.extensions["nonagentic.ai/ui"]` shapes the reference renderers accept.
+/// Read `(locale, direction)` from the accepted metadata dialects, per key, in this precedence
+/// order:
+///
+/// 1. canonical `metadata.{locale, direction}`;
+/// 2. the extension object `metadata.extensions["nonagentic.ai/ui"].{locale, direction}`;
+/// 3. the flat legacy shape `metadata.extensions.{locale, direction}`.
+///
+/// Each key is resolved independently, and an absent, empty or control-character value is
+/// skipped so the next dialect is tried.
 pub fn metadata_locale_direction(surface: &Map<String, Value>) -> (String, String) {
     let metadata = surface.get("metadata");
     let extensions = metadata.and_then(|metadata| metadata.get("extensions"));
     let legacy = extensions.and_then(|extensions| extensions.get("nonagentic.ai/ui"));
-    let pick = |key: &str| -> Option<String> {
-        metadata
+    let pick_from = |object: Option<&Value>, key: &str| -> Option<String> {
+        object
             .and_then(|value| value.get(key))
             .and_then(Value::as_str)
-            .or_else(|| {
-                extensions
-                    .and_then(|value| value.get(key))
-                    .and_then(Value::as_str)
-            })
-            .or_else(|| {
-                legacy
-                    .and_then(|value| value.get(key))
-                    .and_then(Value::as_str)
-            })
-            .map(str::to_owned)
             .filter(|value| !value.is_empty() && !value.chars().any(char::is_control))
+            .map(str::to_owned)
+    };
+    let pick = |key: &str| -> Option<String> {
+        pick_from(metadata, key)
+            .or_else(|| pick_from(legacy, key))
+            .or_else(|| pick_from(extensions, key))
     };
     let locale = pick("locale").unwrap_or_else(|| "en".to_owned());
     let direction = normalize_direction(&locale, pick("direction").as_deref());
@@ -475,6 +476,36 @@ mod tests {
         assert_eq!(
             metadata_locale_direction(both.as_object().unwrap()),
             ("fr".to_owned(), "ltr".to_owned())
+        );
+        // Precedence among the legacy dialects: `extensions["nonagentic.ai/ui"]` wins over the
+        // flat `extensions.{locale,direction}` shape, per key.
+        let ui_over_flat = json!({
+            "metadata": {
+                "extensions": {
+                    "locale": "de",
+                    "direction": "ltr",
+                    "nonagentic.ai/ui": {"locale": "he", "direction": "rtl"},
+                },
+            },
+        });
+        assert_eq!(
+            metadata_locale_direction(ui_over_flat.as_object().unwrap()),
+            ("he".to_owned(), "rtl".to_owned())
+        );
+        // Per key: canonical locale, then the ui extension's direction, then flat direction.
+        let mixed = json!({
+            "metadata": {
+                "locale": "fr",
+                "extensions": {
+                    "locale": "de",
+                    "direction": "ltr",
+                    "nonagentic.ai/ui": {"direction": "rtl"},
+                },
+            },
+        });
+        assert_eq!(
+            metadata_locale_direction(mixed.as_object().unwrap()),
+            ("fr".to_owned(), "rtl".to_owned())
         );
         assert_eq!(normalize_direction("en", None), "ltr");
         assert_eq!(normalize_direction("ar", None), "rtl");

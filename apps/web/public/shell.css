@@ -831,6 +831,34 @@ main.content {
   }
 }
 
+/* ── 900px: single column — the sidebar collapses to its off-canvas drawer ── */
+@media (max-width: 900px) {
+  .app {
+    display: block;
+  }
+  .sidebar {
+    transform: translateX(-100%);
+    width: 230px;
+    transition: transform 0.18s;
+    z-index: 50;
+  }
+  .nav-open .sidebar {
+    transform: translateX(0);
+  }
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    background: #14170F66;
+    z-index: 40;
+  }
+  .shell {
+    min-height: 100dvh;
+  }
+  .mobile-menu {
+    display: inline-flex;
+  }
+}
+
 /* ── 760px shell rules (studio.css:2275-2327, 2395-2405, 2523-2525) ────── */
 @media (max-width: 760px) {
   .app {

@@ -99,8 +99,8 @@ pub fn ProjectTypesScreen() -> impl IntoView {
             }
             let id = text(&row, "id");
             let version = row.get("version").and_then(Value::as_i64);
-            if let Some(update) = proposed_stage(&row) {
-                if let Err(error) = ctx
+            if let Some(update) = proposed_stage(&row)
+                && let Err(error) = ctx
                     .invoke(
                         "project_requests.update",
                         update,
@@ -110,10 +110,9 @@ pub fn ProjectTypesScreen() -> impl IntoView {
                         },
                     )
                     .await
-                {
-                    notice.set(Some(error.to_string()));
-                    return;
-                }
+            {
+                notice.set(Some(error.to_string()));
+                return;
             }
             match ctx
                 .invoke(

@@ -774,6 +774,8 @@ fn render_modal(context: &RenderContext, id: &str, component: &Value, stack: &[S
     let trigger = render_component(context, trigger_id, stack);
     let content = render_component(context, content_id, stack);
     let class = with_extension_class(component, "a2ui-modal");
+    let dialog_id = format!("a2ui-modal-dialog-{}", dom_slug(id));
+    let dialog_id_for_trigger = dialog_id.clone();
     view! {
         <div class=class>
             <div
@@ -781,13 +783,32 @@ fn render_modal(context: &RenderContext, id: &str, component: &Value, stack: &[S
                 role="button"
                 tabindex="0"
                 aria-expanded=move || open.get().to_string()
+                aria-controls=dialog_id_for_trigger
                 on:click=move |_event: web_sys::MouseEvent| {
                     open.update(|value| *value = !*value);
+                }
+                on:keydown=move |event: web_sys::KeyboardEvent| {
+                    match event.key().as_str() {
+                        "Enter" | " " | "Spacebar" => {
+                            event.prevent_default();
+                            open.update(|value| *value = !*value);
+                        }
+                        "Escape" | "Esc" => {
+                            event.prevent_default();
+                            open.set(false);
+                        }
+                        _ => {}
+                    }
                 }
             >
                 {trigger}
             </div>
-            <div class="a2ui-modal-content" role="dialog" hidden=move || !open.get()>
+            <div
+                id=dialog_id
+                class="a2ui-modal-content"
+                role="dialog"
+                hidden=move || !open.get()
+            >
                 {content}
             </div>
         </div>
@@ -810,8 +831,7 @@ fn render_divider(component: &Value) -> AnyView {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn render_text(context: &RenderContext, component: &Value) -> AnyView {
-    let binding = component.get("text").cloned().unwrap_or(Value::Null);
+fn text_class(component: &Value) -> String {
     let variant = component
         .get("variant")
         .and_then(Value::as_str)
@@ -820,7 +840,13 @@ fn render_text(context: &RenderContext, component: &Value) -> AnyView {
     if let Some(token) = class_token(variant) {
         base.push_str(&format!(" a2ui-{token}"));
     }
-    let class = with_extension_class(component, &base);
+    with_extension_class(component, &base)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn render_text(context: &RenderContext, component: &Value) -> AnyView {
+    let binding = component.get("text").cloned().unwrap_or(Value::Null);
+    let class = text_class(component);
     let data_model = context.data_model;
     view! {
         <p class=class>
@@ -829,6 +855,25 @@ fn render_text(context: &RenderContext, component: &Value) -> AnyView {
                 bind::resolve_string(&binding, &model)
             }}
         </p>
+    }
+    .into_any()
+}
+
+/// A `Text` rendered as phrasing content (`<span>`), for use inside a `Button` where a `<p>`
+/// would violate the button's phrasing-content model. Classes and `@path` binding match
+/// [`render_text`].
+#[cfg(target_arch = "wasm32")]
+fn render_text_inline(context: &RenderContext, component: &Value) -> AnyView {
+    let binding = component.get("text").cloned().unwrap_or(Value::Null);
+    let class = text_class(component);
+    let data_model = context.data_model;
+    view! {
+        <span class=class>
+            {move || {
+                let model = data_model.get();
+                bind::resolve_string(&binding, &model)
+            }}
+        </span>
     }
     .into_any()
 }
@@ -986,7 +1031,16 @@ fn render_button(
             "A2UI Button \"{id}\" is missing its child component id"
         ));
     };
-    let child = render_component(context, child_id, stack);
+    // A Text label renders as phrasing content (`<span>`) so the button never contains a `<p>`;
+    // any other child renders through the normal catalog path.
+    let child = match context.document.components.get(child_id) {
+        Some(child_component)
+            if child_component.get("component").and_then(Value::as_str) == Some("Text") =>
+        {
+            render_text_inline(context, child_component)
+        }
+        _ => render_component(context, child_id, stack),
+    };
     let enabled = actions::event_name(component).is_some();
     let variant = component
         .get("variant")
