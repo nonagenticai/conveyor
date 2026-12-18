@@ -755,7 +755,8 @@ async fn a_full_permit_pool_admits_only_the_deterministic_subset() {
         !shas.contains(&skipped_sha),
         "the skipped request wrote a row"
     );
-    assert!(rows.iter().all(|row| row["laya_level"] == 1));
+    // SlowAnswer(1) is the probabilities argmax on key "1", which is Laya level 2.
+    assert!(rows.iter().all(|row| row["laya_level"] == 2));
 }
 
 // ── observability: pod/version/model labels and the body-timeout error class ─────────────────
