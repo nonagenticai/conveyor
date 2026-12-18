@@ -4,8 +4,9 @@
 //! typed `unavailable` naming the retirement (owner ruling 2026-12-07: book claims cite captured
 //! published secondary sources, never the book shelf).
 //!
-//! Seven are `Effect::Read`; `research.web_capture` is an `Effect::Write` because it stores a
-//! document, but it is idempotent: the row id is content-addressed over the URL and the Markdown's
+//! Six of the seven active operations are `Effect::Read`; `research.web_capture` is an
+//! `Effect::Write` because it stores a document, but it is idempotent: the row id is
+//! content-addressed over the URL and the Markdown's
 //! hash, so a repeat capture of unchanged evidence resolves to the same row rather than duplicating
 //! it. Every operation is one builtin `ActionSpec` with a closed input
 //! (`#[serde(deny_unknown_fields)]`). The result distinguishes evidence from a **typed absence**:

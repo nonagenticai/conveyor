@@ -137,6 +137,37 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
             )
                 .into_response();
         }
+        if requested.contains("null-error-200") {
+            return (
+                axum::http::StatusCode::OK,
+                axum::Json(json!({
+                    "status": "completed",
+                    "error": null,
+                    "title": "Null Error Page",
+                    "text_content": "# Hello\n\nworld",
+                    "links": []
+                })),
+            )
+                .into_response();
+        }
+        if requested.contains("non-null-error-200") {
+            return (
+                axum::http::StatusCode::OK,
+                axum::Json(json!({
+                    "status": "failed",
+                    "error": "scrape refused",
+                    "text_content": null
+                })),
+            )
+                .into_response();
+        }
+        if requested.contains("status-500") {
+            return (
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(json!({"status": "failed", "error": null, "text_content": ""})),
+            )
+                .into_response();
+        }
     }
 
     let (status, value) = respond(&method, &path, &authorization, &body);
@@ -978,5 +1009,47 @@ async fn web_capture_refuses_an_unreadable_response() {
                 panic!("an unreadable response must not be captured: {url}")
             }
         }
+    }
+}
+
+// ── BLR.9 ────────────────────────────────────────────────────────────────────────────────────
+
+/// `@verify=BLR.9` — the HTTP 200 JSON `null` error is success with its text, while a non-null
+/// error (even on HTTP 200) and a non-success status are typed refusals naming the refusal.
+#[tokio::test]
+async fn web_capture_keeps_null_error_success_and_non_null_refusal() {
+    let (_stub, base) = start().await;
+    let http = research_http(Duration::from_secs(5));
+
+    match capture_static(&http, &base, "https://example.test/null-error-200").await {
+        CaptureResult::Captured(capture) => {
+            assert_eq!(capture.title, "Null Error Page");
+            assert_eq!(capture.markdown, "# Hello\n\nworld");
+            assert_eq!(capture.word_count, 3);
+        }
+        CaptureResult::Unavailable { reason } => {
+            panic!("JSON null error is not a refusal: {reason}")
+        }
+    }
+
+    match capture_static(&http, &base, "https://example.test/non-null-error-200").await {
+        CaptureResult::Unavailable { reason } => {
+            assert!(reason.contains("refused"), "names the refusal: {reason}");
+            assert!(
+                reason.contains("scrape refused"),
+                "keeps the non-null error detail: {reason}"
+            );
+        }
+        CaptureResult::Captured(_) => panic!("a non-null error must not capture"),
+    }
+
+    match capture_static(&http, &base, "https://example.test/status-500").await {
+        CaptureResult::Unavailable { reason } => {
+            assert!(
+                reason.contains("refused"),
+                "a non-success status is a refusal: {reason}"
+            );
+        }
+        CaptureResult::Captured(_) => panic!("HTTP 500 must not capture"),
     }
 }

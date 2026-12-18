@@ -4,7 +4,7 @@
 
 This plan owns BLOG-SPEC §4 (citation discipline) and §5 (evidence discipline), and the research
 half of §15 step 2 ("Research, before any prose"). Its job is to make evidence acquisition a conveyor
-capability instead of a researcher's hand-run Python script: seven tool groups — eight operations —
+capability instead of a researcher's hand-run Python script: six active tool groups — seven active operations plus the retired book query —
 declared as builtin Rust actions, each with one `ActionSpec`, so a research card can gather a dossier
 under the same tenancy, scope, timeout and provenance rules as every other conveyor action.
 
@@ -118,7 +118,7 @@ The value of this area is in what it refuses, not in what it wraps.
 - **No book, media or papers integration exists as a conveyor research action today.** The strata
   and media modules are generic integrations; none of them returns a dossier-shaped hit, and the
   Python CLI is still the only thing that produces page spans. The brief's estimate of "seven tools"
-  is six tool groups (eight operations); the two second reads (`repo_read`, `media_transcript`) are
+  is six active tool groups (seven active operations plus the retired book query); the two second reads (`repo_read`, `media_transcript`) are
   where most of the risk sits, because both need engine capability the `HandlerRef` does not yet have.
 - **The webscraper toolkit is still draft.** The raw `webscraper.scrape_url` / `scrape_bulk` actions
   exist (`research.rs:234-253`), but the research toolkit that composes them into evidence capture —
