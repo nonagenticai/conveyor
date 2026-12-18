@@ -301,7 +301,7 @@
     "POST /api/actions/coding_github.call/invocations": "de4b0551187dcfa987f6c0540477502286e0f734e722a4d1d75047144f70aa0a",
     "POST /api/actions/coding_jobs.artifacts/invocations": "acbfaaac4f72d6aa14aae4f9caf1d3654d8b176ea2cc53ec65114c94782bf518",
     "POST /api/actions/coding_jobs.cancel/invocations": "5c01ba1d217c6caecc1858602085ef2112a886f6512a7172828e2bf722163895",
-    "POST /api/actions/coding_jobs.create/invocations": "f3bb32009cb63a01662129011d93cf987d8f7a98200ec0875aabe06f78a03cac",
+    "POST /api/actions/coding_jobs.create/invocations": "c6648eb07f5e86a317cafa7022117a55baaff31271a9ff18a797cb6a600d6acc",
     "POST /api/actions/coding_jobs.events/invocations": "66c379aee48dc5dee2ff40abf27bb46569d533c30b2e4c0aae4638362205327d",
     "POST /api/actions/coding_jobs.files/invocations": "bd770409293c59a8c43e6852d56e1a92c6fe95e05f7d54346703e59c3fbc92de",
     "POST /api/actions/coding_jobs.get/invocations": "9717271fc39999e45c683bc188c1f8ed9acec7044f8ac5c485df2d9f03990bdc",
