@@ -150,6 +150,7 @@ class JobsListBoundTests(unittest.TestCase):
 
 
 class DuplicationProofAssertionTests(unittest.TestCase):
+    # @verify=CODDUP6.LIVE
     def test_engine_and_artifact_manifest(self) -> None:
         engine = PROOF.assert_duplication_engine(COMPLETE_DUPLICATION)
         self.assertEqual(engine["contract"], "coding.duplication/6")
@@ -318,6 +319,7 @@ class DuplicationProofAssertionTests(unittest.TestCase):
         self.assertEqual(from_doc["document_id"], "doc-2")
         self.assertEqual(from_doc["sha256"], "b" * 64)
 
+    # @verify=CODDUP6.ROLLOUT
     def test_rollout_evidence_check_accepts_a_complete_record(self) -> None:
         doc = {
             "unit": "conveyor#3061",
