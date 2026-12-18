@@ -11,6 +11,9 @@ pub use conveyor_store::seed::{
 pub use conveyor_store::seed_benchmark::seed_benchmark;
 pub use conveyor_store::seed_organisation::{OrganisationCounts, seed_organisation};
 pub use conveyor_store::seed_programme::{ProgrammeCounts, seed_programme};
+pub use conveyor_store::test_tenant::{
+    TestTenantCounts, TestTenantError, register_test_tenant, served_aliases,
+};
 
 use conveyor_domain::TenantId;
 use sqlx::PgPool;
@@ -71,4 +74,21 @@ pub async fn seed_process_catalogue(
         results.push((slug, counts));
     }
     Ok(results)
+}
+
+/// Rewrite a named tenant's agents that name unserved model aliases to `local-llm`.
+///
+/// Explicit operator action (`migrate --reconcile-agent-models --tenant <slug>`); never runs
+/// automatically. Returns the number of agent rows rewritten.
+pub async fn reconcile_agent_models(pool: &PgPool, tenant_slug: &str) -> Result<u64, SeedError> {
+    let id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+        .bind(tenant_slug)
+        .fetch_optional(pool)
+        .await?;
+    let id = id.ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let tenant = TenantId::from_uuid(id)?;
+    let served = served_aliases().map_err(|error| SeedError::Reconcile(error.to_string()))?;
+    conveyor_store::process_seed::reconcile_agent_models(pool, tenant, &served, "local-llm")
+        .await
+        .map_err(|error| SeedError::Reconcile(error.to_string()))
 }

@@ -1098,9 +1098,11 @@ class WriteProofs(unittest.TestCase):
             # produce.package, produce.scene_plan, produce.vo_pack) and the #2935
             # media.verify_recording write action: 523 writes, 44 destructive, 25 spend.
             # Re-measured 2026-12-17 from the live actions sweep on the deployed manifest
-            # (#3011 residual synthesis): 590 writes, 45 destructive, 28 spend and one send
+            # (#3011 residual synthesis) merged with the wave-2 lanes (#2961 #2965 #2969 #2970
+            # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
+            # and signup/risk write actions: 610 writes, 45 destructive, 28 spend and one send
             # (email.send, a Tier-A external send classified as a write class).
-            {"write": 590, "destructive": 45, "spend": 28, "send": 1},
+            {"write": 610, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1201,13 +1203,14 @@ class WriteProofs(unittest.TestCase):
         # media.verify_recording and content write actions plus the merged lanes: 529 bindings and 97 residuals reproduce from
         # the tree.
         # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
-        # (write, destructive, spend, send) and named the 33 previously unowned rows: 529
-        # bindings and 130 residuals reproduce.
+        # (write, destructive, spend, send) and named the previously unowned rows, on the
+        # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
+        # 549 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("529 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("549 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:
@@ -1856,9 +1859,9 @@ class ReadProof(unittest.TestCase):
             for row in ledger()["rows"]
             if row["kind"] == "action" and str(row["subject"]).startswith("architecture.")
         ]
-        # #2353 records the two architecture actions fb977b0c added (types_create,
-        # artifacts_delete), so the served architecture set is 42 rows, each classed.
-        self.assertEqual(len(rows), 42, "the architecture action set changed without a re-record")
+        # #2353 recorded 42 rows; #2983 adds architecture.waivers_close and waivers_renew,
+        # so the served architecture set is 44 rows, each classed.
+        self.assertEqual(len(rows), 44, "the architecture action set changed without a re-record")
         for row in rows:
             self.assertNotIn("schema gate only", row.get("reason") or "", row["id"])
             self.assertIn(

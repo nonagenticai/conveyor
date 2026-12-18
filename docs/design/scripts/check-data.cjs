@@ -548,6 +548,69 @@ if (fs.existsSync(extractionPath)) {
   }
 }
 
+// #2983: the compliance domain's snapshot section and the board decisions exported beside the
+// architecture rows. Each is a named section with explicit arrays; a section that is present
+// must be manifest-hashed and carry every array its consumer reads.
+const compliancePath = path.join(dataDir, "compliance.json");
+if (fs.existsSync(compliancePath)) {
+  if (!(manifest.files || []).some((file) => file.path === "compliance.json")) {
+    bad("compliance.json is published but not listed in manifest.json");
+  }
+  let compliance = null;
+  try {
+    compliance = JSON.parse(fs.readFileSync(compliancePath, "utf8"));
+    ok("compliance.json parses");
+  } catch (error) {
+    bad(`compliance.json does not parse: ${error.message}`);
+  }
+  if (compliance) {
+    if (compliance.schema !== "design-snapshot/v1") {
+      bad(`compliance.json schema is ${JSON.stringify(compliance.schema)}`);
+    }
+    const arrays = [
+      "obligations",
+      "controls",
+      "control_obligations",
+      "assessments",
+      "control_tests",
+      "findings",
+      "capa_actions",
+      "exceptions",
+    ];
+    const missing = arrays.filter((key) => !Array.isArray(compliance[key]));
+    if (missing.length) {
+      bad(`compliance.json is missing array(s): ${missing.join(", ")}`);
+    } else {
+      ok(
+        `compliance.json carries ${compliance.obligations.length} obligation(s), ` +
+          `${compliance.controls.length} control(s), ${compliance.findings.length} finding(s), ` +
+          `${compliance.exceptions.length} exception(s)`,
+      );
+    }
+  }
+}
+
+const architecturePath = path.join(dataDir, "architecture.json");
+if (fs.existsSync(architecturePath)) {
+  if (!(manifest.files || []).some((file) => file.path === "architecture.json")) {
+    bad("architecture.json is published but not listed in manifest.json");
+  }
+  try {
+    const architecture = JSON.parse(fs.readFileSync(architecturePath, "utf8"));
+    if (architecture.board_decisions === undefined) {
+      // The published pack may predate the #2983 snapshot export; the new exporter always
+      // writes the array (crates/store/src/snapshot.rs), and the api/post-deploy check asserts it.
+      ok("architecture.json is a pre-#2983 snapshot without board_decisions (accepted)");
+    } else if (!Array.isArray(architecture.board_decisions)) {
+      bad("architecture.json board_decisions is not an array");
+    } else {
+      ok(`architecture.json carries ${architecture.board_decisions.length} board decision(s)`);
+    }
+  } catch (error) {
+    bad(`architecture.json does not parse: ${error.message}`);
+  }
+}
+
 const secretsPath = path.join(dataDir, "secrets.json");if (fs.existsSync(secretsPath)) {
   const secrets = JSON.parse(fs.readFileSync(secretsPath, "utf8"));
   const allowed = new Set(["count", "scopes", "last_rotated_at"]);

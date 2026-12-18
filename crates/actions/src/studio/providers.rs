@@ -12,15 +12,16 @@
 //! result contract exists exactly once.
 //!
 //! **Destination resolution** is the engine's order (conveyor#1725 P6):
-//! tenant `service_endpoint` row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → typed `unconfigured`.
-//! The store never invents a host.
+//! tenant `service_endpoint` row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → typed `unconfigured`,
+//! except `image_gen`, which is BYO only and resolves from the tenant row alone. The store never
+//! invents a host.
 //!
 //! **Credential order** is the engine's, minus the run's `credential_alias` (which only the
 //! broker can set, and only for a declared external action): the tenant's sealed
 //! `<service>.token` first, then the action's declared secret (the licence-gated speech host's
-//! `licence.token`), then — where the service gates nothing — no bearer at all. No credential is
-//! ever formatted into a response, an event or a log; a provider's error body is redacted of the
-//! bearer before it is logged.
+//! `licence.token`, the image host's `image_gen.token`), then — where the service gates nothing —
+//! no bearer at all. No credential is ever formatted into a response, an event or a log; a
+//! provider's error body is redacted of the bearer before it is logged.
 //!
 //! **The caption transcription leg** dials the tenant's ASR destination's word-timing route,
 //! `POST {base}/api/transcribe` with `word_timestamps`. The estate host's OpenAI-compatible
@@ -50,7 +51,9 @@ use crate::documents::MAX_UPLOAD_BYTES;
 use crate::integrations::audio::{
     LICENCE_TOKEN_SECRET, SPEECH_SERVICE, SpeechIn, TRANSCRIBE_SERVICE,
 };
-use crate::integrations::imagegen::{GenerateImageIn, SERVICE as IMAGE_SERVICE};
+use crate::integrations::imagegen::{
+    GenerateImageIn, SERVICE as IMAGE_SERVICE, TOKEN_SECRET as IMAGE_TOKEN_SECRET,
+};
 use crate::invoke::{
     ActionError, HandlerCtx, bearer_from_secret, licence_refusal_marker, service_url,
 };
@@ -180,9 +183,12 @@ pub(crate) struct GeneratedBytes {
     pub content_type: &'static str,
     /// Milliseconds the provider call took, for the media document's provenance.
     pub duration_ms: u64,
+    /// The effective image canvas (caller size or registered default), for image provenance.
+    pub image_size: Option<crate::integrations::imagegen::ImageSize>,
 }
 
-/// Resolve a service's base URL: the tenant's registered row, then the process environment.
+/// Resolve a service's base URL: the tenant's registered row, then the process environment when
+/// the service has one. A BYO-only service (`image_gen`) resolves from the tenant row alone.
 pub(crate) async fn destination_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -195,8 +201,11 @@ pub(crate) async fn destination_tx(
             tracing::error!(%error, %service, "studio.media_generate: read the tenant destination");
             ActionError::internal()
         })?;
+    let env_url = crate::service_endpoint::service::reads_env(service)
+        .then(|| service_url(service))
+        .flatten();
     registered
-        .or_else(|| service_url(service))
+        .or(env_url)
         .ok_or_else(|| ActionError::unconfigured(service))
 }
 
@@ -239,6 +248,9 @@ pub(crate) async fn bearer_tx(
         Some(name) if name == LICENCE_TOKEN_SECRET => {
             Err(ActionError::licence_unconfigured(ctx.tenant))
         }
+        Some(name) if name == IMAGE_TOKEN_SECRET => {
+            Err(ActionError::licence_unconfigured_for(service, ctx.tenant))
+        }
         Some(_) => Err(ActionError::unconfigured(service)),
         None => Ok(None),
     }
@@ -265,21 +277,36 @@ pub(crate) async fn generate_image(
     input: GenerateImageIn,
 ) -> Result<GeneratedBytes, ActionError> {
     let base = destination_tx(&mut *tx, ctx, IMAGE_SERVICE).await?;
-    let bearer = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, None).await?;
+    let token = bearer_tx(&mut *tx, ctx, IMAGE_SERVICE, Some(IMAGE_TOKEN_SECRET))
+        .await?
+        .ok_or_else(|| ActionError::unconfigured(IMAGE_SERVICE))?;
+    let settings = store::tenant_service_endpoint::settings(&mut *tx, ctx.tenant, IMAGE_SERVICE)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, service = IMAGE_SERVICE, "studio.media_generate: read the image settings");
+            ActionError::internal()
+        })?;
+    let body = crate::integrations::imagegen::request_body(&input, settings.as_ref())?;
+    let image_size = input.size.or_else(|| {
+        settings
+            .as_ref()
+            .and_then(|value| value.get("size"))
+            .and_then(serde_json::Value::as_str)
+            .and_then(crate::integrations::imagegen::ImageSize::parse)
+    });
     let started = std::time::Instant::now();
-    let mut request = reqwest::Client::new()
-        .post(format!("{}{IMAGES_PATH}", base.trim_end_matches('/')))
-        // A declared artefact is carried in the JSON answer; ask for it explicitly.
-        .header(reqwest::header::ACCEPT, "application/json")
-        // The image host is not licence-gated, but every tenant-scoped external call carries
-        // the attribution header; it is the bare tenant id, never the bearer.
-        .header("X-Tenant-Id", ctx.tenant.to_string())
-        .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
-        .json(&input);
-    if let Some(token) = bearer.as_deref() {
-        request = request.bearer_auth(token);
-    }
-    let response = request.send().await.map_err(|error| {
+    let response = licence_headers(
+        reqwest::Client::new()
+            .post(format!("{}{IMAGES_PATH}", base.trim_end_matches('/')))
+            // A declared artefact is carried in the JSON answer; ask for it explicitly.
+            .header(reqwest::header::ACCEPT, "application/json")
+            .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
+            .json(&body),
+        &token,
+    )
+    .send()
+    .await
+    .map_err(|error| {
         if error.is_timeout() {
             ActionError::timeout(action, TIMEOUT_MS)
         } else {
@@ -293,7 +320,23 @@ pub(crate) async fn generate_image(
         .await
         .map_err(|_| ActionError::upstream_failed(IMAGE_SERVICE, status.as_u16()))?;
     if !status.is_success() {
-        let upstream = redact(&String::from_utf8_lossy(&body), bearer.as_deref());
+        let upstream = redact(&String::from_utf8_lossy(&body), Some(&token));
+        if let Some(marker) =
+            licence_refusal_marker(Some(IMAGE_TOKEN_SECRET), status.as_u16(), &body)
+        {
+            tracing::warn!(
+                service = IMAGE_SERVICE,
+                status = status.as_u16(),
+                marker,
+                upstream,
+                "studio.media_generate: the image licence gate did not admit the tenant's credential"
+            );
+            return Err(ActionError::licence_refused(
+                IMAGE_SERVICE,
+                ctx.tenant,
+                marker,
+            ));
+        }
         tracing::warn!(
             service = IMAGE_SERVICE,
             status = status.as_u16(),
@@ -324,6 +367,7 @@ pub(crate) async fn generate_image(
         bytes,
         content_type: "image/png",
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        image_size,
     })
 }
 
@@ -406,6 +450,7 @@ pub(crate) async fn generate_speech(
         bytes,
         content_type: "audio/wav",
         duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        image_size: None,
     })
 }
 

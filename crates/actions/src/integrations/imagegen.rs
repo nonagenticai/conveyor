@@ -9,13 +9,19 @@
 //! **The service.** The estate's own image host: the Rust `mlx_inference` server in front of the
 //! vendored `mlxcel` engine running MOSS-Image (`VisualInference/MOSS-Image-SFT-MLX-compact`). It
 //! replaced the Python/mflux FLUX service on 2026-11-15 and keeps the same host, port and DNS that
-//! service had — none of which belongs in this file. The address is configuration only:
-//! `CONVEYOR_EXTERNAL_IMAGE_GEN_URL`, no default — unset is a visible `unconfigured` refusal, never a
-//! guessable host.
+//! service had — none of which belongs in this file. **DB-BYO only:** the destination is the
+//! tenant's registered `tenant_service_endpoint` row and nothing else — there is no deployment
+//! environment fallback and no platform URL hint. No row is the typed `unconfigured` refusal.
 //!
-//! **No credential.** The host mounts no licence gate (`AUTH_ENABLED=false`) and is reachable only
-//! from inside the cluster, exactly as its tokenless Python predecessor was. `auth: None` sends no
-//! bearer; there is no platform token to substitute.
+//! **The credential.** The image host's public route is licence-gated to app `conveyor`, and the
+//! tenant seals its bearer under [`TOKEN_SECRET`] (`image_gen.token`, minted by the admin
+//! upstream-token command or sealed as BYO). The action declares that secret as required, so a
+//! missing token refuses before any call and a rejection from the gate is classified as the typed
+//! licence refusal naming app `conveyor`.
+//!
+//! **The registered settings.** A tenant row may carry `{"model": ..., "size": ...}`. The model is
+//! forwarded in the engine's request body, and the registered size is the default canvas when the
+//! caller omits `size`; a caller-supplied `size` wins.
 //!
 //! **Why the native route and not the legacy dialect.** `/api/image/generate` exists for the Python
 //! service's one live caller (w2v's `local_image` provider), which mapped FLUX's 4-step ask onto this
@@ -26,15 +32,24 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
+use crate::ActionError;
 use crate::registry::ActionRegistration;
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Artefact, ArtefactEncoding, Confirm, Effect,
-    HandlerRef, Schema, SchemaRef, Scope, Tenancy,
+    FieldError, HandlerRef, Schema, SchemaRef, Scope, Tenancy,
 };
 
-/// The service key: `CONVEYOR_EXTERNAL_IMAGE_GEN_URL`. Underscores, not hyphens: the engine's env
-/// lookup only uppercases the key, so `image-gen` would ask for `CONVEYOR_EXTERNAL_IMAGE-GEN_URL`.
+/// The service key and the registry row key.
 pub const SERVICE: &str = "image_gen";
+
+/// The per-tenant sealed credential the image host's licence gate requires (`image_gen.token`).
+pub const TOKEN_SECRET: &str = "image_gen.token";
+
+/// The registered setting carrying the engine model id.
+const SETTINGS_MODEL: &str = "model";
+
+/// The registered setting carrying the default canvas size.
+const SETTINGS_SIZE: &str = "size";
 
 /// The JSON member of the engine's response that carries the rendered PNG, base64.
 const ARTEFACT_FIELD: &str = "data.0.b64_json";
@@ -68,6 +83,16 @@ impl ImageSize {
             Self::S1024 => "1024x1024",
         }
     }
+
+    /// Parse the engine's `WxH` spelling, accepting only the measured sizes this host serves.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "512x512" => Some(Self::S512),
+            "768x768" => Some(Self::S768),
+            "1024x1024" => Some(Self::S1024),
+            _ => None,
+        }
+    }
 }
 
 /// The request: a prompt, and the three knobs the engine exposes to a caller.
@@ -86,6 +111,85 @@ pub struct GenerateImageIn {
     /// this number, and the host answers `504` past its own 900 s budget.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+}
+
+/// The engine request body: the caller's input plus the tenant registration's defaults.
+///
+/// The registration's `model` is forwarded on every request (the action input has no model
+/// member); a registered `size` becomes the default canvas when the caller omits `size`, and an
+/// explicit caller `size` wins. A malformed registered value is refused by name before any render
+/// is spent.
+pub fn request_body(
+    input: &GenerateImageIn,
+    settings: Option<&serde_json::Value>,
+) -> Result<serde_json::Value, ActionError> {
+    let mut body = serde_json::to_value(input).map_err(|_| ActionError::internal())?;
+    let Some(settings) = settings else {
+        return Ok(body);
+    };
+    let Some(registered) = settings.as_object() else {
+        return Err(invalid_setting(
+            "settings",
+            "the image_gen registration's settings must be an object",
+        ));
+    };
+    let Some(object) = body.as_object_mut() else {
+        return Err(ActionError::internal());
+    };
+    if let Some(raw) = registered.get(SETTINGS_MODEL) {
+        let model = raw
+            .as_str()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                invalid_setting(
+                    "settings.model",
+                    "the image_gen registration's model must be a non-empty string",
+                )
+            })?;
+        object.insert(
+            "model".to_owned(),
+            serde_json::Value::String(model.to_owned()),
+        );
+    }
+    if !object.contains_key("size")
+        && let Some(raw) = registered.get(SETTINGS_SIZE)
+    {
+        let text = raw
+            .as_str()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                invalid_setting(
+                    "settings.size",
+                    "the image_gen registration's size must be a non-empty string",
+                )
+            })?;
+        let size = ImageSize::parse(text).ok_or_else(|| {
+            invalid_setting(
+                "settings.size",
+                format!(
+                    "the image_gen registration's size {text:?} is not one of [{}]",
+                    [ImageSize::S512, ImageSize::S768, ImageSize::S1024]
+                        .map(ImageSize::as_str)
+                        .join(", ")
+                ),
+            )
+        })?;
+        object.insert(
+            "size".to_owned(),
+            serde_json::Value::String(size.as_str().to_owned()),
+        );
+    }
+    Ok(body)
+}
+
+fn invalid_setting(field: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: "invalid_setting".to_owned(),
+        detail: detail.into(),
+    }])
 }
 
 /// The request schema.
@@ -188,7 +292,7 @@ fn generate_image() -> ActionSpec {
             service: Cow::Borrowed(SERVICE),
             method: Cow::Borrowed("POST"),
             path: Cow::Borrowed("/v1/images/generations"),
-            auth: None,
+            auth: Some(Cow::Borrowed(TOKEN_SECRET)),
             auth_optional: false,
             upload: None,
         },
@@ -229,7 +333,11 @@ mod tests {
                 assert_eq!(service, "image_gen");
                 assert_eq!(method, "POST");
                 assert_eq!(path, "/v1/images/generations");
-                assert!(auth.is_none(), "the host mounts no credential");
+                assert_eq!(
+                    auth.as_deref(),
+                    Some("image_gen.token"),
+                    "the image host's licence gate requires the tenant's sealed token"
+                );
             }
             other => panic!("expected an external handler, got {other:?}"),
         }
@@ -288,5 +396,38 @@ mod tests {
             .collect();
         let offered: Vec<&str> = offered.iter().filter_map(|value| value.as_str()).collect();
         assert_eq!(offered, declared);
+    }
+
+    #[test]
+    fn the_registration_settings_fill_the_request() {
+        let input: GenerateImageIn =
+            serde_json::from_value(serde_json::json!({"prompt": "a fox"})).expect("input");
+        let body = request_body(
+            &input,
+            Some(&serde_json::json!({"model": "moss-image", "size": "768x768"})),
+        )
+        .expect("the body");
+        assert_eq!(body["model"], "moss-image");
+        assert_eq!(body["size"], "768x768");
+
+        let caller: GenerateImageIn =
+            serde_json::from_value(serde_json::json!({"prompt": "a fox", "size": "1024x1024"}))
+                .expect("input");
+        let body = request_body(
+            &caller,
+            Some(&serde_json::json!({"model": "moss-image", "size": "768x768"})),
+        )
+        .expect("the body");
+        assert_eq!(
+            body["size"], "1024x1024",
+            "the caller's explicit size beats the registered default"
+        );
+
+        let refused = request_body(
+            &input,
+            Some(&serde_json::json!({"model": "moss-image", "size": "2048x2048"})),
+        )
+        .expect_err("an unserved registered size must refuse");
+        assert_eq!(refused.status, 422);
     }
 }

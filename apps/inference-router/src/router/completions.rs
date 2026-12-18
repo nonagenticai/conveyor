@@ -224,7 +224,13 @@ pub async fn create_chat_completion(
     );
     let outcome = state
         .router()
-        .complete_with_access(&request, x_provider, hops, access)
+        .complete_with_access_for_tenant(
+            &request,
+            x_provider,
+            hops,
+            access,
+            effective.tenant_id.as_deref(),
+        )
         .await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
@@ -425,6 +431,14 @@ fn attributed(
         hop_index: served_hop.map(|hop| hop.index),
         hop_reason: served_hop.map(|hop| hop.reason.to_owned()),
         key_owner: served_hop.map(|hop| hop.key_owner.to_owned()),
+        credential_id: served_hop
+            .and_then(|hop| hop.credential_id)
+            .map(|id| id.to_string()),
+        chain_id: match (&context.chain_id, decision) {
+            (Some(existing), _) => Some(existing.clone()),
+            (None, Some(_)) => Some(uuid::Uuid::now_v7().to_string()),
+            (None, None) => None,
+        },
         ..context
     }
 }
@@ -473,6 +487,13 @@ async fn record(
 ) {
     let served_hop = outcome.served_hop.as_ref();
     let mut context = attributed(context, headers, decision, served_hop);
+    if context.credential_id.is_none() {
+        context.credential_id = outcome
+            .attempts
+            .last()
+            .and_then(|attempt| attempt.credential_id)
+            .map(|id| id.to_string());
+    }
     context.capture_full =
         capture_allowed(headers, &state.config().inference_capture_allowed_callers);
 
@@ -669,12 +690,7 @@ fn cost_event(
         schema_id: Some("default".to_owned()),
         fallback_used,
         provider_request_id: attempt.provider_request_id.clone(),
-        usage_extra: Some(
-            usage
-                .and_then(|usage| usage.usage_extra.as_ref())
-                .map(|extra| serde_json::to_string(extra).unwrap_or_else(|_| "{}".to_owned()))
-                .unwrap_or_else(|| "{}".to_owned()),
-        ),
+        usage_extra: Some(render_usage_extra(context, attempt, usage)),
         // Billing releases a reservation only by its handle; naming it is what stops a
         // settlement draining another caller's hold.
         reservation_id: reservation_id.map(str::to_owned),
@@ -686,6 +702,61 @@ fn cost_event(
         delegated_by: context.delegated_by.clone(),
         ..CostEvent::default()
     }
+}
+
+/// Render `usage_extra`. Non-policy calls keep the provider's own usage map; a policy-routed
+/// call also carries the policy attribution fields the cost contract names.
+fn render_usage_extra(
+    context: &CallContext,
+    attempt: &ProviderAttempt,
+    usage: Option<&Usage>,
+) -> String {
+    let mut map = serde_json::Map::new();
+    if let Some(extra) = usage.and_then(|usage| usage.usage_extra.as_ref()) {
+        for (key, value) in extra {
+            map.insert(key.clone(), serde_json::json!(value));
+        }
+    }
+    if let Some(version) = context.policy_version {
+        let key_owner = if attempt.credential_id.is_some() {
+            "tenant".to_owned()
+        } else if context.key_owner.as_deref() == Some("owner") {
+            "owner".to_owned()
+        } else {
+            "platform".to_owned()
+        };
+        map.insert(
+            "setup".to_owned(),
+            serde_json::json!(context.llm_setup.unwrap_or(1)),
+        );
+        map.insert("key_owner".to_owned(), serde_json::json!(key_owner));
+        map.insert(
+            "byo".to_owned(),
+            serde_json::json!(if key_owner == "tenant" { 1 } else { 0 }),
+        );
+        map.insert("policy_version".to_owned(), serde_json::json!(version));
+        map.insert(
+            "hop_index".to_owned(),
+            serde_json::json!(context.hop_index.unwrap_or(0)),
+        );
+        map.insert(
+            "hop_reason".to_owned(),
+            serde_json::json!(
+                context
+                    .hop_reason
+                    .clone()
+                    .unwrap_or_else(|| "first".to_owned())
+            ),
+        );
+        map.insert(
+            "provider_identity".to_owned(),
+            serde_json::json!(attempt.provider),
+        );
+        if let Some(chain_id) = &context.chain_id {
+            map.insert("chain_id".to_owned(), serde_json::json!(chain_id));
+        }
+    }
+    serde_json::to_string(&serde_json::Value::Object(map)).unwrap_or_else(|_| "{}".to_owned())
 }
 
 // ── streaming ─────────────────────────────────────────────────────────────────────────────────
@@ -784,13 +855,15 @@ async fn stream_completion(
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
+    let open_tenant = effective.tenant_id.clone();
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream_with_access(
+            .stream_with_access_for_tenant(
                 &open_request,
                 x_provider.as_deref(),
                 open_hops.as_deref(),
                 access,
+                open_tenant.as_deref(),
             )
             .await
     });
@@ -1228,7 +1301,7 @@ impl Drop for RelayStream {
 #[allow(clippy::too_many_arguments)] // the eight values are the stream's whole final state
 async fn finalise_stream(
     state: AppState,
-    context: CallContext,
+    mut context: CallContext,
     request: ChatCompletionRequest,
     attempts: Vec<ProviderAttempt>,
     reservation_id: Option<String>,
@@ -1236,6 +1309,12 @@ async fn finalise_stream(
     capture: StreamCapture,
     status: &'static str,
 ) {
+    if context.credential_id.is_none() {
+        context.credential_id = attempts
+            .last()
+            .and_then(|attempt| attempt.credential_id)
+            .map(|id| id.to_string());
+    }
     let latency = started.elapsed().as_millis() as i64;
     let response_sha256 = capture.response_sha256();
     let row = LedgerRow::streamed(
@@ -1304,13 +1383,19 @@ async fn finalise_stream(
 /// as its status. Failed attempts are still billed.
 async fn record_unopened_stream(
     state: &AppState,
-    context: CallContext,
+    mut context: CallContext,
     request: &ChatCompletionRequest,
     attempts: &[ProviderAttempt],
     status: StatusCode,
     reservation_id: Option<&str>,
     started: Instant,
 ) {
+    if context.credential_id.is_none() {
+        context.credential_id = attempts
+            .last()
+            .and_then(|attempt| attempt.credential_id)
+            .map(|id| id.to_string());
+    }
     let latency = started.elapsed().as_millis() as i64;
     let row = LedgerRow::streamed(
         &context,
@@ -1393,12 +1478,7 @@ fn stream_cost_event(
         schema_id: Some("default".to_owned()),
         fallback_used,
         provider_request_id: provider_request_id.map(str::to_owned),
-        usage_extra: Some(
-            usage
-                .and_then(|usage| usage.usage_extra.as_ref())
-                .map(|extra| serde_json::to_string(extra).unwrap_or_else(|_| "{}".to_owned()))
-                .unwrap_or_else(|| "{}".to_owned()),
-        ),
+        usage_extra: Some(render_usage_extra(context, attempt, usage)),
         reservation_id: reservation_id.map(str::to_owned),
         project_id: context.project_id.clone(),
         app_id: context.app_id.clone(),

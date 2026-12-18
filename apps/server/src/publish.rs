@@ -422,13 +422,14 @@ fn targets(files: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
 ///
 /// `conformance.json` and `conformance.md` are deliberately absent: only
 /// `scripts/publish-data.sh` writes them, so the app publisher must never delete them.
-const GENERATED_DATA: [&str; 17] = [
+const GENERATED_DATA: [&str; 18] = [
     "programme.json",
     "organisation.json",
     "config.json",
     "work.json",
     "msp.json",
     "architecture.json",
+    "compliance.json",
     "artefacts.json",
     "ops.json",
     "measure.json",
@@ -567,7 +568,12 @@ mod tests {
 
     #[test]
     fn generated_data_includes_the_pack_outputs_but_not_the_script_written_conformance() {
-        for name in ["architecture.json", "ops.json", "rework.json"] {
+        for name in [
+            "architecture.json",
+            "compliance.json",
+            "ops.json",
+            "rework.json",
+        ] {
             assert!(
                 GENERATED_DATA.contains(&name),
                 "{name} is written by the pack and must be deletable when a later pack omits it"

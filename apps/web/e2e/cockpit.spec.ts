@@ -140,3 +140,38 @@ test("a card with nothing on it says so in every panel", async ({ page, request 
   await expect(page.locator(".row-card")).toHaveCount(0);
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+test("a refused run start is reported while the queued run still appears", async ({
+  page,
+  request,
+}) => {
+  const title = `e2e cockpit start refusal ${Date.now()}`;
+  const fixture = await createBoardCard(request, title);
+  // Fail only the start half: `runs.create` hits the real API, so the run exists as `queued`.
+  await page.route("**/api/actions/runs.start/invocations", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        status: 500,
+        title: "forced",
+        detail: "forced runs.start refusal",
+      }),
+    }),
+  );
+
+  await page.goto(`/card/${fixture.card.id}`);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await page.getByRole("button", { name: "New run" }).click();
+
+  // The refusal is surfaced in the toast and names the created run rather than swallowing it.
+  const toast = page.locator(".toast");
+  await expect(toast).toContainText("forced runs.start refusal", { timeout: 10_000 });
+  await expect(toast).toContainText("created");
+
+  // The refetch still ran: the queued row and its Start recovery button are visible.
+  const runs = page.locator(".cockpit section.panel", { hasText: "Runs" });
+  await expect(runs.locator(".row-card")).toHaveCount(1, { timeout: 10_000 });
+  await expect(runs.locator(".pill", { hasText: /queued/i })).toBeVisible();
+  await expect(runs.getByRole("button", { name: "Start" })).toBeVisible();
+});

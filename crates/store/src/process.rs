@@ -116,7 +116,7 @@ pub struct ProcessStepRecord {
     pub process_id: Uuid,
     /// 1-based order.
     pub position: i32,
-    /// `agent | computed | gate | call` — how the step executes (0033).
+    /// `agent | computed | gate | call | wait` — how the step executes (0033, 0202).
     pub kind: String,
     /// `process_agent | tool_agent | system | human` — who owns the step's work (0033).
     pub actor: String,

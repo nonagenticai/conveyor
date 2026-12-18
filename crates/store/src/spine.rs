@@ -975,6 +975,61 @@ pub async fn list_programme_register_tx(
         .await?)
 }
 
+/// List the risk rows of a project or a programme for `risks.dashboard` (#2965).
+///
+/// A programme's dashboard covers both the programme-level risks (`programme_id` set, no
+/// project) and the risks of the projects that belong to the programme. A project's dashboard
+/// covers only that project's risks.
+pub async fn list_risk_dashboard_risks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+) -> Result<Vec<RegisterRecord>, PlanStoreError> {
+    let sql = format!(
+        "SELECT {REGISTER_COLUMNS} FROM project_register_item
+          WHERE tenant_id = $1 AND kind = 'risk'
+            AND (
+                ($2::uuid IS NOT NULL AND project_id = $2)
+                OR ($3::uuid IS NOT NULL AND (
+                    programme_id = $3
+                    OR project_id IN (
+                        SELECT id FROM project
+                         WHERE tenant_id = $1 AND programme_id = $3
+                    )
+                ))
+            )
+          ORDER BY created_at DESC, id DESC"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(programme_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// The `wbs_node(kind='work_package')` rows linked to any of `card_ids` (#2965).
+pub async fn list_work_packages_by_cards_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_ids: &[Uuid],
+) -> Result<Vec<WbsRecord>, PlanStoreError> {
+    if card_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let sql = format!(
+        "SELECT {WBS_COLUMNS} FROM wbs_node
+          WHERE tenant_id = $1 AND kind = 'work_package' AND card_id = ANY($2)
+          ORDER BY card_id, id"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(card_ids)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// Update a register row under `If-Match`.
 #[allow(clippy::too_many_arguments)]
 pub async fn update_register_tx(

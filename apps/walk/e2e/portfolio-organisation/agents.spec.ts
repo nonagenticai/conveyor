@@ -9,7 +9,7 @@ test.describe.configure({ mode: "serial" });
 const AGENT = {
   key: "code-reviewer",
   status: "active",
-  model_ref: "claude-opus-5-5",
+  model_ref: "tier-high",
   prompt_ref: "prompts/review.md",
   allowed_actions: ["repository_search", "diff.read"],
 };
@@ -27,7 +27,7 @@ test("the agents render their key, model and allowed-action count", async ({ pag
   await expect(page.locator(".problem")).toHaveCount(0);
   const row = page.getByRole("row", { name: /code-reviewer/ });
   await expect(row).toContainText("active");
-  await expect(row).toContainText("claude-opus-5-5");
+  await expect(row).toContainText("tier-high");
   await expect(row).toContainText("prompts/review.md");
   await expect(row).toContainText("2");
 });

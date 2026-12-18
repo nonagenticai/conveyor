@@ -54,6 +54,9 @@ pub mod campaign;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
 pub mod coach;
+// #2983: the governance & compliance action family — compliance domain plus governance
+// lifecycle extensions over the existing bodies and policy rows.
+pub mod compliance;
 // T20 U4 (#1169, SPEC_V2 §4.7): the collaboration layer — structured requests, anchored
 // message threads and the three computed queues.
 pub mod collaboration;

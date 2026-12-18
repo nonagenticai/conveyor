@@ -62,7 +62,7 @@ async fn fixture(db: &support::TestDb, slug: &str, cases: usize) -> Fixture {
             purpose: "",
             subject_kind: "completions",
             entry_action: "evals.get",
-            model_ref: Some("claude-sonnet-5-5"),
+            model_ref: Some("local-llm"),
             prompt_ref: None,
             inputs_schema: &json!({}),
             trace_source: "synthesized",
@@ -96,7 +96,7 @@ async fn fixture(db: &support::TestDb, slug: &str, cases: usize) -> Fixture {
         .expect("case");
         case_ids.push(case.id);
     }
-    let environment = json!({"model": "claude-sonnet-5-5"});
+    let environment = json!({"model": "local-llm"});
     let run = conveyor_store::eval::insert_run_tx(
         &mut tx,
         tenant,
@@ -148,7 +148,7 @@ fn new_result(
         stop_reason: None,
         grade: Box::leak(Box::new(json!({"answer": 1.0}))),
         explanation: Box::leak(Box::new(json!({}))),
-        model: "claude-sonnet-5-5",
+        model: "local-llm",
         usage: Box::leak(Box::new(
             json!({"prompt_tokens": 10, "completion_tokens": 5}),
         )),
@@ -208,10 +208,7 @@ async fn a_result_never_carries_the_answer_key() {
     // The split rides along for the held-out wall, and only the split.
     assert_eq!(one.split, "test");
     assert_eq!(one.tag.as_deref(), Some("triage"));
-    assert_eq!(
-        one.model, "claude-sonnet-5-5",
-        "the model comes from the response"
-    );
+    assert_eq!(one.model, "local-llm", "the model comes from the response");
 
     tx.commit().await.expect("commit");
 }

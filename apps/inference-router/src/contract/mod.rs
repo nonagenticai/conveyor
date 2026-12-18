@@ -12,7 +12,7 @@ pub mod chunks;
 pub mod normalize;
 pub mod schemas;
 
-/// The captured OpenAPI 3.1 document (26 paths, 35 schemas).
+/// The captured OpenAPI 3.1 document (29 paths, 36 schemas; BYO provider routes added 2026-12-17).
 pub const LOCK_JSON: &str = include_str!("../../contract/openapi.lock.json");
 
 /// The HTTP methods a path item may carry, in OpenAPI's own spelling.
@@ -120,7 +120,7 @@ mod tests {
     fn the_capture_parses_and_names_its_operations() {
         let document = lock().expect("the embedded capture parses");
         assert_eq!(document["openapi"], "3.1.0");
-        assert_eq!(document["paths"].as_object().expect("paths").len(), 26);
+        assert_eq!(document["paths"].as_object().expect("paths").len(), 29);
         assert_eq!(
             document["components"]["schemas"]
                 .as_object()
@@ -130,8 +130,8 @@ mod tests {
             36
         );
         let operations = operations(&document);
-        // 26 paths, 27 operations: one path carries GET and PUT.
-        assert_eq!(operations.len(), 27);
+        // 29 paths, 32 operations: providers/{name} carries GET, PUT and DELETE.
+        assert_eq!(operations.len(), 32);
         assert!(operations.contains("POST /api/chat/completions"));
         assert!(operations.contains("PATCH /api/replay/invocation-log/{log_id}"));
     }

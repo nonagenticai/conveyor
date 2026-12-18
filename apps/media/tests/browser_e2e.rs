@@ -6,8 +6,8 @@
 //!
 //! The pages are served from an ephemeral loopback listener and show green only when the
 //! `session=ok` cookie is present, so a video whose frames are green is proof the sealed session
-//! reached both recordings. A host without Chrome or ffmpeg skips the case (recorded, never
-//! reported as a pass).
+//! reached both recordings. A host without Chrome or ffmpeg fails the precondition by name
+//! (owner decision 2026-12-17, D8); it never returns success without exercising the capture.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -31,6 +31,25 @@ fn chrome() -> Option<PathBuf> {
             PathBuf::from("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
         ])
         .find(|candidate| candidate.is_file())
+}
+
+/// Hard-fail when the real-browser capture's prerequisites are missing (owner decision
+/// 2026-12-17, D8): a silent `return` made a missing binary look like a passing e2e.
+fn require_browser_tools() {
+    let mut missing = Vec::new();
+    if chrome().is_none() {
+        missing.push("Chrome/Chromium (set CHROME_BIN or install chromium)");
+    }
+    for tool in ["ffmpeg", "ffprobe"] {
+        if !process::available(tool) {
+            missing.push(tool);
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "precondition failed: missing required tool(s): {}",
+        missing.join(", ")
+    );
 }
 
 fn scratch(tag: &str) -> Config {
@@ -162,14 +181,7 @@ fn pixel(frame: &[u8], width: u32, x: u32, y: u32) -> (u8, u8, u8) {
 /// @verify=M5A-BC-6.1 — an authenticated two-shot capture produces one video.
 #[tokio::test]
 async fn an_authenticated_two_shot_capture_produces_one_video() {
-    if chrome().is_none() {
-        eprintln!("no Chrome/Chromium binary; skipping the real-browser capture");
-        return;
-    }
-    if !(process::available("ffmpeg") && process::available("ffprobe")) {
-        eprintln!("ffmpeg/ffprobe not installed; skipping the real-browser capture");
-        return;
-    }
+    require_browser_tools();
     let config = scratch("two-shot");
     let port = spawn_server();
 

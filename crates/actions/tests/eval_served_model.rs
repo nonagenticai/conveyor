@@ -22,24 +22,21 @@ const TOKEN: &str = "dev:alice";
 /// followed by a separator and a build suffix. Nothing else.
 #[test]
 fn a_served_model_matches_its_id_and_a_build_suffix_and_nothing_else() {
-    assert!(served_model_matches(
-        "claude-sonnet-5-5",
-        "claude-sonnet-5-5"
-    ));
+    assert!(served_model_matches("local-llm", "local-llm"));
     assert!(
-        served_model_matches("claude-sonnet-5-5", "claude-sonnet-5-5-20260115"),
+        served_model_matches("local-llm", "local-llm-20260115"),
         "a router that pins a dated build is the same model, not a substitution"
     );
     assert!(
-        served_model_matches("claude-opus-5-5", "claude-opus-5-5@latest"),
+        served_model_matches("tier-high", "tier-high@latest"),
         "`@` is the other separator the contract admits"
     );
     assert!(
-        !served_model_matches("claude-sonnet-5-5", "claude-opus-5-5"),
+        !served_model_matches("local-llm", "tier-high"),
         "a different model is a substitution and must fail the attempt"
     );
     assert!(
-        !served_model_matches("claude-sonnet-5-5", "gpt-5"),
+        !served_model_matches("local-llm", "gpt-5"),
         "and a different family certainly is"
     );
     // ⚠️ A PROVIDER-PREFIXED response does not match, and that is the documented contract: the
@@ -47,12 +44,12 @@ fn a_served_model_matches_its_id_and_a_build_suffix_and_nothing_else() {
     // is exactly the silent substitution trap 7 forbids. Recorded here so nobody "fixes" the
     // test into asserting the opposite.
     assert!(
-        !served_model_matches("claude-opus-5-5", "anthropic/claude-opus-5-5"),
+        !served_model_matches("tier-high", "anthropic/tier-high"),
         "a provider prefix is NOT stripped — the assertion is deliberately literal"
     );
     // An empty side never matches: an unnamed model cannot be the one that was asked for.
-    assert!(!served_model_matches("", "claude-sonnet-5-5"));
-    assert!(!served_model_matches("claude-sonnet-5-5", ""));
+    assert!(!served_model_matches("", "local-llm"));
+    assert!(!served_model_matches("local-llm", ""));
 }
 
 /// A parked row, seeded the way the driver writes one.

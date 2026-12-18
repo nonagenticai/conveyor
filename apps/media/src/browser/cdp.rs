@@ -234,6 +234,40 @@ impl Session {
         }
     }
 
+    /// Replace a detached page target with a fresh `about:blank` target and re-enable the
+    /// DOM domains. Used after a failed navigation destroys the page so a later screenshot can
+    /// still land (#2961 RUP-SHORTCUT.5).
+    pub async fn recover(&mut self) -> Result<(), CapabilityError> {
+        self.session_id.clear();
+        let created = self
+            .call("Target.createTarget", json!({"url": "about:blank"}))
+            .await?;
+        let target = created
+            .get("targetId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                CapabilityError::Failed("Target.createTarget returned no target".into())
+            })?
+            .to_string();
+        let attached = self
+            .call(
+                "Target.attachToTarget",
+                json!({"targetId": target, "flatten": true}),
+            )
+            .await?;
+        self.session_id = attached
+            .get("sessionId")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                CapabilityError::Failed("Target.attachToTarget returned no session".into())
+            })?
+            .to_string();
+        for domain in ["Page", "DOM", "Runtime"] {
+            self.call(&format!("{domain}.enable"), json!({})).await?;
+        }
+        Ok(())
+    }
+
     /// Load `url` and wait for the page to report `document.readyState === "complete"`.
     pub async fn navigate(&mut self, url: &str) -> Result<(), CapabilityError> {
         let result = self

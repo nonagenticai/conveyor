@@ -156,4 +156,11 @@ export default [
     spec: "e2e/portfolio-organisation/plan.spec.ts",
     load: () => import("../../destinations/plan.js"),
   },
+  {
+    walk: "/risks",
+    app: "/risks",
+    room: "portfolio",
+    spec: "e2e/portfolio/risks.spec.ts",
+    load: () => import("../../destinations/risks.js"),
+  },
 ];

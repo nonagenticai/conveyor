@@ -253,6 +253,55 @@ set -e
 [ "$rc_absent" = 2 ] && ok "a missing control file exits 2" \
   || bad "a missing control file exited $rc_absent (expected 2): $(cat "$TMP/absent.log")"
 
+# Case 8 — conveyor#2961 (RUP-SHORTCUT.1, RUP-SHORTCUT.7): the named acceptance artifacts exist,
+# both cited self-tests pass, the one CI command list invokes them, and CI calls that list.
+for artifact in \
+  scripts/ci/tests/no_timers_gate.sh \
+  crates/domain/tests/inference_report.rs \
+  crates/api/tests/meetings_authoring.rs \
+  crates/store/tests/inference_.rs; do
+  if [ -e "$artifact" ]; then ok "artifact present: $artifact"; else bad "missing artifact: $artifact"; fi
+done
+if bash scripts/ci/tests/no_timers_gate.sh > "$TMP/no-timers.log" 2>&1; then
+  ok "no_timers_gate.sh exits 0"
+  if grep -Fq 'scanned set' "$TMP/no-timers.log" && grep -Fq 'crates/*/src' "$TMP/no-timers.log"; then
+    ok "no_timers_gate.sh records the scanned set"
+  else
+    bad "no_timers_gate.sh does not record the scanned set: $(tail -2 "$TMP/no-timers.log")"
+  fi
+else
+  bad "no_timers_gate.sh failed: $(tail -2 "$TMP/no-timers.log")"
+fi
+if grep -Fq 'no_timers_scan' scripts/ci/tests/gate_text.sh \
+  && grep -Fq 'scripts/ci/tests/no_timers_gate.sh' scripts/ci/tests/gate_text.sh; then
+  ok "gate_text.sh shares the no-timers scan from no_timers_gate.sh"
+else
+  bad "gate_text.sh does not share the no-timers scan from no_timers_gate.sh"
+fi
+if grep -Fq 'an_unknown_bucket_is_separate_in_every_aggregate' crates/domain/tests/inference_report.rs \
+  && grep -Fq '@verify=RESC.2' crates/domain/tests/inference_report.rs; then
+  ok "the domain inference report test is present and tagged RESC.2"
+else
+  bad "the domain inference report test is absent or untagged"
+fi
+for selftest in "scripts/ci/pmo-review.py --self-test" "scripts/programme-record.py --self-test"; do
+  if python3 -I $selftest > "$TMP/selftest.log" 2>&1; then
+    ok "self-test passes: $selftest"
+  else
+    bad "self-test failed: $selftest: $(tail -2 "$TMP/selftest.log")"
+  fi
+  if grep -Fq "python3 -I $selftest" scripts/ci/design-pack.sh; then
+    ok "design-pack lists: $selftest"
+  else
+    bad "design-pack omits: $selftest"
+  fi
+done
+ci_yaml="$(grep -v '^[[:space:]]*#' .github/workflows/ci-public.yml || true)"
+case "$ci_yaml" in
+  *"scripts/ci/design-pack.sh --data"*) ok "ci-public runs the design-pack data list" ;;
+  *) bad "ci-public does not run the design-pack data list" ;;
+esac
+
 echo
 if [ "$fail" = 0 ]; then echo "pmo_review_card: all checks passed"; else echo "pmo_review_card: FAILED"; fi
 exit "$fail"

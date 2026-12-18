@@ -2280,6 +2280,8 @@ erDiagram
     ["Capability scope", "scope", "The envelope: the outcome chain · the three surfaces · product applications · the capability domains with measured status · the CMMI-5 loop", "§0, D80–D86", "design study"],
     ["Portfolio", "portfolio", "Computed portfolio · programme shared config · dependencies · WSJF · metering", "§5.1, §5.5, §8.2, D49", "P"],
     ["Delivery", "delivery", "delivery unit · step · gate · closure · project_baseline · card/run evidence · programme_health · observed gantt", "§5.1–§5.8, §10.5.9, §12, D69", "R + P"],
+    ["Risk", "risk", "risk register rows (kind = risk) · inherent and residual probability × impact scoring · mitigation plan · response_category · linked WBS mitigation work packages (risks.dashboard)", "§5.1, §5.5, §8.2, #2965", "R + P"],
+    ["Governance", "governance", "governance & compliance dashboard: boards and board decisions · approvals · policies and review dates · waivers · compliance exceptions · obligations and controls · assessments · findings and CAPA · commitments calendar", "§5.1, §8.1, §8.4, #2983", "R + P"],
     ["Programme definition", "programme", "Mandate · brief · business case · benefit_profile · benefit_link · programme_tranche · benefit_transition", "§8.3, D62", "P"],
     ["Architecture capability", "adm", "architecture_artifact (catalog | matrix | diagram) · artifact_type · adm_profile · architecture_contract · compliance review · waiver · governance_body · maturity · skills", "§8.1, D63", "P"],
     ["Projects", "projects", "Project · WBS node · work package (card)", "§5.1–§5.5", "R"],

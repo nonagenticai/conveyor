@@ -307,6 +307,9 @@ jobs:
       - name: migrate and seed the dev tenants
         run: ./target/debug/conveyor migrate --dev-seed
 
+      - name: register the DB-backed conveyor-test tenant fixture
+        run: ./target/debug/conveyor migrate --test-tenant fixtures/conveyor-test.json
+
       - name: keep the dev entitlement fresh
         # The app licence row is refused once `checked_at` is older than LICENCE_MAX_AGE_SECS
         # (3600 s, crates/auth/src/licence.rs). The dev seed writes it once, so on a long dispatch

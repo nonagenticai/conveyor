@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, run_destructive};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, short_id};
+use crate::evidence::{EvidenceDialog, GateEvidence};
 use crate::screens::v2_data::{rows, text};
 use crate::state::AppCtx;
 
@@ -99,9 +100,11 @@ pub fn HaltScreen() -> impl IntoView {
     let retry = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
     let reason = RwSignal::new(String::new());
+    // The destructive control arms the evidence dialog with the validated halt input; only the
+    // dialog's confirm runs the gate request, carrying the operator's evidence or waiver.
+    let pending = RwSignal::new(Option::<(bool, String)>::None);
 
     let toggle = Callback::new(move |halted: bool| {
-        let ctx = ctx;
         let typed = reason.get_untracked().trim().to_owned();
         if halted && typed.is_empty() {
             notice.set(Some("A halt needs a reason.".to_owned()));
@@ -112,31 +115,7 @@ pub fn HaltScreen() -> impl IntoView {
         } else {
             typed
         };
-        run_destructive(
-            ctx,
-            "authority.halt_set",
-            json!({ "halted": halted, "reason": reason_text }),
-            InvokeOptions::default(),
-            move |outcome: Destructive| {
-                match outcome {
-                    Destructive::Done => {
-                        notice.set(Some(if halted {
-                            "Tenant halted.".to_owned()
-                        } else {
-                            "Halt released.".to_owned()
-                        }));
-                        reason.set(String::new());
-                    }
-                    Destructive::Waiting { approval_id } => notice.set(Some(format!(
-                        "Waiting for approval — someone else must decide gate {}.",
-                        short_id(Some(&approval_id))
-                    ))),
-                    Destructive::Failed(error) => notice.set(Some(error.to_string())),
-                }
-                data.refetch();
-            },
-            || {},
-        );
+        pending.set(Some((halted, reason_text)));
     });
 
     view! {
@@ -160,6 +139,48 @@ pub fn HaltScreen() -> impl IntoView {
                     <HaltBody data=data reason=reason toggle=toggle can_halt=ctx.has_action("authority.halt_set") && ctx.has_action("approvals.request")/>
                 }.into_any(),
             }}
+            {move || pending.get().map(|(halted, reason_text)| {
+                let ctx_now = ctx;
+                let confirm_reason = reason_text.clone();
+                view! {
+                    <EvidenceDialog
+                        title=if halted { "Halt the tenant".to_owned() } else { "Release the halt".to_owned() }
+                        action="authority.halt_set".to_owned()
+                        on_confirm=Callback::new(move |evidence: GateEvidence| {
+                            let ctx = ctx_now;
+                            pending.set(None);
+                            let reason_text = confirm_reason.clone();
+                            run_destructive(
+                                ctx,
+                                "authority.halt_set",
+                                json!({ "halted": halted, "reason": reason_text }),
+                                evidence,
+                                InvokeOptions::default(),
+                                move |outcome: Destructive| {
+                                    match outcome {
+                                        Destructive::Done => {
+                                            notice.set(Some(if halted {
+                                                "Tenant halted.".to_owned()
+                                            } else {
+                                                "Halt released.".to_owned()
+                                            }));
+                                            reason.set(String::new());
+                                        }
+                                        Destructive::Waiting { approval_id } => notice.set(Some(format!(
+                                            "Waiting for approval — someone else must decide gate {}.",
+                                            short_id(Some(&approval_id))
+                                        ))),
+                                        Destructive::Failed(error) => notice.set(Some(error.to_string())),
+                                    }
+                                    data.refetch();
+                                },
+                                || {},
+                            );
+                        })
+                        on_cancel=Callback::new(move |_: ()| pending.set(None))
+                    />
+                }
+            })}
         </section>
     }
 }

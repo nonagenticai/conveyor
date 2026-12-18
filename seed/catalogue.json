@@ -483,7 +483,11 @@
       "label": "Code quality analysis",
       "definition": {
         "rules": [],
-        "inputs": [],
+        "inputs": [
+          "kind",
+          "repository_url",
+          "git_ref"
+        ],
         "outputs": [
           "draft_artifact_id",
           "report_artifact_id",
@@ -494,8 +498,13 @@
           "DOING: every_finding_cites_evidence",
           "DOING: every_cited_location_exists",
           "DOING: no_style_only_findings",
+          "DOING: coding_job_recorded",
+          "DOING: scanner_version_recorded",
+          "DOING: findings_from_result_located",
           "QA: every_confirmed_location_exists",
           "QA: capability_acceptance_met",
+          "QA: evidence_fields_present",
+          "QA: findings_from_result_located",
           "DONE: artifact_is_qa_version"
         ],
         "human_task": false
