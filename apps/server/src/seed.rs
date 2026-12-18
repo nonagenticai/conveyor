@@ -76,6 +76,29 @@ pub async fn seed_process_catalogue(
     Ok(results)
 }
 
+/// Reconcile one named tenant's published seed workflows and processes with the embedded
+/// catalogue (`seed/processes/**`).
+///
+/// Explicit operator action (`migrate --reconcile-process-catalogue --tenant <slug>`); never runs
+/// automatically. Installs missing rows like [`seed_process_catalogue`], publishes one new version
+/// for a workflow or process whose seed-owned definition differs from the published one (retiring
+/// the prior version), leaves unchanged keys untouched, and is idempotent on a second run.
+pub async fn reconcile_process_catalogue(
+    pool: &PgPool,
+    tenant_slug: &str,
+) -> Result<conveyor_store::process_seed::SeedCounts, SeedError> {
+    let id: Option<Uuid> = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = $1")
+        .bind(tenant_slug)
+        .fetch_optional(pool)
+        .await?;
+    let id = id.ok_or_else(|| SeedError::UnknownTenant(tenant_slug.to_owned()))?;
+    let tenant = TenantId::from_uuid(id)?;
+    seed_catalogue(pool, Some(tenant_slug)).await?;
+    conveyor_store::process_seed::reconcile_all(pool, tenant)
+        .await
+        .map_err(|error| SeedError::Catalogue(format!("seed/processes reconcile: {error}")))
+}
+
 /// Rewrite a named tenant's agents that name unserved model aliases to `local-llm`.
 ///
 /// Explicit operator action (`migrate --reconcile-agent-models --tenant <slug>`); never runs

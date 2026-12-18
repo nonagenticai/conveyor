@@ -1247,3 +1247,370 @@ async fn reconcile_agent_models_is_tenant_scoped_and_idempotent() {
         .expect("second reconcile");
     assert_eq!(again, 0, "a second run changes no row");
 }
+
+/// Install the embedded catalogue into a fresh tenant and return the tenant seed + id.
+async fn install_catalogue(db: &support::TestDb, slug: &str) -> (support::Seeded, TenantId) {
+    let seed = support::seed_tenant(&db.super_pool, slug).await;
+    seed_capabilities(db, &seed).await;
+    seed_project_types(db, &seed).await;
+    let id = tenant(&seed);
+    process_seed::apply_all(&db.runtime, id)
+        .await
+        .expect("the catalogue applies");
+    (seed, id)
+}
+
+/// @verify=SEEDRECON.1 — an unchanged seed creates no new version, and non-semantic workflow edge
+/// ordering does not count as a change; a second reconcile run is also a no-op.
+#[tokio::test(flavor = "multi_thread")]
+async fn reconcile_unchanged_seed_and_edge_order_publishes_nothing() {
+    let db = support::TestDb::fresh().await;
+    let (seed, tenant) = install_catalogue(&db, "reconcile-unchanged").await;
+
+    let workflows: Vec<(String, serde_json::Value)> = sqlx::query_as(
+        "SELECT key, definition FROM workflow
+          WHERE tenant_id = $1 AND status = 'published' ORDER BY key",
+    )
+    .bind(seed.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("published workflows");
+    let (key, mut definition) = workflows
+        .into_iter()
+        .find(|(_, definition)| {
+            definition["edges"]
+                .as_array()
+                .is_some_and(|edges| edges.len() >= 2)
+        })
+        .expect("a catalogue workflow with at least two edges");
+    definition["edges"]
+        .as_array_mut()
+        .expect("edges array")
+        .reverse();
+    sqlx::query(
+        "UPDATE workflow SET definition = $3
+          WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+    )
+    .bind(seed.tenant)
+    .bind(&key)
+    .bind(&definition)
+    .execute(&db.super_pool)
+    .await
+    .expect("reverse the stored workflow edge order");
+
+    let counts = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect("reconcile unchanged seed");
+    assert_eq!(
+        counts,
+        SeedCounts::default(),
+        "unchanged seed (with reordered edges) publishes nothing"
+    );
+    let again = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect("second reconcile");
+    assert_eq!(again, SeedCounts::default(), "second reconcile is a no-op");
+    let versioned: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM workflow WHERE tenant_id = $1 AND version > 1)
+              + (SELECT count(*) FROM process WHERE tenant_id = $1 AND version > 1)",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count version 2+ rows");
+    assert_eq!(versioned, 0, "no workflow or process version is created");
+}
+
+/// @verify=SEEDRECON.2 — a changed workflow seed publishes exactly one new version with the seed
+/// definition, retires the prior version, and a second run creates no further version.
+#[tokio::test(flavor = "multi_thread")]
+async fn reconcile_changed_workflow_publishes_one_new_version_and_retires_prior() {
+    let db = support::TestDb::fresh().await;
+    let (seed, tenant) = install_catalogue(&db, "reconcile-workflow").await;
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let spec = catalogue
+        .workflows
+        .iter()
+        .find(|workflow| workflow.key == "flow.card-brief")
+        .expect("flow.card-brief is embedded");
+    let stale = serde_json::json!({
+        "schema": 1,
+        "nodes": [{"id": "stale", "kind": "action", "action": "cards.get"}],
+        "edges": [],
+    });
+    sqlx::query(
+        "UPDATE workflow SET title = 'Stale workflow', definition = $3
+          WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+    )
+    .bind(seed.tenant)
+    .bind(&spec.key)
+    .bind(&stale)
+    .execute(&db.super_pool)
+    .await
+    .expect("make the published workflow stale");
+
+    let counts = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect("reconcile changed workflow");
+    assert_eq!(counts.workflows, 1, "one workflow version published");
+    assert_eq!(counts.processes, 0, "unchanged processes untouched");
+
+    let rows: Vec<(i64, String, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT version, status, title, definition FROM workflow
+          WHERE tenant_id = $1 AND key = $2 ORDER BY version",
+    )
+    .bind(seed.tenant)
+    .bind(&spec.key)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("workflow versions");
+    assert_eq!(rows.len(), 2, "exactly one new version");
+    assert_eq!(rows[0].0, 1);
+    assert_eq!(rows[0].1, "retired", "the prior version is retired");
+    assert_eq!(rows[0].2, "Stale workflow");
+    assert_eq!(rows[0].3, stale);
+    assert_eq!(rows[1].0, 2);
+    assert_eq!(rows[1].1, "published");
+    assert_eq!(rows[1].2, spec.title.trim());
+    assert_eq!(
+        rows[1].3, spec.definition,
+        "the new version carries the seed definition"
+    );
+
+    let again = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect("second reconcile");
+    assert_eq!(
+        again,
+        SeedCounts::default(),
+        "second reconcile creates no further version"
+    );
+    let versions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workflow WHERE tenant_id = $1 AND key = $2")
+            .bind(seed.tenant)
+            .bind(&spec.key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count workflow versions");
+    assert_eq!(versions, 2);
+}
+
+/// @verify=SEEDRECON.3 — a changed process seed publishes one new version for the named tenant
+/// only, retiring the prior version, and a second reconcile creates no further version.
+#[tokio::test(flavor = "multi_thread")]
+async fn reconcile_changed_process_is_tenant_scoped_and_idempotent() {
+    let db = support::TestDb::fresh().await;
+    let (seed_a, tenant_a) = install_catalogue(&db, "reconcile-process-a").await;
+    let (seed_b, _tenant_b) = install_catalogue(&db, "reconcile-process-b").await;
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let file = catalogue
+        .types
+        .iter()
+        .find(|file| file.card_type == "development_bug_fix")
+        .expect("development_bug_fix is embedded");
+    let spec = file
+        .processes
+        .iter()
+        .find(|process| process.key == "development_bug_fix.READY")
+        .expect("development_bug_fix.READY is embedded");
+    let mut specs = spec.steps.clone();
+    specs.sort_by_key(|step| step.position);
+
+    let stale_title = "Stale process title";
+    let stale_description = "stale description";
+    let stale_outputs = serde_json::json!(["stale_output"]);
+    let stale_input = serde_json::json!({"stale": true});
+    sqlx::query(
+        "UPDATE process
+            SET title = $3, description = $4, outputs = $5
+          WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+    )
+    .bind(seed_a.tenant)
+    .bind(&spec.key)
+    .bind(stale_title)
+    .bind(stale_description)
+    .bind(&stale_outputs)
+    .execute(&db.super_pool)
+    .await
+    .expect("make tenant A's published process stale");
+    sqlx::query(
+        "UPDATE process_step SET input_template = $3
+          WHERE tenant_id = $1
+            AND process_id = (SELECT id FROM process
+                               WHERE tenant_id = $1 AND key = $2
+                                 AND status = 'published')
+            AND position = 1",
+    )
+    .bind(seed_a.tenant)
+    .bind(&spec.key)
+    .bind(&stale_input)
+    .execute(&db.super_pool)
+    .await
+    .expect("make tenant A's first step stale");
+
+    let counts = process_seed::reconcile_all(&db.runtime, tenant_a)
+        .await
+        .expect("reconcile changed process");
+    assert_eq!(counts.processes, 1, "one process version published");
+    assert_eq!(counts.workflows, 0, "unchanged workflows untouched");
+
+    let rows_a: Vec<(i64, String, String, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT version, status, title, description, outputs FROM process
+          WHERE tenant_id = $1 AND key = $2 ORDER BY version",
+    )
+    .bind(seed_a.tenant)
+    .bind(&spec.key)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("tenant A process versions");
+    assert_eq!(rows_a.len(), 2, "exactly one new version");
+    assert_eq!(rows_a[0].0, 1);
+    assert_eq!(rows_a[0].1, "retired", "the prior version is retired");
+    assert_eq!(rows_a[0].2, stale_title);
+    assert_eq!(rows_a[0].3, stale_description);
+    assert_eq!(rows_a[0].4, stale_outputs);
+    assert_eq!(rows_a[1].0, 2);
+    assert_eq!(rows_a[1].1, "published");
+    assert_eq!(rows_a[1].2, spec.title);
+    assert_eq!(rows_a[1].3, spec.description);
+    assert_eq!(rows_a[1].4, serde_json::json!(spec.outputs));
+
+    let (published_a,): (Uuid,) = sqlx::query_as(
+        "SELECT id FROM process
+          WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+    )
+    .bind(seed_a.tenant)
+    .bind(&spec.key)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant A published process");
+    let steps_a: Vec<(i32, serde_json::Value)> = sqlx::query_as(
+        "SELECT position, input_template FROM process_step
+          WHERE tenant_id = $1 AND process_id = $2 ORDER BY position",
+    )
+    .bind(seed_a.tenant)
+    .bind(published_a)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("tenant A published steps");
+    assert_eq!(
+        steps_a.len(),
+        specs.len(),
+        "the new version carries seed steps"
+    );
+    for (index, step) in specs.iter().enumerate() {
+        assert_eq!(steps_a[index].0, step.position);
+        assert_eq!(steps_a[index].1, step.input_template);
+    }
+
+    let rows_b: Vec<(i64, String, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT version, status, title, outputs FROM process
+          WHERE tenant_id = $1 AND key = $2 ORDER BY version",
+    )
+    .bind(seed_b.tenant)
+    .bind(&spec.key)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("tenant B process versions");
+    assert_eq!(rows_b.len(), 1, "the other tenant is untouched");
+    assert_eq!(rows_b[0].0, 1);
+    assert_eq!(rows_b[0].1, "published");
+    assert_eq!(rows_b[0].2, spec.title);
+    assert_eq!(rows_b[0].3, serde_json::json!(spec.outputs));
+    let input_b: serde_json::Value = sqlx::query_scalar(
+        "SELECT input_template FROM process_step
+          WHERE tenant_id = $1
+            AND process_id = (SELECT id FROM process
+                               WHERE tenant_id = $1 AND key = $2
+                                 AND status = 'published')
+            AND position = 1",
+    )
+    .bind(seed_b.tenant)
+    .bind(&spec.key)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant B first step");
+    assert_eq!(input_b, specs[0].input_template);
+
+    let again = process_seed::reconcile_all(&db.runtime, tenant_a)
+        .await
+        .expect("second reconcile");
+    assert_eq!(again, SeedCounts::default(), "second reconcile is a no-op");
+    let versions_a: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM process WHERE tenant_id = $1 AND key = $2")
+            .bind(seed_a.tenant)
+            .bind(&spec.key)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count tenant A process versions");
+    assert_eq!(versions_a, 2);
+}
+
+/// @verify=SEEDRECON.4 — a changed published definition with an unpublished draft in the way is
+/// refused; neither the draft nor the published version is altered.
+#[tokio::test(flavor = "multi_thread")]
+async fn reconcile_refuses_when_an_unpublished_draft_is_in_the_way() {
+    let db = support::TestDb::fresh().await;
+    let (seed, tenant) = install_catalogue(&db, "reconcile-draft").await;
+    let stale = serde_json::json!({
+        "schema": 1,
+        "nodes": [{"id": "stale", "kind": "action", "action": "cards.get"}],
+        "edges": [],
+    });
+    let draft = serde_json::json!({
+        "schema": 1,
+        "nodes": [{"id": "draft", "kind": "action", "action": "cards.get"}],
+        "edges": [],
+    });
+    let key = "flow.card-brief";
+    sqlx::query(
+        "UPDATE workflow SET definition = $3
+          WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+    )
+    .bind(seed.tenant)
+    .bind(key)
+    .bind(&stale)
+    .execute(&db.super_pool)
+    .await
+    .expect("make the published workflow stale");
+    sqlx::query(
+        "INSERT INTO workflow (tenant_id, key, title, version, definition)
+         VALUES ($1, $2, 'Draft workflow', 2, $3)",
+    )
+    .bind(seed.tenant)
+    .bind(key)
+    .bind(&draft)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert an unpublished draft");
+
+    let error = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect_err("an unpublished draft refuses reconcile");
+    match &error {
+        ProcessSeedError::DraftInWay {
+            kind, key: refused, ..
+        } => {
+            assert_eq!(kind, "workflow");
+            assert_eq!(refused, key);
+        }
+        other => panic!("expected DraftInWay, got {other:?}"),
+    }
+    assert!(
+        error.to_string().contains("unpublished draft"),
+        "the refusal names the draft: {error}"
+    );
+
+    let rows: Vec<(i64, String, serde_json::Value)> = sqlx::query_as(
+        "SELECT version, status, definition FROM workflow
+          WHERE tenant_id = $1 AND key = $2 ORDER BY version",
+    )
+    .bind(seed.tenant)
+    .bind(key)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("workflow versions after refusal");
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0], (1, "published".to_owned(), stale));
+    assert_eq!(rows[1], (2, "draft".to_owned(), draft));
+}

@@ -3,8 +3,10 @@
 //!
 //! The catalogue is *content*, not behaviour: the 292-process default (73 card types × the four
 //! list stages) plus the named `cap.*`/`ask_fr`/`kata.open` processes. A tenant may override or
-//! design its own (D29), so the loader never revisits a key that is already published — it only
-//! fills the gaps a fresh tenant has.
+//! design its own (D29), so [`apply_all`] never revisits a key that is already published — it only
+//! fills the gaps a fresh tenant has. [`reconcile_all`] is the explicit operator path that
+//! publishes a new version when a seed workflow or process definition differs from the published
+//! one, leaving unchanged keys untouched.
 //!
 //! # The documents
 //!
@@ -47,9 +49,18 @@
 //! 4. each SOP is skipped when published, else created as a draft and published;
 //! 5. each process is skipped when published, else created as a draft, given its steps (the SOP,
 //!    agent and capability keys resolved to uuids) and published.
+//!
+//! # Reconcile (`reconcile_all`)
+//!
+//! Same transaction and look-up-first install, plus a versioned update for a published workflow
+//! or process whose seed-owned definition differs from the seed. Comparison uses canonical JSON
+//! (object-key order and workflow edge order are ignored). A changed key gets one new published
+//! version and the prior version is retired; an unchanged key or a second run creates no version.
+//! A key with an unpublished draft in the way is refused rather than overwritten.
 
 use std::collections::{HashMap, HashSet};
 
+use conveyor_domain::compare::canonical_json;
 use conveyor_domain::process::StepInput;
 use conveyor_domain::process_map::{MapDoc, MapError, MapFacts};
 use conveyor_domain::{CatalogueKind, Code, CodeError, TenantId};
@@ -86,7 +97,7 @@ use crate::begin_scoped;
 use crate::capability::{self, CapabilityStoreError};
 use crate::catalogue::{self, CatalogueStoreError};
 use crate::procedure::{self, NewSop, SopStoreError};
-use crate::process::{self, NewProcess, ProcessStoreError};
+use crate::process::{self, DraftPatch, NewProcess, ProcessStoreError};
 use crate::process_map::{self, MapStoreError, NewMap};
 use crate::seed::{SeedError, catalogue_export};
 use crate::workflow::WorkflowStoreError;
@@ -736,13 +747,27 @@ pub enum ProcessSeedError {
     #[error("seed/processes needs the catalogue export for its card-type labels: {0}")]
     Catalogue(#[from] SeedError),
 
+    /// A published definition differs from the seed but an unpublished draft is in the way.
+    #[error(
+        "seed file {file}: {kind} {key:?} has an unpublished draft; resolve it before reconciling"
+    )]
+    DraftInWay {
+        /// The embedded path.
+        file: String,
+        /// `workflow` or `process`.
+        kind: String,
+        /// The workflow or process key.
+        key: String,
+    },
+
     /// The database refused a statement the loader issues itself.
     #[error("seed/processes: {0}")]
     Database(#[from] sqlx::Error),
 }
 
-/// What one [`apply_all`] created. Every field counts **inserted** rows, so a second run returns
-/// the all-zero default — that is the idempotency assertion.
+/// What one [`apply_all`] or [`reconcile_all`] created. Every field counts **inserted** rows
+/// (including a new version row published by reconcile), so a second run returns the all-zero
+/// default — that is the idempotency assertion.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SeedCounts {
     /// `card_type` rows created.
@@ -1368,9 +1393,20 @@ fn path_of(path: &std::path::Path) -> String {
 
 // ── apply ────────────────────────────────────────────────────────────────────────────────────
 
-/// The rows resolved during one [`apply_all`], cached so a 292-process catalogue does not issue a
-/// look-up per step.
+/// How the catalogue treats a key that already has a published version.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ApplyMode {
+    /// Leave every published key untouched (the install path and the default).
+    SkipPublished,
+    /// Publish a new version only when the seed-owned definition differs from the published one.
+    ReconcilePublished,
+}
+
+/// The rows resolved during one [`apply_all`] / [`reconcile_all`], cached so a 292-process
+/// catalogue does not issue a look-up per step.
 struct State {
+    /// Whether published workflows and processes are skipped or reconciled.
+    mode: ApplyMode,
     /// The card-type labels from `seed/catalogue.json`.
     labels: HashMap<String, String>,
     /// Capability code → id.
@@ -1476,8 +1512,30 @@ pub async fn reconcile_agent_models(
 /// Apply the embedded catalogue to one tenant: one transaction, look-up-first, published keys
 /// untouched. A second run returns the all-zero [`SeedCounts`] and creates no version 2.
 pub async fn apply_all(pool: &PgPool, tenant: TenantId) -> Result<SeedCounts, ProcessSeedError> {
+    apply_catalogue(pool, tenant, ApplyMode::SkipPublished).await
+}
+
+/// Apply the embedded catalogue and reconcile published seed workflows and processes.
+///
+/// Missing rows are installed as [`apply_all`] installs them. A published workflow or process
+/// whose seed-owned definition differs from the embedded seed gets one new published version
+/// (the prior version is retired); an unchanged key is untouched. Tenant-scoped by the same
+/// scoped transaction and idempotent: a second run returns the all-zero [`SeedCounts`].
+pub async fn reconcile_all(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<SeedCounts, ProcessSeedError> {
+    apply_catalogue(pool, tenant, ApplyMode::ReconcilePublished).await
+}
+
+async fn apply_catalogue(
+    pool: &PgPool,
+    tenant: TenantId,
+    mode: ApplyMode,
+) -> Result<SeedCounts, ProcessSeedError> {
     let catalogue = catalogue()?;
     let mut state = State {
+        mode,
         labels: card_type_labels()?,
         capabilities: HashMap::new(),
         agents: HashMap::new(),
@@ -1525,6 +1583,7 @@ pub async fn apply_type(
             card_type: card_type.to_owned(),
         })?;
     let mut state = State {
+        mode: ApplyMode::SkipPublished,
         labels: card_type_labels()?,
         capabilities: HashMap::new(),
         agents: HashMap::new(),
@@ -1775,7 +1834,134 @@ async fn ensure_sops(
     Ok(())
 }
 
-/// Skip a published process, else create the draft, insert the resolved steps and publish it.
+/// The seed-owned snapshot of one process for the reconcile comparison.
+///
+/// Object-key order is canonicalised by [`canonical_json`]; steps are already position-ordered and
+/// only the fields the seed owns are included, so derivation fields written by other paths do not
+/// cause churn.
+fn process_snapshot(
+    title: &str,
+    description: &str,
+    card_type_id: Option<Uuid>,
+    list_kind: Option<&str>,
+    outputs: &[String],
+    capability_id: Option<Uuid>,
+    inputs: &[StepInput],
+) -> Value {
+    let steps: Vec<Value> = inputs
+        .iter()
+        .enumerate()
+        .map(|(index, step)| step_input_snapshot(index as i32 + 1, step))
+        .collect();
+    serde_json::json!({
+        "title": title,
+        "description": description,
+        "card_type_id": card_type_id,
+        "list_kind": list_kind,
+        "outputs": outputs,
+        "capability_id": capability_id,
+        "steps": steps,
+    })
+}
+
+/// One expected step, normalised exactly as `process::insert_steps_tx` stores it.
+fn step_input_snapshot(position: i32, step: &StepInput) -> Value {
+    let action = Some(step.action.as_str())
+        .filter(|action| !action.trim().is_empty())
+        .map(str::to_owned);
+    let parsed_kind = step.kind();
+    let kind = match step.kind.as_deref() {
+        Some(text) => text.to_owned(),
+        None => parsed_kind
+            .map(|kind| kind.as_str())
+            .unwrap_or("computed")
+            .to_owned(),
+    };
+    let actor = match step.actor.as_deref() {
+        Some(text) => text.to_owned(),
+        None => parsed_kind
+            .and_then(|kind| step.actor(kind))
+            .map(|actor| actor.as_str())
+            .unwrap_or("system")
+            .to_owned(),
+    };
+    serde_json::json!({
+        "position": position,
+        "kind": kind,
+        "actor": actor,
+        "action": action,
+        "capability_id": step.capability_id,
+        "process_agent_id": step.process_agent_id,
+        "procedure_id": step.procedure_id,
+        "child_process_key": step.child_process_key,
+        "input_template": step.input_template,
+        "gate_kind": step.gate_kind,
+        "on_result": step.on_result.clone().unwrap_or_else(|| "fail".to_owned()),
+        "max_attempts": step.max_attempts.unwrap_or(1),
+        "outputs": step.outputs,
+    })
+}
+
+/// The published process version's snapshot, in the same shape as [`process_snapshot`].
+fn published_process_snapshot(
+    record: &process::ProcessRecord,
+    steps: &[process::ProcessStepRecord],
+) -> Value {
+    let steps: Vec<Value> = steps
+        .iter()
+        .map(|step| {
+            serde_json::json!({
+                "position": step.position,
+                "kind": step.kind,
+                "actor": step.actor,
+                "action": step.action,
+                "capability_id": step.capability_id,
+                "process_agent_id": step.process_agent_id,
+                "procedure_id": step.procedure_id,
+                "child_process_key": step.child_process_key,
+                "input_template": step.input_template,
+                "gate_kind": step.gate_kind,
+                "on_result": step.on_result,
+                "max_attempts": step.max_attempts,
+                "outputs": step.outputs,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "title": record.title,
+        "description": record.description,
+        "card_type_id": record.card_type_id,
+        "list_kind": record.list_kind,
+        "outputs": record.outputs,
+        "capability_id": record.capability_id,
+        "steps": steps,
+    })
+}
+
+/// Canonical form of a workflow definition: object keys are sorted and edges are sorted by their
+/// canonical rendering (edge order is not semantic), while node order is preserved because it is
+/// the engine's deterministic ready-node tie-break.
+fn normalize_workflow_definition(definition: &Value) -> Value {
+    let mut normalized = definition.clone();
+    if let Some(object) = normalized.as_object_mut()
+        && let Some(Value::Array(edges)) = object.get_mut("edges")
+    {
+        edges.sort_by_cached_key(canonical_json);
+    }
+    normalized
+}
+
+/// The seed-owned comparison form of a workflow: title plus its canonically ordered definition.
+fn workflow_snapshot(title: &str, definition: &Value) -> String {
+    canonical_json(&serde_json::json!({
+        "title": title.trim(),
+        "definition": normalize_workflow_definition(definition),
+    }))
+}
+
+/// Apply one process: install a missing key, or — in reconcile mode — publish a new version when
+/// the seed-owned definition differs from the published one. An unchanged key is untouched, and
+/// an unpublished draft in the way is refused rather than overwritten.
 async fn apply_process(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1790,7 +1976,7 @@ async fn apply_process(
             process: process.key.clone(),
             source,
         })?;
-    if published.is_some() {
+    if published.is_some() && state.mode == ApplyMode::SkipPublished {
         return Ok(());
     }
 
@@ -1903,35 +2089,117 @@ async fn apply_process(
         }
     }
 
-    let draft = process::create_draft_tx(
-        conn,
-        tenant,
-        &NewProcess {
-            key: process.key.clone(),
-            title: process.title.clone(),
-            description: process.description.clone(),
-            card_type_id: context.card_type_id,
-            list_kind: process.list.clone(),
-            project_type_id: None,
-            outputs: serde_json::json!(outputs),
-            capability_id: process_capability_id,
-            owner_user_id: None,
-        },
-    )
-    .await
-    .map_err(|source| ProcessSeedError::Process {
-        file: context.file.to_owned(),
-        process: process.key.clone(),
-        source,
-    })?;
-    process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
-        .await
-        .map_err(|source| ProcessSeedError::Process {
-            file: context.file.to_owned(),
-            process: process.key.clone(),
-            source,
-        })?;
-    process::publish_tx(conn, tenant, draft.id, None)
+    let draft_id = match &published {
+        None => {
+            let draft = process::create_draft_tx(
+                conn,
+                tenant,
+                &NewProcess {
+                    key: process.key.clone(),
+                    title: process.title.clone(),
+                    description: process.description.clone(),
+                    card_type_id: context.card_type_id,
+                    list_kind: process.list.clone(),
+                    project_type_id: None,
+                    outputs: serde_json::json!(outputs),
+                    capability_id: process_capability_id,
+                    owner_user_id: None,
+                },
+            )
+            .await
+            .map_err(|source| ProcessSeedError::Process {
+                file: context.file.to_owned(),
+                process: process.key.clone(),
+                source,
+            })?;
+            process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
+                .await
+                .map_err(|source| ProcessSeedError::Process {
+                    file: context.file.to_owned(),
+                    process: process.key.clone(),
+                    source,
+                })?;
+            draft.id
+        }
+        Some(existing) => {
+            let existing_steps = process::list_steps_tx(conn, tenant, existing.id)
+                .await
+                .map_err(|source| ProcessSeedError::Process {
+                    file: context.file.to_owned(),
+                    process: process.key.clone(),
+                    source,
+                })?;
+            let desired = process_snapshot(
+                &process.title,
+                &process.description,
+                context.card_type_id,
+                process.list.as_deref(),
+                outputs,
+                process_capability_id,
+                &inputs,
+            );
+            let current = published_process_snapshot(existing, &existing_steps);
+            if canonical_json(&desired) == canonical_json(&current) {
+                return Ok(());
+            }
+            let draft_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM process
+                     WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&process.key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if draft_exists {
+                return Err(ProcessSeedError::DraftInWay {
+                    file: context.file.to_owned(),
+                    kind: "process".to_owned(),
+                    key: process.key.clone(),
+                });
+            }
+            let draft = process::fork_version_tx(conn, tenant, existing.id, None)
+                .await
+                .map_err(|source| ProcessSeedError::Process {
+                    file: context.file.to_owned(),
+                    process: process.key.clone(),
+                    source,
+                })?;
+            sqlx::query(
+                "UPDATE process
+                    SET outputs = $3, capability_id = $4, list_kind = $5
+                  WHERE tenant_id = $1 AND id = $2",
+            )
+            .bind(tenant.as_uuid())
+            .bind(draft.id)
+            .bind(serde_json::json!(outputs))
+            .bind(process_capability_id)
+            .bind(process.list.as_deref())
+            .execute(&mut *conn)
+            .await?;
+            process::update_draft_tx(
+                conn,
+                tenant,
+                draft.id,
+                &DraftPatch {
+                    expected: None,
+                    title: Some(&process.title),
+                    description: Some(&process.description),
+                    card_type_id: Some(context.card_type_id),
+                    steps: Some(&inputs),
+                    routings: None,
+                },
+            )
+            .await
+            .map_err(|source| ProcessSeedError::Process {
+                file: context.file.to_owned(),
+                process: process.key.clone(),
+                source,
+            })?;
+            draft.id
+        }
+    };
+    process::publish_tx(conn, tenant, draft_id, None)
         .await
         .map_err(|source| ProcessSeedError::Process {
             file: context.file.to_owned(),
@@ -1942,13 +2210,14 @@ async fn apply_process(
     Ok(())
 }
 
-/// Apply `workflows/*.yaml`: skip a key the tenant already published, then create and publish
-/// version 1 of each sequence.
+/// Apply `workflows/*.yaml`: install a missing key, or — in reconcile mode — publish a new version
+/// when the seed-owned title or definition differs from the published one.
 ///
-/// The same contract the rest of the catalogue keeps: a published key is never overwritten, so a
-/// tenant's later edit through `workflows.*` survives a re-install, and a second run inserts
-/// nothing. Publishing here freezes the revision the run engine reads, which is what makes the
-/// sequence addressable by a `call` step.
+/// The default install contract keeps a published key untouched, so a tenant's later edit through
+/// `workflows.*` survives a re-install and a second run inserts nothing. Reconcile compares
+/// canonically (object-key order and edge order ignored), retires the prior published version via
+/// `publish_tx`, and refuses rather than overwrite an unpublished draft. Publishing freezes the
+/// revision the run engine reads, which is what makes the sequence addressable by a `call` step.
 async fn apply_workflows(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1959,10 +2228,54 @@ async fn apply_workflows(
     if workflows.is_empty() {
         return Ok(());
     }
-    let published = workflow_store::published_keys_tx(conn, tenant).await?;
     for spec in workflows {
-        if published.contains(&spec.key) {
+        workflow_store::lock_key_tx(conn, tenant, &spec.key)
+            .await
+            .map_err(|source| ProcessSeedError::Workflow {
+                file: file.to_owned(),
+                key: spec.key.clone(),
+                source,
+            })?;
+        let published = match workflow_store::get_published_by_key_tx(conn, tenant, &spec.key).await
+        {
+            Ok(record) => Some(record),
+            Err(WorkflowStoreError::NotFound) => None,
+            Err(source) => {
+                return Err(ProcessSeedError::Workflow {
+                    file: file.to_owned(),
+                    key: spec.key.clone(),
+                    source,
+                });
+            }
+        };
+        let create = match &published {
+            None => true,
+            Some(_) if state.mode == ApplyMode::SkipPublished => false,
+            Some(record) => {
+                workflow_snapshot(&record.title, &record.definition)
+                    != workflow_snapshot(&spec.title, &spec.definition)
+            }
+        };
+        if !create {
             continue;
+        }
+        if published.is_some() {
+            let draft_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM workflow
+                     WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&spec.key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if draft_exists {
+                return Err(ProcessSeedError::DraftInWay {
+                    file: file.to_owned(),
+                    kind: "workflow".to_owned(),
+                    key: spec.key.clone(),
+                });
+            }
         }
         let draft = workflow_store::create_draft_tx(
             conn,
