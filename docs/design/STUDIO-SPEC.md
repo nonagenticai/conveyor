@@ -100,7 +100,7 @@ screen reads real rows, as its rule requires.
    a procedure now pins the knowledge pack its steps read, and organisational memory adds reviewed lessons.
 9. **Knowledge and memory workbench.** Knowledge design: switch to Effective configuration, resolve
    a `department_conflict` at the job layer, compare Current/Draft and inspect the dependent jobs.
-   Sources & retrieval: inspect the original beside an extracted passage, see the seven distinct
+   Sources & retrieval: inspect the source's origin/provenance metadata beside each extracted passage, see the seven distinct
    states and quality signals, run a retrieval test with expected evidence and save a missed case
    for review. Memory: inspect a claim, open Current/History/Derivation, correct by adding a
    successor, exclude from recall and rebuild the digest from a dry-run preview. Procedures: open a procedure
@@ -571,8 +571,8 @@ The designer keeps its capability → process → agent → resolved-call view a
 
 ### Sources and retrieval — the transformation into usable evidence
 
-A source record connects the whole chain **original → extracted content → passages/entities →
-reviewed knowledge → published pack → consuming jobs**, and keeps seven achievements distinct:
+A source record connects the whole chain **source record → extracted content → passages →
+reviewed knowledge → published pack → consuming context manifests**, and keeps seven achievements distinct:
 
 1. imported (the source job succeeded);
 2. extracted (parsing preserved the content);

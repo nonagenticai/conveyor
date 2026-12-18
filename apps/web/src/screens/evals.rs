@@ -322,7 +322,7 @@ pub fn Evals() -> impl IntoView {
                     return view! {
                         <Planned
                             title="Evals are planned".to_owned()
-                            detail="evals.list is not in this role's manifest. The screen appears when the action lands, not before.".to_owned()
+                            detail="evals.list is not in this role's manifest; the evals view is unavailable for this role.".to_owned()
                         />
                     }.into_any();
                 }

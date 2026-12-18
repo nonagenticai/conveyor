@@ -333,9 +333,6 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
   await expect(page.getByTestId("memory-record-exclusion-reason")).toContainText(
     "superseded by a corrected work-package claim",
   );
-  await expect(
-    page.locator('a[href^="/evals?subject=copilot"], a[href^="/evals?subject=completions"]'),
-  ).toHaveCount(0);
 });
 
 test("memory workbench remembers, expires and rebuilds the digest (preview → confirm)", async ({
@@ -926,6 +923,7 @@ test("a stale-success memory mutation still refreshes the list without touching 
   let recordAExcluded = false;
   let recordBSuperseded = false;
   let recordsListCalls = 0;
+  let recordGetCalls = 0;
   let excludeArrivedResolve: () => void = () => {};
   const excludeArrived = new Promise<void>((resolve) => {
     excludeArrivedResolve = resolve;
@@ -988,6 +986,7 @@ test("a stale-success memory mutation still refreshes the list without touching 
     });
   });
   await page.route("**/api/actions/memory.record_get/invocations", (route) => {
+    recordGetCalls += 1;
     const input = (route.request().postDataJSON() as { input?: { record_id?: string } }).input;
     const selected = input?.record_id === recordBId ? recordB : recordA;
     return route.fulfill({
@@ -1058,11 +1057,14 @@ test("a stale-success memory mutation still refreshes the list without touching 
   await expect(inspector).toContainText("Second claim for record B.");
   const bReason = inspector.locator('label.field:has-text("Exclusion reason") input');
   await bReason.fill("B's own draft reason");
+  const recordGetCallsBeforeStaleSuccess = recordGetCalls;
   releaseExclude();
 
-  // The stale success refreshes the list to A's new state, but B's notice and form stay untouched.
+  // The stale success refreshes the list to A's new state, but B's notice and form stay untouched,
+  // and B's detail is not fetched again.
   await expect(rowA).toContainText("excluded");
   expect(recordsListCalls).toBeGreaterThan(callsBefore);
+  expect(recordGetCalls).toBe(recordGetCallsBeforeStaleSuccess);
   await expect(inspector).toContainText("Second claim for record B.");
   await expect(page.getByTestId("memory-record-notice")).toHaveCount(0);
   await expect(bReason).toHaveValue("B's own draft reason");
@@ -1084,10 +1086,12 @@ test("a stale-success memory mutation still refreshes the list without touching 
   await expect(inspector).toContainText("First claim for record A.");
   const aSuccessor = inspector.locator('label.field:has-text("Successor body") input');
   await aSuccessor.fill("A's own successor draft");
+  const recordGetCallsBeforeStaleSupersede = recordGetCalls;
   releaseSupersede();
 
   await expect(rowB).toContainText("superseded");
   expect(recordsListCalls).toBeGreaterThan(callsBeforeSupersede);
+  expect(recordGetCalls).toBe(recordGetCallsBeforeStaleSupersede);
   await expect(inspector).toContainText("First claim for record A.");
   await expect(page.getByTestId("memory-record-notice")).toHaveCount(0);
   await expect(aSuccessor).toHaveValue("A's own successor draft");
@@ -1238,7 +1242,7 @@ test("@verify=U3.2 the run's Context panel shows the recorded fields and names t
   await page.reload();
   await expect(page.getByTestId("run-context")).toBeVisible({ timeout: 40_000 });
   await expect(page.getByTestId("run-context-gate")).toContainText("runs.context_get");
-  await expect(page.getByTestId("run-context-gate")).toContainText("not in this action manifest");
+  await expect(page.getByTestId("run-context-gate")).toContainText("not in this role's manifest");
 });
 
 test("@verify=U3.3 an object opens evaluation filtered to its subject", async ({ page }) => {

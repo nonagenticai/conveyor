@@ -694,9 +694,13 @@ pub fn ReviewScreen() -> impl IntoView {
                                                             // terminal annotation refuses a second
                                                             // transition. The refusal is shown
                                                             // verbatim, and the controls stay
-                                                            // present on a terminal row so the
-                                                            // refusal is observable rather than
-                                                            // hidden behind a dead state.
+                                                            // present on a terminal row; on an
+                                                            // attached terminal row they stay
+                                                            // enabled so the refusal is observable
+                                                            // rather than hidden behind a dead
+                                                            // state, and they are disabled only
+                                                            // when the row is detached (its run
+                                                            // was pruned) and already terminal.
                                                             let annotation_state = annotation.state.clone();
                                                             let state_is_open = annotation.state == "open";
                                                             let is_detached_row = detached_annotation

@@ -9,10 +9,10 @@
 //!
 //! conveyor#2736: the record lifecycle renders the memory-record taxonomy and the
 //! Current / History / Derivation views from `memory.records_list` / `memory.record_get` (the
-//! record model served by #2671). History shows the successor and the exclusion reason; a
-//! correction adds a successor (`memory.record_supersede`) and an exclusion requires a reason
-//! (`memory.record_exclude`). An absent action is a named fail-closed gate, never an invented
-//! history.
+//! record model served by `memory.records_list` / `memory.record_get`). History shows the
+//! successor and the exclusion reason; a correction adds a successor (`memory.record_supersede`)
+//! and an exclusion requires a reason (`memory.record_exclude`). An absent action is a named
+//! fail-closed gate, never an invented history.
 //!
 //! The same screen carries the write and digest controls: `memory.remember` writes one hot row,
 //! `memory.record_expire` sets the validity window of a work-package memory record, and
@@ -93,6 +93,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
     let record_id_input = RwSignal::new(String::new());
     let selected_record = RwSignal::new(Option::<String>::None);
     let record_refresh = RwSignal::new(0_u32);
+    let record_detail_refresh = RwSignal::new(0_u32);
     let record_busy = RwSignal::new(false);
     let record_notice = RwSignal::new(Option::<String>::None);
     let exclude_reason = RwSignal::new(String::new());
@@ -239,7 +240,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
     let record_detail = LocalResource::new(move || {
         let record = selected_record.get();
         let _tenant = ctx.tenant.get();
-        let _ = record_refresh.get();
+        let _ = record_detail_refresh.get();
         let enabled = ctx.has_action("memory.record_get");
         let client = ctx.client();
         async move {
@@ -313,6 +314,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 Ok(_) => {
                     record_refresh.update(|n| *n += 1);
                     if selected_record.get_untracked() == record_at_call {
+                        record_detail_refresh.update(|n| *n += 1);
                         record_notice.set(Some(
                             "Excluded from recall: the exclusion is recorded with its reason and the original row is retained."
                                 .to_owned(),
@@ -321,9 +323,10 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     }
                 }
                 Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
                     record_notice.set(Some(format!("Refused · {error}")));
                 }
-                Err(_) => {}
+                Err(_) => record_refresh.update(|n| *n += 1),
             }
             record_busy.set(false);
         });
@@ -351,6 +354,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 Ok(_) => {
                     record_refresh.update(|n| *n += 1);
                     if selected_record.get_untracked() == record_at_call {
+                        record_detail_refresh.update(|n| *n += 1);
                         record_notice.set(Some(
                             "Successor recorded: the original row is retained and the correction is history."
                                 .to_owned(),
@@ -360,9 +364,10 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     }
                 }
                 Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
                     record_notice.set(Some(format!("Refused · {error}")));
                 }
-                Err(_) => {}
+                Err(_) => record_refresh.update(|n| *n += 1),
             }
             record_busy.set(false);
         });
@@ -451,6 +456,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                 Ok(_) => {
                     record_refresh.update(|n| *n += 1);
                     if selected_record.get_untracked() == record_at_call {
+                        record_detail_refresh.update(|n| *n += 1);
                         record_notice.set(Some(
                             "Validity window updated: the record and its history stay and recall honours the new window."
                                 .to_owned(),
@@ -461,9 +467,10 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     }
                 }
                 Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
                     record_notice.set(Some(format!("Refused · {error}")));
                 }
-                Err(_) => {}
+                Err(_) => record_refresh.update(|n| *n += 1),
             }
             record_busy.set(false);
         });
@@ -487,6 +494,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     let output = invocation.output;
                     if !dry_run {
                         record_refresh.update(|n| *n += 1);
+                        if selected_record.get_untracked() == record_at_call {
+                            record_detail_refresh.update(|n| *n += 1);
+                        }
                     }
                     if selected_record.get_untracked() == record_at_call {
                         let summary = digest_summary(&output);
@@ -518,9 +528,10 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     }
                 }
                 Err(error) if selected_record.get_untracked() == record_at_call => {
+                    record_refresh.update(|n| *n += 1);
                     digest_notice.set(Some(format!("Refused · {error}")));
                 }
-                Err(_) => {}
+                Err(_) => record_refresh.update(|n| *n += 1),
             }
             digest_busy.set(false);
         });
@@ -530,7 +541,10 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         set_recall.set(None);
         set_lesson.set(None);
     });
-    let record_retry = Callback::new(move |_| record_refresh.update(|n| *n += 1));
+    let record_retry = Callback::new(move |_| {
+        record_refresh.update(|n| *n += 1);
+        record_detail_refresh.update(|n| *n += 1);
+    });
 
     view! {
         <section class="screen" data-testid="memory-workbench">
@@ -605,7 +619,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             </div>
                                         })}
                                         {if hot.is_empty() {
-                                            view! { <Empty message="No hot row is active for this card: nothing has been remembered yet, or every row is excluded, superseded or expired.".to_owned()/> }.into_any()
+                                            view! { <Empty message="No hot row is active for this card: nothing has been remembered yet, or every row is excluded, superseded, expired or not yet valid.".to_owned()/> }.into_any()
                                         } else {
                                             view! {
                                                 <table class="table">

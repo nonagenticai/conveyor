@@ -136,7 +136,12 @@ already used by another card's memory row). Hot rows are never deleted while the
 deleting a card's memory, the digest is rebuildable, the rows are not; tenant-wide erasure is deferred. The
 validity window starts at write (`valid_from`) and is updated only by `memory.record_expire` with a required
 reason, which updates `valid_from`/`valid_until` and `meta.expiry_reason` in place (a later expiry overwrites the
-prior reason in `meta`) and records each expiry in the `memory.recorded` audit event. Supersession and exclusion
+prior reason in `meta`) and records each expiry in a `memory.recorded` outbox event (appended through
+`append_raw_event`). An explicit `valid_from >= valid_until` is refused; an omitted `valid_from` is refused when
+the stored window would invert (an existing `valid_until` and a stored start at or after the new `valid_until`),
+while a fresh row's first retroactive expiry clamps its start to `valid_until` — an empty `[T, T)` window, read
+`expired` once `T` is not in the future and `not_yet_valid` while a future start is ahead of the reading clock.
+Supersession and exclusion
 are append-only history; supersession, exclusion and expiry each remove a row from recall, never from the table,
 and the body is never rewritten.
 

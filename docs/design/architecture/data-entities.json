@@ -64712,7 +64712,7 @@
       "classification": "confidential",
       "retention_class": "permanent",
       "core": false,
-      "notes": "Controlled in-place updates only: memory.record_expire sets valid_until/valid_from and meta.expiry_reason (expire_record_tx), and consolidation/digest rebuild stamps consolidated_at (write_digest_with_provenance_tx). The body, kind, source and supersession chain are never rewritten; corrections and exclusions are appended as new rows.",
+      "notes": "Controlled in-place updates only: memory.record_expire sets valid_until/valid_from and meta.expiry_reason (expire_record_tx), and consolidation/digest rebuild stamps consolidated_at (write_digest_with_provenance_tx). The body, kind, source and supersession chain are never rewritten; corrections and exclusions are appended as new rows. run.prune also performs the controlled clearing of run_id through the ON DELETE SET NULL foreign key (migrations/0218_prune_fk_safety.sql).",
       "relationships": [
         {
           "to": "capability",

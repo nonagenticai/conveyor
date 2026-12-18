@@ -181,16 +181,19 @@ run · S03 · one execution of a card through a process; a run is a TREE (2026-1
   attempt int nn d=1 · error_class text null · error_message text null
   process_id uuid null    -- the process; S11's `procedure_id`, renamed by 0035 (FK in the same file)
   inputs jsonb nn d='{}'  -- column added by S11's migration: the run's input document
-  parent_run_id uuid null · step_id uuid null       -- the tree: a child run names its parent and its step
+  parent_run_id uuid null · step_id uuid null · workflow_step_id uuid null  -- the tree: a child run names its parent and its step (0037 adds workflow_step_id)
   depth int nn d=0                                   -- 0 = root; CHECK (depth between 0 and 3)
   correlation_id uuid null · external_ref text null · started_at timestamptz null · finished_at timestamptz null
-  fk card_id→card, project_id→project, parent_run_id→run, step_id→process_step
-  check(parent_run_id is null or step_id is not null)
+  fk card_id→card, project_id→project, parent_run_id→run on delete set null (0218), step_id→process_step, workflow_step_id→run_step on delete set null (0218)
+  check(parent_run_id is null or ((step_id is null) <> (workflow_step_id is null)))  -- 0037: a child names exactly one step kind
   uq (tenant_id, card_id) where parent_run_id is null and status in ('queued','running','waiting_approval')  -- one live ROOT run per card
   uq (tenant_id, project_id) where parent_run_id is null and card_id is null and status in (…)             -- one live root per project
   uq (parent_run_id, step_id) where parent_run_id is not null and status in (…)                          -- one live child per (parent, step)
   uq (tenant_id, parent_run_id, step_id, attempt) where parent_run_id is not null                        -- one row per attempt
+  uq (parent_run_id, workflow_step_id) where workflow_step_id is not null and status in (…)              -- one live workflow child per (parent, step) (0037)
+  uq (tenant_id, parent_run_id, workflow_step_id, attempt) where workflow_step_id is not null            -- one workflow child row per attempt (0037)
   ix (tenant_id, status, created_at, id) where status='queued' · (tenant_id, created_at desc, id) · (tenant_id, card_id, created_at desc)
+  ix run_parent_run_idx (tenant_id, parent_run_id) where parent_run_id is not null · run_workflow_step_idx (tenant_id, workflow_step_id) where workflow_step_id is not null (0218)
   rls YES · ret terminal runs 180 days, then pruned
 
 ⚠️ **Amended 2026-11-09, corrected as built 2026-11-10.** `run.procedure_id` is renamed `run.process_id` and
@@ -549,7 +552,7 @@ run_step · S11 · step-level execution; the trace S13's diff gate reads
   input jsonb nn d='{}' · output jsonb nn d='{}' · error text null
   judge jsonb null                                  -- the laya/eval verdict (2026-11-09)
   started_at/finished_at timestamptz null
-  fk run_id→run, process_step_id→process_step · uq (run_id, position, attempt)
+  fk run_id→run on delete cascade (0218), process_step_id→process_step · uq (run_id, position, attempt)
   ix (tenant_id, run_id, position) · rls YES · ret with the run
 ```
 
@@ -648,7 +651,10 @@ cadence_id is not null and btrim(finding_key) <> ''` (prior-release reads and wr
 compatible because uniqueness is only relaxed for blank keys, but rolling back across 0221 to the
 old unconditional constraint is not data-safe if more than one blank-key lesson exists for a
 cadence); 0222 adds the `(tenant_id, created_at desc, id desc)` indexes on `work_package_memory`
-and `lesson` for the memory read model.
+and `lesson` for the memory read model. **Deploy lock:** 0218 and 0220 add their constraints
+without `NOT VALID`, so each validates the existing rows under `ACCESS EXCLUSIVE` in its one
+transaction; 0221 drops `lesson_cadence_finding_key` and its rollback boundary is the note in
+this paragraph.
 
 ### 2.16 Count
 
@@ -1620,7 +1626,7 @@ duplicates the function. The CHECK constraints below guard *vocabulary*, never *
 | Transitions | `queued→running`, `queued→cancelled`, `running→waiting_approval`, `running→succeeded`, `running→failed`, `running→cancelled`, `waiting_approval→running`, `waiting_approval→cancelled`; `succeeded`/`failed`/`cancelled` are terminal |
 | Enforced | `domain::run::transition(from, to) -> Result<Run, RunError>`; the store layer refuses a status the function rejects |
 | Stored | `run.status`, `started_at`, `finished_at`, `attempt`, `error_class`, `error_message` |
-| Invariant | **a run is a tree (2026-11-09).** Partial unique `(tenant_id, card_id) WHERE parent_run_id IS NULL AND status IN ('queued','running','waiting_approval')` — **one live ROOT run per card**; the project form is `(tenant_id, project_id) WHERE parent_run_id IS NULL AND card_id IS NULL AND status IN (…)`; one live child per `(parent_run_id, step_id)` and one row per `(parent_run_id, step_id, attempt)`. `CHECK (parent_run_id IS NULL OR step_id IS NOT NULL)` and `CHECK (depth BETWEEN 0 AND 3)`. Cancel cascades from a parent to its children; a child's failure does not re-fire the parent's `err.card`. Enforced by the DB even if two API pods race |
+| Invariant | **a run is a tree (2026-11-09).** Partial unique `(tenant_id, card_id) WHERE parent_run_id IS NULL AND status IN ('queued','running','waiting_approval')` — **one live ROOT run per card**; the project form is `(tenant_id, project_id) WHERE parent_run_id IS NULL AND card_id IS NULL AND status IN (…)`; one live child per `(parent_run_id, step_id)` and one row per `(parent_run_id, step_id, attempt)`; for workflow steps, one live child per `(parent_run_id, workflow_step_id)` and one row per `(tenant_id, parent_run_id, workflow_step_id, attempt)` (0037), with `parent_run_id`/`workflow_step_id` detaching on parent/step prune (`ON DELETE SET NULL`, 0218). `CHECK (parent_run_id IS NULL OR ((step_id IS NULL) <> (workflow_step_id IS NULL)))` (0037) and `CHECK (depth BETWEEN 0 AND 3)`. Cancel cascades from a parent to its children; a child's failure does not re-fire the parent's `err.card`. Enforced by the DB even if two API pods race |
 
 **A bound `internal_agent` run (S21 steps 4–6) uses the full path.** A run created for a card that
 names a binding inherits it (`card.job_binding_id → run.job_binding_id`; an explicit conflicting

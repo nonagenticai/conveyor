@@ -7,17 +7,16 @@
 //! empty set. The source-transformation side is the authoring catalogue (`authoring.assets`) and
 //! the recorded source model: `authoring.intake` records an SOP/RDF/OWL/BPMN intake,
 //! `authoring.draft` writes the asset draft citing it, `authoring.review` records the human
-//! decision and `authoring.publish` releases the reviewed asset, while `sources.list` /
-//! `sources.get` expose each imported source with its extracted passages and derived seven-state
-//! chain.
+//! decision and `authoring.publish` releases the reviewed asset, while `sources.list` exposes
+//! each imported source with its extracted passages and derived seven-state chain.
 //!
 //! conveyor#2736: the source transformation inspector renders the seven-state chain
 //! (`imported → extracted → reviewed → published → eligible → retrieved → included`) and the
-//! extracted passages from `sources.list` / `sources.get` (the record model served by #2671). An
-//! absent action is a named fail-closed gate, never an invented chain. The retrieval test sits
-//! beside the content: the operator supplies the expected evidence, inspects the returned hits
-//! with locator/score/layer, and can save a miss as an evaluation candidate through the existing
-//! `eval_cases.create` action (gated by the manifest).
+//! extracted passages from `sources.list` (the record model served by `sources.list` /
+//! `sources.get`). An absent action is a named fail-closed gate, never an invented chain. The
+//! retrieval test sits beside the content: the operator supplies the expected evidence, inspects
+//! the returned hits with locator/score/layer, and can save a miss as an evaluation candidate
+//! through the existing `eval_cases.create` action (gated by the manifest).
 
 use leptos::prelude::*;
 use serde_json::Value;
@@ -35,9 +34,9 @@ const CHAIN_STATES: [(&str, &str); 7] = [
     ("extracted", "Extracted"),
     ("reviewed", "Reviewed"),
     ("published", "Published"),
-    ("eligible", "Eligible for this job"),
-    ("retrieved", "Retrieved for this query"),
-    ("included", "Included in this call"),
+    ("eligible", "Eligible (any capability pin)"),
+    ("retrieved", "Retrieved (any recorded call)"),
+    ("included", "Included (any recorded call)"),
 ];
 
 /// One field on a retrieval hit, top-level first and then under `metadata`.
@@ -103,8 +102,8 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         }
     });
 
-    // The source transformation record model (conveyor#2671): `sources.list` returns each source
-    // with its passages and its derived seven-state chain.
+    // The source transformation record model (served by `sources.list` / `sources.get`):
+    // `sources.list` returns each source with its passages and its derived seven-state chain.
     let sources = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
@@ -362,7 +361,18 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
 
                 <div class="panel" data-testid="sources-catalogue">
                     <h2>"The source catalogue"</h2>
-                    {move || match assets.get() {
+                    {move || {
+                        if !ctx.has_action("authoring.assets") {
+                            return view! {
+                                <div data-testid="sources-catalogue-gate">
+                                    <Planned
+                                        title="Source catalogue".to_owned()
+                                        detail="authoring.assets is not in this role's manifest; the authored-asset catalogue is unavailable for this role.".to_owned()
+                                    />
+                                </div>
+                            }.into_any();
+                        }
+                        match assets.get() {
                         None => view! { <p class="muted">"Reading the intake catalogue…"</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                         Some(Ok(rows)) if rows.is_empty() => view! {
@@ -390,6 +400,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                 </tbody>
                             </table>
                         }.into_any(),
+                        }
                     }}
                     <p class="muted">
                         "The source transformation starts with authoring.intake; authoring.draft
@@ -403,10 +414,10 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             <div class="panel" data-testid="source-inspector">
                 <h2>"Source transformation inspector"</h2>
                 <p class="muted">
-                    "A source record connects the whole chain: original → extracted content →
-                    passages/entities → reviewed knowledge → published pack → consuming jobs. An
+                    "A source record connects the whole chain: source record → extracted content →
+                    passages → reviewed knowledge → published pack → consuming context manifests. An
                     imported source is not necessarily extracted correctly, and a published source is
-                    not necessarily eligible for this job."
+                    not necessarily eligible under any capability pin."
                 </p>
                 {move || {
                     if !ctx.has_action("sources.list") {
@@ -424,7 +435,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             None => view! { <p class="muted">"Reading sources…"</p> }.into_any(),
                             Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                             Some(Ok(rows)) if rows.is_empty() => view! {
-                                <Empty message="No source is recorded. A source row records the original; its extracted passages and seven-state chain are derived from it and appear here once the row exists.".to_owned()/>
+                                <Empty message="No source is recorded. A source row records the source's origin/provenance metadata; its extracted passages and seven-state chain are derived from it and appear here once the row exists.".to_owned()/>
                             }.into_any(),
                             Some(Ok(rows)) => {
                                 let chosen_id = selected_source.get();
