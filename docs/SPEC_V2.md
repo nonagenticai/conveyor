@@ -24,7 +24,7 @@ is re-opened by this document.
 
 **Adoption record (2026-11-26).** This document is the adopted V2 operating model. It was reviewed in three
 sessions (the v1 review record lives in the archived v1 PRs: a deep adversarial audit returned NO with four
-findings, all fixed, and a fresh validator returned PASS); the decisions run to D97 as §15.1 records, and §15.2's
+findings, all fixed, and a fresh validator returned PASS); the decisions run to D99 as §15.1 records, and §15.2's
 open questions were resolved or renumbered by those decisions, so the current text is authoritative. The model is
 live: `apps/web` carries the §10.5 destinations as real routes with Playwright specs, the programme's
 TOGAF/SAFe/PMP/MSP artefacts are rows with gates and evidence, and the programme record is published at
@@ -1119,7 +1119,7 @@ any agent; the agent that talks to the user should be able to show the work it i
 already forbids a new decision path and §5.7 forbids chat granting authority; this section gives the
 conversation a record, a seat and a surface without adding either. It is one conversation bound to a subject
 and an optional position seat, one A2UI surface language the agent selects by kind and subject, and one
-shell whose canvas renders that surface beside a persistent chat rail (D88–D97).
+shell whose canvas renders that surface beside a persistent chat rail (D88–D99).
 
 **Conversation bound to a subject and a seat.** A `conversation` carries `subject_kind` and `subject_id`
 (the subject kinds: `project`, `programme`, `portfolio`, `card`, `approval`, `meeting`, `project_request`)
@@ -1164,7 +1164,10 @@ dropped with a warning and the turn still succeeds.
 `SurfaceRef {surface_id, kind, subject_kind, subject_id}`; the A2UI document is never stored on the turn.
 `GET /api/copilot/conversations/{id}/surface` re-emits it from the live rows at request time (store readers
 → emitter), and events on the subject topic make the canvas re-fetch, so a canvas showing a WBS, a request,
-a meeting or an approval always shows the server's current rows. Surface actions are
+a meeting or an approval always shows the server's current rows. When the pointer's subject row still exists
+but its `(kind, subject_kind)` pair has no reader/emitter arm, the route refuses `422 surface_unavailable`
+naming the surface kind and the subject kind instead of a silent null; a vanished subject row still returns
+`200 {"surface": null}`. Surface actions are
 `POST /api/copilot/conversations/{id}/surface/actions` with `{surface_id, name, source_component_id,
 context}`: the server re-emits the conversation's current surface and refuses `422 unknown_surface_action`
 unless that event is declared on that component of that surface. The `(surface_kind, event)` handler map is
@@ -1177,7 +1180,11 @@ left `draft|rejected`; `definition.feedback` appends a user turn with the typed 
 and `approve`/`reject` go through `approvals.decide` as the signed-in principal under the normal dual
 control; `open` events return only the server-emitted route; every other pair is `422 unknown_surface_action`.
 The surface can never widen authority, widen a ceiling or approve its own artefact (§5.7). Refusals are
-RFC 9457 errors with their action codes (§10.5.3).
+RFC 9457 errors with their action codes (§10.5.3). The `progress` surface over a `programme` subject takes
+the programme's name as its title, `/portfolio/{id}` as its `open_url`, and its items are the programme's
+projects, falling back to a single `Current phase` item carrying the programme's status when nothing
+richer exists (the same fallback shape as the `project` arm); it returns none only when the programme row
+is absent for the tenant (CD-6.3).
 
 **The shell.** The Leptos shell is three regions: the destination canvas in the middle and a persistent
 right chat rail beside the left nav (§10.5.1). The rail is bound to the subject on the route and shows the
@@ -1315,11 +1322,17 @@ a retry after a refusal appends exactly one user turn, and a failure after the c
 up best-effort (residual logged, refusal returned unchanged; the link transaction is retried once and the
 answer write-back stays idempotent on the run id). When the bound run succeeds, one shared, run-id
 idempotent helper writes an assistant turn (meta `{card_id, run_id}`) and a `conversation:{id}` event in
-the run-finish transaction; every terminal failure path writes `The agent could not answer: <class>:
-<detail>` through the same run-id-keyed helper (CD-5.3) — the executor's pre-dispatch `finish_failed` sites
-and the internal agent's own terminals, `runs.finish` (failed), the `run.reap` job, `runs.cancel`
-(including `tasks/cancel`), `workflow_runs.cancel`, approval rejection, and the `approval.expire` job (gates are voided inside
-the cancel paths); when the bound run parks `waiting_approval` for an approval, one escalation notice turn (meta
+the run-finish transaction: the last step's string `body` is the answer, and a run that finishes
+`succeeded` through `runs.finish` with no recorded step body still answers with the fixed text
+`The agent finished the run without a recorded answer.` through the same helper (CD-6.2); every terminal
+failure path writes `The agent could not answer: <class>: <detail>` through the same run-id-keyed helper
+(CD-5.3) — the executor's pre-dispatch `finish_failed` sites and the internal agent's own terminals,
+`runs.finish` (failed), the `run.reap` job, `runs.cancel` (including `tasks/cancel`), `workflow_runs.cancel`,
+approval rejection, the `approval.expire` job (gates are voided inside the cancel paths), and the direct
+workflow-node and process-step failure sites — a workflow node failure as class `workflow_failed`, detail
+`a workflow node failed`, and a step failure with the failing step's error class and message, each written
+in the same transaction as the run's failure transition (CD-6.1); when the bound run parks `waiting_approval`
+for an approval, one escalation notice turn (meta
 `{card_id, run_id}`, with `approval_id` included only when an approval id is available and omitted when
 none) and a `conversation:{id}` event say the agent needs a decision and name the approval, the final
 answer is not written yet, and it lands through the same helper when the run later reaches a terminal
@@ -2572,9 +2585,9 @@ which confidence, which policy, which person, which evidence.
 
 ## 15. Decisions and open questions
 
-### 15.1 V2 decisions (D28–D97; D1–D27 of V1 stand, except D14 and D22 as amended below)
+### 15.1 V2 decisions (D28–D99; D1–D27 of V1 stand, except D14 and D22 as amended below)
 
-**D28–D97 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
+**D28–D99 are this spec's decisions.** They are written as answers because a spec that only lists questions is not
 reviewable; each can be accepted, amended or rejected as a unit, and the entries carrying an owner ruling are marked
 with its date. D33, D41, D43 and D45 carry the first review's owner rulings of 2026-11-11; D46–D48 record the procedure/SOP model, the SOP feature and
 the scope that review produced; **D49–D55 carry the second review's owner rulings of 2026-11-11** (portfolio and
@@ -2660,6 +2673,8 @@ decision forum.
 | **D95** | **Ask-via-board runs under the caller's authority and requires `cards:write`** | The asynchronous question route (`POST /api/copilot/conversations/{id}/ask`) creates its question card, `board_question` artefact and bound run through `cards.create` and `cards.assign` under the signed-in caller's own authority — never a seat, service or internal principal, so the chat surface never widens authority (§5.7). `cards:write` is held by admin and kata_executor, not by `member`, so a caller without it receives the action's RFC 9457 `403 action-forbidden` from `cards.create` before any card, run, link or user turn exists; when `cards.assign` refuses after the card was created, the card is left archived and the `board_question` artefact deleted best-effort, with no run, link or user turn written and the refusal returned unchanged. The rail shows that refusal (CD-5.1) |
 | **D96** | **Request edits are status-guarded and clarification is idempotent** | `project_requests.update` edits only a `draft` or `rejected` request: `approved`, `promoted` or `expired` is refused `409 request_not_editable` after the row is read and before the `If-Match` version comparison (any version on a locked request is 409, not 412), while a stale version on an editable row stays 412. `project_requests.clarify` reuses an existing pending `project_request.clarify` approval when `missing_fields` and `question` match (same approval returned, no new row or event), refuses a differing pending ask `409 conflict` naming the existing approval id, and opens a fresh question only after the pending approval reaches a terminal status (CD-5.5, CD-5.6) |
 | **D97** | **Definition meeting normalisation and deterministic lookup** | Meeting-type names in `binding_convenes` are compared trimmed on both sides; the canonical `meta.convener_meeting_types` list is authoritative when present, and legacy `meta.authority` meeting-type names are harvested only when the canonical list is absent (deduplicated, deterministic order). The definition lookup for a project or programme subject is deterministic across all linked requests (a request with a pending definition approval first, then the newest linked request ordered by `updated_at DESC, id DESC`), request-scoped for a `project_request` subject, and `definition_start`/`definition_synthesize` refuse a complete draft at another stage by naming the stage they need (`proposed`) and the stored stage (CD-5.7–CD-5.10) |
+| **D98** | **Ask answers on chain/step failure and a bodyless success** | Every terminal run-failure transition, including the direct workflow-node failure (class `workflow_failed`, detail `a workflow node failed`) and process-step failure sites, returns the failure answer `The agent could not answer: <class>: <detail>` to the ask-linked conversation in the same transaction as the run failure (CD-6.1). When an ask-linked run finishes `succeeded` through `runs.finish` and its last step output carries no string `body`, the conversation still receives the fixed answer `The agent finished the run without a recorded answer.` through the run-id-keyed answer helper; a recorded body remains the answer (CD-6.2) |
+| **D99** | **Programme progress surface** | The `progress` surface supports the `programme` subject: the title is the programme's name, `open_url` is `/portfolio/{id}`, and the items come from the programme's rows, falling back to a `Current phase` item carrying the programme's status when nothing richer exists (the same fallback shape as the project arm); it returns none only when the programme row is absent for the tenant (CD-6.3) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner
@@ -2671,7 +2686,9 @@ carry the owner's 2026-12-18 direction** on the conversation surface, the A2UI c
 project-request intake and the definition meeting (ADR 0040). **D95–D97 carry the session-5 coordinator
 decisions of 2026-12-18** (CD-5.1, CD-5.5–CD-5.10) on the conversation-surface lane — ask-via-board caller
 authority, request edit and clarification guards, and definition-meeting normalisation and lookup — refining
-D91–D93 without changing D88–D94's scope.
+D91–D93 without changing D88–D94's scope. **D98–D99 carry the session-6 coordinator decisions of
+2026-12-18** (CD-6.1–CD-6.3) on the same lane — the chain/step failure and bodyless-success ask answers, and
+the programme progress surface — completing D88–D97 without changing their scope.
 
 
 
@@ -2806,7 +2823,7 @@ closed — one runtime, two live executor kinds behind an internal seam.
 | D24–D27 (benchmark, eval, hillclimb, compiled prompts) | **Retained**; they are the instruments D32/D37/P5 rely on. D27 governs every prompt the conveyor runs, including the internal agent's (§7.7) |
 | D19's statement that `nonagenticai_mcp_server` remains the agent platform's gateway for every other backend | **Retained for the agent platform; amended for the conveyor** by D44: the conveyor implements its own broker and never routes through it |
 | D14 (adjacent services — `artifacts` not absorbed) | **Amended by D57**: `artifact_service`/`storage-api` stay outside, but the conveyor does not call them for its own bytes — it uses MinIO directly under tenant prefixes |
-| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D97 and does not re-open the V1 build |
+| No V1 decision is superseded **by V2** | D18 was superseded by V1's own D19; D6 is clarified (V1's in-app engine is the executor; the n8n product is reference only); D14 is amended by D57; V2 adds D28–D99 and does not re-open the V1 build |
 
 ## Appendix C — What we carry from the old design, and what we delete
 
