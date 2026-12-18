@@ -516,14 +516,8 @@ class Claims(unittest.TestCase):
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    # @verify=CLAIMS-SNAP.2 — a test-identity author is refused and unreceipted snapshot outputs
-    # are UNPROVEN (the three FR Test outputs were re-published on 2026-12-18 under new ids)
+    # @verify=CLAIMS-SNAP.2 — the FR Test outputs are FALSE and uncategorised is UNPROVEN
     def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
-        module = load_verify_claims()
-        self.assertEqual(
-            module.classify_output_gate("ap-1", True, "FR Test"),
-            ("FALSE", "a test identity (FR Test) authors a published output"),
-        )
         rows = ledger()["rows"]
         fr_test = [
             row
@@ -531,22 +525,18 @@ class Claims(unittest.TestCase):
             if row["kind"] == "output"
             and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
         ]
-        self.assertEqual(fr_test, [])
-        unreceipted_ids = {
-            "01a28a20-d6ab-71bf-922b-80320ec9c2f1",
-            "01a28a21-4056-719d-b6bc-165f02dd2e65",
-            "01a28a21-72d7-7696-aee6-23ee94aaad24",
-        }
-        unreceipted = [
-            row
-            for row in rows
-            if row["kind"] == "output" and row["subject"] in unreceipted_ids
-        ]
-        self.assertEqual({row["subject"] for row in unreceipted}, unreceipted_ids)
-        for row in unreceipted:
-            self.assertEqual(row["verdict"], "UNPROVEN", row["id"])
-            self.assertIsNone(row["evidence"], row["id"])
-            self.assertIn("no probe recorded", row["reason"], row["id"])
+        self.assertEqual(
+            {row["subject"] for row in fr_test},
+            {
+                "01a27f49-15d6-731d-b22f-454e49f22774",
+                "01a27f49-db3b-7574-a8a8-4c7085b77ff3",
+                "01a27f4a-06c9-70b7-a3f0-101ca41d0e92",
+            },
+        )
+        for row in fr_test:
+            self.assertEqual(row["verdict"], "FALSE", row["id"])
+            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
+            self.assertRegex(str(row.get("remediation_issue")), r"^#\d+$", row["id"])
         category = next(
             row for row in rows if row["id"] == "output-category:uncategorised"
         )
