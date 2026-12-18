@@ -83,7 +83,7 @@ use super::render;
 /// refused `seat_not_bound`, the facts blocks stated precisely, and the terminal assistant turn
 /// records `meta.position_id`); the model is unchanged, so this is a spec re-pin, not a model
 /// edit.
-pub const SPEC_V2_SHA256: &str = "67e2e2838854b5d522ba3e45d8fd2305b1ad55daf868e356a703c15062ae7439";
+pub const SPEC_V2_SHA256: &str = "b54f41052e2966a40f398be41004a8670f1c0c10a6a561dbf48bfea81906ce8c";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
