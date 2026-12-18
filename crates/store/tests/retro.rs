@@ -1315,3 +1315,41 @@ async fn a_duplicate_retro_close_returns_conflict_and_leaves_one_kata_candidate(
         "the settled close opened no orphan candidate"
     );
 }
+
+/// A finding that carries a statement but no inline evidence is satisfied by the lesson already
+/// keyed to it in the cadence (its lesson was proposed separately with its evidence): the retro
+/// closes and no duplicate lesson is inserted.
+#[tokio::test]
+async fn a_statement_only_finding_closes_on_its_keyed_lesson() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    open(&db, &f).await;
+    let existing = lesson(&db, &f, "F-1").await;
+    findings(
+        &db,
+        &f,
+        json!([{"key": "F-1", "statement": "the deploy took four tries"}]),
+    )
+    .await;
+    close(&db, &f)
+        .await
+        .expect("a keyed lesson satisfies the statement-only finding");
+    let rows: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM lesson WHERE tenant_id = $1 AND cadence_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(f.cadence)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the cadence lessons");
+    assert_eq!(rows, vec![existing], "no new lesson was inserted");
+    let closed: bool = sqlx::query_scalar(
+        "SELECT coalesce((meta->>'retro_closed')::boolean, false) FROM card
+          WHERE tenant_id = $1 AND meta->>'cadence_id' = $2 LIMIT 1",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.cadence.to_string())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the card");
+    assert!(closed, "the retro closed");
+}

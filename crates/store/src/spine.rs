@@ -5807,12 +5807,14 @@ pub async fn close_retro_tx(
         // keys, so no two blank-key rows collide on the empty string. The effective key is
         // kept only for presence matching.
         let trimmed_key = key.trim();
-        // Legacy key-only satisfaction: a finding recorded with only a non-blank key is
-        // satisfied by the lesson already keyed to it in this cadence. This check runs before
-        // completeness validation, and only for the key-only shape; a finding that carries a
-        // statement or evidence is validated below and is never skipped by a blank-key lesson
-        // sharing its statement.
-        if statement.is_empty() && empty_evidence && !trimmed_key.is_empty() {
+        // A finding whose non-blank key is already carried by a lesson in this cadence is
+        // satisfied by that lesson (for example a key-only finding, or a finding whose lesson
+        // was already proposed separately with its evidence under the same finding key), so no
+        // inline statement/evidence is required and no duplicate is inserted. The check matches
+        // the trimmed key within this cadence only: a blank-key lesson sharing the statement, or
+        // a lesson in another cadence, still goes through completeness and independent-evidence
+        // validation below.
+        if !trimmed_key.is_empty() {
             let key_present: bool = sqlx::query_scalar(
                 "SELECT EXISTS (
                     SELECT 1 FROM lesson
