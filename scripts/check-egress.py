@@ -73,6 +73,7 @@ ALLOW: dict[str, str] = {
     "crates/actions/src/integrations/audio.rs": "declared transport: integration",
     "crates/actions/src/integrations/convert.rs": "declared transport: integration",
     "crates/actions/src/integrations/external.rs": "declared transport: integration",
+    "crates/actions/src/artifact_store.rs": "declared transport: verified coding job artifact fetch for documents.store_artifact",
     "crates/actions/src/integrations/github.rs": "declared transport: integration",
     # conveyor#2971: GitHub App credential — App JWT signing and installation-token mint/cache
     # with a bounded client and no redirects; the token is the GitHub integration's credential.
