@@ -5,9 +5,12 @@
 
 mod blog_support;
 
+use std::collections::HashSet;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use axum::response::IntoResponse;
 use base64::Engine as _;
 use conveyor_actions::integrations::github::{GitHub, GitHubError, RepoRef};
 use conveyor_actions::integrations::github_app::{
@@ -358,4 +361,412 @@ fn no_new_required_global_env_for_credentials() {
         sources.github_api_base,
         IntegrationSources::DEFAULT_GITHUB_API
     );
+}
+
+#[derive(Clone, Debug)]
+struct RecordedCall {
+    method: String,
+    path: String,
+    bearer: Option<String>,
+    status: u16,
+}
+
+/// A token endpoint plus a repository ref read that accepts only issued tokens not marked
+/// revoked, or rejects every repository request when configured. Calls record bearer and status.
+#[derive(Clone, Default)]
+struct AuthStub {
+    mints: Arc<std::sync::Mutex<usize>>,
+    revoked: Arc<std::sync::Mutex<HashSet<String>>>,
+    reject_all: Arc<AtomicBool>,
+    calls: Arc<std::sync::Mutex<Vec<RecordedCall>>>,
+    mint_delay: Arc<std::sync::Mutex<Duration>>,
+}
+
+impl AuthStub {
+    async fn start() -> (String, AuthStub) {
+        let stub = AuthStub::default();
+        let app = axum::Router::new()
+            .route(
+                "/app/installations/{id}/access_tokens",
+                axum::routing::post(auth_mint),
+            )
+            .route(
+                "/repos/{owner}/{repo}/git/ref/heads/{branch}",
+                axum::routing::get(auth_branch_head),
+            )
+            .with_state(stub.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind auth stub");
+        let address = listener.local_addr().expect("auth stub address");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        (format!("http://{address}"), stub)
+    }
+
+    fn mints(&self) -> usize {
+        *self.mints.lock().expect("stub mints")
+    }
+
+    fn revoke(&self, token: &str) {
+        self.revoked
+            .lock()
+            .expect("stub revoked")
+            .insert(token.to_owned());
+    }
+
+    fn reject_all(&self) {
+        self.reject_all.store(true, Ordering::SeqCst);
+    }
+
+    fn set_mint_delay(&self, millis: u64) {
+        *self.mint_delay.lock().expect("stub delay") = Duration::from_millis(millis);
+    }
+
+    fn calls(&self) -> Vec<RecordedCall> {
+        self.calls.lock().expect("stub calls").clone()
+    }
+
+    fn repo_calls(&self) -> Vec<RecordedCall> {
+        self.calls()
+            .into_iter()
+            .filter(|call| call.method == "GET" && call.path == "/repos/o/r/git/ref/heads/main")
+            .collect()
+    }
+
+    fn mint_calls(&self) -> Vec<RecordedCall> {
+        self.calls()
+            .into_iter()
+            .filter(|call| call.method == "POST" && call.path.ends_with("/access_tokens"))
+            .collect()
+    }
+
+    fn record(&self, method: &str, path: &str, bearer: Option<String>, status: u16) {
+        self.calls.lock().expect("stub calls").push(RecordedCall {
+            method: method.to_owned(),
+            path: path.to_owned(),
+            bearer,
+            status,
+        });
+    }
+}
+
+fn bearer_header(headers: &axum::http::HeaderMap) -> Option<String> {
+    headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned)
+}
+
+async fn auth_mint(
+    axum::extract::State(stub): axum::extract::State<AuthStub>,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
+    let delay = *stub.mint_delay.lock().expect("stub delay");
+    if !delay.is_zero() {
+        tokio::time::sleep(delay).await;
+    }
+    let number = {
+        let mut mints = stub.mints.lock().expect("stub mints");
+        *mints += 1;
+        *mints
+    };
+    stub.record("POST", uri.path(), bearer_header(&headers), 201);
+    axum::Json(serde_json::json!({"token": format!("token-{number}")})).into_response()
+}
+
+async fn auth_branch_head(
+    axum::extract::State(stub): axum::extract::State<AuthStub>,
+    axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
+    let bearer = bearer_header(&headers);
+    let token = bearer
+        .as_deref()
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .unwrap_or_default();
+    let rejected = stub.reject_all.load(Ordering::SeqCst)
+        || stub.revoked.lock().expect("stub revoked").contains(token)
+        || !(1..=stub.mints()).any(|number| token == format!("token-{number}"));
+    if rejected {
+        stub.record("GET", uri.path(), bearer, 401);
+        return (
+            axum::http::StatusCode::UNAUTHORIZED,
+            axum::Json(serde_json::json!({"message": "Bad credentials"})),
+        )
+            .into_response();
+    }
+    stub.record("GET", uri.path(), bearer, 200);
+    axum::Json(serde_json::json!({"object": {"sha": "base-commit", "type": "commit"}}))
+        .into_response()
+}
+
+/// @verify=GA.13 — a 401 on a cached installation token invalidates the cache, mints once and
+/// retries the original request once.
+#[tokio::test]
+async fn a_401_with_a_cached_token_invalidates_and_retries_once() {
+    let (base, stub) = AuthStub::start().await;
+    let github = GitHub::with_credential(
+        &blog_support::app_credential_json(),
+        &base,
+        Some("131797507"),
+    )
+    .expect("the App credential builds a client");
+    assert_eq!(
+        github
+            .branch_head(&repo(), "main")
+            .await
+            .expect("initial read"),
+        "base-commit"
+    );
+    assert_eq!(stub.mints(), 1, "the first call mints token-1");
+    assert_eq!(
+        stub.repo_calls()
+            .last()
+            .expect("branch call")
+            .bearer
+            .as_deref(),
+        Some("Bearer token-1")
+    );
+
+    stub.revoke("token-1");
+    assert_eq!(
+        github
+            .branch_head(&repo(), "main")
+            .await
+            .expect("the retried read succeeds"),
+        "base-commit"
+    );
+    assert_eq!(
+        stub.mints(),
+        2,
+        "the rejected cached token is replaced by one fresh mint"
+    );
+    let repo_calls = stub.repo_calls();
+    let sequence: Vec<(Option<&str>, u16)> = repo_calls
+        .iter()
+        .map(|call| (call.bearer.as_deref(), call.status))
+        .collect();
+    assert_eq!(
+        sequence,
+        vec![
+            (Some("Bearer token-1"), 200),
+            (Some("Bearer token-1"), 401),
+            (Some("Bearer token-2"), 200),
+        ],
+        "401 with cached token-1 is retried once with the freshly minted token-2"
+    );
+
+    // The cache now holds token-2, not the rejected token-1.
+    assert_eq!(
+        github
+            .branch_head(&repo(), "main")
+            .await
+            .expect("cached fresh read"),
+        "base-commit"
+    );
+    assert_eq!(stub.mints(), 2, "the fresh token is cached");
+    assert_eq!(
+        stub.repo_calls()
+            .last()
+            .expect("cached call")
+            .bearer
+            .as_deref(),
+        Some("Bearer token-2")
+    );
+}
+
+/// @verify=GA.14 — a second 401 on the freshly minted token surfaces without a retry loop.
+#[tokio::test]
+async fn a_401_on_the_fresh_token_surfaces_without_a_retry_loop() {
+    let (base, stub) = AuthStub::start().await;
+    stub.reject_all();
+    let github = GitHub::with_credential(&blog_support::app_credential_json(), &base, None)
+        .expect("the App credential builds a client");
+    let error = github
+        .branch_head(&repo(), "main")
+        .await
+        .expect_err("the second 401 surfaces");
+    assert!(
+        matches!(error, GitHubError::Unauthorized),
+        "expected Unauthorized, got {error:?}"
+    );
+    let repo_calls = stub.repo_calls();
+    assert_eq!(repo_calls.len(), 2, "one original request plus one retry");
+    assert_eq!(stub.mints(), 2, "one initial mint plus one fresh mint");
+    let sequence: Vec<(Option<&str>, u16)> = repo_calls
+        .iter()
+        .map(|call| (call.bearer.as_deref(), call.status))
+        .collect();
+    assert_eq!(
+        sequence,
+        vec![(Some("Bearer token-1"), 401), (Some("Bearer token-2"), 401),],
+        "a freshly minted token's 401 is surfaced, never retried again"
+    );
+}
+
+/// @verify=GA.15 — a PAT 401 is not retried and mints no installation token.
+#[tokio::test]
+async fn a_pat_401_is_not_retried() {
+    let (base, stub) = AuthStub::start().await;
+    stub.reject_all();
+    let github = GitHub::with_credential("ghp_pat_token", &base, None)
+        .expect("a raw token builds a static client");
+    let error = github
+        .branch_head(&repo(), "main")
+        .await
+        .expect_err("the PAT 401 surfaces");
+    assert!(
+        matches!(error, GitHubError::Unauthorized),
+        "expected Unauthorized, got {error:?}"
+    );
+    let repo_calls = stub.repo_calls();
+    assert_eq!(repo_calls.len(), 1, "a PAT 401 is not retried");
+    assert_eq!(
+        repo_calls[0].bearer.as_deref(),
+        Some("Bearer ghp_pat_token")
+    );
+    assert!(
+        stub.mint_calls().is_empty(),
+        "a PAT never calls the installation-token endpoint"
+    );
+}
+
+/// @verify=GA.16 — concurrent 401s share refresh safely without deadlock.
+#[tokio::test]
+async fn concurrent_401s_share_refresh_without_deadlock() {
+    let (base, stub) = AuthStub::start().await;
+    stub.set_mint_delay(25);
+    let github = GitHub::with_credential(&blog_support::app_credential_json(), &base, None)
+        .expect("the App credential builds a client");
+    assert_eq!(
+        github
+            .branch_head(&repo(), "main")
+            .await
+            .expect("prime cache"),
+        "base-commit"
+    );
+    assert_eq!(stub.mints(), 1);
+    stub.revoke("token-1");
+
+    let mut tasks = Vec::new();
+    for _ in 0..4 {
+        let github = github.clone();
+        tasks.push(tokio::spawn(async move {
+            github.branch_head(&repo(), "main").await
+        }));
+    }
+    for task in tasks {
+        let head = tokio::time::timeout(Duration::from_secs(5), task)
+            .await
+            .expect("concurrent refresh must not deadlock")
+            .expect("join the request task")
+            .expect("every retried request succeeds");
+        assert_eq!(head, "base-commit");
+    }
+
+    let repo_calls = stub.repo_calls();
+    let rejected = repo_calls.iter().filter(|call| call.status == 401).count();
+    let succeeded = repo_calls.iter().filter(|call| call.status == 200).count();
+    assert!(
+        (1..=4).contains(&rejected),
+        "each concurrent request either hits stale token-1 (401) or the fresh cache: {rejected}"
+    );
+    assert_eq!(
+        succeeded, 5,
+        "the prime read plus each of the four requests succeed once"
+    );
+    assert!(
+        repo_calls
+            .iter()
+            .filter(|call| call.status == 401)
+            .all(|call| call.bearer.as_deref() == Some("Bearer token-1")),
+        "only the revoked token-1 may be rejected"
+    );
+    let mints_after_race = stub.mints();
+    assert!(
+        mints_after_race >= 2,
+        "a fresh token is minted after token-1 is revoked"
+    );
+    assert!(
+        mints_after_race <= 1 + rejected,
+        "each 401 refreshes at most once: {mints_after_race} mints for {rejected} rejections"
+    );
+
+    let before = stub.mints();
+    assert_eq!(
+        github
+            .branch_head(&repo(), "main")
+            .await
+            .expect("post-race cached read"),
+        "base-commit"
+    );
+    assert_eq!(
+        stub.mints(),
+        before,
+        "the cache holds a fresh token that the next call reuses without minting"
+    );
+}
+
+/// @verify=GA.17 — refreshing a stale token preserves a newer cached token.
+#[tokio::test]
+async fn refreshing_a_stale_token_preserves_a_newer_cached_token() {
+    let (base, stub) = AuthStub::start().await;
+    let app = GitHubApp::with_signer("2333879", "131797507", &base, |_| Ok(vec![1u8; 256]));
+    assert_eq!(
+        app.installation_token().await.expect("initial mint"),
+        "token-1"
+    );
+    assert_eq!(
+        app.refresh_token("token-1")
+            .await
+            .expect("refresh stale token-1"),
+        "token-2"
+    );
+    assert_eq!(stub.mints(), 2);
+    assert_eq!(
+        app.refresh_token("token-1")
+            .await
+            .expect("stale refresh reuses the newer cached token"),
+        "token-2"
+    );
+    assert_eq!(
+        stub.mints(),
+        2,
+        "a stale refresh must neither mint nor clobber the newer cached token"
+    );
+    assert_eq!(
+        app.installation_token().await.expect("cached token"),
+        "token-2"
+    );
+
+    assert_eq!(
+        app.refresh_token("token-2")
+            .await
+            .expect("refresh current token-2"),
+        "token-3"
+    );
+    assert_eq!(stub.mints(), 3);
+    app.invalidate_token("token-2").await;
+    assert_eq!(
+        app.installation_token()
+            .await
+            .expect("unrelated invalidation leaves the cache"),
+        "token-3"
+    );
+    assert_eq!(
+        stub.mints(),
+        3,
+        "invalidating a non-current token leaves the cache intact"
+    );
+    app.invalidate_token("token-3").await;
+    assert_eq!(
+        app.installation_token()
+            .await
+            .expect("current token invalidated and re-minted"),
+        "token-4"
+    );
+    assert_eq!(stub.mints(), 4);
 }
