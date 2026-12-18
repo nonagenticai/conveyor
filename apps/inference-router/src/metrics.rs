@@ -657,6 +657,72 @@ pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration) {
     .record(elapsed.as_secs_f64());
 }
 
+// ── guarded deterministic-hint enforce canary ────────────────────────────────────────────────
+//
+// Operational families, never pre-seeded: provider names come from the catalog and every other
+// label is a closed set (reason/outcome/fallback boolean), never a tenant or request value.
+
+/// Count one canary dispatch attempt for `provider` (the provider the canary chose to call).
+pub fn record_hint_canary_attempt(provider: &str) {
+    counter!(
+        "inference_router_hint_canary_attempts_total",
+        "provider" => provider.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one completion served through the canary path, with whether the serving provider
+/// answered only after falling back from the canary provider.
+pub fn record_hint_canary_served(provider: &str, fallback: bool) {
+    counter!(
+        "inference_router_hint_canary_served_total",
+        "provider" => provider.to_owned(),
+        "fallback" => if fallback { "true" } else { "false" }
+    )
+    .increment(1);
+}
+
+/// Count one fallback from the canary provider `from` to the provider `to` that served instead.
+pub fn record_hint_canary_fallback(from: &str, to: &str) {
+    counter!(
+        "inference_router_hint_canary_fallbacks_total",
+        "from" => from.to_owned(),
+        "to" => to.to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one canary-path error under its bounded classification.
+pub fn record_hint_canary_error(provider: &str, reason: &str) {
+    counter!(
+        "inference_router_hint_canary_errors_total",
+        "provider" => provider.to_owned(),
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}
+
+/// Observe one canary-path attempt's wall clock; `outcome` is `ok` | `error` | `empty` |
+/// `empty_result`. The provider label lets the scrape compute p50/p95 per provider.
+pub fn record_hint_canary_latency(provider: &str, outcome: &str, elapsed: Duration) {
+    histogram!(
+        "inference_router_hint_canary_latency_seconds",
+        "provider" => provider.to_owned(),
+        "outcome" => outcome.to_owned()
+    )
+    .record(elapsed.as_secs_f64());
+}
+
+/// Count one request the guard refused from entering the canary, keyed by the bounded guard
+/// reason (`route_hint::CanarySkip::as_str` or a router-side availability reason).
+pub fn record_hint_canary_skipped(reason: &str) {
+    counter!(
+        "inference_router_hint_canary_skipped_total",
+        "reason" => reason.to_owned()
+    )
+    .increment(1);
+}
+
 /// Count one catalog reload outcome (`applied`, `unchanged`, `rejected`).
 pub fn record_catalog_reload(outcome: &str) {
     counter!(
