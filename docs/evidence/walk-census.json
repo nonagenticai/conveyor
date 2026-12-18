@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-18",
-    "git_sha": "d65e71004259eb6d2e828a51698ba58956335713",
+    "git_sha": "d9665f49b782bb4597cd0a6f4764f439faae8952",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1176,
-    "attrs": 1062,
+    "actions": 1179,
+    "attrs": 1065,
     "manual": 114
   },
   "provenance": {
-    "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "fe1f8f11d4cbb6472863fa36bc5c5509d21cfd5cb61d37d00964b1b9e8541d3a",
-    "actions_json_sha256": "fd7454d4e15e51dd2d8ade94630e777850719d0161d818a5ae014b524a15e797",
-    "scope_map_entries": 83
+    "app_sha256": "7c8b0a308cc599f74387eb3fe846e66a89ab3bd8d95912e0cf2103abdea69f97",
+    "actions_sha256": "b1856288d72e7c14c48b52245c95c29ce8ccefc3dd933e7a814ba70e796b2b26",
+    "actions_json_sha256": "b4c5b14717fe7d315ca5b4c41dba941f1d30769db98795fd7c11d3c12844c521",
+    "scope_map_entries": 84
   },
   "routes": [
     {
@@ -13425,6 +13425,36 @@
       "status": "absent"
     },
     {
+      "name": "project_requests.definition_start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "project_requests.definition_synthesize",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "requests:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "project_requests.get",
       "source": "attr",
       "kind": "internal",
@@ -16606,6 +16636,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "studio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "surfaces.show",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "conversations:read"
       ],
       "metadata_complete": true,
       "status": "absent"
