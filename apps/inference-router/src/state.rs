@@ -1,10 +1,12 @@
 //! Shared application state.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::http::HeaderMap;
 use sqlx::PgPool;
+use tokio::sync::Notify;
 
 use crate::admin_auth::{AdminVerifier, production_source};
 use crate::auth::{self, CallerIdentity, Introspector};
@@ -46,6 +48,78 @@ impl Default for AppDeps {
     }
 }
 
+/// Tracks background tasks spawned off a response body (stream finalisation, unopened-stream and
+/// disconnect ledger writes) so graceful shutdown can wait for them before the runtime exits.
+#[derive(Clone, Default)]
+pub struct InflightTracker {
+    inner: Arc<InflightTrackerInner>,
+}
+
+#[derive(Default)]
+struct InflightTrackerInner {
+    pending: AtomicUsize,
+    idle: Notify,
+}
+
+impl InflightTracker {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Number of tracked tasks that have not completed.
+    pub fn pending(&self) -> usize {
+        self.inner.pending.load(Ordering::SeqCst)
+    }
+
+    /// Spawn `future` on the current runtime and track it until completion. Returns `false` when
+    /// there is no current Tokio runtime, in which case nothing was spawned.
+    pub fn spawn<F>(&self, future: F) -> bool
+    where
+        F: std::future::Future<Output = ()> + Send + 'static,
+    {
+        let Ok(handle) = tokio::runtime::Handle::try_current() else {
+            return false;
+        };
+        self.inner.pending.fetch_add(1, Ordering::SeqCst);
+        let guard = InflightGuard {
+            inner: Arc::clone(&self.inner),
+        };
+        handle.spawn(async move {
+            let _guard = guard;
+            future.await;
+        });
+        true
+    }
+
+    /// Wait until no tracked task is pending, up to `timeout`. Returns `true` when idle.
+    pub async fn wait_idle(&self, timeout: Duration) -> bool {
+        let deadline = tokio::time::Instant::now() + timeout;
+        loop {
+            let notified = self.inner.idle.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            if self.inner.pending.load(Ordering::SeqCst) == 0 {
+                return true;
+            }
+            if tokio::time::timeout_at(deadline, notified).await.is_err() {
+                return self.inner.pending.load(Ordering::SeqCst) == 0;
+            }
+        }
+    }
+}
+
+struct InflightGuard {
+    inner: Arc<InflightTrackerInner>,
+}
+
+impl Drop for InflightGuard {
+    fn drop(&mut self) {
+        if self.inner.pending.fetch_sub(1, Ordering::SeqCst) == 1 {
+            self.inner.idle.notify_waiters();
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct AppState {
     config: Arc<Config>,
@@ -53,6 +127,7 @@ pub struct AppState {
     introspector: Arc<Introspector>,
     deps: Arc<AppDeps>,
     admin: Arc<AdminVerifier>,
+    stream_tasks: InflightTracker,
 }
 
 impl AppState {
@@ -96,6 +171,7 @@ impl AppState {
             introspector: Arc::new(introspector),
             deps: Arc::new(deps),
             admin,
+            stream_tasks: InflightTracker::new(),
         }
     }
 
@@ -169,6 +245,12 @@ impl AppState {
 
     pub fn deps(&self) -> &AppDeps {
         &self.deps
+    }
+
+    /// The tracker for background stream-finalisation tasks, cloned by the spawner and awaited by
+    /// graceful shutdown.
+    pub fn stream_tasks(&self) -> InflightTracker {
+        self.stream_tasks.clone()
     }
 
     /// The `/api/admin/*` verifier. Every admin handler calls it before doing anything else.
