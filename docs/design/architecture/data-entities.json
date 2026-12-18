@@ -8845,6 +8845,36 @@
       "definition": "A time-boxed approved deviation from a compliance control or obligation, with residual risk, compensating control, approval link and closure record.",
       "owner": "conveyor-architecture-data-owner",
       "steward": "conveyor-architecture-data-steward"
+    },
+    {
+      "term": "autonomy",
+      "definition": "Autonomy level requested on a project request (off, assist, approval or automatic).",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "autonomy_ceiling",
+      "definition": "Autonomy ceiling for a programme or project (off, assist, approval or automatic).",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "complexity",
+      "definition": "Estimated complexity of a project request (low, moderate, high or unknown).",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "objective",
+      "definition": "Stated objective of a project request.",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "size_estimate",
+      "definition": "Estimated size of a project request (xs, s, m, l or xl).",
+      "owner": "conveyor-delivery-data-owner",
+      "steward": "conveyor-delivery-data-steward"
     }
   ],
   "external_stores": [
@@ -24052,6 +24082,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
           "to": "project",
           "kind": "foreign_key"
         }
@@ -24209,6 +24243,49 @@
           "constraints": [],
           "definition": "Free-form JSON metadata attached to the Conversation row.",
           "glossary_term": "meta",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_kind",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((subject_kind IS NULL) = (subject_id IS NULL))",
+            "check: (subject_kind IS NULL OR subject_kind IN ('project', 'programme', 'portfolio', 'card', 'approval', 'meeting', 'project_request'))"
+          ],
+          "definition": "Kind of the polymorphic subject the Conversation row is anchored to (project, programme, portfolio, card, approval, meeting or project_request); set together with `subject_id`.",
+          "glossary_term": "subject_kind",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "subject_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((subject_kind IS NULL) = (subject_id IS NULL))"
+          ],
+          "definition": "Identifier of the polymorphic subject row the Conversation row is anchored to; set together with `subject_kind`.",
+          "glossary_term": "subject_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "position_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references position(id)"
+          ],
+          "definition": "Identifier of the referenced `position` row (the seat) the Conversation row is bound to; null for the generic copilot.",
+          "glossary_term": "position_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -47333,6 +47410,20 @@
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "autonomy_ceiling",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (autonomy_ceiling IS NULL OR autonomy_ceiling IN ('off', 'assist', 'approval', 'automatic'))"
+          ],
+          "definition": "Autonomy ceiling for the Programme row (off, assist, approval or automatic); null leaves existing behaviour unchanged.",
+          "glossary_term": "autonomy_ceiling",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -48734,6 +48825,20 @@
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "autonomy_ceiling",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (autonomy_ceiling IS NULL OR autonomy_ceiling IN ('off', 'assist', 'approval', 'automatic'))"
+          ],
+          "definition": "Autonomy ceiling for the Project row (off, assist, approval or automatic); null leaves existing behaviour unchanged.",
+          "glossary_term": "autonomy_ceiling",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
         }
       ]
     },
@@ -49887,6 +49992,14 @@
       "notes": "",
       "relationships": [
         {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "conversation",
+          "kind": "foreign_key"
+        },
+        {
           "to": "project",
           "kind": "foreign_key"
         }
@@ -50030,6 +50143,143 @@
           "constraints": [],
           "definition": "Timestamp of the last update to the Project request row.",
           "glossary_term": "updated_at",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "conversation_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references conversation(id)"
+          ],
+          "definition": "Identifier of the referenced `conversation` row that produced the Project request row.",
+          "glossary_term": "conversation_id",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "requested_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "Identifier of the `app_user` row that requested the Project request row.",
+          "glossary_term": "requested_by",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "objective",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Stated objective of the Project request row.",
+          "glossary_term": "objective",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "size_estimate",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (size_estimate IS NULL OR size_estimate IN ('xs', 's', 'm', 'l', 'xl'))"
+          ],
+          "definition": "Estimated size of the Project request row: xs, s, m, l or xl; null until set.",
+          "glossary_term": "size_estimate",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "complexity",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (complexity IS NULL OR complexity IN ('low', 'moderate', 'high', 'unknown'))"
+          ],
+          "definition": "Estimated complexity of the Project request row: low, moderate, high or unknown; null until set.",
+          "glossary_term": "complexity",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "autonomy",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: (autonomy IS NULL OR autonomy IN ('off', 'assist', 'approval', 'automatic'))"
+          ],
+          "definition": "Requested autonomy level for the promoted scope of the Project request row: off, assist, approval or automatic; null until set.",
+          "glossary_term": "autonomy",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "outputs",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'[]'::jsonb",
+          "constraints": [],
+          "definition": "JSON array of expected outputs for the Project request row.",
+          "glossary_term": "outputs",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": false,
+          "default": "'opened'",
+          "constraints": [
+            "check: (stage IN ('opened', 'clarifying', 'scoping', 'proposed', 'accepted', 'declined'))"
+          ],
+          "definition": "Intake stage of the Project request row: opened, clarifying, scoping, proposed, accepted or declined.",
+          "glossary_term": "stage",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "scope_kind",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((scope_kind IS NULL) = (scope_id IS NULL))",
+            "check: (scope_kind IS NULL OR scope_kind IN ('programme', 'project'))"
+          ],
+          "definition": "Kind of the promoted target of the Project request row (programme or project); set together with `scope_id`.",
+          "glossary_term": "scope_kind",
+          "owner": "conveyor-delivery-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "scope_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ((scope_kind IS NULL) = (scope_id IS NULL))"
+          ],
+          "definition": "Identifier of the polymorphic programme or project the Project request row is scoped to; set together with `scope_kind`.",
+          "glossary_term": "scope_id",
           "owner": "conveyor-delivery-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"

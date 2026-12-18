@@ -903,6 +903,17 @@ mod tests {
                 // action until its output status is terminal (0216_process_step_wait_kind.sql;
                 // renumbered after main's 0202-0215 set at the 2026-12-17 merge).
                 (216, "process step wait kind".to_owned()),
+                // S1 conversation surface: the conversation's subject anchor (subject_kind +
+                // subject_id, set together or both NULL) and seat binding (position_id)
+                // (0217_conversation_surface.sql).
+                (217, "conversation surface".to_owned()),
+                // S1 intake: project_request conversation link, requester, objective, size,
+                // complexity, autonomy, outputs, stage and promoted-scope columns
+                // (0218_project_request_intake.sql).
+                (218, "project request intake".to_owned()),
+                // S1 D-C: the nullable autonomy ceiling on programme and project
+                // (0219_autonomy_ceiling.sql).
+                (219, "autonomy ceiling".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
