@@ -380,37 +380,97 @@ def convener_declaration(role_agents: dict[str, dict]) -> dict[str, list[str]]:
     return declared
 
 
+def _meta_named_types(raw) -> set[str] | None:
+    """The meeting-type names a store meta field carries (`*` is a wildcard, kept as-is)."""
+    if isinstance(raw, str):
+        return {raw.strip()}
+    if isinstance(raw, list):
+        return {value.strip() for value in raw if isinstance(value, str)}
+    return None
+
+
 def meta_convenes(meta, types: list[str]) -> bool:
-    """Whether a binding meta names every `types` meeting type (store::meetings::binding_convenes)."""
+    """Whether a binding meta names every `types` meeting type (store::meetings::binding_convenes).
+
+    `meta.convener_meeting_types` is canonical. Only when that key is absent does the store fall
+    back to the legacy `meta.authority` spelling (a string/array naming the meeting type too);
+    once `convener_meeting_types` is present it is authoritative and `authority` is ignored for
+    convening.
+    """
     if not isinstance(meta, dict):
         return False
-    raw = meta.get("convener_meeting_types")
-    if isinstance(raw, str):
-        named = {raw.strip()}
-    elif isinstance(raw, list):
-        named = {value.strip() for value in raw if isinstance(value, str)}
+    if "convener_meeting_types" in meta:
+        named = _meta_named_types(meta.get("convener_meeting_types"))
     else:
+        named = _meta_named_types(meta.get("authority"))
+    if named is None:
         return False
     return all(kind in named or "*" in named for kind in types)
 
 
 def merged_convener_meta(meta, types: list[str]) -> dict:
-    """The binding's existing meta with the declared convener right set (other keys preserved)."""
+    """The binding's existing meta with the declared convener right unioned in.
+
+    Other meta keys (including the run-action `authority` allowlist) are preserved untouched;
+    an existing `convener_meeting_types` (string or list shape) is unioned with the declared
+    types rather than overwritten, preserving order and dropping duplicates.
+    """
     merged = dict(meta) if isinstance(meta, dict) else {}
-    merged["convener_meeting_types"] = list(types)
+    raw = merged.get("convener_meeting_types")
+    if isinstance(raw, str):
+        values = [raw]
+    elif isinstance(raw, list):
+        values = raw
+    else:
+        values = []
+    unioned: list[str] = []
+    for value in values:
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped and stripped not in unioned:
+                unioned.append(stripped)
+    for kind in types:
+        if kind not in unioned:
+            unioned.append(kind)
+    merged["convener_meeting_types"] = unioned
     return merged
 
 
-def pending_binding_gate(call, binding_id: str) -> str | None:
-    """The pending `job_bindings.create` activation gate the successor binding opened, if any."""
+def _all_approvals(call) -> list[dict]:
+    """Every approval the action surface exposes, newest first.
+
+    `approvals.list` flattens `PageIn`, so the cursor and limit ride at the top level (a nested
+    `page` object is ignored and the default limit of 50 would silently truncate the scan).
+    """
+    collected: list[dict] = []
+    cursor = None
+    while True:
+        payload: dict = {"limit": 200}
+        if cursor is not None:
+            payload["cursor"] = cursor
+        body = call("approvals.list", payload)
+        collected.extend(row for row in rows(body) if isinstance(row, dict))
+        out = body.get("output", body) if isinstance(body, dict) else body
+        cursor = out.get("next_cursor") if isinstance(out, dict) else None
+        if not cursor:
+            break
+    return collected
+
+
+def binding_gate(call, binding_id: str) -> dict | None:
+    """The newest `job_bindings.create` activation gate naming `binding_id`, any status.
+
+    The gate records the binding id in `meta.job_binding_id`; `approvals.list` projects
+    `meta.description` (`Activate job binding <id> — ...`), which is how the binding is matched.
+    """
     if not binding_id:
         return None
-    body = call("approvals.list", {"status": "pending", "page": {"limit": 200}})
-    for row in rows(body):
+    for row in _all_approvals(call):
         if row.get("gate") != "job_bindings.create":
             continue
-        if binding_id in (row.get("description") or ""):
-            return row.get("id")
+        description = row.get("description")
+        if isinstance(description, str) and binding_id in description.split():
+            return row
     return None
 
 
@@ -421,7 +481,9 @@ def apply_convener_wiring(call, role_agents: dict[str, dict], jobs: list[dict]) 
     a binding is never born live: the convention-consistent write is a successor binding through
     `job_bindings.create` carrying the active binding's pin and the merged meta. The activation
     gate that create opens is left for a human approver — this script never decides it. An
-    active binding whose newest active row already convenes every declared type is untouched.
+    active binding whose newest active row already convenes every declared type is untouched;
+    a successor draft whose activation gate is terminal (rejected/expired/voided) is reported as
+    `binding_gate_<status>` and not re-matched or respawned.
     """
     jobs_by_key = {row["key"]: row for row in jobs if row.get("key")}
     recorded: list[dict] = []
@@ -457,17 +519,37 @@ def apply_convener_wiring(call, role_agents: dict[str, dict], jobs: list[dict]) 
             None,
         )
         if pending is not None:
-            recorded.append(
-                {
-                    "agent_key": key,
-                    "job_key": key,
-                    "status": "pending_activation",
-                    "binding_id": pending.get("id"),
-                    "supersedes": (newest_active or {}).get("id"),
-                    "approval_id": pending_binding_gate(call, pending.get("id") or ""),
-                    "convener_meeting_types": types,
-                }
-            )
+            gate = binding_gate(call, pending.get("id") or "")
+            gate_status = gate.get("status") if isinstance(gate, dict) else None
+            gate_id = gate.get("id") if isinstance(gate, dict) else None
+            if gate_status in (None, "pending"):
+                recorded.append(
+                    {
+                        "agent_key": key,
+                        "job_key": key,
+                        "status": "pending_activation",
+                        "binding_id": pending.get("id"),
+                        "supersedes": (newest_active or {}).get("id"),
+                        "approval_id": gate_id,
+                        "convener_meeting_types": types,
+                    }
+                )
+            else:
+                # The successor draft's activation gate is terminal (e.g. rejected, expired,
+                # voided). Record the refusal and leave the draft untouched: this script never
+                # decides a gate, and it does not respawn a fresh successor on every run after a
+                # human rejection.
+                recorded.append(
+                    {
+                        "agent_key": key,
+                        "job_key": key,
+                        "status": f"binding_gate_{gate_status}",
+                        "binding_id": pending.get("id"),
+                        "supersedes": (newest_active or {}).get("id"),
+                        "approval_id": gate_id,
+                        "convener_meeting_types": types,
+                    }
+                )
             continue
         if newest_active is None:
             # No executor configuration exists to carry forward; a binding is never invented.
@@ -495,6 +577,7 @@ def apply_convener_wiring(call, role_agents: dict[str, dict], jobs: list[dict]) 
         successor_id = successor.get("id")
         if not successor_id:
             fail(f"{key}: job_bindings.create returned no successor binding id: {created}")
+        gate = binding_gate(call, successor_id)
         recorded.append(
             {
                 "agent_key": key,
@@ -502,7 +585,7 @@ def apply_convener_wiring(call, role_agents: dict[str, dict], jobs: list[dict]) 
                 "status": "pending_activation",
                 "binding_id": successor_id,
                 "supersedes": newest_active["id"],
-                "approval_id": pending_binding_gate(call, successor_id),
+                "approval_id": gate.get("id") if isinstance(gate, dict) else None,
                 "convener_meeting_types": types,
             }
         )
@@ -590,7 +673,7 @@ def main() -> None:
 
     # S5.2: the manager convener right (`seed/role-agents.json` `convener_meeting_types`) is
     # reconciled onto each manager job's active binding through the deployed action surface.
-    jobs = rows(call("job_catalogue.list", {"page": {"limit": 200}}))
+    jobs = rows(call("job_catalogue.list", {"limit": 200}))
     recorded_convener = apply_convener_wiring(call, role_agents, jobs)
 
     # conveyor#2591/#2658: the repository-touching process agents of `seed/processes/types/*.yaml` that declare
@@ -728,12 +811,22 @@ def main() -> None:
     pending_convener = sum(
         1 for row in recorded_convener if row.get("status") == "pending_activation"
     )
+    closed_convener = sum(
+        1
+        for row in recorded_convener
+        if str(row.get("status") or "").startswith("binding_gate_")
+    )
     print(
         f"OK: {len(recorded)} role texts applied, {len(recorded_process_agents)} process agents "
         f"reconciled, {len(applied_grants)} grants applied"
         + (f", {len(pending_grants)} pending_live" if pending_grants else "")
         + f", {wired_convener} convener binding(s) wired"
         + (f", {pending_convener} convener successor(s) pending activation" if pending_convener else "")
+        + (
+            f", {closed_convener} convener successor(s) activation gate closed"
+            if closed_convener
+            else ""
+        )
         + f"; evidence {evidence_dir}"
     )
 
