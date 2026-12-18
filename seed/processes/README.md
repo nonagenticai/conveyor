@@ -43,8 +43,8 @@ definition with the published version using canonical JSON (object-key order and
 order are ignored, and process steps are position-ordered). An unchanged key is untouched; a changed
 key gets one new published version and the prior version is retired; a second run creates nothing.
 A key with an unpublished draft is refused rather than overwritten, and the reconcile is
-tenant-scoped and never runs automatically. Unlike `--process-catalogue`, the flag is valid only
-with an explicit `--tenant`.
+tenant-scoped and never runs automatically. Like `--process-catalogue`, the flag requires an
+explicit `--tenant`.
 
 ## Files
 

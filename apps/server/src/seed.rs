@@ -96,7 +96,7 @@ pub async fn reconcile_process_catalogue(
     seed_catalogue(pool, Some(tenant_slug)).await?;
     conveyor_store::process_seed::reconcile_all(pool, tenant)
         .await
-        .map_err(|error| SeedError::Catalogue(format!("seed/processes reconcile: {error}")))
+        .map_err(|error| SeedError::ProcessReconcile(error.to_string()))
 }
 
 /// Rewrite a named tenant's agents that name unserved model aliases to `local-llm`.

@@ -1611,6 +1611,138 @@ async fn reconcile_refuses_when_an_unpublished_draft_is_in_the_way() {
     .await
     .expect("workflow versions after refusal");
     assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0], (1, "published".to_owned(), stale));
-    assert_eq!(rows[1], (2, "draft".to_owned(), draft));
+    assert_eq!(rows[0], (1, "published".to_owned(), stale.clone()));
+    assert_eq!(rows[1], (2, "draft".to_owned(), draft.clone()));
+
+    // A process draft in the way is refused too, leaving the published process and draft intact.
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let flow = catalogue
+        .workflows
+        .iter()
+        .find(|workflow| workflow.key == key)
+        .expect("flow.card-brief is embedded");
+    sqlx::query("DELETE FROM workflow WHERE tenant_id = $1 AND key = $2 AND status = 'draft'")
+        .bind(seed.tenant)
+        .bind(key)
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the workflow draft");
+    sqlx::query(
+        "UPDATE workflow SET definition = $3
+          WHERE tenant_id = $1 AND key = $2 AND status = 'published'",
+    )
+    .bind(seed.tenant)
+    .bind(key)
+    .bind(&flow.definition)
+    .execute(&db.super_pool)
+    .await
+    .expect("restore the published workflow");
+
+    let process_key = "development_bug_fix.READY";
+    let stale_input = serde_json::json!({"stale": true});
+    sqlx::query(
+        "UPDATE process_step SET input_template = $3
+          WHERE tenant_id = $1
+            AND process_id = (SELECT id FROM process
+                               WHERE tenant_id = $1 AND key = $2
+                                 AND status = 'published')
+            AND position = 1",
+    )
+    .bind(seed.tenant)
+    .bind(process_key)
+    .bind(&stale_input)
+    .execute(&db.super_pool)
+    .await
+    .expect("make the published process stale");
+    sqlx::query(
+        "INSERT INTO process (tenant_id, key, title, version)
+         VALUES ($1, $2, 'Draft process', 2)",
+    )
+    .bind(seed.tenant)
+    .bind(process_key)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert a process draft");
+
+    let process_error = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect_err("a process draft refuses reconcile");
+    match &process_error {
+        ProcessSeedError::DraftInWay {
+            kind, key: refused, ..
+        } => {
+            assert_eq!(kind, "process");
+            assert_eq!(refused, process_key);
+        }
+        other => panic!("expected DraftInWay, got {other:?}"),
+    }
+    let process_rows: Vec<(i64, String)> = sqlx::query_as(
+        "SELECT version, status FROM process
+          WHERE tenant_id = $1 AND key = $2 ORDER BY version",
+    )
+    .bind(seed.tenant)
+    .bind(process_key)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("process versions after refusal");
+    assert_eq!(
+        process_rows,
+        vec![(1, "published".to_owned()), (2, "draft".to_owned())]
+    );
+    let published_input: serde_json::Value = sqlx::query_scalar(
+        "SELECT input_template FROM process_step
+          WHERE tenant_id = $1
+            AND process_id = (SELECT id FROM process
+                               WHERE tenant_id = $1 AND key = $2
+                                 AND status = 'published')
+            AND position = 1",
+    )
+    .bind(seed.tenant)
+    .bind(process_key)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("published process input after refusal");
+    assert_eq!(published_input, stale_input);
+
+    // A never-published workflow key with an existing draft is refused rather than given a second
+    // draft and published over the tenant's draft.
+    let unpublished_key = "flow.card-note";
+    sqlx::query("DELETE FROM workflow WHERE tenant_id = $1 AND key = $2")
+        .bind(seed.tenant)
+        .bind(unpublished_key)
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the published workflow to model a never-published key");
+    sqlx::query(
+        "INSERT INTO workflow (tenant_id, key, title, version, definition)
+         VALUES ($1, $2, 'Draft only', 1, $3)",
+    )
+    .bind(seed.tenant)
+    .bind(unpublished_key)
+    .bind(&draft)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert a draft for a never-published workflow key");
+    let never_error = process_seed::reconcile_all(&db.runtime, tenant)
+        .await
+        .expect_err("a never-published draft refuses reconcile");
+    match &never_error {
+        ProcessSeedError::DraftInWay {
+            kind, key: refused, ..
+        } => {
+            assert_eq!(kind, "workflow");
+            assert_eq!(refused, unpublished_key);
+        }
+        other => panic!("expected DraftInWay, got {other:?}"),
+    }
+    let untouched: (i64, String) = sqlx::query_as(
+        "SELECT version, status FROM workflow
+          WHERE tenant_id = $1 AND key = $2",
+    )
+    .bind(seed.tenant)
+    .bind(unpublished_key)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the never-published draft remains");
+    assert_eq!(untouched, (1, "draft".to_owned()));
 }

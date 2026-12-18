@@ -2091,6 +2091,22 @@ async fn apply_process(
 
     let draft_id = match &published {
         None => {
+            let draft_exists: bool = sqlx::query_scalar(
+                "SELECT EXISTS (
+                    SELECT 1 FROM process
+                     WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&process.key)
+            .fetch_one(&mut *conn)
+            .await?;
+            if draft_exists {
+                return Err(ProcessSeedError::DraftInWay {
+                    file: context.file.to_owned(),
+                    kind: "process".to_owned(),
+                    key: process.key.clone(),
+                });
+            }
             let draft = process::create_draft_tx(
                 conn,
                 tenant,
@@ -2259,23 +2275,21 @@ async fn apply_workflows(
         if !create {
             continue;
         }
-        if published.is_some() {
-            let draft_exists: bool = sqlx::query_scalar(
-                "SELECT EXISTS (
-                    SELECT 1 FROM workflow
-                     WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
-            )
-            .bind(tenant.as_uuid())
-            .bind(&spec.key)
-            .fetch_one(&mut *conn)
-            .await?;
-            if draft_exists {
-                return Err(ProcessSeedError::DraftInWay {
-                    file: file.to_owned(),
-                    kind: "workflow".to_owned(),
-                    key: spec.key.clone(),
-                });
-            }
+        let draft_exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM workflow
+                 WHERE tenant_id = $1 AND key = $2 AND status = 'draft')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&spec.key)
+        .fetch_one(&mut *conn)
+        .await?;
+        if draft_exists {
+            return Err(ProcessSeedError::DraftInWay {
+                file: file.to_owned(),
+                kind: "workflow".to_owned(),
+                key: spec.key.clone(),
+            });
         }
         let draft = workflow_store::create_draft_tx(
             conn,
