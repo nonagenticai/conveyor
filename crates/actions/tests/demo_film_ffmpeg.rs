@@ -177,6 +177,32 @@ async fn make_clip(path: &Path) {
     .await;
 }
 
+/// A solid-colour H.264 yuv420p clip, two seconds long at the given shape.
+async fn make_solid_clip(path: &Path, colour: &str, width: u32, height: u32) {
+    run_ffmpeg(&[
+        "-y".to_owned(),
+        "-hide_banner".to_owned(),
+        "-loglevel".to_owned(),
+        "error".to_owned(),
+        "-f".to_owned(),
+        "lavfi".to_owned(),
+        "-i".to_owned(),
+        format!("color=c={colour}:s={width}x{height}:d=2.0:r=30"),
+        "-c:v".to_owned(),
+        "libx264".to_owned(),
+        "-preset".to_owned(),
+        "veryfast".to_owned(),
+        "-crf".to_owned(),
+        "23".to_owned(),
+        "-pix_fmt".to_owned(),
+        "yuv420p".to_owned(),
+        "-frames:v".to_owned(),
+        "60".to_owned(),
+        path.display().to_string(),
+    ])
+    .await;
+}
+
 /// A two-second 440 Hz narration WAV, 48 kHz stereo 16-bit PCM.
 async fn make_narration(path: &Path) {
     run_ffmpeg(&[
@@ -899,6 +925,165 @@ async fn real_ffmpeg_demo_film_burn_in_and_custom_loudness() {
     assert!(
         true_peak <= -2.0,
         "the master's true peak {true_peak} dBTP stays at or below the -2.0 dBTP ceiling"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// FILM-X.3 — a real ffmpeg demo film fading from a blue chapter to a red chapter lasts
+/// d1 + d2 - 0.5 s, blends the transition's midpoint frame, keeps H.264 + AAC streams, and shifts
+/// marks and captions onto the overlapped timeline.
+// @verify=FILM-X.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn real_ffmpeg_demo_film_transition_shortens_duration_and_blends() {
+    let _serial = SERIAL.lock().await;
+    let dir = scratch("transition");
+    let blue_path = dir.join("blue.mp4");
+    let red_path = dir.join("red.mp4");
+    let narration_path = dir.join("narration.wav");
+    make_solid_clip(&blue_path, "0x1e6fd9", 640, 360).await;
+    make_solid_clip(&red_path, "0xd94a1e", 640, 360).await;
+    make_narration(&narration_path).await;
+    let blue_bytes = std::fs::read(&blue_path).expect("read the blue clip fixture");
+    let red_bytes = std::fs::read(&red_path).expect("read the red clip fixture");
+    let narration_bytes = std::fs::read(&narration_path).expect("read the narration fixture");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let blue_id = upload(&running, "blue clip", "video/mp4", &blue_bytes).await;
+    let red_id = upload(&running, "red clip", "video/mp4", &red_bytes).await;
+    let narration_id = upload(&running, "narration", "audio/wav", &narration_bytes).await;
+
+    let worker = spawn_media_worker(&pg, seeded.tenant);
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "chapters": [
+                    {
+                        "kind": "clip",
+                        "source": blue_id,
+                        "seconds": 2.0,
+                        "narration": {"audio_document": narration_id},
+                        "captions": "Blue chapter",
+                        "marks": [{"key": "blue", "at_seconds": 1.0}],
+                    },
+                    {
+                        "kind": "clip",
+                        "source": red_id,
+                        "seconds": 2.0,
+                        "transition": "fade",
+                        "narration": {"audio_document": narration_id},
+                        "captions": "Red chapter",
+                        "marks": [{"key": "red", "at_seconds": 0.5}],
+                    },
+                ],
+                "output": {"width": 640, "height": 360, "fps": 30},
+            }),
+        ),
+    )
+    .await;
+    worker.abort();
+    let outcome = outcome.expect("produce.demo_film completes with a fade transition");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+
+    let output = &outcome.body["output"];
+    let expected_duration = output["duration_s"]
+        .as_f64()
+        .unwrap_or_else(|| panic!("the film duration: {}", outcome.body));
+    assert!(
+        (expected_duration - 3.5).abs() < 0.01,
+        "two 2 s chapters with a 0.5 s fade last 3.5 s, got {expected_duration}: {}",
+        outcome.body
+    );
+    // Marks shift with the overlap: chapter 1 starts at 1.5 s, so its +0.5 s mark lands at 2.0 s.
+    let marks = output["marks"].as_array().expect("marks");
+    assert_eq!(marks.len(), 2, "{marks:?}");
+    assert_eq!(marks[0]["key"], json!("blue"));
+    assert!(
+        (marks[0]["at_seconds"].as_f64().unwrap() - 1.0).abs() < 0.01,
+        "{marks:?}"
+    );
+    assert_eq!(marks[1]["key"], json!("red"));
+    assert!(
+        (marks[1]["at_seconds"].as_f64().unwrap() - 2.0).abs() < 0.01,
+        "{marks:?}"
+    );
+
+    let film_id = output["film_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .unwrap_or_else(|| panic!("the film document id: {}", outcome.body));
+    let film_bytes = document_bytes(&pg, seeded.tenant, film_id).await;
+    let probe = probe_bytes(&dir, "transition", &film_bytes).await;
+    let streams = probe["streams"].as_array().expect("ffprobe streams");
+    let video = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("video"))
+        .unwrap_or_else(|| panic!("a video stream: {probe}"));
+    assert_eq!(video["codec_name"], json!("h264"), "{probe}");
+    let audio = streams
+        .iter()
+        .find(|stream| stream["codec_type"] == json!("audio"))
+        .unwrap_or_else(|| panic!("an audio stream: {probe}"));
+    assert_eq!(audio["codec_name"], json!("aac"), "{probe}");
+    assert_eq!(audio["sample_rate"], json!("48000"), "{probe}");
+    assert_eq!(audio["channels"], json!(2), "{probe}");
+    let actual_duration: f64 = probe["format"]["duration"]
+        .as_str()
+        .expect("the container duration")
+        .parse()
+        .expect("a numeric duration");
+    assert!(
+        (actual_duration - expected_duration).abs() <= 1.0 / 30.0 + 1e-6,
+        "the film lasts {actual_duration} s, expected {expected_duration} s ±1 frame: {probe}"
+    );
+
+    // The midpoint of the [1.5, 2.0] s fade blends the blue and red chapters.
+    let film_path = dir.join("transition-film.mp4");
+    std::fs::write(&film_path, &film_bytes).expect("write the film for frame decode");
+    let first = frame_rgb(&film_path, 0.5).await;
+    let second = frame_rgb(&film_path, 3.0).await;
+    let midpoint = frame_rgb(&film_path, 1.75).await;
+    let center = |rgb: &[u8]| -> [u8; 3] {
+        let offset = ((360 / 2) * 640 + (640 / 2)) * 3;
+        [rgb[offset], rgb[offset + 1], rgb[offset + 2]]
+    };
+    let first = center(&first);
+    let second = center(&second);
+    let midpoint = center(&midpoint);
+    eprintln!("transition pixels: first {first:?}, midpoint {midpoint:?}, second {second:?}");
+    assert!(
+        first[2] > 140 && first[0] < 110,
+        "the first chapter is blue: {first:?}"
+    );
+    assert!(
+        second[0] > 140 && second[2] < 110,
+        "the second chapter is red: {second:?}"
+    );
+    assert!(
+        midpoint[0] > 60 && midpoint[2] > 60,
+        "the fade midpoint blends both chapters: {midpoint:?}"
+    );
+
+    // The SRT sidecar: chapter 0's cue ends where the fade begins (1.5 s); chapter 1 runs to 3.5 s.
+    let srt_id = output["captions_srt_document_id"]
+        .as_str()
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .unwrap_or_else(|| panic!("the srt caption document id: {}", outcome.body));
+    let srt = String::from_utf8(document_bytes(&pg, seeded.tenant, srt_id).await)
+        .expect("the SRT sidecar is UTF-8");
+    assert!(
+        srt.contains("00:00:00,000 --> 00:00:01,500"),
+        "the first cue ends at the transition start: {srt}"
+    );
+    assert!(
+        srt.contains("00:00:01,500 --> 00:00:03,500"),
+        "the second cue starts at the overlapped chapter start: {srt}"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

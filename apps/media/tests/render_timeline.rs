@@ -22,7 +22,7 @@ use conveyor_media::timeline;
 use conveyor_media::timeline::captions::{self, Format};
 use conveyor_media::timeline::plan::{
     CaptionMode, Clip, Cue, Edl, Plan, Segment, Settings, TICKS_PER_SECOND, Track, TrackKind,
-    Transform, Word,
+    Transform, Transition, Word,
 };
 use serde_json::json;
 
@@ -295,6 +295,7 @@ fn segment(index: u32, edl: Edl, settings: &Settings, seconds: u64) -> Segment {
         end_ticks: (index as u64 + 1) * seconds * TICKS_PER_SECOND,
         key: Plan::segment_key(settings, &edl).expect("the segment key"),
         cached_input: None,
+        transition_in: None,
         edl,
     }
 }
@@ -1327,4 +1328,214 @@ async fn a_short_peaky_narration_masters_to_the_contract() {
         "the master peaks at {:.2} dBTP, above the −1 dBTP ceiling",
         delivered.true_peak_db
     );
+}
+
+/// FILM-X.4 — a plan whose second segment declares a 45 000-tick `transition_in` renders a
+/// cross-segment xfade: two 2 s segments overlap to 3.5 s, the midpoint frame blends both
+/// pictures and the audio stream is present; invalid transition plans are refused at validation.
+// @verify=FILM-X.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cross_segment_xfade_joins_segments() {
+    if !process::available("ffmpeg") {
+        eprintln!("ffmpeg not installed; skipping the end-to-end case");
+        return;
+    }
+    let config = scratch("xfade");
+    colour_clip(&config.work_dir, "blue.mp4", "0x1e6fd9", 320, 180, 30, 2.0).await;
+    colour_clip(&config.work_dir, "red.mp4", "0xd94a1e", 320, 180, 30, 2.0).await;
+    tone(&config.work_dir, "tone.wav", 2.0).await;
+
+    let settings = Settings {
+        width: 320,
+        height: 180,
+        fps: 30,
+        sample_rate: 48_000,
+        name: Some("xfade.mp4".to_string()),
+        caption_mode: CaptionMode::Cue,
+        ..Settings::default()
+    };
+    let build_edl = |source: &str| Edl {
+        tracks: vec![
+            Track {
+                kind: TrackKind::Video,
+                muted: false,
+                hidden: false,
+                clips: vec![clip(source, 2)],
+            },
+            Track {
+                kind: TrackKind::Audio,
+                muted: false,
+                hidden: false,
+                clips: vec![clip("tone.wav", 2)],
+            },
+        ],
+        captions: vec![],
+    };
+    let make_segment =
+        |index: u32, source: &str, start: u64, transition_in: Option<Transition>| -> Segment {
+            let edl = build_edl(source);
+            Segment {
+                index,
+                start_ticks: start,
+                end_ticks: start + 2 * TICKS_PER_SECOND,
+                key: Plan::segment_key(&settings, &edl).expect("the segment key"),
+                cached_input: None,
+                transition_in,
+                edl,
+            }
+        };
+    let fade = || Transition {
+        kind: "fade".to_string(),
+        duration_ticks: 45_000,
+    };
+    let first = make_segment(0, "blue.mp4", 0, None);
+    let second = make_segment(1, "red.mp4", 2 * TICKS_PER_SECOND - 45_000, Some(fade()));
+    let plan = json!({
+        "schema": "studio.render-plan/1",
+        "settings": settings.clone(),
+        "sources": [
+            {"name": "blue.mp4"},
+            {"name": "red.mp4"},
+            {"name": "tone.wav"}
+        ],
+        "segments": [first, second],
+    });
+    let result = render_plan(&config, &plan, "xfade.mp4")
+        .await
+        .expect("the xfade plan renders");
+    assert_eq!(result["status"], json!("completed"));
+    assert!(
+        (result["duration_seconds"].as_f64().unwrap_or_default() - 3.5).abs() < 0.15,
+        "the overlapped render lasts 3.5 s: {}",
+        result["duration_seconds"]
+    );
+    let output = config.out_dir.join("xfade.mp4");
+    let first_pixel = pixel(&output, 0.5, 160, 90).await;
+    let second_pixel = pixel(&output, 3.0, 160, 90).await;
+    let midpoint = pixel(&output, 1.75, 160, 90).await;
+    eprintln!(
+        "xfade pixels: first {first_pixel:?}, midpoint {midpoint:?}, second {second_pixel:?}"
+    );
+    assert!(
+        first_pixel[2] > 120 && first_pixel[0] < 100,
+        "the first segment is blue: {first_pixel:?}"
+    );
+    assert!(
+        second_pixel[0] > 120 && second_pixel[2] < 100,
+        "the second segment is red: {second_pixel:?}"
+    );
+    assert!(
+        midpoint[0] > 50 && midpoint[2] > 50,
+        "the midpoint frame blends both segments: {midpoint:?}"
+    );
+    // The joined film carries a decodable audio stream (the two tones crossfaded by 0.5 s).
+    let audio = process::run(
+        "ffmpeg",
+        &strings(&[
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            &output.display().to_string(),
+            "-map",
+            "0:a:0",
+            "-f",
+            "null",
+            "-",
+        ]),
+    )
+    .await
+    .expect("ffmpeg runs");
+    assert!(
+        audio.ok(),
+        "the joined film carries a decodable audio stream: {}",
+        audio.tail()
+    );
+
+    // Validation refusals: a transition on segment 0, an overlap over half the shorter segment,
+    // an unknown transition kind, and a transition that does not overlap by its exact duration.
+    let sources = json!([
+        {"name": "blue.mp4"},
+        {"name": "red.mp4"},
+        {"name": "tone.wav"}
+    ]);
+    let cases: Vec<(serde_json::Value, &str)> = vec![
+        (
+            json!({
+                "schema": "studio.render-plan/1",
+                "settings": settings.clone(),
+                "sources": sources.clone(),
+                "segments": [
+                    make_segment(0, "blue.mp4", 0, Some(fade())),
+                    make_segment(1, "red.mp4", 2 * TICKS_PER_SECOND - 45_000, Some(fade())),
+                ],
+            }),
+            "segment 0 cannot declare a transition_in",
+        ),
+        (
+            json!({
+                "schema": "studio.render-plan/1",
+                "settings": settings.clone(),
+                "sources": sources.clone(),
+                "segments": [
+                    make_segment(0, "blue.mp4", 0, None),
+                    make_segment(
+                        1,
+                        "red.mp4",
+                        2 * TICKS_PER_SECOND - 100_000,
+                        Some(Transition {
+                            kind: "fade".to_string(),
+                            duration_ticks: 100_000,
+                        }),
+                    ),
+                ],
+            }),
+            "exceeds half the shorter adjacent segment",
+        ),
+        (
+            json!({
+                "schema": "studio.render-plan/1",
+                "settings": settings.clone(),
+                "sources": sources.clone(),
+                "segments": [
+                    make_segment(0, "blue.mp4", 0, None),
+                    make_segment(
+                        1,
+                        "red.mp4",
+                        2 * TICKS_PER_SECOND - 45_000,
+                        Some(Transition {
+                            kind: "bogus".to_string(),
+                            duration_ticks: 45_000,
+                        }),
+                    ),
+                ],
+            }),
+            "transition_not_supported",
+        ),
+        (
+            json!({
+                "schema": "studio.render-plan/1",
+                "settings": settings.clone(),
+                "sources": sources.clone(),
+                "segments": [
+                    make_segment(0, "blue.mp4", 0, None),
+                    make_segment(1, "red.mp4", 2 * TICKS_PER_SECOND, Some(fade())),
+                ],
+            }),
+            "overlap the previous segment by exactly its duration",
+        ),
+    ];
+    for (index, (plan, expected)) in cases.iter().enumerate() {
+        let error = render_plan(&config, plan, &format!("invalid-{index}.mp4"))
+            .await
+            .expect_err("the invalid transition plan is refused");
+        assert!(
+            error.to_string().contains(*expected),
+            "expected {expected:?} in {error}"
+        );
+        assert!(
+            !config.out_dir.join(format!("invalid-{index}.mp4")).exists(),
+            "no output is written for an invalid plan"
+        );
+    }
 }
