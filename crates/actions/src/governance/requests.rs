@@ -569,14 +569,13 @@ async fn project_requests_update(
             let trimmed = raw.trim();
             if trimmed.is_empty() {
                 Some(None)
+            } else if !SCOPE_KINDS.contains(&trimmed) {
+                return Err(invalid(
+                    "scope_kind",
+                    "invalid_value",
+                    "scope_kind must be programme or project",
+                ));
             } else {
-                if !SCOPE_KINDS.contains(&trimmed) {
-                    return Err(invalid(
-                        "scope_kind",
-                        "invalid_value",
-                        "scope_kind must be programme or project",
-                    ));
-                }
                 Some(Some(trimmed.to_owned()))
             }
         }

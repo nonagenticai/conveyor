@@ -962,7 +962,7 @@ fn url_is_allowed(url: &str) -> bool {
         return true;
     }
     if let Some(rest) = url.strip_prefix('/') {
-        return !(rest.starts_with('/') || rest.starts_with('\\'));
+        return !rest.starts_with('/') && !rest.starts_with('\\');
     }
     false
 }

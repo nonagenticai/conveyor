@@ -2198,13 +2198,12 @@ async fn resolve_autonomy_scope(
                     return Err(ActionError::internal());
                 }
             };
-            if let Some(conversation) = conversation {
-                if let Err(error) =
+            if let Some(conversation) = conversation
+                && let Err(error) =
                     scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await
-                {
-                    let _ = tx.rollback().await;
-                    return Err(error);
-                }
+            {
+                let _ = tx.rollback().await;
+                return Err(error);
             }
         }
     }

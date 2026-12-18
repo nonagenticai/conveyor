@@ -358,7 +358,8 @@ async fn append_ask_turn_tx(
     let event = store::copilot::conversation_turn_event(&turn, Some(link.card_id), Some(run_id));
     store::outbox::append(&mut *conn, tenant, &event)
         .await
-        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))
+        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    Ok(())
 }
 
 /// S7.2: return the bound run's answer to the asking conversation, in the run-finish transaction.

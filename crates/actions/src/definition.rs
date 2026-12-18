@@ -1859,8 +1859,8 @@ async fn project_requests_definition_synthesize(
                 &NewAsset {
                     kind,
                     key: format!("definition-{}-{}", kind_str, record.id.simple()),
-                    title: title.clone(),
-                    body: body.clone(),
+                    title,
+                    body,
                     project_id: record.project_id,
                     owner_user_id: None,
                     phase_code: None,

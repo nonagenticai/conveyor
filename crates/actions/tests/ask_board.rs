@@ -269,10 +269,10 @@ async fn stub_router() -> String {
     });
     let client = reqwest::Client::new();
     for _ in 0..200 {
-        if let Ok(response) = client.get(format!("{base}/health")).send().await {
-            if response.status().is_success() {
-                return base;
-            }
+        if let Ok(response) = client.get(format!("{base}/health")).send().await
+            && response.status().is_success()
+        {
+            return base;
         }
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
