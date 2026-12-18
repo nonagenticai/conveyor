@@ -453,9 +453,11 @@ async fn a_recipe_surface_audit_inventories_the_recipe_and_persists_section_iden
     .await
     .expect("the recipe audit run");
 
-    let bodies = bodies.lock().expect("captured requests");
-    assert_eq!(bodies.len(), 1, "one bounded model call");
-    let sent = bodies[0].to_string();
+    let sent = {
+        let bodies = bodies.lock().expect("captured requests");
+        assert_eq!(bodies.len(), 1, "one bounded model call");
+        bodies[0].to_string()
+    };
     assert!(
         sent.contains(template) && sent.contains("recipe:recipe_probe@1#1"),
         "the inventory carries the recipe section and its location: {sent}"
@@ -464,7 +466,6 @@ async fn a_recipe_surface_audit_inventories_the_recipe_and_persists_section_iden
         sent.contains(&format!("recipe_probe@1 sha256:{expected_sha}")),
         "the inventory carries the section identity: {sent}"
     );
-    drop(bodies);
 
     let row: (
         String,
