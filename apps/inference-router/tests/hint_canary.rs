@@ -3,7 +3,7 @@
 
 mod common;
 
-use std::net::{SocketAddr, TcpListener};
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -830,9 +830,7 @@ async fn hc6_5xx_falls_back_to_pgx_with_attribution() {
 /// @verify=HC.7
 #[tokio::test]
 async fn hc7_connect_failure_falls_back_to_pgx() {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind dead port");
-    let dead = listener.local_addr().expect("dead address");
-    drop(listener);
+    let dead: SocketAddr = "127.0.0.1:1".parse().expect("dead address");
     let pgx = start_provider("pgx-local", 200, Duration::ZERO).await;
     let recorder = Arc::new(Recorder::default());
     let state = state_with(
