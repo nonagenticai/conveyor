@@ -28,9 +28,11 @@ text-identical refuses.
 
 An `issue:<n>` carrier must be an OPEN issue (#3042): `--seed-out` prefers OPEN qualified issues over
 CLOSED ones (a `state` is read case-insensitively from each `--issues` entry; `MERGED` counts as
-closed) and refuses an item whose selected carrier is not OPEN; `--check` loads the issue registry
-(`--registry`, default `docs/design/data/issues.json` when present) and exits 1, naming the
-review, item and carrier, when a carrier issue is CLOSED or absent from the registry.
+closed) and refuses an item whose selected carrier is not OPEN; `--check` resolves carrier state
+from the issue registry (`--registry`, default `docs/design/data/issues.json` when present) first,
+then the offline owners supplement (`--owners`, default `docs/evidence/closure-open-owners.json`
+when present, for open owner units created after the registry snapshot), and exits 1, naming the
+review, item and carrier, when a carrier issue is CLOSED in the registry or absent from both.
 
 `--outputs` defaults to `docs/design/docs` (the built design pack).  When the pack is absent the
 seed's own structure is still validated and a named SKIP says the text match could not run; in the
@@ -55,6 +57,7 @@ import tempfile
 DEFAULT_SEED = os.path.join("docs", "evidence", "closure-open-items.json")
 DEFAULT_OUTPUTS = os.path.join("docs", "design", "docs")
 DEFAULT_REGISTRY = os.path.join("docs", "design", "data", "issues.json")
+DEFAULT_OWNERS = os.path.join("docs", "evidence", "closure-open-owners.json")
 SCHEMA = 1
 
 # A carrier is exactly one token.  No concatenation, no empty reason.
@@ -71,7 +74,7 @@ def issue_is_open(state: object) -> bool:
 
 
 def load_registry_states(path: str) -> dict[int, object]:
-    """Issue number -> state from the offline issue registry (`issue-registry/v1`)."""
+    """Issue number -> state from the offline issue registry or owners supplement."""
     with open(path, encoding="utf-8") as handle:
         document = json.load(handle)
     rows = document.get("issues") if isinstance(document, dict) else document
@@ -87,6 +90,19 @@ def load_registry_states(path: str) -> dict[int, object]:
             continue
         states[number] = row.get("state")
     return states
+
+
+def resolve_carrier_state(
+    number: int,
+    registry_states: dict[int, object] | None,
+    owner_states: dict[int, object] | None,
+) -> tuple[object, str | None]:
+    """State and source for one issue carrier: registry first, then the owners supplement."""
+    if registry_states is not None and number in registry_states:
+        return registry_states[number], "registry"
+    if owner_states is not None and number in owner_states:
+        return owner_states[number], "owners supplement"
+    return None, None
 
 
 # The reviews the sweep established as already closed or unrecoverable: their published output id
@@ -319,6 +335,7 @@ def check(
     outputs_dir: str | None,
     explicit_seed: bool,
     registry_path: str | None = None,
+    owners_path: str | None = None,
 ) -> int:
     try:
         seed = load_seed(seed_path)
@@ -332,6 +349,13 @@ def check(
             registry_states = load_registry_states(registry_path)
         except (OSError, ValueError) as exc:
             print(f"FAIL: issue registry unreadable: {exc}", file=sys.stderr)
+            return 2
+    owner_states: dict[int, object] | None = None
+    if owners_path is not None:
+        try:
+            owner_states = load_registry_states(owners_path)
+        except (OSError, ValueError) as exc:
+            print(f"FAIL: owners supplement unreadable: {exc}", file=sys.stderr)
             return 2
 
     errors: list[str] = []
@@ -442,18 +466,18 @@ def check(
             if problem:
                 errors.append(f"FAIL: {review} :: {label} :: {problem}")
                 continue
-            if registry_states is not None and carrier.startswith("issue:"):
+            if (registry_states is not None or owner_states is not None) and carrier.startswith("issue:"):
                 number = int(carrier.split(":", 1)[1])
-                state = registry_states.get(number)
+                state, source = resolve_carrier_state(number, registry_states, owner_states)
                 if state is None:
                     errors.append(
                         f"FAIL: {review} :: {label} :: carrier {carrier} is absent from "
-                        f"the registry {registry_path}"
+                        f"the registry and owners supplement"
                     )
                 elif not issue_is_open(state):
                     errors.append(
                         f"FAIL: {review} :: {label} :: carrier {carrier} is {state} in "
-                        f"the registry, not OPEN"
+                        f"the {source}, not OPEN"
                     )
 
     for line in errors:
@@ -543,6 +567,8 @@ def build_seed(
     outputs_dir: str,
     issues_path: str | None,
     ledger_path: str | None = DEFAULT_SEED,
+    registry_states: dict[int, object] | None = None,
+    owner_states: dict[int, object] | None = None,
 ) -> tuple[dict, list[str]]:
     reviews = load_reviews(outputs_dir)
     issues: list[dict] = []
@@ -552,14 +578,21 @@ def build_seed(
         if not isinstance(issues, list):
             raise ValueError(f"{issues_path}: expected a JSON list of issues")
     committed = committed_carriers(ledger_path)
-    states: dict[int, object] = {}
+    snapshot_states: dict[int, object] = {}
     for issue in issues:
         if not isinstance(issue, dict) or "number" not in issue:
             continue
         try:
-            states[int(issue["number"])] = issue.get("state")
+            snapshot_states[int(issue["number"])] = issue.get("state")
         except (TypeError, ValueError):
             continue
+    have_resolver = registry_states is not None or owner_states is not None
+
+    def state_of(number: int) -> object:
+        if have_resolver:
+            state, _source = resolve_carrier_state(number, registry_states, owner_states)
+            return state
+        return snapshot_states.get(number)
 
     uncarried: list[str] = []
     rows: list[dict] = []
@@ -569,7 +602,7 @@ def build_seed(
         review_id = review["review"]
         qualified = issue_qualifications(issues, review_id)
         numbers = [number for _, number in qualified]
-        open_numbers = [number for number in numbers if issue_is_open(states.get(number))]
+        open_numbers = [number for number in numbers if issue_is_open(state_of(number))]
         ranks = {number: rank for rank, number in qualified}
         citations_by_item = [
             [int(number) for number in re.findall(r"#(\d+)", text)]
@@ -589,7 +622,7 @@ def build_seed(
                     chosen = next((n for n in citations if n in numbers), numbers[0])
                     uncarried.append(
                         f"UNCARRIED {review_id} :: {text} :: selected carrier issue "
-                        f"#{chosen} is not OPEN (state {states.get(chosen)!r})"
+                        f"#{chosen} is not OPEN (state {state_of(chosen)!r})"
                     )
                     continue
                 chosen = next((n for n in citations if n in open_numbers), open_numbers[0])
@@ -602,13 +635,13 @@ def build_seed(
                 carrier = f"issue:{chosen}"
             elif citations:
                 open_citations = [
-                    n for n in citations if issue_is_open(states.get(n))
+                    n for n in citations if issue_is_open(state_of(n))
                 ]
                 if not open_citations:
                     chosen = citations[0]
                     uncarried.append(
                         f"UNCARRIED {review_id} :: {text} :: selected carrier issue "
-                        f"#{chosen} is not OPEN (state {states.get(chosen)!r})"
+                        f"#{chosen} is not OPEN (state {state_of(chosen)!r})"
                     )
                     continue
                 chosen = open_citations[0]
@@ -632,10 +665,10 @@ def build_seed(
                     continue
                 if carrier.startswith("issue:"):
                     number = int(carrier.split(":", 1)[1])
-                    if not issue_is_open(states.get(number)):
+                    if not issue_is_open(state_of(number)):
                         uncarried.append(
                             f"UNCARRIED {review_id} :: {text} :: selected carrier issue "
-                            f"#{number} is not OPEN (state {states.get(number)!r})"
+                            f"#{number} is not OPEN (state {state_of(number)!r})"
                         )
                         continue
                 evidence = (
@@ -672,12 +705,32 @@ def seed_out(
     outputs_dir: str,
     issues_path: str | None,
     registry_path: str | None = None,
+    owners_path: str | None = None,
 ) -> int:
     if not os.path.isdir(outputs_dir):
         print(f"FAIL: no design pack at {outputs_dir}", file=sys.stderr)
         return 2
+    registry_states: dict[int, object] | None = None
+    if registry_path is not None:
+        try:
+            registry_states = load_registry_states(registry_path)
+        except (OSError, ValueError) as exc:
+            print(f"FAIL: issue registry unreadable: {exc}", file=sys.stderr)
+            return 2
+    owner_states: dict[int, object] | None = None
+    if owners_path is not None:
+        try:
+            owner_states = load_registry_states(owners_path)
+        except (OSError, ValueError) as exc:
+            print(f"FAIL: owners supplement unreadable: {exc}", file=sys.stderr)
+            return 2
     try:
-        seed, uncarried = build_seed(outputs_dir, issues_path)
+        seed, uncarried = build_seed(
+            outputs_dir,
+            issues_path,
+            registry_states=registry_states,
+            owner_states=owner_states,
+        )
     except (OSError, ValueError) as exc:
         print(f"FAIL: cannot build the ledger: {exc}", file=sys.stderr)
         return 2
@@ -690,12 +743,7 @@ def seed_out(
             file=sys.stderr,
         )
         return 1
-    if registry_path is not None:
-        try:
-            registry_states = load_registry_states(registry_path)
-        except (OSError, ValueError) as exc:
-            print(f"FAIL: issue registry unreadable: {exc}", file=sys.stderr)
-            return 2
+    if registry_states is not None or owner_states is not None:
         invalid: list[str] = []
         for row in seed["reviews"]:
             for entry in row["items"]:
@@ -703,17 +751,19 @@ def seed_out(
                 if not carrier.startswith("issue:"):
                     continue
                 number = int(carrier.split(":", 1)[1])
-                state = registry_states.get(number)
+                state, source = resolve_carrier_state(
+                    number, registry_states, owner_states
+                )
                 label = normalise(entry.get("text", ""))
                 if state is None:
                     invalid.append(
                         f"FAIL: {row['review']} :: {label} :: carrier {carrier} is "
-                        f"absent from the registry {registry_path}"
+                        f"absent from the registry and owners supplement"
                     )
                 elif not issue_is_open(state):
                     invalid.append(
                         f"FAIL: {row['review']} :: {label} :: carrier {carrier} is "
-                        f"{state} in the registry, not OPEN"
+                        f"{state} in the {source}, not OPEN"
                     )
         if invalid:
             for line in invalid:
@@ -935,6 +985,67 @@ def self_test() -> int:
                 f"review, item and carrier: code={code} message={message!r}"
             )
 
+        # OWNER.4 (#3042 adjustment): the offline owners supplement carries open owner units
+        # created after the registry snapshot; the registry still wins where both name a number.
+        owners_path = os.path.join(tmp, "closure-open-owners.json")
+        with open(owners_path, "w", encoding="utf-8") as handle:
+            json.dump({"issues": [{"number": 20, "state": "OPEN"}]}, handle)
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = check(ledger_path, None, False, registry_path, owners_path)
+        message = stderr.getvalue()
+        if code != 0:
+            failures.append(
+                "OWNER.4 --check refused a carrier OPEN in the owners supplement: "
+                f"code={code} message={message!r}"
+            )
+
+        with open(registry_path, "w", encoding="utf-8") as handle:
+            json.dump({"issues": [{"number": 20, "state": "CLOSED"}]}, handle)
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = check(ledger_path, None, False, registry_path, owners_path)
+        message = stderr.getvalue()
+        if code != 1 or not all(
+            needle in message for needle in ("output-owner", "omega item", "registry")
+        ):
+            failures.append(
+                "OWNER.4 the registry did not win over the owners supplement for a "
+                f"CLOSED carrier: code={code} message={message!r}"
+            )
+
+        # The resolver order is the same when building a seed: registry first, then supplement.
+        resolver_issues = os.path.join(tmp, "resolver-issues.json")
+        with open(resolver_issues, "w", encoding="utf-8") as handle:
+            json.dump(
+                [
+                    {"number": 10, "state": "OPEN", "body": ref},
+                    {"number": 20, "state": "CLOSED", "body": ref},
+                ],
+                handle,
+            )
+        seeded_resolved, resolution_uncarried = build_seed(
+            outputs,
+            resolver_issues,
+            None,
+            registry_states={10: "CLOSED"},
+            owner_states={20: "OPEN"},
+        )
+        resolved_owner = next(
+            (row for row in seeded_resolved["reviews"] if row["review"] == "output-owner"),
+            None,
+        )
+        if resolution_uncarried or resolved_owner is None:
+            failures.append(
+                "OWNER.4 build_seed refused the registry/supplement resolved carrier: "
+                f"{resolution_uncarried!r}"
+            )
+        elif [item["carrier"] for item in resolved_owner["items"]] != ["issue:20"]:
+            failures.append(
+                "OWNER.4 build_seed did not resolve registry first then the owners "
+                f"supplement: {resolved_owner['items']!r}"
+            )
+
     for failure in failures:
         print(f"FAIL: self-test — {failure}", file=sys.stderr)
     if failures:
@@ -942,7 +1053,8 @@ def self_test() -> int:
     print(
         "ok: closure-open-items self-test — None. is zero items; a numbered item is one; "
         "a re-staged review reuses its committed carriers; an OPEN qualified carrier "
-        "beats a CLOSED one; a CLOSED or absent carrier is refused"
+        "beats a CLOSED one; a CLOSED or absent carrier is refused; the registry wins "
+        "over the owners supplement"
     )
     return 0
 
@@ -971,8 +1083,16 @@ def main(argv: list[str]) -> int:
         "--registry",
         default=None,
         help=(
-            "the offline issue registry (default docs/design/data/issues.json when present for "
-            "--check); every issue:<n> carrier must resolve OPEN"
+            "the offline issue registry (default docs/design/data/issues.json when present); "
+            "every issue:<n> carrier resolves here first and must be OPEN"
+        ),
+    )
+    parser.add_argument(
+        "--owners",
+        default=None,
+        help=(
+            "the offline owners supplement (default docs/evidence/closure-open-owners.json when "
+            "present) consulted after --registry for open owner units newer than the registry"
         ),
     )
     args = parser.parse_args(argv)
@@ -985,25 +1105,30 @@ def main(argv: list[str]) -> int:
 
     outputs_dir = args.outputs if args.outputs is not None else DEFAULT_OUTPUTS
 
+    def configured(explicit: str | None, default: str) -> str | None:
+        if explicit is not None:
+            return explicit or None
+        return default if os.path.exists(default) else None
+
     if args.seed_out:
         if not os.path.isdir(outputs_dir):
             print(f"FAIL: no design pack at {outputs_dir}", file=sys.stderr)
             return 2
-        seed_registry = args.registry or None
-        return seed_out(args.seed_out, outputs_dir, args.issues, seed_registry)
+        return seed_out(
+            args.seed_out,
+            outputs_dir,
+            args.issues,
+            configured(args.registry, DEFAULT_REGISTRY),
+            configured(args.owners, DEFAULT_OWNERS),
+        )
 
     seed_path = args.seed or DEFAULT_SEED
-    if args.registry is not None:
-        registry_path = args.registry or None
-    elif os.path.exists(DEFAULT_REGISTRY):
-        registry_path = DEFAULT_REGISTRY
-    else:
-        registry_path = None
     return check(
         seed_path,
         outputs_dir,
         explicit_seed=args.seed is not None,
-        registry_path=registry_path,
+        registry_path=configured(args.registry, DEFAULT_REGISTRY),
+        owners_path=configured(args.owners, DEFAULT_OWNERS),
     )
 
 
