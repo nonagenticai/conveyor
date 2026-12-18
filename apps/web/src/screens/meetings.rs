@@ -9,14 +9,87 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
-use crate::components::{Empty, ErrorPanel, StatusPill};
+use crate::components::{Empty, ErrorPanel, StatusPill, short_id};
 use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
+use crate::sse::{Frame, StreamState, Subscription, subscribe_reported};
 use crate::state::AppCtx;
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
     serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+}
+
+fn event_target_value(event: &web_sys::Event) -> String {
+    if let Some(value) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+        .map(|input| input.value())
+    {
+        return value;
+    }
+    if let Some(value) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
+        .map(|select| select.value())
+    {
+        return value;
+    }
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
+        .map(|area| area.value())
+        .unwrap_or_default()
+}
+
+fn event_target_checked(event: &web_sys::Event) -> bool {
+    event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+        .map(|input| input.checked())
+        .unwrap_or(false)
+}
+
+fn non_empty_lines(text: &str) -> Vec<String> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Parse the minutes textarea: one line per agenda item as `<agenda item id>: <text>`.
+fn parse_minutes_lines(text: &str) -> Result<Vec<Value>, String> {
+    let mut lines = Vec::new();
+    for raw in text.lines() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Some((item, body)) = line.split_once(':') else {
+            return Err(format!(
+                "minutes line {raw:?} must be `<agenda item id>: <text>`"
+            ));
+        };
+        let item = item.trim();
+        let body = body.trim();
+        if item.is_empty() || body.is_empty() {
+            return Err(format!(
+                "minutes line {raw:?} must be `<agenda item id>: <text>`"
+            ));
+        }
+        lines.push(json!({ "agenda_item_id": item, "text": body }));
+    }
+    Ok(lines)
+}
+
+fn stream_label(state: StreamState) -> &'static str {
+    match state {
+        StreamState::Connecting => "connecting",
+        StreamState::Live => "live",
+        StreamState::Stale => "stale",
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -166,6 +239,71 @@ fn run_action(
 pub fn MeetingsScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let refresh = RwSignal::new(0_u32);
+    let (notice, set_notice) = signal(String::new());
+    let schedule_title = RwSignal::new(String::new());
+    let schedule_description = RwSignal::new(String::new());
+    let schedule_list_id = RwSignal::new(String::new());
+    let schedule_board_id = RwSignal::new(String::new());
+    let schedule_type_key = RwSignal::new(String::new());
+    let schedule_convener_kind = RwSignal::new("app_user".to_owned());
+    let schedule_convener_id = RwSignal::new(ctx.me.with_untracked(|me| {
+        me.as_ref()
+            .map(|me| me.principal.id.clone())
+            .unwrap_or_default()
+    }));
+    let schedule_new_policy = RwSignal::new(false);
+    let schedule_policy_name = RwSignal::new(String::new());
+    let schedule_policy_rule = RwSignal::new("majority".to_owned());
+    let schedule_policy_quorum = RwSignal::new("1".to_owned());
+    let schedule_submit = move |event: web_sys::SubmitEvent| {
+        event.prevent_default();
+        let title = schedule_title.get_untracked().trim().to_owned();
+        if title.is_empty() {
+            set_notice.set("Refused · a meeting needs a title".to_owned());
+            return;
+        }
+        let mut input = json!({
+            "title": title,
+            "description": schedule_description.get_untracked().trim(),
+            "list_id": schedule_list_id.get_untracked().trim(),
+            "meeting_type_key": schedule_type_key.get_untracked().trim(),
+            "convener_kind": schedule_convener_kind.get_untracked(),
+            "convener_id": schedule_convener_id.get_untracked().trim(),
+        });
+        let board_id = schedule_board_id.get_untracked().trim().to_owned();
+        if !board_id.is_empty() {
+            input["board_id"] = json!(board_id);
+        }
+        if schedule_new_policy.get_untracked() {
+            let quorum = match schedule_policy_quorum.get_untracked().trim().parse::<i32>() {
+                Ok(value) => value,
+                Err(_) => {
+                    set_notice.set("Refused · quorum must be a whole number".to_owned());
+                    return;
+                }
+            };
+            let name = schedule_policy_name.get_untracked().trim().to_owned();
+            let policy_name = if name.is_empty() {
+                input["meeting_type_key"].clone()
+            } else {
+                json!(name)
+            };
+            input["policy"] = json!({
+                "name": policy_name,
+                "decision_rule": schedule_policy_rule.get_untracked(),
+                "quorum": quorum,
+                "agenda_sources": [],
+                "required_participation": [],
+            });
+        }
+        run_action(
+            ctx.client(),
+            "meetings.schedule",
+            input,
+            refresh,
+            set_notice,
+        );
+    };
     let rows = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
@@ -206,6 +344,160 @@ pub fn MeetingsScreen() -> impl IntoView {
                     " record positions, and the outcome is the arithmetic."
                 </p>
             </header>
+            {move || {
+                let message = notice.get();
+                (!message.is_empty()).then(|| view! {
+                    <div class="callout warn" role="status" data-testid="meetings-notice" style="overflow-wrap:anywhere">
+                        <p>{message}</p>
+                    </div>
+                })
+            }}
+            {move || ctx.has_action("meetings.schedule").then(move || view! {
+                <form
+                    class="panel"
+                    data-testid="meetings-schedule-form"
+                    style="display:flex;flex-direction:column;gap:10px"
+                    on:submit=schedule_submit
+                >
+                    <h2>"Schedule a meeting"</h2>
+                    <p class="muted">
+                        "The meeting's card is created in the list you name. An existing forum"
+                        " policy is pinned by key; tick the box to create a new type at version 1."
+                    </p>
+                    <div class="formrow" style="flex-wrap:wrap;align-items:flex-start">
+                        <label class="filter" style="flex:1 1 220px;min-width:0">
+                            <span>"Title"</span>
+                            <input
+                                data-testid="schedule-title"
+                                style="min-width:0;max-width:100%"
+                                prop:value=move || schedule_title.get()
+                                on:input=move |event| schedule_title.set(event_target_value(&event))
+                                placeholder="Quarterly board"
+                            />
+                        </label>
+                        <label class="filter" style="flex:1 1 220px;min-width:0">
+                            <span>"List id"</span>
+                            <input
+                                data-testid="schedule-list-id"
+                                style="min-width:0;max-width:100%"
+                                prop:value=move || schedule_list_id.get()
+                                on:input=move |event| schedule_list_id.set(event_target_value(&event))
+                                placeholder="uuid of the list the meeting card lands in"
+                            />
+                        </label>
+                        <label class="filter" style="flex:1 1 200px;min-width:0">
+                            <span>"Board id (optional)"</span>
+                            <input
+                                data-testid="schedule-board-id"
+                                style="min-width:0;max-width:100%"
+                                prop:value=move || schedule_board_id.get()
+                                on:input=move |event| schedule_board_id.set(event_target_value(&event))
+                                placeholder="uuid; checked against the list when given"
+                            />
+                        </label>
+                        <label class="filter" style="flex:1 1 200px;min-width:0">
+                            <span>"Meeting type key"</span>
+                            <input
+                                data-testid="schedule-type-key"
+                                style="min-width:0;max-width:100%"
+                                prop:value=move || schedule_type_key.get()
+                                on:input=move |event| schedule_type_key.set(event_target_value(&event))
+                                placeholder="board"
+                            />
+                        </label>
+                        <label class="filter" style="flex:1 1 160px;min-width:0">
+                            <span>"Convener kind"</span>
+                            <select
+                                data-testid="schedule-convener-kind"
+                                style="max-width:100%;min-width:0"
+                                on:change=move |event| schedule_convener_kind.set(event_target_value(&event))
+                            >
+                                {["app_user", "job_binding", "governance_body"].into_iter().map(|kind| {
+                                    view! {
+                                        <option value=kind selected=move || schedule_convener_kind.get() == kind>
+                                            {kind}
+                                        </option>
+                                    }
+                                }).collect_view()}
+                            </select>
+                        </label>
+                        <label class="filter" style="flex:1 1 240px;min-width:0">
+                            <span>"Convener id"</span>
+                            <input
+                                data-testid="schedule-convener-id"
+                                style="min-width:0;max-width:100%"
+                                prop:value=move || schedule_convener_id.get()
+                                on:input=move |event| schedule_convener_id.set(event_target_value(&event))
+                                placeholder="user or binding uuid"
+                            />
+                        </label>
+                        <label class="filter" style="flex:1 1 240px;min-width:0">
+                            <span>"Description (optional)"</span>
+                            <input
+                                data-testid="schedule-description"
+                                style="min-width:0;max-width:100%"
+                                prop:value=move || schedule_description.get()
+                                on:input=move |event| schedule_description.set(event_target_value(&event))
+                                placeholder="Why the forum meets"
+                            />
+                        </label>
+                    </div>
+                    <label style="display:flex;gap:6px;align-items:center">
+                        <input
+                            type="checkbox"
+                            data-testid="schedule-new-policy"
+                            prop:checked=move || schedule_new_policy.get()
+                            on:change=move |event| schedule_new_policy.set(event_target_checked(&event))
+                        />
+                        <span>"Create a new forum policy for this key"</span>
+                    </label>
+                    {move || schedule_new_policy.get().then(|| view! {
+                        <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
+                            <label class="filter" style="flex:1 1 180px;min-width:0">
+                                <span>"Policy name"</span>
+                                <input
+                                    data-testid="schedule-policy-name"
+                                    style="min-width:0;max-width:100%"
+                                    prop:value=move || schedule_policy_name.get()
+                                    on:input=move |event| schedule_policy_name.set(event_target_value(&event))
+                                    placeholder="Board"
+                                />
+                            </label>
+                            <label class="filter" style="flex:1 1 140px;min-width:0">
+                                <span>"Decision rule"</span>
+                                <select
+                                    data-testid="schedule-policy-rule"
+                                    style="max-width:100%;min-width:0"
+                                    on:change=move |event| schedule_policy_rule.set(event_target_value(&event))
+                                >
+                                    {["majority", "unanimous", "chair"].into_iter().map(|rule| {
+                                        view! {
+                                            <option value=rule selected=move || schedule_policy_rule.get() == rule>
+                                                {rule}
+                                            </option>
+                                        }
+                                    }).collect_view()}
+                                </select>
+                            </label>
+                            <label class="filter" style="flex:1 1 100px;min-width:0">
+                                <span>"Quorum"</span>
+                                <input
+                                    data-testid="schedule-policy-quorum"
+                                    style="min-width:0;max-width:100%"
+                                    prop:value=move || schedule_policy_quorum.get()
+                                    on:input=move |event| schedule_policy_quorum.set(event_target_value(&event))
+                                    placeholder="1"
+                                />
+                            </label>
+                        </div>
+                    })}
+                    <div>
+                        <button class="btn primary" type="submit" data-testid="schedule-submit">
+                            "Schedule meeting"
+                        </button>
+                    </div>
+                </form>
+            })}
             <Suspense fallback=move || view! { <p class="muted">"Reading…"</p> }>
                 {move || rows.get().map(|result| match result {
                     Err(error) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
@@ -276,11 +568,30 @@ pub fn MeetingRoomScreen() -> impl IntoView {
     let params = use_params_map();
     let refresh = RwSignal::new(0_u32);
     let (notice, set_notice) = signal(String::new());
-    let meeting_id = move || params.get().get("id");
+    let stream_state = RwSignal::new(StreamState::Connecting);
+    let stream_refusal = RwSignal::new(Option::<String>::None);
+    let subscription = RwSignal::new(Option::<Subscription>::None);
+    let subscribed_for = RwSignal::new(Option::<String>::None);
+    // Form inputs live at component level so a `meetings.get` refetch does not clear them.
+    let invite_kind = RwSignal::new("app_user".to_owned());
+    let invite_id = RwSignal::new(String::new());
+    let invite_seat = RwSignal::new("member".to_owned());
+    let respond_response = RwSignal::new("accepted".to_owned());
+    let agenda_kind = RwSignal::new("approval".to_owned());
+    let agenda_id = RwSignal::new(String::new());
+    let position_item = RwSignal::new(String::new());
+    let position_stance = RwSignal::new("approve".to_owned());
+    let position_rationale = RwSignal::new(String::new());
+    let position_conditions = RwSignal::new(String::new());
+    let position_commitment_owner = RwSignal::new(String::new());
+    let position_commitment_due = RwSignal::new(String::new());
+    let minutes_approval_id = RwSignal::new(String::new());
+    let minutes_title = RwSignal::new(String::new());
+    let minutes_lines = RwSignal::new(String::new());
     let detail = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
-        let id = meeting_id();
+        let id = params.get().get("id");
         let client = ctx.client();
         async move {
             let id = id.ok_or_else(|| ApiError::NotFound("no meeting in the route".to_owned()))?;
@@ -298,10 +609,82 @@ pub fn MeetingRoomScreen() -> impl IntoView {
         }
     });
     let retry = Callback::new(move |_| detail.refetch());
+
+    // One subscription for the room's own `meeting:{id}` topic; a frame refetches the row.
+    // `sse.rs` reports a 403 once and stops retrying, and the refusal is rendered below.
+    Effect::new(move |_| {
+        let tenant = ctx.tenant.get();
+        let topic = params.get().get("id").map(|id| format!("meeting:{id}"));
+        let key = topic.as_ref().map(|topic| format!("{:?}|{topic}", tenant));
+        if subscribed_for.get_untracked() == key {
+            return;
+        }
+        subscription.with_untracked(|current| {
+            if let Some(sub) = current {
+                sub.abort();
+            }
+        });
+        subscribed_for.set(key);
+        let Some(topic) = topic else {
+            subscription.set(None);
+            stream_refusal.set(None);
+            return;
+        };
+        stream_refusal.set(None);
+        stream_state.set(StreamState::Connecting);
+        let client = ctx.client();
+        match subscribe_reported(
+            client,
+            topic,
+            None,
+            move |frame: Result<Frame, ApiError>| match frame {
+                Ok(frame) => {
+                    if frame.event != "stream.live" {
+                        refresh.update(|value| *value += 1);
+                    }
+                }
+                Err(error) => {
+                    stream_refusal.set(Some(format!("Live updates refused: {error}")));
+                }
+            },
+            move |state| stream_state.set(state),
+        ) {
+            Ok(sub) => subscription.set(Some(sub)),
+            Err(error) => stream_refusal.set(Some(format!("Live updates refused: {error}"))),
+        }
+    });
+    on_cleanup(move || {
+        subscription.with_untracked(|current| {
+            if let Some(sub) = current {
+                sub.abort();
+            }
+        });
+    });
     let client = ctx.client();
 
     view! {
         <section class="screen">
+            <p
+                class="muted"
+                data-testid="meeting-stream-state"
+                data-stream=move || stream_label(stream_state.get())
+                aria-live="polite"
+            >
+                "Live updates: " {move || stream_label(stream_state.get())}
+            </p>
+            {move || stream_refusal.get().map(|message| view! {
+                <div class="callout warn" role="status" data-testid="meeting-stream-refusal" style="overflow-wrap:anywhere">
+                    <p>{message}</p>
+                </div>
+            })}
+            {move || {
+                let message = notice.get();
+                (!message.is_empty()).then(|| view! {
+                    <div class="callout warn" role="status" data-testid="meeting-notice" style="overflow-wrap:anywhere">
+                        <p>{message}</p>
+                    </div>
+                })
+            }}
             <Suspense fallback=move || view! { <p class="muted">"Reading…"</p> }>
                 {move || detail.get().map(|result| match result {
                     Err(error) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
@@ -310,17 +693,28 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                         let id = meeting.id.clone();
                         let scheduled = meeting.status == "scheduled";
                         let live = meeting.status == "live";
+                        let closed = meeting.status == "closed";
                         let open_items = detail.instruments.open_items;
                         let can_open = ctx.has_action("meetings.open");
                         let can_close = ctx.has_action("meetings.close");
                         let can_close_item = ctx.has_action("meetings.close_item");
                         let can_defer = ctx.has_action("meetings.defer");
                         let can_position = ctx.has_action("meetings.position");
+                        let can_invite = ctx.has_action("meetings.invite");
+                        let can_respond = ctx.has_action("meetings.respond");
+                        let can_agenda_add = ctx.has_action("meetings.agenda_add");
+                        let can_minutes = ctx.has_action("meetings.minutes_publish");
                         let instruments = detail.instruments.clone();
                         let agenda = detail.agenda.clone();
                         let attendance = detail.attendance.clone();
                         let positions = detail.positions.clone();
                         let first_item = agenda.first().map(|item| item.id.clone());
+                        let open_agenda: Vec<AgendaRow> = agenda
+                            .iter()
+                            .filter(|item| item.outcome.is_none())
+                            .cloned()
+                            .collect();
+                        let default_item = open_agenda.first().map(|item| item.id.clone());
                         let id_open = id.clone();
                         let id_close = id.clone();
                         let client_open = client.clone();
@@ -328,6 +722,16 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                         let client_item = client.clone();
                         let client_defer = client.clone();
                         let client_position = client.clone();
+                        let id_agenda_add = id.clone();
+                        let client_agenda_add = client.clone();
+                        let id_invite = id.clone();
+                        let client_invite = client.clone();
+                        let id_respond = id.clone();
+                        let client_respond = client.clone();
+                        let id_position_form = id.clone();
+                        let client_position_form = client.clone();
+                        let id_minutes = id.clone();
+                        let client_minutes = client.clone();
                         let set_notice_open = set_notice;
                         let set_notice_close = set_notice;
                         let set_notice_item = set_notice;
@@ -419,6 +823,55 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                     </ul>
                                 }.into_any()
                             }}
+                            {(can_agenda_add && (scheduled || live)).then(move || {
+                                view! {
+                                    <form
+                                        class="formrow"
+                                        data-testid="meeting-agenda-add-form"
+                                        style="margin-bottom:12px"
+                                        on:submit=move |event| {
+                                            event.prevent_default();
+                                            let input = json!({
+                                                "meeting_id": id_agenda_add.clone(),
+                                                "resolved_kind": agenda_kind.get_untracked(),
+                                                "resolved_id": agenda_id.get_untracked().trim(),
+                                                "evidence_refs": [],
+                                            });
+                                            run_action(client_agenda_add.clone(), "meetings.agenda_add", input, refresh, set_notice);
+                                        }
+                                    >
+                                        <label class="filter">
+                                            <span>"Kind"</span>
+                                            <select
+                                                data-testid="agenda-add-kind"
+                                                style="max-width:100%;min-width:0"
+                                                on:change=move |event| agenda_kind.set(event_target_value(&event))
+                                            >
+                                                {["approval", "register_item", "asset", "cadence"].into_iter().map(|kind| {
+                                                    view! {
+                                                        <option value=kind selected=move || agenda_kind.get() == kind>
+                                                            {kind}
+                                                        </option>
+                                                    }
+                                                }).collect_view()}
+                                            </select>
+                                        </label>
+                                        <label class="filter" style="flex:1 1 240px;min-width:0">
+                                            <span>"Resolved id"</span>
+                                            <input
+                                                data-testid="agenda-add-id"
+                                                style="min-width:0;max-width:100%"
+                                                prop:value=move || agenda_id.get()
+                                                on:input=move |event| agenda_id.set(event_target_value(&event))
+                                                placeholder="approval, register item, asset or cadence uuid"
+                                            />
+                                        </label>
+                                        <button class="btn" type="submit" data-testid="agenda-add-submit">
+                                            "Add agenda item"
+                                        </button>
+                                    </form>
+                                }
+                            })}
                             <h2>"Participants"</h2>
                             {if attendance.is_empty() {
                                 view! { <p class="muted">"No seat yet."</p> }.into_any()
@@ -435,6 +888,108 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                     </ul>
                                 }.into_any()
                             }}
+                            {(can_invite && (scheduled || live)).then(move || {
+                                view! {
+                                    <form
+                                        class="formrow"
+                                        data-testid="meeting-invite-form"
+                                        style="margin:8px 0 12px"
+                                        on:submit=move |event| {
+                                            event.prevent_default();
+                                            let input = json!({
+                                                "meeting_id": id_invite.clone(),
+                                                "participant_kind": invite_kind.get_untracked(),
+                                                "participant_id": invite_id.get_untracked().trim(),
+                                                "seat": invite_seat.get_untracked(),
+                                            });
+                                            run_action(client_invite.clone(), "meetings.invite", input, refresh, set_notice);
+                                        }
+                                    >
+                                        <label class="filter">
+                                            <span>"Kind"</span>
+                                            <select
+                                                data-testid="invite-kind"
+                                                style="max-width:100%;min-width:0"
+                                                on:change=move |event| invite_kind.set(event_target_value(&event))
+                                            >
+                                                {["app_user", "job_binding"].into_iter().map(|kind| {
+                                                    view! {
+                                                        <option value=kind selected=move || invite_kind.get() == kind>
+                                                            {kind}
+                                                        </option>
+                                                    }
+                                                }).collect_view()}
+                                            </select>
+                                        </label>
+                                        <label class="filter" style="flex:1 1 240px;min-width:0">
+                                            <span>"Participant id"</span>
+                                            <input
+                                                data-testid="invite-participant-id"
+                                                style="min-width:0;max-width:100%"
+                                                prop:value=move || invite_id.get()
+                                                on:input=move |event| invite_id.set(event_target_value(&event))
+                                                placeholder="user or binding uuid"
+                                            />
+                                        </label>
+                                        <label class="filter">
+                                            <span>"Seat"</span>
+                                            <select
+                                                data-testid="invite-seat"
+                                                style="max-width:100%;min-width:0"
+                                                on:change=move |event| invite_seat.set(event_target_value(&event))
+                                            >
+                                                {["chair", "member", "presenter", "observer", "delegate"].into_iter().map(|seat| {
+                                                    view! {
+                                                        <option value=seat selected=move || invite_seat.get() == seat>
+                                                            {seat}
+                                                        </option>
+                                                    }
+                                                }).collect_view()}
+                                            </select>
+                                        </label>
+                                        <button class="btn" type="submit" data-testid="invite-submit">
+                                            "Invite"
+                                        </button>
+                                    </form>
+                                }
+                            })}
+                            {can_respond.then(move || {
+                                view! {
+                                    <form
+                                        class="formrow"
+                                        data-testid="meeting-respond-form"
+                                        style="margin:8px 0 12px"
+                                        on:submit=move |event| {
+                                            event.prevent_default();
+                                            let input = json!({
+                                                "meeting_id": id_respond.clone(),
+                                                "response": respond_response.get_untracked(),
+                                            });
+                                            run_action(client_respond.clone(), "meetings.respond", input, refresh, set_notice);
+                                        }
+                                    >
+                                        <label class="filter">
+                                            <span>"Your response"</span>
+                                            <select
+                                                data-testid="respond-response"
+                                                style="max-width:100%;min-width:0"
+                                                on:change=move |event| respond_response.set(event_target_value(&event))
+                                            >
+                                                {["accepted", "declined", "tentative"].into_iter().map(|response| {
+                                                    view! {
+                                                        <option value=response selected=move || respond_response.get() == response>
+                                                            {response}
+                                                        </option>
+                                                    }
+                                                }).collect_view()}
+                                            </select>
+                                        </label>
+                                        <button class="btn" type="submit" data-testid="respond-submit">
+                                            "Send RSVP"
+                                        </button>
+                                    </form>
+                                }
+                            })}
                             <ThreadsPanel
                                 title="Discussion"
                                 subject_kind="card"
@@ -456,6 +1011,149 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                     </ul>
                                 }.into_any()
                             }}
+                            {live.then(move || {
+                                if !can_position {
+                                    return view! { <span/> }.into_any();
+                                }
+                                if open_agenda.is_empty() {
+                                    return view! {
+                                        <p class="muted">"No open agenda item to record a position on."</p>
+                                    }.into_any();
+                                }
+                                let options = open_agenda;
+                                view! {
+                                    <form
+                                        class="panel"
+                                        data-testid="meeting-position-form"
+                                        style="margin:8px 0 12px;display:flex;flex-direction:column;gap:8px"
+                                        on:submit=move |event| {
+                                            event.prevent_default();
+                                            let selected = position_item.get_untracked();
+                                            let item_id = if selected.is_empty() {
+                                                default_item.clone().unwrap_or_default()
+                                            } else {
+                                                selected
+                                            };
+                                            if item_id.is_empty() {
+                                                set_notice.set("Refused · choose an agenda item".to_owned());
+                                                return;
+                                            }
+                                            let owner = position_commitment_owner.get_untracked().trim().to_owned();
+                                            let due = position_commitment_due.get_untracked().trim().to_owned();
+                                            if owner.is_empty() != due.is_empty() {
+                                                set_notice.set("Refused · a commitment names both an owner and a due date".to_owned());
+                                                return;
+                                            }
+                                            let conditions = non_empty_lines(&position_conditions.get_untracked());
+                                            let mut input = json!({
+                                                "meeting_id": id_position_form.clone(),
+                                                "agenda_item_id": item_id,
+                                                "stance": position_stance.get_untracked(),
+                                                "rationale": position_rationale.get_untracked().trim(),
+                                                "conditions": conditions,
+                                                "surface": "web",
+                                            });
+                                            if !owner.is_empty() {
+                                                input["commitment"] = json!({"owner": owner, "by": due});
+                                            }
+                                            run_action(client_position_form.clone(), "meetings.position", input, refresh, set_notice);
+                                        }
+                                    >
+                                        <h3 style="margin:0">"Record a position"</h3>
+                                        <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
+                                            <label class="filter" style="flex:1 1 220px;min-width:0">
+                                                <span>"Agenda item"</span>
+                                                <select
+                                                    data-testid="position-item"
+                                                    style="width:100%;max-width:100%;min-width:0"
+                                                    on:change=move |event| position_item.set(event_target_value(&event))
+                                                >
+                                                    {options.iter().map(|item| {
+                                                        let item_value = item.id.clone();
+                                                        let selected_value = item.id.clone();
+                                                        let label = format!(
+                                                            "{} {} · {}",
+                                                            item.sequence,
+                                                            item.resolved_kind,
+                                                            short_id(Some(&item.id)),
+                                                        );
+                                                        view! {
+                                                            <option value=item_value selected=move || position_item.get() == selected_value>
+                                                                {label}
+                                                            </option>
+                                                        }
+                                                    }).collect_view()}
+                                                </select>
+                                            </label>
+                                            <label class="filter" style="flex:0 1 180px;min-width:0">
+                                                <span>"Stance"</span>
+                                                <select
+                                                    data-testid="position-stance"
+                                                    style="max-width:100%;min-width:0"
+                                                    on:change=move |event| position_stance.set(event_target_value(&event))
+                                                >
+                                                    {["approve", "approve_with_conditions", "reject", "abstain", "request_evidence"].into_iter().map(|stance| {
+                                                        view! {
+                                                            <option value=stance selected=move || position_stance.get() == stance>
+                                                                {stance}
+                                                            </option>
+                                                        }
+                                                    }).collect_view()}
+                                                </select>
+                                            </label>
+                                        </div>
+                                        <label class="filter" style="min-width:0">
+                                            <span>"Rationale"</span>
+                                            <textarea
+                                                data-testid="position-rationale"
+                                                rows="2"
+                                                style="width:100%;min-width:0;max-width:100%"
+                                                prop:value=move || position_rationale.get()
+                                                on:input=move |event| position_rationale.set(event_target_value(&event))
+                                                placeholder="Why this stance"
+                                            ></textarea>
+                                        </label>
+                                        <label class="filter" style="min-width:0">
+                                            <span>"Conditions (one per line, optional)"</span>
+                                            <textarea
+                                                data-testid="position-conditions"
+                                                rows="2"
+                                                style="width:100%;min-width:0;max-width:100%"
+                                                prop:value=move || position_conditions.get()
+                                                on:input=move |event| position_conditions.set(event_target_value(&event))
+                                                placeholder="Add a rollback plan"
+                                            ></textarea>
+                                        </label>
+                                        <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
+                                            <label class="filter" style="flex:1 1 200px;min-width:0">
+                                                <span>"Commitment owner (optional)"</span>
+                                                <input
+                                                    data-testid="position-commitment-owner"
+                                                    style="min-width:0;max-width:100%"
+                                                    prop:value=move || position_commitment_owner.get()
+                                                    on:input=move |event| position_commitment_owner.set(event_target_value(&event))
+                                                    placeholder="who commits"
+                                                />
+                                            </label>
+                                            <label class="filter" style="flex:1 1 160px;min-width:0">
+                                                <span>"Commitment due (YYYY-MM-DD, optional)"</span>
+                                                <input
+                                                    data-testid="position-commitment-due"
+                                                    style="min-width:0;max-width:100%"
+                                                    prop:value=move || position_commitment_due.get()
+                                                    on:input=move |event| position_commitment_due.set(event_target_value(&event))
+                                                    placeholder="2027-01-15"
+                                                />
+                                            </label>
+                                        </div>
+                                        <div>
+                                            <button class="btn" type="submit" data-testid="position-submit">
+                                                "Record position"
+                                            </button>
+                                        </div>
+                                    </form>
+                                }.into_any()
+                            })}
                             <h2>"Outcome instruments"</h2>
                             <ul class="list">
                                 <li class="row"><span>"Decisions"</span><span>{format!("{} of {} items", instruments.decisions, instruments.items)}</span></li>
@@ -469,6 +1167,72 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                 <li class="row"><span>"Decisions per meeting"</span><span>{format!("{:.0}", instruments.decisions_per_meeting)}</span></li>
                                 <li class="row"><span>"Open items"</span><span>{open_items.to_string()}</span></li>
                             </ul>
+                            {(can_minutes && (live || closed)).then(move || {
+                                view! {
+                                    <form
+                                        class="panel"
+                                        data-testid="meeting-minutes-form"
+                                        style="margin:8px 0 12px;display:flex;flex-direction:column;gap:8px"
+                                        on:submit=move |event| {
+                                            event.prevent_default();
+                                            let lines = match parse_minutes_lines(&minutes_lines.get_untracked()) {
+                                                Ok(lines) => lines,
+                                                Err(message) => {
+                                                    set_notice.set(format!("Refused · {message}"));
+                                                    return;
+                                                }
+                                            };
+                                            let input = json!({
+                                                "meeting_id": id_minutes.clone(),
+                                                "approval_id": minutes_approval_id.get_untracked().trim(),
+                                                "title": minutes_title.get_untracked().trim(),
+                                                "lines": lines,
+                                            });
+                                            run_action(client_minutes.clone(), "meetings.minutes_publish", input, refresh, set_notice);
+                                        }
+                                    >
+                                        <h2>"Minutes"</h2>
+                                        <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
+                                            <label class="filter" style="flex:1 1 240px;min-width:0">
+                                                <span>"Approval id"</span>
+                                                <input
+                                                    data-testid="minutes-approval-id"
+                                                    style="min-width:0;max-width:100%"
+                                                    prop:value=move || minutes_approval_id.get()
+                                                    on:input=move |event| minutes_approval_id.set(event_target_value(&event))
+                                                    placeholder="approved chair approval uuid"
+                                                />
+                                            </label>
+                                            <label class="filter" style="flex:1 1 220px;min-width:0">
+                                                <span>"Title"</span>
+                                                <input
+                                                    data-testid="minutes-title"
+                                                    style="min-width:0;max-width:100%"
+                                                    prop:value=move || minutes_title.get()
+                                                    on:input=move |event| minutes_title.set(event_target_value(&event))
+                                                    placeholder="Minutes title"
+                                                />
+                                            </label>
+                                        </div>
+                                        <label class="filter" style="min-width:0">
+                                            <span>"Lines (optional — one per line as <agenda item id>: <text>)"</span>
+                                            <textarea
+                                                data-testid="minutes-lines"
+                                                rows="2"
+                                                style="width:100%;min-width:0;max-width:100%"
+                                                prop:value=move || minutes_lines.get()
+                                                on:input=move |event| minutes_lines.set(event_target_value(&event))
+                                                placeholder="agenda-item-uuid: approved with conditions"
+                                            ></textarea>
+                                        </label>
+                                        <div>
+                                            <button class="btn" type="submit" data-testid="minutes-submit">
+                                                "Publish minutes"
+                                            </button>
+                                        </div>
+                                    </form>
+                                }
+                            })}
                             // The owner's own seat: the action defaults the participant to the caller.
                             {live.then(move || {
                                 let Some(first_item) = first_item else { return view! { <span/> }.into_any() };
