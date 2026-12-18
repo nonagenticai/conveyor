@@ -8,26 +8,66 @@
 //! row and the usage ledger. A direct `reqwest` call here would bypass all of them and fails
 //! `crates/api/tests/externals_declared.rs`.
 //!
-//! **The destination is the tenant's own provider.** No platform host is verified for `vlm`
-//! (the tool-estate spec §2 records the gateway catch-all and `/vlm/health` 404), so a tenant
-//! registers its endpoint through `service_endpoint.set` and seals `vlm.token`. The request
-//! body is the action's input unchanged — `{document_id, prompt}` — and the provider's answer
-//! is returned unchanged, as the passthrough document `analyse.inspect` returns.
+//! **The destination is the tenant's own provider.** No platform host is verified for `vlm`,
+//! so a tenant registers its endpoint through `service_endpoint.set` and seals `vlm.token`.
 //!
-//! **The path is the OpenAI-compatible chat route.** `POST {base}/v1/chat/completions` is the
-//! generic vision-language contract the estate's providers advertise; a provider with another
-//! dialect is configured through its own destination URL.
+//! **The path is the OpenAI-compatible chat route.** `POST {base}/v1/chat/completions` expects
+//! `{model, messages}` with the image as an `image_url` data URI. The engine reads the stored
+//! document under the caller's tenant, encodes its verified bytes, and sends the prompt and
+//! image in one user turn; the provider's answer is returned unchanged. The model is the
+//! registration's `settings.model` when present, otherwise [`DEFAULT_MODEL`].
 
 use std::borrow::Cow;
 
+use serde_json::{Value, json};
+
+use crate::invoke::ActionError;
 use crate::registry::ActionRegistration;
 use crate::spec::{
-    ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, HandlerRef, Schema, SchemaRef,
-    Scope, Tenancy,
+    ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, FieldError, HandlerRef, Schema,
+    SchemaRef, Scope, Tenancy,
 };
 
 /// The service key: the tenant's `vlm` row and the sealed `vlm.token`.
 pub const SERVICE: &str = "vlm";
+
+/// The model the live vision host serves by default; a tenant registration may override it
+/// through its closed `settings.model`.
+pub const DEFAULT_MODEL: &str = "mlx-community/Qwen2-VL-2B-Instruct-4bit";
+
+/// The image media types the provider's chat contract accepts.
+pub const ACCEPTED_MEDIA_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+/// Translate a stored image document and prompt into the provider's chat-completions request.
+pub fn request_body(
+    prompt: &str,
+    content_type: &str,
+    bytes: &[u8],
+    settings: Option<&Value>,
+) -> Result<Value, ActionError> {
+    if !ACCEPTED_MEDIA_TYPES.contains(&content_type) {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "document_id".to_owned(),
+            code: "unsupported_content_type".to_owned(),
+            detail: format!(
+                "the vision document is {content_type}; accepted types are [{}]",
+                ACCEPTED_MEDIA_TYPES.join(", ")
+            ),
+        }]));
+    }
+    let model = crate::analysis::provider_model(SERVICE, DEFAULT_MODEL, settings)?;
+    let image = crate::analysis::document_data_uri(content_type, bytes);
+    Ok(json!({
+        "model": model,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": image}},
+            ],
+        }],
+    }))
+}
 
 /// The vision provider's answer document, returned unchanged.
 fn passthrough_output() -> Schema {
