@@ -148,6 +148,11 @@ pub fn value_to_bool(value: &Value) -> bool {
 }
 
 /// Interpret a JSON value as a number (booleans are not numbers).
+///
+/// This is deliberately strict: numeric `TextField` inputs write JSON numbers through
+/// `catalog::parse_numeric_input`, so a numeric string in the data model is a type mismatch,
+/// not a number. Accepting one here would let a `Slider` bound to the same path silently read
+/// a string the renderer never writes.
 pub fn value_to_number(value: &Value) -> Option<f64> {
     match value {
         Value::Number(number) => number.as_f64(),

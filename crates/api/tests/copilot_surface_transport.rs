@@ -69,6 +69,31 @@ async fn insert_approval(pg: &support::Pg, tenant: Uuid, meta: Value) -> Uuid {
     .expect("insert approval")
 }
 
+async fn insert_clarify_approval(
+    pg: &support::Pg,
+    tenant: Uuid,
+    request_id: Uuid,
+    missing_fields: Value,
+    description: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'project_request.clarify', 'project_request.clarify', 'pending', 1, $2)
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(json!({
+        "requires_answer": true,
+        "project_request_id": request_id.to_string(),
+        "missing_fields": missing_fields,
+        "description": description,
+        "target": format!("project_request:{request_id}"),
+    }))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert clarification approval")
+}
+
 async fn conversation_with_subject(
     running: &support::Running,
     token: &str,
@@ -544,6 +569,22 @@ async fn an_open_action_returns_the_server_emitted_route() {
     assert_eq!(status, 422, "{body}");
     assert_eq!(body["type"], "invalid_context", "{body}");
 
+    // The backslash variant `/\host` browsers normalise to `//host` is refused too.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "open",
+            "source_component_id": "open",
+            "context": {"url": "/\\evil.example/x"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
+
     // ... and the route returned is always the server-emitted button's, never the client's.
     let (status, body) = post_action(
         &running,
@@ -614,9 +655,35 @@ async fn approve_reject_and_answer_surface_actions_decide_through_approvals_deci
     .await;
     assert_eq!(status, 422, "{body}");
     assert_eq!(body["type"], "invalid_context", "{body}");
+
+    // A client-supplied approval id that differs from the approval the surface displays is
+    // refused too: the server takes the id from the re-emitted button's declared context.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "approve",
+            "source_component_id": "approve",
+            "context": {"approval_id": Uuid::now_v7().to_string()}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
     assert_eq!(
         copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
         0
+    );
+    let still_pending: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status");
+    assert_eq!(
+        still_pending, "pending",
+        "a refused mismatch decides nothing"
     );
 
     let (status, body) = post_action(
@@ -690,7 +757,8 @@ async fn approve_reject_and_answer_surface_actions_decide_through_approvals_deci
             "surface_id": rejected_surface,
             "name": "reject",
             "source_component_id": "reject",
-            "context": {"approval_id": rejected_id.to_string()}
+            // No client approval_id: the server uses the approval the button declares.
+            "context": {}
         }),
     )
     .await;
@@ -753,6 +821,197 @@ async fn approve_reject_and_answer_surface_actions_decide_through_approvals_deci
     assert_eq!(
         copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
         3
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_project_request_clarification_question_answers_multiple_fields() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let clarify_id = insert_clarify_approval(
+        &pg,
+        seeded.tenant_id,
+        request_id,
+        json!(["objective", "size_estimate"]),
+        "What is the objective and size?",
+    )
+    .await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "question",
+        "project_request",
+        request_id,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    let document = &hydrated["surface"]["document"];
+    assert!(
+        document
+            .to_string()
+            .contains("What is the objective and size?"),
+        "{document}"
+    );
+    let answer_button = document["createSurface"]["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["id"] == "answer")
+        .expect("answer button");
+    assert_eq!(
+        answer_button
+            .pointer("/action/event/context/approval_id")
+            .cloned(),
+        Some(json!(clarify_id.to_string())),
+        "the answer button declares the clarification approval id: {answer_button}"
+    );
+    assert_eq!(
+        answer_button
+            .pointer("/action/event/context/objective")
+            .cloned(),
+        Some(json!({"@path": "/objective"})),
+        "{answer_button}"
+    );
+    assert_eq!(
+        answer_button
+            .pointer("/action/event/context/size_estimate")
+            .cloned(),
+        Some(json!({"@path": "/size_estimate"})),
+        "{answer_button}"
+    );
+
+    // A client approval_id that differs from the displayed approval is refused.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {
+                "approval_id": Uuid::now_v7().to_string(),
+                "objective": "Ship the portal",
+                "size_estimate": "l"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        0
+    );
+
+    // The valid multi-field answer decides the declared approval and carries item_decisions.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"objective": "Ship the portal", "size_estimate": "l"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    assert_eq!(
+        body["approval"]["id"],
+        json!(clarify_id.to_string()),
+        "{body}"
+    );
+    assert_eq!(body["approval"]["status"], "approved", "{body}");
+
+    let (note, item_decisions): (String, Option<Value>) =
+        sqlx::query_as("SELECT note, item_decisions FROM approval_decision WHERE approval_id = $1")
+            .bind(clarify_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("clarification decision");
+    assert_eq!(
+        note, "Ship the portal",
+        "the objective text is the decision note"
+    );
+    assert_eq!(
+        item_decisions,
+        Some(json!({"objective": "Ship the portal", "size_estimate": "l"})),
+        "one item decision per declared question field"
+    );
+
+    // The clarification answer was applied to the request by approvals.decide.
+    let (objective, size_estimate): (Option<String>, Option<String>) =
+        sqlx::query_as("SELECT objective, size_estimate FROM project_request WHERE id = $1")
+            .bind(request_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("updated project request");
+    assert_eq!(objective.as_deref(), Some("Ship the portal"));
+    assert_eq!(size_estimate.as_deref(), Some("l"));
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        1
+    );
+
+    // Without a pending clarification the question stays a valid surface without an approval
+    // id, so answering it is refused rather than deciding the wrong row.
+    let bare_request = insert_project_request(&pg, seeded.tenant_id, "No clarification yet").await;
+    let bare_conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", bare_request).await;
+    let (_turn, bare_surface) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        bare_conversation,
+        "question",
+        "project_request",
+        bare_request,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, bare_conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    let answer_button = hydrated["surface"]["document"]["createSurface"]["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|component| component["id"] == "answer")
+        .expect("answer button");
+    assert!(
+        answer_button
+            .pointer("/action/event/context/approval_id")
+            .is_none(),
+        "no approval exists to answer: {answer_button}"
+    );
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        bare_conversation,
+        json!({
+            "surface_id": bare_surface,
+            "name": "answer",
+            "source_component_id": "answer",
+            "context": {"answer": "anything"}
+        }),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_context", "{body}");
+    assert_eq!(
+        copilot::invocations(&pg, seeded.tenant_id, "approvals.decide").await,
+        1,
+        "the unanswerable question decides nothing"
     );
 }
 

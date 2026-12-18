@@ -195,6 +195,7 @@ pub async fn hydrate_surface_tx(
                                 multiline: field.multiline,
                             })
                             .collect(),
+                        approval_id: row.approval_id,
                     },
                 ),
                 None => None,

@@ -13,7 +13,7 @@
 //! | kind | declared events |
 //! |---|---|
 //! | `intake` | `submit` |
-//! | `question` | `answer` |
+//! | `question` | `answer` (context carries `approval_id` when the question is an approval clarification) |
 //! | `definition` | `feedback`, `approve`, `reject`, `open` (per non-empty asset URL) |
 //! | `meeting` | `open` (when a meeting id is present) |
 //! | `approval` | `approve`, `reject` |
@@ -150,11 +150,27 @@ mod tests {
                     multiline: true,
                 },
             ],
+            approval_id: Some("approval-1".to_owned()),
         };
         let document =
             question::emit("surface-question-1", &input).expect("valid question surface");
         assert_eq!(validate(&document), Ok(()));
         assert_eq!(declared_events(&document), events(&["answer"]));
+        let answer_button = document["createSurface"]["components"]
+            .as_array()
+            .expect("components")
+            .iter()
+            .find(|component| component["id"] == "answer")
+            .expect("answer button");
+        assert_eq!(
+            answer_button["action"]["event"]["context"]["approval_id"], "approval-1",
+            "the answer context carries the approval id as a literal string: {answer_button}"
+        );
+        assert_eq!(
+            answer_button["action"]["event"]["context"]["deadline"],
+            serde_json::json!({"@path": "/deadline"}),
+            "field values stay @path bindings: {answer_button}"
+        );
 
         let empty_key = question::QuestionInput {
             prompt: "Why?".to_owned(),
@@ -165,6 +181,7 @@ mod tests {
                 placeholder: None,
                 multiline: false,
             }],
+            approval_id: None,
         };
         assert!(question::emit("surface-question-empty-key", &empty_key).is_none());
 
@@ -185,6 +202,7 @@ mod tests {
                     multiline: false,
                 },
             ],
+            approval_id: None,
         };
         assert!(question::emit("surface-question-duplicate-key", &duplicate_keys).is_none());
     }

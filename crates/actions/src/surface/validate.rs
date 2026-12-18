@@ -946,10 +946,25 @@ fn check_url_field(
     }
 }
 
+/// The URL allowlist shared with the store URL sanitiser and the API `open` route check:
+/// absolute `http(s)://` URLs and root-relative `/…` paths, but never `//host` or the
+/// backslash variant `/\host` (which browsers normalise into a protocol-relative URL), and
+/// never whitespace or control characters.
 fn url_is_allowed(url: &str) -> bool {
-    url.starts_with("http://")
-        || url.starts_with("https://")
-        || (url.starts_with('/') && !url.starts_with("//"))
+    if url.is_empty()
+        || url
+            .chars()
+            .any(|character| character.is_control() || character.is_whitespace())
+    {
+        return false;
+    }
+    if url.starts_with("http://") || url.starts_with("https://") {
+        return true;
+    }
+    if let Some(rest) = url.strip_prefix('/') {
+        return !(rest.starts_with('/') || rest.starts_with('\\'));
+    }
+    false
 }
 
 fn resolve_binding<'a>(raw: &'a Value, data_model: &'a Value) -> Option<&'a Value> {
@@ -1557,6 +1572,36 @@ mod tests {
             Err(ValidationError::InvalidUrl { .. })
         ));
 
+        let backslash_relative = catalog::create_surface(
+            "surface-1",
+            "en",
+            Direction::Ltr,
+            vec![
+                catalog::column("root", &["img"]),
+                catalog::image("img", "/\\evil.example/x.png", "bad"),
+            ],
+            catalog::data_model(&[]),
+        );
+        assert!(matches!(
+            validate(&backslash_relative),
+            Err(ValidationError::InvalidUrl { .. })
+        ));
+
+        let space = catalog::create_surface(
+            "surface-1",
+            "en",
+            Direction::Ltr,
+            vec![
+                catalog::column("root", &["img"]),
+                catalog::image("img", "/evil example/x.png", "bad"),
+            ],
+            catalog::data_model(&[]),
+        );
+        assert!(matches!(
+            validate(&space),
+            Err(ValidationError::InvalidUrl { .. })
+        ));
+
         let allowed = catalog::create_surface(
             "surface-1",
             "en",
@@ -1570,6 +1615,18 @@ mod tests {
             catalog::data_model(&[]),
         );
         assert_eq!(validate(&allowed), Ok(()));
+
+        let allowed_http = catalog::create_surface(
+            "surface-1",
+            "en",
+            Direction::Ltr,
+            vec![
+                catalog::column("root", &["img"]),
+                catalog::image("img", "http://example.com/cover.png", "ok"),
+            ],
+            catalog::data_model(&[]),
+        );
+        assert_eq!(validate(&allowed_http), Ok(()));
     }
 
     #[test]

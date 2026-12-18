@@ -2,9 +2,12 @@
 //! The `question` surface: a prompt and the answer fields the user fills in.
 //!
 //! Each field is a TextField bound to `/{key}`; the answer button resolves every field at
-//! click time into its action context. Field keys must be non-blank and unique; an input that
-//! breaks that is refused (`None` with a warning) because a blank key binds the root model
-//! and duplicate keys overwrite one another. Declared event: `answer`.
+//! click time into its action context. When the question is an approval clarification the
+//! answer button's context also carries the approval id as a literal string (never a binding),
+//! so the server can dispatch the answer to exactly the approval the surface showed. Field keys
+//! must be non-blank and unique; an input that breaks that is refused (`None` with a warning)
+//! because a blank key binds the root model and duplicate keys overwrite one another. Declared
+//! event: `answer`.
 
 use std::collections::HashSet;
 
@@ -34,6 +37,9 @@ pub struct QuestionInput {
     pub context: Option<String>,
     /// The answer fields, in order.
     pub fields: Vec<QuestionField>,
+    /// The approval the answer decides, when this question is an approval clarification. It is
+    /// carried in the answer button's action context as a literal string.
+    pub approval_id: Option<String>,
 }
 
 fn pointer(key: &str) -> String {
@@ -102,6 +108,14 @@ pub fn emit(surface_id: &str, input: &QuestionInput) -> Option<Value> {
         children.push(field_id);
         data_entries.push((field.key.as_str(), Value::from("")));
         answer_context.push((field.key.as_str(), binding));
+    }
+    if let Some(approval_id) = input
+        .approval_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+    {
+        answer_context.push(("approval_id", Value::from(approval_id)));
     }
 
     super::action_button(

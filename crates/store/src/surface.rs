@@ -115,26 +115,38 @@ fn nonblank(value: Option<String>) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// A route or https URL is the only link the surface validator admits; anything else is
-/// dropped before it can reach an emitter (which validates again and would drop the document).
+/// A route or absolute `http(s)` URL is the only link the surface validator admits; anything
+/// else is dropped before it can reach an emitter (which validates again and would drop the
+/// document). In particular `//host` and the backslash variant `/\host` (which browsers
+/// normalise into a protocol-relative URL) are refused.
 fn safe_url(value: Option<String>) -> Option<String> {
     let raw = value?;
     let trimmed = raw.trim();
-    if trimmed.is_empty()
-        || trimmed
-            .chars()
-            .any(|character| character.is_control() || character.is_whitespace())
-    {
-        return None;
-    }
-    if (trimmed.starts_with('/') && !trimmed.starts_with("//"))
-        || trimmed.starts_with("https://")
-        || trimmed.starts_with("http://")
-    {
+    if url_is_allowed(trimmed) {
         Some(trimmed.to_owned())
     } else {
         None
     }
+}
+
+/// The URL allowlist, aligned with `conveyor_actions::surface::validate::url_is_allowed` and
+/// the API's `open` route check: `http://…`, `https://…`, or a root-relative `/…` path that
+/// does not begin with `//` or `/\`.
+fn url_is_allowed(url: &str) -> bool {
+    if url.is_empty()
+        || url
+            .chars()
+            .any(|character| character.is_control() || character.is_whitespace())
+    {
+        return false;
+    }
+    if url.starts_with("http://") || url.starts_with("https://") {
+        return true;
+    }
+    if let Some(rest) = url.strip_prefix('/') {
+        return !(rest.starts_with('/') || rest.starts_with('\\'));
+    }
+    false
 }
 
 fn output_title(value: &Value) -> Option<&str> {
@@ -253,10 +265,15 @@ pub struct QuestionRow {
     pub context: Option<String>,
     /// The answer fields, in order.
     pub fields: Vec<QuestionFieldRow>,
+    /// The approval the answer decides, when the question is backed by a pending clarification
+    /// approval. `None` means the surface is not answerable (the API refuses the answer with
+    /// `invalid_context` rather than deciding the wrong approval).
+    pub approval_id: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
 struct ApprovalQuestionRecord {
+    id: Uuid,
     gate: String,
     kind: String,
     status: String,
@@ -269,8 +286,53 @@ struct RequestQuestionRecord {
     external_ref: String,
 }
 
-/// Read the `question` surface's live rows: an approval (with `requires_answer` or a named
-/// `missing_fields` list) or a `project_request` clarification.
+#[derive(sqlx::FromRow)]
+struct ClarifyApprovalRecord {
+    id: Uuid,
+    meta: Value,
+}
+
+fn default_answer_fields() -> Vec<QuestionFieldRow> {
+    vec![QuestionFieldRow {
+        key: "answer".to_owned(),
+        label: "Answer".to_owned(),
+        placeholder: None,
+        multiline: true,
+    }]
+}
+
+/// The answer fields a clarification names in `meta.missing_fields` (the request fields
+/// `approve` requires: `objective`, `outputs`, `size_estimate`, `complexity`, `autonomy`,
+/// `stage`).
+fn question_fields_from_meta(meta: &Value) -> Vec<QuestionFieldRow> {
+    let mut fields: Vec<QuestionFieldRow> = Vec::new();
+    if let Some(items) = meta.get("missing_fields").and_then(Value::as_array) {
+        for item in items {
+            let Some(name) = item.as_str().map(str::trim).filter(|name| !name.is_empty()) else {
+                continue;
+            };
+            fields.push(QuestionFieldRow {
+                key: name.to_owned(),
+                label: name.replace('_', " "),
+                placeholder: None,
+                multiline: name == "objective",
+            });
+        }
+    }
+    fields
+}
+
+/// Read the `question` surface's live rows.
+///
+/// * `approval` subject — the approval row itself: prompt from `meta.description`, supporting
+///   context from `meta.proposed_answer`/status, fields from `meta.missing_fields`; the answer
+///   carries that approval's id.
+/// * `project_request` subject — the latest pending `project_request.clarify` approval opened
+///   for the request (kind/gate `project_request.clarify`, `meta.project_request_id`,
+///   `meta.missing_fields`, `meta.description`). When one exists the prompt/fields come from
+///   it and `approval_id` is that approval, so the answer decides it. When none exists the
+///   surface stays a valid question without `approval_id` (not answerable rather than
+///   answerable against the wrong row).
 pub async fn read_question_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -280,7 +342,7 @@ pub async fn read_question_tx(
     match subject_kind {
         "approval" => {
             let row: Option<ApprovalQuestionRecord> = sqlx::query_as(
-                "SELECT gate, kind, status, meta
+                "SELECT id, gate, kind, status, meta
                    FROM approval
                   WHERE tenant_id = $1 AND id = $2",
             )
@@ -308,33 +370,15 @@ pub async fn read_question_tx(
                 .filter(|text| !text.is_empty())
                 .map(|answer| format!("Proposed answer: {answer}"))
                 .or_else(|| Some(format!("Status: {}", row.status)));
-            let mut fields: Vec<QuestionFieldRow> = Vec::new();
-            if let Some(items) = row.meta.get("missing_fields").and_then(Value::as_array) {
-                for item in items {
-                    let Some(name) = item.as_str().map(str::trim).filter(|name| !name.is_empty())
-                    else {
-                        continue;
-                    };
-                    fields.push(QuestionFieldRow {
-                        key: name.to_owned(),
-                        label: name.replace('_', " "),
-                        placeholder: None,
-                        multiline: name == "objective",
-                    });
-                }
-            }
+            let mut fields = question_fields_from_meta(&row.meta);
             if fields.is_empty() {
-                fields.push(QuestionFieldRow {
-                    key: "answer".to_owned(),
-                    label: "Answer".to_owned(),
-                    placeholder: None,
-                    multiline: true,
-                });
+                fields = default_answer_fields();
             }
             Ok(Some(QuestionRow {
                 prompt,
                 context,
                 fields,
+                approval_id: Some(row.id.to_string()),
             }))
         }
         "project_request" => {
@@ -350,19 +394,56 @@ pub async fn read_question_tx(
             let Some(row) = row else {
                 return Ok(None);
             };
-            let prompt = nonblank(row.objective).unwrap_or_else(|| {
-                format!("Clarify the project request {}", row.external_ref.trim())
-            });
-            Ok(Some(QuestionRow {
-                prompt,
-                context: None,
-                fields: vec![QuestionFieldRow {
-                    key: "answer".to_owned(),
-                    label: "Answer".to_owned(),
-                    placeholder: None,
-                    multiline: true,
-                }],
-            }))
+            let objective = nonblank(row.objective);
+            let clarify: Option<ClarifyApprovalRecord> = sqlx::query_as(
+                "SELECT id, meta
+                   FROM approval
+                  WHERE tenant_id = $1
+                    AND kind = 'project_request.clarify'
+                    AND status = 'pending'
+                    AND meta->>'project_request_id' = $2::text
+                  ORDER BY created_at DESC, id DESC
+                  LIMIT 1",
+            )
+            .bind(tenant.as_uuid())
+            .bind(subject_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+            let fallback_prompt = match &objective {
+                Some(objective) => format!("Clarify the project request: {objective}"),
+                None => format!("Clarify the project request {}", row.external_ref.trim()),
+            };
+            match clarify {
+                Some(approval) => {
+                    let prompt = approval
+                        .meta
+                        .get("description")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|text| !text.is_empty())
+                        .map(str::to_owned)
+                        .unwrap_or(fallback_prompt);
+                    let mut fields = question_fields_from_meta(&approval.meta);
+                    if fields.is_empty() {
+                        fields = default_answer_fields();
+                    }
+                    let context = objective
+                        .clone()
+                        .map(|objective| format!("Request objective: {objective}"));
+                    Ok(Some(QuestionRow {
+                        prompt,
+                        context,
+                        fields,
+                        approval_id: Some(approval.id.to_string()),
+                    }))
+                }
+                None => Ok(Some(QuestionRow {
+                    prompt: fallback_prompt,
+                    context: objective.map(|objective| format!("Request objective: {objective}")),
+                    fields: default_answer_fields(),
+                    approval_id: None,
+                })),
+            }
         }
         _ => Ok(None),
     }
@@ -1328,8 +1409,14 @@ mod tests {
             safe_url(Some("https://example.com/a".to_owned())),
             Some("https://example.com/a".to_owned())
         );
+        assert_eq!(
+            safe_url(Some("http://example.com/a".to_owned())),
+            Some("http://example.com/a".to_owned())
+        );
         assert_eq!(safe_url(Some("javascript:alert(1)".to_owned())), None);
         assert_eq!(safe_url(Some("//evil.example/x".to_owned())), None);
+        assert_eq!(safe_url(Some("/\\evil.example/x".to_owned())), None);
+        assert_eq!(safe_url(Some("/a b".to_owned())), None);
         assert_eq!(safe_url(Some("".to_owned())), None);
         assert_eq!(safe_url(None), None);
     }

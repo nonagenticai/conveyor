@@ -55,12 +55,25 @@ pub fn is_component_name(name: &str) -> bool {
     COMPONENT_NAMES.contains(&name)
 }
 
-/// The component URL allowlist, identical to the backend validator:
-/// `^(https?://|/(?!/))` — `http://`, `https://`, or a single-slash relative path.
+/// The component URL allowlist, identical to the backend validator, store sanitiser and API
+/// `open` route check: absolute `http(s)://` URLs and root-relative `/…` paths, but never
+/// `//host` or the backslash variant `/\host` (which browsers normalise into a
+/// protocol-relative URL), and never whitespace or control characters.
 pub fn url_is_allowed(url: &str) -> bool {
-    url.starts_with("http://")
-        || url.starts_with("https://")
-        || (url.starts_with('/') && !url.starts_with("//"))
+    if url.is_empty()
+        || url
+            .chars()
+            .any(|character| character.is_control() || character.is_whitespace())
+    {
+        return false;
+    }
+    if url.starts_with("http://") || url.starts_with("https://") {
+        return true;
+    }
+    if let Some(rest) = url.strip_prefix('/') {
+        return !(rest.starts_with('/') || rest.starts_with('\\'));
+    }
+    false
 }
 
 /// The class-name allowlist: a lowercase ASCII letter followed by lowercase letters, digits,
@@ -269,7 +282,7 @@ pub fn unknown_icon_message(name: &str) -> String {
 /// The stated refusal shown in place of a disallowed media URL.
 pub fn refused_url_message(url: &str) -> String {
     format!(
-        "Refused A2UI URL \"{url}\": only http(s):// or single-slash / relative URLs are allowed"
+        "Refused A2UI URL \"{url}\": only http(s):// or root-relative / paths without //, /\\ or whitespace are allowed"
     )
 }
 
@@ -321,6 +334,41 @@ pub fn field_name(component_id: &str, raw_value: Option<&Value>) -> String {
         cleaned = format!("field-{cleaned}");
     }
     cleaned
+}
+
+/// Parse a numeric `TextField`'s raw input into a JSON number.
+///
+/// Integral input that fits `i64` (or `u64`) becomes a JSON integer; other finite decimal or
+/// exponent input becomes a JSON float; empty, non-numeric, `NaN` and infinite input return
+/// `None`. A numeric field never stores a string, so a `Slider` bound to the same path keeps
+/// reading a number through [`bind::resolve_number`].
+pub fn parse_numeric_input(raw: &str) -> Option<Value> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Ok(integer) = trimmed.parse::<i64>() {
+        return Some(Value::from(integer));
+    }
+    if let Ok(unsigned) = trimmed.parse::<u64>() {
+        return Some(Value::from(unsigned));
+    }
+    let float = trimmed.parse::<f64>().ok()?;
+    if !float.is_finite() {
+        return None;
+    }
+    serde_json::Number::from_f64(float).map(Value::Number)
+}
+
+/// Apply a numeric `TextField`'s raw input to `data_model` at the JSON `pointer`.
+///
+/// Valid input writes a JSON number and returns `true`; invalid input leaves the previous
+/// numeric value untouched (never writes a string) and returns `false`.
+pub fn apply_numeric_input(data_model: &mut Value, pointer: &str, raw: &str) -> bool {
+    let Some(value) = parse_numeric_input(raw) else {
+        return false;
+    };
+    bind::set_path(data_model, pointer, value).is_ok()
 }
 
 /// The first component id referenced by `component` (via `child`, `children`, `Tabs.tabs[].child`
@@ -515,6 +563,18 @@ impl FieldBinding {
                 self.local.set(None);
             }
             None => self.local.set(Some(value)),
+        }
+    }
+
+    /// Write a numeric `TextField`'s raw input: a valid number is stored as a JSON number;
+    /// invalid input leaves the previous value untouched.
+    fn write_numeric(&self, raw: &str) -> bool {
+        match parse_numeric_input(raw) {
+            Some(value) => {
+                self.write(value);
+                true
+            }
+            None => false,
         }
     }
 }
@@ -1011,7 +1071,7 @@ fn render_text_field(context: &RenderContext, id: &str, component: &Value) -> An
                         bind::resolve_string(&placeholder_read, &model)
                     }
                     on:input=move |event| {
-                        field_write_number.write(Value::String(event_value(&event)));
+                        field_write_number.write_numeric(&event_value(&event));
                     }
                 />
             }
@@ -1345,14 +1405,22 @@ mod tests {
         assert!(url_is_allowed("https://example.com/a.png"));
         assert!(url_is_allowed("http://example.com/a.png"));
         assert!(url_is_allowed("/assets/logo.png"));
+        assert!(url_is_allowed("/projects/1"));
+        assert!(!url_is_allowed("//evil.example"));
         assert!(!url_is_allowed("//evil.example/a.png"));
+        assert!(!url_is_allowed("/\\evil.example/x"));
         assert!(!url_is_allowed("javascript:alert(1)"));
         assert!(!url_is_allowed("data:text/html,boom"));
         assert!(!url_is_allowed("relative/path.png"));
         assert!(!url_is_allowed(""));
+        assert!(!url_is_allowed("https://example.com/a b.png"));
+        assert!(!url_is_allowed("https://example.com/a\n.png"));
+        assert!(!url_is_allowed(" /projects/1"));
+        assert!(!url_is_allowed("/projects/1\t"));
+        assert!(!url_is_allowed("/projects/\u{0}1"));
         assert_eq!(
             refused_url_message("javascript:alert(1)"),
-            "Refused A2UI URL \"javascript:alert(1)\": only http(s):// or single-slash / relative URLs are allowed"
+            "Refused A2UI URL \"javascript:alert(1)\": only http(s):// or root-relative / paths without //, /\\ or whitespace are allowed"
         );
     }
 
@@ -1481,5 +1549,39 @@ mod tests {
             "field-1bad"
         );
         assert_eq!(field_name("node-1", Some(&json!({"@path": "/a b"}))), "a-b");
+    }
+
+    #[test]
+    fn numeric_text_field_write_back_feeds_a_slider_binding() {
+        assert_eq!(parse_numeric_input("42"), Some(json!(42)));
+        assert_eq!(parse_numeric_input(" -7 "), Some(json!(-7)));
+        assert_eq!(parse_numeric_input("3.5"), Some(json!(3.5)));
+        assert_eq!(parse_numeric_input("1e3"), Some(json!(1000.0)));
+        assert_eq!(parse_numeric_input(""), None);
+        assert_eq!(parse_numeric_input("   "), None);
+        assert_eq!(parse_numeric_input("abc"), None);
+        assert_eq!(parse_numeric_input("12abc"), None);
+        assert_eq!(parse_numeric_input("NaN"), None);
+        assert_eq!(parse_numeric_input("inf"), None);
+        assert_eq!(parse_numeric_input("infinity"), None);
+
+        // A Slider bound to the same path reads the number the numeric TextField writes.
+        let slider_value = json!({"@path": "/amount"});
+        let mut model = json!({"amount": 5});
+        assert!(apply_numeric_input(&mut model, "/amount", "42"));
+        assert_eq!(model["amount"], json!(42));
+        assert!(!model["amount"].is_string());
+        assert_eq!(bind::resolve_number(&slider_value, &model), Some(42.0));
+
+        assert!(apply_numeric_input(&mut model, "/amount", "2.5"));
+        assert_eq!(model["amount"], json!(2.5));
+        assert_eq!(bind::resolve_number(&slider_value, &model), Some(2.5));
+
+        // Invalid input keeps the previous numeric value and never writes a string.
+        assert!(!apply_numeric_input(&mut model, "/amount", "not a number"));
+        assert!(!apply_numeric_input(&mut model, "/amount", ""));
+        assert_eq!(model["amount"], json!(2.5));
+        assert_eq!(bind::resolve_number(&slider_value, &model), Some(2.5));
+        assert!(!model["amount"].is_string());
     }
 }

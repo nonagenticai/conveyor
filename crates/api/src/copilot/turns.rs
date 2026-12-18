@@ -732,15 +732,27 @@ struct SeatTurn {
     surface: Vec<&'static ActionSpec>,
 }
 
+/// Why a seat turn's acting principal could not be resolved: a database failure is a server
+/// fault (`500 internal`), while a tenant with no active member is a typed seat refusal
+/// (`422 seat_no_actor`).
+enum SeatActorError {
+    Database(String),
+    NoActiveMember,
+}
+
 /// Resolve the seat's agent principal (`app_user` of kind `agent`, else the tenant actor).
 async fn resolve_seat_actor(
     pool: &PgPool,
     tenant: TenantId,
     seat: &ConversationSeat,
-) -> Result<SeatActor, String> {
+) -> Result<SeatActor, SeatActorError> {
     let agent_actor = conveyor_store::identity::agent_actor(pool, tenant, seat.capability_agent_id)
         .await
-        .map_err(|error| format!("the seat's agent principal could not be read: {error}"))?;
+        .map_err(|error| {
+            SeatActorError::Database(format!(
+                "the seat's agent principal could not be read: {error}"
+            ))
+        })?;
     if let Some(actor_id) = agent_actor {
         return Ok(SeatActor {
             actor_id,
@@ -749,8 +761,10 @@ async fn resolve_seat_actor(
     }
     let tenant_actor = conveyor_store::identity::tenant_actor(pool, tenant)
         .await
-        .map_err(|error| format!("the tenant actor could not be read: {error}"))?
-        .ok_or_else(|| "the tenant has no active member for a seat turn to act as".to_owned())?;
+        .map_err(|error| {
+            SeatActorError::Database(format!("the tenant actor could not be read: {error}"))
+        })?
+        .ok_or(SeatActorError::NoActiveMember)?;
     Ok(SeatActor {
         actor_id: tenant_actor,
         actor_kind: "service",
@@ -1002,17 +1016,19 @@ async fn run(
                     Ok(seat) => seat,
                     Err(error) => {
                         let _ = tx.rollback().await;
-                        let status = match &error {
-                            SeatError::NotFound { .. } => 404,
-                            SeatError::NotConversational { .. } => 422,
-                            SeatError::NotBound { .. } | SeatError::Ambiguous { .. } => 409,
-                            SeatError::Database(_) => 500,
+                        let (code, status) = match &error {
+                            SeatError::NotFound { .. } => (error.code(), 404),
+                            SeatError::NotConversational { .. } => (error.code(), 422),
+                            SeatError::NotBound { .. } | SeatError::Ambiguous { .. } => {
+                                (error.code(), 409)
+                            }
+                            SeatError::Database(_) => {
+                                tracing::error!(%error, %position_id, "copilot seat: resolve the conversation seat");
+                                ("internal", 500)
+                            }
                         };
-                        if matches!(&error, SeatError::Database(_)) {
-                            tracing::error!(%error, %position_id, "copilot seat: resolve the conversation seat");
-                        }
                         return End::Failed {
-                            code: error.code(),
+                            code,
                             status,
                             detail: error.to_string(),
                             model: None,
@@ -1035,11 +1051,23 @@ async fn run(
             };
             let actor = match resolve_seat_actor(&ctx.pool, tenant, &seat).await {
                 Ok(actor) => actor,
-                Err(detail) => {
+                Err(SeatActorError::Database(detail)) => {
+                    tracing::error!(%detail, %position_id, "copilot seat: resolve the seat actor");
+                    return End::Failed {
+                        code: "internal",
+                        status: 500,
+                        detail,
+                        model: None,
+                        tool_calls: Vec::new(),
+                        surface: None,
+                    };
+                }
+                Err(SeatActorError::NoActiveMember) => {
                     return End::Failed {
                         code: "seat_no_actor",
                         status: 422,
-                        detail,
+                        detail: "the tenant has no active member for a seat turn to act as"
+                            .to_owned(),
                         model: None,
                         tool_calls: Vec::new(),
                         surface: None,
