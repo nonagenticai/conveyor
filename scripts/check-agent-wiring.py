@@ -28,6 +28,11 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      ceiling `write`
      whose `expected_tools` equal the published coding toolkit manifest's tool keys
      (`seed/toolkits/coding.json`, status `published`) (CG-1.1, conveyor#2591).
+  R7 conversational grants — every active `internal_agent` job in `seed/organisation.json`
+     whose role agent in `seed/role-agents.json` declares `allowed_actions` declares
+     `surfaces.show` in that allowlist, carries a seeded release grant for `surfaces.show` at
+     ceiling `read`, and grants every other allowed action (except the broker-only
+     `tools.call`) at a known effect ceiling.
 
 `--self-test` proves each rule red on its own fixture and the real tree green.
 Exit 0 = wired; 1 = a rule failed (each line names the rule and the subject).
@@ -380,6 +385,70 @@ def check(root: Path) -> list[str]:
                     f"publishes {coding_keys}"
                 )
 
+    # R7 — every conversational role offers surfaces.show under a seeded read grant and grants
+    # every allowed action (except the broker-only tools.call) at a known ceiling.
+    role_agents_by_key = {
+        agent["key"]: agent for agent in role_agents.get("agents", []) if agent.get("key")
+    }
+    conversational_checked = 0
+    for job in organisation.get("jobs", []):
+        definition = job.get("definition") or {}
+        if job.get("status") != "active" or definition.get("executor_kind") != "internal_agent":
+            continue
+        key = job.get("key")
+        role_agent = role_agents_by_key.get(key)
+        allowed = (role_agent or {}).get("allowed_actions") or []
+        if not allowed:
+            continue
+        conversational_checked += 1
+        if "surfaces.show" not in allowed:
+            errors.append(
+                f"R7 conversational grants: {key} role agent does not declare surfaces.show "
+                "in allowed_actions"
+            )
+        job_grants = definition.get("grants") or []
+        enabled: dict[str, str] = {}
+        for grant in job_grants:
+            op = grant.get("op") if isinstance(grant, dict) else None
+            ceiling = grant.get("max_side_effect") if isinstance(grant, dict) else None
+            if not isinstance(op, str) or "." not in op:
+                errors.append(
+                    f"R7 conversational grants: {key} has a grant without an <op> name: {grant}"
+                )
+                continue
+            if ceiling not in EFFECTS:
+                errors.append(
+                    f"R7 conversational grants: {key} grant {op} has unknown ceiling "
+                    f"{ceiling!r}"
+                )
+                continue
+            if grant.get("enabled") is not False:
+                enabled.setdefault(op, ceiling)
+        surface_ceiling = enabled.get("surfaces.show")
+        if surface_ceiling is None:
+            errors.append(
+                f"R7 conversational grants: {key} has no enabled seeded grant covering "
+                "surfaces.show"
+            )
+        elif surface_ceiling != "read":
+            errors.append(
+                f"R7 conversational grants: {key} surfaces.show grant ceiling is "
+                f"{surface_ceiling!r}, not read"
+            )
+        for action in allowed:
+            if action == "tools.call":
+                continue
+            if action not in enabled:
+                errors.append(
+                    f"R7 conversational grants: {key} allowed action {action} has no enabled "
+                    "seeded grant"
+                )
+    if conversational_checked == 0:
+        errors.append(
+            "R7 conversational grants: no active internal_agent role agent with "
+            "allowed_actions was checked"
+        )
+
     return errors
 
 
@@ -410,6 +479,31 @@ def self_test() -> int:
         "cards.get, cards.comment]"
     )
     with_tools = plain[:-1] + ", tools.call]"
+
+    def conversational_grants(doc: dict) -> list[dict]:
+        job = next(
+            job
+            for job in doc["jobs"]
+            if job["key"] == "programme_manager" and job.get("status") == "active"
+        )
+        return job["definition"]["grants"]
+
+    def drop_surface_grant(doc: dict) -> None:
+        grants = conversational_grants(doc)
+        grants[:] = [grant for grant in grants if grant.get("op") != "surfaces.show"]
+
+    def widen_surface_grant(doc: dict) -> None:
+        grant = next(
+            grant for grant in conversational_grants(doc) if grant.get("op") == "surfaces.show"
+        )
+        grant["max_side_effect"] = "write"
+
+    def drop_surface_action(doc: dict) -> None:
+        agent = next(agent for agent in doc["agents"] if agent["key"] == "programme_manager")
+        agent["allowed_actions"][:] = [
+            action for action in agent["allowed_actions"] if action != "surfaces.show"
+        ]
+
     cases = [
         (
             "R1 disposition",
@@ -491,6 +585,24 @@ def self_test() -> int:
             lambda doc: next(
                 grant for grant in doc["grants"] if grant["agent_key"] == "rewrite_slice"
             ).update({"expected_tools": ["jobs_create"]}),
+        ),
+        (
+            "R7 conversational grants",
+            "organisation.json",
+            "json",
+            drop_surface_grant,
+        ),
+        (
+            "R7 conversational grants",
+            "organisation.json",
+            "json",
+            widen_surface_grant,
+        ),
+        (
+            "R7 conversational grants",
+            "role-agents.json",
+            "json",
+            drop_surface_action,
         ),
     ]
     failures: list[str] = []

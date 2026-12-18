@@ -37,7 +37,8 @@
         "ops.flag_flip",
         "ops.postmortem",
         "ops.resolve",
-        "tools.call"
+        "tools.call",
+        "surfaces.show"
       ]
     },
     {
@@ -202,7 +203,8 @@
         "benefits.transition_upsert",
         "benefits.unlink",
         "benefits.update",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     },
     {
@@ -231,7 +233,8 @@
         "benefits.list",
         "benefits.link_list",
         "benefits.measurement_list",
-        "benefits.transition_list"
+        "benefits.transition_list",
+        "surfaces.show"
       ]
     },
     {
@@ -322,7 +325,8 @@
         "documents.revision_get",
         "documents.revision_list",
         "documents.revision_restore",
-        "documents.update"
+        "documents.update",
+        "surfaces.show"
       ]
     },
     {
@@ -350,7 +354,8 @@
         "documents.list",
         "documents.update",
         "documents.revision_get",
-        "documents.revision_list"
+        "documents.revision_list",
+        "surfaces.show"
       ]
     },
     {
@@ -371,7 +376,8 @@
         "documents.update",
         "documents.revision_get",
         "documents.revision_list",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     },
     {
@@ -389,7 +395,8 @@
         "documents.list",
         "documents.download",
         "documents.revision_get",
-        "documents.revision_list"
+        "documents.revision_list",
+        "surfaces.show"
       ]
     },
     {
@@ -536,7 +543,8 @@
         "projects.get",
         "programmes.get",
         "programmes.list",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     },
     {
@@ -567,7 +575,8 @@
         "development_projects.list",
         "governed_assets.get",
         "governed_assets.list",
-        "governed_assets.compose"
+        "governed_assets.compose",
+        "surfaces.show"
       ]
     },
     {
@@ -609,7 +618,8 @@
         "documents.list",
         "documents.update",
         "documents.revision_get",
-        "documents.revision_list"
+        "documents.revision_list",
+        "surfaces.show"
       ]
     },
     {
@@ -646,7 +656,8 @@
         "cards.get",
         "cards.list",
         "cards.comment",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     },
     {
@@ -673,7 +684,8 @@
         "documents.get",
         "documents.list",
         "documents.update",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     },
     {
@@ -714,7 +726,8 @@
         "cards.list",
         "cards.spec_get",
         "cards.comment",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     },
     {
@@ -744,7 +757,8 @@
         "documents.get",
         "documents.list",
         "documents.update",
-        "approvals.request"
+        "approvals.request",
+        "surfaces.show"
       ]
     }
   ]
