@@ -18,20 +18,11 @@ Status: Accepted · Date: 2026-11-22 · Issue: #15 · Resolves: S21 §4 §8 §12
    still the only literal kind.
 
 3. **Memory is selected from the card, hot first.** The selector may name `kinds`, `limit` (default
-   8, maximum 32) and `include_digest`. Selection is the card's newest active kind-matching hot rows
-   (`created_at DESC, id DESC`); while the selector enables a valid active digest (one whose metadata
-   `content_hash` matches the hash of the current active non-digest rows) and the non-covered
-   kind-matching active rows leave room within the row limit (`non_covered_kind_ok < limit`), the
-   rows that digest rendered — exactly its stored `meta.row_ids`, with a legacy digest without
-   readable `row_ids` falling back to `consolidated_at IS NOT NULL` — are suppressed, while
-   extreme-fallback `dropped_row_ids` remain hot. With no enabled valid digest, or when
-   `include_digest` is false, all active rows, consolidated included, are eligible. When non-covered
-   rows fill the limit, covered rows are not suppressed: all active rows remain candidates, the
-   newest active rows are selected directly, and the digest is reported truncated (`decision:
-   truncated`, `code: memory_limit`). Then only the newest active leaf digest is included if room
-   remains; hot is never displaced by a digest. Rows render oldest-first as `[kind/source#id] body`. The
-   ids are in the text, so the selection is part of the hash. An optional section with no rows is
-   absent; a required one refuses by name.
+   8, maximum 32) and `include_digest`. Selection is the card's newest un-consolidated hot rows
+   (`created_at DESC, id DESC`), then only the newest `kind='digest'` row if room remains; hot is
+   never displaced by a digest. Rows render oldest-first as `[kind/source#id] body`. The ids are in
+   the text, so the selection is part of the hash. An optional section with no rows is absent; a
+   required one refuses by name.
 
 4. **Knowledge retrieval happens before the compile, outside any transaction.**
    `compile_for_run` resolves the recipe, facts, memory and the capability's knowledge targets in a
