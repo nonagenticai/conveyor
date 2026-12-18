@@ -63,7 +63,9 @@ type CreateResult = { status: number; body: Record<string, unknown> };
 
 type RailStubOptions = {
   agents?: unknown[] | "error";
-  conversations?: Record<string, unknown>[];
+  conversations?:
+    | Record<string, unknown>[]
+    | ((url: URL) => Record<string, unknown>[]);
   turns?: () => unknown[];
   onAsk?: (conversationId: string, body: Record<string, unknown>) => AskResult;
   onCreate?: (body: Record<string, unknown>) => CreateResult;
@@ -103,11 +105,15 @@ async function stubRail(page: Page, options: RailStubOptions = {}) {
     const path = url.pathname;
 
     if (request.method() === "GET" && path === "/api/copilot/conversations") {
+      const items =
+        typeof options.conversations === "function"
+          ? options.conversations(url)
+          : options.conversations ?? [conversationRow()];
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          items: options.conversations ?? [conversationRow()],
+          items,
           next_before: null,
         }),
       });
@@ -862,6 +868,47 @@ test("@verify=S7.2.4 a failed conversation create after project_requests.create 
   });
   await expect(recovery).toHaveCount(0);
   await expect(rail.getByTestId("chat-notice")).toHaveCount(0);
+});
+
+test("@verify=S7.1.11 [four-state][happy] a conversation selected on one subject route is cleared when the route names another subject", async ({
+  page,
+}) => {
+  const otherProject = "0195f48b-d000-7000-8000-0000000000e9";
+  await stubRail(page, {
+    agents: ROSTER,
+    conversations: (url) => {
+      const kind = url.searchParams.get("subject_kind");
+      const id = url.searchParams.get("subject_id");
+      if (kind === "project" && id === PROJECT_ID) {
+        return [conversationRow({ title: "Project A check-in" })];
+      }
+      if (kind === "project" && id === otherProject) {
+        return [
+          conversationRow({
+            id: OTHER_CONVERSATION_ID,
+            title: "Project B check-in",
+            subject_id: otherProject,
+          }),
+        ];
+      }
+      return [];
+    },
+  });
+  await page.goto(`/projects/${PROJECT_ID}`);
+  const rail = page.getByTestId("chat-rail");
+  const selected = rail.locator('[data-testid="chat-conversation"].selected');
+  await expect(selected).toHaveAttribute("data-conversation-id", CONVERSATION_ID);
+
+  // A client-side route change to another subject row (the router's popstate path; the same
+  // `pathname` signal a sidebar link or `navigate` updates), not a full page reload.
+  await page.evaluate((path) => {
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, `/projects/${otherProject}`);
+
+  await expect.poll(() => page.url()).toContain(`/projects/${otherProject}`);
+  await expect(selected).toHaveAttribute("data-conversation-id", OTHER_CONVERSATION_ID);
+  await expect(rail.locator('[data-testid="chat-conversation"]')).toHaveCount(1);
 });
 
 test("@verify=S7.2.5 the ask rail has no horizontal page scroll at 390px", async ({ page }) => {

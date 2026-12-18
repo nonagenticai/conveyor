@@ -882,19 +882,37 @@ pub fn ChatRail() -> impl IntoView {
     });
 
     // The subject's conversations are the rail's default when the route names a subject row.
+    // A conversation selected on one row-anchored subject route is not carried onto another: its
+    // turns and surface belong to the old subject, and the stream would mix the old conversation
+    // with the new route's topic. A route without a row-anchored subject (`/copilot`, where
+    // "New request" lands, or `/approvals`) keeps the selected conversation. The loaded page can
+    // still be the previous route's while `LocalResource` refetches, so only rows whose subject
+    // matches the current route are auto-selected.
+    let last_route_subject = RwSignal::new(Option::<Subject>::None);
     Effect::new(move |_| {
+        let path = pathname.get();
+        let current = route_subject(&path);
+        let changed = last_route_subject.get_untracked().as_ref() != current.as_ref();
+        if changed {
+            let anchored = current.as_ref().is_some_and(|subject| subject.id.is_some());
+            if anchored && ctx.conversation.get_untracked().is_some() {
+                ctx.conversation.set(None);
+            }
+            last_route_subject.set(current.clone());
+        }
         if ctx.conversation.get_untracked().is_some() {
             return;
         }
-        let path = pathname.get();
-        let Some(subject) = route_subject(&path) else {
+        let Some(subject) = current.as_ref().filter(|subject| subject.id.is_some()) else {
             return;
         };
-        if subject.id.is_none() {
+        let Some(id) = subject.id.as_deref() else {
             return;
-        }
+        };
         if let Some(Ok(page)) = conversations.get()
             && let Some(first) = page.items.first()
+            && first.subject_kind.as_deref() == Some(subject.kind)
+            && first.subject_id.as_deref() == Some(id)
         {
             ctx.conversation.set(Some(first.id.clone()));
         }
