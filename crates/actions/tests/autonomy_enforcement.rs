@@ -1304,3 +1304,398 @@ async fn autonomy_set_scope_requires_an_existing_row_and_honours_version() {
     assert_eq!(out["version"].as_i64(), Some(2), "{out}");
     assert_eq!(programme_ceiling(&fixture).await.as_deref(), Some("off"));
 }
+
+// ── S4.2 hardening: halt exemption, per-level turn lane, fail-closed scope reads ─────────────
+
+/// Insert a conversation (optionally anchored to a subject and/or seat) and one assistant turn.
+async fn insert_conversation_turn(
+    fixture: &Fixture,
+    subject_kind: Option<&str>,
+    subject_id: Option<Uuid>,
+    position_id: Option<Uuid>,
+) -> (Uuid, Uuid) {
+    let conversation_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO conversation (tenant_id, user_id, title, subject_kind, subject_id, position_id)
+         VALUES ($1, $2, 'Autonomy scope', $3, $4, $5) RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(fixture.seeded.user_id)
+    .bind(subject_kind)
+    .bind(subject_id)
+    .bind(position_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("insert the conversation");
+    let turn_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO conversation_turn (tenant_id, conversation_id, seq, role, body)
+         VALUES ($1, $2, 1, 'assistant', '') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(conversation_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("insert the turn");
+    (conversation_id, turn_id)
+}
+
+/// A position that names no binding and no job: the seat resolver answers `seat_not_bound`.
+async fn insert_unresolvable_position(fixture: &Fixture) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO position (tenant_id, chain, scope_kind, title)
+         VALUES ($1, 'change', 'tenant', 'Unbound seat') RETURNING id",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("insert the unbound position")
+}
+
+/// An earned waiver (D34 shape) for `action` so the destructive gate lets the call through.
+async fn waive_destructive_gate(fixture: &Fixture, action: &str) {
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions,
+              expires_at, required_decisions, updated_by)
+         VALUES ($1, $2, 'waived', 'forbidden', 'auto', $3, now() + interval '1 day', 1, $4)
+         ON CONFLICT (tenant_id, action) DO UPDATE
+             SET approval = 'waived',
+                 approver_kind = 'auto',
+                 conditions = EXCLUDED.conditions,
+                 expires_at = EXCLUDED.expires_at,
+                 required_decisions = 1,
+                 updated_by = EXCLUDED.updated_by",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(action)
+    .bind(json!({"max_reverts": 0}))
+    .bind(fixture.seeded.user_id)
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("waive the destructive gate");
+}
+
+/// A seat that resolves all the way to the `capability_agent` read: active internal_agent
+/// binding with a parseable release anatomy pinned on an open position.
+async fn insert_seated_position(fixture: &Fixture) -> Uuid {
+    let tenant = fixture.seeded.tenant_id;
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'seatfail', 'Seat fail')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, title, status)
+         VALUES ($1, 'seat_fail_job', $2, 'Seat job', 'active') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(industry)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("job");
+    let hash = "a".repeat(64);
+    let snapshot = json!({"anatomy": {"executor_kind": "internal_agent"}});
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, $4) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(&hash)
+    .bind(&snapshot)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("release");
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'seat_fail', 'Seat fail')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref)
+         VALUES ($1, $2, 'seat_fail_agent', 'tool_agent', 'active', 'agent-model')
+         RETURNING id",
+    )
+    .bind(tenant)
+    .bind(capability)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("capability agent");
+    let binding: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_binding
+             (tenant_id, job_id, release_id, release_hash, release_snapshot,
+              capability_agent_id, executor_kind, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'internal_agent', 'active') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(job)
+    .bind(release)
+    .bind(&hash)
+    .bind(&snapshot)
+    .bind(agent)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("binding");
+    sqlx::query_scalar(
+        "INSERT INTO position (tenant_id, chain, scope_kind, binding_id, title, status)
+         VALUES ($1, 'change', 'tenant', $2, 'Seated position', 'open') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(binding)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("position")
+}
+
+#[tokio::test]
+async fn halt_set_is_exempt_from_the_invoke_gate_ceiling_at_every_level() {
+    for level in ["off", "assist", "approval", "automatic"] {
+        let fixture = fixture().await;
+        set_project_ceiling(&fixture, Some(level)).await;
+        waive_destructive_gate(&fixture, "authority.halt_set").await;
+        let output = call_run(
+            &fixture,
+            "authority.halt_set",
+            json!({"halted": true, "reason": format!("ceiling {level} drill")}),
+            None,
+        )
+        .await
+        .expect("halt_set is exempt from the autonomy ceiling and waives the destructive gate");
+        assert_eq!(output["halted"], true, "{level}: {output}");
+        let halted: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM tenant_halt WHERE tenant_id = $1")
+                .bind(fixture.seeded.tenant_id)
+                .fetch_one(&fixture.pg.super_pool)
+                .await
+                .expect("count the halt row");
+        assert_eq!(halted, 1, "{level}: the tenant is halted");
+    }
+}
+
+#[tokio::test]
+async fn conversation_turn_lane_honours_each_level() {
+    let fixture = fixture().await;
+    let (_conversation, turn_id) =
+        insert_conversation_turn(&fixture, Some("project"), Some(fixture.project_id), None).await;
+
+    set_project_ceiling(&fixture, Some("off")).await;
+    let refused = call_turn(&fixture, turn_id, "capabilities.create", probe(40), None)
+        .await
+        .expect_err("off refuses the turn lane's write");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "autonomy_ceiling", "{refused:?}");
+    call_turn(&fixture, turn_id, "capabilities.list", json!({}), None)
+        .await
+        .expect("reads stay open under off");
+
+    set_project_ceiling(&fixture, Some("assist")).await;
+    let refused = call_turn(&fixture, turn_id, "capabilities.create", probe(41), None)
+        .await
+        .expect_err("assist requires an approved approval on the turn lane");
+    assert_eq!(refused.code, "approval_required", "{refused:?}");
+    let approval = approved(&fixture, "capabilities.create", 1).await;
+    call_turn(
+        &fixture,
+        turn_id,
+        "capabilities.create",
+        probe(42),
+        Some(approval),
+    )
+    .await
+    .expect("assist executes with an approved approval");
+
+    set_project_ceiling(&fixture, Some("approval")).await;
+    let refused = call_turn(&fixture, turn_id, "capabilities.create", probe(43), None)
+        .await
+        .expect_err("approval requires an approved approval on the turn lane");
+    assert_eq!(refused.code, "approval_required", "{refused:?}");
+    let approval = approved(&fixture, "capabilities.create", 1).await;
+    call_turn(
+        &fixture,
+        turn_id,
+        "capabilities.create",
+        probe(44),
+        Some(approval),
+    )
+    .await
+    .expect("approval executes at the default policy floor");
+
+    set_project_ceiling(&fixture, Some("automatic")).await;
+    call_turn(&fixture, turn_id, "capabilities.create", probe(45), None)
+        .await
+        .expect("automatic proceeds without an approval");
+}
+
+#[tokio::test]
+async fn assist_accepts_an_approval_below_the_policy_floor_while_approval_refuses_it() {
+    let fixture = fixture().await;
+    // A dual-control tenant policy for the probe action.
+    {
+        let mut tx = begin_scoped(&fixture.pg.runtime, fixture.seeded.tenant)
+            .await
+            .expect("scope the policy write");
+        let mut policy = ApprovalPolicy::default_for("capabilities.create");
+        policy.required_decisions = 2;
+        conveyor_store::approval_policy::set(
+            &mut tx,
+            fixture.seeded.tenant,
+            &policy,
+            Some(fixture.seeded.user_id),
+        )
+        .await
+        .expect("set the dual-control policy");
+        tx.commit().await.expect("commit the policy");
+    }
+
+    // Assist (per contract): any approved approval naming the action authorises the write; the
+    // tenant policy quorum floor is `Approval`'s rule, not Assist's.
+    set_project_ceiling(&fixture, Some("assist")).await;
+    let before = capability_count(&fixture).await;
+    let single = approved(&fixture, "capabilities.create", 1).await;
+    call_run(&fixture, "capabilities.create", probe(50), Some(single))
+        .await
+        .expect("assist does not enforce the policy quorum floor");
+    assert_eq!(capability_count(&fixture).await, before + 1);
+
+    // Approval: the same single-decision approval is below the two-decision floor and refused.
+    set_project_ceiling(&fixture, Some("approval")).await;
+    let single = approved(&fixture, "capabilities.create", 1).await;
+    let refused = call_run(&fixture, "capabilities.create", probe(51), Some(single))
+        .await
+        .expect_err("approval enforces the tenant policy quorum floor");
+    assert_eq!(refused.status, 403, "{refused:?}");
+    assert_eq!(refused.code, "approval_below_policy", "{refused:?}");
+    assert_eq!(capability_count(&fixture).await, before + 1);
+}
+
+#[tokio::test]
+async fn an_unresolvable_conversation_seat_is_refused_not_read_as_no_ceiling() {
+    let fixture = fixture().await;
+    let position_id = insert_unresolvable_position(&fixture).await;
+    let before = capability_count(&fixture).await;
+
+    // A seat-less subject scope (no subject) fails closed instead of resolving an empty scope.
+    let (conversation_id, turn_id) =
+        insert_conversation_turn(&fixture, None, None, Some(position_id)).await;
+    let denied = call_turn(&fixture, turn_id, "capabilities.create", probe(60), None)
+        .await
+        .expect_err("an unresolvable seat refuses the attributed write");
+    assert_eq!(denied.status, 403, "{denied:?}");
+    assert_eq!(denied.code, "seat_unresolved", "{denied:?}");
+    assert_eq!(capability_count(&fixture).await, before);
+
+    let error = conveyor_actions::invoke::effective_ceiling_for_conversation(
+        &fixture.pg.runtime,
+        fixture.seeded.tenant,
+        conversation_id,
+    )
+    .await
+    .expect_err("the ceiling read fails closed on an unresolvable seat");
+    assert_eq!(error.status, 403, "{error:?}");
+    assert_eq!(error.code, "seat_unresolved", "{error:?}");
+
+    // Even an `automatic` project subject does not let a broken seat read as "no ceiling": the
+    // seat failure is propagated before any ceiling is consulted.
+    set_project_ceiling(&fixture, Some("automatic")).await;
+    let (_project_conversation, project_turn) = insert_conversation_turn(
+        &fixture,
+        Some("project"),
+        Some(fixture.project_id),
+        Some(position_id),
+    )
+    .await;
+    let denied = call_turn(
+        &fixture,
+        project_turn,
+        "capabilities.create",
+        probe(61),
+        None,
+    )
+    .await
+    .expect_err("a project subject does not mask an unresolvable seat");
+    assert_eq!(denied.status, 403, "{denied:?}");
+    assert_eq!(denied.code, "seat_unresolved", "{denied:?}");
+    assert_eq!(capability_count(&fixture).await, before);
+}
+
+#[tokio::test]
+async fn scope_read_database_failures_fail_closed() {
+    // (a) Seat resolution database failure: renaming `capability_agent` leaves the position and
+    // binding readable but turns the agent lookup into a database error.
+    {
+        let fixture = fixture().await;
+        let position_id = insert_seated_position(&fixture).await;
+        let (_conversation, turn_id) =
+            insert_conversation_turn(&fixture, None, None, Some(position_id)).await;
+        let before = capability_count(&fixture).await;
+        sqlx::query("ALTER TABLE capability_agent RENAME TO capability_agent_scope_hidden")
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("hide capability_agent");
+        let error = call_turn(&fixture, turn_id, "capabilities.create", probe(70), None)
+            .await
+            .expect_err("a seat database error fails closed");
+        assert_eq!(error.status, 500, "{error:?}");
+        assert_eq!(error.code, "internal_error", "{error:?}");
+        assert_eq!(capability_count(&fixture).await, before);
+        sqlx::query("ALTER TABLE capability_agent_scope_hidden RENAME TO capability_agent")
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("restore capability_agent");
+    }
+
+    // (b) Card-subject scope read database failure.
+    {
+        let fixture = fixture().await;
+        let (_conversation, turn_id) =
+            insert_conversation_turn(&fixture, Some("card"), Some(Uuid::now_v7()), None).await;
+        let before = capability_count(&fixture).await;
+        sqlx::query("ALTER TABLE card RENAME TO card_scope_hidden")
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("hide card");
+        let error = call_turn(&fixture, turn_id, "capabilities.create", probe(71), None)
+            .await
+            .expect_err("a card scope read failure fails closed");
+        assert_eq!(error.status, 500, "{error:?}");
+        assert_eq!(error.code, "internal_error", "{error:?}");
+        assert_eq!(capability_count(&fixture).await, before);
+        sqlx::query("ALTER TABLE card_scope_hidden RENAME TO card")
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("restore card");
+    }
+
+    // (c) Project-request-subject scope read database failure.
+    {
+        let fixture = fixture().await;
+        let (_conversation, turn_id) = insert_conversation_turn(
+            &fixture,
+            Some("project_request"),
+            Some(Uuid::now_v7()),
+            None,
+        )
+        .await;
+        let before = capability_count(&fixture).await;
+        sqlx::query("ALTER TABLE project_request RENAME TO project_request_scope_hidden")
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("hide project_request");
+        let error = call_turn(&fixture, turn_id, "capabilities.create", probe(72), None)
+            .await
+            .expect_err("a project request scope read failure fails closed");
+        assert_eq!(error.status, 500, "{error:?}");
+        assert_eq!(error.code, "internal_error", "{error:?}");
+        assert_eq!(capability_count(&fixture).await, before);
+        sqlx::query("ALTER TABLE project_request_scope_hidden RENAME TO project_request")
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("restore project_request");
+    }
+}

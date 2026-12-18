@@ -620,6 +620,169 @@ async fn a_partial_submit_stays_clarifying_and_leaves_unset_fields_alone() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_submit_keeps_the_stored_note_of_each_retained_output() {
+    let fx = fixture().await;
+    let request_id = insert_project_request(&fx.pg, fx.tenant_id).await;
+    sqlx::query("UPDATE project_request SET outputs = $2 WHERE tenant_id = $1 AND id = $3")
+        .bind(fx.tenant_id)
+        .bind(json!([
+            {"title": "Business case", "note": "one page"},
+            {"title": "Delivery plan", "note": "phase two"},
+            {"title": "Dropped", "note": "not selected"}
+        ]))
+        .bind(request_id)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("seed the stored outputs with notes");
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&fx.pg, &model).await;
+    let surface_id = format!("intake:project_request:{request_id}");
+    let conversation = pointed_conversation(&fx, fx.user_id, request_id, &surface_id).await;
+
+    // The surface rows carry titles only; the submit reselects two of the three outputs.
+    let (status, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": {
+                "objective": "Launch the portal",
+                "size_estimate": ["l"],
+                "complexity": ["moderate"],
+                "autonomy": ["approval"],
+                "outputs": [
+                    {"name": "Business case", "selected": true},
+                    {"name": "Delivery plan", "selected": true},
+                    {"name": "Dropped", "selected": false}
+                ],
+                "stage": "proposed"
+            }
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    assert_eq!(
+        body["project_request"]["outputs"],
+        json!([
+            {"title": "Business case", "note": "one page"},
+            {"title": "Delivery plan", "note": "phase two"}
+        ]),
+        "a retained output keeps its stored note: {body}"
+    );
+    assert_eq!(body["project_request"]["stage"], "proposed", "{body}");
+    let stored: Value =
+        sqlx::query_scalar("SELECT outputs FROM project_request WHERE tenant_id = $1 AND id = $2")
+            .bind(fx.tenant_id)
+            .bind(request_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("read the stored outputs");
+    assert_eq!(
+        stored,
+        json!([
+            {"title": "Business case", "note": "one page"},
+            {"title": "Delivery plan", "note": "phase two"}
+        ])
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_submit_on_a_non_editable_request_is_refused_409_and_a_rejected_one_is_editable() {
+    let fx = fixture().await;
+    let request_id = insert_project_request(&fx.pg, fx.tenant_id).await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&fx.pg, &model).await;
+    let surface_id = format!("intake:project_request:{request_id}");
+    let conversation = pointed_conversation(&fx, fx.user_id, request_id, &surface_id).await;
+    let context = json!({
+        "objective": "Launch the portal",
+        "size_estimate": ["l"],
+        "complexity": ["moderate"],
+        "autonomy": ["approval"],
+        "outputs": [{"name": "Business case", "selected": true}],
+        "stage": "clarifying"
+    });
+
+    for status in ["approved", "promoted", "expired"] {
+        sqlx::query("UPDATE project_request SET status = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(fx.tenant_id)
+            .bind(request_id)
+            .bind(status)
+            .execute(&fx.pg.super_pool)
+            .await
+            .expect("set the request status");
+        let (code, body) = post_action(
+            &running,
+            TOKEN,
+            conversation,
+            json!({
+                "surface_id": surface_id,
+                "name": "submit",
+                "source_component_id": "submit",
+                "context": context.clone()
+            }),
+        )
+        .await;
+        assert_eq!(code, 409, "{status}: {body}");
+        assert_eq!(body["type"], "request_not_editable", "{status}: {body}");
+        assert!(
+            body["detail"].as_str().unwrap_or_default().contains(status),
+            "the refusal names the status: {body}"
+        );
+    }
+    assert_eq!(
+        copilot::invocations(&fx.pg, fx.tenant_id, "project_requests.update").await,
+        0,
+        "a refused submit never invokes the update"
+    );
+    let (objective, version): (Option<String>, i64) = sqlx::query_as(
+        "SELECT objective, version FROM project_request WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(request_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the unchanged request");
+    assert!(objective.is_none(), "a refused submit writes nothing");
+    assert_eq!(version, 1, "a refused submit does not bump the version");
+
+    // A rejected request is still editable from the intake surface.
+    sqlx::query("UPDATE project_request SET status = 'rejected' WHERE tenant_id = $1 AND id = $2")
+        .bind(fx.tenant_id)
+        .bind(request_id)
+        .execute(&fx.pg.super_pool)
+        .await
+        .expect("reject the request");
+    let (code, body) = post_action(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "surface_id": surface_id,
+            "name": "submit",
+            "source_component_id": "submit",
+            "context": context
+        }),
+    )
+    .await;
+    assert_eq!(code, 200, "{body}");
+    assert_eq!(body["project_request"]["status"], "rejected", "{body}");
+    assert_eq!(
+        body["project_request"]["objective"], "Launch the portal",
+        "{body}"
+    );
+    assert_eq!(
+        copilot::invocations(&fx.pg, fx.tenant_id, "project_requests.update").await,
+        1,
+        "the rejected request's submit invoked one update"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn invalid_intake_context_is_refused_without_writing() {
     let fx = fixture().await;
     let request_id = insert_project_request(&fx.pg, fx.tenant_id).await;
@@ -653,6 +816,13 @@ async fn invalid_intake_context_is_refused_without_writing() {
         (
             "an output row selected is not a boolean",
             json!({"outputs": [{"name": "Business case", "selected": "yes"}]}),
+        ),
+        (
+            "outputs repeat a title case-insensitively",
+            json!({"outputs": [
+                {"name": "Business case", "selected": true},
+                {"name": " business CASE ", "selected": true}
+            ]}),
         ),
         ("stage is not a string", json!({"stage": 7})),
     ];

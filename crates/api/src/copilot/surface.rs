@@ -16,7 +16,7 @@
 //!
 //!   | (kind, event) | handler |
 //!   |---|---|
-//!   | `intake.submit` | invoke `project_requests.update` as the signed-in caller for the surface's `project_request` subject, carrying the live row version as `If-Match` and the submitted objective / size_estimate / complexity / autonomy / selected outputs with `stage` derived (`proposed` when complete, else `clarifying`) |
+//!   | `intake.submit` | invoke `project_requests.update` as the signed-in caller for the surface's `project_request` subject, carrying the live row version as `If-Match` and the submitted objective / size_estimate / complexity / autonomy / selected outputs (normalised by the store's `normalize_outputs`; a retained output keeps its stored note) with `stage` derived (`proposed` when complete, else `clarifying`) |
 //!   | `definition.feedback` | append a user turn carrying the typed context and answer it |
 //!   | `question.answer` | `approvals.decide` as the signed-in principal (decision `approve`, note = the answer text, `item_decisions` keyed by the declared question fields) |
 //!   | `definition.approve` / `.reject`, `approval.approve` / `.reject` | `approvals.decide` through `invoke`, with the normal dual control |
@@ -41,7 +41,8 @@ use conveyor_domain::TenantId;
 use conveyor_domain::copilot::SurfaceRef;
 use conveyor_store::copilot;
 use conveyor_store::project_request::{
-    ProjectRequestRecord, ProjectRequestStoreError, get_project_request_tx,
+    ProjectRequestRecord, ProjectRequestStoreError, get_project_request_tx, normalize_outputs,
+    preserve_output_notes,
 };
 use conveyor_store::surface as surface_store;
 
@@ -206,8 +207,10 @@ struct IntakeSubmit {
     size_estimate: Option<String>,
     complexity: Option<String>,
     autonomy: Option<String>,
-    /// Selected output names when the context carried `outputs`; `None` leaves them alone.
-    outputs: Option<Vec<String>>,
+    /// Selected outputs, normalised like the store (`[{title, note}]`) when the context carried
+    /// `outputs`; `None` leaves the stored outputs alone. A submitted row without a note keeps
+    /// the note the live row already holds for that title (`preserve_output_notes`).
+    outputs: Option<Value>,
 }
 
 fn nonblank_trimmed(value: &str) -> Option<String> {
@@ -257,18 +260,20 @@ fn context_choice(context: &Value, key: &str) -> Result<Option<String>, ApiError
     }
 }
 
-/// The selected output names from the submitted `outputs` rows (`[{name, selected}]`). `None`
-/// when the context carried no `outputs`; `Some(vec![])` when every row is deselected.
-fn context_outputs(context: &Value) -> Result<Option<Vec<String>>, ApiError> {
+/// The selected outputs from the submitted `outputs` rows (`[{name, selected}]`), normalised by
+/// the store's one `normalize_outputs` rule (`[{title, note}]`, deselected rows dropped, blank and
+/// duplicate titles refused, `selected` must be a boolean). `None` when the context carried no
+/// `outputs`; `Some([])` when every row is deselected.
+fn context_outputs(context: &Value) -> Result<Option<Value>, ApiError> {
     let Some(raw) = context.get("outputs") else {
         return Ok(None);
     };
     if raw.is_null() {
         return Ok(None);
     }
-    surface_store::selected_output_names(raw)
+    normalize_outputs(raw)
         .map(Some)
-        .map_err(|detail| invalid_context(format!("context.outputs: {detail}")))
+        .map_err(|issue| invalid_context(format!("context.outputs: {}", issue.detail)))
 }
 
 /// Parse the clicked `intake.submit` context for the surface's `project_request` subject.
@@ -314,9 +319,11 @@ impl IntakeSubmit {
             input.insert("autonomy".to_owned(), Value::String(value.clone()));
         }
         if let Some(outputs) = &self.outputs {
+            // The emitter renders output rows as titles only, so the submitted rows carry no
+            // note: carry the live row's note for every title the submit kept.
             input.insert(
                 "outputs".to_owned(),
-                Value::Array(outputs.iter().cloned().map(Value::String).collect()),
+                preserve_output_notes(outputs, &current.outputs),
             );
         }
         let set = |submitted: Option<&str>, current: Option<&str>| {
@@ -333,7 +340,7 @@ impl IntakeSubmit {
         let complexity_set = set(self.complexity.as_deref(), current.complexity.as_deref());
         let autonomy_set = set(self.autonomy.as_deref(), current.autonomy.as_deref());
         let outputs_set = match &self.outputs {
-            Some(outputs) => !outputs.is_empty(),
+            Some(outputs) => outputs.as_array().is_some_and(|items| !items.is_empty()),
             None => current
                 .outputs
                 .as_array()
@@ -959,11 +966,40 @@ mod tests {
         assert_eq!(submission.size_estimate.as_deref(), Some("l"));
         assert_eq!(submission.complexity.as_deref(), Some("moderate"));
         assert_eq!(submission.autonomy, None);
-        assert_eq!(submission.outputs, Some(vec!["Business case".to_owned()]));
+        assert_eq!(
+            submission.outputs,
+            Some(json!([{"title": "Business case", "note": ""}]))
+        );
         assert!(parse_intake_submit(&surface, &json!({"objective": 5})).is_err());
         assert!(parse_intake_submit(&surface, &json!({"size_estimate": ["l", "xl"]})).is_err());
         assert!(parse_intake_submit(&surface, &json!({"stage": 7})).is_err());
         assert!(parse_intake_submit(&surface, &json!({"outputs": "nope"})).is_err());
+        assert!(
+            parse_intake_submit(
+                &surface,
+                &json!({"outputs": [{"name": "A", "selected": "yes"}]})
+            )
+            .is_err()
+        );
+        assert!(
+            parse_intake_submit(
+                &surface,
+                &json!({"outputs": [
+                    {"name": "A", "selected": true},
+                    {"name": "a", "selected": true}
+                ]})
+            )
+            .is_err()
+        );
+        let noted = parse_intake_submit(
+            &surface,
+            &json!({"outputs": [{"name": "Business case", "note": "one page", "selected": true}]}),
+        )
+        .expect("a row with a note is valid");
+        assert_eq!(
+            noted.outputs,
+            Some(json!([{"title": "Business case", "note": "one page"}]))
+        );
     }
 
     #[test]

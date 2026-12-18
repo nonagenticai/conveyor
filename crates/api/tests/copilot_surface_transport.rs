@@ -502,6 +502,11 @@ async fn a_valid_submit_action_updates_the_request_without_a_turn() {
     assert_eq!(updated["complexity"], "moderate", "{body}");
     assert_eq!(updated["autonomy"], "approval", "{body}");
     assert_eq!(updated["stage"], "proposed", "{body}");
+    assert_eq!(
+        updated["outputs"],
+        json!([{"title": "Business case", "note": "one page"}]),
+        "the submit keeps the note the live output already held: {body}"
+    );
 
     // The submit is a `project_requests.update` invocation, not a chat turn: no turn is
     // appended and the model is never called.
@@ -526,6 +531,144 @@ async fn a_valid_submit_action_updates_the_request_without_a_turn() {
         document.contains("Launch the portal v2"),
         "the hydrated intake carries the updated objective: {surface}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stale_intake_submit_is_refused_412_and_keeps_the_concurrent_edit() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    let request_id = insert_project_request(&pg, seeded.tenant_id, "Launch the portal").await;
+    let conversation =
+        conversation_with_subject(&running, TOKEN, "project_request", request_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "intake",
+        "project_request",
+        request_id,
+    )
+    .await;
+    let hits_before = model.hits();
+    let turns_before = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+
+    // A concurrent writer holds the row updated (uncommitted): the action's surface dispatch
+    // reads the live row at version 1, and `project_requests.update` blocks on the row before
+    // its `WHERE version = 1` re-check sees the committed version 2.
+    let mut lock_tx = pg
+        .super_pool
+        .begin()
+        .await
+        .expect("begin the lock transaction");
+    sqlx::query(
+        "UPDATE project_request SET objective = $3, version = version + 1
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id)
+    .bind("Concurrent edit")
+    .execute(&mut *lock_tx)
+    .await
+    .expect("hold the row lock and stage the concurrent edit");
+
+    let url = format!(
+        "{}/api/copilot/conversations/{conversation}/surface/actions",
+        running.base()
+    );
+    let action = tokio::spawn(async move {
+        let response = reqwest::Client::new()
+            .post(url)
+            .header("authorization", format!("Bearer {TOKEN}"))
+            .header("accept", "application/json")
+            .json(&json!({
+                "surface_id": surface_id,
+                "name": "submit",
+                "source_component_id": "submit",
+                "context": {
+                    "objective": "Stale submit",
+                    "size_estimate": ["l"],
+                    "complexity": ["moderate"],
+                    "autonomy": ["approval"],
+                    "outputs": [{"name": "Business case", "selected": true}],
+                    "stage": "clarifying"
+                }
+            }))
+            .send()
+            .await
+            .expect("post the surface action");
+        let status = response.status().as_u16();
+        let bytes = response.bytes().await.expect("response body");
+        let body: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        (status, body)
+    });
+
+    // Bounded wait until the action's UPDATE is visibly blocked behind the held row lock (scoped
+    // to this test database so parallel test databases cannot satisfy the probe).
+    let mut blocked = false;
+    for _ in 0..1000 {
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*)
+               FROM pg_locks l
+               JOIN pg_stat_activity a ON a.pid = l.pid
+              WHERE NOT l.granted
+                AND a.datname = current_database()",
+        )
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("inspect pg_locks");
+        if waiting > 0 {
+            blocked = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert!(
+        blocked,
+        "the submit's update should block behind the held row lock"
+    );
+
+    lock_tx.commit().await.expect("commit the concurrent edit");
+    let (status, body) = action.await.expect("join the surface action");
+    assert_eq!(status, 412, "{body}");
+    assert_eq!(body["type"], "precondition-failed", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("version 2"),
+        "the refusal names the version the row moved to: {body}"
+    );
+
+    // The stale submit wrote nothing, appended no turn and called no model.
+    let (objective, version): (Option<String>, i64) = sqlx::query_as(
+        "SELECT objective, version FROM project_request WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the request after the stale submit");
+    assert_eq!(objective.as_deref(), Some("Concurrent edit"));
+    assert_eq!(
+        version, 2,
+        "the stale submit did not bump the version again"
+    );
+    let turns_after = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    assert_eq!(
+        turns_after, turns_before,
+        "a stale surface action appends no turn"
+    );
+    assert_eq!(model.hits(), hits_before, "a stale action calls no model");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

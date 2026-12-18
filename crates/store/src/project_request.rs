@@ -459,8 +459,9 @@ fn promoted_scope(
 /// Normalise an `outputs` document to the canonical `[{ "title": …, "note": … }]` array.
 ///
 /// Intake may send plain strings, `{title, note}` objects, or the intake surface's
-/// `{name, selected}` rows (`selected: false` rows are dropped). Blank titles and duplicate
-/// titles (case-insensitive, trimmed) are refused as a typed field issue.
+/// `{name, selected}` rows (`selected: false` rows are dropped; a present `selected` must be a
+/// boolean, never a truthy string). Blank titles and duplicate titles (case-insensitive, trimmed)
+/// are refused as a typed field issue.
 pub fn normalize_outputs(raw: &Value) -> Result<Value, FieldIssue> {
     let Some(items) = raw.as_array() else {
         return Err(FieldIssue::new(
@@ -475,7 +476,18 @@ pub fn normalize_outputs(raw: &Value) -> Result<Value, FieldIssue> {
         let (title, note) = match item {
             Value::String(text) => (text.trim().to_owned(), String::new()),
             Value::Object(map) => {
-                if map.get("selected").and_then(Value::as_bool) == Some(false) {
+                let selected = match map.get("selected") {
+                    None | Some(Value::Null) => true,
+                    Some(Value::Bool(flag)) => *flag,
+                    Some(_) => {
+                        return Err(FieldIssue::new(
+                            "outputs",
+                            "invalid_value",
+                            format!("outputs[{index}].selected must be a boolean"),
+                        ));
+                    }
+                };
+                if !selected {
                     continue;
                 }
                 let title = map
@@ -526,6 +538,49 @@ pub fn normalize_outputs(raw: &Value) -> Result<Value, FieldIssue> {
         normalized.push(serde_json::json!({ "title": title, "note": note }));
     }
     Ok(Value::Array(normalized))
+}
+
+/// Carry an existing output's `note` onto a submitted row whose note is empty.
+///
+/// The intake surface renders rows as `{name, selected}` only (the emitter reads titles), so a
+/// submit returns the titles with no note. `submitted` is a normalised `[{title, note}]` array
+/// and `current` is the stored outputs value (any shape [`normalize_outputs`] accepts). Titles
+/// match case-insensitively after trimming — the identity `normalize_outputs` dedupes on — and a
+/// submitted non-empty note wins over the stored one. A stored title the submit did not select is
+/// dropped, exactly as the submit's selection requires.
+pub fn preserve_output_notes(submitted: &Value, current: &Value) -> Value {
+    let Some(rows) = submitted.as_array() else {
+        return submitted.clone();
+    };
+    let existing: Vec<(String, String)> = normalize_outputs(current)
+        .ok()
+        .and_then(|value| value.as_array().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|row| {
+            let title = row.get("title")?.as_str()?.to_lowercase();
+            let note = row.get("note").and_then(Value::as_str).unwrap_or("");
+            Some((title, note.to_owned()))
+        })
+        .collect();
+    let merged = rows
+        .iter()
+        .map(|row| {
+            let title = row.get("title").and_then(Value::as_str).unwrap_or("");
+            let submitted_note = row.get("note").and_then(Value::as_str).unwrap_or("");
+            let note = if submitted_note.is_empty() {
+                existing
+                    .iter()
+                    .find(|(key, _)| key == &title.to_lowercase())
+                    .map(|(_, note)| note.clone())
+                    .unwrap_or_default()
+            } else {
+                submitted_note.to_owned()
+            };
+            serde_json::json!({ "title": title, "note": note })
+        })
+        .collect();
+    Value::Array(merged)
 }
 
 /// The `(title, note)` pairs of a normalised outputs array.
@@ -1782,5 +1837,44 @@ mod tests {
             Err(FieldIssue { ref field, .. }) if field.as_str() == "outputs"
         ));
         assert!(normalize_outputs(&serde_json::json!("not-an-array")).is_err());
+        // `selected` is a boolean or absent, never a truthy string (the surface's row rule).
+        assert!(matches!(
+            normalize_outputs(&serde_json::json!([{"name": "A", "selected": "yes"}])),
+            Err(FieldIssue { ref field, ref code, .. })
+                if field.as_str() == "outputs" && code.as_str() == "invalid_value"
+        ));
+    }
+
+    #[test]
+    fn submitted_outputs_keep_existing_notes_by_case_insensitive_title() {
+        let submitted = normalize_outputs(&serde_json::json!([
+            {"name": "Business case", "selected": true},
+            {"name": "delivery plan", "selected": true},
+            {"name": "New output", "selected": true}
+        ]))
+        .expect("normalised submit rows");
+        let current = serde_json::json!([
+            {"title": "Business case", "note": "one page"},
+            {"title": "Delivery Plan", "note": "phase two"},
+            {"title": "Dropped", "note": "saying goodbye"}
+        ]);
+        assert_eq!(
+            preserve_output_notes(&submitted, &current),
+            serde_json::json!([
+                {"title": "Business case", "note": "one page"},
+                {"title": "delivery plan", "note": "phase two"},
+                {"title": "New output", "note": ""}
+            ])
+        );
+        // A non-empty submitted note wins over the stored one.
+        let edited = serde_json::json!([{"title": "Business case", "note": "rewritten"}]);
+        assert_eq!(
+            preserve_output_notes(&edited, &current),
+            serde_json::json!([{"title": "Business case", "note": "rewritten"}])
+        );
+        assert_eq!(
+            preserve_output_notes(&serde_json::json!([]), &current),
+            serde_json::json!([])
+        );
     }
 }
