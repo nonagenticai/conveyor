@@ -255,8 +255,12 @@ pub fn MeetingsScreen() -> impl IntoView {
     let schedule_policy_name = RwSignal::new(String::new());
     let schedule_policy_rule = RwSignal::new("majority".to_owned());
     let schedule_policy_quorum = RwSignal::new("1".to_owned());
+    let schedule_busy = RwSignal::new(false);
     let schedule_submit = move |event: web_sys::SubmitEvent| {
         event.prevent_default();
+        if schedule_busy.get_untracked() {
+            return;
+        }
         let title = schedule_title.get_untracked().trim().to_owned();
         if title.is_empty() {
             set_notice.set("Refused · a meeting needs a title".to_owned());
@@ -296,13 +300,21 @@ pub fn MeetingsScreen() -> impl IntoView {
                 "required_participation": [],
             });
         }
-        run_action(
-            ctx.client(),
-            "meetings.schedule",
-            input,
-            refresh,
-            set_notice,
-        );
+        schedule_busy.set(true);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            match client
+                .invoke("meetings.schedule", input, InvokeOptions::default())
+                .await
+            {
+                Ok(_) => {
+                    set_notice.set("meetings.schedule: done".to_owned());
+                    refresh.update(|value| *value += 1);
+                }
+                Err(error) => set_notice.set(format!("Refused · {error}")),
+            }
+            schedule_busy.set(false);
+        });
     };
     let rows = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
@@ -492,8 +504,13 @@ pub fn MeetingsScreen() -> impl IntoView {
                         </div>
                     })}
                     <div>
-                        <button class="btn primary" type="submit" data-testid="schedule-submit">
-                            "Schedule meeting"
+                        <button
+                            class="btn primary"
+                            type="submit"
+                            data-testid="schedule-submit"
+                            disabled=move || schedule_busy.get()
+                        >
+                            {move || if schedule_busy.get() { "Scheduling…" } else { "Schedule meeting" }}
                         </button>
                     </div>
                 </form>

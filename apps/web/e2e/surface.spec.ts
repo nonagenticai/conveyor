@@ -128,7 +128,7 @@ async function selectConversation(page: Page) {
   return rail;
 }
 
-test("[four-state][empty] an empty surface leaves the destination canvas in place", async ({ page }) => {
+test("@verify=S7.4.11 [four-state][empty] an empty surface leaves the destination canvas in place", async ({ page }) => {
   await stubConversation(page, { surface: null });
   await page.goto("/copilot");
   await selectConversation(page);
@@ -136,7 +136,7 @@ test("[four-state][empty] an empty surface leaves the destination canvas in plac
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("[four-state][error] a surface error is shown in the canvas with the server's detail", async ({ page }) => {
+test("@verify=S7.4.12 [four-state][error] a surface error is shown in the canvas with the server's detail", async ({ page }) => {
   await stubConversation(page, "error");
   await page.goto("/copilot");
   await selectConversation(page);
@@ -145,7 +145,7 @@ test("[four-state][error] a surface error is shown in the canvas with the server
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("[four-state][happy] the active conversation renders its hydrated surface and back returns to the destination", async ({
+test("@verify=S7.4.13 [four-state][happy] the active conversation renders its hydrated surface and back returns to the destination", async ({
   page,
 }) => {
   await stubConversation(page, { surface: surfaceDocument() });
@@ -161,7 +161,7 @@ test("[four-state][happy] the active conversation renders its hydrated surface a
   await expect(page.getByRole("heading", { name: "Copilot" })).toBeVisible();
 });
 
-test("a validated open action routes client-side through the server's route", async ({ page }) => {
+test("@verify=S7.4.14 a validated open action routes client-side through the server's route", async ({ page }) => {
   await stubConversation(page, { surface: surfaceDocument() });
   await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
     route.fulfill({
@@ -184,7 +184,7 @@ test("a validated open action routes client-side through the server's route", as
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("[four-state][refusal] a refused surface action is shown with its code and the server's sentence", async ({
+test("@verify=S7.4.15 [four-state][refusal] a refused surface action is shown with its code and the server's sentence", async ({
   page,
 }) => {
   await stubConversation(page, { surface: surfaceDocument() });
@@ -227,7 +227,7 @@ test("[four-state][refusal] a refused surface action is shown with its code and 
   await expect(notice).toContainText("unknown_surface_action");
 });
 
-test("the surface canvas and rail have no horizontal page scroll at 390px", async ({ page }) => {
+test("@verify=S7.4.16 the surface canvas and rail have no horizontal page scroll at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stubConversation(page, { surface: surfaceDocument() });
   await page.goto("/copilot");

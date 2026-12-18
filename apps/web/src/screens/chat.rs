@@ -717,18 +717,25 @@ pub fn ChatRail() -> impl IntoView {
 
     // The request's `scope_kind`, read through the real `project_requests.get` action when the
     // manifest offers it and the user has not overridden the recipient picker. An absent action
-    // or a failed read yields `None`, which defaults a project_request to the project manager.
+    // or a failed read is surfaced as a recoverable notice while the recipient keeps the
+    // project-manager fallback instead of silently pretending the request has no scope.
     let request_scope = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let touched = recipient_touched.get();
         let id = request_subject.get();
+        let manifest_loaded = ctx.manifest.get().is_some();
         let can_read = ctx.has_action("project_requests.get");
         let client = ctx.client();
         async move {
-            if touched || !can_read {
-                return None;
+            if touched || !manifest_loaded {
+                return Ok::<Option<String>, String>(None);
             }
-            let id = id.filter(|id| !id.trim().is_empty())?;
+            let Some(id) = id.filter(|id| !id.trim().is_empty()) else {
+                return Ok(None);
+            };
+            if !can_read {
+                return Err("project_requests.get is not in this role's manifest".to_owned());
+            }
             match client
                 .invoke(
                     "project_requests.get",
@@ -737,12 +744,12 @@ pub fn ChatRail() -> impl IntoView {
                 )
                 .await
             {
-                Ok(invocation) => invocation
+                Ok(invocation) => Ok(invocation
                     .output
                     .get("scope_kind")
                     .and_then(Value::as_str)
-                    .map(str::to_owned),
-                Err(_) => None,
+                    .map(str::to_owned)),
+                Err(error) => Err(error.to_string()),
             }
         }
     });
@@ -778,13 +785,22 @@ pub fn ChatRail() -> impl IntoView {
             }
             None => return,
         };
-        let conversation_seat = conversation
+        let raw_seat = conversation
             .and_then(|row| row.position_id.as_deref())
             .map(str::trim)
-            .filter(|seat| !seat.is_empty())
-            .map(str::to_owned);
-        let desired = if let Some(seat) = conversation_seat {
-            Some(seat)
+            .filter(|seat| !seat.is_empty());
+        let conversation_seat = raw_seat.and_then(|seat| {
+            agents_page
+                .agents
+                .iter()
+                .any(|agent| agent.position_id.trim() == seat)
+                .then(|| seat.to_owned())
+        });
+        let desired = if raw_seat.is_some() {
+            // A conversation's own seat wins over the subject default, but only when the roster
+            // can render it; a seat the roster no longer carries clears the picker cleanly (the
+            // generic option) instead of pointing at a missing option.
+            conversation_seat
         } else {
             let subject_kind = route
                 .as_ref()
@@ -795,7 +811,10 @@ pub fn ChatRail() -> impl IntoView {
                 .and_then(|subject| subject.id.clone())
                 .or_else(|| conversation.and_then(|row| row.subject_id.clone()));
             let scope_kind = match subject_kind.as_deref() {
-                Some("project_request") => request_scope.get().flatten(),
+                Some("project_request") => match request_scope.get() {
+                    Some(Ok(scope_kind)) => scope_kind,
+                    _ => None,
+                },
                 _ => None,
             };
             default_recipient_position(
@@ -1128,6 +1147,16 @@ pub fn ChatRail() -> impl IntoView {
                         (None, Some(detail)) => detail.to_owned(),
                         (None, None) => error.to_string(),
                     };
+                    // CD-5.1: the ask route runs to the caller's authority, and creating board
+                    // work needs `cards:write`. Point a member at the live conversation instead
+                    // of leaving a bare 403 they cannot act on.
+                    let message = if code == Some("action-forbidden") {
+                        format!(
+                            "{message}. Your role cannot create board work (cards:write is required); use Send in the live conversation instead."
+                        )
+                    } else {
+                        message
+                    };
                     notice.set(Some(message));
                 }
             }
@@ -1187,6 +1216,23 @@ pub fn ChatRail() -> impl IntoView {
             {move || notice.get().map(|message| view! {
                 <div class="callout warn chat-notice" role="status" data-testid="chat-notice">
                     <p>{message}</p>
+                </div>
+            })}
+            {move || request_scope.get().and_then(|result| result.err()).map(|error| view! {
+                <div class="callout warn chat-scope-notice" role="status" data-testid="chat-scope-notice">
+                    <p>
+                        {format!(
+                            "The project request's scope could not be read ({error}). The recipient falls back to the project manager; pick a recipient to override."
+                        )}
+                    </p>
+                    <button
+                        type="button"
+                        class="btn small"
+                        data-testid="chat-scope-retry"
+                        on:click=move |_| { request_scope.refetch(); }
+                    >
+                        "Try again"
+                    </button>
                 </div>
             })}
             {move || pending_request.get().map(|request_id| view! {

@@ -68,6 +68,7 @@ type RailStubOptions = {
   onAsk?: (conversationId: string, body: Record<string, unknown>) => AskResult;
   onCreate?: (body: Record<string, unknown>) => CreateResult;
   scopeKind?: string | null;
+  onScopeGet?: (id: string) => { status: number; body: Record<string, unknown> };
 };
 
 /** Route doubles for the copilot reads, the ask route and the conversation create. */
@@ -174,12 +175,22 @@ async function stubRail(page: Page, options: RailStubOptions = {}) {
   // The project_request manager default reads `scope_kind` through the real action.
   await page.route("**/api/actions/project_requests.get/invocations", (route) => {
     const body = route.request().postDataJSON() as { input?: { id?: string } };
+    const id = body.input?.id ?? REQUEST_ID;
+    if (options.onScopeGet) {
+      const result = options.onScopeGet(id);
+      return route.fulfill({
+        status: result.status,
+        contentType:
+          result.status < 300 ? "application/json" : "application/problem+json",
+        body: JSON.stringify(result.body),
+      });
+    }
     return route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         output: {
-          id: body.input?.id ?? REQUEST_ID,
+          id,
           status: "draft",
           stage: "opened",
           scope_kind: options.scopeKind ?? null,
@@ -188,6 +199,17 @@ async function stubRail(page: Page, options: RailStubOptions = {}) {
         },
       }),
     });
+  });
+}
+
+/** Serve the manifest without the named actions so `ctx.has_action` sees them absent. */
+async function hideActions(page: Page, names: string[]) {
+  const hidden = new Set(names);
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions = (body.actions ?? []).filter((entry) => !hidden.has(entry.name));
+    await route.fulfill({ response, body: JSON.stringify(body) });
   });
 }
 
@@ -200,7 +222,7 @@ async function selectConversation(page: Page) {
   return rail;
 }
 
-test("[four-state][empty] an empty roster and conversation list leave only the generic recipient and state the empty list", async ({
+test("@verify=S7.1.1 [four-state][empty] an empty roster and conversation list leave only the generic recipient and state the empty list", async ({
   page,
 }) => {
   await stubRail(page, { agents: [], conversations: [] });
@@ -215,7 +237,7 @@ test("[four-state][empty] an empty roster and conversation list leave only the g
   await expect(rail.getByTestId("chat-ask-board")).toHaveCount(0);
 });
 
-test("[four-state][error] a failed board question shows the server's problem detail", async ({
+test("@verify=S7.2.1 [four-state][error] a failed board question shows the server's problem detail", async ({
   page,
 }) => {
   await stubRail(page, {
@@ -243,7 +265,7 @@ test("[four-state][error] a failed board question shows the server's problem det
   await expect(composer).toHaveValue("What is blocking the release?");
 });
 
-test("[four-state][happy] the roster preselects the subject's manager and the list names the recipient agent", async ({
+test("@verify=S7.1.2 [four-state][happy] the roster preselects the subject's manager and the list names the recipient agent", async ({
   page,
 }) => {
   await stubRail(page, {
@@ -272,7 +294,28 @@ test("[four-state][happy] the roster preselects the subject's manager and the li
   );
 });
 
-test("[four-state][happy] a seated conversation's own seat wins over the subject default and is asked without an override", async ({
+test("@verify=S7.1.6 [four-state][happy] a conversation seat absent from the roster clears the recipient picker cleanly", async ({
+  page,
+}) => {
+  await stubRail(page, {
+    agents: ROSTER,
+    conversations: [conversationRow({ position_id: UNKNOWN_POSITION })],
+  });
+  await page.goto("/copilot");
+  const rail = await selectConversation(page);
+  const recipient = rail.getByTestId("chat-recipient");
+  // The seat is not in the roster: the selection is cleared to the generic option instead of
+  // pointing at a value the picker cannot render.
+  await expect(recipient).toHaveValue("");
+  await expect(recipient.locator("option")).toHaveCount(ROSTER.length + 1);
+  await expect(recipient.locator(`option[value="${UNKNOWN_POSITION}"]`)).toHaveCount(0);
+  // The conversation list still names the bound seat by its short id.
+  await expect(rail.getByTestId("chat-list-recipient")).toHaveText(
+    UNKNOWN_POSITION.slice(0, 8),
+  );
+});
+
+test("@verify=S7.1.3 [four-state][happy] a seated conversation's own seat wins over the subject default and is asked without an override", async ({
   page,
 }) => {
   const posted: Record<string, unknown>[] = [];
@@ -305,7 +348,7 @@ test("[four-state][happy] a seated conversation's own seat wins over the subject
   expect(posted[0]).toEqual({ body: "Who owns the programme?" });
 });
 
-test("[four-state][happy] a programme-scoped project request preselects the programme manager", async ({
+test("@verify=S7.1.4 [four-state][happy] a programme-scoped project request preselects the programme manager", async ({
   page,
 }) => {
   await stubRail(page, {
@@ -329,7 +372,92 @@ test("[four-state][happy] a programme-scoped project request preselects the prog
   );
 });
 
-test("[four-state][happy] ask via board queues the question and the answer arrives on a conversation SSE frame", async ({
+test("@verify=S7.1.7 [four-state][error] a failed project_requests.get read shows a recoverable scope notice and retries", async ({
+  page,
+}) => {
+  let scopeReads = 0;
+  await stubRail(page, {
+    agents: ROSTER,
+    conversations: [
+      conversationRow({
+        title: "Programme intake",
+        subject_kind: "project_request",
+        subject_id: REQUEST_ID,
+        position_id: null,
+      }),
+    ],
+    onScopeGet: (id) => {
+      scopeReads += 1;
+      if (scopeReads === 1) {
+        return {
+          status: 500,
+          body: {
+            type: "internal",
+            title: "Internal Server Error",
+            status: 500,
+            detail: "the project request could not be read",
+          },
+        };
+      }
+      return {
+        status: 200,
+        body: {
+          output: {
+            id,
+            status: "draft",
+            stage: "opened",
+            scope_kind: "programme",
+            objective: null,
+            version: 1,
+          },
+        },
+      };
+    },
+  });
+  await page.goto("/copilot");
+  const rail = await selectConversation(page);
+  const recipient = rail.getByTestId("chat-recipient");
+  // The failed read keeps the project-manager fallback but says so.
+  await expect(recipient).toHaveValue(PM_POSITION);
+  const scopeNotice = rail.getByTestId("chat-scope-notice");
+  await expect(scopeNotice).toContainText("the project request could not be read");
+  await expect(scopeNotice).toContainText("project manager");
+  // Retrying the read recovers the real scope and selects the programme manager.
+  await rail.getByTestId("chat-scope-retry").click();
+  await expect.poll(() => scopeReads).toBeGreaterThanOrEqual(2);
+  await expect(scopeNotice).toHaveCount(0);
+  await expect(recipient).toHaveValue(PGM_POSITION);
+});
+
+test("@verify=S7.1.8 [four-state][error] an absent project_requests.get shows a scope notice that a recipient override clears", async ({
+  page,
+}) => {
+  await hideActions(page, ["project_requests.get"]);
+  await stubRail(page, {
+    agents: ROSTER,
+    conversations: [
+      conversationRow({
+        title: "Programme intake",
+        subject_kind: "project_request",
+        subject_id: REQUEST_ID,
+        position_id: null,
+      }),
+    ],
+  });
+  await page.goto("/copilot");
+  const rail = await selectConversation(page);
+  const recipient = rail.getByTestId("chat-recipient");
+  await expect(recipient).toHaveValue(PM_POSITION);
+  const scopeNotice = rail.getByTestId("chat-scope-notice");
+  await expect(scopeNotice).toContainText("project_requests.get");
+  await expect(scopeNotice).toContainText("project manager");
+  // Picking a recipient is the local recovery: the notice clears and the picker keeps the choice.
+  await recipient.selectOption(PGM_POSITION);
+  await expect(scopeNotice).toHaveCount(0);
+  await expect(recipient).toHaveValue(PGM_POSITION);
+});
+
+test("@verify=S7.2.2 [four-state][happy] ask via board queues the question and the answer arrives on a conversation SSE frame", async ({
   page,
 }) => {
   const asked: { conversationId: string; body: Record<string, unknown> }[] = [];
@@ -437,7 +565,7 @@ test("[four-state][happy] ask via board queues the question and the answer arriv
   expect(answerDelivered).toBe(true);
 });
 
-test("[four-state][refusal] a refused board question shows the problem's code and sentence and keeps the draft", async ({
+test("@verify=S7.2.3 [four-state][refusal] a refused board question shows the problem's code and sentence and keeps the draft", async ({
   page,
 }) => {
   await stubRail(page, {
@@ -465,7 +593,37 @@ test("[four-state][refusal] a refused board question shows the problem's code an
   await expect(composer).toHaveValue("Who owns the risk register?");
 });
 
-test("a picked recipient overrides the subject default and the board question names that seat", async ({
+test("@verify=S7.2.6 [four-state][refusal] a member's board question is refused action-forbidden and suggests the live conversation", async ({
+  page,
+}) => {
+  await stubRail(page, {
+    agents: ROSTER,
+    onAsk: () => ({
+      status: 403,
+      body: {
+        type: "action-forbidden",
+        title: "Forbidden",
+        status: 403,
+        detail: 'the caller\'s role does not hold the scopes "cards.create" declares',
+      },
+    }),
+  });
+  await page.goto("/copilot");
+  const rail = await selectConversation(page);
+  const composer = rail.getByPlaceholder("Ask the copilot to do something in this tenant.");
+  await composer.fill("Who owns the risk register?");
+  await rail.getByTestId("chat-ask-board").click();
+
+  const notice = rail.getByTestId("chat-notice");
+  await expect(notice).toContainText("action-forbidden");
+  await expect(notice).toContainText("cards.create");
+  await expect(notice).toContainText("live conversation");
+  await expect(notice).toContainText("Send");
+  await expect(rail.getByTestId("chat-ask-state")).toHaveCount(0);
+  await expect(composer).toHaveValue("Who owns the risk register?");
+});
+
+test("@verify=S7.1.5 a picked recipient overrides the subject default and the board question names that seat", async ({
   page,
 }) => {
   const posted: Record<string, unknown>[] = [];
@@ -511,7 +669,7 @@ test("a picked recipient overrides the subject default and the board question na
   });
 });
 
-test("a failed conversation create after project_requests.create keeps the request id and retries without a second request", async ({
+test("@verify=S7.2.4 a failed conversation create after project_requests.create keeps the request id and retries without a second request", async ({
   page,
 }) => {
   let requestCreates = 0;
@@ -594,7 +752,7 @@ test("a failed conversation create after project_requests.create keeps the reque
   await expect(rail.getByTestId("chat-notice")).toHaveCount(0);
 });
 
-test("the ask rail has no horizontal page scroll at 390px", async ({ page }) => {
+test("@verify=S7.2.5 the ask rail has no horizontal page scroll at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stubRail(page, { agents: ROSTER });
   await page.goto("/copilot");

@@ -462,6 +462,24 @@ async function stubCopilot(
       body: JSON.stringify({ agents: options.agents ?? [] }),
     }),
   );
+  // The rail's scope read for the project_request subject; `stubRequestGet` registered later
+  // overrides this when a test needs its own row.
+  await page.route("**/api/actions/project_requests.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          id: REQUEST_ID,
+          status: "draft",
+          stage: "opened",
+          scope_kind: null,
+          objective: null,
+          version: 1,
+        },
+      }),
+    }),
+  );
   await page.route("**/api/copilot/conversations**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());

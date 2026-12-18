@@ -526,8 +526,10 @@ fn SurfaceCanvas(
 /// * `approve`/`reject`/`answer` return the decided `approval` (`ApprovalOut`): its `status`
 ///   distinguishes a recorded terminal decision (`approved` / `rejected`, state
 ///   `decision-recorded`) from a dual-control quorum still pending (`pending` with `approvals`
-///   of `required_decisions`, state `quorum-pending`) and from an approval that can no longer be
-///   decided (`voided`, state `approval-voided`; `expired`, state `approval-expired`).
+///   of `required_decisions`, state `quorum-pending`). The `voided` (state `approval-voided`)
+///   and `expired` (state `approval-expired`) arms are defensive: the real `approvals.decide`
+///   refuses a non-pending gate with a 409 `conflict`, so the route never answers 200 with that
+///   status (the e2e spec asserts the 409 refusal).
 fn decision_summary(value: &Value) -> (String, &'static str) {
     if let Some(request) = value
         .get("project_request")

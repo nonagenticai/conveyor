@@ -221,6 +221,51 @@ test("@verify=S6.1 the destination schedules a meeting from the form", async ({ 
   await expect(page.getByRole("link", { name: title })).toBeVisible();
 });
 
+// S6.11 — the schedule submit carries a busy guard: a second submit while the first is in flight
+// is dropped and the button is disabled until the action answers, so rapid repeats cannot
+// create duplicate meetings.
+test("@verify=S6.11 rapid schedule submits send one meetings.schedule invocation", async ({
+  page,
+}) => {
+  let submits = 0;
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/api\/actions\/meetings\.schedule\/invocations/, async (route) => {
+    submits += 1;
+    await hold;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: { id: "00000000-0000-0000-0000-000000000001" },
+      }),
+    });
+  });
+  await page.goto("/meetings");
+  const form = page.getByTestId("meetings-schedule-form");
+  await expect(form).toBeVisible();
+  await form.getByTestId("schedule-title").fill(`Rapid schedule ${Date.now()}`);
+  const submit = form.getByTestId("schedule-submit");
+
+  // Two submits in the same tick: the busy guard must drop the second before either answers.
+  await form.evaluate((node) => {
+    const formNode = node as HTMLFormElement;
+    formNode.requestSubmit();
+    formNode.requestSubmit();
+  });
+  await expect.poll(() => submits).toBe(1);
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveText("Scheduling…");
+
+  release();
+  await expect(page.getByTestId("meetings-notice")).toContainText("meetings.schedule: done");
+  await expect(submit).toBeEnabled();
+  await expect(submit).toHaveText("Schedule meeting");
+  expect(submits).toBe(1);
+});
+
 // S6.2 — a live `meeting:{id}` frame makes the room read `meetings.get` again and render the
 // server's new rows, not a cached snapshot. The event stream and the second read are doubled;
 // the room, the read route and the renderer are real.

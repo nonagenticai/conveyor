@@ -260,6 +260,24 @@ async function stubCopilot(
       body: JSON.stringify({ agents: options.agents ?? [] }),
     }),
   );
+  // The rail's scope read for the project_request subject; `stubRequestGet` registered later
+  // overrides this when a test needs its own row.
+  await page.route("**/api/actions/project_requests.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          id: REQUEST_ID,
+          status: "draft",
+          stage: "opened",
+          scope_kind: null,
+          objective: null,
+          version: 1,
+        },
+      }),
+    }),
+  );
   await page.route("**/api/copilot/conversations**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -338,7 +356,7 @@ async function selectConversation(page: Page) {
   return rail;
 }
 
-test("[four-state][empty] new request creates a project_request conversation and leaves the canvas empty", async ({
+test("@verify=S7.4.1 [four-state][empty] new request creates a project_request conversation and leaves the canvas empty", async ({
   page,
 }) => {
   const sequence: string[] = [];
@@ -413,7 +431,7 @@ test("[four-state][empty] new request creates a project_request conversation and
   await expect.poll(() => surfaceReads).toBeGreaterThan(0);
 });
 
-test("[four-state][error] an intake surface read error is shown in the canvas with the server's detail", async ({
+test("@verify=S7.4.2 [four-state][error] an intake surface read error is shown in the canvas with the server's detail", async ({
   page,
 }) => {
   await stubCopilot(page, {
@@ -434,7 +452,7 @@ test("[four-state][error] an intake surface read error is shown in the canvas wi
   await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
 });
 
-test("[four-state][happy] intake surface inputs bind, submit posts the context and the surface refetches", async ({
+test("@verify=S7.4.3 [four-state][happy] intake surface inputs bind, submit posts the context and the surface refetches", async ({
   page,
 }) => {
   let submitted = false;
@@ -526,7 +544,7 @@ test("[four-state][happy] intake surface inputs bind, submit posts the context a
   await expect(page.getByTestId("intake-request-state")).toContainText("stage proposed");
 });
 
-test("[four-state][happy] accepting a project request calls project_requests.approve", async ({
+test("@verify=S7.4.4 [four-state][happy] accepting a project request calls project_requests.approve", async ({
   page,
 }) => {
   let requestStatus = "draft";
@@ -583,7 +601,7 @@ test("[four-state][happy] accepting a project request calls project_requests.app
   await expect(page.getByTestId("intake-accept")).toBeDisabled();
 });
 
-test("[four-state][happy] declining a project request calls project_requests.reject", async ({
+test("@verify=S7.4.5 [four-state][happy] declining a project request calls project_requests.reject", async ({
   page,
 }) => {
   let requestStatus = "draft";
@@ -636,7 +654,7 @@ test("[four-state][happy] declining a project request calls project_requests.rej
   await expect(page.getByText("Stage: declined")).toBeVisible();
 });
 
-test("[four-state][happy] a clarification question surface answers through question.answer", async ({
+test("@verify=S7.4.6 [four-state][happy] a clarification question surface answers through question.answer", async ({
   page,
 }) => {
   await stubCopilot(page, {
@@ -685,7 +703,7 @@ test("[four-state][happy] a clarification question surface answers through quest
   await expect(page.getByTestId("surface-status")).toContainText("Decision recorded");
 });
 
-test("[four-state][refusal] a refused intake submit shows its code and the server's sentence", async ({
+test("@verify=S7.4.7 [four-state][refusal] a refused intake submit shows its code and the server's sentence", async ({
   page,
 }) => {
   await stubCopilot(page, {
@@ -736,7 +754,7 @@ test("[four-state][refusal] a refused intake submit shows its code and the serve
   await expect(page.getByTestId("surface-status")).toHaveCount(0);
 });
 
-test("[four-state][refusal] a refused accept shows its code and the server's sentence", async ({
+test("@verify=S7.4.8 [four-state][refusal] a refused accept shows its code and the server's sentence", async ({
   page,
 }) => {
   await stubCopilot(page, {
@@ -776,7 +794,7 @@ test("[four-state][refusal] a refused accept shows its code and the server's sen
   await expect(notice).toContainText("conflict");
 });
 
-test("the new request entry creates a project request and its conversation through the real actions", async ({
+test("@verify=S7.4.9 the new request entry creates a project request and its conversation through the real actions", async ({
   page,
   request,
 }) => {
@@ -825,7 +843,7 @@ test("the new request entry creates a project request and its conversation throu
   });
 });
 
-test("the intake surface canvas and rail have no horizontal page scroll at 390px", async ({
+test("@verify=S7.4.10 the intake surface canvas and rail have no horizontal page scroll at 390px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });

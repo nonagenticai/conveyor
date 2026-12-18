@@ -233,6 +233,23 @@ async function stubCopilot(page: Page, options: StubOptions) {
       body: JSON.stringify({ agents: [] }),
     }),
   );
+  // The rail's scope read for a project_request subject (the clarification conversation).
+  await page.route("**/api/actions/project_requests.get/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          id: REQUEST_ID,
+          status: "draft",
+          stage: "clarifying",
+          scope_kind: null,
+          objective: null,
+          version: 1,
+        },
+      }),
+    }),
+  );
   await page.route("**/api/copilot/conversations**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -471,22 +488,26 @@ test("@verify=S7.3.5 [four-state][happy] a dual-control first decision leaves th
   await expect(page.getByTestId("surface-notice")).toHaveCount(0);
 });
 
-test("@verify=S7.3.12 [four-state][happy] a voided approval returns a distinct approval-voided state", async ({
+test("@verify=S7.3.12 [four-state][refusal] a voided approval is refused with 409 conflict", async ({
   page,
 }) => {
   await stubCopilot(page, {
     conversations: [approvalConversation()],
     surface: () => ({ status: 200, surface: approvalEnvelope() }),
   });
+  // The real `approvals.decide` refuses a non-pending gate with 409 `conflict`
+  // (`ApprovalError::NotPending`), not a 200 carrying the voided status.
   await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
-    route.fulfill(
-      decisionResult("approve", {
-        gate: "portal.definition",
-        status: "voided",
-        approvals: 0,
-        required_decisions: 1,
+    route.fulfill({
+      status: 409,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "conflict",
+        title: "Conflict",
+        status: 409,
+        detail: "approval is voided; only a pending gate can change",
       }),
-    ),
+    }),
   );
 
   await page.goto("/approvals");
@@ -494,28 +515,33 @@ test("@verify=S7.3.12 [four-state][happy] a voided approval returns a distinct a
   await expect(page.getByTestId("canvas-surface")).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
 
-  const status = page.getByTestId("surface-status");
-  await expect(status).toContainText("Approval voided");
-  await expect(status).toHaveAttribute("data-state", "approval-voided");
-  await expect(page.getByTestId("surface-notice")).toHaveCount(0);
+  const notice = page.getByTestId("surface-notice");
+  await expect(notice).toContainText("approval is voided; only a pending gate can change");
+  await expect(notice).toContainText("conflict");
+  await expect(notice).toHaveAttribute("data-code", "conflict");
+  await expect(page.getByTestId("surface-status")).toHaveCount(0);
 });
 
-test("@verify=S7.3.13 [four-state][happy] an expired approval returns a distinct approval-expired state", async ({
+test("@verify=S7.3.13 [four-state][refusal] an expired approval is refused with 409 conflict", async ({
   page,
 }) => {
   await stubCopilot(page, {
     conversations: [approvalConversation()],
     surface: () => ({ status: 200, surface: approvalEnvelope() }),
   });
+  // The real `approvals.decide` refuses a non-pending gate with 409 `conflict`
+  // (`ApprovalError::NotPending`), not a 200 carrying the expired status.
   await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
-    route.fulfill(
-      decisionResult("approve", {
-        gate: "portal.definition",
-        status: "expired",
-        approvals: 0,
-        required_decisions: 1,
+    route.fulfill({
+      status: 409,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "conflict",
+        title: "Conflict",
+        status: 409,
+        detail: "approval is expired; only a pending gate can change",
       }),
-    ),
+    }),
   );
 
   await page.goto("/approvals");
@@ -523,10 +549,11 @@ test("@verify=S7.3.13 [four-state][happy] an expired approval returns a distinct
   await expect(page.getByTestId("canvas-surface")).toBeVisible();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
 
-  const status = page.getByTestId("surface-status");
-  await expect(status).toContainText("Approval expired");
-  await expect(status).toHaveAttribute("data-state", "approval-expired");
-  await expect(page.getByTestId("surface-notice")).toHaveCount(0);
+  const notice = page.getByTestId("surface-notice");
+  await expect(notice).toContainText("approval is expired; only a pending gate can change");
+  await expect(notice).toContainText("conflict");
+  await expect(notice).toHaveAttribute("data-code", "conflict");
+  await expect(page.getByTestId("surface-status")).toHaveCount(0);
 });
 
 test("@verify=S7.3.6 [four-state][happy] a clarification question surface answers with its declared fields", async ({

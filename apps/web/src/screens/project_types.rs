@@ -28,41 +28,22 @@ async fn load(ctx: AppCtx) -> Result<RequestsData, ApiError> {
     Ok(RequestsData { requests })
 }
 
-/// The complete intake sent before `project_requests.approve`.
+/// The stage transition sent before `project_requests.approve`, if the row is not yet proposed.
 ///
-/// The approve action takes only the request id, so the screen first puts the request at
-/// `stage = "proposed"` through `project_requests.update`. Existing intake values are kept; a
-/// bare bridge draft takes the vocabulary's conservative defaults (`m` / `unknown` / `off`)
-/// with its payload title (else its external ref) as the objective and output.
-fn approval_intake(row: &Value) -> Value {
-    let text_of = |value: Option<&Value>| {
-        value
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_owned)
-    };
-    let field = |key: &str| text_of(row.get(key));
-    let payload = row.get("payload");
-    let payload_field = |key: &str| text_of(payload.and_then(|payload| payload.get(key)));
-    let objective = field("objective")
-        .or_else(|| payload_field("title"))
-        .or_else(|| payload_field("name"))
-        .or_else(|| field("external_ref"))
-        .unwrap_or_else(|| "Project request".to_owned());
-    let outputs = match row.get("outputs") {
-        Some(Value::Array(items)) if !items.is_empty() => Value::Array(items.clone()),
-        _ => json!([objective.clone()]),
-    };
-    json!({
+/// The approve action takes only the request id and checks the intake preconditions itself
+/// (`approve_project_request_tx`: non-blank objective, non-empty outputs, size, complexity,
+/// autonomy and `stage = "proposed"`). The screen therefore never fabricates intake defaults: it
+/// only moves the row to `proposed`, and an incomplete request is refused by the action with the
+/// fields it still needs. A row already at `proposed` skips the update.
+fn proposed_stage(row: &Value) -> Option<Value> {
+    let stage = row.get("stage").and_then(Value::as_str).map(str::trim);
+    if stage == Some("proposed") {
+        return None;
+    }
+    Some(json!({
         "id": row.get("id").cloned().unwrap_or(Value::Null),
-        "objective": objective,
-        "size_estimate": field("size_estimate").unwrap_or_else(|| "m".to_owned()),
-        "complexity": field("complexity").unwrap_or_else(|| "unknown".to_owned()),
-        "autonomy": field("autonomy").unwrap_or_else(|| "off".to_owned()),
-        "outputs": outputs,
         "stage": "proposed",
-    })
+    }))
 }
 
 #[component]
@@ -80,19 +61,21 @@ pub fn ProjectTypesScreen() -> impl IntoView {
         leptos::task::spawn_local(async move {
             let id = text(&row, "id");
             let version = row.get("version").and_then(Value::as_i64);
-            if let Err(error) = ctx
-                .invoke(
-                    "project_requests.update",
-                    approval_intake(&row),
-                    InvokeOptions {
-                        if_match: version,
-                        ..InvokeOptions::default()
-                    },
-                )
-                .await
-            {
-                notice.set(Some(error.to_string()));
-                return;
+            if let Some(update) = proposed_stage(&row) {
+                if let Err(error) = ctx
+                    .invoke(
+                        "project_requests.update",
+                        update,
+                        InvokeOptions {
+                            if_match: version,
+                            ..InvokeOptions::default()
+                        },
+                    )
+                    .await
+                {
+                    notice.set(Some(error.to_string()));
+                    return;
+                }
             }
             match ctx
                 .invoke(
