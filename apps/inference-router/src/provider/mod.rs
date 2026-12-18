@@ -92,8 +92,10 @@ impl reqwest::dns::Resolve for PublicOnlyResolver {
 }
 
 /// Build the guarded HTTP client shared by BYO providers (no redirects, public DNS only).
+/// Ambient proxy settings are ignored so a proxy cannot bypass the connect-time DNS guard.
 pub(crate) fn byo_http_client() -> reqwest::Client {
     reqwest::Client::builder()
+        .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
         .dns_resolver(PublicOnlyResolver)
         .build()
