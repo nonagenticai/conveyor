@@ -1,0 +1,147 @@
+# issue-registry — keep the committed issue registry fresh (#3041).
+#
+# `docs/design/data/issues.json` is the build-time fallback every local gate reads
+# (`build-coverage.py`, `check-coverage.cjs`, `check-claims-feed.py`) and the tracked input the
+# design-pack publish keeps from main. Nothing regenerated it after #1082/#1083 retired the old
+# bot workflow, so it sat days behind GitHub: measured 2026-12-18, `generated_at`
+# 2026-12-14T13:28:32Z and the newest row #2941 against a repository past #3046.
+#
+# This workflow regenerates it on a schedule, on every push to main (the trigger this repository
+# does not drop — see board.yml), and on issue changes that can alter a row (open, close,
+# reopen, label). Main's classic protection requires a pull request, so the refresh lands as ONE
+# narrow pull request from a fresh `automation/issue-registry-*` branch with auto-merge armed:
+# required approvals are 0 and the merge queue proves the head, so no human is in the loop, and
+# `delete_branch_on_merge` removes the branch. The ci-bot App token creates the branch and the
+# PR, so its `pull_request` workflows run without a parked-run approval.
+#
+# ⛔ NO TIMESTAMP-ONLY CHURN. `fetch-issues.sh` stamps `provenance.generated_at` on every run, so
+# a refresh PR opens only when the registry content changed (every field but `generated_at`) or
+# the committed stamp is older than STALE_HOURS. While an earlier refresh PR is open this job
+# does nothing: the next trigger catches up once it lands.
+#
+# Disable with: gh workflow disable issue-registry.yml
+
+name: issue-registry
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled]
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issue-registry
+  # Never cancel mid-run: a cancel between the branch push and the PR create would leave a branch
+  # with no PR. The job is a few minutes; the next run finds no open PR and refreshes what is left.
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh the published issue registry
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: mint the ci-bot App token (branch push, pull request, auto-merge)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); the publish jobs and queue-alarm are
+          # their other consumers.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — same credential, same reason as `app-id` above.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          # Scoped to this one refresh: list issues, push the refresh branch, open and arm its
+          # pull request. The token never inherits the app's blanket installation permissions.
+          permission-contents: write
+          permission-issues: read
+          permission-pull-requests: write
+
+      - name: regenerate the registry and open one auto-merged refresh PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # An earlier refresh PR is still in flight (checks or merge queue): leave it to land.
+          open="$(gh pr list --repo "$REPO" --state open --limit 100 --json headRefName \
+            --jq '[.[] | select(.headRefName | startswith("automation/issue-registry"))] | length')"
+          if [ "$open" != "0" ]; then
+            echo "issue-registry: a refresh PR is already open; nothing to do"
+            exit 0
+          fi
+          before="$(mktemp)"
+          trap 'rm -f "$before"' EXIT
+          cp docs/design/data/issues.json "$before"
+          bash scripts/fetch-issues.sh docs/design/data/issues.json
+          decision="$(python3 - "$before" docs/design/data/issues.json <<'PY'
+          import datetime
+          import json
+          import sys
+
+          before, after = (json.load(open(path, encoding="utf-8")) for path in sys.argv[1:3])
+
+
+          def content(document):
+              copy = json.loads(json.dumps(document))
+              copy.get("provenance", {}).pop("generated_at", None)
+              return copy
+
+
+          if content(before) != content(after):
+              print("content")
+              raise SystemExit(0)
+          raw = (before.get("provenance") or {}).get("generated_at")
+          try:
+              at = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+              if at.tzinfo is None:
+                  at = at.replace(tzinfo=datetime.timezone.utc)
+              age = (datetime.datetime.now(datetime.timezone.utc) - at).total_seconds() / 3600
+          except (TypeError, ValueError):
+              age = 1e9
+          print("stale" if age >= 12 else "noop")
+          PY
+          )"
+          case "$decision" in
+            content | stale) ;;
+            *)
+              echo "issue-registry: the registry is current; nothing to do"
+              exit 0
+              ;;
+          esac
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          branch="automation/issue-registry-${stamp}"
+          git checkout -b "$branch"
+          git add docs/design/data/issues.json
+          git -c user.name="issue registry" -c user.email="issue-registry@nonagentic.ai" \
+            commit --signoff -m "registry: refresh the published issue registry (${stamp})"
+          # URL form of the App token: `git push` never consults a stored credential helper.
+          git push \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git" \
+            "HEAD:refs/heads/${branch}"
+          body="Automated registry refresh (${decision}): \`scripts/fetch-issues.sh\` regenerated
+          \`docs/design/data/issues.json\` from GitHub. The table below is the workflow run; the
+          branch is deleted on merge. Refs #3041."
+          pr="$(gh pr create --repo "$REPO" --base main --head "$branch" \
+            --title "registry: refresh the published issue registry (${stamp})" \
+            --body "$body")"
+          number="$(printf '%s\n' "$pr" | grep -oE '[0-9]+$')"
+          # Required approvals on main are 0: auto-merge puts the head in the merge queue with no
+          # human in the loop.
+          gh pr merge "$number" --repo "$REPO" --auto
+          echo "issue-registry: opened and armed PR #${number} (${decision})"
