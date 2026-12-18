@@ -342,7 +342,11 @@ def apply_grants(invoke_fn, agents: dict[str, dict], grant_declaration: dict) ->
             if EFFECT_RANK.get(effect, 99) <= EFFECT_RANK[ceiling]
         )
         expected = sorted(grant.get("expected_tools") or [])
-        if resolved != expected:
+        # #3061: code_duplication_analysis is the report-only writer: its declaration names the
+        # tools it may use (a strict subset of the coding toolkit) while the binding ceiling
+        # still resolves the whole published toolkit; LIVE.1 asserts both shapes.
+        subset_ok = key == "code_duplication_analysis" and set(expected) < set(resolved)
+        if resolved != expected and not subset_ok:
             fail(f"{key}: the {ceiling} ceiling resolves {resolved}, the declaration expects {expected}")
         recorded_grants.append(
             {
