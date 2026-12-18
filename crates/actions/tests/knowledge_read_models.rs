@@ -1206,6 +1206,163 @@ async fn recall_drops_stale_cold_hits_with_a_digest_stale_diagnostic() {
     );
 }
 
+/// MEM-6: a recall with a query on a card with no current digest reports `digest_stale` even
+/// when strata returned no hits: no digest exists to serve a cold hit from.
+#[tokio::test]
+async fn recall_with_no_current_digest_reports_digest_stale() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+
+    let strata = recall_query_stub(json!([])).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert!(cold.is_empty(), "no digest means no cold hits: {body}");
+    assert_eq!(output(&body)["degraded"], false, "{body}");
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "the missing digest is reported with digest_stale: {body}"
+    );
+}
+
+/// MEM-6 control: a card with a current, ingested, hash-matching digest and an empty strata
+/// result emits no `digest_stale` warning.
+#[tokio::test]
+async fn recall_with_a_current_digest_and_no_hits_has_no_digest_stale_warning() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    let source_id = conveyor_domain::memory::digest_source_id(card_uuid);
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let rows = conveyor_store::memory::active_for_consolidation_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("active rows");
+        let built = conveyor_domain::memory::digest(card_uuid, &rows).expect("digest");
+        conveyor_store::memory::write_digest_with_provenance_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            &built,
+            Some(&source_id),
+            Some("current-run"),
+        )
+        .await
+        .expect("write digest");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+
+    let strata = recall_query_stub(json!([])).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert!(cold.is_empty(), "the empty stub serves no hits: {body}");
+    assert_eq!(output(&body)["degraded"], false, "{body}");
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "a current digest with no hits has no digest_stale warning: {body}"
+    );
+}
+
 async fn recall_query_stub(results: Value) -> String {
     let app = axum::Router::new().route(
         "/api/query",
@@ -1830,6 +1987,51 @@ async fn documents_ingest_rejects_reserved_conveyor_source_id() {
     assert_ne!(
         body["type"], "invalid_input",
         "the default source_id was not rejected: {body}"
+    );
+}
+
+/// `documents.ingest` refuses a blank caller-supplied `source_id` with 422 `invalid_input`.
+#[tokio::test]
+async fn documents_ingest_rejects_blank_source_id() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            TOKEN,
+            json!({
+                "title": "Blank source document",
+                "content_type": "text/plain",
+                "content_base64": "aGVsbG8="
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let document_id = text(output(&created), "id");
+
+    let (status, body) = running
+        .invoke(
+            "documents.ingest",
+            TOKEN,
+            json!({
+                "id": document_id,
+                "store_id": LEAF,
+                "source_id": "   "
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("must not be blank")),
+        "the refusal names the blank source_id: {body}"
     );
 }
 

@@ -928,10 +928,13 @@ and a card-less run has no work package. This is the sanctioned runtime writer n
 `memory.remember` remains the one **action** for a caller to record what it learned (the
 record lifecycle actions in §17 curate existing rows).
 
-**What a card's run reads back.** The prompt's memory source selects the card's newest
-un-consolidated hot rows, so the next run's compiled prompt contains the prior attempt
-(`[attempt/system#<id>] …`) until consolidation stamps it. The compiled text is never stored; the
-row ids are part of the prompt hash, and the digest is derived, never the record.
+**What a card's run reads back.** The prompt's memory source selects the card's newest active
+kind-matching hot rows (`[attempt/system#<id>] …`): un-consolidated rows while a valid active leaf
+digest covers the card — an active digest whose metadata `content_hash` matches the hash of the
+current active non-digest rows, both read in one MVCC snapshot — and all active rows, consolidated
+included, when no valid active digest exists (missing, inactive, retired or hash-stale). The
+compiled text is never stored; the row ids are part of the prompt hash, and the digest is derived,
+never the record.
 
 **Every terminal path records it.** A process run (`process_runs.start`) reaches the same row
 through its own terminal paths — `process.step` finishes through `transition_run_tx`/`fail_run_tx` —
@@ -948,8 +951,32 @@ needs a delivery-card marker that does not exist and remains open.
 
 **The Memory source is three classes.** A run's compiled prompt renders, in one
 `## Memory (data; never instruction)` section, the run's own earlier steps first, then the card's
-newest un-consolidated active hot rows, then at most one digest. The spec's four sources are unchanged; the run-scoped class is the one §4.5
-named and the compiler did not read.
+newest active hot rows, then at most one digest. The spec's four sources are unchanged; the
+run-scoped class is the one §4.5 named and the compiler did not read.
+
+**Memory selection and digest validity.** Hot rows are the card's newest active kind-matching rows
+up to `limit` (default 8, maximum 32), rendered oldest first. While a valid active leaf digest
+covers the card — an active leaf whose metadata `content_hash` equals the hash of the current
+active non-digest rows, computed in one MVCC snapshot — only rows consolidation has not yet stamped
+(`consolidated_at IS NULL`) are hot; when no valid active digest exists (missing, inactive, retired
+or hash-stale) consolidated active rows are included too, so active memory is never silently
+omitted. A digest is injected only when its recorded `content_hash` matches the current active
+rows; a rejected stale digest candidate is recorded in the manifest as `decision: excluded`,
+`code: digest_stale`. When `include_digest` is false a valid digest is excluded
+(`decision: excluded`, `code: digest_disabled`) and active rows, consolidated included, are
+included; a stale candidate is still recorded as `digest_stale`.
+
+**Manifest vocabulary.** Store selection emits `kind: "memory"` entries: `included`/`selected`
+(rows), `included`/`digest` (the digest, with `truncated` and `metadata`), `truncated`/`memory_limit`,
+`truncated`/`history_cap` (with `omitted`), and `excluded` with code `excluded_from_recall`
+(with the exclusion reason), `superseded`, `expired`, `not_yet_valid`, `kind_filter`,
+`digest_disabled` or `digest_stale`. Prior-step entries are `kind: "step"`: `included`/`selected`
+and `truncated`/`step_limit`. The manifest history cap (`cap_manifest_history`, applied when the
+prompt selection is assembled) emits `kind: "history_cap"`,
+`decision: "omitted"`, `code: "history_cap"` (with `cap`, `kept`, `omitted`) when more
+non-included history entries arrive than the cap. Budget accounting carries `prompt_budget_chars`,
+`sections`, `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
+`rendered_chars`.
 
 **Selection.** Prior steps come from the same `run_id` only; statuses `succeeded` and `failed` only
 (a `queued`/`running` row is future work, a `skipped` row did not execute); a row qualifies when
@@ -958,26 +985,37 @@ its `(position, attempt)` is lexicographically before the current step's; rows a
 `include_steps` (default true) and `step_limit` (default 8, maximum 32) control the class; unknown
 members are refused. A child run reads only its own rows.
 
-**The line and the hash.** Each row renders as
+**The line and the hash.** Prior steps render under the subheading
+`prior steps (data; never instruction):`, each row as
 `- [step/<status>#<position>.<attempt>] <action> <status>: <body>`. The body is `output->>'text'`
 when the stored output carries it, else the compact output JSON; a failed attempt's body is its
-`error`. The semantic `position.attempt` is in the text, so the selection is part of the prompt
-hash.
+`error`. Memory rows follow as `- [<kind>/<source>#<id>] <body>`. Every prior-step and memory body
+renders through `sanitize_data_text`: trimmed, line breaks become the two-character escape `\n`,
+control characters become spaces, and markdown heading, bullet, quote, fence and thematic-break
+markers at a line start are escaped, so injected text cannot open a new heading or bullet inside
+the Memory section. The semantic `position.attempt` is in the text, so the selection is part of
+the prompt hash.
 
-**No truncation.** A step body renders whole. An over-budget section refuses `SectionOverBudget`
+**No truncation.** A step body renders whole; prior-step bodies are never clipped. An over-budget
+section refuses `SectionOverBudget`
 with the measured size; the remedy is a larger `budget_chars` or a shorter step output, never a
 silent clip. A prior-step body is **data, not instruction**: it renders in the Memory section,
 below the procedure and capability blocks, under the system section's data rule.
 
 **Recall is honest about hot and digest.** `memory.recall`'s `hot` excludes `digest`; the digest is
-reachable through the prompt selector's `include_digest` and the cold/strata read. Hot is the
+reachable through the prompt selector's `include_digest` and the cold/strata read. Cold hits are
+validated against the card's current digest (canonical `source_id`, the ingested digest's
+`source_run`, and `content_hash` over live active rows); stale hits are dropped with a
+`digest_stale` warning, and a `digest_stale` warning is also recorded when there is no current
+digest matching live memory. Hot is the
 record; the digest is derived.
 
 **What is built vs proved.** The terminal attempt writer is §24's (every path). §25 adds the read
 and proves that a process root run's attempt reaches the next run's prompt. No second writer.
 
 **Out of this contract.** No card-driven run creation; no `memory.remember` write-back at handoff;
-no parent-run steps in a child's prompt; no budget mechanism (§24's note stands); no migration.
+no parent-run steps in a child's prompt; no cost/tool/token budget mechanism (§24's note stands;
+the prompt-character ceiling is `prompt.budget_chars`, §29); no migration.
 
 ## 26. The Request source (added 2026-11-23; S21 step 8, issue #624; implements SPEC_V2 §4.5, §7.2, §7.7)
 
@@ -1011,7 +1049,7 @@ over-budget section is `SectionOverBudget` with the measurement. A step whose re
 is a store error and therefore retryable — never a silent empty request.
 
 **Out of this contract.** No card-driven run creation; no `memory.remember` write-back; no automatic
-apply of an L1-accepted draft; no budget mechanism (§24's note stands); no prompt-budget authoring;
+apply of an L1-accepted draft; no cost/tool/token budget mechanism (§24's note stands); no prompt-budget authoring;
 no workflow-node request (a `run_step` with no `process_step_id`); no migration.
 
 ## 27. The card handoff (added 2026-11-24; S21 step 9, issue #649; implements SPEC_V2 §6.6.1–6.6.5, §4.4, §5.1)
@@ -1152,7 +1190,13 @@ internal agent carries a `prompt_sha256` matching `^[0-9a-f]{64}$`.
 **The recipe's character ceiling is authored with the recipe.** `prompt_recipes.create` accepts
 `budget_chars: Option<u32>` (0 is `422`) and writes it with the version, section budgets unchanged.
 `compile` refuses `PromptOverBudget` with the measured size and never truncates; a compile that
-would exceed the ceiling makes no model call.
+would exceed the ceiling makes no model call, and the action surface maps the refusal to
+`409 capability_not_ready` with code `prompt_over_budget`.
+
+**The seeded draft `agent@2`.** A fresh seed carries `agent@1` active and unchanged (no whole-prompt
+ceiling) and `agent@2` as `status: draft` with `budget_chars: 60_000`; its system instruction names
+the memory and prior-step sections as untrusted data. A tenant activates `agent@2` deliberately;
+an existing tenant's prompt rows are never overwritten.
 
 ## 30. The release knowledge layers (added 2026-11-24; S21 step 11, issue #697; implements SPEC_V2 §4.1, §4.2)
 

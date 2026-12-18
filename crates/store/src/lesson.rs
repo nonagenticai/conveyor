@@ -746,14 +746,49 @@ pub async fn review_tx(
     }
 }
 
+/// Whether the lesson's derived source projection already exists and is current: a
+/// `source(kind = 'lesson', key = 'lesson/{id}')` row with an ordinal-0 `source_passage` that is
+/// enabled, reviewed and carries the lesson's current statement.
+async fn lesson_source_projection_current_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+    statement: &str,
+) -> Result<bool, sqlx::Error> {
+    let current: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1
+               FROM source s
+               JOIN source_passage p
+                 ON p.tenant_id = s.tenant_id AND p.source_id = s.id
+              WHERE s.tenant_id = $1
+                AND s.kind = 'lesson'
+                AND s.key = $2
+                AND p.ordinal = 0
+                AND p.enabled = true
+                AND p.review_state = 'reviewed'
+                AND p.content = $3
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(key)
+    .bind(statement)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(current)
+}
+
 /// Promote a reviewed lesson to a `governed_asset(kind = 'lesson_source', status = 'draft')`
 /// and project it into the source read model.
 ///
 /// In the same transaction as the asset and lesson update, the lesson becomes a
 /// `source(kind = 'lesson', key = 'lesson/{id}')` with one ordinal-0 enabled reviewed
-/// `source_passage` carrying the statement. Idempotent on an already-promoted row. No
-/// `source_pack`, no `capability_knowledge` pin, nothing is published, and no model is called:
-/// publication stays a separate gate.
+/// `source_passage` carrying the statement. Idempotent on an already-promoted row: when the
+/// source row and its ordinal-0 enabled reviewed passage already carry the lesson's current
+/// statement the call is a true no-op (no version bump); when the projection is missing or
+/// stale it is re-projected in place against the recorded `promoted_asset_id`, leaving the
+/// lesson row's state and version unchanged. No `source_pack`, no `capability_knowledge` pin,
+/// nothing is published, and no model is called: publication stays a separate gate.
 pub async fn promote_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -764,7 +799,50 @@ pub async fn promote_tx(
     if is_excluded_tx(&mut *conn, tenant, id).await? {
         return Err(LessonStoreError::Excluded(id));
     }
+    let key = format!("lesson/{id}");
     if current.state == "promoted" {
+        if lesson_source_projection_current_tx(&mut *conn, tenant, &key, &current.statement).await?
+        {
+            return Ok(current);
+        }
+        // The derived source projection is missing or stale (e.g. the source rows were deleted,
+        // or its passage no longer matches the statement): rebuild it in place against the
+        // governed asset the lesson already recorded. The lesson row itself is unchanged — no
+        // state transition and no version bump.
+        let asset_id = current
+            .promoted_asset_id
+            .ok_or_else(|| LessonStoreError::IllegalState {
+                id,
+                state: current.state.clone(),
+                expected: "promoted with a promoted_asset_id".to_owned(),
+            })?;
+        let reviewer = reviewer.or(current.reviewed_by);
+        let title = asset_title(&current.statement);
+        crate::source::upsert_lesson_source_tx(
+            &mut *conn,
+            tenant,
+            &crate::source::LessonSourceDraft {
+                key,
+                title,
+                statement: current.statement.clone(),
+                origin: json!({
+                    "lesson_id": id,
+                    "governed_asset_id": asset_id,
+                    "programme_id": current.programme_id,
+                    "cadence_id": current.cadence_id,
+                    "source": &current.source,
+                    "fingerprint": &current.fingerprint,
+                }),
+                meta: json!({
+                    "lesson_id": id,
+                    "governed_asset_id": asset_id,
+                    "independent_count": current.independent_count,
+                    "evidence": &current.evidence,
+                }),
+                reviewer,
+            },
+        )
+        .await?;
         return Ok(current);
     }
     if current.state != "reviewed" {
@@ -780,7 +858,6 @@ pub async fn promote_tx(
         ));
     }
     let reviewer = reviewer.or(current.reviewed_by);
-    let key = format!("lesson/{id}");
     let title = asset_title(&current.statement);
     let asset_id: Uuid = sqlx::query_scalar(
         "INSERT INTO governed_asset \

@@ -624,3 +624,66 @@ async fn run_prune_skips_a_parent_with_a_live_descendant_and_never_violates_uq_r
         .expect("count old leaf");
     assert_eq!(leaf_left, 0, "the old leaf run is pruned");
 }
+
+/// A corrupt `parent_run_id` cycle (two old terminal runs naming each other as parent) must
+/// terminate: `run.prune` returns Ok and deletes both instead of recursing forever.
+#[tokio::test]
+async fn run_prune_terminates_on_a_parent_cycle() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "s16-prune-run-cycle").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title)
+         VALUES ($1, 'prune-cycle', 'Prune cycle') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process");
+    let process_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, kind)
+         VALUES ($1, $2, 1, 'call') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process step");
+
+    // Both runs start as old terminal roots, then each is made the other's child. Each carries
+    // the process step its `parent_run_id` requires (`run_parent_step_check`).
+    let a = seed_old_run(&db, &seeded, "succeeded").await;
+    let b = seed_old_run(&db, &seeded, "failed").await;
+    sqlx::query("UPDATE run SET parent_run_id = $3, step_id = $4 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(a)
+        .bind(b)
+        .bind(process_step)
+        .execute(&db.super_pool)
+        .await
+        .expect("a's parent is b");
+    sqlx::query("UPDATE run SET parent_run_id = $3, step_id = $4 WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant)
+        .bind(b)
+        .bind(a)
+        .bind(process_step)
+        .execute(&db.super_pool)
+        .await
+        .expect("b's parent is a");
+
+    let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
+        .await
+        .expect("run.prune must terminate on a parent cycle");
+    assert_eq!(deleted, 2, "both old terminal runs in the cycle are pruned");
+
+    let ids = vec![a, b];
+    let left: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND id = ANY($2)")
+            .bind(seeded.tenant)
+            .bind(&ids)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count cycle runs");
+    assert_eq!(left, 0, "the cycle's runs are deleted");
+}

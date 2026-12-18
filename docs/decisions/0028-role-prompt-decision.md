@@ -73,3 +73,10 @@ knowledge chain (`seed/organisation.json`).
   `check: OK`.
 - Register: the live `adr-0028` row is `approved`; the published pack carries it and
   `scripts/ci/tests/seed_adr_register.sh` passes.
+
+## Addendum — 2026-12-18
+
+The 2026-12-05 measurement above is a historical record. A fresh seed today also seeds `agent@2` as
+`status: draft` with `budget_chars: 60_000`, whose instruction names the memory and prior-step
+sections as untrusted data; `agent@1` is unchanged and remains the active default. A tenant
+activates `agent@2` deliberately.

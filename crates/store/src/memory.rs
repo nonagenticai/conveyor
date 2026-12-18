@@ -439,9 +439,10 @@ pub struct PromptMemorySelection {
 }
 
 /// How many recent non-digest rows the prompt manifest may inspect for excluded/superseded/
-/// expired/etc. decisions. The selection itself is bounded by the selector's limit in SQL; this
-/// bounds the explanation history too, and everything older collapses into ONE `history_cap`
-/// entry instead of one entry per historical row.
+/// expired/etc. decisions. The single snapshot read itself loads every active row (the content
+/// hash covers the full active set) and the selection is bounded by the selector's limit in
+/// Rust; this window bounds the explanation history too, and everything older collapses into
+/// ONE `history_cap` entry instead of one entry per historical row.
 const PROMPT_HISTORY_WINDOW: i64 = 16;
 
 /// One tagged row of the single-snapshot prompt read: either an active non-digest row (the hash
@@ -481,14 +482,19 @@ struct DigestCandidateRow {
 
 /// Select the prompt's memory with the manifest's per-entry decisions.
 ///
-/// The selection is pushed into SQL and bounded: newest active, kind-matching hot rows (the
-/// shared active-memory predicate as of the caller clock) up to the selector's limit, rendered
-/// oldest first, then at most one active digest when room remains. Hot rows are un-consolidated
-/// only while a valid active digest covers the card; when no active digest is available or its
-/// recorded `content_hash` no longer matches the active rows, consolidated active rows are
-/// included too so active memory is never silently omitted. The manifest explains at most
-/// [`PROMPT_HISTORY_WINDOW`] recent non-selected rows and collapses the rest into one
-/// `history_cap` entry, so the manifest no longer grows with the card's age.
+/// One MVCC snapshot read loads every active non-digest row (the content hash covers the full
+/// active set) plus the newest active leaf digest candidate; the selection itself is bounded in
+/// Rust: newest active, kind-matching hot rows (the shared active-memory predicate as of the
+/// caller clock), truncated to the selector's limit, rendered oldest first, then at most one
+/// active digest when room remains and `include_digest` is true. Hot rows are un-consolidated
+/// only while the selector enables the digest and a valid active digest covers the card; when
+/// no active digest is available, the digest is disabled, or its recorded `content_hash` no
+/// longer matches the active rows, consolidated active rows are included too so active memory
+/// is never silently omitted. A rejected digest candidate (missing or differing hash, or an
+/// empty active set) is reported as an excluded `digest_stale` entry instead of being selected.
+/// The manifest explains at most [`PROMPT_HISTORY_WINDOW`] recent non-selected rows and
+/// collapses the rest into one `history_cap` entry, so the manifest no longer grows with the
+/// card's age.
 pub async fn select_for_prompt_with_manifest_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -576,20 +582,30 @@ pub async fn select_for_prompt_with_manifest_tx(
     } else {
         Some(rows_content_hash(&active_lines))
     };
-    let digest: Option<DigestCandidateRow> = if let Some(current_hash) = current_hash.as_deref() {
-        digest_candidate.filter(|row| {
-            row.meta.get("content_hash").and_then(Value::as_str) == Some(current_hash)
-        })
-    } else {
-        None
-    };
-    let has_valid_digest = digest.is_some();
+    let (digest, stale_digest_candidate): (Option<DigestCandidateRow>, Option<DigestCandidateRow>) =
+        match digest_candidate {
+            Some(candidate) => {
+                let hash_matches = current_hash.as_deref().is_some_and(|current_hash| {
+                    candidate.meta.get("content_hash").and_then(Value::as_str) == Some(current_hash)
+                });
+                if hash_matches {
+                    (Some(candidate), None)
+                } else {
+                    (None, Some(candidate))
+                }
+            }
+            None => (None, None),
+        };
+    // A disabled digest is not selected, so its consolidated rows must remain available to the
+    // selection below; only an enabled, valid digest suppresses consolidated rows.
+    let has_valid_digest = selector.include_digest && digest.is_some();
 
     // The bounded selection itself, decided from the same snapshot: active, kind-matching hot
     // rows, newest first, one extra row so the first row over the limit can be reported as
-    // truncated. Normally only un-consolidated rows are hot; when no valid active digest is
-    // available (none exists, the newest digest is inactive/excluded/expired, or it is stale)
-    // the consolidated active rows are included too, so the prompt never omits all active memory.
+    // truncated. Normally only un-consolidated rows are hot; when the selector disables the
+    // digest or no valid active digest is available (none exists, the newest digest is
+    // inactive/excluded/expired, or it is stale) the consolidated active rows are included too,
+    // so the prompt never omits all active memory.
     let mut candidates: Vec<MemoryLine> = active_rows
         .into_iter()
         .filter(|(line, consolidated_at)| {
@@ -795,6 +811,29 @@ pub async fn select_for_prompt_with_manifest_tx(
                 "budget": budget,
             }));
         }
+    }
+
+    // A digest candidate that exists but was rejected — missing or differing `content_hash`, or
+    // an empty active set — is not a valid digest to disable, so even when `include_digest` is
+    // false it is reported as `digest_stale` rather than staying silent about the rejected row.
+    if let Some(stale) = stale_digest_candidate {
+        let memory_kind = MemoryKind::parse(&stale.kind)
+            .map(|kind| kind.as_str())
+            .unwrap_or("digest");
+        let budget = json!({
+            "unit": "rows",
+            "limit": selector.limit,
+            "used": selected.len() as i64,
+        });
+        entries.push(json!({
+            "kind": "memory",
+            "id": stale.id,
+            "memory_kind": memory_kind,
+            "decision": "excluded",
+            "code": "digest_stale",
+            "reason": "digest_stale",
+            "budget": budget,
+        }));
     }
 
     let eligible_memory = json!({

@@ -491,6 +491,57 @@ async fn the_runs_prior_steps_are_selected_and_isolated() {
     );
 }
 
+/// A prior step whose output JSON is `{"text": null}` is not a string body: it decodes without
+/// error and the body is the compact output JSON, not a SQL NULL decoded into a `String`.
+#[tokio::test]
+async fn a_prior_step_with_a_null_text_output_decodes_as_compact_json() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-null-text").await;
+
+    insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        1,
+        1,
+        "succeeded",
+        json!({"text": null}),
+        None,
+    )
+    .await;
+    let current = insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        2,
+        1,
+        "running",
+        json!({}),
+        None,
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let facts = facts_for_run_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        Some(current),
+        &MemorySelector::default(),
+        None,
+    )
+    .await
+    .expect("facts with a null-text prior step");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(facts.prior_steps.len(), 1, "{:?}", facts.prior_steps);
+    assert_eq!(facts.prior_steps[0].id, "1.1");
+    assert_eq!(facts.prior_steps[0].status, "succeeded");
+    assert_eq!(facts.prior_steps[0].body, r#"{"text": null}"#);
+}
+
 /// S21 step 8: only a process-driven step declares a Request. Its resolved input and the frozen
 /// process step's declaration are read; a synthetic run-level step's input is the executor
 /// envelope and must never become a request.
@@ -771,4 +822,89 @@ async fn run_facts_selection_carries_step_entries_and_store_history_cap() {
     assert_eq!(caps[0]["kind"], "history_cap");
     assert_eq!(caps[0]["source"], "memory");
     assert_eq!(caps[0]["omitted"], 27);
+}
+
+/// The seeded `agent@2` recipe carries a 60_000-character whole-prompt budget: an oversized
+/// prompt is refused with `PromptOverBudget` naming the measured size, while a normal prompt
+/// compiles under it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn agent_v2_budget_refuses_an_oversized_prompt_and_accepts_a_normal_one() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-agent-v2-budget").await;
+    prompts_for_tenant(&db.super_pool, seeded.tenant)
+        .await
+        .expect("seed the prompt catalogue");
+
+    // Activate the seeded `agent@2` recipe (60_000-character ceiling).
+    sqlx::query(
+        "UPDATE prompt SET status = 'retired'
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 1",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("retire agent@1");
+    sqlx::query(
+        "UPDATE prompt SET status = 'active'
+          WHERE tenant_id = $1 AND key = 'agent' AND version = 2",
+    )
+    .bind(seeded.tenant)
+    .execute(&db.super_pool)
+    .await
+    .expect("activate agent@2");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let agent = get_prompt_tx(&mut tx, tenant(&seeded), "agent", 2)
+        .await
+        .expect("read agent@2")
+        .expect("agent@2 exists");
+    tx.commit().await.expect("commit");
+    assert_eq!(agent.status, "active");
+    assert_eq!(agent.definition.budget_chars, Some(60_000));
+
+    let facts_with_card = |description: String| conveyor_domain::prompt::PromptFacts {
+        process: Some(conveyor_domain::prompt::ProcessFacts {
+            key: "agent".to_owned(),
+            title: "Agent".to_owned(),
+            description: String::new(),
+            version: 1,
+            steps: vec![(1, "agent.run".to_owned(), None::<String>)],
+        }),
+        capability: Some(conveyor_domain::prompt::CapabilityFacts {
+            id: Uuid::now_v7(),
+            key: "cap".to_owned(),
+            title: "Capability".to_owned(),
+            agent_key: "agent".to_owned(),
+            model_ref: "local-llm".to_owned(),
+            intended_role: String::new(),
+            allowed_actions: Vec::new(),
+            max_iterations: 1,
+            timeout_secs: 60,
+        }),
+        card: Some(conveyor_domain::prompt::CardFacts {
+            id: seeded.card.to_string(),
+            name: "Card".to_owned(),
+            description,
+            list_name: None,
+        }),
+        ..conveyor_domain::prompt::PromptFacts::default()
+    };
+
+    let normal =
+        conveyor_domain::prompt::compile(&agent.definition, &facts_with_card("ok".to_owned()))
+            .expect("a small prompt compiles under agent@2");
+    assert!(normal.text.chars().count() <= 60_000);
+
+    let oversized =
+        conveyor_domain::prompt::compile(&agent.definition, &facts_with_card("x".repeat(60_001)))
+            .expect_err("an oversized prompt must refuse");
+    match oversized {
+        conveyor_domain::prompt::PromptCompileError::PromptOverBudget { measured, limit } => {
+            assert_eq!(limit, 60_000);
+            assert!(measured > 60_000, "measured={measured}");
+        }
+        other => panic!("expected PromptOverBudget, got {other:?}"),
+    }
 }

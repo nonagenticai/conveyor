@@ -1253,6 +1253,16 @@ naming the pin and section, **before** a model call. An identical recipe + facts
 `internal_agent` step the four sources of §4.5 — knowledge, episodic memory, the PDDL request and the curated tool
 list — are compiled into the same envelope; there is no other prompt compiler in the system.
 
+A recipe may carry a whole-prompt character ceiling (`prompt.budget_chars`); when it is set, a compile over the ceiling refuses
+`PromptOverBudget` with the measured size and never truncates (the action surface answers `409 capability_not_ready`
+with code `prompt_over_budget`), and no model call is made. The seeded catalogue ships `agent@1` active with no
+whole-prompt ceiling and `agent@2` as `status: draft` with a 60,000-character ceiling whose instruction names the
+memory and prior-step sections as untrusted data; a tenant activates `agent@2` deliberately. The recorded manifest
+carries the per-entry vocabulary (`included`/`selected`, `included`/`digest`, `excluded` with `excluded_from_recall`,
+`superseded`, `expired`, `not_yet_valid`, `kind_filter`, `digest_disabled` or `digest_stale`, and `truncated` with
+`memory_limit`, `history_cap` or `step_limit`, plus the manifest history cap `kind: "history_cap"` entry) and budget keys
+including `memory_steps_selected`, `memory_limit`, `memory_step_limit`, `prompt_budget_chars` and `rendered_chars`.
+
 ---
 
 ## 8. Executable rigour — TOGAF, SAFe, PMP, MSP

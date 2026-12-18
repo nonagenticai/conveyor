@@ -1060,7 +1060,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="memory-record-exclude-gate">
-                                                "memory.record_exclude is not in this role's manifest; exclusion is read-only until it lands."
+                                                "memory.record_exclude is not in this role's manifest; exclusion is read-only for this role."
                                             </p>
                                         }.into_any()
                                     };
@@ -1095,7 +1095,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="memory-record-supersede-gate">
-                                                "memory.record_supersede is not in this role's manifest; the record is read-only until it lands."
+                                                "memory.record_supersede is not in this role's manifest; the record is read-only for this role."
                                             </p>
                                         }.into_any()
                                     };
@@ -1137,7 +1137,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     } else {
                                         view! {
                                             <p class="muted" data-testid="memory-record-expire-gate">
-                                                "memory.record_expire is not in this role's manifest; validity is read-only until it lands."
+                                                "memory.record_expire is not in this role's manifest; validity is read-only for this role."
                                             </p>
                                         }.into_any()
                                     };

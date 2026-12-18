@@ -874,6 +874,185 @@ async fn promotion_projects_the_lesson_into_a_reviewed_source_passage() {
     running.shutdown().await;
 }
 
+/// MEM-9: promoting an already-promoted lesson whose source projection is missing re-projects
+/// the source row and its ordinal-0 reviewed passage without touching the lesson version; a
+/// further promote with the projection intact neither bumps the source version nor duplicates.
+#[tokio::test]
+async fn promoting_an_already_promoted_lesson_backfills_a_missing_source_projection() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "A lost source projection is repaired by promoting the lesson again";
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": statement,
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = output_id(&body);
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({"lesson_id": id, "decision": "approve", "note": "reviewed"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+
+    // Promote once more: the projection is already present, so this is an idempotent read.
+    let (status, body) = running
+        .invoke(
+            "lessons.promote",
+            "dev:reviewer",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+    let key = format!("lesson/{id}");
+    let source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the promoted lesson source");
+
+    // Simulate a pre-MEM-9 promoted lesson: the source (and cascading passage) is gone.
+    sqlx::query("DELETE FROM source WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(source_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete the source projection");
+    let passages: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM source_passage WHERE tenant_id = $1 AND source_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(source_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count passages");
+    assert_eq!(passages, 0, "deleting the source cascades its passages");
+    let version_before: i64 =
+        sqlx::query_scalar("SELECT version FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("lesson version");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.promote",
+            "dev:reviewer",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "promoted", "{body}");
+
+    let version_after: i64 =
+        sqlx::query_scalar("SELECT version FROM lesson WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("lesson version");
+    assert_eq!(
+        version_after, version_before,
+        "the repair call leaves the lesson version unchanged"
+    );
+    let repaired_source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the repaired source");
+    let repaired: (i32, String, String, String, bool) = sqlx::query_as(
+        "SELECT ordinal, content, extract_state, review_state, enabled
+           FROM source_passage WHERE tenant_id = $1 AND source_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(repaired_source_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the repaired passage");
+    assert_eq!(repaired.0, 0);
+    assert_eq!(repaired.1, statement);
+    assert_eq!(repaired.2, "extracted");
+    assert_eq!(repaired.3, "reviewed");
+    assert!(repaired.4, "the repaired passage is enabled");
+    let source_version: i64 =
+        sqlx::query_scalar("SELECT version FROM source WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(repaired_source_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("source version");
+
+    // A second promote with the projection now present is a no-op: no source version bump and
+    // no duplicate passage.
+    let (status, body) = running
+        .invoke(
+            "lessons.promote",
+            "dev:reviewer",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let source_version_after: i64 =
+        sqlx::query_scalar("SELECT version FROM source WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(repaired_source_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("source version");
+    assert_eq!(
+        source_version_after, source_version,
+        "a second promote with the projection intact bumps no source version"
+    );
+    let passages_after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM source_passage WHERE tenant_id = $1 AND source_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(repaired_source_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count passages");
+    assert_eq!(passages_after, 1, "no duplicate passage is created");
+
+    running.shutdown().await;
+}
+
 #[tokio::test]
 async fn an_excluded_lesson_is_hidden_and_cannot_be_reviewed_or_promoted() {
     let pg = support::Pg::fresh().await;

@@ -164,10 +164,19 @@ Re-consolidation follows strata's immutable-document model: ingest the new diges
 `kind='digest'` row supersedes the previous digest row, so only the newest digest is active.
 
 **Recall.** `memory.recall {card_id, query?, limit?}` returns hot rows (structured, newest first) and, when a query
-is given, semantic hits from `strata_rag` filtered by `source_ids: ["conveyor:work:<card_id>"]`. Hot always wins on
+is given, semantic hits from `strata_rag` filtered by `source_ids: ["conveyor:work:<card_id>"]`. Cold hits are
+validated against the card's current digest before being returned: the canonical `source_id`
+(`conveyor:work:<card_id>`), the ingested digest's `source_run`, and the `content_hash` over the live active rows
+must match the newest digest row. Stale hits are dropped with a `digest_stale` warning; the same `digest_stale`
+warning is recorded when there is no current digest matching the live active memory, even when the query returns
+zero hits. The output carries `truncated`, `degraded` and `warnings`. Hot always wins on
 conflict: the digest is derived. Hot rows are active only: excluded, superseded, expired and not-yet-valid rows
 are left out; the read model reports those statuses (`active | superseded | excluded | expired | not_yet_valid`)
 and keeps the history visible through `memory.records_list` / `memory.record_get`.
+
+**Lesson promotion.** `lessons.promote` on an already-promoted lesson (idempotent) re-projects its `source` row
+and ordinal-0 reviewed passage from the lesson's statement when that projection is missing or stale, enabling a
+one-off backfill of promoted lessons without re-review.
 
 **When it is read.** At run start (the card's memory and the capability's domain knowledge are loaded into the
 run's context) and at each step that declares `memory: read` in its procedure. In the compiled prompt the section

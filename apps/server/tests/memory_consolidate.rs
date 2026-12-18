@@ -425,6 +425,11 @@ async fn a_digest_is_ingested_once_and_an_old_run_is_pruned() {
     memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
         .await
         .expect("consolidate");
+    assert_eq!(
+        stub.create_calls.load(Ordering::SeqCst),
+        0,
+        "existing parentless leaf must be adopted, not created"
+    );
     let ingested = stub.ingested.lock().expect("lock").clone();
     assert_eq!(ingested.len(), 1, "one document per consolidation");
     let document = &ingested[0];

@@ -11,8 +11,9 @@
 //! - `lessons.review` — a person holding `lessons:review` approves or rejects. Approval promotes
 //!   in the same act: the lesson becomes `promoted` and a `governed_asset(kind =
 //!   'lesson_source', status = 'draft')` source draft exists. Rejection is durable.
-//! - `lessons.promote` — the explicit promotion of a reviewed lesson, and an idempotent read of
-//!   an already-promoted one. Always a person's act; a job's executor cannot reach it.
+//! - `lessons.promote` — the explicit promotion of a reviewed lesson, and an idempotent call on
+//!   an already-promoted one (whose missing or stale source projection has its source row and
+//!   passage re-projected). Always a person's act; a job's executor cannot reach it.
 //!
 //! Nothing here publishes a pack, writes a `capability_knowledge` pin, stores an embedding or
 //! records an `inference_call`: the conveyor hosts neither a model nor retrieval (§7.6, last
@@ -511,7 +512,11 @@ async fn lessons_review(
     Ok(HandlerOutput::ok(view(promoted)))
 }
 
-/// Promote a reviewed lesson to a source draft. Idempotent on an already-promoted lesson.
+/// Promote a reviewed lesson to a source draft.
+///
+/// Idempotent: an already-promoted lesson is returned without touching the lesson row, but if
+/// its source projection is missing or stale, the `source` row and its ordinal-0 reviewed
+/// passage are re-projected from the lesson's statement.
 #[crate::action(
     name = "lessons.promote",
     version = 1,

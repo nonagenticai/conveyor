@@ -53,14 +53,17 @@ pub struct MemoryRecallOut {
     pub card_id: Uuid,
     /// Hot rows, newest first.
     pub hot: Vec<MemoryOut>,
-    /// Semantic hits from the card's digest, unchanged from strata.
+    /// Semantic hits filtered to the card's current digest: only hits whose `source_id` and
+    /// `source_run` match the current digest row and the live active memory are returned.
     pub cold: Vec<Value>,
     /// True when the card's current digest had to shorten or drop rows to fit its byte cap.
     #[serde(default)]
     pub truncated: bool,
     /// True when the semantic half could not be searched.
     pub degraded: bool,
-    /// Why the semantic half was skipped or empty.
+    /// Diagnostics for the semantic half: a `digest_stale` warning when stale cold hits were
+    /// dropped or when the card has no current digest matching the live active memory, and the
+    /// detail of why strata was unavailable when `degraded` is true.
     pub warnings: Vec<String>,
 }
 
@@ -139,6 +142,12 @@ async fn memory_recall(
                         "digest_stale: dropped {dropped} stale cold hit(s); the digest does not \
                          match the current live memory"
                     ));
+                } else if identity.is_none() {
+                    warnings.push(
+                        "digest_stale: the card has no current digest matching the live active \
+                         memory; cold hits cannot be served"
+                            .to_owned(),
+                    );
                 }
             }
             Err(ColdError::Unauthorized(detail)) => {

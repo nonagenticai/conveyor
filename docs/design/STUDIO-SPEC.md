@@ -611,10 +611,11 @@ summary, lesson candidate** — and six questions:
 | What changed? | corrections, superseding records and derived summaries |
 | Did it help? | recall usage, evaluation evidence and linked findings |
 
-**Current / History / Derivation** are distinct views. The cold digest opens beside its supporting hot
-records in the Recall panel; the Derivation view names that included and omitted hot rows and
-conflicts belong beside the record and offers the rebuild (a dry-run preview of counts, truncation
-and content hash, then explicit confirmation). The actions are remember (write a hot row), correct
+**Current / History / Derivation** are distinct views. Cold hits from the derived digest are listed
+beside their supporting hot records in the Recall panel; the Derivation view names that included and
+omitted hot rows and conflicts belong beside the record and offers the rebuild (a dry-run preview
+of counts, truncation and content hash, then explicit confirmation). The actions are remember
+(write a hot row), correct
 by adding a successor (the original is retained), exclude from recall (a reason is required and
 history is kept), set the validity window (`memory.record_expire`, work-package memory records
 only), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no table
@@ -642,7 +643,14 @@ From a run or call, the run inspector explains the context that was compiled:
 
 - eligible source and memory versions, with their pins;
 - what was retrieved, selected, excluded or truncated, **with the reason** for each and its budget
-  impact;
+  impact: `kind: "memory"` entries are `included/selected`, `included/digest` (with `truncated` and
+  `metadata`), `truncated/memory_limit`, `truncated/history_cap` (with `omitted`), or `excluded`
+  with code `excluded_from_recall`, `superseded`, `expired`, `not_yet_valid`, `kind_filter`,
+  `digest_disabled` or `digest_stale`; step entries are `kind: "step"` `included/selected` or
+  `truncated/step_limit`; capped history is `kind: "history_cap"`, `decision: "omitted"`,
+  `code: "history_cap"`; budget accounting names `prompt_budget_chars`, `sections`,
+  `memory_limit`, `memory_step_limit`, `memory_steps_selected`, `knowledge_top_k` and
+  `rendered_chars`;
 - the inheritance rules and overrides that applied;
 - a missing required item and the refusal code it produced;
 - the budget consumed and the governing policy, refinement and laya-config versions.

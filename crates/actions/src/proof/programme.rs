@@ -72,8 +72,11 @@ use super::render;
 /// the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3031:
 /// §11.3 now names the coding service's `input.analyze` contract (`duplication`, `scope`,
 /// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
-/// model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "d5e6368e8744a0f311105ece2ea11d3e277aa62716204e01938f7e2b046636c2";
+/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for the memory-defects
+/// lane: §7.7 now states the prompt character ceiling (`prompt.budget_chars`, `PromptOverBudget`),
+/// the seeded draft `agent@2` with its 60,000-character ceiling, and the manifest decision/budget
+/// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "9d30ca34ca22ab95beb8619809773483869acb6e29f828137d4b5818f4346fb8";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

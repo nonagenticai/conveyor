@@ -427,6 +427,126 @@ async fn as_of_reads_derive_statuses_supersession_and_keep_history() {
     tx.rollback().await.expect("rollback");
 }
 
+/// MEM-10: status precedence — excluded wins over superseded, superseded wins over expired, and
+/// expired wins over not_yet_valid.
+#[tokio::test]
+async fn status_precedence_orders_excluded_superseded_expired_and_not_yet_valid() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-precedence").await;
+    let tenant = tenant(&seed);
+    let base = Utc::now();
+    let as_of = base + Duration::seconds(1);
+
+    // Superseded AND expired: superseded wins.
+    let superseded_expired = remember(&db, &seed, "superseded and expired", MemoryKind::Fact).await;
+    let _successor = remember_superseding(
+        &db,
+        &seed,
+        "replacement for superseded and expired",
+        MemoryKind::Fact,
+        Some(superseded_expired),
+        Some("replacement"),
+    )
+    .await;
+
+    // Expired AND not yet valid (an inverted window): expired wins.
+    let expired_and_future =
+        remember(&db, &seed, "expired and not yet valid", MemoryKind::Fact).await;
+
+    // Superseded AND expired AND excluded: excluded wins.
+    let excluded_dominates = remember(&db, &seed, "excluded dominates", MemoryKind::Fact).await;
+    let _excluded_successor = remember_superseding(
+        &db,
+        &seed,
+        "replacement for excluded dominates",
+        MemoryKind::Fact,
+        Some(excluded_dominates),
+        Some("replacement"),
+    )
+    .await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    expire_record_tx(
+        &mut tx,
+        tenant,
+        superseded_expired,
+        base - Duration::hours(1),
+        None,
+        "expired",
+    )
+    .await
+    .expect("expire the superseded row");
+    expire_record_tx(
+        &mut tx,
+        tenant,
+        expired_and_future,
+        base - Duration::hours(1),
+        Some(base + Duration::hours(1)),
+        "inverted window",
+    )
+    .await
+    .expect("expire and future-valid row");
+    expire_record_tx(
+        &mut tx,
+        tenant,
+        excluded_dominates,
+        base - Duration::hours(1),
+        None,
+        "expired",
+    )
+    .await
+    .expect("expire the excluded row");
+    exclude_record_tx(&mut tx, tenant, excluded_dominates, "precedence", None)
+        .await
+        .expect("exclude the row");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rows: Vec<MemoryRecordRow> = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        100,
+        as_of,
+    )
+    .await
+    .expect("list records");
+    let status_of = |id: Uuid| {
+        rows.iter()
+            .find(|row| row.id == id)
+            .unwrap_or_else(|| panic!("record {id} is listed"))
+            .status
+            .clone()
+    };
+    assert_eq!(
+        status_of(superseded_expired),
+        "superseded",
+        "superseded wins over expired"
+    );
+    assert_eq!(
+        status_of(expired_and_future),
+        "expired",
+        "expired wins over not_yet_valid"
+    );
+    assert_eq!(
+        status_of(excluded_dominates),
+        "excluded",
+        "excluded wins over superseded and expired"
+    );
+    for id in [superseded_expired, expired_and_future, excluded_dominates] {
+        let got = get_record_as_of_tx(&mut tx, tenant, id, as_of)
+            .await
+            .expect("get record")
+            .expect("record exists");
+        assert_eq!(got.status, status_of(id), "get agrees with list for {id}");
+    }
+    tx.rollback().await.expect("rollback");
+}
+
 /// MEM-10: an excluded lesson reports `excluded` (not its lifecycle state), the status filter
 /// finds it, and a lesson's taxonomy is derived from `meta.taxonomy` when it is one of the seven
 /// known taxonomies — otherwise it stays `lesson_candidate`.
