@@ -40,6 +40,12 @@ GRANTS = ROOT / "seed" / "agent-grants.json"
 # The projection's own order (`SideEffect::rank`): a tool above the binding's ceiling is skipped.
 EFFECT_RANK = {"read": 0, "write": 1, "spend": 2, "destructive": 3}
 
+# conveyor#3061: the code_duplication_analysis process agent is a report-only writer. Its
+# declaration names the coding tools it must never reach (jobs_get, jobs_artifacts) and the
+# process YAML excludes tools.call, so the wiring must not re-add tools.call or leave a coding
+# toolkit binding enabled for it. The writer only calls documents.* and cards.* actions.
+REPORT_ONLY_AGENTS = {"code_duplication_analysis"}
+
 
 def fail(message: str) -> None:
     print(f"FAILED: {message}", file=sys.stderr)
@@ -269,6 +275,56 @@ def apply_grants(invoke_fn, agents: dict[str, dict], grant_declaration: dict) ->
             fail(f"{key}: the grant declaration names an agent this tenant does not have")
         agent_id = agent["id"]
 
+        if key in REPORT_ONLY_AGENTS:
+            read = invoke_fn("capability_agents.get", {"agent_id": agent_id})
+            out = read.get("output", read)
+            allowed = list(out.get("allowed_actions") or [])
+            if "tools.call" in allowed:
+                allowed = [action for action in allowed if action != "tools.call"]
+                invoke_fn(
+                    "capability_agents.update",
+                    {
+                        "agent_id": agent_id,
+                        "_version": out.get("version"),
+                        "allowed_actions": allowed,
+                    },
+                )
+                read = invoke_fn("capability_agents.get", {"agent_id": agent_id})
+                out = read.get("output", read)
+            if "tools.call" in (out.get("allowed_actions") or []):
+                fail(f"{key}: report-only writer still holds tools.call")
+            toolkit = grant["toolkit_key"]
+            for binding in rows(
+                invoke_fn(
+                    "tool_bindings.list", {"capability_agent_id": agent_id, "enabled": True}
+                )
+            ):
+                if binding.get("toolkit_key") != toolkit:
+                    continue
+                if binding.get("version") is None:
+                    fail(f"{key}: enabled {toolkit} binding carries no version; cannot retire")
+                invoke_fn(
+                    "tool_bindings.retire",
+                    {"id": binding["id"], "_version": binding.get("version")},
+                )
+            recorded_grants.append(
+                {
+                    "agent_key": key,
+                    "agent_id": agent_id,
+                    "toolkit_key": toolkit,
+                    "effect_ceiling": grant.get("effect_ceiling", "write"),
+                    "expected_tools": sorted(grant.get("expected_tools") or []),
+                    "allowed_actions": out.get("allowed_actions"),
+                    "report_only": True,
+                    "binding_id": None,
+                    "toolkit_version": None,
+                    "enabled": False,
+                    "resolved_tools": [],
+                    "skipped": "report-only writer: no broker tool surface",
+                }
+            )
+            continue
+
         read = invoke_fn("capability_agents.get", {"agent_id": agent_id})
         out = read.get("output", read)
         allowed = list(out.get("allowed_actions") or [])
@@ -342,11 +398,7 @@ def apply_grants(invoke_fn, agents: dict[str, dict], grant_declaration: dict) ->
             if EFFECT_RANK.get(effect, 99) <= EFFECT_RANK[ceiling]
         )
         expected = sorted(grant.get("expected_tools") or [])
-        # #3061: code_duplication_analysis is the report-only writer: its declaration names the
-        # tools it may use (a strict subset of the coding toolkit) while the binding ceiling
-        # still resolves the whole published toolkit; LIVE.1 asserts both shapes.
-        subset_ok = key == "code_duplication_analysis" and set(expected) < set(resolved)
-        if resolved != expected and not subset_ok:
+        if resolved != expected:
             fail(f"{key}: the {ceiling} ceiling resolves {resolved}, the declaration expects {expected}")
         recorded_grants.append(
             {
