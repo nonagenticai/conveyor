@@ -100,6 +100,16 @@ async fn insert_project_request(pg: &copilot::support::Pg, tenant_id: Uuid) -> U
     .expect("insert the subject project_request")
 }
 
+/// Count the projects with this name in the tenant (the write-effect assertion).
+async fn projects_named(pg: &copilot::support::Pg, tenant_id: Uuid, name: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1 AND name = $2")
+        .bind(tenant_id)
+        .bind(name)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the projects")
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_write_tool_call_under_the_assist_ceiling_becomes_a_proposal() {
     let pg = copilot::support::Pg::fresh().await;
