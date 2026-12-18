@@ -68,7 +68,7 @@ async fn provider(behaviour: &'static str) -> std::net::SocketAddr {
                         (true, first, rest),
                         |(is_first, first, mut rest)| async move {
                             let frame = if is_first {
-                                first
+                                first.clone()
                             } else {
                                 tokio::time::sleep(Duration::from_millis(80)).await;
                                 rest.next()?
