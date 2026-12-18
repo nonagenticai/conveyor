@@ -55,12 +55,13 @@ pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the 
 /// The researcher's user prompt: it binds exactly this iteration's item.
 pub const RESEARCHER_USER: &str = "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `capture` ({\"document_id\", \"url\"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.";
 
-/// The researcher's cap profile: 8 turns, 20 tool calls, 300 s (the narrow profile).
-pub const RESEARCHER_MAX_TURNS: u8 = 8;
+/// The researcher's cap profile: 20 turns, 50 tool calls, 600 s (the live working configuration
+/// after an 8-turn limit stopped the B-023 pilot).
+pub const RESEARCHER_MAX_TURNS: u8 = 20;
 /// The researcher's tool-call cap.
-pub const RESEARCHER_MAX_TOOL_CALLS: u8 = 20;
+pub const RESEARCHER_MAX_TOOL_CALLS: u8 = 50;
 /// The researcher's wall clock.
-pub const RESEARCHER_TIMEOUT_MS: i64 = 300_000;
+pub const RESEARCHER_TIMEOUT_MS: i64 = 600_000;
 
 /// The outline planner's cap profile: the same narrow profile as a researcher, no tools.
 pub const OUTLINE_MAX_TURNS: u8 = 8;

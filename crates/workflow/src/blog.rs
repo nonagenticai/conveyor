@@ -70,11 +70,11 @@ pub const NARROW: AgentProfile = AgentProfile {
     max_tool_calls: 20,
     timeout_ms: 300_000,
 };
-/// The wide authoring profile (judge, synthesiser): 20 turns, 50 tool calls, 1200 s.
+/// The wide authoring profile (judge, synthesiser): 20 turns, 50 tool calls, 600 s (the node cap).
 pub const WIDE: AgentProfile = AgentProfile {
     max_turns: 20,
     max_tool_calls: 50,
-    timeout_ms: 1_200_000,
+    timeout_ms: 600_000,
 };
 
 /// The five framings (slot, framing id, what the writer argues from), in deterministic order.

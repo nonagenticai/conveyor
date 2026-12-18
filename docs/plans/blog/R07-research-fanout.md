@@ -98,7 +98,7 @@ schemas to the researcher and does not implement them.
 |---|---|---|
 | `blog.research_plan` | builtin action (to create) | brief + questions + sources + artefacts → at most eight items, or `NEEDS-SPLIT` |
 | `blog.research` | workflow (to create, seeded) | plan → loop of researchers → one merge |
-| `blog-researcher` | agent (to create) | one item (question + its candidate ids) → evidence output; narrow profile |
+| `blog-researcher` | agent (to create) | one item (question + its candidate ids) → evidence output; working profile (20 turns / 50 tool calls / 600 s) |
 | `CLAIM_BATCH_CAP` | constant change | `crates/actions/src/blog_start.rs:62` 3 → 8, with `:460-478` |
 | `blog.research_compose` | builtin action (to create) | the loop's collected `{"output": "<JSON text>"}` rows → the flattened `[ResearchRef]` the merge consumes; `invalid_research_item` names the iteration |
 | `blog.dossier_merge` | builtin action (reuse) | composed research refs → one content-addressed dossier reference |

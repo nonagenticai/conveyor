@@ -265,12 +265,37 @@ fn respond(
         ("GET", "/api/items/none/transcript") => (S::NOT_FOUND, json!({"detail": "no transcript"})),
         ("POST", "/api/scrape/url") => {
             let requested = body.get("url").and_then(Value::as_str).unwrap_or_default();
-            if requested.contains("js-only") {
-                (ok, json!({"title": "JS only", "text_content": "   "}))
+            if requested.contains("refuse-error") {
+                // HTTP 200 with an explicit non-null error: a refusal, never a capture.
+                (
+                    ok,
+                    json!({
+                        "status": "failed",
+                        "error": "scrape refused",
+                        "text_content": null
+                    }),
+                )
+            } else if requested.contains("refuse-status") {
+                (
+                    S::INTERNAL_SERVER_ERROR,
+                    json!({"status": "failed", "error": null, "text_content": ""}),
+                )
+            } else if requested.contains("js-only") {
+                (
+                    ok,
+                    json!({
+                        "status": "completed",
+                        "error": null,
+                        "title": "JS only",
+                        "text_content": "   "
+                    }),
+                )
             } else {
                 (
                     ok,
                     json!({
+                        "status": "completed",
+                        "error": null,
                         "title": "A Page",
                         "text_content": "# Hello\n\nworld",
                         "links": [
@@ -809,6 +834,55 @@ async fn b03_7_web_capture_document() {
             );
         }
         CaptureResult::Captured(_) => panic!("a slow page must not be captured within the timeout"),
+    }
+}
+
+/// `@verify=B023.1` — the webscraper's HTTP 200 success body carries `"error": null`; a JSON null
+/// error is not a refusal, so the static capture succeeds with its title, Markdown and links.
+#[tokio::test]
+async fn web_capture_accepts_http_200_with_null_error() {
+    let (_stub, base) = start().await;
+    let http = research_http(Duration::from_secs(5));
+
+    let capture = match capture_static(&http, &base, "https://example.test/page").await {
+        CaptureResult::Captured(capture) => capture,
+        CaptureResult::Unavailable { reason } => panic!("expected a capture: {reason}"),
+    };
+    assert_eq!(capture.title, "A Page");
+    assert_eq!(capture.markdown, "# Hello\n\nworld");
+    assert_eq!(capture.word_count, 3);
+    assert_eq!(capture.links.len(), 2);
+}
+
+/// `@verify=B023.2` — a non-null error (even with HTTP 200) and a non-success status both refuse
+/// as typed `unavailable`, naming the webscraper refusal and returning no capture.
+#[tokio::test]
+async fn web_capture_refuses_non_null_error() {
+    let (_stub, base) = start().await;
+    let http = research_http(Duration::from_secs(5));
+
+    match capture_static(&http, &base, "https://example.test/refuse-error").await {
+        CaptureResult::Unavailable { reason } => {
+            assert!(
+                reason.contains("refused"),
+                "the reason names the refusal: {reason}"
+            );
+            assert!(
+                reason.contains("scrape refused"),
+                "the non-null error detail is kept: {reason}"
+            );
+        }
+        CaptureResult::Captured(_) => panic!("a non-null error must not be captured"),
+    }
+
+    match capture_static(&http, &base, "https://example.test/refuse-status").await {
+        CaptureResult::Unavailable { reason } => {
+            assert!(
+                reason.contains("refused"),
+                "a non-success status is a refusal: {reason}"
+            );
+        }
+        CaptureResult::Captured(_) => panic!("HTTP 500 must not be captured"),
     }
 }
 
