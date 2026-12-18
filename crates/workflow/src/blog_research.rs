@@ -53,12 +53,13 @@ pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the 
 /// The researcher's user prompt: it binds exactly this iteration's item.
 pub const RESEARCHER_USER: &str = "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `capture` ({\"document_id\", \"url\"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.";
 
-/// The researcher's cap profile: 8 turns, 20 tool calls, 300 s (the narrow profile).
-pub const RESEARCHER_MAX_TURNS: u8 = 8;
+/// The researcher's cap profile: 20 turns, 50 tool calls, 600 s (the live working configuration
+/// after an 8-turn limit stopped the B-023 pilot).
+pub const RESEARCHER_MAX_TURNS: u8 = 20;
 /// The researcher's tool-call cap.
-pub const RESEARCHER_MAX_TOOL_CALLS: u8 = 20;
+pub const RESEARCHER_MAX_TOOL_CALLS: u8 = 50;
 /// The researcher's wall clock.
-pub const RESEARCHER_TIMEOUT_MS: i64 = 300_000;
+pub const RESEARCHER_TIMEOUT_MS: i64 = 600_000;
 
 /// The outline planner's cap profile: the same narrow profile as a researcher, no tools.
 pub const OUTLINE_MAX_TURNS: u8 = 8;
@@ -270,19 +271,123 @@ fn refuse(index: usize, detail: String) -> Refusal {
     }
 }
 
+/// The bodies of fenced markdown code blocks tagged `json` or with no language.
+fn fenced_json_blocks(text: &str) -> Vec<String> {
+    let mut blocks = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("```") {
+        let after = &rest[start + 3..];
+        let Some(end) = after.find("```") else {
+            break;
+        };
+        let inner = &after[..end];
+        let (language, body) = match inner.split_once('\n') {
+            Some((first, body)) => (first.trim(), body),
+            None => ("", inner.trim()),
+        };
+        if language.is_empty() || language.eq_ignore_ascii_case("json") {
+            blocks.push(body.trim().to_owned());
+        }
+        rest = &after[end + 3..];
+    }
+    blocks
+}
+
+/// The index of the closing brace/bracket for a JSON value starting at `start`.
+fn json_value_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut closers: Vec<u8> = Vec::new();
+    let mut in_string = false;
+    let mut escaped = false;
+    for (offset, &byte) in bytes[start..].iter().enumerate() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+            }
+            continue;
+        }
+        match byte {
+            b'"' => in_string = true,
+            b'{' => closers.push(b'}'),
+            b'[' => closers.push(b']'),
+            b'}' | b']' => {
+                if closers.pop() != Some(byte) {
+                    return None;
+                }
+                if closers.is_empty() {
+                    return Some(start + offset);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Every balanced `{...}`/`[...]` candidate in the text, including those surrounded by prose.
+fn json_slices(text: &str) -> Vec<&str> {
+    let bytes = text.as_bytes();
+    let mut slices = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        if matches!(bytes[index], b'{' | b'[')
+            && let Some(end) = json_value_end(bytes, index)
+        {
+            slices.push(&text[index..=end]);
+            index = end + 1;
+        } else {
+            index += 1;
+        }
+    }
+    slices
+}
+
+/// Parse a research value from model text: pure JSON, JSON inside a fenced `json`/unlabelled
+/// block, or one JSON object/array surrounded by prose. Ambiguous or absent JSON is an error.
+fn parse_research_text(text: &str) -> Result<Value, String> {
+    let trimmed = text.trim();
+    if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
+        return Ok(value);
+    }
+    let mut fenced: Vec<Value> = fenced_json_blocks(trimmed)
+        .into_iter()
+        .filter_map(|block| serde_json::from_str::<Value>(&block).ok())
+        .filter(|value| value.is_object() || value.is_array())
+        .collect();
+    match fenced.len() {
+        1 => return Ok(fenced.remove(0)),
+        n if n > 1 => return Err("found more than one fenced JSON value".to_owned()),
+        _ => {}
+    }
+    let mut surrounding: Vec<Value> = json_slices(trimmed)
+        .into_iter()
+        .filter_map(|slice| serde_json::from_str::<Value>(slice).ok())
+        .filter(|value| value.is_object() || value.is_array())
+        .collect();
+    match surrounding.len() {
+        1 => Ok(surrounding.remove(0)),
+        0 => Err("no JSON object or array found".to_owned()),
+        _ => Err("found more than one JSON value".to_owned()),
+    }
+}
+
 /// Flatten the loop's collected outputs into one ordered list of research references.
 ///
-/// A real loop output is `{"output": "<model text>"}`, where the model text is JSON. For each item,
-/// take `item["output"]` (or the item itself when there is no wrapper), parse a JSON string with
-/// `serde_json::from_str`, and accept an object or an array of objects, flattening in iteration
-/// order. Anything else is [`Refusal`] `invalid_research_item` naming the iteration index — never a
-/// silent drop and never a non-object passed downstream.
+/// A real loop output is `{"output": "<model text>"}`, where the model text is JSON — possibly
+/// wrapped in prose or a fenced `json` block. For each item, take `item["output"]` (or the item
+/// itself when there is no wrapper), parse the text with [`parse_research_text`], and accept an
+/// object or an array of objects, flattening in iteration order. Anything else is [`Refusal`]
+/// `invalid_research_item` naming the iteration index — never a silent drop and never a
+/// non-object passed downstream.
 pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
     let mut research = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let inner = item.get("output").unwrap_or(item);
         let parsed = match inner {
-            Value::String(text) => serde_json::from_str::<Value>(text).map_err(|error| {
+            Value::String(text) => parse_research_text(text).map_err(|error| {
                 refuse(
                     index,
                     format!("research item {index} is not valid JSON: {error}"),
