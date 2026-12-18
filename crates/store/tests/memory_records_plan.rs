@@ -955,10 +955,15 @@ async fn get_and_successors_plans_use_primary_and_supersedes_indexes_without_sub
         &rendered_get,
     );
     // The lesson arm predicates on `(tenant_id, id)` with the ordering index available, so PG19
-    // may pick either the primary key or `lesson_tenant_created_idx`; both are index-only probes.
+    // may pick the primary key, `lesson_tenant_created_idx`, or the tenant-leading fingerprint
+    // index; all are index probes (verified on PG19: the fingerprint index is chosen).
     assert_uses_one_of(
         &get_indexes,
-        &["lesson_pkey", "lesson_tenant_created_idx"],
+        &[
+            "lesson_pkey",
+            "lesson_tenant_created_idx",
+            "lesson_fingerprint_idx",
+        ],
         "get reads lessons by an index, not a scan",
         &rendered_get,
     );

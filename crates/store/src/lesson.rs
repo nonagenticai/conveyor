@@ -841,16 +841,20 @@ pub async fn review_tx(
             });
         }
     };
-    if state == "reviewed" {
+    let independent = if state == "reviewed" {
         let current = get_tx(&mut *conn, tenant, id).await?;
         let independent = independent_count(&current.evidence);
         if independent < 2 {
             return Err(LessonStoreError::EvidenceInsufficient(independent));
         }
-    }
+        Some(independent)
+    } else {
+        None
+    };
     let sql = format!(
         "UPDATE lesson SET \
              state = $3, reviewed_by = $4, reviewed_at = now(), review_note = $5, \
+             independent_count = COALESCE($6, independent_count), \
              version = version + 1, updated_at = now() \
          WHERE tenant_id = $1 AND id = $2 AND state = 'proposed' \
          RETURNING {COLUMNS}"
@@ -861,6 +865,7 @@ pub async fn review_tx(
         .bind(state)
         .bind(reviewer)
         .bind(note)
+        .bind(independent)
         .fetch_optional(&mut *conn)
         .await?;
     match row {
@@ -948,6 +953,7 @@ pub async fn promote_tx(
             })?;
         let reviewer = reviewer.or(current.reviewed_by);
         let title = asset_title(&current.statement);
+        let independent = independent_count(&current.evidence);
         crate::source::upsert_lesson_source_tx(
             &mut *conn,
             tenant,
@@ -966,7 +972,7 @@ pub async fn promote_tx(
                 meta: json!({
                     "lesson_id": id,
                     "governed_asset_id": asset_id,
-                    "independent_count": current.independent_count,
+                    "independent_count": independent,
                     "evidence": &current.evidence,
                 }),
                 reviewer,
@@ -1003,7 +1009,7 @@ pub async fn promote_tx(
     .bind(json!({
         "lesson_id": id,
         "evidence": current.evidence,
-        "independent_count": current.independent_count,
+        "independent_count": independent,
     }))
     .fetch_one(&mut *conn)
     .await?;
@@ -1025,7 +1031,7 @@ pub async fn promote_tx(
             meta: json!({
                 "lesson_id": id,
                 "governed_asset_id": asset_id,
-                "independent_count": current.independent_count,
+                "independent_count": independent,
                 "evidence": current.evidence,
             }),
             reviewer,
@@ -1037,6 +1043,7 @@ pub async fn promote_tx(
              state = 'promoted', promoted_asset_id = $3, promoted_at = now(), \
              reviewed_by = COALESCE(reviewed_by, $4), \
              reviewed_at = COALESCE(reviewed_at, now()), \
+             independent_count = $5, \
              version = version + 1, updated_at = now() \
          WHERE tenant_id = $1 AND id = $2 AND state = 'reviewed' \
          RETURNING {COLUMNS}"
@@ -1046,6 +1053,7 @@ pub async fn promote_tx(
         .bind(id)
         .bind(asset_id)
         .bind(reviewer)
+        .bind(independent)
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or(LessonStoreError::IllegalState {

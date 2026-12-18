@@ -1455,6 +1455,83 @@ async fn promote_refuses_a_legacy_stored_count_over_duplicate_refs() {
     assert_eq!(sources, 0, "a refused promotion writes no source");
 }
 
+/// A legacy row storing `independent_count = 0` over two genuine anchors is reviewable, and the
+/// recomputed count is persisted by review and promotion so the promoted CHECK holds and the
+/// asset/source metadata matches the evidence.
+#[tokio::test]
+async fn review_and_promote_persist_the_recomputed_independent_count() {
+    let db = support::TestDb::fresh().await;
+    let tenant = tenant(&db).await;
+    let reviewer = reviewer(&db).await;
+    let statement = "A legacy zero-count row with two genuine anchors is promotable";
+    let first = Uuid::now_v7();
+    let second = Uuid::now_v7();
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO lesson (tenant_id, statement, evidence, independent_count, state, source, \
+                             fingerprint) \
+         VALUES ($1, $2, $3, 0, 'proposed', 'retro', $4) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(statement)
+    .bind(json!([
+        {"kind": "card", "id": first},
+        {"card_id": second},
+    ]))
+    .bind(statement_fingerprint(statement))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the legacy zero-count row");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let reviewed = review_tx(&mut tx, tenant, id, "approved", reviewer, None)
+        .await
+        .expect("approve the legacy row");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        reviewed.independent_count, 2,
+        "approval persists the recomputed count"
+    );
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let promoted = promote_tx(&mut tx, tenant, id, Some(reviewer))
+        .await
+        .expect("promote the reviewed row");
+    tx.commit().await.expect("commit");
+    assert_eq!(promoted.state, "promoted");
+    assert_eq!(
+        promoted.independent_count, 2,
+        "promotion persists the recomputed count"
+    );
+    let asset_count: i32 = sqlx::query_scalar(
+        "SELECT (meta->>'independent_count')::int FROM governed_asset \
+          WHERE tenant_id = $1 AND kind = 'lesson_source' AND key = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("lesson/{id}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the governed asset meta");
+    assert_eq!(
+        asset_count, 2,
+        "the governed asset records the recomputed count"
+    );
+    let source_count: i32 = sqlx::query_scalar(
+        "SELECT (meta->>'independent_count')::int FROM source \
+          WHERE tenant_id = $1 AND kind = 'lesson' AND key = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("lesson/{id}"))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the source meta");
+    assert_eq!(
+        source_count, 2,
+        "the derived source records the recomputed count"
+    );
+}
+
 /// Round 4: approval requires two independent refs; a zero-ref execution lesson can be rejected
 /// but not approved (`review_tx` guard, matching `promote_tx`).
 #[tokio::test]
