@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! `analyse.ocr` — text and block extraction over a stored image or PDF document (#2484).
 //!
-//! **Declared, not implemented.** The engine's `invoke_external` owns the destination
+//! **Engine-dispatched, provider-shaped.** The engine's `invoke_external` owns the destination
 //! resolution (the tenant's `ocr` row → `CONVEYOR_EXTERNAL_OCR_URL` → a typed `unconfigured`
 //! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
 //! sealed `ocr.token`, then the action's declared `auth`), the timeout, the breaker, the audit

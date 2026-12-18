@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! `analyse.vision` — a vision/language model answer over a stored image document (#2484).
 //!
-//! **Declared, not implemented.** The engine's `invoke_external` owns the destination
+//! **Engine-dispatched, provider-shaped.** The engine's `invoke_external` owns the destination
 //! resolution (the tenant's `vlm` row → `CONVEYOR_EXTERNAL_VLM_URL` → a typed `unconfigured`
 //! 503, never a default host), the bearer (the run's `credential_alias`, then the tenant's
 //! sealed `vlm.token`, then the action's declared `auth`), the timeout, the breaker, the audit
@@ -189,5 +189,21 @@ mod tests {
             .is_empty(),
             "a prompt is required"
         );
+    }
+
+    #[test]
+    fn request_body_refuses_malformed_settings() {
+        let png = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        for (settings, field) in [
+            (serde_json::json!({"model": "   "}), "settings.model"),
+            (serde_json::json!("not-an-object"), "settings"),
+        ] {
+            let error = request_body("hi", "image/png", &png, Some(&settings))
+                .expect_err("a malformed settings value must refuse");
+            assert_eq!(error.status, 422, "{}", error.detail);
+            assert_eq!(error.errors.len(), 1, "{:?}", error.errors);
+            assert_eq!(error.errors[0].field, field);
+            assert_eq!(error.errors[0].code, "invalid_setting");
+        }
     }
 }

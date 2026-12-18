@@ -1006,5 +1006,31 @@ async fn malformed_model_setting_is_refused_before_the_call() {
     assert_eq!(ocr.errors[0].field, "settings.model");
     assert_eq!(ocr.errors[0].code, "invalid_setting");
 
+    // A blank model string is refused the same way (the row's JSON shape is object-only).
+    register(
+        &pg,
+        seeded.tenant,
+        "vlm",
+        &stub.base,
+        Some(json!({"model": "   "})),
+    )
+    .await;
+    let blank = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            "analyse.vision",
+            seeded.user_id,
+            json!({"document_id": document_id, "prompt": "hi"}),
+            None,
+        ),
+    )
+    .await
+    .expect_err("a blank vision model setting must refuse");
+    assert_eq!(blank.status, 422, "{}", blank.detail);
+    assert_eq!(blank.errors[0].field, "settings.model");
+    assert_eq!(blank.errors[0].code, "invalid_setting");
+
     assert_eq!(stub.hits(), 0, "refused before any provider call");
 }
