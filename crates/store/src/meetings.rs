@@ -599,9 +599,31 @@ pub async fn schedule_tx(
     .fetch_one(&mut *conn)
     .await?;
 
-    get_meeting_tx(&mut *conn, tenant, meeting_id)
+    let record = get_meeting_tx(&mut *conn, tenant, meeting_id)
         .await?
-        .ok_or(MeetingStoreError::NotFound("meeting"))
+        .ok_or(MeetingStoreError::NotFound("meeting"))?;
+    outbox::append(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting.scheduled".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "card_id": record.card_id,
+                "meeting_type": record.meeting_type_key.clone(),
+                "meeting_type_version": record.meeting_type_version,
+                "convener_kind": record.convener_kind.clone(),
+                "convener_id": record.convener_id,
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
 }
 
 /// The human title of a cadence instance; the type's name is added by the meeting row.
@@ -831,7 +853,7 @@ pub async fn invite_tx(
                 updated_at = now(), version = meeting_attendance.version + 1
          RETURNING {ATTENDANCE_COLUMNS}"
     );
-    sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
+    let record = sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(meeting_id)
         .bind(new.participant_kind)
@@ -841,7 +863,28 @@ pub async fn invite_tx(
         .bind(new.delegated_from)
         .fetch_one(&mut *conn)
         .await
-        .map_err(MeetingStoreError::from)
+        .map_err(MeetingStoreError::from)?;
+    outbox::append(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting.invited".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "attendance_id": record.id,
+                "participant_kind": record.participant_kind.clone(),
+                "participant_id": record.participant_id,
+                "seat": record.seat.clone(),
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
 }
 
 pub async fn respond_tx(
@@ -866,7 +909,7 @@ pub async fn respond_tx(
             AND participant_id = $5
           RETURNING {ATTENDANCE_COLUMNS}"
     );
-    sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
+    let record = sqlx::query_as::<_, AttendanceRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(meeting_id)
         .bind(participant_kind)
@@ -874,7 +917,28 @@ pub async fn respond_tx(
         .bind(participant_id)
         .fetch_optional(&mut *conn)
         .await?
-        .ok_or(MeetingStoreError::NotFound("attendance"))
+        .ok_or(MeetingStoreError::NotFound("attendance"))?;
+    outbox::append(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting.responded".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "attendance_id": record.id,
+                "participant_kind": record.participant_kind.clone(),
+                "participant_id": record.participant_id,
+                "response": record.response_state.clone(),
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
 }
 
 // ── agenda ──────────────────────────────────────────────────────────────────────────────
@@ -1146,13 +1210,33 @@ pub async fn agenda_add_tx(
         new.evidence_refs,
     )
     .await?;
-    match inserted {
-        Some(item) => Ok(item),
-        None => Err(MeetingStoreError::Conflict {
+    let Some(item) = inserted else {
+        return Err(MeetingStoreError::Conflict {
             what: "agenda item",
             why: "this object is already on the agenda".into(),
-        }),
-    }
+        });
+    };
+    outbox::append(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting_item.added".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "agenda_item_id": item.id,
+                "sequence": item.sequence,
+                "resolved_kind": item.resolved_kind.clone(),
+                "resolved_id": item.resolved_id,
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(item)
 }
 
 // The helper takes the row's fields directly; grouping them would only move the tuple.
@@ -1326,7 +1410,7 @@ pub async fn position_tx(
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          RETURNING {POSITION_COLUMNS}"
     );
-    sqlx::query_as::<_, PositionRecord>(AssertSqlSafe(sql))
+    let record = sqlx::query_as::<_, PositionRecord>(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(meeting_id)
         .bind(new.agenda_item_id)
@@ -1339,7 +1423,94 @@ pub async fn position_tx(
         .bind(new.surface)
         .fetch_one(&mut *conn)
         .await
-        .map_err(MeetingStoreError::from)
+        .map_err(MeetingStoreError::from)?;
+    outbox::append(
+        &mut *conn,
+        tenant,
+        &NewEvent {
+            topic: format!("meeting:{meeting_id}"),
+            event_type: "meeting_position.recorded".into(),
+            aggregate_type: "meeting".into(),
+            aggregate_id: meeting_id,
+            payload: json!({
+                "meeting_id": meeting_id,
+                "position_id": record.id,
+                "agenda_item_id": record.agenda_item_id,
+                "participant_kind": record.participant_kind.clone(),
+                "participant_id": record.participant_id,
+                "stance": record.stance.clone(),
+                "surface": record.surface.clone(),
+            }),
+            correlation_id: None,
+            causation_id: None,
+        },
+    )
+    .await?;
+    Ok(record)
+}
+
+/// Whether an agent principal owns a meeting participant identity.
+///
+/// A seat turn (and an agent run) acts as the agent's own `app_user` principal — the action
+/// layer sees `actor_kind = "agent"` and `actor_id` = that `app_user` id — and `HandlerCtx`
+/// carries no separate seat id. The agent's own meeting participation is therefore:
+///
+/// - its own `app_user` (`participant_kind = "app_user"`, `participant_id = actor_id`); and
+/// - a `job_binding` that is the agent's own executor binding: either the active binding pinned
+///   on an open or active `position` held by `actor_id`, or an active job binding whose
+///   `capability_agent_id` resolves to that agent principal (the same subject rule as
+///   `crate::identity::agent_actor`).
+///
+/// The action layer calls this only for an agent actor; a human caller keeps the existing
+/// scope-only behaviour.
+pub async fn agent_owns_participant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor_id: Uuid,
+    participant_kind: &str,
+    participant_id: Uuid,
+) -> Result<bool> {
+    if participant_kind == "app_user" && participant_id == actor_id {
+        return Ok(true);
+    }
+    if participant_kind != "job_binding" {
+        return Ok(false);
+    }
+    let owned: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1
+               FROM job_binding b
+              WHERE b.tenant_id = $1
+                AND b.id = $2
+                AND b.status = 'active'
+                AND (
+                     EXISTS (
+                         SELECT 1
+                           FROM position p
+                          WHERE p.tenant_id = $1
+                            AND p.holder_user_id = $3
+                            AND p.status IN ('open', 'active')
+                            AND p.binding_id = b.id
+                     )
+                     OR EXISTS (
+                         SELECT 1
+                           FROM capability_agent a
+                           JOIN app_user u
+                             ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
+                            AND u.kind = 'agent'
+                          WHERE a.tenant_id = $1
+                            AND a.id = b.capability_agent_id
+                            AND u.id = $3
+                     )
+                 )
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(participant_id)
+    .bind(actor_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(owned)
 }
 
 // ── reads ──────────────────────────────────────────────────────────────────────────────
