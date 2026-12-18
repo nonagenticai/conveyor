@@ -349,9 +349,9 @@ class Claims(unittest.TestCase):
     def test_a_signed_in_screen_is_observed(self) -> None:
         evidence = json.loads(SCREENS.read_text(encoding="utf-8"))
         self.assertTrue(evidence["signed_in"], "the probe was not signed in")
-        self.assertEqual(len(evidence["screens"]), 31, "the probe did not visit every screen")
-        digest = sha256(SCREENS)
         rows = [row for row in ledger()["rows"] if row["kind"] == "screen"]
+        self.assertEqual(len(evidence["screens"]), len(rows), "the probe did not visit every screen")
+        digest = sha256(SCREENS)
         probed = {f"screen:{screen['key']}" for screen in evidence["screens"]}
         # A destination the probe has not visited has no evidence: the ledger enumerates it from
         # the page map, and the honest state is UNPROVEN with a named reason. Every row the probe
@@ -1209,8 +1209,9 @@ class WriteProofs(unittest.TestCase):
         # (write, destructive, spend, send) and named the previously unowned rows, on the
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
         # 549 bindings and 130 residuals reproduce.
-        # Re-measured 2026-12-18 after #3059 bound the four YouTube media write actions to
-        # crates/actions/tests/youtube_media.rs: 553 bindings and 130 residuals reproduce.
+        # Re-measured 2026-12-18 after #3059 bound the four YouTube media write actions and
+        # #3062's live sweep swapped governance.dashboard (read) for governance.bodies_update
+        # (write, bound to its execution test): 553 bindings and 130 residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )

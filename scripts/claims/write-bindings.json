@@ -837,9 +837,9 @@
       "class": "write",
       "target": "crates/actions/tests/feedback.rs::a_member_submits_and_the_tenant_lists_only_its_own"
     },
-    "governance.dashboard": {
+    "governance.bodies_update": {
       "class": "write",
-      "target": "crates/actions/tests/governance_dashboard.rs::empty_governance_sources_are_unmeasured_not_zero"
+      "target": "crates/actions/tests/governance_waiver.rs::governance_body_update_respects_board_commissioning"
     },
     "governance.policies_set_review": {
       "class": "write",
