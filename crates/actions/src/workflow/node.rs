@@ -489,6 +489,23 @@ async fn finish_run(
             store::run::enqueue_run_failed_trigger_tx(&mut tx, tenant, run_id)
                 .await
                 .map_err(|error| NodeFailure::retryable(format!("run.failed trigger: {error}")))?;
+            // S7.2 (CD-6.1): an ask-linked run failed here still answers the asking conversation
+            // with its failure detail, in the same finish transaction.
+            crate::executor::write_back_ask_failure_tx(
+                &mut *tx,
+                tenant,
+                run_id,
+                "workflow_failed",
+                "a workflow node failed",
+            )
+            .await
+            .map_err(|failure| {
+                if failure.retryable {
+                    NodeFailure::retryable(format!("ask write-back: {}", failure.detail))
+                } else {
+                    NodeFailure::permanent(format!("ask write-back: {}", failure.detail))
+                }
+            })?;
         }
         _ => {
             return Err(NodeFailure::permanent(format!(

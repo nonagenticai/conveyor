@@ -1445,3 +1445,377 @@ async fn runs_finish_writes_the_terminal_answer_to_the_asking_conversation() {
     assert_eq!(recorded_events[1].2["card_id"], json!(success_card));
     assert_eq!(recorded_events[1].2["run_id"], json!(success_run));
 }
+
+/// CD-6.1: a failed workflow node writes the failure answer turn and event in the finish
+/// transaction, and a replay writes no duplicate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_workflow_node_writes_the_failure_answer_and_event_once() {
+    let fx = fixture().await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, _card_version) = create_card(&fx, json!({})).await;
+    let suffix = Uuid::now_v7().simple().to_string()[..8].to_owned();
+
+    // A one-node workflow whose action refuses: `cards.get` on an id that does not exist.
+    let (status, created) = fx
+        .running
+        .invoke(
+            "workflows.create",
+            TOKEN,
+            json!({
+                "key": format!("ask-fail-{suffix}"),
+                "title": "Ask workflow failure",
+                "definition": {
+                    "schema": 1,
+                    "nodes": [{
+                        "id": "read",
+                        "kind": "action",
+                        "action": "cards.get",
+                        "input_template": {"id": "{{run.inputs.missing}}"}
+                    }],
+                    "edges": []
+                }
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create the workflow: {created}");
+    let workflow_id = uuid_of(output(&created), "workflow_id");
+    let (status, published) = fx
+        .running
+        .invoke(
+            "workflows.publish",
+            TOKEN,
+            json!({"workflow_id": workflow_id}),
+            Some("1"),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "publish the workflow: {published}");
+
+    let missing = Uuid::now_v7().to_string();
+    let (status, started) = fx
+        .running
+        .invoke(
+            "workflow_runs.start",
+            TOKEN,
+            json!({
+                "workflow_id": workflow_id,
+                "project_id": fx.project_id,
+                "card_id": card_id,
+                "inputs": {"missing": missing}
+            }),
+            None,
+            None,
+            Some("rid-ask-workflow-fail"),
+        )
+        .await;
+    assert_eq!(status, 201, "start the workflow run: {started}");
+    let run_id = uuid_of(output(&started), "id");
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+
+    conveyor_actions::workflow::node::execute_node(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .unwrap_or_else(|failure| panic!("the node tick executes: {}", failure.message));
+    assert_eq!(run_status(&fx, run_id).await, "failed");
+    let (error_class, error_message): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT error_class, error_message FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the failed workflow run");
+    assert_eq!(error_class.as_deref(), Some("workflow_failed"));
+    assert_eq!(error_message.as_deref(), Some("a workflow node failed"));
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + failure answer: {recorded:?}");
+    assert_eq!(recorded[1].0, 2);
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(
+        recorded[1].2,
+        "The agent could not answer: workflow_failed: a workflow node failed"
+    );
+    assert_eq!(
+        recorded[1].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure turn names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "one event: {recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // Idempotent: a replayed tick and a repeated write-back write no second answer or event.
+    conveyor_actions::workflow::node::execute_node(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("a tick on a failed run is a no-op");
+    {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the replayed write-back");
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            fx.tenant,
+            run_id,
+            "workflow_failed",
+            "a workflow node failed",
+        )
+        .await
+        .expect("the replayed write-back is a no-op");
+        tx.commit().await.expect("commit the replayed write-back");
+    }
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+}
+
+/// CD-6.1: a failed process step writes the failure answer turn and event in the chain
+/// transaction, and a replay writes no duplicate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_process_step_writes_the_failure_answer_and_event_once() {
+    let fx = fixture().await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, _card_version) = create_card(&fx, json!({})).await;
+    let suffix = Uuid::now_v7().simple().to_string()[..8].to_owned();
+    let sop = support::publish_sop(&fx.running, &format!("ask-step-sop-{suffix}")).await;
+    let process_key = format!("ask-step-{suffix}");
+
+    // A one-step process whose action refuses: `cards.get` on an id that does not exist.
+    let (status, created) = fx
+        .running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": process_key,
+                "title": "Ask step failure",
+                "steps": [{
+                    "action": "cards.get",
+                    "input_template": {"id": "{{run.inputs.missing}}"},
+                    "procedure_id": sop
+                }]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create the process: {created}");
+    let process_id = uuid_of(output(&created), "id");
+    let (status, published) = fx
+        .running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "publish the process: {published}");
+
+    let missing = Uuid::now_v7().to_string();
+    let (status, started) = fx
+        .running
+        .invoke(
+            "process_runs.start",
+            TOKEN,
+            json!({
+                "card_id": card_id,
+                "process_key": process_key,
+                "inputs": {"missing": missing}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "start the process run: {started}");
+    let run_id = uuid_of(output(&started), "id");
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+
+    conveyor_actions::process::step::execute_step(
+        &fx.pg.runtime,
+        fx.tenant,
+        "conveyor",
+        run_id,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("the step executes: {}", failure.message));
+    assert_eq!(run_status(&fx, run_id).await, "failed");
+    let (error_class, error_message): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT error_class, error_message FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the failed process run");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
+    let detail = error_message.expect("the failed run records its detail");
+    assert!(!detail.is_empty(), "the failed run records a detail");
+    let expected = format!("The agent could not answer: process_step_failed: {detail}");
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + failure answer: {recorded:?}");
+    assert_eq!(recorded[1].0, 2);
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(recorded[1].2, expected);
+    assert_eq!(
+        recorded[1].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure turn names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "one event: {recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // Idempotent: replaying the step and re-running the write-back write no second turn/event.
+    conveyor_actions::process::step::execute_step(
+        &fx.pg.runtime,
+        fx.tenant,
+        "conveyor",
+        run_id,
+        1,
+        1,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("the replayed step is a no-op: {}", failure.message));
+    {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the replayed write-back");
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            fx.tenant,
+            run_id,
+            "process_step_failed",
+            &detail,
+        )
+        .await
+        .expect("the replayed write-back is a no-op");
+        tx.commit().await.expect("commit the replayed write-back");
+    }
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+    assert_eq!(
+        message_rows(&fx).await,
+        (0, 0),
+        "a failed board question writes no message or message_thread row"
+    );
+}
+
+/// CD-5.4: a notice without an approval id carries `{card_id, run_id, notice: true}` in the
+/// database, is written once, and stays distinct from the terminal answer under the same run id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_notice_without_an_approval_id_carries_the_notice_marker_once() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+    let conversation_id = asking_conversation(&fx).await;
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    link_ask(&fx, conversation_id, card_id, run_id).await;
+
+    let notice = "The agent needs a decision before it can answer.";
+    {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the notice write");
+        conveyor_actions::executor::write_back_ask_notice_tx(
+            &mut tx, fx.tenant, run_id, None, notice,
+        )
+        .await
+        .expect("write the notice without an approval id");
+        tx.commit().await.expect("commit the notice");
+    }
+
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + notice: {recorded:?}");
+    assert_eq!(recorded[1].0, 2);
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(recorded[1].2, notice);
+    assert_eq!(
+        recorded[1].3,
+        json!({
+            "card_id": card_id.to_string(),
+            "run_id": run_id.to_string(),
+            "notice": true,
+        }),
+        "a notice without an approval id carries the notice marker"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "{recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // Idempotent: a replayed notice write adds no second turn or event.
+    {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the notice replay");
+        conveyor_actions::executor::write_back_ask_notice_tx(
+            &mut tx, fx.tenant, run_id, None, notice,
+        )
+        .await
+        .expect("a replayed notice is a no-op");
+        tx.commit().await.expect("commit the notice replay");
+    }
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+
+    // The marker keeps the notice distinct from the terminal failure answer under the same run
+    // id: the failure answer still lands later and carries no notice marker.
+    {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the failure answer");
+        conveyor_actions::executor::write_back_ask_failure_tx(
+            &mut tx,
+            fx.tenant,
+            run_id,
+            "workflow_failed",
+            "a workflow node failed",
+        )
+        .await
+        .expect("write the failure answer after the notice");
+        tx.commit().await.expect("commit the failure answer");
+    }
+    let settled = turns(&fx, conversation_id).await;
+    assert_eq!(
+        settled.len(),
+        3,
+        "user + notice + failure answer: {settled:?}"
+    );
+    assert_eq!(
+        settled[2].2,
+        "The agent could not answer: workflow_failed: a workflow node failed"
+    );
+    assert_eq!(
+        settled[2].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the terminal failure answer carries no notice marker"
+    );
+    assert_eq!(events(&fx, conversation_id).await.len(), 2);
+}

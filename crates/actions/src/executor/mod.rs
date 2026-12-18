@@ -382,6 +382,24 @@ pub(crate) async fn write_back_ask_answer_tx(
     append_ask_turn_tx(conn, tenant, run_id, &link, answer.trim(), meta, false).await
 }
 
+/// The fixed answer an ask-linked run returns when it finishes `succeeded` with no recorded
+/// step `body` (CD-6.2): the run still answers the asking conversation rather than finishing
+/// silently.
+pub(crate) const ASK_NO_ANSWER_TEXT: &str = "The agent finished the run without a recorded answer.";
+
+/// S7.2 (CD-6.2): the answer text a run finishing `succeeded` returns to an asking conversation.
+///
+/// The last succeeded step output's string `body` when present, otherwise [`ASK_NO_ANSWER_TEXT`].
+/// Callers pass the result to [`write_back_ask_answer_tx`], which is a quiet no-op for a run with
+/// no ask link, so an ordinary run writes nothing. Shared by the executor finish paths and
+/// `runs.finish`; `pub` so either can call it without a second copy of the fallback text.
+pub fn succeeded_answer(last_step_output: Option<&Value>) -> &str {
+    last_step_output
+        .and_then(|output| output.get("body"))
+        .and_then(Value::as_str)
+        .unwrap_or(ASK_NO_ANSWER_TEXT)
+}
+
 /// S7.2: write the terminal failure answer `The agent could not answer: <class>: <detail>` for an
 /// ask-bound run, in the caller's transaction.
 ///
@@ -407,8 +425,9 @@ pub async fn write_back_ask_failure_tx(
 /// omits `approval_id` otherwise (a `notice: true` marker keeps a notice without an approval
 /// id distinct from the terminal answer under the same `run_id`). It says the agent needs a
 /// decision, naming the approval; it is written at most once per run, the final answer is not
-/// written yet and lands later through [`write_back_ask_answer_tx`].
-pub(crate) async fn write_back_ask_notice_tx(
+/// written yet and lands later through [`write_back_ask_answer_tx`]. `pub` so integration tests
+/// can exercise both the approval-id and the notice-only (`approval_id: None`) shape.
+pub async fn write_back_ask_notice_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
