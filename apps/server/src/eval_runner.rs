@@ -455,6 +455,7 @@ fn completions_request(base: &Value, system: &str) -> Result<Value, (FailureClas
 /// executor-backed adapter; it returns no action invocation id because the loop's calls are
 /// `agent.run`'s own. A `prompt` subject calls `completions.create` with the compiled recipe's
 /// `prompt_ref`/`prompt_version`/`prompt_sha256` on the ledger row.
+#[allow(clippy::too_many_arguments)]
 async fn call_subject(
     pool: &PgPool,
     tenant: TenantId,
