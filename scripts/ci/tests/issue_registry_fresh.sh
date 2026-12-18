@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# issue_registry_fresh.sh — the registry refresh's acceptance harness (conveyor#3041).
+#
+#   # @verify=REG.1 — a scheduled refresh exists and the committed registry is fresh.
+#   #                  REG.1a: .github/workflows/issue-registry.yml regenerates
+#                  docs/design/data/issues.json on a schedule and on push to main, and lands
+#                  the result through one auto-merged PR.
+#                  REG.1b: the committed registry's provenance.generated_at is within 24 h.
+#   # @verify=REG.2 — every open issue on GitHub is an OPEN row in the registry.
+#   # @verify=REG.3 — every workflow named in fetch-issues.sh / delivery.yml headers exists.
+#
+# Run: bash scripts/ci/tests/issue_registry_fresh.sh
+set -uo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+cd "$root"
+
+pass=0
+fail=0
+ok() { pass=$((pass + 1)); echo "ok: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*" >&2; }
+
+age_check() { # <registry.json> <max-hours>
+  python3 -I - "$1" "$2" <<'PY'
+import datetime
+import json
+import sys
+
+path, max_hours = sys.argv[1], float(sys.argv[2])
+try:
+    document = json.load(open(path, encoding="utf-8"))
+    raw = (document.get("provenance") or {}).get("generated_at")
+    at = datetime.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=datetime.timezone.utc)
+except (OSError, TypeError, ValueError) as error:
+    print(f"no parseable provenance.generated_at: {error}")
+    sys.exit(1)
+age = (datetime.datetime.now(datetime.timezone.utc) - at).total_seconds() / 3600
+if age > max_hours:
+    print(f"generated_at {at.isoformat()} is {age:.1f}h old (> {max_hours:g}h)")
+    sys.exit(1)
+print(f"generated_at {at.isoformat()} is {age:.1f}h old (<= {max_hours:g}h)")
+PY
+}
+
+# ── REG.1a — the scheduled refresh exists ───────────────────────────────────────────────────
+wf=".github/workflows/issue-registry.yml"
+if [ ! -f "$wf" ]; then
+  bad "REG.1 the scheduled refresh $wf does not exist"
+else
+  missing=""
+  grep -qE '^  schedule:' "$wf" || missing="$missing schedule"
+  grep -qE '^  push:' "$wf" || missing="$missing push"
+  grep -qE 'branches: \[main\]' "$wf" || missing="$missing push-main"
+  grep -qF 'scripts/fetch-issues.sh' "$wf" || missing="$missing fetch-issues"
+  grep -qF 'docs/design/data/issues.json' "$wf" || missing="$missing issues-json"
+  grep -qF 'gh pr create' "$wf" || missing="$missing pr-create"
+  grep -qF -- '--auto' "$wf" || missing="$missing auto-merge"
+  if [ -z "$missing" ]; then
+    ok "REG.1a $wf refreshes the registry on schedule + push to main and arms auto-merge"
+  else
+    bad "REG.1a $wf is missing:$missing"
+  fi
+fi
+
+# ── REG.1b — the committed registry is fresh (and a stale fixture is refused) ───────────────
+if out="$(age_check docs/design/data/issues.json 24)"; then
+  ok "REG.1b committed registry is fresh: $out"
+else
+  bad "REG.1b committed registry is stale: $out"
+fi
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/issue-registry-fresh.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+for case in stale fresh; do
+  python3 -I - "$tmp/$case.json" "$case" <<'PY'
+import datetime
+import json
+import sys
+
+path, kind = sys.argv[1], sys.argv[2]
+hours = 48 if kind == "stale" else 1
+stamp = (datetime.datetime.now(datetime.timezone.utc)
+         - datetime.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+json.dump({"provenance": {"generated_at": stamp}}, open(path, "w", encoding="utf-8"))
+PY
+done
+if age_check "$tmp/stale.json" 24 >/dev/null; then
+  bad "REG.1b the freshness check accepted a 48 h old registry"
+else
+  ok "REG.1b the freshness check refuses a 48 h old registry"
+fi
+if age_check "$tmp/fresh.json" 24 >/dev/null; then
+  ok "REG.1b the freshness check accepts a 1 h old registry"
+else
+  bad "REG.1b the freshness check refused a 1 h old registry"
+fi
+
+# ── REG.2 — every open issue on GitHub is an OPEN row of the registry ───────────────────────
+# The live comparison needs the network; a gh failure is a red, never a silent skip.
+if open_list="$(gh issue list --repo nonagenticai/conveyor --state open --limit 1000 \
+  --json number -q '.[].number' 2>&1)"; then
+  if verdict="$(python3 -I - docs/design/data/issues.json "$open_list" <<'PY'
+import json
+import sys
+
+registry = json.load(open(sys.argv[1], encoding="utf-8"))
+open_rows = {row["number"] for row in registry["issues"] if row.get("state") == "OPEN"}
+live = {int(part) for part in sys.argv[2].split() if part.strip()}
+missing = sorted(live - open_rows)
+if missing:
+    print("missing from the registry: " + ", ".join(f"#{n}" for n in missing))
+    sys.exit(1)
+print(f"{len(live)} open issue(s) on GitHub, all present as OPEN rows")
+PY
+  )"; then
+    ok "REG.2 $verdict"
+  else
+    bad "REG.2 $verdict"
+  fi
+else
+  bad "REG.2 could not list open issues: $open_list"
+fi
+
+# ── REG.3 — every workflow named in the two headers exists ───────────────────────────────────
+found=0
+for file in scripts/fetch-issues.sh .github/workflows/delivery.yml; do
+  while IFS= read -r ref; do
+    [ -n "$ref" ] || continue
+    found=$((found + 1))
+    if [ -f "$ref" ]; then
+      ok "REG.3 $file names $ref, which exists"
+    else
+      bad "REG.3 $file names $ref, which does not exist"
+    fi
+  done < <(grep -oE '\.github/workflows/[A-Za-z0-9_.-]+\.yml' "$file" 2>/dev/null | sort -u)
+done
+if [ "$found" -eq 0 ]; then
+  bad "REG.3 no workflow reference was read from the headers"
+fi
+
+echo "issue_registry_fresh: $pass passed, $fail failed"
+[ "$fail" -eq 0 ]
