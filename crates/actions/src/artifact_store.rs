@@ -493,6 +493,7 @@ fn normalise_metadata(
         discovery_cursor: cursor,
         delivery,
         coverage,
+        coverage_complete,
         options,
         by_kind,
         by_kind_detail,
