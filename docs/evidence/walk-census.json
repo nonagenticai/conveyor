@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-18",
-    "git_sha": "d65e71004259eb6d2e828a51698ba58956335713",
+    "git_sha": "aa844e046e838101e7fee9a8cae49c7f24b1d459",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1176,
-    "attrs": 1062,
+    "actions": 1178,
+    "attrs": 1064,
     "manual": 114
   },
   "provenance": {
     "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "fe1f8f11d4cbb6472863fa36bc5c5509d21cfd5cb61d37d00964b1b9e8541d3a",
-    "actions_json_sha256": "fd7454d4e15e51dd2d8ade94630e777850719d0161d818a5ae014b524a15e797",
+    "actions_sha256": "694f64f8cacb7d9b6e6a2385692193f9f46b1a226efa79eec31482053f5c7ce3",
+    "actions_json_sha256": "08d9001a70d44fd2b029a8d7a4bdc3fbc4247b52971a0064b21b4319908d8bb1",
     "scope_map_entries": 83
   },
   "routes": [
@@ -10409,6 +10409,21 @@
       "status": "absent"
     },
     {
+      "name": "memory.digest_rebuild",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "memory.recall",
       "source": "attr",
       "kind": "internal",
@@ -10425,6 +10440,21 @@
     },
     {
       "name": "memory.record_exclude",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 15000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "memory.record_expire",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
