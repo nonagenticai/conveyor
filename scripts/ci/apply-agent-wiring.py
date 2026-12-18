@@ -381,12 +381,48 @@ def convener_declaration(role_agents: dict[str, dict]) -> dict[str, list[str]]:
 
 
 def _meta_named_types(raw) -> set[str] | None:
-    """The meeting-type names a store meta field carries (`*` is a wildcard, kept as-is)."""
+    """The meeting-type names a store meta field carries (`*` is a wildcard, kept as-is).
+
+    Names are compared trimmed (CD-5.7): stored entries are stripped and blanks dropped.
+    """
     if isinstance(raw, str):
-        return {raw.strip()}
+        stripped = raw.strip()
+        return {stripped} if stripped else set()
     if isinstance(raw, list):
-        return {value.strip() for value in raw if isinstance(value, str)}
+        return {
+            value.strip() for value in raw if isinstance(value, str) and value.strip()
+        }
     return None
+
+
+def _legacy_meeting_type_names(raw) -> list[str]:
+    """The meeting-type names a legacy `meta.authority` field encodes, in stored order.
+
+    `meta.authority` is the run action allowlist, whose entries are namespaced actions
+    (`cards.create`, `project_requests.definition_start`); the legacy convening right was spelled
+    as a bare meeting-type key (`project_definition`) or the `*` wildcard. The legacy names are
+    trimmed, dropped when they look like an action (contain a dot) or are blank, and deduped.
+    """
+    if isinstance(raw, str):
+        values = [raw]
+    elif isinstance(raw, list):
+        values = raw
+    else:
+        return []
+    names: list[str] = []
+    for value in values:
+        if not isinstance(value, str):
+            continue
+        name = value.strip()
+        if (
+            not name
+            or "." in name
+            or not all(ch.isalnum() or ch in "_-*" for ch in name)
+            or name in names
+        ):
+            continue
+        names.append(name)
+    return names
 
 
 def meta_convenes(meta, types: list[str]) -> bool:
@@ -395,7 +431,7 @@ def meta_convenes(meta, types: list[str]) -> bool:
     `meta.convener_meeting_types` is canonical. Only when that key is absent does the store fall
     back to the legacy `meta.authority` spelling (a string/array naming the meeting type too);
     once `convener_meeting_types` is present it is authoritative and `authority` is ignored for
-    convening.
+    convening. Meeting-type names are compared trimmed (CD-5.7).
     """
     if not isinstance(meta, dict):
         return False
@@ -405,33 +441,44 @@ def meta_convenes(meta, types: list[str]) -> bool:
         named = _meta_named_types(meta.get("authority"))
     if named is None:
         return False
-    return all(kind in named or "*" in named for kind in types)
+    return all(
+        isinstance(kind, str) and (kind.strip() in named or "*" in named)
+        for kind in types
+    )
 
 
 def merged_convener_meta(meta, types: list[str]) -> dict:
     """The binding's existing meta with the declared convener right unioned in.
 
-    Other meta keys (including the run-action `authority` allowlist) are preserved untouched;
-    an existing `convener_meeting_types` (string or list shape) is unioned with the declared
-    types rather than overwritten, preserving order and dropping duplicates.
+    Other meta keys (including the run-action `authority` allowlist) are preserved untouched.
+    The canonical `convener_meeting_types` list unions, in deterministic order and without
+    duplicates: the existing `convener_meeting_types` (string or list shape, trimmed), the
+    meeting-type names a legacy binding encoded in `meta.authority` (CD-5.8), and the declared
+    `types`.
     """
     merged = dict(meta) if isinstance(meta, dict) else {}
+    unioned: list[str] = []
+
+    def add(value) -> None:
+        if not isinstance(value, str):
+            return
+        name = value.strip()
+        if name and name not in unioned:
+            unioned.append(name)
+
     raw = merged.get("convener_meeting_types")
     if isinstance(raw, str):
-        values = [raw]
+        add(raw)
     elif isinstance(raw, list):
-        values = raw
-    else:
-        values = []
-    unioned: list[str] = []
-    for value in values:
-        if isinstance(value, str):
-            stripped = value.strip()
-            if stripped and stripped not in unioned:
-                unioned.append(stripped)
-    for kind in types:
-        if kind not in unioned:
-            unioned.append(kind)
+        for value in raw:
+            add(value)
+    for name in _legacy_meeting_type_names(merged.get("authority")):
+        add(name)
+    if isinstance(types, str):
+        add(types)
+    elif isinstance(types, list):
+        for kind in types:
+            add(kind)
     merged["convener_meeting_types"] = unioned
     return merged
 

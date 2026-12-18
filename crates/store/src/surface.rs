@@ -639,8 +639,14 @@ async fn definition_approval_id_tx(
     Ok(id.map(|id| id.to_string()))
 }
 
-/// The request that became `scope_kind`/`scope_id` (newest first), so a post-promote `project`
-/// or `programme` subject can list the definition assets and approval the request owns.
+/// The request that became `scope_kind`/`scope_id`, so a post-promote `project` or `programme`
+/// subject can list the definition assets and approval the request owns.
+///
+/// A scope can have several linked requests; resolution is deterministic across all of them:
+/// a request with a pending `project_request.definition` approval wins first, then the newest
+/// linked request (`updated_at DESC, id DESC`), so an older request's pending approval is never
+/// hidden behind a newer request with none (CD-5.9). A `project_request` subject is resolved
+/// directly by that request (see [`read_definition_tx`]), never through this scope lookup.
 async fn definition_request_for_scope_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -648,14 +654,24 @@ async fn definition_request_for_scope_tx(
     scope_id: Uuid,
 ) -> Result<Option<Uuid>, SurfaceStoreError> {
     let id: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id
-           FROM project_request
-          WHERE tenant_id = $1
+        "SELECT r.id
+           FROM project_request r
+          WHERE r.tenant_id = $1
             AND (
-                (scope_kind = $2 AND scope_id = $3)
-             OR ($2 = 'project' AND project_id = $3)
+                (r.scope_kind = $2 AND r.scope_id = $3)
+             OR ($2 = 'project' AND r.project_id = $3)
             )
-          ORDER BY updated_at DESC, id DESC
+          ORDER BY EXISTS (
+              SELECT 1
+                FROM approval a
+               WHERE a.tenant_id = r.tenant_id
+                 AND a.kind = 'project_request.definition'
+                 AND a.status = 'pending'
+                 AND (a.meta->>'project_request_id' = r.id::text
+                      OR a.meta->>'request_id' = r.id::text)
+          ) DESC,
+          r.updated_at DESC,
+          r.id DESC
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
@@ -1206,8 +1222,15 @@ fn outputs_deliverables(value: &Value) -> Vec<DeliverableRow> {
     deliverables
 }
 
-/// Read the `outputs` surface's live rows: a project's deliverables (`project_deliverable`) or a
-/// request's requested outputs.
+/// Read the `outputs` surface's live rows: a project's deliverables (`project_deliverable`), a
+/// request's requested outputs, or a promoted programme's outputs.
+///
+/// A programme's outputs stay on its linked request (`scope_kind = 'programme' AND scope_id =
+/// <programme>`) after promotion, so the programme arm resolves that request deterministically
+/// (pending-first then newest, via [`definition_request_for_scope_tx`]) and returns its
+/// `outputs` as expected deliverables. An existing programme with no linked request (or empty
+/// outputs) returns `Some` with an empty deliverable list, matching the project arm; only an
+/// absent programme row returns `None`.
 pub async fn read_outputs_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1271,6 +1294,42 @@ pub async fn read_outputs_tx(
             Ok(Some(OutputsRow {
                 title: nonblank(row.objective).unwrap_or_else(|| "Deliverables".to_owned()),
                 deliverables: outputs_deliverables(&row.outputs),
+            }))
+        }
+        "programme" => {
+            let programme: Option<ProgrammeDefinitionRecord> =
+                sqlx::query_as("SELECT name FROM programme WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(subject_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            let Some(programme) = programme else {
+                return Ok(None);
+            };
+            // A promoted programme's outputs stay on the request that became it; resolve that
+            // linked request pending-first then newest (the same rule the definition surface
+            // uses) instead of inventing programme-level rows.
+            let request_id =
+                definition_request_for_scope_tx(&mut *conn, tenant, "programme", subject_id)
+                    .await?;
+            let outputs = match request_id {
+                Some(request_id) => {
+                    let row: Option<RequestOutputsRecord> = sqlx::query_as(
+                        "SELECT objective, outputs
+                           FROM project_request
+                          WHERE tenant_id = $1 AND id = $2",
+                    )
+                    .bind(tenant.as_uuid())
+                    .bind(request_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+                    row.map(|row| row.outputs).unwrap_or(Value::Null)
+                }
+                None => Value::Null,
+            };
+            Ok(Some(OutputsRow {
+                title: programme.name,
+                deliverables: outputs_deliverables(&outputs),
             }))
         }
         _ => Ok(None),
@@ -1531,6 +1590,41 @@ mod tests {
         assert!(selected_output_names(&json!("not-an-array")).is_err());
         assert!(selected_output_names(&json!([{"selected": true}])).is_err());
         assert!(selected_output_names(&json!([{"name": "A", "selected": "yes"}])).is_err());
+    }
+
+    #[test]
+    fn outputs_deliverables_marks_requested_outputs_expected() {
+        let value = json!([
+            "Business case",
+            {"title": "Delivery plan", "note": "one page", "kind": "document"},
+            {"name": "Runbook"},
+        ]);
+        assert_eq!(
+            outputs_deliverables(&value),
+            vec![
+                DeliverableRow {
+                    title: "Business case".to_owned(),
+                    kind: None,
+                    status: "expected".to_owned(),
+                    note: None,
+                    url: None,
+                },
+                DeliverableRow {
+                    title: "Delivery plan".to_owned(),
+                    kind: Some("document".to_owned()),
+                    status: "expected".to_owned(),
+                    note: Some("one page".to_owned()),
+                    url: None,
+                },
+                DeliverableRow {
+                    title: "Runbook".to_owned(),
+                    kind: None,
+                    status: "expected".to_owned(),
+                    note: None,
+                    url: None,
+                },
+            ]
+        );
     }
 
     #[test]

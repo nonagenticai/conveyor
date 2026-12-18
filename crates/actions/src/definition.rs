@@ -636,6 +636,10 @@ fn output_titles(value: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The definition orchestration precondition: a complete `draft` request at intake stage
+/// `proposed` — the same completeness rule `approve` enforces (`missing_for_approval`). A
+/// complete draft at any other stage (e.g. `clarifying`) is refused with a stage-specific
+/// message naming the stage the definition needs (CD-5.10).
 fn ensure_definition_ready(record: &ProjectRequestRecord, action: &str) -> Result<(), ActionError> {
     if record.status != "draft" {
         return Err(ActionError::new(
@@ -654,10 +658,23 @@ fn ensure_definition_ready(record: &ProjectRequestRecord, action: &str) -> Resul
     }
     let errors: Vec<FieldError> = missing
         .into_iter()
-        .map(|field| FieldError {
-            field: field.to_owned(),
-            code: "required".to_owned(),
-            detail: format!("the definition requires {field}"),
+        .map(|field| {
+            if field == "stage" {
+                FieldError {
+                    field: "stage".to_owned(),
+                    code: "invalid_value".to_owned(),
+                    detail: format!(
+                        "{action} requires stage \"proposed\", got {:?}",
+                        record.stage
+                    ),
+                }
+            } else {
+                FieldError {
+                    field: field.to_owned(),
+                    code: "required".to_owned(),
+                    detail: format!("the definition requires {field}"),
+                }
+            }
         })
         .collect();
     Err(ActionError::invalid_input(errors))

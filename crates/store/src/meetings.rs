@@ -2276,8 +2276,18 @@ async fn instruments_tx(
 /// dedicated field spelled its convening right in `meta.authority` as a string/array naming the
 /// meeting type; that legacy shape is still accepted (an action allowlist never matches a
 /// meeting-type key in practice). When `convener_meeting_types` is present it is authoritative.
+///
+/// Meeting-type names are compared trimmed on both sides: the stored meta entries and the
+/// looked-up key (canonical rule, CD-5.7).
 pub fn binding_convenes(meta: &Value, meeting_type_key: &str) -> bool {
-    let names_type = |value: &str| value == "*" || value == meeting_type_key;
+    let key = meeting_type_key.trim();
+    if key.is_empty() {
+        return false;
+    }
+    let names_type = |value: &str| {
+        let value = value.trim();
+        !value.is_empty() && (value == "*" || value == key)
+    };
     if let Some(types) = meta.get("convener_meeting_types") {
         return match types {
             Value::String(value) => names_type(value),
