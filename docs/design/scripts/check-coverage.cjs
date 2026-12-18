@@ -20,10 +20,11 @@
  *   - no non-built project is without an open unit.
  *
  * `--self-test` proves the gate refuses: a bad action, a missing page row, an uncovered
- * project, a missing evidence path, a V2 slice that claims `built` with a missing artefact, and
- * a claim whose owning issue is absent or closed each exit non-zero.
+ * project, a missing evidence path, a V2 slice that claims `built` with a missing artefact, a
+ * claim whose owning issue is absent or closed, and an open-unit list naming a CLOSED or
+ * `rollup` issue each exit non-zero.
  *
- * @verify=covpath.1 — the self-test exits 0 on a clean, unbuilt checkout (8/8 refusals).
+ * @verify=covpath.1 — the self-test exits 0 on a clean, unbuilt checkout (10/10 refusals).
  * @verify=covpath.2 — the `refuse("a missing evidence path")` fixture proves the refusal.
  * @verify=P4.1 — a non-PROVEN claim whose owning issue is absent or closed fails the gate.
  *
@@ -120,6 +121,31 @@ function validate(document, context) {
       assert(issues.has(number), `${project.key} unit #${number} is not in issues.json`);
     }
     assert.equal(project.units.unknown, 0, `${project.key} has an unknown unit state`);
+    // #3040: the rendered open-unit set (`open_numbers`) names only OPEN, non-container issues,
+    // and is a subset of the historical union `numbers`.
+    assert(
+      Array.isArray(project.units.open_numbers),
+      `${project.key} carries no open_numbers list`,
+    );
+    const historical = new Set(project.units.numbers);
+    for (const number of project.units.open_numbers) {
+      assert(
+        historical.has(number),
+        `${project.key} open unit #${number} is not in its numbers`,
+      );
+      const issue = issues.get(number);
+      assert(issue, `${project.key} open unit #${number} is not in issues.json`);
+      assert.equal(
+        issue.state,
+        "OPEN",
+        `${project.key} open unit #${number} is ${issue.state}, not OPEN`,
+      );
+      const issueLabels = (issue.labels || []).map((label) => label.name);
+      assert(
+        !issueLabels.includes("rollup"),
+        `${project.key} open unit #${number} is a rollup container`,
+      );
+    }
   }
 
   // The V2 declaration: every slice is declared, every declared artefact is credited once, and
@@ -436,7 +462,36 @@ function main() {
         "check-coverage: self-test refused a claims row whose owning issue is absent or closed",
       );
     }
-    console.log("check-coverage: self-test 8/8 refusals");
+    // #3040: the gate refuses an open-unit list naming a CLOSED issue or a rollup container.
+    {
+      const copy = structuredClone(context.coverage);
+      const project = copy.projects.find(
+        (row) => Array.isArray(row.units.open_numbers) && row.units.open_numbers.length > 0,
+      );
+      assert(project, "self-test: no project carries an open unit");
+      const number = project.units.open_numbers[0];
+      const closed = new Map(context.issues);
+      closed.set(number, { ...closed.get(number), state: "CLOSED" });
+      assert.throws(
+        () => validate(copy, { ...context, issues: closed }),
+        undefined,
+        "an open-unit list naming a CLOSED issue",
+      );
+      console.log("check-coverage: self-test refused an open-unit list naming a CLOSED issue");
+      const rollup = new Map(context.issues);
+      const issue = rollup.get(number);
+      rollup.set(number, {
+        ...issue,
+        labels: [...(issue.labels || []), { name: "rollup" }],
+      });
+      assert.throws(
+        () => validate(structuredClone(context.coverage), { ...context, issues: rollup }),
+        undefined,
+        "an open-unit list naming a rollup container",
+      );
+      console.log("check-coverage: self-test refused an open-unit list naming a rollup container");
+    }
+    console.log("check-coverage: self-test 10/10 refusals");
   }
 }
 
