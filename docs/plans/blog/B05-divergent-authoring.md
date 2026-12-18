@@ -139,8 +139,9 @@ framing seed item from R06's item-binding `foreach`.
   failure, but it makes B05's quality a function of B04's slice design.
 - **Agent caps bound the argument.** `agent.run` takes its bounds from the release anatomy and lets
   a node lower, never raise them (`cap_exceeds_bound`, `crates/actions/src/workflow/agent.rs`); the
-  estate profiles are 8 turns / 20 tool calls / 300 s and 20 turns / 50 tool calls / 1200 s. v1 runs
-  writers on the narrow profile and the judge and synthesiser on the wide one. A writer therefore
+  estate profiles are 8 turns / 20 tool calls / 300 s and 20 turns / 50 tool calls / 600 s (the
+  scheduler node cap). v1 runs writers on the narrow profile and the judge and synthesiser on the
+  wide one. A writer therefore
   cannot go looking for an artefact its slice omitted; the `mechanism` beat is bounded by evidence
   it was given. Thin slice means an open question in `frontier` or a refusal, never invention.
 - **The judge is not independent in the epistemic sense.** It is a fresh run with no writer
