@@ -46,7 +46,7 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 21);
+    assert_eq!(applied(&database.pool).await, 22);
 
     // 0021: the observability columns exist as nullable integers.
     let columns: Vec<(String, String, String)> = sqlx::query_as(
@@ -82,7 +82,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 21);
+    assert_eq!(applied(&database.pool).await, 22);
 }
 
 #[tokio::test]
@@ -203,6 +203,77 @@ async fn the_ledger_keeps_its_constraints() {
     assert_eq!(view_rows, 2, "the view sees the two accepted rows");
 }
 
+/// @verify=LSR-1.2
+#[tokio::test]
+async fn the_shadow_table_is_unique_per_request_sha_and_carries_tool_columns() {
+    let database = common::fresh().await;
+    db::migrate(&database.pool).await.expect("migrate");
+
+    let sha = "1".repeat(64);
+    let tool_row = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_error, laya_latency_ms, laya_model, tool_count, tool_names)
+         VALUES ($1, 'abstain_tools', 0, 'jev-latest', 2, '[\"lookup\",\"fetch\"]'::jsonb)",
+    )
+    .bind(&sha)
+    .execute(&database.pool)
+    .await;
+    assert!(
+        tool_row.is_ok(),
+        "a structured tool abstain row must be accepted: {tool_row:?}"
+    );
+
+    // A second row with the same fingerprint is refused by the unique index (0022).
+    let duplicate = sqlx::query(
+        "INSERT INTO inference_laya_shadow (request_sha256, laya_error, laya_latency_ms, laya_model)
+         VALUES ($1, 'timeout', 10, 'jev-latest')",
+    )
+    .bind(&sha)
+    .execute(&database.pool)
+    .await;
+    assert!(
+        duplicate.is_err(),
+        "a duplicate request_sha256 must be refused by the unique index"
+    );
+
+    // The tool pair constraint: both columns are present together, and tool_names is an array.
+    let half_pair = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_error, laya_latency_ms, laya_model, tool_count)
+         VALUES (repeat('2', 64), 'abstain_tools', 0, 'jev-latest', 1)",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        half_pair.is_err(),
+        "tool_count without tool_names must be refused"
+    );
+
+    let non_array = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_error, laya_latency_ms, laya_model, tool_count, tool_names)
+         VALUES (repeat('3', 64), 'abstain_tools', 0, 'jev-latest', 1, '{\"name\":\"lookup\"}'::jsonb)",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        non_array.is_err(),
+        "tool_names must be a JSON array, not an object"
+    );
+
+    // The calibration view exposes the tool columns after the 0022 recreate.
+    let view_row: Option<(Option<i32>, Option<serde_json::Value>)> = sqlx::query_as(
+        "SELECT tool_count, tool_names FROM inference_laya_calibration WHERE request_sha256 = $1",
+    )
+    .bind(&sha)
+    .fetch_optional(&database.pool)
+    .await
+    .expect("the calibration view queries");
+    let (tool_count, tool_names) = view_row.expect("the tool row is in the view");
+    assert_eq!(tool_count, Some(2));
+    assert_eq!(tool_names, Some(serde_json::json!(["lookup", "fetch"])));
+}
+
 #[tokio::test]
 async fn baseline_refuses_a_database_without_alembic_version() {
     let database = common::fresh().await;
@@ -250,7 +321,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
         .expect("insert the head");
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 21);
+    assert_eq!(stamped, 22);
     // NOTE: 0017+ are Rust-only (post the translated alembic head). baseline stamps them WITHOUT
     // running its DDL, so this synthetic database claims the columns exist when they do not --
     // the reason `migrate --baseline` must never be run on a pre-0017 copy of the Python schema.
@@ -261,7 +332,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
     db::migrate(&database.pool)
         .await
         .expect("a stamped database is already migrated");
-    assert_eq!(applied(&database.pool).await, 21);
+    assert_eq!(applied(&database.pool).await, 22);
 
     // Baseline ran no DDL: the app tables are still absent (they belong to the live database).
     let tables: Vec<String> = sqlx::query_scalar(

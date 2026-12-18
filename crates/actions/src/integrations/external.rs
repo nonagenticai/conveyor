@@ -1067,6 +1067,32 @@ struct CodingJobFilesIn {
     limit: Option<u32>,
 }
 
+/// The artifact kinds the coding service's job artifact transport stores.
+#[derive(schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[allow(dead_code)]
+enum CodingArtifactKind {
+    /// The complete duplication analyze report (`coding.duplication/5`, or a legacy `/2`–`/4`).
+    DuplicationReport,
+}
+
+/// `coding_jobs.artifacts` input: fetch one stored complete report artifact as the exact
+/// uncompressed JSON bytes the runner uploaded. Mirrors the coding service's closed
+/// `JobArtifactRequest` (`coding/src/routes/artifacts.rs`).
+#[derive(schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[allow(dead_code)]
+struct CodingJobArtifactsIn {
+    /// The job id returned by `coding_jobs.create`.
+    #[schemars(length(min = 1))]
+    id: String,
+    /// Artifact kind; `duplication_report` is the stored complete duplication report.
+    kind: CodingArtifactKind,
+    /// Named source for a multi-source job; absent for a single-source job.
+    #[serde(default)]
+    source: Option<String>,
+}
+
 /// `coding_workspaces.blob` input: read a byte range of one workspace file as base64.
 #[derive(schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -1115,6 +1141,9 @@ fn coding_job_list_input() -> Schema {
 }
 fn coding_job_files_input() -> Schema {
     schemars::schema_for!(CodingJobFilesIn)
+}
+fn coding_job_artifacts_input() -> Schema {
+    schemars::schema_for!(CodingJobArtifactsIn)
 }
 fn coding_workspace_blob_input() -> Schema {
     schemars::schema_for!(CodingWorkspaceBlobIn)
@@ -2283,6 +2312,29 @@ fn coding_jobs_files() -> ActionSpec {
     action
 }
 inventory::submit! { ActionRegistration::new(coding_jobs_files) }
+
+/// `coding_jobs.artifacts` — fetch one stored complete report artifact as the exact
+/// uncompressed JSON bytes the runner uploaded, so `sha256(body)` equals the job result's
+/// `artifact.sha256`.
+///
+/// A POST, not a GET, for the same reason as `coding_jobs.get`: the engine has no path
+/// templating and a GET carries no body. The body is the coding service's closed
+/// `JobArtifactRequest` (`{id, kind, source?}`).
+fn coding_jobs_artifacts() -> ActionSpec {
+    let mut action = spec(Target {
+        name: "coding_jobs.artifacts",
+        service: "coding",
+        method: "POST",
+        path: "/api/jobs/artifacts",
+        scopes: READ,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        idempotent: true,
+    });
+    action.input = SchemaRef::Compiled(coding_job_artifacts_input);
+    action
+}
+inventory::submit! { ActionRegistration::new(coding_jobs_artifacts) }
 
 /// `coding_workspaces.blob` — read a base64 byte range of a workspace file.
 fn coding_workspaces_blob() -> ActionSpec {

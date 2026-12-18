@@ -1555,6 +1555,7 @@ pub const EXTERNAL_ROUTES: &[(&str, &str, &str)] = &[
     ("coding", "POST", "/api/jobs/cancel"),
     ("coding", "POST", "/api/jobs/events"),
     ("coding", "POST", "/api/jobs/files"),
+    ("coding", "POST", "/api/jobs/artifacts"),
     ("coding", "GET", "/api/capabilities"),
     ("coding", "POST", "/api/github"),
     ("coding", "POST", "/api/workspaces/graph"),

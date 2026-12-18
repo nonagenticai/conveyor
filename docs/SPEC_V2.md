@@ -2326,23 +2326,49 @@ constraints) beside `skip_doc_tests`, `test_filter`, `paths` and `result_files`;
 mapping/ignore and `input.parity.behaviour` cases/sides contracts; `parity_perf` remains refused); and the
 code-intelligence batch kinds `graph`, `diagram`, `architecture`, `traceability` and `impact` take closed
 `input.intelligence` options (scope globs/languages, analyses, diagrams, anchors, paths and the workspace diff).
-The `analyze` kind takes closed `input.analyze` options: `families` from `structure`, `complexity`, `duplication`,
-`dependency`, `quality` and `hunts` (omitted/empty = all applicable); `scope` (`path_prefix`, `include`, `exclude`,
-`languages`, applying to `structure`, `complexity` and `duplication`); and `duplication` (`config` `off|repo`,
-`min_tokens` 1..=100000, `min_lines` 1..=10000, `min_similarity_bp`/`threshold_bp` 0..=10000, `kinds`
-`exact|normalized|near`, `report` `inline|artifact`, `granularity` `symbol|block|both` default `symbol`,
-`block_min_tokens` 1..=10000 default 30, `block_min_lines` 1..=1000 default 3, `use_default_excludes`). The
-duplication report is engine `coding-duplication` 4.0.0, contract `coding.duplication/4`; inline items are bounded
-and `report: "artifact"` fetches the complete retained cluster list by its `duplication_report` artifact manifest;
-clusters carry `granularity` (`symbol`/`file`/`block`), `similarity_metric`, `locations_total`/`locations_omitted`
-and full member locations, and the report carries `units` (`block_cap`, `block_collected`, `seeds_total`,
-`seeds_unattempted`), `truncation_reasons` including `block_cap`, `gate`, `coverage`, `scope`, `exclusions`,
-`config` and per-field `options.sources`. Non-symbol granularity and block thresholds are refused pre-Pod with
+The `analyze` kind takes closed `input.analyze` options (unchanged from `coding.duplication/4`): `families` from
+`structure`, `complexity`, `duplication`, `dependency`, `quality` and `hunts` (omitted/empty = all applicable);
+`scope` (`path_prefix`, `include`, `exclude`, `languages`, applying to `structure`, `complexity` and `duplication`);
+and `duplication` (`config` `off|repo`, `min_tokens` 1..=100000, `min_lines` 1..=10000,
+`min_similarity_bp`/`threshold_bp` 0..=10000, `kinds` `exact|normalized|near`, `report` `inline|artifact`,
+`granularity` `symbol|block|both` default `symbol`, `block_min_tokens` 1..=10000 default 30, `block_min_lines`
+1..=1000 default 3, `use_default_excludes`). The duplication report is engine `coding-duplication` 5.0.0, contract
+`coding.duplication/5`; `input.analyze` is unchanged from `/4` and the artifact transport accepts `/5` plus legacy
+`/2`–`/4`. The `/5` report carries: a `gate` object (present when a threshold is configured) with `metric`, `basis`,
+`kinds`, `threshold_bp`, `threshold_origin`, `value_bp`, `passed`, `exact_normalized_value_bp`,
+`exact_normalized_passed`, `comparable_to_jscpd: false`, `enforced: false`, `verdict` (`pass|fail|indeterminate`),
+`indeterminate_reason` (`clustering_truncated|no_primary_metric`) and `metrics` — `exact-normalized-duplicated-lines/v1`
+(primary, over the requested exact/normalized kinds) plus, when near was requested, the advisory
+`near-duplicated-lines/v1`; the primary verdict is exact+normalized over the requested kinds, near is advisory,
+`indeterminate` is reported when clustering is truncated, and `analysis:duplication` is never marked `Failed` because
+of a gate verdict when `enforced: false`; a `coverage` partition (`files_walked`, `files_eligible`,
+`files_outside_scope`, `files_analyzed`, `files_skipped` with `excluded_scope`/`excluded_config`/`excluded_default`/
+`unsupported_language`/`too_large`/`unreadable`/`cap` counting every matching exclusion rule and no
+`outside_scope`, `unsupported_extensions` `{extension, files}` and `complete`) satisfying
+`files_walked = files_eligible + files_outside_scope` and `files_eligible = files_analyzed + sum(files_skipped.*)`;
+`sampling` (`exhaustive`, `seeds_total`, `seeds_attempted`, `seeds_unattempted`) and `truncation_details` (one typed
+detail per reason with distinct fields — `reason`, `cap`, `retained`, `omitted`, `files`, `seeds`,
+`shingles_dropped` — never a shared `affected`); `options` with `near_metric` and `min_similarity_bp_lowered`;
+`by_kind` entries with `removable_lines`; `by_kind_detail` (`kind × granularity × role` with `clusters`,
+`locations`, `files`, `duplicated_lines`, `removable_lines`, `ratio_bp`); clusters (inline `items` and artifact
+`clusters`) with `same_file`, `overlap_lines`, `min_pairwise_similarity_bp`, `actionable`, a per-location `role`
+(`production|test|generated`) and `similarity_metric` naming the near metric, where `cluster_id` is stable across
+line moves (sha256 over kind, language, granularity and sorted path/symbol or content fingerprint, not line
+numbers) and inline `items` rank cross-file production exact/normalized first, then actionable near, then
+test/same-file/non-actionable, top 30; and an `artifact` manifest carrying format `/5`, engine, counts, `sha256`,
+compressed/uncompressed bytes and `complete`, whose payload carries the full metadata, every cluster/location and
+`units.per_file` without copying inline `items_returned`/`items_omitted` counts. Job provenance populates the
+duplication family's scanner version (`coding-duplication 5.0.0`) and the resolved commit; an uploaded source
+without a commit keeps `resolved_commit: null` with `commit_provenance: "client_head"`.
+`coding_jobs.artifacts` (`POST /api/jobs/artifacts`, body `{id, kind, source?}`, closed schema, read effect) fetches
+one stored complete report artifact (`kind: "duplication_report"`) as the exact uncompressed JSON bytes the runner
+uploaded, so `sha256(response body)` equals the job result's `artifact.sha256`; `report: "artifact"` jobs produce
+the manifest and this action is the read path. Non-symbol granularity and block thresholds are refused pre-Pod with
 `sandbox_not_configured` unless the worker enables `CODING_RUNNER_ANALYZE_BLOCKS=1`; the analyze options require
 `CODING_RUNNER_ANALYZE_OPTIONS=1`.
 `coding_capabilities.get` reads the service's static capability document (`GET /api/capabilities`), including
 `runner_capabilities.analyze_blocks` and the duplication family's fixed thresholds (block defaults) and schemas
-(`coding.duplication/4`), and the workspace intelligence routes
+(`coding.duplication/5`, with legacy `/2`–`/4`), and the workspace intelligence routes
 `coding_workspaces.graph|diagrams|architecture|traceability|impact` expose the same reports over a pinned
 workspace snapshot.
 

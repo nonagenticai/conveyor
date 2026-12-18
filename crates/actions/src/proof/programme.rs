@@ -72,13 +72,16 @@ use super::render;
 /// the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3031:
 /// §11.3 now names the coding service's `input.analyze` contract (`duplication`, `scope`,
 /// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
-/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for the
-/// conversation-surface lane: §6.9 the conversation surface and the canvas, the §10.5 canvas
-/// and chat rail row and shell rules, and §15.1 D88–D99 (session 6: chain/step failure and
-/// bodyless-success ask answers, programme progress surface; session 8: §6.9 seat resolution
-/// requires an active capability agent and the roster excludes an inactive-agent seat); the
-/// model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "66eff9bc134763309e80ceca5920235a2ee3ae11a0b4855cf591207abaf0cedc";
+/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3050:
+/// §11.3 now names the `coding.duplication/5` report and artifact semantics (gate verdict and
+/// metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
+/// `coding_jobs.artifacts` read action; and re-pinned for the conversation-surface lane: §6.9
+/// the conversation surface and the canvas, the §10.5 canvas and chat rail row and shell
+/// rules, and §15.1 D88–D99 (session 6: chain/step failure and bodyless-success ask answers,
+/// programme progress surface; session 8: §6.9 seat resolution requires an active capability
+/// agent and the roster excludes an inactive-agent seat); the model is unchanged, so this is a
+/// spec re-pin, not a model edit.
+pub const SPEC_V2_SHA256: &str = "09cf58e4e6a266408957bde18d6a8f4978412aecb325c243279e087726688b40";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

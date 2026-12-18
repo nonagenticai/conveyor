@@ -17,7 +17,9 @@ use axum::{Json, Router};
 use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::contract::schemas::ChatCompletionRequest;
-use conveyor_inference_router::laya::{LayaClient, record_shadow};
+use conveyor_inference_router::laya::{
+    LayaClient, SATURATION_WAIT_PERCENT, record_shadow, request_sha, saturation_bucket,
+};
 use conveyor_inference_router::metrics;
 use conveyor_inference_router::provider::Provider;
 use conveyor_inference_router::provider::openai::OpenAiProvider;
@@ -76,6 +78,40 @@ fn sum_for_label(body: &str, metric: &str, key: &str, value: &str) -> f64 {
         .filter_map(|line| line.rsplit(' ').next())
         .filter_map(|value| value.parse::<f64>().ok())
         .sum()
+}
+
+/// Sum every series of `metric` whose labels include every `key="value"` pair. Laya families
+/// carry per-model series (the configured model for a drop/error, the reported model for an
+/// answer), so a global delta sums them.
+fn laya_total(body: &str, metric: &str, labels: &[(&str, &str)]) -> f64 {
+    body.lines()
+        .filter(|line| line.starts_with(metric) && line.as_bytes().get(metric.len()) != Some(&b'_'))
+        .filter(|line| {
+            labels
+                .iter()
+                .all(|(key, value)| line.contains(&format!("{key}=\"{value}\"")))
+        })
+        .filter_map(|line| line.rsplit(' ').next())
+        .filter_map(|value| value.parse::<f64>().ok())
+        .sum()
+}
+
+/// A tool-free `test-model` request whose saturation bucket lands at or above the overflow
+/// threshold, so a saturated admission deterministically skips it.
+fn skipped_saturation_request() -> ChatCompletionRequest {
+    for index in 0..1000 {
+        let request: ChatCompletionRequest = serde_json::from_value(json!({
+            "model": "test-model",
+            "messages": [{"role": "user", "content": format!("saturated probe {index}")}],
+            "max_tokens": 8
+        }))
+        .expect("request");
+        let sha = request_sha(&request);
+        if saturation_bucket(&sha) >= SATURATION_WAIT_PERCENT {
+            return request;
+        }
+    }
+    panic!("no request found above the saturation threshold");
 }
 
 /// Poll the scrape until `condition` holds (spawned ledger finalisation can trail the response).
@@ -692,18 +728,18 @@ async fn laya_coverage_outcomes_are_counted() {
     ] {
         let labels = [("outcome", outcome)];
         assert!(
-            quantity(&after_early, "inference_router_laya_shadow_total", &labels)
-                - quantity(&before, "inference_router_laya_shadow_total", &labels)
+            laya_total(&after_early, "inference_router_laya_shadow_total", &labels)
+                - laya_total(&before, "inference_router_laya_shadow_total", &labels)
                 >= 1.0,
             "early-drop outcome {outcome} must be counted"
         );
     }
     assert_eq!(
-        quantity(
+        laya_total(
             &after_early,
             "inference_router_laya_shadow_total",
             &[("outcome", "sampled")]
-        ) - quantity(
+        ) - laya_total(
             &before,
             "inference_router_laya_shadow_total",
             &[("outcome", "sampled")]
@@ -729,14 +765,14 @@ async fn laya_coverage_outcomes_are_counted() {
     tokio::time::timeout(Duration::from_secs(2), hang_stub.arrived.notified())
         .await
         .expect("the first laya observation reached the stub");
-    record_shadow(&sat_state, None, &plain_request(), None);
+    record_shadow(&sat_state, None, &skipped_saturation_request(), None);
     let after_sat = scrape().await;
     assert_eq!(
-        quantity(
+        laya_total(
             &after_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "saturated")]
-        ) - quantity(
+        ) - laya_total(
             &before_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "saturated")]
@@ -745,11 +781,11 @@ async fn laya_coverage_outcomes_are_counted() {
         "the second observation is dropped as saturated"
     );
     assert_eq!(
-        quantity(
+        laya_total(
             &after_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "sampled")]
-        ) - quantity(
+        ) - laya_total(
             &before_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "sampled")]
@@ -758,11 +794,11 @@ async fn laya_coverage_outcomes_are_counted() {
         "both calls passed the sample check"
     );
     assert_eq!(
-        quantity(
+        laya_total(
             &after_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "started")]
-        ) - quantity(
+        ) - laya_total(
             &before_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "started")]
@@ -773,23 +809,23 @@ async fn laya_coverage_outcomes_are_counted() {
     assert_eq!(hang_stub.hits.load(Ordering::SeqCst), 1);
 
     // Let the hanging observation time out before the next scenario so it cannot race deltas.
-    let timeout_before = quantity(
+    let timeout_before = laya_total(
         &after_sat,
         "inference_router_laya_shadow_errors_total",
         &[("reason", "timeout")],
     );
-    let write_failed_before = quantity(
+    let write_failed_before = laya_total(
         &after_sat,
         "inference_router_laya_shadow_total",
         &[("outcome", "write_failed")],
     );
     let after_timeout = wait_for(|current| {
-        quantity(
+        laya_total(
             current,
             "inference_router_laya_shadow_errors_total",
             &[("reason", "timeout")],
         ) >= timeout_before + 1.0
-            && quantity(
+            && laya_total(
                 current,
                 "inference_router_laya_shadow_total",
                 &[("outcome", "write_failed")],
@@ -797,11 +833,11 @@ async fn laya_coverage_outcomes_are_counted() {
     })
     .await;
     assert!(
-        quantity(
+        laya_total(
             &after_timeout,
             "inference_router_laya_shadow_total",
             &[("outcome", "error")]
-        ) > quantity(
+        ) > laya_total(
             &after_sat,
             "inference_router_laya_shadow_total",
             &[("outcome", "error")]
@@ -820,29 +856,29 @@ async fn laya_coverage_outcomes_are_counted() {
     ]);
     let ok_state = laya_state(ok_config, Some(failing_pool()));
     let before_ok = scrape().await;
-    let ok_before = quantity(
+    let ok_before = laya_total(
         &before_ok,
         "inference_router_laya_shadow_total",
         &[("outcome", "ok")],
     );
-    let ok_duration_before = quantity(
+    let ok_duration_before = laya_total(
         &before_ok,
         "inference_router_laya_shadow_duration_seconds_count",
         &[("outcome", "ok")],
     );
-    let ok_write_failed_before = quantity(
+    let ok_write_failed_before = laya_total(
         &before_ok,
         "inference_router_laya_shadow_total",
         &[("outcome", "write_failed")],
     );
     record_shadow(&ok_state, None, &plain_request(), None);
     let after_ok = wait_for(|current| {
-        quantity(
+        laya_total(
             current,
             "inference_router_laya_shadow_total",
             &[("outcome", "ok")],
         ) >= ok_before + 1.0
-            && quantity(
+            && laya_total(
                 current,
                 "inference_router_laya_shadow_total",
                 &[("outcome", "write_failed")],
@@ -850,7 +886,7 @@ async fn laya_coverage_outcomes_are_counted() {
     })
     .await;
     assert_eq!(
-        quantity(
+        laya_total(
             &after_ok,
             "inference_router_laya_shadow_duration_seconds_count",
             &[("outcome", "ok")]
@@ -859,7 +895,7 @@ async fn laya_coverage_outcomes_are_counted() {
         "a successful classification records the ok latency bucket"
     );
     assert!(
-        quantity(
+        laya_total(
             &after_ok,
             "inference_router_laya_shadow_duration_seconds_sum",
             &[("outcome", "ok")]
@@ -885,39 +921,39 @@ async fn laya_coverage_outcomes_are_counted() {
     ]);
     let down_state = laya_state(down_config, Some(failing_pool()));
     let before_down = scrape().await;
-    let error_before = quantity(
+    let error_before = laya_total(
         &before_down,
         "inference_router_laya_shadow_total",
         &[("outcome", "error")],
     );
-    let http_5xx_before = quantity(
+    let http_5xx_before = laya_total(
         &before_down,
         "inference_router_laya_shadow_errors_total",
         &[("reason", "http_5xx")],
     );
-    let error_duration_before = quantity(
+    let error_duration_before = laya_total(
         &before_down,
         "inference_router_laya_shadow_duration_seconds_count",
         &[("outcome", "error")],
     );
-    let down_write_failed_before = quantity(
+    let down_write_failed_before = laya_total(
         &before_down,
         "inference_router_laya_shadow_total",
         &[("outcome", "write_failed")],
     );
     record_shadow(&down_state, None, &plain_request(), None);
     let after_down = wait_for(|current| {
-        quantity(
+        laya_total(
             current,
             "inference_router_laya_shadow_total",
             &[("outcome", "error")],
         ) >= error_before + 1.0
-            && quantity(
+            && laya_total(
                 current,
                 "inference_router_laya_shadow_errors_total",
                 &[("reason", "http_5xx")],
             ) >= http_5xx_before + 1.0
-            && quantity(
+            && laya_total(
                 current,
                 "inference_router_laya_shadow_total",
                 &[("outcome", "write_failed")],
@@ -925,7 +961,7 @@ async fn laya_coverage_outcomes_are_counted() {
     })
     .await;
     assert_eq!(
-        quantity(
+        laya_total(
             &after_down,
             "inference_router_laya_shadow_duration_seconds_count",
             &[("outcome", "error")]
@@ -934,7 +970,7 @@ async fn laya_coverage_outcomes_are_counted() {
         "a failed classification records the error latency bucket"
     );
     assert!(
-        quantity(
+        laya_total(
             &after_down,
             "inference_router_laya_shadow_duration_seconds_sum",
             &[("outcome", "error")]

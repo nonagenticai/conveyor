@@ -205,6 +205,21 @@ impl Scheduler {
         }
     }
 
+    /// True only while the passive breaker for `name` is OPEN: consecutive failures reached the
+    /// threshold and the cooldown has not elapsed. A half-open breaker still admits a probe, and
+    /// an unknown provider reads closed, exactly like [`Scheduler::status`].
+    pub fn is_open(&self, name: &str) -> bool {
+        if self.config.failure_threshold == 0 {
+            return false;
+        }
+        let now = Instant::now();
+        let breakers = self.breakers.lock().expect("scheduler breaker lock");
+        breakers
+            .get(name)
+            .and_then(|state| state.open_until)
+            .is_some_and(|until| now < until)
+    }
+
     /// Bounded observability view: provider → `closed` / `open` / `half_open`.
     pub fn status(&self) -> BTreeMap<String, String> {
         let now = Instant::now();
