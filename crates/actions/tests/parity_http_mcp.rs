@@ -4987,6 +4987,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("cards.remove_feature", json!({}), None),
         plain("coding_capabilities.get", json!({}), None),
         plain("coding_github.call", json!({}), None),
+        plain("coding_jobs.artifacts", json!({}), None),
         plain("coding_jobs.files", json!({}), None),
         plain("coding_jobs.list", json!({}), None),
         plain("coding_workspaces.architecture", json!({}), None),

@@ -179,6 +179,8 @@ def run(
 
 class ApplyAgentWiringGrantTests(unittest.TestCase):
     def test_stale_binding_is_retired_and_recreated_at_latest(self) -> None:
+        """@verify=COD-DUP5-REBIND — a stale pinned coding binding is retired and recreated at
+        the latest published toolkit version with the grant's expected tools."""
         tools = tools_for("coding", 1, {"legacy": "read"}) + tools_for(
             "coding", 2, {"jobs_get": "read", "jobs_create": "write"}
         )
