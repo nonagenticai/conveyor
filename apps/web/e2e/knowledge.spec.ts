@@ -383,6 +383,7 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   const digestInputs: unknown[] = [];
   const excludeInputs: unknown[] = [];
   const supersedeInputs: unknown[] = [];
+  let recordGetCalls = 0;
   const lessonReplyId = "00000000-0000-4000-8000-00000000a006";
 
   await page.route(/\/api\/actions$/, async (route) => {
@@ -444,6 +445,7 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
     }),
   );
   await page.route("**/api/actions/memory.record_get/invocations", (route) => {
+    recordGetCalls += 1;
     const input = (route.request().postDataJSON() as { input?: { record_id?: string } }).input;
     const selected = input?.record_id === secondId ? secondRecord : record;
     return route.fulfill({
@@ -557,6 +559,19 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   const inspector = page.getByTestId("memory-record-inspector");
   await expect(inspector).toBeVisible();
   await expect(inspector).toContainText("The release pin is the binding's pin.");
+
+  // Remembering a successor for the selected record refreshes the inspector detail.
+  const recordGetCallsBeforeRemember = recordGetCalls;
+  await rememberPanel
+    .locator('label.field:has-text("Text") input')
+    .fill("The release pin is the binding's pin, corrected.");
+  await rememberPanel
+    .locator('label.field:has-text("Supersedes id (optional)") input')
+    .fill(recordId);
+  await rememberPanel.getByRole("button", { name: "Remember", exact: true }).click();
+  await expect
+    .poll(() => recordGetCalls)
+    .toBeGreaterThan(recordGetCallsBeforeRemember);
 
   // Set validity sends the record, the RFC 3339 bounds and the reason.
   await inspector

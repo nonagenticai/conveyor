@@ -1985,6 +1985,209 @@ async fn recall_with_an_un_ingested_digest_reports_a_distinct_digest_stale_warni
     );
 }
 
+/// MEM-6: stale hits dropped against an un-ingested digest report both the dropped-hits warning
+/// and the distinct not-ingested `digest_stale` warning, and no cold hit is served.
+#[tokio::test]
+async fn recall_dropping_stale_hits_on_an_un_ingested_digest_still_reports_it_was_not_ingested() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    let source_id = conveyor_domain::memory::digest_source_id(card_uuid);
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let rows = conveyor_store::memory::active_for_consolidation_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("active rows");
+        let built = conveyor_domain::memory::digest(card_uuid, &rows).expect("digest");
+        conveyor_store::memory::write_digest_with_provenance_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            &built,
+            Some(&source_id),
+            None,
+        )
+        .await
+        .expect("write a locally rebuilt digest");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+
+    let results = json!([{
+        "id": "hit-stale",
+        "text": "the live fact",
+        "source_id": source_id,
+        "source_run": "older-run"
+    }]);
+    let strata = recall_query_stub(results).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert!(
+        cold.is_empty(),
+        "an un-ingested digest serves no cold hits: {body}"
+    );
+    assert_eq!(output(&body)["degraded"], false, "{body}");
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("dropped"))),
+        "the dropped stale hit is reported: {body}"
+    );
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("has not been ingested yet"))),
+        "the un-ingested digest warning is still emitted when hits are dropped: {body}"
+    );
+}
+
+/// MEM-6: a digest whose `source_id` is not the card's canonical source is not treated as an
+/// un-ingested current digest.
+#[tokio::test]
+async fn recall_with_a_digest_of_another_source_id_does_not_report_not_ingested() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "secrets.create",
+            TOKEN,
+            json!({"name": "strata_rag.token", "value": "test-token-not-a-credential"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the live fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    let store_id = Uuid::from_u128(0x0195_f48b_d000_7000_8000_0000_0000_00aa);
+    let wrong_source_id = conveyor_domain::memory::digest_source_id(Uuid::from_u128(
+        0x0195_f48b_d000_7000_8000_0000_0000_00bb,
+    ));
+    {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let rows = conveyor_store::memory::active_for_consolidation_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("active rows");
+        let built = conveyor_domain::memory::digest(card_uuid, &rows).expect("digest");
+        conveyor_store::memory::write_digest_with_provenance_tx(
+            &mut tx,
+            seeded.tenant,
+            card_uuid,
+            &built,
+            Some(&wrong_source_id),
+            None,
+        )
+        .await
+        .expect("write a digest with the wrong source_id");
+        conveyor_store::memory::set_tenant_memory_store_tx(&mut tx, seeded.tenant, store_id)
+            .await
+            .expect("cache store id");
+        tx.commit().await.expect("commit");
+    }
+
+    let strata = recall_query_stub(json!([])).await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &strata);
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card, "query": "the live fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let cold = output(&body)["cold"].as_array().expect("cold hits");
+    assert!(
+        cold.is_empty(),
+        "a wrong-source digest serves no cold hits: {body}"
+    );
+    let warnings = output(&body)["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .is_some_and(|text| text.contains("no current digest matching"))),
+        "a wrong-source digest is reported as no current digest: {body}"
+    );
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("has not been ingested yet"))),
+        "a wrong-source digest is not labelled not-ingested: {body}"
+    );
+}
+
 /// MEM-6: a cold query when the tenant has no `strata_rag.token` secret degrades to the hot
 /// rows with a warning instead of failing.
 #[tokio::test]

@@ -1019,7 +1019,7 @@ pub async fn promote_tx(
         // Persist the recomputed count the projection was built from (state and version stay
         // unchanged; `updated_at` advances to the write instant).
         let sql = format!(
-            "UPDATE lesson SET independent_count = $3, updated_at = now() \
+            "UPDATE lesson SET independent_count = $3, updated_at = $4 \
              WHERE tenant_id = $1 AND id = $2 \
              RETURNING {COLUMNS}"
         );
@@ -1027,6 +1027,7 @@ pub async fn promote_tx(
             .bind(tenant.as_uuid())
             .bind(id)
             .bind(independent)
+            .bind(Utc::now())
             .fetch_one(&mut *conn)
             .await?;
         return Ok(updated);

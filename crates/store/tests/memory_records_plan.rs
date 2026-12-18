@@ -911,7 +911,7 @@ async fn assert_indexes_exist(db: &support::TestDb, names: &[&str]) {
             "(tenant_id, created_at DESC, id DESC)",
         ),
     ] {
-        if !names.iter().any(|listed| *listed == name) {
+        if !names.contains(&name) {
             continue;
         }
         let (definition, predicate): (String, Option<String>) = sqlx::query_as(

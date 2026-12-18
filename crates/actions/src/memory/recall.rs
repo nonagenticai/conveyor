@@ -162,20 +162,20 @@ async fn memory_recall(
                         "digest_stale: dropped {dropped} stale cold hit(s); the digest does not \
                          match the current live memory"
                     ));
-                } else {
-                    match identity {
-                        ColdIdentityState::Current(_) => {}
-                        ColdIdentityState::NotIngested => warnings.push(
-                            "digest_stale: the current digest has not been ingested yet; cold hits \
-                             cannot be served"
-                                .to_owned(),
-                        ),
-                        ColdIdentityState::NoCurrentDigest => warnings.push(
-                            "digest_stale: the card has no current digest matching the live active \
-                             memory; cold hits cannot be served"
-                                .to_owned(),
-                        ),
-                    }
+                }
+                match identity {
+                    ColdIdentityState::Current(_) => {}
+                    ColdIdentityState::NotIngested => warnings.push(
+                        "digest_stale: the current digest has not been ingested yet; cold hits \
+                         cannot be served"
+                            .to_owned(),
+                    ),
+                    ColdIdentityState::NoCurrentDigest if dropped == 0 => warnings.push(
+                        "digest_stale: the card has no current digest matching the live active \
+                         memory; cold hits cannot be served"
+                            .to_owned(),
+                    ),
+                    ColdIdentityState::NoCurrentDigest => {}
                 }
             }
             Err(ColdError::Unauthorized(detail)) => {
@@ -270,19 +270,26 @@ async fn cold_identity(
     // same `rows_content_hash`); computing it directly avoids building a full digest body just
     // to validate a cold hit.
     let current_hash = rows_content_hash(&rows);
+    let source_id = digest_source_id(card_id);
     let Some(source_run) =
         conveyor_store::memory::ingested_digest_source_run(meta, card_id, &current_hash)
     else {
-        return Ok(
-            if meta.get("content_hash").and_then(Value::as_str) == Some(current_hash.as_str()) {
-                ColdIdentityState::NotIngested
-            } else {
-                ColdIdentityState::NoCurrentDigest
-            },
-        );
+        let matching_hash =
+            meta.get("content_hash").and_then(Value::as_str) == Some(current_hash.as_str());
+        let matching_source =
+            meta.get("source_id").and_then(Value::as_str) == Some(source_id.as_str());
+        let no_source_run = meta
+            .get("source_run")
+            .and_then(Value::as_str)
+            .is_none_or(str::is_empty);
+        return Ok(if matching_hash && matching_source && no_source_run {
+            ColdIdentityState::NotIngested
+        } else {
+            ColdIdentityState::NoCurrentDigest
+        });
     };
     Ok(ColdIdentityState::Current(ColdIdentity {
-        source_id: digest_source_id(card_id),
+        source_id,
         source_run,
     }))
 }

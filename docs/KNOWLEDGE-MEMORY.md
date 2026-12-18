@@ -182,9 +182,12 @@ validated against the card's current digest before being returned: the canonical
 (`conveyor:work:<card_id>`), the ingested digest's `source_run`, and the `content_hash` over the live active rows
 must match the newest digest row. When a cold query is given (non-blank) and the strata search succeeds, stale
 hits are dropped with a `digest_stale` warning, and the same `digest_stale` warning is recorded when there is no
-current digest matching the live active memory, even when the query returns zero hits; when the semantic half is
-unavailable the call instead degrades (`degraded: true`) with the availability warning. Without a query no cold
-lookup runs and `warnings` is empty. The output carries `truncated`, `degraded` and `warnings`. Hot always wins on
+current digest matching the live active memory, even when the query returns zero hits. A current digest matching
+the live active rows by `content_hash` (with the canonical `source_id`) but not yet ingested (no recorded
+`source_run`) emits a distinct `digest_stale` warning saying the digest has not been ingested yet, including when
+stale hits are dropped; when the semantic half is unavailable the call instead degrades (`degraded: true`) with the
+availability warning. Without a query no cold lookup runs and `warnings` is empty. The output carries
+`truncated`, `degraded` and `warnings`. Hot always wins on
 conflict: the digest is derived. Hot rows are active only: excluded, superseded, expired and not-yet-valid rows
 are left out; the read model reports work-package memory statuses (`active | superseded | excluded | expired |
 not_yet_valid`) and lesson statuses (`excluded` when excluded, otherwise the lifecycle state `proposed |

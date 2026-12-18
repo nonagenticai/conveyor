@@ -821,8 +821,8 @@ async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
         .expect("delete the source row");
 
     let before_reprojection = chrono::Utc::now();
-    // Sleep so the re-projection transaction's `now()` (transaction start) is strictly later
-    // than the earlier promotion's `updated_at`.
+    // Sleep so the re-projection's write instant is strictly later than the earlier
+    // promotion's `updated_at`.
     tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
     let repaired = promote_tx(&mut tx, tenant, inserted.id, None)

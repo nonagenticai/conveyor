@@ -1041,7 +1041,10 @@ reachable through the prompt selector's `include_digest` and the cold/strata rea
 validated against the card's current digest (canonical `source_id`, the ingested digest's
 `source_run`, and `content_hash` over live active rows); when a cold query is issued (`query`
 present and non-blank), stale hits are dropped with a `digest_stale` warning, and a
-`digest_stale` warning is also recorded when there is no current digest matching live memory.
+`digest_stale` warning is also recorded when there is no current digest matching live memory. A
+current digest that matches live rows by `content_hash` (and the canonical `source_id`) but has
+not been ingested yet (no recorded `source_run`) emits a distinct `digest_stale` warning saying
+the digest has not been ingested yet, including when stale hits are dropped.
 Without a query, `warnings` is empty and no cold lookup or `digest_stale` warning is emitted. Hot
 is the record; the digest is derived.
 

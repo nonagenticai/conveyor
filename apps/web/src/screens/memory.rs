@@ -399,6 +399,11 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             }
         }
         let client = ctx.client();
+        let supersedes = input
+            .get("supersedes_id")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let selected_before = selected_record.get_untracked();
         remember_busy.set(true);
         leptos::task::spawn_local(async move {
             match client
@@ -416,6 +421,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     remember_body.set(String::new());
                     remember_supersedes_id.set(String::new());
                     record_refresh.update(|n| *n += 1);
+                    if supersedes.is_some() && selected_before == supersedes {
+                        record_detail_refresh.update(|n| *n += 1);
+                    }
                 }
                 Err(error) => remember_notice.set(Some(format!("Refused · {error}"))),
             }
