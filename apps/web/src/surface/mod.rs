@@ -129,15 +129,15 @@ pub fn normalize_direction(locale: &str, direction: Option<&str>) -> String {
     }
 }
 
-/// Read `(locale, direction)` from the canonical `metadata.{locale, direction}` dialect, or the
-/// legacy `metadata.extensions["nonagentic.ai/ui"]` / `metadata.extensions.{locale, direction}`
-/// shapes the reference renderers accept.
+/// Read `(locale, direction)` from the canonical `metadata.{locale, direction}` dialect; when a
+/// key is absent there, fall back to the legacy `metadata.extensions.{locale, direction}` and
+/// `metadata.extensions["nonagentic.ai/ui"]` shapes the reference renderers accept.
 pub fn metadata_locale_direction(surface: &Map<String, Value>) -> (String, String) {
     let metadata = surface.get("metadata");
     let extensions = metadata.and_then(|metadata| metadata.get("extensions"));
     let legacy = extensions.and_then(|extensions| extensions.get("nonagentic.ai/ui"));
     let pick = |key: &str| -> Option<String> {
-        legacy
+        metadata
             .and_then(|value| value.get(key))
             .and_then(Value::as_str)
             .or_else(|| {
@@ -146,7 +146,7 @@ pub fn metadata_locale_direction(surface: &Map<String, Value>) -> (String, Strin
                     .and_then(Value::as_str)
             })
             .or_else(|| {
-                metadata
+                legacy
                     .and_then(|value| value.get(key))
                     .and_then(Value::as_str)
             })
@@ -461,6 +461,20 @@ mod tests {
         assert_eq!(
             metadata_locale_direction(derived_rtl.as_object().unwrap()),
             ("ar-EG".to_owned(), "rtl".to_owned())
+        );
+        // The canonical dialect wins over a legacy extension when both are present.
+        let both = json!({
+            "metadata": {
+                "locale": "fr",
+                "direction": "ltr",
+                "extensions": {
+                    "nonagentic.ai/ui": {"locale": "he", "direction": "rtl"},
+                },
+            },
+        });
+        assert_eq!(
+            metadata_locale_direction(both.as_object().unwrap()),
+            ("fr".to_owned(), "ltr".to_owned())
         );
         assert_eq!(normalize_direction("en", None), "ltr");
         assert_eq!(normalize_direction("ar", None), "rtl");

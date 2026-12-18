@@ -240,28 +240,28 @@ const ICON_ALIASES: &[(&str, &str)] = &[
 
 /// The glyph-registry key for a Basic Catalog icon name (by registry key or alias), or `None`.
 pub fn icon_key(name: &str) -> Option<&'static str> {
-    for &(key, _) in GLYPHS {
-        if key == name {
-            return Some(key);
-        }
-    }
-    for &(alias, key) in ICON_ALIASES {
-        if alias == name {
-            return Some(key);
-        }
-    }
-    None
+    GLYPHS
+        .iter()
+        .copied()
+        .find(|&(key, _)| key == name)
+        .map(|(key, _)| key)
+        .or_else(|| {
+            ICON_ALIASES
+                .iter()
+                .copied()
+                .find(|&(alias, _)| alias == name)
+                .map(|(_, key)| key)
+        })
 }
 
 /// The text glyph for a known icon name, or `None` when the icon is unknown.
 pub fn icon_glyph(name: &str) -> Option<char> {
     let key = icon_key(name)?;
-    for &(candidate, glyph) in GLYPHS {
-        if candidate == key {
-            return Some(glyph);
-        }
-    }
-    None
+    GLYPHS
+        .iter()
+        .copied()
+        .find(|&(candidate, _)| candidate == key)
+        .map(|(_, glyph)| glyph)
 }
 
 /// The stated error shown in place of an unknown component name.
