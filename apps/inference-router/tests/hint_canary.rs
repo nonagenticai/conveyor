@@ -665,8 +665,7 @@ fn hc3_canary_bucket_is_deterministic_and_monotonic() {
         let probe_bucket = canary_bucket(&probe);
         if probe_bucket < 10 && low.is_none() {
             low = Some(probe);
-        }
-        if probe_bucket >= 50 && high.is_none() {
+        } else if probe_bucket >= 50 && high.is_none() {
             high = Some(probe);
         }
         if low.is_some() && high.is_some() {

@@ -674,10 +674,11 @@ pub fn record_hint_canary_attempt(provider: &str) {
 /// Count one completion served through the canary path, with whether the serving provider
 /// answered only after falling back from the canary provider.
 pub fn record_hint_canary_served(provider: &str, fallback: bool) {
+    let fallback = if fallback { "true" } else { "false" }.to_owned();
     counter!(
         "inference_router_hint_canary_served_total",
         "provider" => provider.to_owned(),
-        "fallback" => if fallback { "true" } else { "false" }
+        "fallback" => fallback
     )
     .increment(1);
 }
