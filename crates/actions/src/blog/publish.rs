@@ -871,11 +871,60 @@ fn block_articles(
     Ok(Some((at, last, value)))
 }
 
+/// The `status:` field line for one register block, when it carries one.
+fn block_status(plain: &[&str], start: usize, end: usize) -> Option<usize> {
+    plain
+        .iter()
+        .enumerate()
+        .take(end)
+        .skip(start)
+        .find_map(|(index, line)| {
+            field_parts(line)
+                .filter(|(key, _)| *key == "status")
+                .map(|_| index)
+        })
+}
+
+/// Rewrite a `status:` field line's value, preserving its key spacing and line ending.
+fn set_status_line(raw: &str, status: &str) -> String {
+    let (body, ending) = match raw.strip_suffix('\n') {
+        Some(body) => (body, "\n"),
+        None => (raw, ""),
+    };
+    let Some((prefix, rest)) = body.split_once(':') else {
+        return raw.to_owned();
+    };
+    let leading_len = rest.len() - rest.trim_start().len();
+    let leading = &rest[..leading_len];
+    let after = &rest[leading_len..];
+    let trailing_len = after.len() - after.trim_end().len();
+    let trailing = &after[after.len() - trailing_len..];
+    format!("{prefix}:{leading}{status}{trailing}{ending}")
+}
+
+/// The normalized status a register `status:` line carries, as `parse_register_entries` reads it.
+fn status_of_line(line: &str) -> String {
+    field_parts(line)
+        .filter(|(key, _)| *key == "status")
+        .map(|(_, value)| {
+            value
+                .trim()
+                .trim_matches('*')
+                .trim_matches('_')
+                .trim_matches('`')
+                .trim()
+                .to_ascii_lowercase()
+        })
+        .unwrap_or_default()
+}
+
 /// Apply one typed register edit to the base `research-questions.md` bytes.
 ///
 /// The edit appends `` `<slug>` (<stance>) `` to the named RQ's `articles:` list (replacing the
-/// empty-list `—`), matching the homepage register format exactly and preserving every other byte.
-/// A repeat listing of the same slug is an identical no-op. A missing RQ block or a malformed
+/// empty-list `—`) and persists the stance-derived `status:` move (`supports` → supported,
+/// `complicates` → partial, `refutes` → contradicted; `context` leaves it unchanged), matching the
+/// homepage register format exactly and preserving every other byte. A repeat listing of the same
+/// slug with the same status is an identical no-op. A missing RQ block, status line or malformed
 /// `articles:` list is a typed refusal.
 pub fn apply_register_edit(
     base: &[u8],
@@ -931,12 +980,27 @@ fn apply_register_edit_one(
             format!("{REGISTER_PATH} {rq} has a malformed articles: list: {value:?}"),
         )
     })?;
-    if entries.iter().any(|(slug, _)| slug == article_slug) {
-        // Idempotent repeat: the same slug is already listed; return the base bytes unchanged.
+    let already_listed = entries.iter().any(|(slug, _)| slug == article_slug);
+    let status_at = if let Some(moved) = status_for_stance(stance) {
+        let Some(index) = block_status(&plain, start, end) else {
+            return Err(refusal(
+                "files",
+                "register_status_missing",
+                format!("{REGISTER_PATH} {rq} has no status: line"),
+            ));
+        };
+        Some((index, moved))
+    } else {
+        None
+    };
+    let status_changed =
+        status_at.is_some_and(|(index, moved)| status_of_line(&plain[index]) != moved);
+    if already_listed && !status_changed {
+        // Idempotent repeat: the same slug is already listed and the status line agrees.
         return Ok(base.to_vec());
     }
     let entry = format!("`{article_slug}` ({stance})");
-    let capacity = text.len() + entry.len() + 8;
+    let capacity = text.len() + entry.len() + 32;
     let new_value = if entries.is_empty() {
         entry
     } else {
@@ -945,12 +1009,17 @@ fn apply_register_edit_one(
     let ending = if lines[at].ends_with('\n') { "\n" } else { "" };
     let mut out = String::with_capacity(capacity);
     for (index, raw) in lines.iter().enumerate() {
-        if index == at {
+        if !already_listed && index == at {
             out.push_str("articles: ");
             out.push_str(&new_value);
             out.push_str(ending);
-        } else if index > at && index <= last {
+        } else if !already_listed && index > at && index <= last {
             continue;
+        } else if status_changed
+            && let Some((status_index, moved)) = status_at
+            && index == status_index
+        {
+            out.push_str(&set_status_line(raw, moved));
         } else {
             out.push_str(raw);
         }
@@ -1123,16 +1192,8 @@ fn parse_register_entries(
     for (id, start, end) in blocks {
         let mut status = String::new();
         for line in &plain[start..end] {
-            if let Some((key, value)) = field_parts(line)
-                && key == "status"
-            {
-                status = value
-                    .trim()
-                    .trim_matches('*')
-                    .trim_matches('_')
-                    .trim_matches('`')
-                    .trim()
-                    .to_ascii_lowercase();
+            if field_parts(line).is_some_and(|(key, _)| key == "status") {
+                status = status_of_line(line);
                 break;
             }
         }

@@ -724,11 +724,13 @@ async fn register_edit_travels_with_the_article() {
         )
     });
     assert_eq!(outcome.status, 201, "{}", outcome.body);
-    let expected = REGISTER_BASE.replacen(
-        "articles: —\n",
-        &format!("articles: `{SLUG}` (supports)\n"),
-        1,
-    );
+    let expected = REGISTER_BASE
+        .replacen("status: open\n", "status: supported\n", 1)
+        .replacen(
+            "articles: —\n",
+            &format!("articles: `{SLUG}` (supports)\n"),
+            1,
+        );
     let applied = github
         .created_file_bytes(REGISTER_PATH)
         .expect("the register file reaches the created tree");
@@ -1034,6 +1036,7 @@ async fn multi_rq_register_edit_and_its_refusals() {
     });
     assert_eq!(outcome.status, 201, "{}", outcome.body);
     let expected = REGISTER_BASE
+        .replacen("status: open\n", "status: supported\n", 1)
         .replacen(
             "articles: —\n",
             &format!("articles: `{SLUG}` (supports)\n"),
