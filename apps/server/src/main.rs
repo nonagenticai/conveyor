@@ -331,9 +331,8 @@ enum AdminCommand {
         /// The tenant slug.
         #[arg(long)]
         tenant: String,
-        /// The service whose bearer this token is (`tts.token`, `asr.token`, `vlm.token` and
-        /// `ocr.token` are the service_endpoint rows; `image_gen`, `laya`, `inference`, `speech`,
-        /// `strata` and `lean4` are the existing rows).
+        /// The service whose bearer this token is (`laya`, `inference`, `speech`, `strata`,
+        /// `lean4`, `image_gen`, `tts`, `asr`, `vlm`, `ocr`).
         #[arg(long, value_enum)]
         service: admin::upstream_tokens::UpstreamService,
         /// Mint the token through the licences API (the tenant's per-app licence).

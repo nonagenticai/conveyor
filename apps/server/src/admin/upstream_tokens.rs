@@ -192,8 +192,9 @@ pub const MINTER_NOT_CONFIGURED: &str =
 pub const SESSION_CLIENT_NOT_CONFIGURED: &str =
     "session client credential not configured: CONVEYOR_SESSION_CLIENT_SECRET";
 
-/// The lifetime of a licence token minted on the standalone `conveyor` app licence. The
-/// licences route takes `expires_days >= 1`; the refresh re-mints near expiry.
+/// The lifetime of a licence token minted on the standalone `conveyor` app licence
+/// (`image_gen`, `tts`, `asr`, `vlm`, `ocr`). The licences route takes `expires_days >= 1`;
+/// the refresh re-mints near expiry.
 pub const LICENCE_TOKEN_EXPIRES_DAYS: u32 = 1;
 
 /// A minted licence token is re-minted only when less than this remains. The refresh runs
