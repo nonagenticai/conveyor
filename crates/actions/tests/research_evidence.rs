@@ -42,7 +42,7 @@ fn repo() -> RepoRef {
 
 /// One recorded request: what the stub saw, so an assertion can prove the header/body the action
 /// sent (the tenant the caller cannot forge, the edition id, the bearer).
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Recorded {
     method: String,
     path: String,
