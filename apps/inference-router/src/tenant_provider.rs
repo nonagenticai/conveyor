@@ -510,53 +510,29 @@ fn validate_model(model: &str) -> Result<String, String> {
 fn params_carry_secret(value: &Value) -> bool {
     match value {
         Value::Object(map) => map.iter().any(|(key, value)| {
-            let lower = key.to_ascii_lowercase();
+            // Normalise hyphens and underscore/case variants so header names like
+            // `X-Api-Key`, `Apikey`, `Bearer`, `Credential` and `Auth` match too.
+            let lower = key.trim().to_ascii_lowercase().replace('-', "_");
             lower == "key"
                 || lower.ends_with("_key")
                 || lower.contains("api_key")
+                || lower.contains("apikey")
+                || lower.contains("bearer")
+                || lower == "credential"
+                || lower.ends_with("_credential")
+                || lower.starts_with("credential_")
+                || lower == "auth"
+                || lower.ends_with("_auth")
+                || lower.starts_with("auth_")
                 || lower.contains("secret")
                 || lower.ends_with("_token")
                 || lower == "token"
                 || lower.contains("password")
-                || lower == "authorization"
+                || lower.contains("authorization")
                 || params_carry_secret(value)
         }),
         Value::Array(items) => items.iter().any(params_carry_secret),
         _ => false,
-    }
-}
-
-fn is_blocked_ip(ip: std::net::IpAddr) -> bool {
-    match ip {
-        std::net::IpAddr::V4(v4) => {
-            let octets = v4.octets();
-            v4.is_loopback()
-                || v4.is_private()
-                || v4.is_link_local()
-                || v4.is_unspecified()
-                || v4.is_multicast()
-                || v4.is_broadcast()
-                || octets[0] == 0
-                || octets[0] >= 224
-                || (octets[0] == 100 && (64..=127).contains(&octets[1]))
-        }
-        std::net::IpAddr::V6(v6) => {
-            if v6.is_loopback()
-                || v6.is_unspecified()
-                || v6.is_multicast()
-                || (v6.segments()[0] & 0xfe00) == 0xfc00
-                || (v6.segments()[0] & 0xffc0) == 0xfe80
-            {
-                return true;
-            }
-            if let Some(v4) = v6.to_ipv4_mapped() {
-                return is_blocked_ip(std::net::IpAddr::V4(v4));
-            }
-            if let Some(v4) = v6.to_ipv4() {
-                return is_blocked_ip(std::net::IpAddr::V4(v4));
-            }
-            false
-        }
     }
 }
 
@@ -600,7 +576,7 @@ pub fn validate_base_url(raw: &str, allowlist: &[String]) -> Result<String, Stri
     }
     let internal_suffix = concat!(".", "internal");
     if let Ok(ip) = host_lower.parse::<std::net::IpAddr>() {
-        if is_blocked_ip(ip) {
+        if provider::is_blocked_ip(ip) {
             return Err(
                 "base_url host is a loopback, private, link-local or metadata address".to_owned(),
             );

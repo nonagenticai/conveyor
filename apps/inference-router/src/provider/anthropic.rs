@@ -63,10 +63,7 @@ impl AnthropicProvider {
             endpoint,
             model_id,
             api_key,
-            client: reqwest::Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .build()
-                .unwrap_or_else(|_| reqwest::Client::new()),
+            client: super::byo_http_client(),
             timeout,
             slot: max_concurrent.map(|slots| Arc::new(Semaphore::new(slots.max(1)))),
             slot_wait,

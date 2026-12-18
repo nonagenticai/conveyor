@@ -6,6 +6,7 @@
 //! not a re-serialization.
 
 use std::future::Future;
+use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
 use std::time::Duration;
 
@@ -15,6 +16,89 @@ use crate::contract::schemas::{ChatCompletionRequest, ChatCompletionResponse};
 
 pub mod anthropic;
 pub mod openai;
+
+type DnsError = Box<dyn std::error::Error + Send + Sync>;
+
+/// Whether an address is loopback, private, link-local, metadata, multicast or otherwise not a
+/// public internet destination. Shared by BYO save-time URL validation and connect-time DNS.
+pub(crate) fn is_blocked_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let octets = v4.octets();
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_multicast()
+                || v4.is_broadcast()
+                || octets[0] == 0
+                || octets[0] >= 224
+                || (octets[0] == 100 && (64..=127).contains(&octets[1]))
+        }
+        IpAddr::V6(v6) => {
+            if v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (v6.segments()[0] & 0xfe00) == 0xfc00
+                || (v6.segments()[0] & 0xffc0) == 0xfe80
+            {
+                return true;
+            }
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_blocked_ip(IpAddr::V4(v4));
+            }
+            if let Some(v4) = v6.to_ipv4() {
+                return is_blocked_ip(IpAddr::V4(v4));
+            }
+            false
+        }
+    }
+}
+
+/// A connect-time DNS resolver for BYO providers. A hostname is resolved through the system
+/// resolver and refused if ANY address is loopback/private/link-local/metadata, so a public name
+/// cannot land on an internal target (including after a DNS change). Literal IPs are parsed by
+/// the HTTP connector before resolution and are refused at save time by `validate_base_url`;
+/// if this resolver is ever asked for one, the same guard applies.
+struct PublicOnlyResolver;
+
+impl reqwest::dns::Resolve for PublicOnlyResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let host = name.as_str().to_owned();
+        Box::pin(async move {
+            let resolved = tokio::net::lookup_host((host.as_str(), 0)).await;
+            let addrs: Vec<SocketAddr> = match resolved {
+                Ok(addrs) => addrs.collect(),
+                Err(error) => return Err(Box::new(error) as DnsError),
+            };
+            if addrs.is_empty() {
+                return Err(Box::new(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("BYO host {host} resolved to no addresses"),
+                )) as DnsError);
+            }
+            if let Some(blocked) = addrs.iter().find(|addr| is_blocked_ip(addr.ip())) {
+                return Err(Box::new(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    format!(
+                        "BYO host {host} resolves to a blocked address ({})",
+                        blocked.ip()
+                    ),
+                )) as DnsError);
+            }
+            Ok(Box::new(addrs.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+/// Build the guarded HTTP client shared by BYO providers (no redirects, public DNS only).
+pub(crate) fn byo_http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .dns_resolver(PublicOnlyResolver)
+        .build()
+        .expect("the BYO HTTP client configuration is valid")
+}
 
 /// Per-attempt dispatch options. Defaulted to the provider's own timeout and slot wait so
 /// existing test fakes and the pinned path need no change.
