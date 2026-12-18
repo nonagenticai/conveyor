@@ -156,9 +156,9 @@ test("[four-state][happy] a hand-authored judge publishes from the Publish tab",
 
 test("a PDDL step the parser rejects refuses and names the step", async ({ page, request }) => {
   const stamp = Date.now();
-  // The processes table lists the first 200 keys in order; an `a-` prefix keeps this test's
-  // process visible past the seeded catalogue (plus earlier specs' rows).
-  const key = `a-e2e-pddl-${stamp}`;
+  // This key sorts past the first 200 seeded processes; the screen follows `next_cursor` to
+  // every page, so the created row is reachable (the regression this test guards).
+  const key = `e2e-pddl-${stamp}`;
   const created = await invoke<{ id: string; lock_version: number }>(request, "processes.create", {
     key,
     title: `E2E bad PDDL ${stamp}`,

@@ -87,6 +87,9 @@ struct BoardShared {
     /// board refetch, and its typed name/colour must survive it.
     new_label_name: RwSignal<String>,
     new_label_color: RwSignal<String>,
+    /// Whether a card's evidence dialog is open; an SSE-driven refetch must not rebuild the
+    /// card nodes and unmount the dialog (measured in the organisation self-approval e2e).
+    archive_open: RwSignal<bool>,
 }
 
 /// `BoardShared` plus the board snapshot the body rendered. Each component receives one prop,
@@ -109,6 +112,7 @@ struct BoardCtx {
     new_lane_kind: RwSignal<String>,
     new_label_name: RwSignal<String>,
     new_label_color: RwSignal<String>,
+    archive_open: RwSignal<bool>,
     labels: Vec<LabelOut>,
     fields: Vec<FieldBrief>,
     lanes: Vec<ListOut>,
@@ -496,6 +500,7 @@ pub fn BoardScreen() -> impl IntoView {
     });
 
     let drag: RwSignal<Option<(String, i64)>> = RwSignal::new(None);
+    let archive_open: RwSignal<bool> = RwSignal::new(false);
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
         let Some(id) = board_id() else { return };
@@ -519,7 +524,7 @@ pub fn BoardScreen() -> impl IntoView {
                     // the dragged node; Chromium then aborts the native drag and the drop sends
                     // nothing (measured 2026-12-12 under suite load). The gesture's own end
                     // refetches, so the deferred body is not lost.
-                    if drag.get_untracked().is_none() {
+                    if drag.get_untracked().is_none() && !archive_open.get_untracked() {
                         target.refetch();
                     }
                 }
@@ -585,6 +590,7 @@ pub fn BoardScreen() -> impl IntoView {
     let shown = RwSignal::new(None::<Result<BoardData, ApiError>>);
     Effect::new(move |_| {
         if drag.get().is_none()
+            && !archive_open.get()
             && let Some(next) = data.get()
         {
             shown.set(Some(next));
@@ -607,6 +613,7 @@ pub fn BoardScreen() -> impl IntoView {
         new_lane_kind,
         new_label_name,
         new_label_color,
+        archive_open,
     };
 
     view! {
@@ -647,6 +654,7 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
         new_lane_kind: shared.new_lane_kind,
         new_label_name: shared.new_label_name,
         new_label_color: shared.new_label_color,
+        archive_open: shared.archive_open,
         labels,
         fields,
         lanes,
@@ -1031,7 +1039,8 @@ fn CardTile(
     let lane_ids = board.lane_ids;
     let navigate = use_navigate();
     // Archiving arms the reusable evidence dialog; only its confirm sends the gate request.
-    let pending_archive = RwSignal::new(false);
+    // The open flag is hoisted to the board so an SSE refetch cannot unmount the dialog.
+    let pending_archive = board.archive_open;
 
     let strip_card = card.clone();
     let id = card.id.clone();
