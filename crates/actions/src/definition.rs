@@ -1175,7 +1175,7 @@ async fn project_requests_definition_start(
             let binding = store::meetings::role_binding_tx(&mut *tx, ctx.tenant, id)
                 .await
                 .map_err(|error| store_error(error, action))?
-                .ok_or_else(|| ActionError::internal())?;
+                .ok_or_else(ActionError::internal)?;
             if !store::meetings::binding_convenes(&binding.meta, meeting_type_key) {
                 return Err(ActionError::new(
                     422,
@@ -1816,7 +1816,7 @@ async fn project_requests_definition_synthesize(
             let current = store::governance::get_asset_record_tx(&mut *tx, ctx.tenant, asset_id)
                 .await
                 .map_err(|error| governance_error(error, action))?
-                .ok_or_else(|| ActionError::internal())?;
+                .ok_or_else(ActionError::internal)?;
             let mut next_meta = match current.meta.clone() {
                 Value::Object(map) => map,
                 _ => serde_json::Map::new(),

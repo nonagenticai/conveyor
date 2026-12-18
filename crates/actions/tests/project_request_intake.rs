@@ -875,7 +875,7 @@ async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_
         .expect("request id")
         .to_owned();
     let reject_request_id = Uuid::parse_str(&reject_id).expect("request uuid");
-    let reject_approval_id = open_clarification(&pg, seeded, reject_request_id).await;
+    let reject_approval_id = open_clarification(&pg, &seeded, reject_request_id).await;
     let (status, body) = running
         .invoke(
             "approvals.decide",
@@ -912,7 +912,7 @@ async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_
     .await;
     let bad_id = bad_created["id"].as_str().expect("request id").to_owned();
     let bad_request_id = Uuid::parse_str(&bad_id).expect("request uuid");
-    let bad_approval_id = open_clarification(&pg, seeded, bad_request_id).await;
+    let bad_approval_id = open_clarification(&pg, &seeded, bad_request_id).await;
     let (status, body) = running
         .invoke(
             "approvals.decide",

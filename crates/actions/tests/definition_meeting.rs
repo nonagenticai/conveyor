@@ -205,60 +205,74 @@ async fn seed_role_binding(
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("scope the role binding");
-    let suffix = Uuid::now_v7().simple().to_string()[..8].to_owned();
-    let industry = industry_create_tx(
-        &mut tx,
-        seeded.tenant,
-        &NewIndustry {
-            key: format!("ind-{role}-{suffix}"),
-            name: "Definition industry".to_owned(),
-            meta: json!({}),
-        },
-    )
-    .await
-    .expect("industry");
-    let department_name = format!("definition-{role}-{suffix}");
-    let department = conveyor_store::actions::department_create(
-        &mut tx,
-        seeded.tenant,
-        &conveyor_store::actions::NewDepartment {
-            name: department_name.as_str(),
-            parent_id: None,
-            industry_id: Some(industry.id),
-            ordinal: Some(1),
-            is_primary: true,
-        },
-    )
-    .await
-    .expect("department");
-    let job = job_create_tx(
-        &mut tx,
-        seeded.tenant,
-        &NewJob {
-            job_key: role.to_owned(),
-            industry_id: industry.id,
-            family: "delivery".to_owned(),
-            title: format!("{role} role"),
-            status: "active".to_owned(),
-            definition: json!({
-                "executor_kind": "internal_agent",
-                "prompt_recipe": "agent@1",
-                "model_ref": "router/definition",
-                "title": format!("{role} definition role"),
-                "charter": "Contribute the expert view to the definition.",
-                "limits": {"cost_budget_usd": 100}
-            }),
-            meta: json!({}),
-            departments: vec![PlacementIn {
-                department_id: department.id,
-                ordinal: 1,
+    // A role's `job_catalogue` row is unique per tenant; a second binding for the same role
+    // (e.g. a newer unentitled manager binding) reuses the existing job and its release.
+    let existing_job: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2")
+            .bind(seeded.tenant.as_uuid())
+            .bind(role)
+            .fetch_optional(&mut *tx)
+            .await
+            .expect("look up the role's existing job");
+    let job_id = if let Some(job_id) = existing_job {
+        job_id
+    } else {
+        let suffix = Uuid::now_v7().simple().to_string()[..8].to_owned();
+        let industry = industry_create_tx(
+            &mut tx,
+            seeded.tenant,
+            &NewIndustry {
+                key: format!("ind-{role}-{suffix}"),
+                name: "Definition industry".to_owned(),
+                meta: json!({}),
+            },
+        )
+        .await
+        .expect("industry");
+        let department_name = format!("definition-{role}-{suffix}");
+        let department = conveyor_store::actions::department_create(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::actions::NewDepartment {
+                name: department_name.as_str(),
+                parent_id: None,
+                industry_id: Some(industry.id),
+                ordinal: Some(1),
                 is_primary: true,
-            }],
-        },
-    )
-    .await
-    .expect("job");
-    let release = job_release_publish_tx(&mut tx, seeded.tenant, job.id)
+            },
+        )
+        .await
+        .expect("department");
+        let job = job_create_tx(
+            &mut tx,
+            seeded.tenant,
+            &NewJob {
+                job_key: role.to_owned(),
+                industry_id: industry.id,
+                family: "delivery".to_owned(),
+                title: format!("{role} role"),
+                status: "active".to_owned(),
+                definition: json!({
+                    "executor_kind": "internal_agent",
+                    "prompt_recipe": "agent@1",
+                    "model_ref": "router/definition",
+                    "title": format!("{role} definition role"),
+                    "charter": "Contribute the expert view to the definition.",
+                    "limits": {"cost_budget_usd": 100}
+                }),
+                meta: json!({}),
+                departments: vec![PlacementIn {
+                    department_id: department.id,
+                    ordinal: 1,
+                    is_primary: true,
+                }],
+            },
+        )
+        .await
+        .expect("job");
+        job.id
+    };
+    let release = job_release_publish_tx(&mut tx, seeded.tenant, job_id)
         .await
         .expect("release");
     let mut binding_meta = json!({
@@ -274,7 +288,7 @@ async fn seed_role_binding(
         &mut tx,
         seeded.tenant,
         &conveyor_store::organisation::NewBinding {
-            job_id: job.id,
+            job_id,
             release_id: release.id,
             executor_kind: ExecutorKind::internal_agent(),
             process_id: None,
