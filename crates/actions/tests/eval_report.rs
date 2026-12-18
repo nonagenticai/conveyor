@@ -329,6 +329,7 @@ async fn attempt(
 }
 
 /// One ledger row for `run_id`, as the engine would have written it.
+#[allow(clippy::too_many_arguments)]
 async fn call(
     pg: &support::Pg,
     tenant: TenantId,

@@ -522,7 +522,8 @@ async fn apply_moves_accepted_to_applied_and_creates_a_draft_version() {
     .expect("the active section");
     assert_eq!(active_template, original, "the active version is untouched");
 
-    let stored: (String, Option<Uuid>, Option<Uuid>) = sqlx::query_as(
+    type FindingRow = (String, Option<Uuid>, Option<Uuid>);
+    let stored: FindingRow = sqlx::query_as(
         "SELECT status, applied_prompt_id, decided_by
            FROM prompt_audit_finding
           WHERE tenant_id = $1 AND id = $2",

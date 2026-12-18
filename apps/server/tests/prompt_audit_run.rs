@@ -467,13 +467,14 @@ async fn a_recipe_surface_audit_inventories_the_recipe_and_persists_section_iden
         "the inventory carries the section identity: {sent}"
     );
 
-    let row: (
+    type FindingRow = (
         String,
         Option<String>,
         Option<i32>,
         Option<i32>,
         Option<String>,
-    ) = sqlx::query_as(
+    );
+    let row: FindingRow = sqlx::query_as(
         "SELECT location, prompt_key, prompt_version, section_position, section_sha256
            FROM prompt_audit_finding
           WHERE tenant_id = $1 AND audit_id = $2",
