@@ -770,6 +770,7 @@ async fn preview_slide_async(
                     content_type: "image/png",
                     kind: "document",
                     project_id: None,
+                    card_id: None,
                     parent_document_id: None,
                     category: None,
                     unit: None,
