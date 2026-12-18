@@ -8,9 +8,12 @@
 #
 # #3042: a closure-review item pointed at a CLOSED issue has no route to delivery. The carrier
 # ledger (`docs/evidence/closure-open-items.json`) is checked against the offline issue registry
-# (`docs/design/data/issues.json`): every `issue:<n>` carrier must resolve OPEN; the 16 distinct
-# P1 items are carried by five distinct OPEN unit issues; and the server-side close gate's
-# delivery path is witnessed statically in the Rust close test (the compile verdict is preflight).
+# (`docs/design/data/issues.json`) first and the offline owners supplement
+# (`docs/evidence/closure-open-owners.json`, for owner units newer than the registry snapshot)
+# second: every `issue:<n>` carrier must resolve OPEN; the 16 distinct P1 items are carried by
+# five distinct OPEN unit issues; and the server-side close gate's delivery path is witnessed
+# statically in the Rust close test (the compile verdict is preflight). A carrier CLOSED in the
+# registry or absent from both sources is refused.
 #
 # @verify=CLO.1 — no open item is carried by a closed issue: the ledger check exits 0 on the real
 #                 ledger + registry, every issue:<n> carrier resolves OPEN, and a temp ledger
@@ -27,6 +30,7 @@ cd "$root"
 
 ledger="docs/evidence/closure-open-items.json"
 registry="docs/design/data/issues.json"
+owners="docs/evidence/closure-open-owners.json"
 close_test="crates/actions/tests/programme_close.rs"
 programme="crates/actions/src/programme.rs"
 
@@ -53,6 +57,10 @@ clo1() {
     bad "CLO.1 the issue registry $registry is missing or empty"
     return
   fi
+  if [ ! -s "$owners" ]; then
+    bad "CLO.1 the owners supplement $owners is missing or empty"
+    return
+  fi
 
   rc=0
   out="$(python3 -I scripts/closure-open-items.py --check 2>&1)" || rc=$?
@@ -63,14 +71,24 @@ clo1() {
   fi
 
   # Independent assertion: do not trust the generator's own state reading; resolve every
-  # issue:<n> carrier against the raw registry ourselves.
-  if ! python3 -I - "$ledger" "$registry" <<'PY'
+  # issue:<n> carrier against the raw registry first and the owners supplement second.
+  if ! python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
 registry = json.load(open(sys.argv[2], encoding="utf-8"))
-states = {row["number"]: row.get("state") for row in registry["issues"]}
+owners = json.load(open(sys.argv[3], encoding="utf-8"))
+registry_states = {row["number"]: row.get("state") for row in registry["issues"]}
+owner_states = {row["number"]: row.get("state") for row in owners["issues"]}
+
+def resolve(number):
+    if number in registry_states:
+        return registry_states[number], "registry"
+    if number in owner_states:
+        return owner_states[number], "owners supplement"
+    return None, None
+
 problems = []
 carriers = set()
 for row in ledger.get("reviews", []):
@@ -79,11 +97,15 @@ for row in ledger.get("reviews", []):
         if isinstance(carrier, str) and carrier.startswith("issue:"):
             number = int(carrier.split(":", 1)[1])
             carriers.add(number)
-            state = states.get(number)
+            state, source = resolve(number)
             if state is None:
-                problems.append(f"{row['review']} :: {carrier} absent from registry")
+                problems.append(
+                    f"{row['review']} :: {carrier} absent from registry and owners supplement"
+                )
             elif str(state).strip().upper() != "OPEN":
-                problems.append(f"{row['review']} :: {carrier} is {state}, not OPEN")
+                problems.append(
+                    f"{row['review']} :: {carrier} is {state} in the {source}, not OPEN"
+                )
 if not carriers:
     problems.append("the ledger carries no issue:<n> carrier; the check would be vacuous")
 if problems:
@@ -92,7 +114,7 @@ if problems:
 print(f"{len(carriers)} distinct issue carrier(s) all resolve OPEN")
 PY
   then
-    bad "CLO.1 an issue:<n> carrier in the ledger does not resolve OPEN in the registry"
+    bad "CLO.1 an issue:<n> carrier in the ledger does not resolve OPEN in the registry or owners supplement"
     return
   fi
 
@@ -135,7 +157,7 @@ PY
   rc=0
   out="$(python3 -I scripts/closure-open-items.py --check \
     --seed "$tmp/closed.json" --outputs "$tmp/no-outputs" \
-    --registry "$registry" 2>&1)" || rc=$?
+    --registry "$registry" --owners "$owners" 2>&1)" || rc=$?
   rm -rf "$tmp"
   if [ "$rc" -ne 1 ]; then
     bad "CLO.1 a temp ledger with the CLOSED carrier $closed exited $rc, not 1"
@@ -149,14 +171,27 @@ PY
 
 clo2() {
   # The 16 exact `(P1)` item texts must each be carried by one of 5 distinct OPEN unit issues in
-  # the registry, and none by a closed carrier.
-  if python3 -I - "$ledger" "$registry" <<'PY'
+  # the registry (or the owners supplement for units newer than the registry snapshot), and none
+  # by a closed carrier.
+  if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
 registry = json.load(open(sys.argv[2], encoding="utf-8"))
+owners = json.load(open(sys.argv[3], encoding="utf-8"))
 rows = {row["number"]: row for row in registry["issues"]}
+for row in owners["issues"]:
+    rows.setdefault(row["number"], row)
+
+def labels_of(row):
+    names = set()
+    for label in row.get("labels", []) or []:
+        if isinstance(label, str):
+            names.add(label)
+        elif isinstance(label, dict) and label.get("name"):
+            names.add(label["name"])
+    return names
 
 groups = {
     "T10": ["v1-p83-1", "v1-p83-2", "v1-p83-3", "v1-p83-4", "v1-p83-5"],
@@ -176,7 +211,7 @@ if len(p1_texts) != 16:
     problems.append(f"expected 16 distinct exact (P1) item texts, found {len(p1_texts)}")
 
 closed_numbers = {
-    row["number"] for row in registry["issues"]
+    number for number, row in rows.items()
     if str(row.get("state") or "").strip().upper() != "OPEN"
 }
 
@@ -187,13 +222,14 @@ def carrier_unit(text, carrier):
     number = int(carrier.split(":", 1)[1])
     row = rows.get(number)
     if row is None:
-        problems.append(f"#{number} ({text[:40]!r}) is absent from the registry")
+        problems.append(
+            f"#{number} ({text[:40]!r}) is absent from the registry and owners supplement"
+        )
         return None
     if str(row.get("state") or "").strip().upper() != "OPEN":
         problems.append(f"#{number} ({text[:40]!r}) is {row.get('state')}, not OPEN")
         return None
-    labels = {label.get("name") for label in row.get("labels", [])}
-    if "unit" not in labels:
+    if "unit" not in labels_of(row):
         problems.append(f"#{number} ({text[:40]!r}) is not a unit issue")
         return None
     if number in closed_numbers:
