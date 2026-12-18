@@ -287,7 +287,7 @@ async fn finalize_ask_tx(
     outbox::append(
         &mut tx,
         tenant,
-        &copilot::conversation_turn_event(&turn, Some(card_id), None),
+        &copilot::conversation_turn_event(&turn, Some(card_id), Some(run_id)),
     )
     .await
     .map_err(|error| {

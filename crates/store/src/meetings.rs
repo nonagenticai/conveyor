@@ -3141,7 +3141,7 @@ pub async fn role_binding_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     binding_id: Uuid,
-) -> Result<Option<RoleBindingRecord>, sqlx::Error> {
+) -> std::result::Result<Option<RoleBindingRecord>, sqlx::Error> {
     #[derive(sqlx::FromRow)]
     struct Row {
         id: Uuid,
@@ -3174,7 +3174,7 @@ pub async fn active_role_binding_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     job_key: &str,
-) -> Result<Option<Uuid>, sqlx::Error> {
+) -> std::result::Result<Option<Uuid>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT b.id
            FROM job_binding b
@@ -3203,7 +3203,7 @@ pub async fn definition_brief_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     request_id: Uuid,
-) -> Result<Option<DefinitionBriefRecord>, sqlx::Error> {
+) -> std::result::Result<Option<DefinitionBriefRecord>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id AS artifact_id, meta
            FROM architecture_artifact
@@ -3246,7 +3246,7 @@ pub async fn definition_contributions_tx(
     tenant: TenantId,
     request_id: Uuid,
     meeting_id: Uuid,
-) -> Result<Vec<DefinitionContributionRecord>, sqlx::Error> {
+) -> std::result::Result<Vec<DefinitionContributionRecord>, sqlx::Error> {
     sqlx::query_as(
         "SELECT c.meta->>'definition_role' AS \"role\",
                 c.id AS card_id,
@@ -3293,7 +3293,7 @@ pub async fn definition_asset_ids_except_tx(
     tenant: TenantId,
     request_id: Uuid,
     keep_kinds: &[String],
-) -> Result<Vec<Uuid>, sqlx::Error> {
+) -> std::result::Result<Vec<Uuid>, sqlx::Error> {
     let keep = keep_kinds.to_vec();
     sqlx::query_scalar(
         "SELECT id
@@ -3319,7 +3319,7 @@ pub async fn definition_asset_id_tx(
     tenant: TenantId,
     request_id: Uuid,
     kind: &str,
-) -> Result<Option<Uuid>, sqlx::Error> {
+) -> std::result::Result<Option<Uuid>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT id
            FROM governed_asset
@@ -3343,7 +3343,7 @@ pub async fn definition_wbs_document_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     request_id: Uuid,
-) -> Result<Option<(Uuid, i64)>, sqlx::Error> {
+) -> std::result::Result<Option<(Uuid, i64)>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, version
            FROM document
