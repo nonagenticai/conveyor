@@ -221,7 +221,8 @@ async fn the_audit_ledger_row_carries_its_role_and_is_excluded_from_the_cadence(
     .await
     .expect("the audit run");
 
-    let rows: Vec<(Option<String>, Option<String>)> =
+    type AuditCallRow = (Option<String>, Option<String>);
+    let rows: Vec<AuditCallRow> =
         sqlx::query_as("SELECT call_role, prompt_ref FROM inference_call WHERE tenant_id = $1")
             .bind(tenant.as_uuid())
             .fetch_all(&db.super_pool)

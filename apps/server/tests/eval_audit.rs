@@ -373,7 +373,8 @@ async fn the_tier3_auditor_reviews_every_case_and_joins_the_ledger() {
     .expect("the eval ledger rows");
     assert!(count > 0, "the eval's calls join the ledger: {count}");
 
-    let tier3_rows: Vec<(String, Option<String>, Option<Uuid>)> = sqlx::query_as(
+    type Tier3Row = (String, Option<String>, Option<Uuid>);
+    let tier3_rows: Vec<Tier3Row> = sqlx::query_as(
         "SELECT call_role, prompt_ref, eval_run_id FROM inference_call
           WHERE tenant_id = $1 AND call_role = 'audit'
           ORDER BY created_at",

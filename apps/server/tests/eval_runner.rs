@@ -614,13 +614,14 @@ async fn a_literal_prompt_subject_compiles_the_environment_prompt_and_calls() {
     );
 
     // The ledger row carries the compiled recipe's identity, not a synthetic eval label.
-    let calls: Vec<(
+    type PromptCallRow = (
         Option<String>,
         Option<String>,
         Option<String>,
         Option<String>,
         String,
-    )> = sqlx::query_as(
+    );
+    let calls: Vec<PromptCallRow> = sqlx::query_as(
         "SELECT prompt_ref, prompt_version, prompt_sha256, call_role, caller_kind
            FROM inference_call
           WHERE tenant_id = $1 AND eval_run_id = $2",
