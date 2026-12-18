@@ -287,6 +287,8 @@
         "memory": "work-package hot + project digest",
         "grants": [
           {"op": "surfaces.show", "max_side_effect": "read"},
+          {"op": "project_requests.definition_start", "max_side_effect": "write"},
+          {"op": "project_requests.definition_synthesize", "max_side_effect": "write"},
           {"op": "cards.get", "max_side_effect": "read"},
           {"op": "cards.list", "max_side_effect": "read"},
           {"op": "cards.spec_get", "max_side_effect": "read"},
@@ -844,6 +846,8 @@
           {"op": "project_requests.list", "max_side_effect": "read"},
           {"op": "project_requests.create", "max_side_effect": "write"},
           {"op": "project_requests.update", "max_side_effect": "write"},
+          {"op": "project_requests.definition_start", "max_side_effect": "write"},
+          {"op": "project_requests.definition_synthesize", "max_side_effect": "write"},
           {"op": "meetings.get", "max_side_effect": "read"},
           {"op": "meetings.list", "max_side_effect": "read"},
           {"op": "meetings.type_get", "max_side_effect": "read"},
