@@ -144,6 +144,9 @@ pub struct Config {
     /// `INFERENCE_ROUTER_LAYA_LICENCE_TOKEN` — the app-`laya` licence token. Absent is legal:
     /// the shadow is skipped (`no_token`), never a boot failure.
     pub laya_licence_token: Option<LicenceToken>,
+    /// `INFERENCE_ROUTER_EXTRA_CA_CERT` — path to a PEM CA certificate added to the Laya HTTP
+    /// client's default roots (unset/empty keeps the default public roots only).
+    pub laya_extra_ca_cert: Option<String>,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
     /// `INFERENCE_ROUTER_SECRET_KEK` — base64 32-byte KEK for tenant provider credentials.
@@ -777,6 +780,7 @@ impl Config {
         }
         let laya_licence_token =
             non_empty(lookup("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN")).map(LicenceToken::new);
+        let laya_extra_ca_cert = non_empty(lookup("INFERENCE_ROUTER_EXTRA_CA_CERT"));
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let secret_kek = non_empty(lookup("INFERENCE_ROUTER_SECRET_KEK")).map(SecretKek::new);
@@ -862,6 +866,7 @@ impl Config {
             laya_min_top_probability,
             laya_min_margin,
             laya_licence_token,
+            laya_extra_ca_cert,
             private_api_secret,
             secret_kek,
             byo_base_url_allowlist,
@@ -1331,6 +1336,7 @@ mod tests {
         assert_eq!(config.laya_max_concurrency, 4);
         assert_eq!(config.laya_max_state_chars, 4000);
         assert_eq!(config.laya_licence_token, None);
+        assert_eq!(config.laya_extra_ca_cert, None);
 
         let shadow = parse(&[
             ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),

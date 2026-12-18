@@ -623,15 +623,89 @@ pub fn record_cost_write(outcome: &str, elapsed: Duration) {
     .record(elapsed.as_secs_f64());
 }
 
+/// The pod identity on the Laya metric series: `HOSTNAME` (the kubelet-set pod name) when it is
+/// a bounded token, else `unknown`/`other`. Read once per process.
+fn laya_pod_label() -> &'static str {
+    static POD: OnceLock<String> = OnceLock::new();
+    POD.get_or_init(|| {
+        let raw = std::env::var("HOSTNAME").unwrap_or_default();
+        bounded_instance_label(raw.trim(), 128)
+    })
+}
+
+/// The build/version on the Laya metric series: the image-stamped `CONVEYOR_GIT_SHA` when
+/// present, else the crate version. Read once per process.
+fn laya_version_label() -> &'static str {
+    static VERSION: OnceLock<String> = OnceLock::new();
+    VERSION.get_or_init(|| {
+        let raw = std::env::var("CONVEYOR_GIT_SHA").unwrap_or_default();
+        let raw = raw.trim();
+        if raw.is_empty() {
+            bounded_instance_label(env!("CARGO_PKG_VERSION"), 64)
+        } else {
+            bounded_instance_label(raw, 64)
+        }
+    })
+}
+
+/// Bound an instance/build label to `[A-Za-z0-9._-]` of at most `max` characters; empty is
+/// `unknown` and anything else is `other`, so an unbounded environment value cannot fan out the
+/// label set.
+fn bounded_instance_label(raw: &str, max: usize) -> String {
+    if raw.is_empty() {
+        return LABEL_UNKNOWN.to_owned();
+    }
+    if raw.len() > max
+        || !raw
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    {
+        return LABEL_OTHER.to_owned();
+    }
+    raw.to_owned()
+}
+
+/// Normalise a Laya model name onto a bounded `model` label: trimmed non-empty ≤ 64 chars of
+/// `[A-Za-z0-9._:-]`, else `unknown` (empty) or `other`.
+pub fn laya_model_label(raw: &str) -> String {
+    let value = raw.trim();
+    if value.is_empty() {
+        return LABEL_UNKNOWN.to_owned();
+    }
+    if value.len() > 64
+        || !value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | ':'))
+    {
+        return LABEL_OTHER.to_owned();
+    }
+    value.to_owned()
+}
+
+/// The bounded tool-count bucket for the tool-bearing shadow metric.
+pub fn tool_count_bucket(count: usize) -> &'static str {
+    match count {
+        0 => "0",
+        1 => "1",
+        2..=4 => "2-4",
+        5..=9 => "5-9",
+        _ => "10+",
+    }
+}
+
 /// Count one Laya shadow decision or outcome.
 ///
 /// `outcome` is the bounded set: the early drop reasons `mode_off`, `disabled`, `tools`,
-/// `no_text`, `sampled_out`, `saturated`, `no_ledger`; the progress markers `sampled`, `started`;
-/// and the terminal outcomes `ok`, `error`, `write_failed`.
-pub fn record_laya_shadow(outcome: &str) {
+/// `no_text`, `sampled_out`, `saturated`, `saturated_wait`, `no_ledger`; the progress markers
+/// `sampled`, `started`; and the terminal outcomes `ok`, `abstain`, `error`, `write_failed`.
+/// `model` is the Laya model (the answer's reported model, or the configured one for a drop).
+pub fn record_laya_shadow(outcome: &str, model: &str) {
     counter!(
         "inference_router_laya_shadow_total",
-        "outcome" => outcome.to_owned()
+        "outcome" => outcome.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
@@ -640,19 +714,25 @@ pub fn record_laya_shadow(outcome: &str) {
 ///
 /// `reason` comes from [`crate::laya::LayaError::coverage_class`] — HTTP statuses collapse to
 /// `http_4xx` / `http_5xx` / `http_other`, so a status code never fans out the label set.
-pub fn record_laya_shadow_error(reason: &str) {
+pub fn record_laya_shadow_error(reason: &str, model: &str) {
     counter!(
         "inference_router_laya_shadow_errors_total",
-        "reason" => reason.to_owned()
+        "reason" => reason.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
 
 /// Observe one Laya classification's latency, split by `outcome` (`ok` or `error`).
-pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration) {
+pub fn record_laya_shadow_latency(outcome: &str, elapsed: Duration, model: &str) {
     histogram!(
         "inference_router_laya_shadow_duration_seconds",
-        "outcome" => outcome.to_owned()
+        "outcome" => outcome.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .record(elapsed.as_secs_f64());
 }
@@ -707,11 +787,27 @@ pub fn record_budget_breaker(state: &str) {
     .increment(1);
 }
 
-/// Count a Laya observation abstained for `reason` (`top_probability` / `margin`).
-pub fn record_laya_abstain(reason: &str) {
+/// Count a Laya observation abstained for `reason` (`top_probability` / `margin` / `tools`).
+pub fn record_laya_abstain(reason: &str, model: &str) {
     counter!(
         "inference_router_laya_abstain_total",
-        "reason" => reason.to_owned()
+        "reason" => reason.to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
+    )
+    .increment(1);
+}
+
+/// Count one tool-bearing shadow observation by bounded tool-count bucket (no Laya call: the
+/// request is recorded as a structured abstain row instead).
+pub fn record_laya_tools(count: usize, model: &str) {
+    counter!(
+        "inference_router_laya_shadow_tools_total",
+        "tool_bucket" => tool_count_bucket(count).to_owned(),
+        "model" => laya_model_label(model),
+        "pod" => laya_pod_label().to_owned(),
+        "version" => laya_version_label().to_owned()
     )
     .increment(1);
 }
