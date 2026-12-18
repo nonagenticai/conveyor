@@ -2379,10 +2379,7 @@ async fn an_excluded_execution_lesson_cannot_be_adopted_or_reproposed() {
         support::lesson::reference("card", anchor.card_a),
         support::lesson::reference("run", anchor.run_b),
     ]);
-    for (id, statement) in [
-        (proposed.id, proposed_statement),
-        (rejected.id, rejected_statement),
-    ] {
+    for statement in [proposed_statement, rejected_statement] {
         let (status, body) = running
             .invoke(
                 "lessons.propose",
