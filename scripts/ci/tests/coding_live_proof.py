@@ -15,7 +15,7 @@ toolkit through `tools.call`:
   6. PR feedback through `coding.github_call`;
   7. the round-4 coding surface: `coding_capabilities.get` (including
      `runner_capabilities.analyze_blocks`, the duplication block thresholds and
-     `coding.duplication/4`), the five workspace intelligence routes, the round-3 workspace
+     `coding.duplication/5`), the five workspace intelligence routes, the round-3 workspace
      reads/history/checkpoint/restore/delete, the batch code-intelligence job kinds (`graph`,
      `diagram`, `architecture`, `traceability`, `impact`), `test` options (`list_tests` and
      `coverage`) on Rust and Python fixtures, bounded `parity_schema` and CLI
@@ -353,6 +353,8 @@ class Proof:
         ]
         if "github_call" not in expected_tools:
             raise RuntimeError("seed/toolkits/coding.json has no github_call tool")
+        if "jobs_artifacts" not in expected_tools:
+            raise RuntimeError("seed/toolkits/coding.json has no jobs_artifacts tool")
 
         # 1. Published toolkit has every tool the seed declares.
         rows = []
@@ -374,6 +376,8 @@ class Proof:
         missing_tools = sorted(set(expected_tools) - set(coding_tools))
         if missing_tools:
             raise RuntimeError(f"published coding toolkit lacks tools: {missing_tools}")
+        if "jobs_artifacts" not in coding_tools:
+            raise RuntimeError("published coding toolkit lacks jobs_artifacts")
         self.evidence["tools"] = {"expected": len(expected_tools), "published": len(coding_tools)}
 
         # 2. Resolve the probe project and an authorised tranche.
@@ -502,7 +506,7 @@ class Proof:
 
         # 1b. Round-4 capabilities document: every toolchain profile is advertised, and the
         # analyze duplication contract is exposed (runner_capabilities.analyze_blocks plus the
-        # coding.duplication/4 artifact schema and the block thresholds). This runs after the
+        # coding.duplication/5 artifact schema and the block thresholds). This runs after the
         # run exists because the broker's `tools.call` needs a run whose capability agent
         # carries the coding binding.
         caps_body, _ = self.tool("capabilities_get", "capabilities_get", {})
@@ -522,8 +526,8 @@ class Proof:
                 raise RuntimeError(
                     f"coding capabilities omit runner_capabilities.{flag}: {caps_text[:400]}"
                 )
-        if "coding.duplication/4" not in (caps.get("schemas") or []):
-            raise RuntimeError("coding capabilities omit schema coding.duplication/4")
+        if "coding.duplication/5" not in (caps.get("schemas") or []):
+            raise RuntimeError("coding capabilities omit schema coding.duplication/5")
         duplication = next(
             (
                 family
@@ -550,7 +554,7 @@ class Proof:
             "profiles": list(profiles),
             "analyze_options": True,
             "analyze_blocks": True,
-            "schemas": ["coding.duplication/4"],
+            "schemas": ["coding.duplication/5"],
         }
 
         # 4. Workspace: Rust target + two protected Python sources.

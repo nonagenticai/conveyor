@@ -924,9 +924,12 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
     }
 }
 
-/// The generated `manifest.yaml` is the reviewed index of the 288 — and nothing else asserts it.
+/// The generated `manifest.yaml` is the reviewed index of the 292 — and nothing else asserts it.
 /// A hand-added or hand-deleted entry, or a file renamed without regenerating, would leave the
 /// index lying about what the loader will apply.
+///
+/// @verify=COD-DUP5-MANIFEST — the index includes code_duplication_analysis's four processes
+/// exactly and the embedded catalogue counts 73 types × 4 = 292.
 #[test]
 fn the_manifest_matches_the_type_files_exactly() {
     #[derive(serde::Deserialize)]
@@ -961,8 +964,8 @@ fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        288,
-        "four processes for each of the 72 types"
+        292,
+        "four processes for each of the 73 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 }
@@ -1004,8 +1007,8 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
                 assert_eq!(manifest.version, 1);
                 assert_eq!(
                     manifest.processes.len(),
-                    288,
-                    "the reviewed index of the 288"
+                    292,
+                    "the reviewed index of the 292"
                 );
                 for process in &manifest.processes {
                     assert!(!process.key.is_empty(), "a manifest entry has no key");
@@ -1036,21 +1039,21 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
     }
     assert_eq!(
         files.len(),
-        76,
-        "three top-level, 72 type and one workflow file"
+        77,
+        "three top-level, 73 type and one workflow file"
     );
-    assert_eq!(manifests, 288, "the manifest indexes the 288");
+    assert_eq!(manifests, 292, "the manifest indexes the 292");
 
     let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
-    assert_eq!(catalogue.types.len(), 72, "one file per card type");
+    assert_eq!(catalogue.types.len(), 73, "one file per card type");
     assert_eq!(
         catalogue
             .types
             .iter()
             .map(|file| file.processes.len())
             .sum::<usize>(),
-        288,
-        "four processes for each of the 72 types"
+        292,
+        "four processes for each of the 73 types"
     );
 }
 

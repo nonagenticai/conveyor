@@ -479,6 +479,44 @@
       }
     },
     {
+      "code": "code_duplication_analysis",
+      "label": "Code duplication analysis",
+      "definition": {
+        "rules": [],
+        "inputs": [
+          "repository_url",
+          "git_ref",
+          "scope"
+        ],
+        "outputs": [
+          "draft_artifact_id",
+          "report_artifact_id",
+          "published_artifact_id"
+        ],
+        "acceptance": [
+          "READY: scope_paths_exist",
+          "DOING: cluster_shaped_findings",
+          "DOING: every_location_exists",
+          "DOING: self_overlap_excluded",
+          "DOING: coverage_and_truncation_disclosed",
+          "DOING: gate_comparability_stated",
+          "DOING: engine_identity_recorded",
+          "DOING: coding_job_recorded",
+          "DOING: artifact_sha_recorded",
+          "QA: every_confirmed_location_exists",
+          "QA: capability_acceptance_met",
+          "QA: evidence_fields_present",
+          "QA: cluster_shaped_findings",
+          "QA: self_overlap_excluded",
+          "QA: coverage_and_truncation_disclosed",
+          "QA: gate_comparability_stated",
+          "QA: engine_identity_recorded",
+          "DONE: artifact_is_qa_version"
+        ],
+        "human_task": false
+      }
+    },
+    {
       "code": "code_quality_analysis",
       "label": "Code quality analysis",
       "definition": {
@@ -2161,6 +2199,11 @@
             "is_entry": false
           },
           {
+            "code": "code_duplication_analysis",
+            "phase": "analysis",
+            "is_entry": false
+          },
+          {
             "code": "code_quality_analysis",
             "phase": "analysis",
             "is_entry": false
@@ -2793,6 +2836,27 @@
             ]
           },
           "choice_option_development": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "code_duplication_analysis": {
             "intake": [
               "active",
               "archive"
