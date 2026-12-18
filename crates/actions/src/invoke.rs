@@ -2021,12 +2021,17 @@ struct AutonomyScope {
 }
 
 /// Fill `scope` from one conversation's subject, project and (when bound) seat.
+///
+/// Every read fails closed: a database error is an internal error, never a silently empty
+/// scope (which would read as "no ceiling set" and let the write through). A seat error that
+/// is not a database failure (`seat_not_found`, `seat_not_bound`, ...) contributes no seat
+/// scope; the conversation's own subject and project still govern.
 async fn scope_from_conversation(
     conn: &mut sqlx::PgConnection,
     tenant: TenantId,
     conversation: &store::copilot::Conversation,
     scope: &mut AutonomyScope,
-) -> Result<(), sqlx::Error> {
+) -> Result<(), ActionError> {
     scope.project_id = conversation.project_id;
     match conversation.subject_kind.as_deref() {
         Some("programme") => {
@@ -2047,7 +2052,11 @@ async fn scope_from_conversation(
                 .bind(tenant.as_uuid())
                 .bind(card_id)
                 .fetch_optional(&mut *conn)
-                .await?;
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, card = %card_id, "read the card's project for the autonomy scope");
+                    ActionError::internal()
+                })?;
                 if project.is_some() {
                     scope.project_id = project;
                 }
@@ -2062,7 +2071,11 @@ async fn scope_from_conversation(
                 .bind(tenant.as_uuid())
                 .bind(request_id)
                 .fetch_optional(&mut *conn)
-                .await?;
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, request = %request_id, "read the project request for the autonomy scope");
+                    ActionError::internal()
+                })?;
                 if let Some((kind, scope_id, project_id)) = row {
                     if project_id.is_some() {
                         scope.project_id = project_id;
@@ -2078,16 +2091,25 @@ async fn scope_from_conversation(
         _ => {}
     }
     // A seat conversation carries the seat's capability and scope; only fill what the
-    // conversation itself did not already name.
-    if let Some(position_id) = conversation.position_id
-        && let Ok(seat) =
-            store::copilot::resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await
-    {
-        scope.capability_id = seat.capability_id.or(Some(seat.agent_capability_id));
-        match seat.scope.kind.as_str() {
-            "programme" if scope.programme_id.is_none() => scope.programme_id = seat.scope.id,
-            "project" if scope.project_id.is_none() => scope.project_id = seat.scope.id,
-            _ => {}
+    // conversation itself did not already name. A database failure fails closed; a seat that
+    // does not resolve (unbound, non-conversational, ambiguous) contributes no seat scope.
+    if let Some(position_id) = conversation.position_id {
+        match store::copilot::resolve_conversation_seat_tx(&mut *conn, tenant, position_id).await {
+            Ok(seat) => {
+                scope.capability_id = seat.capability_id.or(Some(seat.agent_capability_id));
+                match seat.scope.kind.as_str() {
+                    "programme" if scope.programme_id.is_none() => {
+                        scope.programme_id = seat.scope.id;
+                    }
+                    "project" if scope.project_id.is_none() => scope.project_id = seat.scope.id,
+                    _ => {}
+                }
+            }
+            Err(store::copilot::SeatError::Database(error)) => {
+                tracing::error!(%error, position = %position_id, "read the conversation seat for the autonomy scope");
+                return Err(ActionError::internal());
+            }
+            Err(_) => {}
         }
     }
     Ok(())
@@ -2159,13 +2181,13 @@ async fn resolve_autonomy_scope(
                     return Err(ActionError::internal());
                 }
             };
-            if let Some(conversation) = conversation
-                && let Err(error) =
+            if let Some(conversation) = conversation {
+                if let Err(error) =
                     scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await
-            {
-                let _ = tx.rollback().await;
-                tracing::error!(%error, turn = %turn_id, "read the conversation's autonomy scope");
-                return Err(ActionError::internal());
+                {
+                    let _ = tx.rollback().await;
+                    return Err(error);
+                }
             }
         }
     }
@@ -2238,8 +2260,7 @@ pub async fn effective_ceiling_for_conversation(
     };
     if let Err(error) = scope_from_conversation(&mut tx, tenant, &conversation, &mut scope).await {
         let _ = tx.rollback().await;
-        tracing::error!(%error, "read the conversation's autonomy scope");
-        return Err(ActionError::internal());
+        return Err(error);
     }
     let ceiling = store::autonomy::effective_ceiling_tx(
         &mut tx,
@@ -2269,8 +2290,11 @@ async fn enforce_autonomy_ceiling(
     request: &InvokeRequest,
     spec: &crate::resolve::ResolvedAction,
 ) -> Result<(), ActionError> {
+    // `authority.halt_set` is the tenant's safety stop: like the halt gate, the autonomy
+    // ceiling never blocks halting.
     if spec.effect.rank() <= Effect::Read.rank()
         || AUTONOMY_EXEMPT_ACTIONS.contains(&spec.name.as_str())
+        || spec.name == "authority.halt_set"
     {
         return Ok(());
     }
