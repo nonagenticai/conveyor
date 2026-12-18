@@ -314,7 +314,7 @@ async fn append_ask_turn_tx(
                  SELECT 1 FROM conversation_turn
                   WHERE tenant_id = $1 AND conversation_id = $2
                     AND role = 'assistant' AND meta->>'run_id' = $3
-                    AND (jsonb_exists(meta, 'approval_id') OR meta->>'notice' = 'true')
+                    AND (jsonb_exists(meta, 'approval_id') OR COALESCE(meta->>'notice', '') = 'true')
              )",
         )
         .bind(tenant.as_uuid())
@@ -329,7 +329,7 @@ async fn append_ask_turn_tx(
                  SELECT 1 FROM conversation_turn
                   WHERE tenant_id = $1 AND conversation_id = $2
                     AND role = 'assistant' AND meta->>'run_id' = $3
-                    AND NOT (jsonb_exists(meta, 'approval_id') OR meta->>'notice' = 'true')
+                    AND NOT (jsonb_exists(meta, 'approval_id') OR COALESCE(meta->>'notice', '') = 'true')
              )",
         )
         .bind(tenant.as_uuid())
