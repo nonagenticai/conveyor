@@ -43,6 +43,7 @@ async fn create_position(
     title: &str,
     job_id: Uuid,
     binding_id: Uuid,
+    parent_position_id: Option<Uuid>,
 ) -> Uuid {
     position_create_tx(
         conn,
@@ -60,7 +61,7 @@ async fn create_position(
             work_package_id: None,
             capability_id: None,
             job_id: Some(job_id),
-            parent_position_id: None,
+            parent_position_id,
             holder_user_id: None,
             binding_id: Some(binding_id),
             title: title.to_owned(),
@@ -234,17 +235,29 @@ async fn fixture() -> Fixture {
         "Programme manager",
         job.id,
         conversational_binding.id,
+        None,
     )
     .await;
+    // `uq_position` is unique on (tenant, chain, scope, job, parent); the three seats share one
+    // job and tenant scope, so distinct parent edges keep them distinct rows.
     let procedure = create_position(
         &mut tx,
         tenant,
         "Procedure seat",
         job.id,
         procedure_binding.id,
+        Some(conversational),
     )
     .await;
-    let unbound = create_position(&mut tx, tenant, "Unbound seat", job.id, draft_binding.id).await;
+    let unbound = create_position(
+        &mut tx,
+        tenant,
+        "Unbound seat",
+        job.id,
+        draft_binding.id,
+        Some(procedure),
+    )
+    .await;
     tx.commit().await.expect("commit fixture");
 
     Fixture {
@@ -510,10 +523,9 @@ async fn listing_conversations_pages_with_the_updated_at_cursor() {
             let updated_at = next["updated_at"].as_str().expect("next updated_at");
             let before_id = next["id"].as_str().expect("next id");
             path = format!(
-                "/api/copilot/conversations?subject_kind=project&subject_id={}&limit=1&before_updated_at={}&before_id={}",
+                "/api/copilot/conversations?subject_kind=project&subject_id={}&limit=1&before_updated_at={}&before_id={before_id}",
                 fx.project,
                 updated_at.replace('+', "%2B").replace(':', "%3A"),
-                before_id,
             );
         } else {
             assert!(next.is_null(), "the last page carries no cursor: {body}");

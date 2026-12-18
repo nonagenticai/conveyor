@@ -55,6 +55,7 @@ async fn create_position(
     job_id: Uuid,
     binding_id: Uuid,
     holder_user_id: Uuid,
+    parent_position_id: Option<Uuid>,
 ) -> Uuid {
     position_create_tx(
         conn,
@@ -72,7 +73,7 @@ async fn create_position(
             work_package_id: None,
             capability_id: None,
             job_id: Some(job_id),
-            parent_position_id: None,
+            parent_position_id,
             holder_user_id: Some(holder_user_id),
             binding_id: Some(binding_id),
             title: title.to_owned(),
@@ -284,8 +285,11 @@ async fn fixture() -> Fixture {
         job.id,
         conversational_binding.id,
         seeded.user_id,
+        None,
     )
     .await;
+    // `uq_position` is unique on (tenant, chain, scope, job, parent); the three seats share one
+    // job and tenant scope, so distinct parent edges keep them distinct rows.
     let procedure = create_position(
         &mut tx,
         tenant,
@@ -293,6 +297,7 @@ async fn fixture() -> Fixture {
         job.id,
         procedure_binding.id,
         seeded.user_id,
+        Some(conversational),
     )
     .await;
     let unbound = create_position(
@@ -302,6 +307,7 @@ async fn fixture() -> Fixture {
         job.id,
         draft_binding.id,
         seeded.user_id,
+        Some(procedure),
     )
     .await;
     tx.commit().await.expect("commit fixture");

@@ -207,6 +207,69 @@ async fn each_meeting_mutation_appends_its_event() {
     );
 }
 
+/// An active procedure-executor job binding with a fresh job row and a unique `job_key`.
+///
+/// `meetings::job_binding` keys its `job_catalogue` row on `&Uuid::now_v7().simple()[..8]` — the
+/// top 32 bits of the 48-bit millisecond timestamp, which stays constant for ~65 s — so a second
+/// binding in the same test violates `job_catalogue UNIQUE (tenant_id, job_key)`. This helper
+/// keeps the whole simple UUID so every binding in one test is distinct.
+async fn job_binding(pg: &support::Pg, tenant_id: Uuid) -> Uuid {
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, $2, $3)
+         ON CONFLICT (tenant_id, key) DO UPDATE SET name = excluded.name RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(format!("ind-{}", Uuid::now_v7().simple()))
+    .bind("Industry")
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert industry");
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(format!("p-{}", Uuid::now_v7().simple()))
+    .bind("Procedure")
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert process");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status, definition)
+         VALUES ($1, $2, $3, 'delivery', 'Reviewer', 'active', '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(format!("job_{}", Uuid::now_v7().simple()))
+    .bind(industry)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert job");
+    let release_hash = "b".repeat(64);
+    let release: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+         VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job)
+    .bind(&release_hash)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert release");
+    sqlx::query_scalar(
+        "INSERT INTO job_binding (tenant_id, job_id, release_id, release_hash, release_snapshot,
+             process_id, executor_kind, status, meta)
+         VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, 'procedure', 'active', '{}'::jsonb)
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(job)
+    .bind(release)
+    .bind(&release_hash)
+    .bind(process)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert binding")
+}
+
 /// One active agent principal (an `app_user` of kind `agent`) with its capability and
 /// capability-agent row. No binding or position is created.
 struct AgentPrincipal {
@@ -271,7 +334,7 @@ struct AgentSeat {
 
 async fn agent_seat(f: &meetings::Fixture) -> AgentSeat {
     let agent = agent_principal(f).await;
-    let binding = meetings::job_binding(&f.pg, f.seeded.tenant_id, None).await;
+    let binding = job_binding(&f.pg, f.seeded.tenant_id).await;
     sqlx::query(
         "UPDATE job_binding
             SET capability_agent_id = $1, executor_kind = 'internal_agent'
@@ -457,7 +520,7 @@ async fn an_agent_seat_records_only_its_own_position_and_response() {
     assert_eq!(refused_position.code, "not_seat_holder");
 
     // Nor for another job binding, even one invited to the same meeting.
-    let other_binding = meetings::job_binding(&f.pg, f.seeded.tenant_id, None).await;
+    let other_binding = job_binding(&f.pg, f.seeded.tenant_id).await;
     meetings::invite(
         &f,
         &meeting_id,
@@ -525,7 +588,7 @@ async fn an_agent_position_holder_owns_that_binding_and_no_other_seat() {
 
     // An active procedure binding (no capability agent), so only the position-holder branch of
     // `agent_owns_participant_tx` can authorize it.
-    let held_binding = meetings::job_binding(&f.pg, tenant, None).await;
+    let held_binding = job_binding(&f.pg, tenant).await;
     sqlx::query(
         "INSERT INTO position
              (tenant_id, chain, scope_kind, holder_user_id, binding_id, title, status)
@@ -584,7 +647,7 @@ async fn an_agent_position_holder_owns_that_binding_and_no_other_seat() {
     assert_eq!(position["stance"], "approve");
 
     // Refused: an open position on another binding is held by someone else.
-    let other_binding = meetings::job_binding(&f.pg, tenant, None).await;
+    let other_binding = job_binding(&f.pg, tenant).await;
     sqlx::query(
         "INSERT INTO position
              (tenant_id, chain, scope_kind, holder_user_id, binding_id, title, status)
@@ -642,7 +705,7 @@ async fn an_agent_position_holder_owns_that_binding_and_no_other_seat() {
 
     // Refused: a closed position held by the agent is not an owned seat either.
     let department = meetings::department(&f.pg, tenant, "Closed seats").await;
-    let closed_binding = meetings::job_binding(&f.pg, tenant, None).await;
+    let closed_binding = job_binding(&f.pg, tenant).await;
     sqlx::query(
         "INSERT INTO position
              (tenant_id, chain, scope_kind, department_id, holder_user_id, binding_id, title,
@@ -740,6 +803,7 @@ async fn a_human_caller_keeps_the_existing_path() {
 fn meeting_event_kinds_and_topics_satisfy_the_outbox_and_topic_scope_grammar() {
     for kind in [
         "meeting.scheduled",
+        "meeting.opened",
         "meeting.invited",
         "meeting.responded",
         "meeting_item.added",

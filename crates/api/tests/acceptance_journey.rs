@@ -66,6 +66,11 @@ const TOKEN: &str = "dev:alice";
 /// The second seeded admin — the distinct approver the requester exclusion requires.
 const REVIEWER_TOKEN: &str = "dev:reviewer";
 
+/// Serialises the two journeys: both bind the process-global
+/// `CONVEYOR_EXTERNAL_INFERENCE_URL` to their own model stub (`copilot::boot`), so running them
+/// concurrently in one test binary would send one journey's model calls to the other's queue.
+static JOURNEY_MODEL_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 fn output(body: &Value) -> &Value {
     body.get("output").unwrap_or(body)
 }
@@ -96,6 +101,7 @@ async fn create_position(
     job_id: Uuid,
     binding_id: Uuid,
     holder_user_id: Option<Uuid>,
+    parent_position_id: Option<Uuid>,
 ) -> Uuid {
     position_create_tx(
         conn,
@@ -113,7 +119,7 @@ async fn create_position(
             work_package_id: None,
             capability_id: None,
             job_id: Some(job_id),
-            parent_position_id: None,
+            parent_position_id,
             holder_user_id,
             binding_id: Some(binding_id),
             title: title.to_owned(),
@@ -443,8 +449,11 @@ async fn fixture() -> Fixture {
         job.id,
         binding.id,
         Some(seeded.user_id),
+        None,
     )
     .await;
+    // `uq_position` is unique on (tenant, chain, scope, job, parent) NULLS NOT DISTINCT; the two
+    // seats share one job and tenant scope, so a distinct parent edge keeps them distinct rows.
     let unbound_seat = create_position(
         &mut tx,
         tenant,
@@ -452,6 +461,7 @@ async fn fixture() -> Fixture {
         job.id,
         draft_binding.id,
         None,
+        Some(seat),
     )
     .await;
     tx.commit().await.expect("commit the seat fixture");
@@ -601,6 +611,7 @@ async fn turn_showing_surface(
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promoted_project() {
+    let _model_env = JOURNEY_MODEL_ENV.lock().await;
     let fx = fixture().await;
     assert_eq!(
         message_counts(&fx.pg, fx.tenant_id).await,
@@ -1980,6 +1991,7 @@ async fn active_lane(running: &copilot::support::Running) -> String {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_conversation_surface_acceptance_journey_promotes_a_programme_request() {
+    let _model_env = JOURNEY_MODEL_ENV.lock().await;
     let fx = fixture().await;
     assert_eq!(
         message_counts(&fx.pg, fx.tenant_id).await,
