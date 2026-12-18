@@ -24,7 +24,7 @@ const REQUEST_ID = "0195f48b-d000-7000-8000-0000000000e2";
 const PROJECT_ID = "0195f48b-d000-7000-8000-0000000000e3";
 const PM_POSITION = "0195f48b-d000-7000-8000-0000000000e4";
 const PGM_POSITION = "0195f48b-d000-7000-8000-0000000000e5";
-const UNKNOWN_POSITION = "0195f48b-d000-7000-8000-0000000000e6";
+const UNKNOWN_POSITION = "f0f0f0f0-d000-7000-8000-0000000000e6";
 const CARD_ID = "0195f48b-d000-7000-8000-0000000000e7";
 const RUN_ID = "0195f48b-d000-7000-8000-0000000000e8";
 const OTHER_CONVERSATION_ID = "0195f48b-d000-7000-8000-0000000000f1";
@@ -272,6 +272,39 @@ test("[four-state][happy] the roster preselects the subject's manager and the li
   );
 });
 
+test("[four-state][happy] a seated conversation's own seat wins over the subject default and is asked without an override", async ({
+  page,
+}) => {
+  const posted: Record<string, unknown>[] = [];
+  await stubRail(page, {
+    agents: ROSTER,
+    // The project subject would default to the project manager; the conversation's own seat is
+    // the programme manager, and the server uses that seat when no position_id override is sent.
+    conversations: [conversationRow({ position_id: PGM_POSITION })],
+    onAsk: (_conversationId, body) => {
+      posted.push(body);
+      return {
+        status: 202,
+        body: {
+          conversation_id: CONVERSATION_ID,
+          card_id: CARD_ID,
+          run_id: RUN_ID,
+          status: "queued",
+        },
+      };
+    },
+  });
+  await page.goto("/copilot");
+  const rail = await selectConversation(page);
+  await expect(rail.getByTestId("chat-recipient")).toHaveValue(PGM_POSITION);
+
+  const composer = rail.getByPlaceholder("Ask the copilot to do something in this tenant.");
+  await composer.fill("Who owns the programme?");
+  await rail.getByTestId("chat-ask-board").click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toEqual({ body: "Who owns the programme?" });
+});
+
 test("[four-state][happy] a programme-scoped project request preselects the programme manager", async ({
   page,
 }) => {
@@ -283,7 +316,8 @@ test("[four-state][happy] a programme-scoped project request preselects the prog
         title: "Programme intake",
         subject_kind: "project_request",
         subject_id: REQUEST_ID,
-        position_id: PGM_POSITION,
+        // Unseated: the roster's scope_kind default must select the programme manager.
+        position_id: null,
       }),
     ],
   });

@@ -168,7 +168,18 @@ test("@verify=S6.9 [four-state][error] a transient stream failure retries withou
         body: STREAM_FRAME_BODY,
       });
     }
-    return route.fallback();
+    // The finite doubled body ends and the client reconnects: keep the reconnect on the route
+    // double as a transient 503 instead of falling through to the real server.
+    return route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "overloaded",
+        title: "Service Unavailable",
+        status: 503,
+        detail: "event stream temporarily overloaded",
+      }),
+    });
   });
 
   await openRailConversation(page);
@@ -198,7 +209,20 @@ test("@verify=S6.10 [four-state][happy] a live SSE frame refreshes the rail read
   await page.route("**/api/events*", async (route) => {
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
     if (!topics.includes(`conversation:${CONVERSATION_ID}`)) return route.fallback();
-    if (framesSent) return route.fallback();
+    if (framesSent) {
+      // The finite doubled body ends and the client reconnects: keep the reconnect on the route
+      // double as a transient 503 instead of falling through to the real server.
+      return route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "overloaded",
+          title: "Service Unavailable",
+          status: 503,
+          detail: "event stream temporarily overloaded",
+        }),
+      });
+    }
     framesSent = true;
     await frameGate;
     return route.fulfill({

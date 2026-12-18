@@ -120,17 +120,75 @@ pub fn default_recipient_job_key(
 }
 
 /// The roster position the subject preselects: the first agent whose `job_key` is the default
-/// manager for the subject. `None` when the roster has no such conversational seat.
+/// manager for the subject. When the subject names an informative scope (a project or programme
+/// id, or a project request's `scope_kind`), an agent serving that scope is preferred over the
+/// first matching manager; a tenant-wide seat stays the fallback. `None` when the roster has no
+/// such conversational seat.
 pub fn default_recipient_position(
     agents: &[Agent],
     subject_kind: Option<&str>,
+    subject_id: Option<&str>,
     scope_kind: Option<&str>,
 ) -> Option<String> {
     let job_key = default_recipient_job_key(subject_kind, scope_kind)?;
-    agents
-        .iter()
-        .find(|agent| agent.job_key == job_key && !agent.position_id.trim().is_empty())
-        .map(|agent| agent.position_id.clone())
+    let mut fallback = None;
+    for agent in agents {
+        if agent.job_key != job_key || agent.position_id.trim().is_empty() {
+            continue;
+        }
+        if agent_scope_matches(agent, subject_kind, subject_id, scope_kind) {
+            return Some(agent.position_id.clone());
+        }
+        if fallback.is_none() {
+            fallback = Some(agent.position_id.clone());
+        }
+    }
+    fallback
+}
+
+/// Whether a roster agent serves the subject's informative scope. A `tenant` scope is the
+/// fallback, never a specific match; a project request has no subject row id in the scope, so
+/// only its `scope_kind` is compared.
+fn agent_scope_matches(
+    agent: &Agent,
+    subject_kind: Option<&str>,
+    subject_id: Option<&str>,
+    scope_kind: Option<&str>,
+) -> bool {
+    let Some(scope) = agent.scope.as_object() else {
+        return false;
+    };
+    let kind = scope
+        .get("kind")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or_default();
+    if kind.is_empty() || kind == "tenant" {
+        return false;
+    }
+    let scope_id = scope
+        .get("id")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|id| !id.is_empty());
+    match subject_kind {
+        Some("project") => {
+            kind == "project"
+                && matches!(
+                    (scope_id, subject_id),
+                    (Some(left), Some(right)) if left == right
+                )
+        }
+        Some("programme") => {
+            kind == "programme"
+                && matches!(
+                    (scope_id, subject_id),
+                    (Some(left), Some(right)) if left == right
+                )
+        }
+        Some("project_request") => matches!(scope_kind, Some(expected) if kind == expected),
+        _ => false,
+    }
 }
 
 /// The hydrated surface returned by `GET /api/copilot/conversations/{id}/surface`
@@ -689,9 +747,13 @@ pub fn ChatRail() -> impl IntoView {
         }
     });
 
-    // S7.1: preselect the subject's default manager while the user has not overridden the
-    // recipient picker. The roster is matched by `job_key`; a project_request resolves its
-    // manager from the request's `scope_kind`.
+    // S7.1: preselect the recipient while the user has not overridden the picker. A selected
+    // conversation's own `position_id` wins first: that is the seat the server uses for Ask via
+    // board when no override is sent, so the visible recipient matches the asked seat. Otherwise
+    // the subject's default manager is selected by `job_key` (preferring an agent serving the
+    // subject's informative scope); a project_request resolves its manager from the request's
+    // `scope_kind`. A roster read error clears a stale recipient so a seat from a previous route
+    // cannot be sent.
     Effect::new(move |_| {
         if recipient_touched.get() {
             return;
@@ -704,22 +766,45 @@ pub fn ChatRail() -> impl IntoView {
             Some(Ok(page)) => selected_conversation(page, selected.as_deref()),
             _ => None,
         };
-        let subject_kind = route
-            .as_ref()
-            .map(|subject| subject.kind.to_owned())
-            .or_else(|| conversation.and_then(|row| row.subject_kind.clone()));
-        let scope_kind = match subject_kind.as_deref() {
-            Some("project_request") => request_scope.get().flatten(),
-            _ => None,
+        let agents_state = agents.get();
+        let agents_page = match &agents_state {
+            Some(Ok(page)) => page,
+            Some(Err(_)) => {
+                let current = recipient.get_untracked();
+                if !current.is_empty() {
+                    recipient.set(String::new());
+                }
+                return;
+            }
+            None => return,
         };
-        let Some(Ok(agents_page)) = agents.get() else {
-            return;
+        let conversation_seat = conversation
+            .and_then(|row| row.position_id.as_deref())
+            .map(str::trim)
+            .filter(|seat| !seat.is_empty())
+            .map(str::to_owned);
+        let desired = if let Some(seat) = conversation_seat {
+            Some(seat)
+        } else {
+            let subject_kind = route
+                .as_ref()
+                .map(|subject| subject.kind.to_owned())
+                .or_else(|| conversation.and_then(|row| row.subject_kind.clone()));
+            let subject_id = route
+                .as_ref()
+                .and_then(|subject| subject.id.clone())
+                .or_else(|| conversation.and_then(|row| row.subject_id.clone()));
+            let scope_kind = match subject_kind.as_deref() {
+                Some("project_request") => request_scope.get().flatten(),
+                _ => None,
+            };
+            default_recipient_position(
+                &agents_page.agents,
+                subject_kind.as_deref(),
+                subject_id.as_deref(),
+                scope_kind.as_deref(),
+            )
         };
-        let desired = default_recipient_position(
-            &agents_page.agents,
-            subject_kind.as_deref(),
-            scope_kind.as_deref(),
-        );
         let current = recipient.get_untracked();
         match desired {
             Some(position_id) => {
@@ -937,6 +1022,7 @@ pub fn ChatRail() -> impl IntoView {
             {
                 Ok(value) => {
                     draft.set(String::new());
+                    ask_state.set(None);
                     ctx.chat_proposal.set(
                         value
                             .get("proposal_id")

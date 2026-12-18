@@ -526,7 +526,8 @@ fn SurfaceCanvas(
 /// * `approve`/`reject`/`answer` return the decided `approval` (`ApprovalOut`): its `status`
 ///   distinguishes a recorded terminal decision (`approved` / `rejected`, state
 ///   `decision-recorded`) from a dual-control quorum still pending (`pending` with `approvals`
-///   of `required_decisions`, state `quorum-pending`).
+///   of `required_decisions`, state `quorum-pending`) and from an approval that can no longer be
+///   decided (`voided`, state `approval-voided`; `expired`, state `approval-expired`).
 fn decision_summary(value: &Value) -> (String, &'static str) {
     if let Some(request) = value
         .get("project_request")
@@ -575,6 +576,8 @@ fn decision_summary(value: &Value) -> (String, &'static str) {
                 "Decision recorded · rejected".to_owned(),
                 "decision-recorded",
             ),
+            "voided" => ("Approval voided".to_owned(), "approval-voided"),
+            "expired" => ("Approval expired".to_owned(), "approval-expired"),
             "" => ("Decision recorded.".to_owned(), "decision-recorded"),
             other => (
                 format!("Decision recorded · status {other}"),

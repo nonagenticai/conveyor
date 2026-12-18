@@ -471,6 +471,64 @@ test("@verify=S7.3.5 [four-state][happy] a dual-control first decision leaves th
   await expect(page.getByTestId("surface-notice")).toHaveCount(0);
 });
 
+test("@verify=S7.3.12 [four-state][happy] a voided approval returns a distinct approval-voided state", async ({
+  page,
+}) => {
+  await stubCopilot(page, {
+    conversations: [approvalConversation()],
+    surface: () => ({ status: 200, surface: approvalEnvelope() }),
+  });
+  await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
+    route.fulfill(
+      decisionResult("approve", {
+        gate: "portal.definition",
+        status: "voided",
+        approvals: 0,
+        required_decisions: 1,
+      }),
+    ),
+  );
+
+  await page.goto("/approvals");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+
+  const status = page.getByTestId("surface-status");
+  await expect(status).toContainText("Approval voided");
+  await expect(status).toHaveAttribute("data-state", "approval-voided");
+  await expect(page.getByTestId("surface-notice")).toHaveCount(0);
+});
+
+test("@verify=S7.3.13 [four-state][happy] an expired approval returns a distinct approval-expired state", async ({
+  page,
+}) => {
+  await stubCopilot(page, {
+    conversations: [approvalConversation()],
+    surface: () => ({ status: 200, surface: approvalEnvelope() }),
+  });
+  await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
+    route.fulfill(
+      decisionResult("approve", {
+        gate: "portal.definition",
+        status: "expired",
+        approvals: 0,
+        required_decisions: 1,
+      }),
+    ),
+  );
+
+  await page.goto("/approvals");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+
+  const status = page.getByTestId("surface-status");
+  await expect(status).toContainText("Approval expired");
+  await expect(status).toHaveAttribute("data-state", "approval-expired");
+  await expect(page.getByTestId("surface-notice")).toHaveCount(0);
+});
+
 test("@verify=S7.3.6 [four-state][happy] a clarification question surface answers with its declared fields", async ({
   page,
 }) => {
