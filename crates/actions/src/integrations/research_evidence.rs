@@ -730,10 +730,19 @@ pub async fn capture_static(
     };
     let status = response.status();
     let body: Value = response.json().await.unwrap_or(Value::Null);
-    if !status.is_success() || body.get("error").is_some() {
+    // The webscraper's success shape carries `"error": null`; only a present non-null error is a
+    // refusal. JSON `null` is not an error value, and the HTTP status still gates the response.
+    let error = body.get("error").filter(|error| !error.is_null());
+    if !status.is_success() || error.is_some() {
+        let detail = error
+            .map(|error| match error.as_str() {
+                Some(text) => format!(": {text}"),
+                None => format!(": {error}"),
+            })
+            .unwrap_or_default();
         return CaptureResult::Unavailable {
             reason: format!(
-                "the webscraper refused {url:?} (HTTP {status}); no substituted source was recorded"
+                "the webscraper refused {url:?} (HTTP {status}){detail}; no substituted source was recorded"
             ),
         };
     }
