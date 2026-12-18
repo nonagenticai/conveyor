@@ -1,6 +1,6 @@
 {
   "files": {
-    "crates/actions/tests/coding_jobs.rs": "b9c907052b5959fe6864affb320484571de673cfce13bfbef100e17bc1ebcbe2",
+    "crates/actions/tests/coding_jobs.rs": "f1e6995c92bc60f1035993988e38d3b68774ca437743945e64236d09ec9f593b",
     "crates/actions/tests/coding_workspaces.rs": "63f5d0910e571b4b44d8c1653bda48451693f546602ed52d64ffc62d2d22d487"
   },
   "project": "CODING-DRILL",
