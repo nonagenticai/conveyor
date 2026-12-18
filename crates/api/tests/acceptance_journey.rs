@@ -612,68 +612,14 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
     let worker_config = copilot::support::config(&fx.pg);
 
     // ── the definition meeting's board and active lane (cards.create needs a lane) ───────
-    let (status, created) = running
-        .invoke(
-            "projects.create",
-            TOKEN,
-            json!({
-                "title": format!("Definition board {}", Uuid::now_v7().simple()),
-                "project_type_code": "delivery",
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(
-        status, 201,
-        "create the definition board's project: {created}"
-    );
-    let board_project_id = output(&created)["id"]
-        .as_str()
-        .expect("project id")
-        .to_owned();
-    let (status, view) = running
-        .invoke(
-            "projects.get",
-            TOKEN,
-            json!({"id": board_project_id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "read the project: {view}");
-    let board_id = output(&view)["boards"][0]["id"]
-        .as_str()
-        .expect("board id")
-        .to_owned();
-    let (status, board) = running
-        .invoke(
-            "boards.get",
-            TOKEN,
-            json!({"id": board_id}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "read the board: {board}");
-    let list_id = output(&board)["lists"]
-        .as_array()
-        .expect("the board's lanes")
-        .iter()
-        .find(|row| row["list"]["kind"] == "active")
-        .expect("an active lane")["list"]["id"]
-        .as_str()
-        .expect("lane id")
-        .to_owned();
+    let list_id = active_lane(&running).await;
 
     // ── 1. project_requests.create ──────────────────────────────────────────────────────
-    // The request names no `requested_by`; the clarification question is raised below through
-    // `project_requests.clarify` by the distinct reviewer (`dev:reviewer`), so the requesting
-    // principal of the question approval is not the manager-seat user who answers it on the
-    // question surface (separation of duties refuses the approver == requester).
+    // `requested_by` is the requesting user (`fx.user_id`, the manager seat's holder). The
+    // clarification question is raised below through `project_requests.clarify` by the distinct
+    // reviewer (`dev:reviewer`); separation of duties keys off the question approval's
+    // `approval.requested_by` (the clarify caller — requests.rs:759), not the request owner, so
+    // the requesting user who answers it on the question surface is allowed to decide.
     let (status, created) = running
         .invoke(
             "project_requests.create",
@@ -682,6 +628,7 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
                 "external_ref": format!("REQ-{}", Uuid::now_v7().simple()),
                 "external_origin": "test",
                 "payload": {"title": "Customer portal"},
+                "requested_by": fx.user_id.to_string(),
                 "scope_kind": "project",
             }),
             None,
@@ -691,6 +638,11 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
         .await;
     assert_eq!(status, 201, "create the project request: {created}");
     let request_out = output(&created).clone();
+    assert_eq!(
+        request_out["requested_by"],
+        json!(fx.user_id.to_string()),
+        "the request records its requesting user: {request_out}"
+    );
     let request_id: Uuid = request_out["id"]
         .as_str()
         .expect("request id")
@@ -955,6 +907,11 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
         clarified_out["target"],
         format!("project_request:{request_id}"),
         "{clarified}"
+    );
+    assert_eq!(
+        clarified_out["requested_by"],
+        json!(fx.reviewer_id.to_string()),
+        "the approval is requested by the clarify caller, not the request owner: {clarified}"
     );
     let clarify_id: Uuid = clarified_out["id"]
         .as_str()
@@ -2182,6 +2139,16 @@ async fn the_conversation_surface_acceptance_journey_promotes_a_programme_reques
             status, "succeeded",
             "run {run_id} succeeds under the stub provider: {class:?} {message:?}"
         );
+        let documents: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM document
+              WHERE tenant_id = $1 AND meta->>'run_id' = $2",
+        )
+        .bind(fx.tenant_id)
+        .bind(run_id.to_string())
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("count the contribution documents");
+        assert_eq!(documents, 1, "run {run_id} wrote one draft document");
     }
 
     // ── 5. definition_synthesize: programme assets, pending approval, outputs ───────────

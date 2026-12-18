@@ -431,7 +431,9 @@ def meta_convenes(meta, types: list[str]) -> bool:
     `meta.convener_meeting_types` is canonical. Only when that key is absent does the store fall
     back to the legacy `meta.authority` spelling (a string/array naming the meeting type too);
     once `convener_meeting_types` is present it is authoritative and `authority` is ignored for
-    convening. Meeting-type names are compared trimmed (CD-5.7).
+    convening. Meeting-type names are compared trimmed on both sides (CD-5.7), and a blank or
+    non-string looked-up kind never convenes — not even under the `*` wildcard (the store rejects
+    it before the wildcard check).
     """
     if not isinstance(meta, dict):
         return False
@@ -441,10 +443,15 @@ def meta_convenes(meta, types: list[str]) -> bool:
         named = _meta_named_types(meta.get("authority"))
     if named is None:
         return False
-    return all(
-        isinstance(kind, str) and (kind.strip() in named or "*" in named)
-        for kind in types
-    )
+    for kind in types:
+        if not isinstance(kind, str):
+            return False
+        key = kind.strip()
+        if not key:
+            return False
+        if key not in named and "*" not in named:
+            return False
+    return True
 
 
 def merged_convener_meta(meta, types: list[str]) -> dict:
@@ -452,9 +459,14 @@ def merged_convener_meta(meta, types: list[str]) -> dict:
 
     Other meta keys (including the run-action `authority` allowlist) are preserved untouched.
     The canonical `convener_meeting_types` list unions, in deterministic order and without
-    duplicates: the existing `convener_meeting_types` (string or list shape, trimmed), the
-    meeting-type names a legacy binding encoded in `meta.authority` (CD-5.8), and the declared
-    `types`.
+    duplicates: the existing `convener_meeting_types` (string or list shape, trimmed) and the
+    declared `types`.
+
+    Authority alignment with the store (`binding_convenes`): a present canonical
+    `convener_meeting_types` key is authoritative, so the legacy meeting-type names spelled in
+    `meta.authority` are harvested (CD-5.8) only when the canonical key is absent. A dual-key
+    binding keeps exactly its canonical list and is never widened by `meta.authority` (which
+    stays untouched in the meta).
     """
     merged = dict(meta) if isinstance(meta, dict) else {}
     unioned: list[str] = []
@@ -472,8 +484,9 @@ def merged_convener_meta(meta, types: list[str]) -> dict:
     elif isinstance(raw, list):
         for value in raw:
             add(value)
-    for name in _legacy_meeting_type_names(merged.get("authority")):
-        add(name)
+    if "convener_meeting_types" not in merged:
+        for name in _legacy_meeting_type_names(merged.get("authority")):
+            add(name)
     if isinstance(types, str):
         add(types)
     elif isinstance(types, list):

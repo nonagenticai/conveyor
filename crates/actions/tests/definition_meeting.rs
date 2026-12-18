@@ -447,6 +447,39 @@ async fn hydrate(
     document
 }
 
+/// The exact deliverable rows of a hydrated `outputs` surface: `(title, meta, note)` per
+/// deliverable in list order. `meta` is the emitted kind/status caption (`expected` when no kind).
+fn outputs_deliverable_rows(document: &Value) -> Vec<(String, String, Option<String>)> {
+    let components = document["createSurface"]["components"]
+        .as_array()
+        .expect("outputs surface components");
+    let text = |id: &str| -> Option<String> {
+        components
+            .iter()
+            .find(|component| component["id"].as_str() == Some(id))
+            .and_then(|component| component["text"].as_str())
+            .map(str::to_owned)
+    };
+    let list = components
+        .iter()
+        .find(|component| component["id"].as_str() == Some("deliverables"))
+        .expect("outputs surface lists its deliverables");
+    let children = list["children"].as_array().expect("deliverable child ids");
+    children
+        .iter()
+        .enumerate()
+        .map(|(index, child)| {
+            let prefix = child.as_str().expect("deliverable component id");
+            assert_eq!(prefix, format!("deliverable-{index}"));
+            (
+                text(&format!("{prefix}-title")).expect("deliverable title"),
+                text(&format!("{prefix}-meta")).expect("deliverable status"),
+                text(&format!("{prefix}-note")),
+            )
+        })
+        .collect()
+}
+
 /// A stub inference router answering one short assistant message.
 async fn stub_router() -> String {
     let models: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -2360,20 +2393,28 @@ async fn promoted_programme_outputs_surface_returns_the_linked_request_outputs()
     )
     .await
     .expect("the promoted programme's outputs surface hydrates");
-    let outputs_text = outputs_surface.to_string();
-    assert!(
-        outputs_text.contains(&programme_name),
+    let outputs_title = outputs_surface["createSurface"]["components"]
+        .as_array()
+        .expect("outputs surface components")
+        .iter()
+        .find(|component| component["id"].as_str() == Some("title"))
+        .and_then(|component| component["text"].as_str());
+    assert_eq!(
+        outputs_title,
+        Some(programme_name.as_str()),
         "the outputs surface titles the programme: {outputs_surface}"
     );
-    for title in ["Business case", "Delivery plan"] {
-        assert!(
-            outputs_text.contains(title),
-            "the programme outputs surface lists {title:?}: {outputs_surface}"
-        );
-    }
-    assert!(
-        !outputs_text.contains("No deliverables yet."),
-        "the linked request's outputs are not empty: {outputs_surface}"
+    assert_eq!(
+        outputs_deliverable_rows(&outputs_surface),
+        vec![
+            (
+                "Business case".to_owned(),
+                "expected".to_owned(),
+                Some("one page".to_owned()),
+            ),
+            ("Delivery plan".to_owned(), "expected".to_owned(), None),
+        ],
+        "the programme outputs surface lists the linked request's exact deliverables: {outputs_surface}"
     );
 
     // `surfaces.show` returns the validated outputs pointer for the programme subject.
@@ -2401,13 +2442,18 @@ async fn promoted_programme_outputs_surface_returns_the_linked_request_outputs()
     )
     .await
     .expect("the request outputs surface hydrates");
-    let request_outputs_text = request_outputs.to_string();
-    for title in ["Business case", "Delivery plan"] {
-        assert!(
-            request_outputs_text.contains(title),
-            "the request outputs surface still lists {title:?}: {request_outputs}"
-        );
-    }
+    assert_eq!(
+        outputs_deliverable_rows(&request_outputs),
+        vec![
+            (
+                "Business case".to_owned(),
+                "expected".to_owned(),
+                Some("one page".to_owned()),
+            ),
+            ("Delivery plan".to_owned(), "expected".to_owned(), None),
+        ],
+        "the request outputs surface still lists the exact requested deliverables: {request_outputs}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

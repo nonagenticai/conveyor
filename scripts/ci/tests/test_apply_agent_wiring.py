@@ -554,6 +554,25 @@ class ConvenerMetaTests(unittest.TestCase):
         self.assertFalse(WIRING.meta_convenes(None, ["project_definition"]))
         self.assertFalse(WIRING.meta_convenes({"authority": 7}, ["project_definition"]))
 
+    def test_meta_convenes_rejects_blank_or_non_string_types_even_with_wildcard(self) -> None:
+        """@verify: the store rejects a blank looked-up kind before the wildcard check."""
+        for meta in [
+            {"convener_meeting_types": "*"},
+            {"convener_meeting_types": ["*"]},
+            {"convener_meeting_types": "project_definition"},
+            {"authority": "*"},
+        ]:
+            for kind in ["", "   ", None, 7]:
+                with self.subTest(meta=meta, kind=kind):
+                    self.assertFalse(WIRING.meta_convenes(meta, [kind]))
+        # One blank kind in the list fails the whole check, even when the rest match.
+        self.assertFalse(
+            WIRING.meta_convenes(
+                {"convener_meeting_types": "*"},
+                ["project_definition", "   "],
+            )
+        )
+
     def test_meta_convenes_legacy_authority_fallback(self) -> None:
         """@verify: legacy `meta.authority` names the meeting type only when canonical is absent."""
         self.assertTrue(
@@ -706,7 +725,16 @@ class ConvenerMetaTests(unittest.TestCase):
                 "project_definition",
             ],
         )
-        # Deterministic order: existing canonical, then legacy authority names, then declared.
+        # Deterministic order when canonical is absent: legacy authority names, then declared.
+        self.assertEqual(
+            WIRING.merged_convener_meta({"authority": " programme_definition "}, ["project_definition"]),
+            {
+                "convener_meeting_types": ["programme_definition", "project_definition"],
+                "authority": " programme_definition ",
+            },
+        )
+        # When canonical is present it is authoritative: legacy authority names are NOT harvested,
+        # preserving order existing canonical then declared.
         self.assertEqual(
             WIRING.merged_convener_meta(
                 {
@@ -716,35 +744,68 @@ class ConvenerMetaTests(unittest.TestCase):
                 ["project_definition"],
             ),
             {
-                "convener_meeting_types": [
-                    "other_meeting",
-                    "programme_definition",
-                    "project_definition",
-                ],
+                "convener_meeting_types": ["other_meeting", "project_definition"],
                 "authority": " programme_definition ",
             },
         )
-        # Legacy wildcard authority is carried into the canonical wildcard.
+        # Legacy wildcard authority (canonical absent) is carried into the canonical wildcard.
         self.assertEqual(
             WIRING.merged_convener_meta({"authority": "*"}, ["project_definition"]),
             {"authority": "*", "convener_meeting_types": ["*", "project_definition"]},
         )
 
+    def test_merged_convener_meta_canonical_list_is_not_widened_by_legacy_authority(self) -> None:
+        """@verify: a dual-key binding keeps only its canonical list (authority: "*" ignored)."""
+        self.assertEqual(
+            WIRING.merged_convener_meta(
+                {
+                    "convener_meeting_types": ["project_definition"],
+                    "authority": "*",
+                },
+                ["project_definition"],
+            ),
+            {
+                "convener_meeting_types": ["project_definition"],
+                "authority": "*",
+            },
+        )
+        # A present-but-empty canonical list still blocks the legacy wildcard harvest.
+        merged_empty = WIRING.merged_convener_meta(
+            {"convener_meeting_types": [], "authority": "*"},
+            ["project_definition"],
+        )
+        self.assertEqual(
+            merged_empty,
+            {"convener_meeting_types": ["project_definition"], "authority": "*"},
+        )
+        self.assertFalse(WIRING.meta_convenes(merged_empty, ["unrelated_meeting"]))
+
     def test_script_produced_meta_and_hand_written_padded_meta_convene(self) -> None:
         """@verify: script-produced (merged) and hand-written padded meta convene (CD-5.7)."""
         produced = WIRING.merged_convener_meta(
-            {
-                "authority": ["cards.create", " programme_definition "],
-                "convener_meeting_types": [" project_definition "],
-            },
+            {"authority": ["cards.create", " programme_definition "]},
             ["project_definition"],
         )
         self.assertEqual(
             produced["convener_meeting_types"],
-            ["project_definition", "programme_definition"],
+            ["programme_definition", "project_definition"],
         )
         self.assertTrue(WIRING.meta_convenes(produced, ["project_definition", "programme_definition"]))
         self.assertFalse(WIRING.meta_convenes(produced, ["unrelated_meeting"]))
+        produced_canonical = WIRING.merged_convener_meta(
+            {"convener_meeting_types": [" project_definition "]},
+            [" programme_definition "],
+        )
+        self.assertEqual(
+            produced_canonical["convener_meeting_types"],
+            ["project_definition", "programme_definition"],
+        )
+        self.assertTrue(
+            WIRING.meta_convenes(
+                produced_canonical,
+                ["project_definition", " programme_definition "],
+            )
+        )
         # Hand-written padded meta (canonical list and legacy authority) stays accepted.
         hand_written = {
             "convener_meeting_types": [" project_definition ", "  programme_definition"],
@@ -892,6 +953,33 @@ class ApplyConvenerWiringTests(unittest.TestCase):
         )
         self.assertEqual(recorded[0]["status"], "pending_activation")
         self.assertEqual(recorded[0]["supersedes"], "binding-legacy")
+
+    def test_successor_does_not_harvest_legacy_wildcard_when_canonical_list_is_present(self) -> None:
+        fake = FakeConvener(
+            convener_jobs(),
+            [
+                convener_binding(
+                    "binding-dual",
+                    meta={
+                        "authority": "*",
+                        "convener_meeting_types": ["other_meeting"],
+                    },
+                )
+            ],
+        )
+
+        recorded = wire(fake)
+
+        create = next(payload for action, payload in fake.calls if action == "job_bindings.create")
+        self.assertEqual(
+            create["meta"],
+            {
+                "authority": "*",
+                "convener_meeting_types": ["other_meeting", "project_definition"],
+            },
+        )
+        self.assertEqual(recorded[0]["status"], "pending_activation")
+        self.assertEqual(recorded[0]["supersedes"], "binding-dual")
 
     def test_no_active_binding_is_recorded_without_inventing_one(self) -> None:
         fake = FakeConvener(
