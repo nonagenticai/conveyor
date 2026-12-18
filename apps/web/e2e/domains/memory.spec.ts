@@ -3,11 +3,19 @@ import { expect, test } from "../fixture";
 import { createBoardCard, invoke } from "../helpers";
 
 // conveyor#1966 P1 — the memory domain: the write action and the workbench recall are the same
-// row. `memory.remember` is the only writer; `memory.recall` returns the hot rows (the record)
-// before any derived digest.
+// row. `memory.remember` writes a hot row; the record lifecycle actions (`memory.record_supersede`,
+// `memory.record_exclude`, `memory.record_expire`) curate it, `memory.digest_rebuild` derives the
+// digest from it, and the card handoff (`cards.assign`) writes its note through the same
+// `remember_tx`; `memory.recall` returns the hot rows (the record) before any derived digest.
 
 type MemoryOut = { id: string; card_id: string; body: string; kind: string; source: string };
-type RecallOut = { hot: MemoryOut[]; cold: unknown[]; degraded: boolean };
+type RecallOut = {
+  hot: MemoryOut[];
+  cold: unknown[];
+  degraded: boolean;
+  truncated: boolean;
+  warnings: string[];
+};
 
 test("@verify=D1.memory.1 a remembered fact is recalled for its card", async ({ page, request }) => {
   const stamp = Date.now();
@@ -38,4 +46,7 @@ test("@verify=D1.memory.1 a remembered fact is recalled for its card", async ({ 
   });
   expect(recalled.hot.map((row) => row.id)).toContain(written.id);
   expect(recalled.hot.map((row) => row.body)).toContain(fact);
+  expect(recalled.degraded).toBe(false);
+  expect(recalled.truncated).toBe(false);
+  expect(recalled.warnings).toEqual([]);
 });

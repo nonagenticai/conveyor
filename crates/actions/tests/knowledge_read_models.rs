@@ -14,7 +14,9 @@ use axum::Json;
 use axum::routing::get;
 use conveyor_domain::TenantId;
 use conveyor_domain::executor::ExecutorKind;
+use conveyor_domain::prompt::MemorySelector;
 use conveyor_store::begin_scoped;
+use conveyor_store::memory::select_for_prompt_with_manifest_tx;
 use conveyor_store::organisation::{
     NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx, job_create_tx,
     job_release_publish_tx,
@@ -1102,6 +1104,17 @@ async fn record_expire_records_the_reason_in_meta_and_event_and_sets_valid_from(
     assert_eq!(events[0]["action"], "memory.record_expire", "{events:?}");
     assert_eq!(events[0]["memory_id"], record_id.to_string(), "{events:?}");
     assert_eq!(events[0]["reason"], "scheduled validity", "{events:?}");
+    let event_from = chrono::DateTime::parse_from_rfc3339(
+        events[0]["valid_from"]
+            .as_str()
+            .expect("the event's valid_from is a string"),
+    )
+    .expect("the event's valid_from is rfc3339")
+    .with_timezone(&chrono::Utc);
+    assert_eq!(
+        event_from, valid_from,
+        "the event records the resulting valid_from: {events:?}"
+    );
 }
 
 /// MEM-1: `memory.record_expire` refuses a lesson with the 422 `invalid_input` refusal naming the
@@ -2587,6 +2600,459 @@ async fn remember_names_blank_client_key_client_key_taken_and_foreign_project_ru
     .expect("memory rows");
     tx.commit().await.expect("commit");
     assert_eq!(rows, 1, "only the first keyed fact was written");
+}
+
+/// MEM-1 follow-up: `memory.remember` cannot supersede a derived digest row; the refusal is a
+/// 422 `invalid_input` and the digest remains the card's active leaf.
+#[tokio::test]
+async fn remember_refuses_to_supersede_a_digest_row() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the fact behind the digest", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let digest_id = Uuid::parse_str(&text(output(&body), "digest_id")).expect("digest id");
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "body": "trying to replace a digest",
+                "kind": "fact",
+                "supersedes_id": digest_id
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("digest")),
+        "the refusal names the digest row: {body}"
+    );
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let latest = conveyor_store::memory::latest_digest_id_tx(
+        &mut tx,
+        seeded.tenant,
+        card_uuid,
+        chrono::Utc::now(),
+    )
+    .await
+    .expect("latest digest");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        latest,
+        Some(digest_id),
+        "the digest remains the active leaf"
+    );
+    assert_eq!(digest_row_count(&pg, seeded.tenant, card_uuid).await, 1);
+    let memory_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(card_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("memory rows");
+    assert_eq!(memory_rows, 1, "the refused remember wrote no row");
+}
+
+/// MEM-1 follow-up: `memory.record_expire` refuses an empty or inverted validity window
+/// (`valid_from >= valid_until`) with 422 `invalid_input` and leaves the record unchanged.
+#[tokio::test]
+async fn record_expire_refuses_an_inverted_or_empty_validity_window() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a claim with a valid window", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+
+    let now = chrono::Utc::now().timestamp();
+    let at = |offset: i64| {
+        chrono::DateTime::<chrono::Utc>::from_timestamp(now + offset, 0).expect("timestamp")
+    };
+    for (from, until) in [(at(3600), at(3600)), (at(7200), at(3600))] {
+        let (status, body) = running
+            .invoke(
+                "memory.record_expire",
+                TOKEN,
+                json!({
+                    "record_id": record_id,
+                    "valid_from": from.to_rfc3339(),
+                    "valid_until": until.to_rfc3339(),
+                    "reason": "invalid window"
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(body["type"], "invalid_input", "{body}");
+        assert_eq!(body["errors"][0]["field"], "valid_from", "{body}");
+        assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+    }
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_get",
+            TOKEN,
+            json!({"record_id": record_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let record = &output(&body)["record"];
+    assert_eq!(record["status"], "active", "{record}");
+    assert!(
+        record["validity"]["valid_until"].is_null(),
+        "the validity window is unchanged: {record}"
+    );
+    assert_eq!(record["body"], "a claim with a valid window", "{record}");
+}
+
+/// The `memory.records_list` status filter is a closed vocabulary: an unknown value is a 422
+/// field error and every valid lifecycle status is accepted.
+#[tokio::test]
+async fn records_list_refuses_an_unknown_status_filter() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a fact for the status filter", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.records_list",
+            TOKEN,
+            json!({"status": "bogus"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "status", "{body}");
+    assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+    assert!(
+        body["errors"][0]["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("bogus")),
+        "{body}"
+    );
+
+    for status_filter in [
+        "active",
+        "superseded",
+        "excluded",
+        "expired",
+        "not_yet_valid",
+        "proposed",
+        "reviewed",
+        "promoted",
+        "rejected",
+    ] {
+        let (status, body) = running
+            .invoke(
+                "memory.records_list",
+                TOKEN,
+                json!({"card_id": card, "status": status_filter}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{status_filter}: {body}");
+    }
+}
+
+/// `memory.digest_rebuild` refuses an unknown card with 404 and an empty card's unconfirmed
+/// write with 422 (writing requires both `dry_run: false` and `confirm: true`).
+#[tokio::test]
+async fn digest_rebuild_refuses_an_unknown_card_and_an_unconfirmed_empty_card_write() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let missing = Uuid::now_v7();
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": missing}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], "not_found", "{body}");
+
+    for input in [
+        json!({"card_id": card, "dry_run": false}),
+        json!({"card_id": card, "dry_run": false, "confirm": false}),
+    ] {
+        let (status, body) = running
+            .invoke("memory.digest_rebuild", TOKEN, input, None, None, None)
+            .await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(body["type"], "invalid_input", "{body}");
+    }
+}
+
+/// `memory.record_supersede` refuses a lesson (it has the lesson lifecycle) with 422
+/// `invalid_input` and a blank reason with 422 `invalid_value`.
+#[tokio::test]
+async fn record_supersede_refuses_a_lesson_and_a_blank_reason() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "a record to correct", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let record_id = Uuid::parse_str(&text(output(&body), "id")).expect("record id");
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({"record_id": record_id, "body": "a corrected record", "reason": "   "}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert_eq!(body["errors"][0]["field"], "reason", "{body}");
+    assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+
+    let lesson_id: Uuid = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO lesson (tenant_id, statement, state, source)
+             VALUES ($1, 'a lesson record', 'proposed', 'propose') RETURNING id",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&mut *tx)
+        .await
+        .expect("lesson");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({
+                "record_id": lesson_id,
+                "body": "a successor to a lesson",
+                "reason": "lessons use the lesson lifecycle"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("is a lesson")),
+        "the refusal names the lesson lifecycle: {body}"
+    );
+}
+
+/// The prompt manifest explains a superseded row as excluded/superseded (while `records_list`
+/// keeps both rows) and an expired row as excluded/expired after the lifecycle actions.
+#[tokio::test]
+async fn manifest_explains_superseded_and_expired_memory_after_lifecycle_actions() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+    let card_uuid = Uuid::parse_str(&card).expect("card uuid");
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "the original claim", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let original = Uuid::parse_str(&text(output(&body), "id")).expect("original id");
+    let (status, body) = running
+        .invoke(
+            "memory.record_supersede",
+            TOKEN,
+            json!({
+                "record_id": original,
+                "body": "the corrected claim",
+                "reason": "new evidence"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let successor = Uuid::parse_str(&text(output(&body), "id")).expect("successor id");
+
+    let selector = MemorySelector {
+        include_digest: false,
+        ..MemorySelector::default()
+    };
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let selection =
+        select_for_prompt_with_manifest_tx(&mut tx, seeded.tenant, card_uuid, &selector)
+            .await
+            .expect("prompt selection");
+    tx.commit().await.expect("commit");
+    let line_ids: Vec<Uuid> = selection.lines.iter().map(|line| line.id).collect();
+    assert_eq!(
+        line_ids,
+        vec![successor],
+        "only the successor is selected: {line_ids:?}"
+    );
+    let superseded_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(original))
+        .unwrap_or_else(|| {
+            panic!(
+                "no manifest entry for the superseded row: {:?}",
+                selection.entries
+            )
+        });
+    assert_eq!(
+        superseded_entry["decision"], "excluded",
+        "{superseded_entry}"
+    );
+    assert_eq!(superseded_entry["code"], "superseded", "{superseded_entry}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.records_list",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output(&body)["items"].as_array().map(Vec::len),
+        Some(2),
+        "records_list still returns both rows: {body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "memory.record_expire",
+            TOKEN,
+            json!({
+                "record_id": successor,
+                "valid_until": (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339(),
+                "reason": "the correction no longer holds"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let selection =
+        select_for_prompt_with_manifest_tx(&mut tx, seeded.tenant, card_uuid, &selector)
+            .await
+            .expect("prompt selection");
+    tx.commit().await.expect("commit");
+    assert!(
+        selection.lines.is_empty(),
+        "no active row remains: {:?}",
+        selection.lines
+    );
+    let expired_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(successor))
+        .unwrap_or_else(|| {
+            panic!(
+                "no manifest entry for the expired row: {:?}",
+                selection.entries
+            )
+        });
+    assert_eq!(expired_entry["decision"], "excluded", "{expired_entry}");
+    assert_eq!(expired_entry["code"], "expired", "{expired_entry}");
 }
 
 async fn card_board(pg: &support::Pg, tenant: TenantId, card: &str) -> String {

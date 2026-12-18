@@ -923,8 +923,10 @@ run (`dedupe_key = memory.consolidate:{card_id}:{trigger_id}`), so the digest is
 hot rows and a new trigger arriving mid-flight is not swallowed. A failed root run also proposes
 its execution lesson in the same transaction (`store::lesson::record_execution_tx`, meta
 `trigger = "failed_run"`); a lesson is never auto-reviewed or promoted. A child run and a
-card-less run write none: a child shares its parent's card and is part of the parent's attempt,
-and a card-less run has no work package. This is the sanctioned runtime writer named in §17;
+card-less run write no `work_package_memory` row and enqueue no consolidation job: a child shares
+its parent's card and is part of the parent's attempt, and a card-less run has no work package —
+but a failed root run, card-less included, still records its execution lesson before that card
+guard (`crates/store/src/run.rs`). This is the sanctioned runtime writer named in §17;
 `memory.remember` remains the one **action** for a caller to record what it learned (the
 record lifecycle actions in §17 curate existing rows).
 
@@ -1103,6 +1105,12 @@ automatic apply of an L1-accepted draft; no budget mechanism (§24's note stands
 project-level (card-less) run; no parent-run memory; no new event kind; no migration.
 `cards.update`'s `job_binding_id` remains a plain edit: it never starts a run, writes no memory, and
 is not live-run guarded (ADR 0017 decision 7).
+
+> **Scoping note (2026-12-18).** The "no migration" statements in §25, §26 and §27 described the
+> pre-lane design. The memory-defects lane added migrations 0217–0222 (active memory, prune FK
+> safety, tenant memory store, memory provenance, lesson integrity and read-model indexes) per the
+> addendum to ADR 0015 (`docs/decisions/0015-run-episodic-memory.md`).
+
 ## 28. The L1 laya evaluation (added 2026-11-24; S21 step 10, issue #656; implements SPEC_V2 §7.2, §7.3, §4.5)
 
 **The ladder owns the case.** A laya case is `{model, state, questions}` (SPEC_V2 §7.2). The ladder

@@ -178,7 +178,8 @@ fn memory_error(error: MemoryStoreError, action: &str) -> ActionError {
         | MemoryStoreError::RunOtherCard { .. }
         | MemoryStoreError::RunOtherProject { .. }
         | MemoryStoreError::ClientKeyBlank
-        | MemoryStoreError::ClientKeyTaken(_)) => {
+        | MemoryStoreError::ClientKeyTaken(_)
+        | MemoryStoreError::SupersedesDigest) => {
             ActionError::new(422, "invalid_input", format!("{action}: {other}"))
         }
         MemoryStoreError::Database(error) => {

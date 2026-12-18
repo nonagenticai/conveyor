@@ -105,8 +105,8 @@ pub fn parse_source(value: Option<&str>) -> Result<Option<MemorySource>, String>
         .transpose()
 }
 
-/// A free-form metadata object, or `{}`. A non-object value (an array, string, number, bool or
-/// null) is refused rather than silently dropped.
+/// A free-form metadata object, or `{}`. Explicit null is treated as absent (`{}`); a non-null
+/// non-object value (an array, string, number or bool) is refused rather than silently dropped.
 pub fn meta_or_empty(meta: Option<Value>) -> Result<Value, String> {
     match meta {
         None => Ok(Value::Object(serde_json::Map::new())),

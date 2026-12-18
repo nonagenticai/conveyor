@@ -14,8 +14,8 @@ use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
 use conveyor_store::lesson::{
     LessonStoreError, NewExecutionLesson, NewLesson, ResolvedEvidence, adopt_execution_lesson_tx,
-    get_tx, independent_anchors, insert_tx, promote_tx, record_execution_tx, review_tx,
-    statement_fingerprint,
+    get_tx, independent_anchors, independent_count, insert_tx, promote_tx, record_execution_tx,
+    reopen_rejected_tx, review_tx, statement_fingerprint,
 };
 use conveyor_store::source::{LessonSourceDraft, upsert_lesson_source_tx};
 use serde_json::json;
@@ -1287,4 +1287,135 @@ async fn approving_a_zero_ref_execution_lesson_is_refused_but_rejecting_is_allow
     .expect("reject the zero-ref lesson");
     tx.commit().await.expect("commit");
     assert_eq!(rejected.state, "rejected");
+}
+
+/// Round 4 defect fix: reopening a rejected `execution` lesson turns it into a human proposal
+/// (`source = 'propose'`), while a rejected `propose` lesson keeps its source.
+#[tokio::test]
+async fn reopening_a_rejected_execution_lesson_turns_it_into_a_proposal() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "lesson-reopen-execution").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant id");
+    let reviewer = reviewer(&db).await;
+    sqlx::query("UPDATE run SET status = 'failed', error_class = 'tool_error' WHERE id = $1")
+        .bind(seeded.run)
+        .execute(&db.super_pool)
+        .await
+        .expect("mark the seeded run failed");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let recorded = record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: seeded.run,
+            card_id: Some(seeded.card),
+            programme_id: Some(seeded.programme),
+            statement: "Reopening a rejected execution lesson makes it a proposal".to_owned(),
+            recorded_by: Some(seeded.user),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(recorded.source, "execution");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let rejected = review_tx(
+        &mut tx,
+        tenant,
+        recorded.id,
+        "rejected",
+        reviewer,
+        Some("no evidence"),
+    )
+    .await
+    .expect("reject the execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(rejected.state, "rejected");
+    assert_eq!(rejected.source, "execution");
+
+    let evidence = json!([
+        {"kind": "card", "id": seeded.card},
+        {"kind": "run", "id": seeded.run},
+    ]);
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let reopened = reopen_rejected_tx(
+        &mut tx,
+        tenant,
+        recorded.id,
+        evidence,
+        2,
+        Some((seeded.other_user, "user".to_owned())),
+        json!({}),
+    )
+    .await
+    .expect("reopen the rejected execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        reopened.source, "propose",
+        "a reopened execution lesson becomes a proposal"
+    );
+    assert_eq!(reopened.state, "proposed");
+    assert_eq!(reopened.independent_count, 2);
+    assert_eq!(reopened.proposer_id, Some(seeded.other_user));
+    assert_eq!(reopened.proposer_kind.as_deref(), Some("user"));
+    assert_eq!(reopened.reviewed_by, None);
+    assert_eq!(reopened.review_note, None);
+
+    // A rejected `propose`-source lesson keeps its source through reopen.
+    let statement = "A rejected proposal keeps its propose source when reopened";
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let inserted = insert_tx(
+        &mut tx,
+        tenant,
+        proposal(
+            None,
+            None,
+            "",
+            statement,
+            Some(statement_fingerprint(statement)),
+        ),
+    )
+    .await
+    .expect("insert a proposal");
+    let rejected = review_tx(
+        &mut tx,
+        tenant,
+        inserted.id,
+        "rejected",
+        reviewer,
+        Some("needs more"),
+    )
+    .await
+    .expect("reject the proposal");
+    assert_eq!(rejected.source, "propose");
+    tx.commit().await.expect("commit");
+
+    let mut merged = rejected
+        .evidence
+        .as_array()
+        .cloned()
+        .expect("evidence array");
+    merged.push(json!({"kind": "card", "id": seeded.card}));
+    let merged = serde_json::Value::Array(merged);
+    let merged_count = independent_count(&merged);
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let reopened = reopen_rejected_tx(
+        &mut tx,
+        tenant,
+        inserted.id,
+        merged,
+        merged_count,
+        Some((seeded.other_user, "user".to_owned())),
+        json!({}),
+    )
+    .await
+    .expect("reopen the rejected proposal");
+    tx.commit().await.expect("commit");
+    assert_eq!(reopened.source, "propose");
+    assert_eq!(reopened.state, "proposed");
+    assert_eq!(reopened.independent_count, 3);
 }

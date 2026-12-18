@@ -580,6 +580,39 @@ mod tests {
     }
 
     #[test]
+    fn the_digest_truncates_at_the_exact_byte_cap_boundary() {
+        let card = Uuid::from_u128(7);
+        let header_len = format!("{DIGEST_HEADER_PREFIX}{card}").len();
+        let prefix_len =
+            line_prefix(&line(1, MemoryKind::Fact, MemorySource::Agent, "", 100)).len();
+        // One truncation marker is reserved for every row, so the largest intact body leaves
+        // that reservation unused; one byte more forces truncation and fills the cap exactly.
+        let max_intact = MAX_DIGEST_BYTES - header_len - 1 - prefix_len - TRUNCATION_MARKER.len();
+
+        let fits = "x".repeat(max_intact);
+        let rows = vec![line(1, MemoryKind::Fact, MemorySource::Agent, &fits, 100)];
+        let digest = digest(card, &rows).expect("digest at the boundary");
+        assert!(
+            !digest.truncated,
+            "a body at the exact content budget is intact"
+        );
+        assert!(!digest.body.contains(TRUNCATION_MARKER));
+        assert_eq!(
+            digest.body.len(),
+            MAX_DIGEST_BYTES - TRUNCATION_MARKER.len()
+        );
+
+        let over = "x".repeat(max_intact + 1);
+        let rows = vec![line(1, MemoryKind::Fact, MemorySource::Agent, &over, 100)];
+        let digest = digest(card, &rows).expect("digest one byte over the boundary");
+        assert!(digest.truncated, "one byte more forces truncation");
+        assert_eq!(digest.body.matches(TRUNCATION_MARKER).count(), 1);
+        assert_eq!(digest.body.len(), MAX_DIGEST_BYTES);
+        assert!(digest.body.len() <= MAX_DIGEST_BYTES);
+        assert!(digest.body.starts_with(&format!("work-package: {card}\n")));
+    }
+
+    #[test]
     fn truncation_keeps_a_short_row_intact_and_marks_only_the_long_row() {
         let card = Uuid::from_u128(7);
         let short = "keep me";

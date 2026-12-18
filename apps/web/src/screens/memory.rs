@@ -13,6 +13,11 @@
 //! correction adds a successor (`memory.record_supersede`) and an exclusion requires a reason
 //! (`memory.record_exclude`). An absent action is a named fail-closed gate, never an invented
 //! history.
+//!
+//! The same screen carries the write and digest controls: `memory.remember` writes one hot row,
+//! `memory.record_expire` sets the validity window of a work-package memory record, and
+//! `memory.digest_rebuild` previews a dry run before an explicit confirmed rebuild of the derived
+//! digest.
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -259,6 +264,23 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
         records_applied.set(records_filter.get_untracked());
     };
 
+    // One entry point for choosing a record: the chosen id and nothing carried over from the
+    // previously inspected record (view tab, notice, per-record forms, digest preview).
+    let select_record = Callback::new(move |id: String| {
+        record_notice.set(None);
+        digest_notice.set(None);
+        digest_result.set(None);
+        digest_preview_card.set(None);
+        record_view.set("current".to_owned());
+        exclude_reason.set(String::new());
+        successor_body.set(String::new());
+        successor_reason.set(String::new());
+        expire_until.set(String::new());
+        expire_from.set(String::new());
+        expire_reason.set(String::new());
+        selected_record.set(Some(id));
+    });
+
     let open_record = move |_| {
         let id = record_id_input.get_untracked().trim().to_owned();
         if id.is_empty() {
@@ -267,11 +289,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
             ));
             return;
         }
-        record_notice.set(None);
-        digest_notice.set(None);
-        digest_result.set(None);
-        digest_preview_card.set(None);
-        selected_record.set(Some(id));
+        select_record.run(id);
     };
 
     let exclude_record = move |_| {
@@ -544,6 +562,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                     let cold = body.get("cold").and_then(Value::as_array).cloned().unwrap_or_default();
                                     let degraded = body.get("degraded").and_then(Value::as_bool).unwrap_or(false);
                                     let truncated = body.get("truncated").and_then(Value::as_bool).unwrap_or(false);
+                                    let warnings = body.get("warnings").and_then(Value::as_array).cloned().unwrap_or_default();
                                     view! {
                                         <p class="muted" data-testid="memory-counts">
                                             {format!("{} hot row(s) · {} cold hit(s)", hot.len(), cold.len())}
@@ -554,6 +573,15 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             <p class="muted" data-testid="memory-truncated">
                                                 "The card's digest was shortened to fit its byte cap; hot rows stay authoritative."
                                             </p>
+                                        })}
+                                        {(!warnings.is_empty()).then(|| view! {
+                                            <div data-testid="memory-warnings">
+                                                <h3>"Recall warnings"</h3>
+                                                <ul>{warnings.into_iter().map(|warning| {
+                                                    let line = warning.as_str().map(str::to_owned).unwrap_or_else(|| warning.to_string());
+                                                    view! { <li class="muted">{line}</li> }
+                                                }).collect_view()}</ul>
+                                            </div>
                                         })}
                                         {if hot.is_empty() {
                                             view! { <Empty message="No hot row exists for this card: no run has recorded a fact, attempt, decision or blocker yet.".to_owned()/> }.into_any()
@@ -768,7 +796,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             <div data-testid="memory-records-gate">
                                 <Planned
                                     title="Memory record lifecycle".to_owned()
-                                    detail="memory.records_list and memory.record_get are not in this role's manifest: the record taxonomy and Current/History/Derivation views read the memory record model served by #2671. No record history is invented before the actions land.".to_owned()
+                                    detail="memory.records_list and memory.record_get are not in this role's manifest; this view is unavailable for this role.".to_owned()
                                 />
                             </div>
                         }.into_any();
@@ -823,13 +851,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                                                 <td>{body}</td>
                                                                 <td>
                                                                     <button class="btn small" type="button"
-                                                                        on:click=move |_| {
-                                                                            record_notice.set(None);
-                                                                            digest_notice.set(None);
-                                                                            digest_result.set(None);
-                                                                            digest_preview_card.set(None);
-                                                                            selected_record.set(Some(id_for_click.clone()));
-                                                                        }>
+                                                                        on:click=move |_| select_record.run(id_for_click.clone())>
                                                                         "Inspect"
                                                                     </button>
                                                                 </td>
@@ -867,7 +889,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             if !ctx.has_action("memory.record_get") {
                                 return view! {
                                     <p class="muted" data-testid="memory-record-get-gate">
-                                        "memory.record_get is not in this role's manifest; the record view appears when the action lands."
+                                        "memory.record_get is not in this role's manifest; this view is unavailable for this role."
                                     </p>
                                 }.into_any();
                             }
@@ -891,6 +913,7 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
 
                                     let record_id = text(&record, "id");
                                     let record_kind = text(&record, "record_kind");
+                                    let memory_kind = text(&record, "kind");
                                     let taxonomy = text(&record, "taxonomy");
                                     let status = text(&record, "status");
                                     let body_text = text(&record, "body");
@@ -1068,6 +1091,12 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                         view! {
                                             <p class="muted" data-testid="memory-record-supersede-lesson-gate">
                                                 "memory.record_supersede adds a successor to a work-package memory record only; a lesson is curated through the lesson lifecycle (lessons.review and lessons.promote), so no successor form is offered here."
+                                            </p>
+                                        }.into_any()
+                                    } else if memory_kind == "digest" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-supersede-digest-gate">
+                                                "A derived digest cannot be superseded: memory.digest_rebuild rebuilds it from the hot rows, and a correction supersedes a hot row so the digest is derived again."
                                             </p>
                                         }.into_any()
                                     } else if ctx.has_action("memory.record_supersede") {

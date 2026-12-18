@@ -13,6 +13,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use conveyor_domain::TenantId;
+use conveyor_domain::memory::{MAX_BODY_CHARS, MAX_DIGEST_BYTES, TRUNCATION_MARKER};
 use conveyor_server::memory_consolidate;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -1245,4 +1246,332 @@ async fn excluding_the_active_digest_is_not_served_or_used_as_a_no_op() {
             .is_some_and(|run| !run.is_empty()),
         "the fresh digest records its source_run: {active_meta}"
     );
+}
+
+/// MEM-1: expiring a row leaves the next digest and makes the cold state current; recall serves
+/// the fresh digest with no digest_stale warning and prompt selection explains the expired row.
+#[tokio::test]
+async fn an_expired_row_leaves_the_next_digest_and_recall() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed_card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let card = add_bare_card(&db, tenant).await;
+
+    let forgotten = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.remember",
+        json!({"card_id": card, "body": "expires after consolidation", "kind": "fact"}),
+    )
+    .await;
+    assert_eq!(forgotten.status, 201, "{}", forgotten.body);
+    let forgotten_out = forgotten.body.get("output").unwrap_or(&forgotten.body);
+    let forgotten_id = Uuid::parse_str(forgotten_out["id"].as_str().expect("remembered record id"))
+        .expect("record uuid");
+    let kept = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.remember",
+        json!({"card_id": card, "body": "stays after expiry", "kind": "attempt"}),
+    )
+    .await;
+    assert_eq!(kept.status, 201, "{}", kept.body);
+
+    let (base, stub) = stub().await;
+    set_env(&base);
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("first consolidate");
+    let first_ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(first_ingested.len(), 1);
+    let first_text = first_ingested[0]["text"].as_str().expect("text");
+    assert!(
+        first_text.contains("expires after consolidation"),
+        "{first_text}"
+    );
+    assert!(first_text.contains("stays after expiry"), "{first_text}");
+
+    let expired = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.record_expire",
+        json!({
+            "record_id": forgotten_id,
+            "valid_until": (chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339(),
+            "reason": "no longer true",
+        }),
+    )
+    .await;
+    assert_eq!(expired.status, 200, "{}", expired.body);
+    let expired_out = expired.body.get("output").unwrap_or(&expired.body);
+    assert_eq!(expired_out["status"], "expired", "{}", expired.body);
+
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidate after expiry");
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(
+        ingested.len(),
+        2,
+        "expiry changes the active set so a new digest is ingested"
+    );
+    let second = &ingested[1];
+    let second_text = second["text"].as_str().expect("digest text");
+    assert!(
+        !second_text.contains("expires after consolidation"),
+        "the expired row left the digest: {second_text}"
+    );
+    assert!(
+        second_text.contains("stays after expiry"),
+        "the active row stayed in the digest: {second_text}"
+    );
+    assert_ne!(
+        ingested[0]["metadata"]["content_hash"], second["metadata"]["content_hash"],
+        "the content hash changes when a row expires"
+    );
+    assert_eq!(second["metadata"]["rows_kept"], 1, "{second}");
+
+    let recalled = invoke_action(
+        &db,
+        tenant,
+        user,
+        "memory.recall",
+        json!({"card_id": card, "query": "stays after expiry"}),
+    )
+    .await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    let hot = out["hot"].as_array().expect("hot rows");
+    assert!(
+        hot.iter().all(|row| row["id"] != forgotten_id.to_string()),
+        "the expired row is not hot: {out}"
+    );
+    let cold = out["cold"].as_array().expect("cold hits");
+    assert_eq!(cold.len(), 1, "the current digest run is served: {out}");
+    assert_eq!(cold[0]["source_run"], second["source_run"]);
+    let warnings = out["warnings"].as_array().expect("warnings");
+    assert!(
+        warnings.iter().all(|warning| !warning
+            .as_str()
+            .is_some_and(|text| text.contains("digest_stale"))),
+        "no digest_stale after the second consolidation: {out}"
+    );
+
+    let selection = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let selection = conveyor_store::memory::select_for_prompt_with_manifest_tx(
+            &mut tx,
+            tenant,
+            card,
+            &conveyor_domain::prompt::MemorySelector::default(),
+        )
+        .await
+        .expect("prompt selection");
+        tx.commit().await.expect("commit");
+        selection
+    };
+    assert!(
+        selection
+            .lines
+            .iter()
+            .all(|line| line.id != forgotten_id
+                && !line.body.contains("expires after consolidation")),
+        "the expired row is not selected: {:?}",
+        selection.lines
+    );
+    assert!(
+        selection
+            .lines
+            .iter()
+            .any(|line| line.body.contains("stays after expiry")),
+        "the active row survives in the selected digest: {:?}",
+        selection.lines
+    );
+    let expired_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(forgotten_id))
+        .expect("expired manifest entry");
+    assert_eq!(expired_entry["decision"], "excluded", "{expired_entry}");
+    assert_eq!(expired_entry["code"], "expired", "{expired_entry}");
+}
+
+/// MEM-5 / MEM-1: two concurrent consolidations of one card serialise on the per-card advisory
+/// lock, so the digest is ingested once, one digest row is written, and the prune still happens.
+#[tokio::test]
+async fn concurrent_consolidations_of_one_card_ingest_once() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    let payload = json!({"card_id": card});
+    let (first, second) = tokio::join!(
+        memory_consolidate::run(&db.runtime, tenant, &payload),
+        memory_consolidate::run(&db.runtime, tenant, &payload),
+    );
+    first.expect("first concurrent consolidation");
+    second.expect("second concurrent consolidation");
+
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(
+        ingested.len(),
+        1,
+        "the advisory lock serialises the pair; only one document is ingested"
+    );
+    let source_run = ingested[0]["source_run"]
+        .as_str()
+        .expect("ingested source_run")
+        .to_owned();
+    let digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(digest_rows, 1, "one digest row for the card");
+
+    let prunes = stub.pruned.lock().expect("lock").clone();
+    assert_eq!(
+        prunes.len(),
+        2,
+        "the ingest path prunes once and the no-op path retries the prune"
+    );
+    let expected_source = format!("conveyor:work:{card}");
+    for (source, except_run) in &prunes {
+        assert_eq!(source, &expected_source);
+        assert_eq!(except_run.as_deref(), Some(source_run.as_str()));
+    }
+}
+
+/// MEM-4: a digest that must shorten rows is still bounded by `MAX_DIGEST_BYTES`, carries the
+/// truncation marker, records `truncated` metadata and is surfaced by `memory.recall`.
+#[tokio::test]
+async fn a_truncated_card_ingests_a_bounded_marked_document() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed_card) = seed(&db).await;
+    let user = seeded_user(&db).await;
+    let card = add_bare_card(&db, tenant).await;
+    let project: Uuid = sqlx::query_scalar(
+        "SELECT b.project_id
+           FROM card c JOIN board b ON b.id = c.board_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("project for the bare card");
+    // Two 16 KiB 4-byte UTF-8 bodies: 131,072 bytes exceed the 64 KiB digest cap while each
+    // row is still within MAX_BODY_CHARS, so both rows are kept and shortened.
+    let oversized = "😀".repeat(MAX_BODY_CHARS);
+    for _ in 0..2 {
+        sqlx::query(
+            "INSERT INTO work_package_memory (tenant_id, project_id, card_id, kind, source, body)
+             VALUES ($1, $2, $3, 'fact', 'agent', $4)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(project)
+        .bind(card)
+        .bind(&oversized)
+        .execute(&db.super_pool)
+        .await
+        .expect("oversized memory row");
+    }
+
+    let (base, stub) = stub().await;
+    set_env(&base);
+    memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect("consolidate truncated card");
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(ingested.len(), 1);
+    let document = &ingested[0];
+    let text = document["text"].as_str().expect("digest text");
+    assert!(
+        text.len() <= MAX_DIGEST_BYTES,
+        "digest body {} bytes exceeds the {MAX_DIGEST_BYTES}-byte cap",
+        text.len()
+    );
+    assert!(
+        text.contains(TRUNCATION_MARKER),
+        "a truncated digest carries the marker"
+    );
+    assert_eq!(document["metadata"]["truncated"], true, "{document}");
+    assert_eq!(document["metadata"]["rows_kept"], 2, "{document}");
+    assert_eq!(document["metadata"]["rows_offered"], 2, "{document}");
+
+    let recalled =
+        invoke_action(&db, tenant, user, "memory.recall", json!({"card_id": card})).await;
+    assert_eq!(recalled.status, 200, "{}", recalled.body);
+    let out = recalled.body.get("output").unwrap_or(&recalled.body);
+    assert_eq!(
+        out["truncated"], true,
+        "recall reports the current digest was truncated: {out}"
+    );
+}
+
+/// The unchanged-memory no-op path (and the empty-active-set path) must succeed without a
+/// strata token or a reachable memory store: it attempts no ingest or prune and writes no digest.
+#[tokio::test]
+async fn a_no_op_consolidation_without_store_or_token_still_succeeds() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, _seed_card) = seed(&db).await;
+    let card = add_bare_card(&db, tenant).await;
+    let (base, stub) = stub_with(true).await;
+    set_env(&base);
+    sqlx::query("DELETE FROM secret WHERE tenant_id = $1 AND name = 'strata_rag.token'")
+        .bind(tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the tenant strata token");
+
+    for _ in 0..2 {
+        memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+            .await
+            .expect("no-op consolidation without token or store");
+    }
+    assert!(
+        stub.attempts.lock().expect("lock").is_empty(),
+        "no ingest was attempted"
+    );
+    assert!(
+        stub.ingested.lock().expect("lock").is_empty(),
+        "nothing was ingested"
+    );
+    assert!(
+        stub.pruned.lock().expect("lock").is_empty(),
+        "nothing was pruned"
+    );
+    assert_eq!(
+        stub.create_calls.load(Ordering::SeqCst),
+        0,
+        "no memory store was created"
+    );
+    let digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(digest_rows, 0, "no digest row was written");
 }

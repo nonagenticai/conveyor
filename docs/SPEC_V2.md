@@ -999,8 +999,9 @@ The future the owner asked for: a job family that acts on **kubernetes or git is
    The receiving job's queue is its board/list; the PM's plan is the WBS.
 3. **A question is an approval** (V1 D18/D19). If a job needs a human decision, it opens an `approval`; if it needs a
    decision from another job, it opens a card assigned to that job, optionally with a gate.
-4. **Memory is written at handoff.** The sender records what the receiver must know (`memory.remember`), so a job does
-   not depend on a conversation transcript that may be compacted.
+4. **Memory is written at handoff.** The handoff writes a hot memory row for what the receiver must know through
+   `remember_tx` (the same writer `memory.remember` uses; `cards.assign` calls it directly in the handoff's transaction),
+   so a job does not depend on a conversation transcript that may be compacted.
 5. **Every card has one live run** (`uq_run_live`); retries create attempts on the same run where the state machine
    permits, otherwise a new run with the previous as a link.
 6. **Escalation is bounded and computed**: an escalation resolves to the lowest ancestor in the position's chain of

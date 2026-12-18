@@ -76,7 +76,7 @@ use super::render;
 /// lane: §7.7 now states the prompt character ceiling (`prompt.budget_chars`, `PromptOverBudget`),
 /// the seeded draft `agent@2` with its 60,000-character ceiling, and the manifest decision/budget
 /// vocabulary; the model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "9d30ca34ca22ab95beb8619809773483869acb6e29f828137d4b5818f4346fb8";
+pub const SPEC_V2_SHA256: &str = "e49d3b0a1818a220fd28a1712974308b646a39ab25831250429d1607c1893c55";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

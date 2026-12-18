@@ -1047,3 +1047,59 @@ async fn status_boundary_uses_as_of_for_expired_and_not_yet_valid() {
     assert_eq!(status_of(&listed_at_end, legacy), "active");
     tx.rollback().await.expect("rollback");
 }
+
+/// The status filter is applied before the page limit: older expired rows behind newer active
+/// rows are still returned.
+#[tokio::test]
+async fn status_filter_applies_before_the_page_limit() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem10-status-page").await;
+    let tenant = tenant(&seed);
+
+    let older_expired = remember(&db, &seed, "older expired claim", MemoryKind::Fact).await;
+    let newer_expired = remember(&db, &seed, "newer expired claim", MemoryKind::Fact).await;
+    let newest_active = remember(&db, &seed, "newest active claim", MemoryKind::Fact).await;
+
+    let base = Utc::now();
+    let as_of = base + Duration::seconds(1);
+    set_created_at(&db, &seed, older_expired, base - Duration::minutes(3)).await;
+    set_created_at(&db, &seed, newer_expired, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, newest_active, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    for id in [older_expired, newer_expired] {
+        expire_record_tx(
+            &mut tx,
+            tenant,
+            id,
+            base - Duration::hours(1),
+            None,
+            "no longer true",
+        )
+        .await
+        .expect("expire row");
+    }
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rows = list_records_as_of_tx(
+        &mut tx,
+        tenant,
+        &MemoryRecordFilter {
+            status: Some("expired".to_owned()),
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        2,
+        as_of,
+    )
+    .await
+    .expect("filtered page");
+    tx.rollback().await.expect("rollback");
+    assert_eq!(
+        rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        vec![newer_expired, older_expired],
+        "the status filter applies before the page limit"
+    );
+}

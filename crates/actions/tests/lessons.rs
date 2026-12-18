@@ -1495,6 +1495,400 @@ async fn proposing_the_statement_of_an_execution_lesson_adopts_and_reopens_revie
     running.shutdown().await;
 }
 
+/// A rejected execution lesson is reopened by `lessons.propose` with two independent refs: the
+/// same row becomes a `propose` proposal and a person can then approve it.
+#[tokio::test]
+async fn a_rejected_execution_lesson_is_reopened_by_propose() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "The failed run taught that the retry budget is too small";
+
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let recorded = lesson::record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: anchor.run_a,
+            card_id: Some(anchor.card_a),
+            programme_id: Some(anchor.programme_id),
+            statement: statement.to_owned(),
+            recorded_by: Some(anchor.seeded.user_id),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the failed run's execution lesson");
+    tx.commit().await.expect("commit");
+    assert_eq!(recorded.source, "execution");
+    assert_eq!(recorded.state, "proposed");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({
+                "lesson_id": recorded.id,
+                "decision": "reject",
+                "note": "no independent evidence yet",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "rejected", "{body}");
+    assert_eq!(lesson_state(&pg, tenant, recorded.id).await, "rejected");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": statement,
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output_id(&body),
+        recorded.id,
+        "the rejected execution lesson reopens in place"
+    );
+    assert_eq!(body["output"]["state"], "proposed", "{body}");
+    assert_eq!(body["output"]["source"], "propose", "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+    assert_eq!(lesson_count(&pg, tenant).await, 1);
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({
+                "lesson_id": recorded.id,
+                "decision": "approve",
+                "note": "two independent refs",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "promoted", "{body}");
+
+    running.shutdown().await;
+}
+
+/// An excluded execution lesson cannot be adopted or re-proposed, whether it is still `proposed`
+/// or was `rejected`; the refusal is `409 lesson_excluded` and the row is unchanged.
+#[tokio::test]
+async fn an_excluded_execution_lesson_cannot_be_adopted_or_reproposed() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    let proposed_statement = "The failed run taught that the cache is stale";
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let proposed = lesson::record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: anchor.run_a,
+            card_id: Some(anchor.card_a),
+            programme_id: Some(anchor.programme_id),
+            statement: proposed_statement.to_owned(),
+            recorded_by: Some(anchor.seeded.user_id),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the proposed execution lesson");
+    let rejected_statement = "The failed run taught that the queue is misrouted";
+    let rejected = lesson::record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: anchor.run_b,
+            card_id: Some(anchor.card_b),
+            programme_id: Some(anchor.programme_id),
+            statement: rejected_statement.to_owned(),
+            recorded_by: Some(anchor.seeded.user_id),
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({"trigger": "failed_run"}),
+        },
+    )
+    .await
+    .expect("record the second execution lesson");
+    tx.commit().await.expect("commit");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({"lesson_id": rejected.id, "decision": "reject", "note": "zero refs"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "rejected", "{body}");
+
+    for (id, reason) in [
+        (proposed.id, "withdrawn proposed execution lesson"),
+        (rejected.id, "withdrawn rejected execution lesson"),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "memory.record_exclude",
+                "dev:alice",
+                json!({"record_id": id, "reason": reason}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+    }
+
+    let evidence = json!([
+        support::lesson::reference("card", anchor.card_a),
+        support::lesson::reference("run", anchor.run_b),
+    ]);
+    for (id, statement) in [
+        (proposed.id, proposed_statement),
+        (rejected.id, rejected_statement),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "lessons.propose",
+                "dev:alice",
+                json!({"statement": statement, "evidence": evidence.clone()}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["type"], "lesson_excluded", "{body}");
+    }
+
+    let proposed_row: (String, String, i32, Value) = sqlx::query_as(
+        "SELECT state, source, independent_count, evidence FROM lesson
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(proposed.id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the proposed execution lesson");
+    assert_eq!(proposed_row.0, "proposed");
+    assert_eq!(proposed_row.1, "execution");
+    assert_eq!(proposed_row.2, 0);
+    assert_eq!(proposed_row.3, json!([]));
+    let rejected_row: (String, String, i32, Value) = sqlx::query_as(
+        "SELECT state, source, independent_count, evidence FROM lesson
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(rejected.id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the rejected execution lesson");
+    assert_eq!(rejected_row.0, "rejected");
+    assert_eq!(rejected_row.1, "execution");
+    assert_eq!(rejected_row.2, 0);
+    assert_eq!(rejected_row.3, json!([]));
+    assert_eq!(lesson_count(&pg, tenant).await, 2);
+
+    running.shutdown().await;
+}
+
+/// Keyless proposals without a cadence are distinct rows; repeating one statement conflicts.
+#[tokio::test]
+async fn keyless_proposals_without_a_cadence_are_distinct_and_duplicates_conflict() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    let evidence = json!([
+        support::lesson::reference("card", anchor.card_a),
+        support::lesson::reference("run", anchor.run_a),
+    ]);
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "The first keyless statement without a cadence",
+                "evidence": evidence.clone(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let first = output_id(&body);
+    assert!(body["output"]["finding_key"].is_null(), "{body}");
+    assert!(body["output"]["cadence_id"].is_null(), "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "The second keyless statement without a cadence",
+                "evidence": evidence.clone(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let second = output_id(&body);
+    assert_ne!(first, second);
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "The first keyless statement without a cadence",
+                "evidence": evidence,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "lesson_exists", "{body}");
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        2,
+        "only the two distinct statements were stored"
+    );
+
+    running.shutdown().await;
+}
+
+/// A promoted lesson whose source projection was deleted is re-projected by `lessons.promote`
+/// and read back through `sources.get`.
+#[tokio::test]
+async fn a_backfilled_lesson_source_is_readable_through_sources_get() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let statement = "A backfilled lesson source is readable through sources.get";
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": statement,
+                "evidence": [
+                    support::lesson::reference("card", anchor.card_a),
+                    support::lesson::reference("run", anchor.run_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = output_id(&body);
+
+    let (status, body) = running
+        .invoke(
+            "lessons.review",
+            "dev:reviewer",
+            json!({"lesson_id": id, "decision": "approve", "note": "reviewed"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "promoted", "{body}");
+
+    let key = format!("lesson/{id}");
+    let source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the promoted lesson source");
+    sqlx::query("DELETE FROM source WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(source_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("delete the source projection");
+
+    let (status, body) = running
+        .invoke(
+            "lessons.promote",
+            "dev:reviewer",
+            json!({"lesson_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["state"], "promoted", "{body}");
+
+    let repaired_source_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM source WHERE tenant_id = $1 AND key = $2")
+            .bind(tenant.as_uuid())
+            .bind(&key)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the re-projected source");
+    let (status, body) = running
+        .invoke(
+            "sources.get",
+            "dev:alice",
+            json!({"id": repaired_source_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let source = output(&body);
+    assert_eq!(source["kind"], "lesson", "{source}");
+    assert_eq!(source["key"], key, "{source}");
+    let passages = source["passages"].as_array().expect("passages");
+    assert_eq!(passages.len(), 1, "{source}");
+    assert_eq!(passages[0]["ordinal"], 0, "{source}");
+    assert_eq!(passages[0]["content"], statement, "{source}");
+    assert_eq!(passages[0]["review_state"], "reviewed", "{source}");
+    assert_eq!(passages[0]["enabled"], true, "{source}");
+
+    running.shutdown().await;
+}
+
 /// Seed a process step and one child run under `parent`, returning the child run id.
 async fn seed_child_run(
     pg: &support::Pg,

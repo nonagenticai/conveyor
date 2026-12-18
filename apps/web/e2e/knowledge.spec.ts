@@ -201,7 +201,7 @@ test("@verify=KN1.1 the source inspector and memory lifecycle views render their
     id: successorId,
     record_kind: "work_package_memory",
     taxonomy: "claim",
-    status: "current",
+    status: "active",
     body: "Successor claim text",
     origin: { card_id: cardId },
     validity: {
@@ -307,13 +307,14 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   page,
 }) => {
   const recordId = "00000000-0000-4000-8000-00000000a001";
+  const secondId = "00000000-0000-4000-8000-00000000a004";
   const cardId = "00000000-0000-4000-8000-00000000a002";
   const remembered = "00000000-0000-4000-8000-00000000a003";
   const record = {
     id: recordId,
     record_kind: "work_package_memory",
     taxonomy: "claim",
-    status: "current",
+    status: "active",
     body: "The release pin is the binding's pin.",
     origin: { card_id: cardId },
     validity: {
@@ -327,9 +328,29 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
     created_at: "2026-12-15T08:00:00Z",
     source: "human",
   };
+  const secondRecord = {
+    id: secondId,
+    record_kind: "work_package_memory",
+    taxonomy: "claim",
+    status: "active",
+    body: "A second claim for another record.",
+    origin: { card_id: cardId },
+    validity: {
+      recorded_at: "2026-12-15T10:00:00Z",
+      valid_from: "2026-12-15T10:00:00Z",
+      valid_until: null,
+    },
+    supersession: { supersedes_id: null, superseded_by: null },
+    exclusion: null,
+    card_id: cardId,
+    created_at: "2026-12-15T10:00:00Z",
+    source: "human",
+  };
   const rememberInputs: unknown[] = [];
   const expireInputs: unknown[] = [];
   const digestInputs: unknown[] = [];
+  const excludeInputs: unknown[] = [];
+  const supersedeInputs: unknown[] = [];
 
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
@@ -337,38 +358,82 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
     body.actions ??= [];
     const present = new Set(body.actions.map((entry) => entry.name));
     for (const name of [
+      "memory.recall",
       "memory.remember",
       "memory.records_list",
       "memory.record_get",
       "memory.record_expire",
+      "memory.record_exclude",
+      "memory.record_supersede",
       "memory.digest_rebuild",
     ]) {
       if (!present.has(name)) body.actions.push({ name });
     }
     await route.fulfill({ response, body: JSON.stringify(body) });
   });
-  await page.route("**/api/actions/memory.records_list/invocations", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ output: { items: [record], next_cursor: null } }),
-    }),
-  );
-  await page.route("**/api/actions/memory.record_get/invocations", (route) =>
+  await page.route("**/api/actions/memory.recall/invocations", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
         output: {
-          record,
+          hot: [],
+          cold: [],
+          degraded: false,
+          truncated: false,
+          warnings: ["digest_stale: the card's digest does not match its active hot rows"],
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/memory.records_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [record, secondRecord], next_cursor: null } }),
+    }),
+  );
+  await page.route("**/api/actions/memory.record_get/invocations", (route) => {
+    const input = (route.request().postDataJSON() as { input?: { record_id?: string } }).input;
+    const selected = input?.record_id === secondId ? secondRecord : record;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          record: selected,
           successor: null,
           successors: [],
           exclusion: null,
           exclusion_reason: null,
         },
       }),
-    }),
-  );
+    });
+  });
+  await page.route("**/api/actions/memory.record_exclude/invocations", (route) => {
+    excludeInputs.push((route.request().postDataJSON() as { input?: unknown }).input);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          id: "00000000-0000-4000-8000-00000000a005",
+          record_kind: "work_package_memory",
+          record_id: recordId,
+          reason: "the claim is no longer current",
+          excluded_at: "2026-12-15T10:30:00Z",
+        },
+      }),
+    });
+  });
+  await page.route("**/api/actions/memory.record_supersede/invocations", (route) => {
+    supersedeInputs.push((route.request().postDataJSON() as { input?: unknown }).input);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: record }),
+    });
+  });
   await page.route("**/api/actions/memory.remember/invocations", (route) => {
     rememberInputs.push((route.request().postDataJSON() as { input?: unknown }).input);
     return route.fulfill({
@@ -413,6 +478,11 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   await page.goto("/knowledge/memory");
   await expect(page.getByTestId("memory-workbench")).toBeVisible();
 
+  // Recall renders the action's warnings list when the server emits one.
+  await page.locator('label.field:has-text("Card id") input').fill(cardId);
+  await page.getByRole("button", { name: "Recall" }).click();
+  await expect(page.getByTestId("memory-warnings")).toContainText("digest_stale");
+
   // Remember writes one hot row; the notice names the id the server returned.
   const rememberPanel = page.getByTestId("memory-remember");
   await expect(rememberPanel).toBeVisible();
@@ -438,10 +508,13 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
   await expect(inspector).toBeVisible();
   await expect(inspector).toContainText("The release pin is the binding's pin.");
 
-  // Set validity sends the record, the RFC 3339 bound and the reason.
+  // Set validity sends the record, the RFC 3339 bounds and the reason.
   await inspector
     .locator('label.field:has-text("Valid until") input')
     .fill("2026-12-31T00:00:00Z");
+  await inspector
+    .locator('label.field:has-text("Valid from") input')
+    .fill("2026-12-16T00:00:00Z");
   await inspector
     .locator('label.field:has-text("Validity reason") input')
     .fill("the fact expires at year end");
@@ -453,7 +526,36 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
     {
       record_id: recordId,
       valid_until: "2026-12-31T00:00:00Z",
+      valid_from: "2026-12-16T00:00:00Z",
       reason: "the fact expires at year end",
+    },
+  ]);
+
+  // Exclude and supersede send the exact lifecycle payloads.
+  await inspector
+    .locator('label.field:has-text("Exclusion reason") input')
+    .fill("the claim is no longer current");
+  await inspector.getByRole("button", { name: "Exclude from recall" }).click();
+  await expect(page.getByTestId("memory-record-notice")).toContainText(
+    "Excluded from recall",
+  );
+  expect(excludeInputs).toEqual([
+    { record_id: recordId, reason: "the claim is no longer current" },
+  ]);
+
+  await inspector
+    .locator('label.field:has-text("Successor body") input')
+    .fill("The release pin is the successor's pin.");
+  await inspector
+    .locator('label.field:has-text("Supersession reason") input')
+    .fill("the evidence changed");
+  await inspector.getByRole("button", { name: "Add successor" }).click();
+  await expect(page.getByTestId("memory-record-notice")).toContainText("Successor recorded");
+  expect(supersedeInputs).toEqual([
+    {
+      record_id: recordId,
+      body: "The release pin is the successor's pin.",
+      reason: "the evidence changed",
     },
   ]);
 
@@ -477,6 +579,28 @@ test("memory workbench remembers, expires and rebuilds the digest (preview → c
     { card_id: cardId, dry_run: true, confirm: false },
     { card_id: cardId, dry_run: false, confirm: true },
   ]);
+
+  // Choosing another record resets the view to Current and clears per-record form state.
+  await page.getByRole("tab", { name: "History" }).click();
+  await expect(page.getByTestId("memory-record-history")).toBeVisible();
+  await inspector
+    .locator('label.field:has-text("Exclusion reason") input')
+    .fill("stale form state from the first record");
+  await lifecycle
+    .getByTestId("memory-record-row")
+    .filter({ hasText: "A second claim for another record." })
+    .getByRole("button", { name: "Inspect" })
+    .click();
+  await expect(inspector).toContainText("A second claim for another record.");
+  await expect(page.getByTestId("memory-record-current")).toBeVisible();
+  await expect(page.getByTestId("memory-record-history")).toHaveCount(0);
+  await expect(page.getByTestId("memory-record-view-current")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    inspector.locator('label.field:has-text("Exclusion reason") input'),
+  ).toHaveValue("");
 });
 
 test("measure renders the retained instruments", async ({ page }) => {

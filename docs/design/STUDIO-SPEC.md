@@ -1099,7 +1099,9 @@ mode and exits 0.
   six questions, Current/History/Derivation, successor/exclude/digest actions and one-reference
   lesson refusal; the procedure workspace, usage and validation refusal; the explain-context
   manifest with reasons, budget, hash and reconstruction status; and the object-evaluation subjects
-  and memory three-arm comparison — at 1440/1024/390.
+  and memory three-arm comparison (a static design-preview fixture only; comparing memory disabled
+  / current policy / candidate policy remains a documented non-goal — no table or action) — at
+  1440/1024/390.
 - `check-architecture.cjs` covers the System architecture destination: title/breadcrumb/sidebar and
   deep link, the five tabs, the three ArchiMate views and their legend, all thirteen embedded Mermaid
   sources (asserted byte-equal to their `.mmd` files), the five runtime, five data/knowledge and two

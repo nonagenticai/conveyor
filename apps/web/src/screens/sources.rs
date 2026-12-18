@@ -320,7 +320,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                                 })}
                                                 {(!ctx.has_action("eval_cases.create")).then(|| view! {
                                                     <p class="muted" data-testid="sources-eval-gate">
-                                                        "eval_cases.create is not in this role's manifest; a missed expected evidence cannot be recorded as a candidate case until it lands."
+                                                        "eval_cases.create is not in this role's manifest; a missed expected evidence cannot be recorded as a candidate case for this role."
                                                     </p>
                                                 })}
                                             </div>
@@ -411,7 +411,7 @@ pub fn SourcesScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                             <div data-testid="source-inspector-gate">
                                 <Planned
                                     title="Source inspector".to_owned()
-                                    detail="sources.list is not in this role's manifest: the seven-state chain and passage inspector read the source transformation record model served by #2671. No chain is invented before the action lands.".to_owned()
+                                    detail="sources.list is not in this role's manifest; the source inspector is unavailable for this role.".to_owned()
                                 />
                             </div>
                         }.into_any();

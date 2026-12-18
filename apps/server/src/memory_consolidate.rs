@@ -17,10 +17,15 @@
 //!
 //! Replay/idempotency: the active rows' `content_hash` is stored in the digest meta; when the
 //! newest active digest also records the `source_id`/`source_run` of an ingest and its hash
-//! matches, there is nothing to do. A locally rebuilt digest (no `source_run`) is ingested on the
-//! next consolidation. When no active rows remain, the stale active digest is retired. The
-//! upstream call happens inside the caller's transaction, the same deliberate cost
-//! `documents.ingest` records — the client timeout bounds the hold.
+//! matches, there is nothing to ingest and no new digest row is written. The unchanged-memory
+//! no-op still resolves the tenant's token, client and existing memory store read-only (never
+//! creating a store) and performs one best-effort prune against the recorded ingested
+//! `source_run`, so a transient prune failure is retried on the next consolidation; a missing
+//! token, client or store only warns and the job still succeeds. A locally rebuilt digest (no
+//! `source_run`) is ingested on the next consolidation. When no active rows remain, the stale
+//! active digest is retired. The ingest call happens inside the caller's transaction, the same
+//! deliberate cost `documents.ingest` records — the client timeout bounds the hold; the no-op
+//! path ends its transaction before its best-effort prune.
 
 use chrono::Utc;
 use conveyor_actions::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};

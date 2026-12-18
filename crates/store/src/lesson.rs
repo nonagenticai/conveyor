@@ -18,7 +18,8 @@
 //!    the conveyor hosts neither (§7.6, last rule).
 //!
 //! A rejection is durable: [`find_by_fingerprint_tx`] gives the action the rejected row, and
-//! only a new independent anchor reopens it ([`reopen_rejected_tx`]).
+//! only a new independent anchor reopens it ([`reopen_rejected_tx`]); a reopened `execution`
+//! lesson becomes a `propose` proposal.
 //!
 //! An execution lesson ([`record_execution_tx`]) is recorded with zero evidence refs: the failed
 //! run is provenance, not an independent reference, so it can never be approved or promoted with
@@ -657,6 +658,9 @@ pub async fn open_kata_candidate_tx(
 
 /// Reopen a rejected lesson when — and only when — the caller supplies a new independent
 /// anchor. The comparison is against the refs the rejected row already held.
+///
+/// A rejected `execution` lesson becomes a human proposal: its `source` flips to `propose`
+/// alongside the state `proposed`. A `propose` or `retro` row keeps its source.
 pub async fn reopen_rejected_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -684,7 +688,9 @@ pub async fn reopen_rejected_tx(
     }
     let sql = format!(
         "UPDATE lesson SET \
-             state = 'proposed', evidence = $3, independent_count = $4, proposer_id = $5, \
+             state = 'proposed', \
+             source = CASE WHEN source = 'execution' THEN 'propose' ELSE source END, \
+             evidence = $3, independent_count = $4, proposer_id = $5, \
              proposer_kind = $6, meta = $7, reviewed_by = NULL, reviewed_at = NULL, \
              review_note = NULL, promoted_asset_id = NULL, promoted_at = NULL, \
              version = version + 1, updated_at = now() \
@@ -778,9 +784,9 @@ pub async fn adopt_execution_lesson_tx(
 /// Record a review decision on a proposed lesson: `approved` → `reviewed`, `rejected` →
 /// `rejected`. The decision is durable; only [`reopen_rejected_tx`] can move a rejection.
 ///
-/// Approval requires at least two independent evidence refs ([`LessonStoreError::
-/// EvidenceInsufficient`] otherwise), so a zero-ref execution proposal can be rejected but not
-/// approved; rejection has no such minimum.
+/// Approval requires at least two independent evidence refs
+/// ([`LessonStoreError::EvidenceInsufficient`] otherwise), so a zero-ref execution proposal can
+/// be rejected but not approved; rejection has no such minimum.
 pub async fn review_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

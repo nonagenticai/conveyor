@@ -305,6 +305,9 @@ fn map_strata(error: StrataError) -> ColdError {
 
 fn memory_error(error: MemoryStoreError) -> ActionError {
     match error {
+        error @ MemoryStoreError::SupersedesDigest => {
+            ActionError::new(422, "invalid_input", format!("memory.recall: {error}"))
+        }
         MemoryStoreError::Database(error) => {
             tracing::error!(%error, "memory.recall: database read failed");
             ActionError::internal()

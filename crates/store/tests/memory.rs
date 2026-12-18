@@ -361,6 +361,119 @@ async fn the_prompt_selection_is_hot_first_bounded_and_digest_aware() {
     tx.rollback().await.expect("rollback");
 }
 
+/// A kind-filtered prompt selection explains the kind-mismatched row as an excluded
+/// `kind_filter` manifest entry rather than silently dropping it.
+#[tokio::test]
+async fn prompt_selection_manifest_reports_a_kind_filter_exclusion() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-kind-filter-manifest").await;
+    let fact = remember_as(&db, &seed, seed.card, MemoryKind::Fact, "a fact").await;
+    let decision = remember_as(&db, &seed, seed.card, MemoryKind::Decision, "a decision").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector {
+            kinds: vec![MemoryKind::Fact],
+            limit: 8,
+            include_digest: false,
+            ..MemorySelector::default()
+        },
+    )
+    .await
+    .expect("prompt selection");
+    tx.rollback().await.expect("rollback");
+
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![fact]
+    );
+    let entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(decision))
+        .expect("the filtered row has a manifest entry");
+    assert_eq!(entry["decision"], "excluded");
+    assert_eq!(entry["code"], "kind_filter");
+}
+
+#[tokio::test]
+async fn remembering_a_row_that_supersedes_a_digest_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-supersede-digest").await;
+    let original = remember(&db, &seed, seed.card, "the live fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let refused = insert_memory_with_outcome_tx(
+        &mut tx,
+        tenant(&seed),
+        &NewMemory {
+            card_id: seed.card,
+            run_id: None,
+            capability_id: None,
+            kind: MemoryKind::Fact,
+            source: MemorySource::Human,
+            body: "supersedes the digest",
+            supersedes_id: Some(digest_id),
+            supersedes_reason: Some("wrong"),
+            meta: json!({}),
+            client_key: None,
+        },
+    )
+    .await;
+    assert!(
+        matches!(refused, Err(MemoryStoreError::SupersedesDigest)),
+        "a remembered row cannot supersede a derived digest: {refused:?}"
+    );
+    tx.commit().await.expect("commit");
+
+    let remembered: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind <> 'digest'",
+    )
+    .bind(seed.tenant)
+    .bind(seed.card)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("non-digest rows");
+    assert_eq!(
+        remembered,
+        vec![original],
+        "the refused write inserted no row"
+    );
+    let successors: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND supersedes_id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(digest_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count successors");
+    assert_eq!(successors, 0, "the digest row remains a leaf");
+}
+
 #[tokio::test]
 async fn a_supersede_must_be_on_the_same_card() {
     let db = support::TestDb::fresh().await;

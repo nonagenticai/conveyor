@@ -489,6 +489,70 @@ async fn a_failed_root_run_records_a_proposed_execution_lesson() {
     assert_eq!(count, 0, "a succeeded run teaches no failure lesson");
 }
 
+/// A failed card-less root run still records its execution lesson, but writes no
+/// `work_package_memory` row and enqueues no `memory.consolidate` job.
+#[tokio::test]
+async fn a_failed_cardless_root_run_records_only_its_execution_lesson() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "run-mem-lesson-cardless").await;
+    let project_run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'queued') RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("a project-scoped run");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let failed = store::run::fail_run_tx(
+        &mut tx,
+        tenant(&seed),
+        project_run,
+        Some("capability_not_ready"),
+        Some("the release pins no prompt"),
+    )
+    .await
+    .expect("fail the card-less run")
+    .expect("the run was live");
+    assert_eq!(failed.id, project_run);
+    tx.commit().await.expect("commit");
+
+    let lessons: Vec<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT id, source, state FROM lesson
+          WHERE tenant_id = $1 AND source = 'execution'",
+    )
+    .bind(seed.tenant)
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("execution lessons");
+    assert_eq!(
+        lessons.len(),
+        1,
+        "one execution lesson for the failed card-less root run"
+    );
+    assert_eq!(lessons[0].1, "execution");
+    assert_eq!(lessons[0].2, "proposed");
+
+    let memory_rows: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM work_package_memory WHERE tenant_id = $1")
+            .bind(seed.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("count memory rows");
+    assert_eq!(memory_rows, 0, "a card-less run has no work package memory");
+    let jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count consolidation jobs");
+    assert_eq!(jobs, 0, "a card-less run enqueues no consolidation job");
+}
+
 /// MEM-7: the terminal attempt row records the run's bound capability.
 #[tokio::test]
 async fn the_terminal_attempt_row_carries_the_runs_bound_capability() {

@@ -46,6 +46,20 @@ pub const TAXONOMIES: [&str; 7] = [
 /// The record kinds the read model spans.
 pub const RECORD_KINDS: [&str; 2] = ["work_package_memory", "lesson"];
 
+/// The closed lifecycle vocabulary `memory.records_list` filters on: the derived work-package
+/// statuses plus the lesson lifecycle states.
+const RECORD_STATUSES: &[&str] = &[
+    "active",
+    "superseded",
+    "excluded",
+    "expired",
+    "not_yet_valid",
+    "proposed",
+    "reviewed",
+    "promoted",
+    "rejected",
+];
+
 /// One exclusion as the actions return it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct MemoryExclusionOut {
@@ -222,7 +236,8 @@ fn memory_error(error: MemoryStoreError, action: &str) -> ActionError {
         | MemoryStoreError::RunOtherCard { .. }
         | MemoryStoreError::RunOtherProject { .. }
         | MemoryStoreError::ClientKeyBlank
-        | MemoryStoreError::ClientKeyTaken(_)) => {
+        | MemoryStoreError::ClientKeyTaken(_)
+        | MemoryStoreError::SupersedesDigest) => {
             ActionError::new(422, "invalid_input", format!("{action}: {other}"))
         }
         MemoryStoreError::Database(error) => {
@@ -263,7 +278,8 @@ pub struct MemoryRecordsListIn {
     /// The taxonomy filter.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub taxonomy: Option<String>,
-    /// The status filter.
+    /// The status filter: one of `active | superseded | excluded | expired | not_yet_valid |
+    /// proposed | reviewed | promoted | rejected`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     /// Whether excluded records are returned (default true, with their exclusion detail).
@@ -334,9 +350,10 @@ pub struct MemoryRecordExcludeIn {
 pub struct MemoryRecordExpireIn {
     /// The work-package memory record whose validity window is being updated.
     pub record_id: Uuid,
-    /// When its validity ends (inclusive of the past relative to the caller clock = expired).
+    /// When its validity ends (exclusive: the window is `[valid_from, valid_until)`; a past
+    /// `valid_until` relative to the caller clock = expired).
     pub valid_until: DateTime<Utc>,
-    /// When its validity starts, when being adjusted too.
+    /// When its validity starts, when being adjusted too; must be before `valid_until`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub valid_from: Option<DateTime<Utc>>,
     /// Why the validity window is updated (required; history is kept).
@@ -377,6 +394,15 @@ async fn memory_records_list(
             "taxonomy",
             "invalid_value",
             format!("{taxonomy:?} is not one of {}", TAXONOMIES.join(", ")),
+        ));
+    }
+    if let Some(status) = input.status.as_deref()
+        && !RECORD_STATUSES.contains(&status)
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            format!("{status:?} is not one of {}", RECORD_STATUSES.join(", ")),
         ));
     }
     let limit = store::actions::clamp_limit(input.page.limit);
@@ -650,6 +676,15 @@ async fn memory_record_expire(
             "an expiry needs a non-blank reason",
         ));
     }
+    if let Some(from) = input.valid_from
+        && from >= input.valid_until
+    {
+        return Err(invalid(
+            "valid_from",
+            "invalid_value",
+            "valid_from must be before valid_until",
+        ));
+    }
     let updated = expire_record_tx(
         &mut *tx,
         ctx.tenant,
@@ -661,6 +696,7 @@ async fn memory_record_expire(
     .await
     .map_err(|error| record_error(error, ACTION))?;
     let card_id = updated.card_id;
+    let resulting_valid_from = updated.valid_from;
     if let Some(card_id) = card_id {
         let enqueued =
             enqueue_digest_rebuild_tx(&mut *tx, &ctx, card_id, updated.id, updated.run_id, ACTION)
@@ -697,7 +733,7 @@ async fn memory_record_expire(
                 "action": ACTION,
                 "memory_id": input.record_id,
                 "card_id": card_id,
-                "valid_from": input.valid_from,
+                "valid_from": resulting_valid_from,
                 "valid_until": input.valid_until,
                 "reason": input.reason.trim(),
             }),

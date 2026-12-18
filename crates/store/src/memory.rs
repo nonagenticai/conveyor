@@ -31,6 +31,11 @@ pub enum MemoryStoreError {
     /// for this, so it is a store check, not a constraint).
     #[error("a memory row can only supersede another row of the same card")]
     SupersedesOtherCard,
+    /// A memory row tried to supersede a derived digest row.
+    #[error(
+        "a derived digest cannot be superseded by a remembered row; rebuild the digest instead"
+    )]
+    SupersedesDigest,
     /// A memory row names a run that does not exist in the caller's tenant.
     #[error("the run {0} does not exist in this tenant")]
     RunNotFound(Uuid),
@@ -270,6 +275,9 @@ pub async fn insert_memory_tx(
 }
 
 /// Write one hot row and report whether it was newly created or an existing `client_key` row.
+///
+/// Superseding a derived digest row is refused ([`MemoryStoreError::SupersedesDigest`]): digest
+/// rows are written only through the digest writer, not remembered.
 pub async fn insert_memory_with_outcome_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -309,8 +317,8 @@ pub async fn insert_memory_with_outcome_tx(
     }
 
     if let Some(supersedes_id) = new.supersedes_id {
-        let row: Option<(Uuid,)> = sqlx::query_as(
-            "SELECT card_id FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+        let row: Option<(Uuid, String)> = sqlx::query_as(
+            "SELECT card_id, kind FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
         )
         .bind(tenant.as_uuid())
         .bind(supersedes_id)
@@ -318,7 +326,10 @@ pub async fn insert_memory_with_outcome_tx(
         .await?;
         match row {
             None => return Err(MemoryStoreError::NotFound),
-            Some((card_id,)) if card_id != new.card_id => {
+            Some((_, kind)) if kind == "digest" => {
+                return Err(MemoryStoreError::SupersedesDigest);
+            }
+            Some((card_id, _)) if card_id != new.card_id => {
                 return Err(MemoryStoreError::SupersedesOtherCard);
             }
             Some(_) => {}
@@ -407,13 +418,16 @@ pub async fn hot_for_card_tx(
     rows.into_iter().map(TryInto::try_into).collect()
 }
 
-/// The memory a prompt section selects: newest un-consolidated hot rows first, then at most one
-/// digest, rendered oldest first.
+/// The memory a prompt section selects: newest active kind-matching rows first, then at most one
+/// active digest, rendered oldest first.
 ///
-/// Hot rows are the record and the digest is derived, so a digest is appended only when the hot
-/// selection leaves room — it never displaces a hot row. The selection is bounded by the recipe's
-/// `selector` (default 8, maximum 32) and by the `kinds` filter; an empty filter means every hot
-/// kind. The outer ordering is chronological so the prompt reads in the order the work happened.
+/// Hot rows are the record and the digest is derived, so a digest is appended only when the
+/// selection leaves room — it never displaces a row. Consolidated active rows stay eligible when
+/// the digest is disabled or no valid active digest is available; only an enabled, valid digest
+/// suppresses them (see [`select_for_prompt_with_manifest_tx`]). The selection is bounded by the
+/// recipe's `selector` (default 8, maximum 32) and by the `kinds` filter; an empty filter means
+/// every kind. The outer ordering is chronological so the prompt reads in the order the work
+/// happened.
 pub async fn select_for_prompt_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -938,7 +952,7 @@ pub async fn active_for_consolidation_tx(
 }
 
 /// The context a digest's metadata records: the project and the distinct runs/capabilities the
-/// un-consolidated rows name.
+/// active non-digest rows name.
 #[derive(Clone, Debug)]
 pub struct MemoryContext {
     /// The owning project (derived from the card).

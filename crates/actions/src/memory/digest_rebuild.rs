@@ -229,6 +229,11 @@ async fn memory_digest_rebuild(
 
 fn memory_error(error: MemoryStoreError) -> ActionError {
     match error {
+        error @ MemoryStoreError::SupersedesDigest => ActionError::new(
+            422,
+            "invalid_input",
+            format!("memory.digest_rebuild: {error}"),
+        ),
         MemoryStoreError::Database(error) => {
             tracing::error!(%error, "memory.digest_rebuild: database read/write failed");
             ActionError::internal()

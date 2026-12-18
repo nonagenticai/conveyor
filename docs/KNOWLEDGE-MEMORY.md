@@ -221,7 +221,7 @@ different from its card type's default (a split, a repair), and the record shows
 | action | `knowledge.query` | retrieval only — **no** `knowledge.answer` |
 | action | `memory.remember`, `memory.recall`, `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`, `memory.record_expire`, `memory.digest_rebuild` | hot write, hot+cold read, record read model and lifecycle, derived digest rebuild (dry-run, then confirm) |
 | job | `memory.consolidate` | `dedupe_key = memory.consolidate:{card_id}:{trigger_id}` (the card and the triggering run/row); idempotent |
-| event | `memory.recorded` | produced by `memory.remember`, `memory.record_supersede`, `memory.record_expire` |
+| event | `memory.recorded` | produced by `memory.remember`, `memory.record_supersede`, `memory.record_expire`, and the card handoff (`cards.assign` through `remember_tx`) |
 | event | `knowledge.bound` | produced by `capabilities.bind_knowledge` |
 
 `knowledge.ingest` is **not** added: S09's `documents.ingest` already delegates to `strata_ingest`, and that is the
