@@ -201,6 +201,9 @@ async fn a_workflow_node_records_attempt_role_without_a_synthetic_prompt_ref() {
     let _guard = STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed (projects.create needs the board template)");
     let running = support::Running::start(&pg).await;
     let base = stub_router().await;
     support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
