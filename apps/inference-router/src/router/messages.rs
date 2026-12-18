@@ -668,7 +668,7 @@ fn stream_response(upstream: Response, input_estimate: i64, ping_interval: Durat
             false, // done
             ping,
         ),
-        |(mut body, mut state, mut out, mut done, mut ping)| async move {
+        move |(mut body, mut state, mut out, mut done, mut ping)| async move {
             loop {
                 if let Some(frame) = out.pop_front() {
                     return Some((
