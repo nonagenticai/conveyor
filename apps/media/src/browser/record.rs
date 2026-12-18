@@ -1377,6 +1377,7 @@ async fn read_injected_warnings(
     args.push(format!("--user-data-dir={}", profile.display()));
     args.push(format!("--window-size={width},{height}"));
     args.push("--dump-dom".to_string());
+    crate::browser::append_chrome_keychain_args(&mut args);
     args.push(format!("file://{}", page.display()));
     let finished = process::run(chrome, &args).await?;
     if !finished.ok() {
@@ -4113,6 +4114,7 @@ fn chrome_args(
     args.push(format!("--user-data-dir={}", profile.display()));
     args.push(format!("--window-size={width},{height}"));
     args.push(format!("--screenshot={}", screenshot.display()));
+    crate::browser::append_chrome_keychain_args(&mut args);
     args.push(page.to_string());
     args
 }

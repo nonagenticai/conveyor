@@ -19,8 +19,10 @@ The registry is served live by the app at `/design/data/issues.json`
 (`crates/api/src/issues.rs`, a 30 s cache) when the deployment carries a read-only GitHub token.
 The committed `data/issues.json` is the **build-time fallback**: its payload carries
 `source: file`, `stale: true` and its age, and no page renders it as a live read.
-`scripts/fetch-issues.sh` remains runnable to regenerate that fallback by hand; there is no
-generated registry pull request (#1082).
+The `issue-registry` workflow (`.github/workflows/issue-registry.yml`) refreshes that fallback on
+a schedule, on every push to main and on issue changes, landing the result through one auto-merged
+refresh pull request (#3041); `scripts/fetch-issues.sh` remains runnable by hand to reproduce a
+refresh.
 
 **[Capability scope](studio.html#scope)** is the pack's statement of the programme envelope
 (SPEC_V2 §0, D80–D86): the four-layer outcome chain, the three interaction surfaces, the product
