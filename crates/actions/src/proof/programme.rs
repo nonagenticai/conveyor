@@ -77,7 +77,7 @@ use super::render;
 /// and chat rail row and shell rules, and §15.1 D88–D97 (session 5: the /ask route, request
 /// edit and clarification guards, definition actions and convener normalisation); the model is
 /// unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "4d6122483cc88dd7ae733347514bc48d45139056c324610f5c0a4c63f311455e";
+pub const SPEC_V2_SHA256: &str = "45f7c125c410484a0765f2d3667d73061c568590027e3f6f57af554e4246dd15";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
