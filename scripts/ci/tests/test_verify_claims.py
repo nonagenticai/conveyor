@@ -1102,7 +1102,7 @@ class WriteProofs(unittest.TestCase):
             # #2971 #2972 #2983 #2984 #2985 #2986 #2987), which add the governance/compliance
             # and signup/risk write actions: 610 writes, 45 destructive, 28 spend and one send
             # (email.send, a Tier-A external send classified as a write class).
-            {"write": 610, "destructive": 45, "spend": 28, "send": 1},
+            {"write": 611, "destructive": 45, "spend": 28, "send": 1},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
@@ -1205,16 +1205,17 @@ class WriteProofs(unittest.TestCase):
         # Re-measured 2026-12-17 after #3011 reclassified the live-measured non-read actions
         # (write, destructive, spend, send) and named the previously unowned rows, on the
         # wave-2 consolidation tree (its 20 new governance/compliance/signup write bindings):
-        # 549 bindings and 130 residuals reproduce.
         # Re-measured 2026-12-18 after #3062's live sweep measured governance.dashboard as a
         # read action proven by the sweep (removed from the write map) and
         # governance.bodies_update as a write action bound to its execution test (added):
         # 549 bindings and 130 residuals reproduce.
+        # #3061 adds documents.store_artifact as a write binding: 550 bindings and 130
+        # residuals reproduce.
         generated = run(
             sys.executable, "-I", "scripts/claims/generate-write-bindings.py", "--check"
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
-        self.assertIn("549 bindings and 130 residuals reproduce", generated.stdout)
+        self.assertIn("550 bindings and 130 residuals reproduce", generated.stdout)
 
     # @verify=WRITE.3
     def test_a_passed_run_records_revision_test_and_run_id(self) -> None:

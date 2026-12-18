@@ -321,6 +321,7 @@ pub(crate) async fn generate_video(
             content_type: "video/mp4",
             kind: "document",
             project_id: None,
+            card_id: None,
             parent_document_id: input.source_document,
             category: Some("generated-video".to_owned()),
             unit: None,

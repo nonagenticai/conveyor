@@ -483,6 +483,7 @@ async fn media_captions(
             content_type: input.format.content_type(),
             kind: "export",
             project_id: None,
+            card_id: None,
             parent_document_id: None,
             category: None,
             unit: None,
