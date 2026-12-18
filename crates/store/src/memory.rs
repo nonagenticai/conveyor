@@ -739,8 +739,7 @@ pub async fn select_for_prompt_with_manifest_tx(
     // snapshot as a separate statement under READ COMMITTED, so these explanations are
     // best-effort: a concurrent exclusion/supersession/expiry between the two reads may change
     // an explanation without changing what was selected from the snapshot.
-    let history_sql = format!(
-        "SELECT m.id, m.kind, ex.reason AS exclusion_reason,
+    let history_sql = "SELECT m.id, m.kind, ex.reason AS exclusion_reason,
                 EXISTS (
                     SELECT 1 FROM work_package_memory s
                      WHERE s.tenant_id = m.tenant_id AND s.supersedes_id = m.id
@@ -761,7 +760,7 @@ pub async fn select_for_prompt_with_manifest_tx(
           WHERE m.tenant_id = $1 AND m.card_id = $2 AND m.kind <> 'digest'
           ORDER BY m.created_at DESC, m.id DESC
           LIMIT $5"
-    );
+        .to_string();
     let history: Vec<ManifestHistoryRow> = sqlx::query_as(sqlx::AssertSqlSafe(history_sql))
         .bind(tenant.as_uuid())
         .bind(card_id)
