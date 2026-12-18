@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The UI parity ledger's acceptance harness (issue #2666).
 #
-#   ui_parity.sh            run all three scenarios
+#   ui_parity.sh            run all five scenarios
 #   ui_parity.sh UIPARITY.1 run one (prints `ok: UIPARITY.1` on success)
 #
 # No network, no database, no clock: the ledger reads the repository tree and, for --check, an
@@ -10,6 +10,8 @@
 #   @verify=UIPARITY.1 — every studio page and workbench flow has a verdict row with evidence
 #   @verify=UIPARITY.2 — a walk read absent from the console screen is reported
 #   @verify=UIPARITY.3 — --check refuses an unowned gap and names a closed owner
+#   @verify=UIPARITY.4 — the risk and governance mock pages are live rows with screen and spec evidence
+#   @verify=UIPARITY.5 — checks-fast runs this harness
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -124,6 +126,42 @@ with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
 out = subprocess.run(["python3", script, "--check", "--open-issues", shut], capture_output=True, text=True)
 assert out.returncode == 1, (out.returncode, out.stdout)
 assert f"gap owner #{owners[0]} is CLOSED" in out.stdout, out.stdout
+PY
+fi
+
+if run UIPARITY.4; then
+python3 - "$B" <<'PY' && ok UIPARITY.4 || bad UIPARITY.4
+import json, subprocess, sys
+out = subprocess.run(["python3", sys.argv[1], "--print"], capture_output=True, text=True)
+assert out.returncode == 0, out.stderr
+ledger = json.loads(out.stdout)
+for key, screen, spec in [
+    ("risk", "apps/web/src/screens/risks.rs", "apps/web/e2e/risks.spec.ts"),
+    ("governance", "apps/web/src/screens/governance.rs", "apps/web/e2e/governance.spec.ts"),
+]:
+    rows = [r for r in ledger["rows"] if r["section"] == "studio-page" and r["id"] == key]
+    assert len(rows) == 1, (key, rows)
+    row = rows[0]
+    assert row["verdict"] == "live", row
+    assert any(screen in item for item in row["evidence"]), row
+    assert any(spec in item for item in row["evidence"]), row
+flow = [r for r in ledger["rows"] if r["section"] == "workbench" and r["id"] == "explain-context"]
+assert len(flow) == 1, flow
+assert flow[0]["verdict"] == "live", flow[0]
+assert any("apps/web/src/screens/knowledge.rs" in item for item in flow[0]["evidence"]), flow[0]
+assert any("apps/web/e2e/knowledge.spec.ts" in item for item in flow[0]["evidence"]), flow[0]
+PY
+fi
+
+if run UIPARITY.5; then
+python3 - <<'PY' && ok UIPARITY.5 || bad UIPARITY.5
+import re
+workflow = open(".github/workflows/ci-public.yml").read()
+job = re.search(r"(?ms)^  checks-fast:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", workflow)
+assert job, "checks-fast job missing from .github/workflows/ci-public.yml"
+block = job.group(1)
+assert "- name: UI parity ledger fixtures" in block, "checks-fast has no UI parity ledger fixtures step"
+assert "run: bash scripts/ci/tests/ui_parity.sh" in block, "checks-fast does not run scripts/ci/tests/ui_parity.sh"
 PY
 fi
 
