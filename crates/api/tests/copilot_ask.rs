@@ -1495,3 +1495,95 @@ async fn an_ask_user_turn_is_appended_at_most_once_per_run() {
         "the route's user turn carries the ask run id key"
     );
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_finished_run_with_no_step_body_answers_with_the_fixed_fallback() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+
+    // A project, a conversation and a running run linked by the ask link a board question
+    // records. No `run_step` exists, so the run finishes with no recorded step output body.
+    let project_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, $2, 'Fallback project') RETURNING id",
+    )
+    .bind(s.tenant_id)
+    .bind(format!("FALLBACK-{}", Uuid::now_v7().simple()))
+    .fetch_one(&s.pg.super_pool)
+    .await
+    .expect("project");
+    let card_id = Uuid::now_v7();
+    let mut tx = conveyor_store::begin_scoped(&s.pg.runtime, s.tenant)
+        .await
+        .expect("scope the fallback fixture");
+    let conversation = conveyor_store::copilot::insert_conversation_tx(
+        &mut tx,
+        s.tenant,
+        &conveyor_store::copilot::NewConversation {
+            user_id: Some(s.user_id),
+            project_id: Some(project_id),
+            subject_kind: None,
+            subject_id: None,
+            position_id: None,
+            title: "Fallback answer".to_owned(),
+        },
+    )
+    .await
+    .expect("conversation")
+    .id;
+    let run = conveyor_store::run::insert_run_tx(
+        &mut tx,
+        s.tenant,
+        &conveyor_store::run::NewRun::new(project_id, None),
+    )
+    .await
+    .expect("run");
+    conveyor_store::run::transition_run_tx(
+        &mut tx,
+        s.tenant,
+        run.id,
+        conveyor_domain::RunStatus::Running,
+    )
+    .await
+    .expect("start the run");
+    conveyor_store::copilot::record_ask_link_tx(
+        &mut tx,
+        s.tenant,
+        conversation,
+        card_id,
+        run.id,
+        Uuid::now_v7(),
+    )
+    .await
+    .expect("record the ask link");
+    tx.commit().await.expect("commit the fallback fixture");
+
+    // CD-6.2: `runs.finish` succeeds with no step output body and answers with the fixed text.
+    let (status, finished) = running
+        .invoke(
+            "runs.finish",
+            TOKEN,
+            json!({"id": run.id.to_string(), "outcome": "succeeded"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "runs.finish: {finished}");
+
+    let turns = stored_turns(&s, conversation).await;
+    assert_eq!(turns.len(), 1, "the fallback answer turn: {turns:?}");
+    assert_eq!(turns[0].1, "assistant");
+    assert_eq!(
+        turns[0].2,
+        "The agent finished the run without a recorded answer."
+    );
+    assert_eq!(
+        turns[0].3,
+        json!({"card_id": card_id.to_string(), "run_id": run.id.to_string()}),
+        "the fallback answer names its card and run"
+    );
+    let events = conversation_events(&s, conversation).await;
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert_eq!(events[0].0, "conversation_turn.created");
+}

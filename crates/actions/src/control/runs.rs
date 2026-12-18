@@ -408,28 +408,25 @@ async fn runs_finish(
             serde_json::to_value(&out).unwrap_or(serde_json::Value::Null),
         )
         .await?;
-        // S7.2 (CD-5.3): an ask-linked run finished succeeded here still answers the asking
+        // S7.2 (CD-5.3 / CD-6.2): an ask-linked run finished succeeded here answers the asking
         // conversation, using its last succeeded step output's `body` (the same source
-        // `executor::finish_succeeded` reads). A run with no step body writes nothing.
-        if let Some(answer) = store::run::last_step_output_tx(&mut *tx, ctx.tenant, run.id)
+        // `executor::finish_succeeded` reads). A run with no string `body` still answers with
+        // the fixed fallback text; an unlinked run is a no-op inside the write-back helper.
+        let last_output = store::run::last_step_output_tx(&mut *tx, ctx.tenant, run.id)
             .await
-            .map_err(|error| store_error(error, action))?
-            .as_ref()
-            .and_then(|output| output.get("body"))
-            .and_then(Value::as_str)
-        {
-            crate::executor::write_back_ask_answer_tx(&mut *tx, ctx.tenant, run.id, answer)
-                .await
-                .map_err(|failure| {
-                    tracing::error!(
-                        run = %run.id,
-                        error = %failure.detail,
-                        retryable = failure.retryable,
-                        "write back the finished-run answer"
-                    );
-                    ActionError::internal()
-                })?;
-        }
+            .map_err(|error| store_error(error, action))?;
+        let answer = crate::executor::succeeded_answer(last_output.as_ref());
+        crate::executor::write_back_ask_answer_tx(&mut *tx, ctx.tenant, run.id, answer)
+            .await
+            .map_err(|failure| {
+                tracing::error!(
+                    run = %run.id,
+                    error = %failure.detail,
+                    retryable = failure.retryable,
+                    "write back the finished-run answer"
+                );
+                ActionError::internal()
+            })?;
         (run, out)
     } else {
         let run = store::run::fail_run_tx(
