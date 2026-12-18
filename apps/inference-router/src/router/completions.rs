@@ -1326,6 +1326,10 @@ async fn finalise_stream(
             finish_reason: capture.finish_reason(),
             response_sha256: response_sha256.as_deref(),
             response_json_valid: capture.response_json_valid(),
+            prompt_tokens: capture
+                .usage
+                .as_ref()
+                .and_then(|usage| i32::try_from(usage.prompt_tokens).ok()),
             status: if status == STREAM_COMPLETED {
                 "ok"
             } else {
@@ -1406,6 +1410,7 @@ async fn record_unopened_stream(
             finish_reason: None,
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: status.as_u16().to_string(),
             stream_status: None,
         },

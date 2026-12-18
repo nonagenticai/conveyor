@@ -26,6 +26,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::convert::Infallible;
+use std::time::Duration;
 
 use axum::Json;
 use axum::body::{Body, Bytes};
@@ -52,8 +53,8 @@ pub const MAX_BODY: usize = 32 * 1024 * 1024;
 // ── the Anthropic wire types ──────────────────────────────────────────────────────────────────
 
 /// `POST /v1/messages` request. Only the fields the adapter uses are typed; unknown fields
-/// (`metadata`, `thinking`, …) are ignored rather than refused, because a client that adds one
-/// must not lose inference.
+/// (`metadata`, …) are ignored rather than refused, because a client that adds one must not lose
+/// inference. `thinking` and the effort fields map onto the router's reasoning controls.
 #[derive(Debug, Deserialize)]
 pub struct MessagesRequest {
     pub model: String,
@@ -75,6 +76,30 @@ pub struct MessagesRequest {
     pub tools: Option<Vec<AnthropicTool>>,
     #[serde(default)]
     pub tool_choice: Option<Value>,
+    #[serde(default)]
+    pub thinking: Option<ThinkingConfig>,
+    #[serde(default)]
+    pub effort: Option<String>,
+    #[serde(default)]
+    pub output_config: Option<OutputConfig>,
+}
+
+/// Anthropic extended thinking: `{"type":"enabled","budget_tokens":N}` or `{"type":"disabled"}`.
+#[derive(Debug, Deserialize)]
+pub struct ThinkingConfig {
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub budget_tokens: Option<u64>,
+    #[serde(default)]
+    pub effort: Option<String>,
+}
+
+/// Anthropic output configuration carrying the reasoning effort (`low`|`medium`|`high`|`max`).
+#[derive(Debug, Deserialize)]
+pub struct OutputConfig {
+    #[serde(default)]
+    pub effort: Option<String>,
 }
 
 /// `system` is a string or a list of text blocks.
@@ -186,6 +211,7 @@ pub async fn create_message(
     };
     let chat = to_chat_request(&request);
     let input_estimate = estimate_prompt_tokens(&chat);
+    let ping_interval = Duration::from_millis(state.config().stream_keepalive_ms);
     let chat_body = match serde_json::to_vec(&chat) {
         Ok(body) => body,
         Err(error) => {
@@ -206,7 +232,7 @@ pub async fn create_message(
         return relay_error(response).await;
     }
     if request.stream {
-        return stream_response(response, input_estimate);
+        return stream_response(response, input_estimate, ping_interval);
     }
     let bytes = match axum::body::to_bytes(response.into_body(), MAX_BODY).await {
         Ok(bytes) => bytes,
@@ -325,8 +351,9 @@ pub fn to_chat_request(request: &MessagesRequest) -> ChatCompletionRequest {
     for message in &request.messages {
         append_message(message, &mut messages);
     }
+    let (enable_reasoning, reasoning_effort) = reasoning_controls(request);
     ChatCompletionRequest {
-        enable_reasoning: false,
+        enable_reasoning,
         frequency_penalty: None,
         presence_penalty: None,
         stop: stop_sequences(request.stop_sequences.as_deref()),
@@ -348,7 +375,53 @@ pub fn to_chat_request(request: &MessagesRequest) -> ChatCompletionRequest {
             .tools
             .as_ref()
             .map(|tools| tools.iter().map(to_tool_spec).collect()),
+        reasoning_effort,
     }
+}
+
+/// The router's reasoning controls from the Anthropic request: `(enable_reasoning, effort)`.
+///
+/// A client that sends neither `thinking` nor an effort field keeps the historical default
+/// (`false`, `None`), so the upstream payload is byte-identical to before. `thinking: disabled`
+/// or an effort of `none` turns reasoning off explicitly; `thinking: enabled` or a valid effort
+/// turns it on, defaulting to `high` when only the switch is present (the provider's own
+/// default). Effort values map to the three-level provider vocabulary: `minimal`/`low` → `low`,
+/// `medium` → `medium`, `high`/`max` → `high`.
+fn reasoning_controls(request: &MessagesRequest) -> (bool, Option<String>) {
+    let thinking = request
+        .thinking
+        .as_ref()
+        .map(|thinking| thinking.kind.trim().to_ascii_lowercase());
+    let raw_effort = request
+        .effort
+        .as_deref()
+        .or_else(|| {
+            request
+                .output_config
+                .as_ref()
+                .and_then(|config| config.effort.as_deref())
+        })
+        .or_else(|| request.thinking.as_ref().and_then(|t| t.effort.as_deref()));
+    let effort = normalize_effort(raw_effort);
+    if effort.as_deref() == Some("none") || thinking.as_deref() == Some("disabled") {
+        return (false, Some("none".to_owned()));
+    }
+    if thinking.as_deref() == Some("enabled") || effort.is_some() {
+        return (true, Some(effort.unwrap_or_else(|| "high".to_owned())));
+    }
+    (false, None)
+}
+
+fn normalize_effort(raw: Option<&str>) -> Option<String> {
+    let value = raw?.trim().to_ascii_lowercase();
+    let mapped = match value.as_str() {
+        "none" | "off" | "disabled" => "none",
+        "minimal" | "low" => "low",
+        "medium" => "medium",
+        "high" | "max" | "xhigh" => "high",
+        _ => return None,
+    };
+    Some(mapped.to_owned())
 }
 
 fn plain(role: Role, content: Value) -> ChatMessage {
@@ -576,36 +649,66 @@ fn stop_reason(finish_reason: Option<&str>) -> &'static str {
 // ── the streaming translation ───────────────────────────────────────────────────────────────
 
 /// Wrap the upstream OpenAI SSE stream in the Anthropic event sequence.
-fn stream_response(upstream: Response, input_estimate: i64) -> Response {
+///
+/// While the upstream has not produced its first chunk (a long prefill), the stream emits an
+/// Anthropic `event: ping` every `ping_interval` so the client's first-response/idle watchdog
+/// sees traffic; pings stop once `message_start` has been emitted.
+fn stream_response(upstream: Response, input_estimate: i64, ping_interval: Duration) -> Response {
     let body = upstream.into_body().into_data_stream();
     let state = StreamState {
         input_tokens: input_estimate.max(1),
         ..StreamState::default()
     };
+    let ping = Box::pin(tokio::time::sleep(ping_interval));
     let stream = futures_util::stream::unfold(
         (
             body,
             state,
             VecDeque::<Bytes>::new(),
             false, // done
+            ping,
         ),
-        |(mut body, mut state, mut out, mut done)| async move {
+        move |(mut body, mut state, mut out, mut done, mut ping)| async move {
             loop {
                 if let Some(frame) = out.pop_front() {
-                    return Some((Ok::<Bytes, Infallible>(frame), (body, state, out, done)));
+                    return Some((
+                        Ok::<Bytes, Infallible>(frame),
+                        (body, state, out, done, ping),
+                    ));
                 }
                 if done {
                     return None;
                 }
-                match body.next().await {
-                    Some(Ok(chunk)) => state.feed(&chunk, &mut out),
-                    Some(Err(error)) => {
-                        state.fail(&error.to_string(), &mut out);
-                        done = true;
+                if state.awaiting_first_chunk() {
+                    tokio::select! {
+                        biased;
+                        chunk = body.next() => match chunk {
+                            Some(Ok(chunk)) => state.feed(&chunk, &mut out),
+                            Some(Err(error)) => {
+                                state.fail(&error.to_string(), &mut out);
+                                done = true;
+                            }
+                            None => {
+                                state.finish(&mut out);
+                                done = true;
+                            }
+                        },
+                        _ = ping.as_mut() => {
+                            state.ping(&mut out);
+                            ping.as_mut().reset(tokio::time::Instant::now() + ping_interval);
+                        }
                     }
-                    None => {
-                        state.finish(&mut out);
-                        done = true;
+                } else {
+                    match body.next().await {
+                        Some(Ok(chunk)) => state.feed(&chunk, &mut out),
+                        Some(Err(error)) => {
+                            state.fail(&error.to_string(), &mut out);
+                            done = true;
+                        }
+                        None => {
+                            state.finish(&mut out);
+                            done = true;
+                        }
                     }
                 }
             }
@@ -637,6 +740,19 @@ struct StreamState {
 }
 
 impl StreamState {
+    /// True until the first upstream chunk has emitted `message_start` (or the stream ended).
+    fn awaiting_first_chunk(&self) -> bool {
+        !self.started && !self.finished
+    }
+
+    /// Emit one Anthropic `ping` while the first chunk is still outstanding; after
+    /// `message_start` or `message_stop` it is a no-op.
+    fn ping(&mut self, out: &mut VecDeque<Bytes>) {
+        if self.awaiting_first_chunk() {
+            push_event(out, "ping", json!({"type": "ping"}));
+        }
+    }
+
     /// Consume one chunk of the upstream body, emitting whatever SSE frames it completes.
     fn feed(&mut self, chunk: &[u8], out: &mut VecDeque<Bytes>) {
         self.buffer.push_str(&String::from_utf8_lossy(chunk));
@@ -1087,5 +1203,90 @@ mod tests {
         let chat = to_chat_request(&request);
         // ten characters, three per token, rounded up
         assert_eq!(estimate_prompt_tokens(&chat), 4);
+    }
+
+    #[test]
+    fn absent_reasoning_fields_leave_the_default_untouched() {
+        let request = parse(r#"{"model":"m","messages":[{"role":"user","content":"hi"}]}"#);
+        let chat = to_chat_request(&request);
+        assert!(!chat.enable_reasoning);
+        assert!(chat.reasoning_effort.is_none());
+    }
+
+    #[test]
+    fn thinking_and_effort_map_to_the_reasoning_controls() {
+        let enabled = parse(
+            r#"{"model":"m","thinking":{"type":"enabled","budget_tokens":2048},
+                "messages":[{"role":"user","content":"hi"}]}"#,
+        );
+        let chat = to_chat_request(&enabled);
+        assert!(chat.enable_reasoning);
+        assert_eq!(chat.reasoning_effort.as_deref(), Some("high"));
+
+        let output_effort = parse(
+            r#"{"model":"m","output_config":{"effort":"medium"},
+                "messages":[{"role":"user","content":"hi"}]}"#,
+        );
+        let chat = to_chat_request(&output_effort);
+        assert!(chat.enable_reasoning);
+        assert_eq!(chat.reasoning_effort.as_deref(), Some("medium"));
+
+        let top_level =
+            parse(r#"{"model":"m","effort":"max","messages":[{"role":"user","content":"hi"}]}"#);
+        let chat = to_chat_request(&top_level);
+        assert!(chat.enable_reasoning);
+        assert_eq!(chat.reasoning_effort.as_deref(), Some("high"));
+    }
+
+    #[test]
+    fn thinking_disabled_or_effort_none_turns_reasoning_off() {
+        let disabled = parse(
+            r#"{"model":"m","thinking":{"type":"disabled"},
+                "messages":[{"role":"user","content":"hi"}]}"#,
+        );
+        let chat = to_chat_request(&disabled);
+        assert!(!chat.enable_reasoning);
+        assert_eq!(chat.reasoning_effort.as_deref(), Some("none"));
+
+        let none =
+            parse(r#"{"model":"m","effort":"none","messages":[{"role":"user","content":"hi"}]}"#);
+        let chat = to_chat_request(&none);
+        assert!(!chat.enable_reasoning);
+        assert_eq!(chat.reasoning_effort.as_deref(), Some("none"));
+    }
+
+    #[test]
+    fn pings_are_emitted_only_before_the_first_chunk_starts_the_message() {
+        let mut state = StreamState {
+            input_tokens: 12,
+            ..StreamState::default()
+        };
+        let mut out = VecDeque::new();
+        assert!(state.awaiting_first_chunk());
+        state.ping(&mut out);
+        assert_eq!(
+            events(&out),
+            vec!["event: ping\ndata: {\"type\":\"ping\"}\n\n".to_owned()]
+        );
+
+        out.clear();
+        state.feed(
+            &chunk(r#"{"id":"c1","object":"chat.completion.chunk","created":1,"model":"local-llm","choices":[{"index":0,"delta":{"content":"hi"}}]}"#),
+            &mut out,
+        );
+        assert!(state.started);
+        assert!(!state.awaiting_first_chunk());
+        out.clear();
+        state.ping(&mut out);
+        assert!(
+            out.is_empty(),
+            "no ping may follow message_start: {:?}",
+            events(&out)
+        );
+
+        state.finish(&mut out);
+        out.clear();
+        state.ping(&mut out);
+        assert!(out.is_empty(), "no ping may follow message_stop");
     }
 }

@@ -80,6 +80,11 @@ pub struct LedgerRow {
     pub temperature: f64,
     pub seed: Option<i64>,
     pub max_tokens: Option<i32>,
+    /// Provider-reported prompt token count from the response/terminal usage; NULL when the call
+    /// never produced usage (refused, or a stream that never reached its usage chunk).
+    pub prompt_tokens: Option<i32>,
+    /// Number of tool definitions the request declared (`0` when none).
+    pub tool_count: Option<i32>,
     pub repetition_penalty: Option<f64>,
     pub frequency_penalty: Option<f64>,
     pub finish_reason: Option<String>,
@@ -314,6 +319,8 @@ impl LedgerRow {
             temperature: request.temperature,
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
+            prompt_tokens: i32::try_from(response.usage.prompt_tokens).ok(),
+            tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
             finish_reason: response.choices.first().map(|c| c.finish_reason.clone()),
@@ -382,6 +389,8 @@ impl LedgerRow {
             temperature: request.temperature,
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
+            prompt_tokens: None,
+            tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
             finish_reason: None,
@@ -439,6 +448,8 @@ impl LedgerRow {
             temperature: request.temperature,
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
+            prompt_tokens: stream.prompt_tokens,
+            tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
             finish_reason: stream.finish_reason.map(str::to_owned),
@@ -482,6 +493,8 @@ pub struct StreamRow<'a> {
     pub finish_reason: Option<&'a str>,
     pub response_sha256: Option<&'a str>,
     pub response_json_valid: Option<bool>,
+    /// The terminal usage chunk's prompt tokens, when the stream carried one.
+    pub prompt_tokens: Option<i32>,
     /// `ok` when the stream completed, `error` for every other ending; a stream that never
     /// opened carries its HTTP code instead.
     pub status: String,
@@ -503,7 +516,8 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             streamed, stream_status, response_json_valid,
             policy_version, llm_setup, hop_index, hop_reason, key_owner,
             app_id, route_hint, route_hint_reason,
-            request_json, response_json, request_text, response_text, credential_id
+            request_json, response_json, request_text, response_text, credential_id,
+            prompt_tokens, tool_count
          ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7,
@@ -514,7 +528,8 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             $26, $27, $28,
             $29, $30, $31, $32, $33,
             $34, $35, $36,
-            $37, $38, $39, $40, $41
+            $37, $38, $39, $40, $41,
+            $42, $43
          )
          ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING",
     )
@@ -559,6 +574,8 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .bind(&row.request_text)
     .bind(&row.response_text)
     .bind(row.credential_id)
+    .bind(row.prompt_tokens)
+    .bind(row.tool_count)
     .execute(pool)
     .await
     .map(|_| ())
@@ -642,6 +659,7 @@ mod tests {
             temperature: 0.1,
             tool_choice: Value::Null,
             tools: None,
+            reasoning_effort: None,
         }
     }
 
@@ -761,6 +779,7 @@ mod tests {
             finish_reason: Some("stop"),
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: "ok".to_owned(),
             stream_status: Some("completed"),
         };
@@ -790,6 +809,7 @@ mod tests {
             finish_reason: None,
             response_sha256: None,
             response_json_valid: None,
+            prompt_tokens: None,
             status: "error".to_owned(),
             stream_status: Some("upstream_error"),
         };
