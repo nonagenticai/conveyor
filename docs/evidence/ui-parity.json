@@ -1,14 +1,14 @@
 {
   "counts": {
     "absent": 1,
-    "live": 41,
+    "live": 43,
     "pack-only": 1,
     "partial": 4
   },
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:639"
+        "apps/web/src/status.rs:647"
       ],
       "id": "andon-cord",
       "note": "",
@@ -30,7 +30,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:389"
+        "apps/web/src/app.rs:393"
       ],
       "id": "game-link",
       "note": "",
@@ -41,7 +41,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:309"
+        "apps/web/src/status.rs:317"
       ],
       "id": "queues",
       "note": "",
@@ -63,7 +63,7 @@
     },
     {
       "evidence": [
-        "docs/design/v2.js:6463"
+        "docs/design/v2.js:6469"
       ],
       "id": "constraints",
       "note": "the mock's own banner: a design-pack study, not a console destination",
@@ -191,6 +191,19 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/governance.rs:4229",
+        "apps/web/e2e/governance.spec.ts",
+        "35 action literal(s) in apps/web/src/screens/governance.rs"
+      ],
+      "id": "governance",
+      "note": "",
+      "owner": null,
+      "section": "studio-page",
+      "title": "Governance & compliance",
+      "verdict": "live"
+    },
+    {
+      "evidence": [
         "apps/web/src/screens/improve.rs:381",
         "apps/web/e2e/acceptance.spec.ts",
         "22 action literal(s) in apps/web/src/screens/improve.rs"
@@ -282,9 +295,9 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/operations.rs:260",
+        "apps/web/src/screens/operations.rs:257",
         "apps/web/e2e/acceptance.spec.ts",
-        "22 action literal(s) in apps/web/src/screens/operations.rs"
+        "21 action literal(s) in apps/web/src/screens/operations.rs"
       ],
       "id": "operations",
       "note": "",
@@ -412,6 +425,19 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/risks.rs:436",
+        "apps/web/e2e/risks.spec.ts",
+        "8 action literal(s) in apps/web/src/screens/risks.rs"
+      ],
+      "id": "risk",
+      "note": "",
+      "owner": null,
+      "section": "studio-page",
+      "title": "Risk",
+      "verdict": "live"
+    },
+    {
+      "evidence": [
         "apps/web/src/screens/documents.rs:97",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
@@ -524,7 +550,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/evals.rs:310",
+        "apps/web/src/screens/evals.rs:312",
         "apps/web/e2e/eval-report.spec.ts"
       ],
       "id": "evaluation",
@@ -535,7 +561,10 @@
       "verdict": "live"
     },
     {
-      "evidence": [],
+      "evidence": [
+        "apps/web/src/screens/knowledge.rs:957",
+        "apps/web/e2e/knowledge.spec.ts"
+      ],
       "id": "explain-context",
       "note": "all reads served",
       "owner": null,
