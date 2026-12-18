@@ -315,8 +315,9 @@ fn ocr_expected(content_type: &str, bytes: &[u8], model: &str) -> Value {
 
 /// @verify=VLMOCR.P1.1 — a stored PNG becomes an OpenAI chat-completions request with the prompt
 /// and the image data URI; the sealed token is the bearer and the answer passes through.
+/// @verify=U8.P1.1 — the tenant's vlm receives the call and the bearer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn vision_request_is_translated_to_chat_completions() {
+async fn the_tenant_vlm_receives_the_call_and_the_bearer() {
     support::init_s09_env();
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -534,8 +535,9 @@ async fn vision_upstream_failure_is_mapped() {
 
 /// @verify=VLMOCR.P2.1 — a stored PNG becomes a Mistral OCR image_url request; the sealed token
 /// is the bearer and the answer passes through.
+/// @verify=U8.P2.1 — the tenant's ocr receives the document and the bearer.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn ocr_image_request_is_translated_to_mistral_ocr() {
+async fn the_tenant_ocr_receives_the_document_and_the_bearer() {
     support::init_s09_env();
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
@@ -784,6 +786,7 @@ async fn ocr_upstream_failure_is_mapped() {
 }
 
 /// @verify=VLMOCR.P3.1 — no destination is a typed 503 naming vlm, never a default host.
+/// @verify=U8.P1.2 — no destination is a typed unconfigured, never a default host.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn no_destination_is_a_typed_unconfigured() {
     support::init_s09_env();
@@ -811,6 +814,7 @@ async fn no_destination_is_a_typed_unconfigured() {
 }
 
 /// @verify=VLMOCR.P3.2 — no ocr destination is a typed 503 naming ocr; media.ocr is unchanged.
+/// @verify=U8.P2.2 — no ocr destination is a typed unconfigured; media.ocr is unchanged.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn no_ocr_destination_is_a_typed_unconfigured() {
     support::init_s09_env();
@@ -847,6 +851,7 @@ async fn no_ocr_destination_is_a_typed_unconfigured() {
 
 /// @verify=VLMOCR.P3.3 — the run's credential_alias wins over the tenant's vlm.token; the tenant
 /// row still supplies the destination.
+/// @verify=U8.P3.1 — the alias wins over the tenant token.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_alias_wins_over_the_tenant_token() {
     support::init_s09_env();
@@ -887,6 +892,7 @@ async fn the_alias_wins_over_the_tenant_token() {
 }
 
 /// @verify=VLMOCR.P3.4 — the credential never appears in the response or the audit record.
+/// @verify=U8.P3.2 — the credential is never echoed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_credential_is_never_echoed() {
     support::init_s09_env();
