@@ -203,6 +203,7 @@ async fn run_links(db: &support::TestDb, id: Uuid) -> (Option<Uuid>, Option<Uuid
         .expect("read the surviving child")
 }
 
+// @verify=memdef.3
 #[tokio::test]
 async fn run_prune_detaches_children_and_evidence_of_an_old_run() {
     let db = support::TestDb::fresh().await;

@@ -771,6 +771,7 @@ async fn a_memory_write_shares_the_run_transaction() {
 
 /// MEM-1: a superseded row leaves hot recall, prompt selection and consolidation while the read
 /// model keeps it as history naming its successor.
+// @verify=memdef.1
 #[tokio::test]
 async fn superseded_rows_leave_hot_prompt_and_consolidation_while_history_keeps_them() {
     let db = support::TestDb::fresh().await;
@@ -999,6 +1000,7 @@ async fn expired_and_not_yet_valid_rows_are_hidden_with_their_codes() {
 
 /// MEM-4: two consecutive consolidations build a cumulative digest over ALL active memory, and
 /// the new digest supersedes the old one so only the newest is current.
+// @verify=memdef.5
 #[tokio::test]
 async fn two_consecutive_consolidations_produce_one_cumulative_digest() {
     let db = support::TestDb::fresh().await;
@@ -1838,8 +1840,8 @@ async fn a_client_key_makes_the_memory_write_idempotent() {
             card_id: seed.card,
             run_id: None,
             capability_id: None,
-            kind: MemoryKind::Fact,
-            source: MemorySource::Agent,
+            kind: MemoryKind::Decision,
+            source: MemorySource::Human,
             body: "the idempotent fact (retry)",
             supersedes_id: None,
             supersedes_reason: None,
@@ -1856,8 +1858,16 @@ async fn a_client_key_makes_the_memory_write_idempotent() {
         second.record.body, "the idempotent fact",
         "the retry returns the original row's body, not the retry text"
     );
-    assert_eq!(second.record.kind, first.record.kind);
-    assert_eq!(second.record.source, first.record.source);
+    assert_eq!(
+        second.record.kind,
+        MemoryKind::Fact,
+        "the retry returns the original row's kind, not the retry payload's"
+    );
+    assert_eq!(
+        second.record.source,
+        MemorySource::Agent,
+        "the retry returns the original row's source, not the retry payload's"
+    );
     assert_eq!(
         second.record.created_at, first.record.created_at,
         "the retry returns the original row's timestamp"

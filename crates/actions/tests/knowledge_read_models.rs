@@ -863,6 +863,7 @@ async fn imported_source_is_not_reviewed_or_published() {
 
 /// MEM-1: `memory.record_expire` updates validity, the record becomes expired, recall hides it
 /// and the history keeps it; a blank reason is refused.
+// @verify=memdef.2
 #[tokio::test]
 async fn record_expire_hides_the_record_with_expired_status() {
     let (pg, seeded, running) = fixture().await;
@@ -1457,6 +1458,7 @@ async fn record_supersede_hides_original_from_recall_hot() {
 /// MEM-6: cold recall validates a hit against the current digest row and the live active rows;
 /// a hit from an older `source_run` (or after the live memory changed) is dropped with a
 /// `digest_stale` diagnostic rather than served.
+// @verify=memdef.7
 #[tokio::test]
 async fn recall_drops_stale_cold_hits_with_a_digest_stale_diagnostic() {
     let _guard = STUBS.lock().await;
@@ -2475,6 +2477,7 @@ async fn memory_record_lifecycle_enqueues_a_digest_rebuild_per_trigger() {
 
 /// MEM-11: `memory.digest_rebuild` is a dry run by default, requires confirm to write, writes
 /// one digest row atomically, and a second write is a content-hash no-op.
+// @verify=memdef.12
 #[tokio::test]
 async fn digest_rebuild_dry_run_then_confirmed_write_and_no_op() {
     let (pg, seeded, running) = fixture().await;
@@ -3059,6 +3062,7 @@ async fn documents_ingest_rejects_blank_source_id() {
 
 /// MEM-7: `memory.remember` accepts an optional client_key (a retry returns the same row and
 /// writes one event), refuses non-object meta with 422, and refuses a foreign-card run_id.
+// @verify=memdef.8
 #[tokio::test]
 async fn remember_is_idempotent_by_client_key_and_validates_meta_and_run() {
     let (pg, seeded, running) = fixture().await;

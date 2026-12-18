@@ -871,15 +871,126 @@ fn assert_uses_one_of(indexes: &[&str], plausible: &[&str], message: &str, rende
     );
 }
 
+/// Every `Sort` node in an executing subtree of an `EXPLAIN (FORMAT JSON)` plan tree.
+///
+/// PostgreSQL 19 may fold an arm whose predicate is statically false (for example the lesson
+/// UNION arm when `kind = 'work_package_memory'`) into a `Result` node carrying
+/// `"One-Time Filter": "false"` and still leave the arm's `Sort` node in the JSON beneath it.
+/// That subtree is never executed, so a `Sort` under an always-false one-time-filter `Result`
+/// is ignored; a `Sort` in any executing subtree (including a sibling of a gated arm) is
+/// reported.
+fn sort_nodes(plan: &Value) -> Vec<String> {
+    fn false_filter_result(map: &serde_json::Map<String, Value>) -> bool {
+        if map.get("Node Type").and_then(Value::as_str) != Some("Result") {
+            return false;
+        }
+        match map.get("One-Time Filter") {
+            Some(Value::String(text)) => text == "false",
+            Some(Value::Bool(false)) => true,
+            _ => false,
+        }
+    }
+
+    fn walk(value: &Value, gated: bool, sorts: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                // A false-filter Result gates only its own subtree; siblings keep the parent's
+                // `gated` flag.
+                let gated = gated || false_filter_result(map);
+                if !gated && map.get("Node Type").and_then(Value::as_str) == Some("Sort") {
+                    let keys = map
+                        .get("Sort Key")
+                        .map(Value::to_string)
+                        .unwrap_or_default();
+                    sorts.push(format!("Sort {keys}"));
+                }
+                for child in map.values() {
+                    walk(child, gated, sorts);
+                }
+            }
+            Value::Array(items) => {
+                for item in items {
+                    walk(item, gated, sorts);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut sorts = Vec::new();
+    walk(plan, false, &mut sorts);
+    sorts
+}
+
 /// No full `Sort` node: the list arms and the outer `Merge Append` take their order from the
 /// ordered indexes (the successor CTE's `DISTINCT ON` may use `Incremental Sort` over the
 /// `(tenant_id, supersedes_id)` index, which still reads that index).
 fn assert_no_sort(plan: &Value, rendered: &str) {
-    let mut node_types = Vec::new();
-    plan_values(plan, "Node Type", &mut node_types);
+    let sorts = sort_nodes(plan);
     assert!(
-        node_types.iter().all(|kind| *kind != "Sort"),
-        "the statement must walk its ordered indexes instead of sorting: {rendered}"
+        sorts.is_empty(),
+        "the statement must walk its ordered indexes instead of sorting ({sorts:?}): {rendered}"
+    );
+}
+
+/// The no-sort detector reports a `Sort` in an executing subtree (including a sibling of a gated
+/// arm) and ignores the `Sort` PostgreSQL 19 leaves inside a `Result` node folded away by an
+/// always-false one-time filter.
+#[test]
+fn sort_detector_ignores_a_sort_under_a_false_one_time_filter_result() {
+    // Shape measured on PG19 for the filtered list_records plan with kind =
+    // 'work_package_memory': the lesson arm is folded to Result with One-Time Filter "false"
+    // while the work-package arm still executes.
+    let gated_string = json!([{
+        "Plan": {
+            "Node Type": "Merge Append",
+            "Plans": [
+                {
+                    "Node Type": "Result",
+                    "One-Time Filter": "false",
+                    "Plans": [{
+                        "Node Type": "Sort",
+                        "Sort Key": ["l.created_at DESC", "l.id DESC"]
+                    }]
+                }
+            ]
+        }
+    }]);
+    assert!(
+        sort_nodes(&gated_string).is_empty(),
+        "a Sort inside a false-filter Result is never executed"
+    );
+    let gated_bool = json!([{
+        "Plan": {
+            "Node Type": "Result",
+            "One-Time Filter": false,
+            "Plans": [{"Node Type": "Sort"}]
+        }
+    }]);
+    assert!(
+        sort_nodes(&gated_bool).is_empty(),
+        "the boolean false one-time filter gates the subtree too"
+    );
+    let executing = json!([{
+        "Plan": {
+            "Node Type": "Merge Append",
+            "Plans": [
+                {
+                    "Node Type": "Result",
+                    "One-Time Filter": "false",
+                    "Plans": [{"Node Type": "Sort"}]
+                },
+                {
+                    "Node Type": "Sort",
+                    "Sort Key": ["w.created_at DESC", "w.id DESC"]
+                }
+            ]
+        }
+    }]);
+    assert_eq!(
+        sort_nodes(&executing).len(),
+        1,
+        "a Sort in an executing sibling subtree still fails"
     );
 }
 
@@ -1004,6 +1115,7 @@ async fn seed_plan_rows(db: &support::TestDb, seed: &support::Seeded) -> (Uuid, 
 
 /// MEM-10: the list statement has no `SubPlan` node and pages by the two new
 /// `(tenant_id, created_at DESC, id DESC)` indexes.
+// @verify=memdef.11
 #[tokio::test]
 async fn list_records_plan_uses_tenant_created_indexes_without_subplans() {
     let db = support::TestDb::fresh().await;

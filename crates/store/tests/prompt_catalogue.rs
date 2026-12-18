@@ -124,6 +124,7 @@ async fn the_builtin_catalogue_is_idempotent_and_a_pin_is_exact() {
 /// The seeded `agent@2` draft instruction frames the memory section (including prior steps) as
 /// untrusted data, while the immutable `agent@1` instruction never mentions prior steps; both
 /// recipes keep the default Memory selector.
+// @verify=memdef.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn agent_v2_frames_memory_and_prior_steps_as_untrusted_data() {
     let db = support::TestDb::fresh().await;

@@ -192,6 +192,7 @@ async fn the_database_refuses_a_lesson_with_one_independent_ref() {
 /// MEM-8 — the finding-key uniqueness is partial: only a non-null cadence with a non-blank key
 /// is unique. Blank keys in one cadence coexist; a duplicate non-blank key is refused by the
 /// partial index `uq_lesson_cadence_finding_key`.
+// @verify=memdef.9
 #[tokio::test]
 async fn blank_finding_keys_do_not_collide_and_non_blank_keys_are_unique() {
     let db = support::TestDb::fresh().await;
@@ -591,6 +592,7 @@ async fn promotion_upserts_a_pre_existing_source_row_and_is_idempotent() {
 
 /// MEM-9 candidate 4: a promoted lesson whose derived source projection was deleted is
 /// re-projected in place by `promote_tx`, keeping its lesson state and version unchanged.
+// @verify=memdef.10
 #[tokio::test]
 async fn promoting_an_already_promoted_lesson_reprojects_a_deleted_source() {
     let db = support::TestDb::fresh().await;
@@ -820,11 +822,16 @@ async fn reprojecting_a_promoted_lesson_persists_the_recomputed_count() {
         .await
         .expect("delete the source row");
 
-    let before_reprojection = chrono::Utc::now();
-    // Sleep so the re-projection's write instant is strictly later than the earlier
-    // promotion's `updated_at`.
-    tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let before_reprojection = chrono::Utc::now();
+    // `before_reprojection` is captured after the transaction starts, so SQL `now()` (the
+    // transaction start) is `<= before_reprojection`. Delay inside the transaction so the bound
+    // write instant is strictly newer than `before_reprojection`; only a write-time stamp is
+    // `> before_reprojection`.
+    sqlx::query("SELECT pg_sleep(0.05)")
+        .execute(&mut *tx)
+        .await
+        .expect("delay inside the transaction");
     let repaired = promote_tx(&mut tx, tenant, inserted.id, None)
         .await
         .expect("re-project the promoted lesson");
