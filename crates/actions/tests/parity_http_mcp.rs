@@ -5139,13 +5139,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.score", json!({}), None),
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
-        // The four lifecycle/read-by-id verbs carry required fields, so an empty input is a
-        // 422 on both transports; the list verb has no required filter and returns a page.
-        expecting(plain("memory.record_exclude", json!({}), None), 422),
-        expecting(plain("memory.record_expire", json!({}), None), 422),
-        expecting(plain("memory.record_get", json!({}), None), 422),
-        expecting(plain("memory.record_supersede", json!({}), None), 422),
-        expecting(plain("memory.records_list", json!({}), None), 200),
         plain("metrics.predictability", json!({}), None),
         plain("models.export_bpmn", json!({}), None),
         plain("music.attach", json!({}), None),
@@ -5296,6 +5289,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("youtube.consent_url", json!({}), None),
         plain("youtube.token_import", json!({}), None),
         // END registry-gen
+        // The four lifecycle/read-by-id memory verbs carry required fields, so an empty input
+        // is a 422 on both transports; the list verb has no required filter and returns a page.
+        // These live OUTSIDE the generated block: `check-registry-invariants.py --write`
+        // replaces everything between BEGIN and END with `plain(…)`, so an `expecting` sample
+        // inside it is a generator red (`scripts/ci/tests/registry_gen.sh`).
+        expecting(plain("memory.record_exclude", json!({}), None), 422),
+        expecting(plain("memory.record_expire", json!({}), None), 422),
+        expecting(plain("memory.record_get", json!({}), None), 422),
+        expecting(plain("memory.record_supersede", json!({}), None), 422),
+        expecting(plain("memory.records_list", json!({}), None), 200),
         // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
         // complete brief / one frame per shot id, so both transports exercise the local floor
         // (the brief's required fields, the storyboard's binding) rather than the 502 path.
