@@ -516,9 +516,21 @@ class Claims(unittest.TestCase):
         result = run(sys.executable, "-I", "scripts/verify-claims.py", "--check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    # @verify=CLAIMS-SNAP.2 — the three FR Test outputs are re-authored successors, still FALSE until the live probe runs; uncategorised is UNPROVEN
-    def test_claims_snapshot_fr_test_outputs_are_false(self) -> None:
+    # @verify=CLAIMS-SNAP.2 — the three FR Test outputs are re-authored PROVEN successors and uncategorised is PROVEN
+    def test_claims_snapshot_fr_test_outputs_are_reauthored(self) -> None:
         rows = ledger()["rows"]
+        self.assertEqual(
+            [row["id"] for row in rows if row.get("verdict") == "FALSE"],
+            [],
+            "no claim row carries verdict FALSE",
+        )
+        fr_test = [
+            row
+            for row in rows
+            if row["kind"] == "output"
+            and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
+        ]
+        self.assertEqual(fr_test, [], "an output is still authored by FR Test")
         former = {
             "01a27f49-15d6-731d-b22f-454e49f22774": "output:01a28a20-d6ab-71bf-922b-80320ec9c2f1",
             "01a27f49-db3b-7574-a8a8-4c7085b77ff3": "output:01a28a21-4056-719d-b6bc-165f02dd2e65",
@@ -533,30 +545,18 @@ class Claims(unittest.TestCase):
             row = by_source.get(source)
             self.assertIsNotNone(row, f"{source}: no successor row carries reauth")
             self.assertEqual(row["id"], successor)
-            self.assertEqual(row["verdict"], "FALSE", row["id"])
-            self.assertIn("test identity (FR Test)", row["reason"], row["id"])
-            self.assertEqual(row.get("remediation_issue"), "#2997")
-        fr_test = [
-            row
-            for row in rows
-            if row["kind"] == "output"
-            and ((row.get("evidence") or {}).get("detail") or {}).get("author") == "FR Test"
-        ]
-        self.assertEqual(
-            {row["subject"] for row in fr_test},
-            {
-                "01a28a20-d6ab-71bf-922b-80320ec9c2f1",
-                "01a28a21-4056-719d-b6bc-165f02dd2e65",
-                "01a28a21-72d7-7696-aee6-23ee94aaad24",
-            },
-        )
+            self.assertEqual(row["verdict"], "PROVEN", row["id"])
+            self.assertIsNone(row.get("remediation_issue"), row["id"])
+            detail = (row.get("evidence") or {}).get("detail") or {}
+            self.assertIs(detail.get("gate_resolved"), True, row["id"])
+            self.assertNotIn(
+                detail.get("author"), (None, "FR Test", "conveyor-e2e"), row["id"]
+            )
         category = next(
             row for row in rows if row["id"] == "output-category:uncategorised"
         )
         self.assertEqual(category["category"], "uncategorised")
-        self.assertEqual(category["verdict"], "UNPROVEN")
-        self.assertIn("FALSE", category["reason"])
-        self.assertIn("test identity", category["reason"])
+        self.assertEqual(category["verdict"], "PROVEN")
 
     # @verify=CLAIM.10
     # @verify=CLAIM-P2.1 — a test-identity author is FALSE with its remediation unit
