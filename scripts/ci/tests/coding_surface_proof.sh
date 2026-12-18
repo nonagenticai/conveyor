@@ -32,8 +32,9 @@ extracted = (root / "proof/extracted/ProofCore.lean").read_text()
 block = re.search(r"inductive CodingAction where\n((?:\| .*\n)+)", extracted)
 assert block, "extracted ProofCore.lean lacks inductive CodingAction"
 constructors = re.findall(r"^\| (\w+) : CodingAction$", block.group(1), re.M)
-assert len(constructors) == 28, f"expected 28 CodingAction constructors, got {len(constructors)}"
+assert len(constructors) == 29, f"expected 29 CodingAction constructors, got {len(constructors)}"
 for constructor in (
+    "JobsArtifacts",
     "GithubCall",
     "CapabilitiesGet",
     "WorkspacesGraph",

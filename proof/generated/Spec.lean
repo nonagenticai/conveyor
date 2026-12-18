@@ -14,6 +14,7 @@ def documentedCodingPath : CodingAction → Str
   | CodingAction.JobsEvents => toStr "/api/jobs/events"
   | CodingAction.JobsList => toStr "/api/jobs/list"
   | CodingAction.JobsFiles => toStr "/api/jobs/files"
+  | CodingAction.JobsArtifacts => toStr "/api/jobs/artifacts"
   | CodingAction.WorkspacesCreate => toStr "/api/workspaces"
   | CodingAction.WorkspacesStatus => toStr "/api/workspaces/status"
   | CodingAction.WorkspacesTree => toStr "/api/workspaces/tree"
@@ -45,6 +46,7 @@ def documentedCodingMethod : CodingAction → Str
   | CodingAction.JobsEvents => toStr "POST"
   | CodingAction.JobsList => toStr "POST"
   | CodingAction.JobsFiles => toStr "POST"
+  | CodingAction.JobsArtifacts => toStr "POST"
   | CodingAction.WorkspacesCreate => toStr "POST"
   | CodingAction.WorkspacesStatus => toStr "POST"
   | CodingAction.WorkspacesTree => toStr "POST"
@@ -77,6 +79,7 @@ def documentedCodingWrite (a : CodingAction) : Bool :=
   | CodingAction.JobsEvents => false
   | CodingAction.JobsList => false
   | CodingAction.JobsFiles => false
+  | CodingAction.JobsArtifacts => false
   | CodingAction.WorkspacesCreate => true
   | CodingAction.WorkspacesStatus => false
   | CodingAction.WorkspacesTree => false

@@ -6,8 +6,8 @@
   },
   "digests": {
     "proof/Proof.lean": "88fac6d546d110240048958ab7c5bad1b04754e86cc71f461cc304636e2c6bc2",
-    "proof/extracted/ProofCore.lean": "f56136073491bbc2b85c9c928755019575fad2ccc5efe7db4df06e013d446320",
-    "proof/generated/Spec.lean": "a9aeeaaa905c083622ef109f39435be3183da5851a0562850f608af078f8d19e",
+    "proof/extracted/ProofCore.lean": "5293f7e096808b4bc0f702b6551dbe75c1bce94aeb3f0c84efb0d9a7f8d30e84",
+    "proof/generated/Spec.lean": "89ea65105b99e0f7141865540245036c44db5acf9619c4adc1f1671eb4cdd01c",
     "proof/lakefile.lean": "176e4ab00c7fb5977ecfcda58bb6581e3f92fa5f5caa1f7648edeb4aed94658d",
     "proof/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
     "proof/lean/Conveyor/Domain/Approval.lean": "09b8252c9e143f13953a86d8bd2e4946b7c08fdbc8d40a70be6e110abd73cba1",

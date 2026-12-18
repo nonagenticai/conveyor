@@ -16,7 +16,7 @@
   "theory_digest": "26b1febf8c21c9be2e05889975e2bf9383ad23be3a0cc7d54d965a5c9d1a3b0b",
   "implementation": "crates/proof-core/src/board.rs",
   "implementation_digest": "cd5b85b3e86fc91bcb584ec713d58271812ec19e04ba455abd10da48735bc06c",
-  "extracted_digest": "f56136073491bbc2b85c9c928755019575fad2ccc5efe7db4df06e013d446320",
+  "extracted_digest": "5293f7e096808b4bc0f702b6551dbe75c1bce94aeb3f0c84efb0d9a7f8d30e84",
   "checker": {
     "lean_toolchain": "leanprover/lean4:v4.36.0",
     "verifier": "proof/scripts/verify-lean.py"

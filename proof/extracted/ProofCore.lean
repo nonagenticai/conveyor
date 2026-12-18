@@ -655,7 +655,7 @@ def wip_slots (limit : WipLimit) (busy : Std.U32) : Result WipSlots := do
     ok (WipSlots.Remaining i)
 
 /-- [conveyor_proof_core::CodingAction]
-    Source: 'crates/proof-core/src/lib.rs', lines 1137:0-1194:1
+    Source: 'crates/proof-core/src/lib.rs', lines 1137:0-1196:1
     Visibility: public -/
 @[discriminant isize]
 inductive CodingAction where
@@ -665,6 +665,7 @@ inductive CodingAction where
 | JobsEvents : CodingAction
 | JobsList : CodingAction
 | JobsFiles : CodingAction
+| JobsArtifacts : CodingAction
 | WorkspacesCreate : CodingAction
 | WorkspacesStatus : CodingAction
 | WorkspacesTree : CodingAction
@@ -689,28 +690,29 @@ inductive CodingAction where
 | WorkspacesImpact : CodingAction
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::ALL]
-    Source: 'crates/proof-core/src/lib.rs', lines 1198:4-1227:6
+    Source: 'crates/proof-core/src/lib.rs', lines 1200:4-1230:6
     Visibility: public -/
 @[global_simps, irreducible]
-def CodingAction.ALL : Array CodingAction 28#usize :=
-  Array.make 28#usize [
+def CodingAction.ALL : Array CodingAction 29#usize :=
+  Array.make 29#usize [
     CodingAction.JobsCreate, CodingAction.JobsGet, CodingAction.JobsCancel,
     CodingAction.JobsEvents, CodingAction.JobsList, CodingAction.JobsFiles,
-    CodingAction.WorkspacesCreate, CodingAction.WorkspacesStatus,
-    CodingAction.WorkspacesTree, CodingAction.WorkspacesRead,
-    CodingAction.WorkspacesSearch, CodingAction.WorkspacesApply,
-    CodingAction.WorkspacesImport, CodingAction.WorkspacesDiff,
-    CodingAction.WorkspacesSymbols, CodingAction.WorkspacesList,
-    CodingAction.WorkspacesDelete, CodingAction.WorkspacesRestore,
-    CodingAction.WorkspacesBlob, CodingAction.WorkspacesRevisions,
-    CodingAction.WorkspacesCheckpoint, CodingAction.GithubCall,
-    CodingAction.CapabilitiesGet, CodingAction.WorkspacesGraph,
-    CodingAction.WorkspacesDiagrams, CodingAction.WorkspacesArchitecture,
-    CodingAction.WorkspacesTraceability, CodingAction.WorkspacesImpact
+    CodingAction.JobsArtifacts, CodingAction.WorkspacesCreate,
+    CodingAction.WorkspacesStatus, CodingAction.WorkspacesTree,
+    CodingAction.WorkspacesRead, CodingAction.WorkspacesSearch,
+    CodingAction.WorkspacesApply, CodingAction.WorkspacesImport,
+    CodingAction.WorkspacesDiff, CodingAction.WorkspacesSymbols,
+    CodingAction.WorkspacesList, CodingAction.WorkspacesDelete,
+    CodingAction.WorkspacesRestore, CodingAction.WorkspacesBlob,
+    CodingAction.WorkspacesRevisions, CodingAction.WorkspacesCheckpoint,
+    CodingAction.GithubCall, CodingAction.CapabilitiesGet,
+    CodingAction.WorkspacesGraph, CodingAction.WorkspacesDiagrams,
+    CodingAction.WorkspacesArchitecture, CodingAction.WorkspacesTraceability,
+    CodingAction.WorkspacesImpact
     ]
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::action_name]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1230:4-1261:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1233:4-1265:5
     Visibility: public -/
 def CodingAction.action_name (self : CodingAction) : Result Str := do
   match self with
@@ -720,6 +722,7 @@ def CodingAction.action_name (self : CodingAction) : Result Str := do
   | CodingAction.JobsEvents => ok (toStr "coding_jobs.events")
   | CodingAction.JobsList => ok (toStr "coding_jobs.list")
   | CodingAction.JobsFiles => ok (toStr "coding_jobs.files")
+  | CodingAction.JobsArtifacts => ok (toStr "coding_jobs.artifacts")
   | CodingAction.WorkspacesCreate => ok (toStr "coding_workspaces.create")
   | CodingAction.WorkspacesStatus => ok (toStr "coding_workspaces.status")
   | CodingAction.WorkspacesTree => ok (toStr "coding_workspaces.tree")
@@ -748,7 +751,7 @@ def CodingAction.action_name (self : CodingAction) : Result Str := do
   | CodingAction.WorkspacesImpact => ok (toStr "coding_workspaces.impact")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::method]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1265:4-1296:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1269:4-1301:5
     Visibility: public -/
 def CodingAction.method (self : CodingAction) : Result Str := do
   match self with
@@ -758,6 +761,7 @@ def CodingAction.method (self : CodingAction) : Result Str := do
   | CodingAction.JobsEvents => ok (toStr "POST")
   | CodingAction.JobsList => ok (toStr "POST")
   | CodingAction.JobsFiles => ok (toStr "POST")
+  | CodingAction.JobsArtifacts => ok (toStr "POST")
   | CodingAction.WorkspacesCreate => ok (toStr "POST")
   | CodingAction.WorkspacesStatus => ok (toStr "POST")
   | CodingAction.WorkspacesTree => ok (toStr "POST")
@@ -782,7 +786,7 @@ def CodingAction.method (self : CodingAction) : Result Str := do
   | CodingAction.WorkspacesImpact => ok (toStr "POST")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::path]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1299:4-1330:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1304:4-1336:5
     Visibility: public -/
 def CodingAction.path (self : CodingAction) : Result Str := do
   match self with
@@ -792,6 +796,7 @@ def CodingAction.path (self : CodingAction) : Result Str := do
   | CodingAction.JobsEvents => ok (toStr "/api/jobs/events")
   | CodingAction.JobsList => ok (toStr "/api/jobs/list")
   | CodingAction.JobsFiles => ok (toStr "/api/jobs/files")
+  | CodingAction.JobsArtifacts => ok (toStr "/api/jobs/artifacts")
   | CodingAction.WorkspacesCreate => ok (toStr "/api/workspaces")
   | CodingAction.WorkspacesStatus => ok (toStr "/api/workspaces/status")
   | CodingAction.WorkspacesTree => ok (toStr "/api/workspaces/tree")
@@ -819,7 +824,7 @@ def CodingAction.path (self : CodingAction) : Result Str := do
   | CodingAction.WorkspacesImpact => ok (toStr "/api/workspaces/impact")
 
 /-- [conveyor_proof_core::{conveyor_proof_core::CodingAction}::is_write]:
-    Source: 'crates/proof-core/src/lib.rs', lines 1333:4-1364:5
+    Source: 'crates/proof-core/src/lib.rs', lines 1339:4-1371:5
     Visibility: public -/
 def CodingAction.is_write (self : CodingAction) : Result Bool := do
   match self with
@@ -829,6 +834,7 @@ def CodingAction.is_write (self : CodingAction) : Result Bool := do
   | CodingAction.JobsEvents => ok false
   | CodingAction.JobsList => ok false
   | CodingAction.JobsFiles => ok false
+  | CodingAction.JobsArtifacts => ok false
   | CodingAction.WorkspacesCreate => ok true
   | CodingAction.WorkspacesStatus => ok false
   | CodingAction.WorkspacesTree => ok false
