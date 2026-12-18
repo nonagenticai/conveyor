@@ -803,7 +803,7 @@ test("a truncated recall and digest rebuild render the truncation notices", asyn
   await expect(page.getByTestId("memory-digest-summary")).toContainText("truncated true");
 });
 
-test("a derived digest record renders the digest gates instead of successor or expiry forms", async ({
+test("a derived digest record renders the digest gates instead of successor, exclude or expiry forms", async ({
   page,
 }) => {
   const recordId = "00000000-0000-4000-8000-00000000d001";
@@ -837,6 +837,7 @@ test("a derived digest record renders the digest gates instead of successor or e
       "memory.records_list",
       "memory.record_get",
       "memory.record_supersede",
+      "memory.record_exclude",
       "memory.record_expire",
     ]) {
       if (!present.has(name)) body.actions.push({ name });
@@ -877,19 +878,25 @@ test("a derived digest record renders the digest gates instead of successor or e
   const inspector = page.getByTestId("memory-record-inspector");
   await expect(inspector).toBeVisible();
   await expect(inspector).toContainText("A derived digest.");
-  // Both curation actions are in the manifest, yet a digest is neither superseded nor expired:
-  // the gates explain why and the successor and expiry forms stay absent.
+  // All three curation actions are in the manifest, yet a digest is not superseded, excluded or
+  // expired: the gates explain why and the successor, exclusion and expiry forms stay absent.
   await expect(inspector.getByTestId("memory-record-supersede-digest-gate")).toContainText(
     "cannot be superseded",
+  );
+  await expect(inspector.getByTestId("memory-record-exclude-digest-gate")).toContainText(
+    "cannot be excluded",
   );
   await expect(inspector.getByTestId("memory-record-expire-digest-gate")).toContainText(
     "cannot be expired",
   );
   await expect(inspector.getByTestId("memory-record-supersede-gate")).toHaveCount(0);
+  await expect(inspector.getByTestId("memory-record-exclude-gate")).toHaveCount(0);
   await expect(inspector.getByTestId("memory-record-expire-gate")).toHaveCount(0);
   await expect(inspector.locator('label.field:has-text("Successor body") input')).toHaveCount(0);
+  await expect(inspector.locator('label.field:has-text("Exclusion reason") input')).toHaveCount(0);
   await expect(inspector.locator('label.field:has-text("Valid until") input')).toHaveCount(0);
   await expect(inspector.getByRole("button", { name: "Add successor" })).toHaveCount(0);
+  await expect(inspector.getByRole("button", { name: "Exclude from recall" })).toHaveCount(0);
   await expect(inspector.getByRole("button", { name: "Set validity" })).toHaveCount(0);
 });
 

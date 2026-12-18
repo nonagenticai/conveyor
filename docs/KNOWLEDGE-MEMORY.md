@@ -216,7 +216,9 @@ card (and a failed root run records a proposed execution lesson, with zero evide
 transaction). `memory.record_supersede` adds a successor and `memory.record_exclude` adds an exclusion row
 (append-only lifecycle history without rewriting a body), while `memory.record_expire` updates the validity
 window (`valid_from`/`valid_until`) and `meta.expiry_reason` in place, recording each expiry in the
-`memory.recorded` event. The `memory.consolidate` job and the `memory.digest_rebuild` action append one
+`memory.recorded` event. A derived `kind='digest'` row is not a hot row: `memory.record_supersede`,
+`memory.record_exclude` and `memory.record_expire` refuse it with 422 `invalid_input`; it is rebuilt (or
+retired) by consolidation or `memory.digest_rebuild`. The `memory.consolidate` job and the `memory.digest_rebuild` action append one
 `kind='digest'` row superseding the previous digest and stamp the rendered rows (or, when the active set is
 empty and an active digest exists, retire it with the empty-state marker above); a rebuild previews a dry run
 (counts and content hash) and then requires explicit confirmation. A copilot turn or an `agent.run` step

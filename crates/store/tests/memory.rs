@@ -3984,7 +3984,7 @@ async fn extreme_fallback_digest_surfaces_previously_stamped_dropped_rows() {
         "the newest active (kept) rows are selected, never the older dropped rows: {selected_ids:?}"
     );
     assert!(
-        !selected_ids.iter().any(|id| *id == digest_id),
+        !selected_ids.contains(&digest_id),
         "the digest is truncated, not selected among the lines"
     );
     let small_digest_entry = selection
@@ -4039,6 +4039,49 @@ async fn expiring_a_derived_digest_is_refused() {
         .expect("digest exists");
     assert_eq!(row.status, "active");
     assert_eq!(row.valid_until, None);
+    tx.rollback().await.expect("rollback");
+}
+
+/// A derived digest row cannot be excluded through the record lifecycle either: the store
+/// refuses it with the typed `DerivedDigest` error and writes no exclusion row.
+#[tokio::test]
+async fn excluding_a_derived_digest_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-exclude-digest-refused").await;
+    remember(&db, &seed, seed.card, "fact to digest", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    let refused = exclude_record_tx(
+        &mut tx,
+        tenant(&seed),
+        digest_id,
+        "cannot exclude a derived digest",
+        None,
+    )
+    .await;
+    match refused {
+        Err(MemoryRecordError::DerivedDigest(id)) => assert_eq!(id, digest_id),
+        other => panic!("a derived digest must be refused with DerivedDigest, got {other:?}"),
+    }
+    let exclusions: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM memory_record_exclusion
+          WHERE tenant_id = $1 AND record_kind = 'work_package_memory' AND record_id = $2",
+    )
+    .bind(tenant(&seed).as_uuid())
+    .bind(digest_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count exclusions");
+    assert_eq!(exclusions, 0, "no exclusion row is written for a digest");
     tx.rollback().await.expect("rollback");
 }
 

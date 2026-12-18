@@ -415,8 +415,7 @@ async fn the_queue_returns_every_class_across_projects() {
     }
 }
 
-/// @verify=P17.2.3 — a detached annotation keeps its own body, author and timecode while
-/// naming no run or stage.
+/// A detached annotation keeps its own body, author and timecode while naming no run or stage.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_queue_carries_a_detached_annotations_own_body_author_and_timecode() {
     let pg = support::Pg::fresh().await;

@@ -619,8 +619,8 @@ notes that included and omitted hot rows and conflicts belong beside the record 
 rebuild (a dry-run preview of counts, truncation and content hash, then explicit confirmation). The
 actions are remember (write a hot row), correct by adding a successor (the original is retained),
 exclude from recall (a reason is required and history is kept), set the validity window
-(`memory.record_expire`, work-package memory records only; a derived digest cannot be expired or
-superseded), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no
+(`memory.record_expire`, work-package memory records only; a derived digest cannot be excluded,
+expired or superseded), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no
 table or action; the design-pack preview's "Compare memory policy" control and three-arm table are
 a static mock preview only, as noted under the check-workbench coverage below). Lessons are
 reviewed and promoted on the memory screen through `lessons.review`

@@ -507,6 +507,9 @@ kind (`mcp` for the agent's licence principal), never a hard-coded name list.
   transaction with `run_id` naming the started run (CONTRACT §27); `memory.record_supersede` appends a
   successor row; `memory.record_expire` updates the validity window
   (`valid_from`/`valid_until`) and `meta.expiry_reason` in place; `memory.record_exclude` appends an exclusion row.
+  A derived `kind='digest'` row is refused by all three (`memory.record_supersede`, `memory.record_exclude`,
+  `memory.record_expire`) with 422 `invalid_input` — it is rebuilt or retired by consolidation or
+  `memory.digest_rebuild`, never edited directly.
   The `memory.consolidate` job and the `memory.digest_rebuild` action may append one `kind='digest'` row and stamp
   `consolidated_at` — or, when the active set is empty and a prior active digest exists, retire it with an
   empty-state retirement row (`kind='digest'`, `meta.empty: true`, `valid_until = valid_from`) that supersedes the
