@@ -609,8 +609,41 @@ async fn turn_showing_surface(
     (body, surface_id)
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promoted_project() {
+/// Run one journey future on an explicit 16 MiB thread and runtime stack.
+///
+/// The journey's future chains the registry-wide request path and the worker dispatch; in a
+/// debug build those frames exceed tokio's 2 MiB default worker stack (the same overflow the
+/// server runtime and `parity_http_mcp` raise the stack for).
+fn run_journey<F, Fut>(make: F)
+where
+    F: FnOnce() -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = ()>,
+{
+    const STACK_BYTES: usize = 16 * 1024 * 1024;
+    std::thread::Builder::new()
+        .stack_size(STACK_BYTES)
+        .spawn(move || {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(2)
+                .thread_stack_size(STACK_BYTES)
+                .enable_all()
+                .build()
+                .expect("journey runtime");
+            runtime.block_on(make());
+        })
+        .expect("journey thread")
+        .join()
+        .expect("journey thread");
+}
+
+#[test]
+fn the_conversation_surface_acceptance_journey_runs_from_request_to_promoted_project() {
+    run_journey(
+        the_conversation_surface_acceptance_journey_runs_from_request_to_promoted_project_body,
+    );
+}
+
+async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promoted_project_body() {
     let _model_env = JOURNEY_MODEL_ENV.lock().await;
     let fx = fixture().await;
     assert_eq!(
@@ -1989,8 +2022,12 @@ async fn active_lane(running: &copilot::support::Running) -> String {
         .to_owned()
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_conversation_surface_acceptance_journey_promotes_a_programme_request() {
+#[test]
+fn the_conversation_surface_acceptance_journey_promotes_a_programme_request() {
+    run_journey(the_conversation_surface_acceptance_journey_promotes_a_programme_request_body);
+}
+
+async fn the_conversation_surface_acceptance_journey_promotes_a_programme_request_body() {
     let _model_env = JOURNEY_MODEL_ENV.lock().await;
     let fx = fixture().await;
     assert_eq!(
