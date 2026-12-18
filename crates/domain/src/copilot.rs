@@ -179,6 +179,26 @@ pub struct TurnError {
     pub detail: String,
 }
 
+/// A pointer to the conversation surface the agent showed in a turn (plan §1: pointer, not
+/// snapshot).
+///
+/// Only the pointer is stored on the turn: the A2UI document is re-emitted from the live rows at
+/// request time, so a canvas never shows a stale copy. The subject names the row the surface was
+/// emitted for.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SurfaceRef {
+    /// The surface id declared by the emitted document.
+    pub surface_id: String,
+    /// The surface kind (`intake`, `question`, `definition`, `meeting`, `approval`, `outputs`,
+    /// `progress`, `agent_roster`).
+    pub kind: String,
+    /// The subject kind the surface was emitted for (`project`, `programme`, `portfolio`, `card`,
+    /// `approval`, `meeting`, `project_request`).
+    pub subject_kind: String,
+    /// The subject row id.
+    pub subject_id: Uuid,
+}
+
 /// The whole `conversation_turn.meta` record (S10 §5.4).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct TurnMeta {
@@ -196,6 +216,10 @@ pub struct TurnMeta {
     /// The proposal's approval id, when `status` is `proposed` — the id S12's proposal card decides.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_id: Option<Uuid>,
+    /// The last surface the turn showed, when it showed one — a pointer only; the document is
+    /// never stored on the turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<SurfaceRef>,
     /// The actor a queued turn will run as, while it is queued. `Some` only for a turn accepted
     /// with `?mode=async`; it is dropped when the turn goes terminal, because the terminal row
     /// records the outcome, not the queue entry.
@@ -246,5 +270,58 @@ impl TurnMeta {
     /// The stored form.
     pub fn to_value(&self) -> serde_json::Value {
         serde_json::to_value(self).expect("a TurnMeta always serializes")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_turn_meta_surface_round_trips_as_a_pointer() {
+        let surface = SurfaceRef {
+            surface_id: "conversation-intake".to_owned(),
+            kind: "intake".to_owned(),
+            subject_kind: "project_request".to_owned(),
+            subject_id: Uuid::nil(),
+        };
+        let meta = TurnMeta {
+            status: TurnStatus::Completed,
+            surface: Some(surface.clone()),
+            ..TurnMeta::default()
+        };
+        let value = meta.to_value();
+        assert_eq!(
+            value["surface"],
+            json!({
+                "surface_id": "conversation-intake",
+                "kind": "intake",
+                "subject_kind": "project_request",
+                "subject_id": Uuid::nil(),
+            })
+        );
+        assert!(
+            value["surface"].get("components").is_none()
+                && value["surface"].get("dataModel").is_none(),
+            "the turn stores the pointer only, never the surface document"
+        );
+        let parsed = TurnMeta::from_value(&value);
+        assert_eq!(parsed.surface, Some(surface));
+    }
+
+    #[test]
+    fn a_turn_meta_without_surface_stays_readable() {
+        // Meta written before `surface` existed parses with no surface (serde default).
+        let legacy = json!({
+            "status": "completed",
+            "tool_calls": [{"action": "cards.move", "outcome": "ok"}],
+        });
+        let parsed = TurnMeta::from_value(&legacy);
+        assert_eq!(parsed.status, TurnStatus::Completed);
+        assert!(parsed.surface.is_none());
+
+        // A streaming turn omits the key rather than writing null.
+        assert!(TurnMeta::streaming().to_value().get("surface").is_none());
     }
 }

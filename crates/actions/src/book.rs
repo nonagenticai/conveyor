@@ -2942,6 +2942,9 @@ async fn ensure_coaching_conversation_tx(
         &store::copilot::NewConversation {
             user_id: None,
             project_id: None,
+            subject_kind: None,
+            subject_id: None,
+            position_id: None,
             title: format!("Book coaching {reader_ref}"),
         },
     )
