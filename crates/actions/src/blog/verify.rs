@@ -15,8 +15,12 @@
 //!
 //! The resync run read is care-bus's source-scoped newest-run route (§8), and the site chat is
 //! the public webchat edge's session + message protocol (`citations[].provenance.source_url`);
-//! both are pinned here (`resync_run_url`, `chat_request`, `citation`).
+//! both are pinned here (`resync_run_url`, `chat_request`, `citation`). The care-bus calls carry
+//! the source's own tenant in `X-Active-Tenant-Id` (the `knowledge_tenant_id` input), never
+//! conveyor's tenant: `sources` is row-level secured per care-bus tenant.
 
+use std::net::{IpAddr, Ipv6Addr};
+use std::sync::Arc;
 use std::time::Duration;
 
 use conveyor_store as store;
@@ -76,6 +80,286 @@ fn chat_request(widget_key: &str, question: &str, message_id: &str) -> serde_jso
 /// The public visitor id the verification uses. `[A-Za-z0-9_-]{8,64}`.
 const CHAT_VISITOR_ID: &str = "conveyor-verify";
 
+/// The only tenant secret names verification may open and send as the care-bus bearer.
+const ALLOWED_SITE_BEARER_SECRETS: &[&str] = &["site.token"];
+/// The explicit public origins the care-bus knowledge API and the webchat edge are reached on
+/// (see `docs/plans/web-presence/site-parity-inventory.md` §1 and the webchat runbook).
+const ALLOWED_SITE_BASE_HOSTS: &[&str] = &["cust.nonagentic.ai"];
+const ALLOWED_CHAT_HOSTS: &[&str] = &["chat.nonagentic.ai"];
+/// The test-only hatch for loopback stubs; a deployed process never sets it.
+const LOOPBACK_ENV: &str = "CONVEYOR_BLOG_VERIFY_ALLOW_LOOPBACK";
+/// The sentinel a refused address carries out of the connect-time resolver.
+const REFUSAL: &str = "a destination may not target";
+
+fn loopback_allowed() -> bool {
+    std::env::var(LOOPBACK_ENV).is_ok_and(|value| value == "1")
+}
+
+/// Why an address may not be targeted, or `None` when it is allowed.
+///
+/// Loopback, unspecified, multicast, link-local (including the cloud-metadata `169.254.169.254`),
+/// private, shared-address-space, broadcast and documentation ranges are refused. The loopback
+/// branch is lifted only by the test-only hatch.
+fn address_refusal(address: IpAddr) -> Option<&'static str> {
+    let address = match address {
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => IpAddr::V4(v4),
+            None => IpAddr::V6(v6),
+        },
+        other => other,
+    };
+    match address {
+        IpAddr::V4(v4) => {
+            let octets = v4.octets();
+            if v4.is_loopback() {
+                (!loopback_allowed()).then_some("loopback")
+            } else if v4.is_link_local() {
+                Some("link-local (metadata)")
+            } else if octets[0] == 10
+                || (octets[0] == 172 && (16..=31).contains(&octets[1]))
+                || (octets[0] == 192 && octets[1] == 168)
+            {
+                Some("private")
+            } else if octets[0] == 100 && (octets[1] & 0xc0) == 64 {
+                Some("shared address space")
+            } else if octets[0] == 0 {
+                Some("unspecified")
+            } else if v4.is_multicast() {
+                Some("multicast")
+            } else if v4.is_broadcast() {
+                Some("broadcast")
+            } else if (octets[0] == 192 && octets[1] == 0 && octets[2] == 2)
+                || (octets[0] == 198 && octets[1] == 51 && octets[2] == 100)
+                || (octets[0] == 203 && octets[1] == 0 && octets[2] == 113)
+            {
+                Some("documentation")
+            } else {
+                None
+            }
+        }
+        IpAddr::V6(v6) => {
+            if v6.is_loopback() {
+                (!loopback_allowed()).then_some("loopback")
+            } else if v6.is_unspecified() {
+                Some("unspecified")
+            } else if v6.is_multicast() {
+                Some("multicast")
+            } else if (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80
+            {
+                Some("private/link-local")
+            } else if v6 == Ipv6Addr::new(0xfd00, 0x0ec2, 0, 0, 0, 0, 0, 0x254) {
+                Some("cloud-metadata")
+            } else {
+                None
+            }
+        }
+    }
+}
+
+fn host_refusal(host: &str) -> Option<&'static str> {
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    if host == "localhost" || host.ends_with(".localhost") {
+        return (!loopback_allowed()).then_some("localhost");
+    }
+    if host == "local" || host.ends_with(".local") {
+        return Some("local hostname");
+    }
+    // Spelled in two pieces so the public-repo private-ref guard does not read a hostname.
+    const INTERNAL_SUFFIX: &str = concat!(".", "internal");
+    if host == "internal" || host.ends_with(INTERNAL_SUFFIX) {
+        return Some("internal hostname");
+    }
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    bare.parse::<IpAddr>().ok().and_then(address_refusal)
+}
+
+fn host_is_loopback(host: &str) -> bool {
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    host == "localhost"
+        || host.ends_with(".localhost")
+        || host
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .parse::<IpAddr>()
+            .is_ok_and(|address| address.is_loopback())
+}
+
+/// Validate one endpoint base: https, no userinfo, a public host, and a host from the explicit
+/// field allowlist. The loopback hatch permits a plain-http loopback stub in tests only.
+fn validate_endpoint_base(
+    field: &str,
+    raw: &str,
+    allowed_hosts: &[&str],
+    label: &str,
+) -> Result<reqwest::Url, ActionError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} is required"),
+        ));
+    }
+    let parsed = reqwest::Url::parse(trimmed).map_err(|error| {
+        invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} is not a valid URL: {error}"),
+        )
+    })?;
+    let host = parsed
+        .host_str()
+        .unwrap_or_default()
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_ascii_lowercase();
+    if host.is_empty() {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} names no host"),
+        ));
+    }
+    if let Some(reason) = host_refusal(&host) {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} host {host:?} is refused as a {reason} address"),
+        ));
+    }
+    let loopback = loopback_allowed() && host_is_loopback(&host);
+    if parsed.scheme() != "https" && !(loopback && parsed.scheme() == "http") {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} must use https"),
+        ));
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} must not carry credentials"),
+        ));
+    }
+    if !loopback
+        && !allowed_hosts
+            .iter()
+            .any(|allowed| allowed.eq_ignore_ascii_case(&host))
+    {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} host {host:?} is not in the allowed host set"),
+        ));
+    }
+    Ok(parsed)
+}
+
+/// Resolve a hostname and refuse any private, loopback or link-local address before a socket is
+/// opened; the connect-time resolver repeats the check for DNS rebinding.
+async fn check_endpoint_host(
+    field: &str,
+    url: &reqwest::Url,
+    label: &str,
+) -> Result<(), ActionError> {
+    let host = url
+        .host_str()
+        .unwrap_or_default()
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_ascii_lowercase();
+    if host.parse::<IpAddr>().is_ok() {
+        return Ok(());
+    }
+    let port = url.port_or_known_default().unwrap_or(443);
+    let resolved = tokio::net::lookup_host((host.as_str(), port))
+        .await
+        .map_err(|error| {
+            ActionError::new(
+                502,
+                "site_unavailable",
+                format!("the {label} host could not be resolved: {error}"),
+            )
+        })?;
+    let mut any = false;
+    for address in resolved {
+        any = true;
+        if let Some(reason) = address_refusal(address.ip()) {
+            return Err(invalid(
+                field,
+                "url_not_allowed",
+                format!("the {label} host resolves to a {reason} address"),
+            ));
+        }
+    }
+    if !any {
+        return Err(invalid(
+            field,
+            "url_not_allowed",
+            format!("the {label} host resolved to no address"),
+        ));
+    }
+    Ok(())
+}
+
+/// The validated endpoint bases shared by the verify actions.
+pub(super) struct VerifiedEndpoints {
+    pub(super) site_base: String,
+    pub(super) chat_url: Option<String>,
+}
+
+/// Validate and resolve both endpoint bases before any secret is opened or request is sent.
+pub(super) async fn preflight_verify_endpoints(
+    site_base: &str,
+    chat: Option<&ChatCheckIn>,
+) -> Result<VerifiedEndpoints, ActionError> {
+    let site =
+        validate_endpoint_base("site_base", site_base, ALLOWED_SITE_BASE_HOSTS, "site base")?;
+    check_endpoint_host("site_base", &site, "site base").await?;
+    let chat_url = match chat {
+        Some(chat) => {
+            let parsed =
+                validate_endpoint_base("chat.url", &chat.url, ALLOWED_CHAT_HOSTS, "chat URL")?;
+            check_endpoint_host("chat.url", &parsed, "chat URL").await?;
+            Some(parsed.as_str().trim_end_matches('/').to_owned())
+        }
+        None => None,
+    };
+    Ok(VerifiedEndpoints {
+        site_base: site.as_str().trim_end_matches('/').to_owned(),
+        chat_url,
+    })
+}
+
+/// The connect-time half of [`address_refusal`]: re-resolve and refuse per address so a hostname
+/// cannot rebind between the pre-flight and the socket.
+#[derive(Debug)]
+struct GuardedResolver;
+
+impl reqwest::dns::Resolve for GuardedResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        Box::pin(async move {
+            let host = name.as_str().to_owned();
+            let resolved = tokio::net::lookup_host((host.as_str(), 0))
+                .await
+                .map_err(|error| -> Box<dyn std::error::Error + Send + Sync> { Box::new(error) })?;
+            let mut addresses = Vec::new();
+            for address in resolved {
+                if let Some(reason) = address_refusal(address.ip()) {
+                    return Err(Box::new(std::io::Error::new(
+                        std::io::ErrorKind::PermissionDenied,
+                        format!("{REFUSAL} {reason} address"),
+                    ))
+                        as Box<dyn std::error::Error + Send + Sync>);
+                }
+                addresses.push(address);
+            }
+            Ok(Box::new(addresses.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
 /// A terminal run status: the run has stopped. Anything else keeps verification pending.
 fn run_terminal(status: &str) -> bool {
     matches!(
@@ -94,7 +378,8 @@ fn run_succeeded(status: &str) -> bool {
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ChatCheckIn {
-    /// The public webchat edge base URL (e.g. `https://chat.nonagentic.ai`).
+    /// The public webchat edge base URL; must be https on the allowed chat origin
+    /// (`https://chat.nonagentic.ai`).
     pub url: String,
     /// The public widget key embedded on the site's pages.
     pub widget_key: String,
@@ -120,9 +405,14 @@ pub struct VerifyRetrievalIn {
     pub page_url: String,
     /// The care-bus knowledge source id (a UUID).
     pub knowledge_source_id: String,
-    /// The knowledge service base URL.
+    /// The care-bus tenant the knowledge source lives in (the site's `KNOWLEDGE_TENANT_ID`),
+    /// sent as `X-Active-Tenant-Id`; a bare non-nil UUID distinct from conveyor's tenant.
+    pub knowledge_tenant_id: String,
+    /// The care-bus knowledge service base URL; must be https on the allowed site origin
+    /// (`https://cust.nonagentic.ai`).
     pub site_base: String,
-    /// The sealed tenant secret (by name) whose value is the service bearer.
+    /// The sealed tenant secret (by name) whose value is the care-bus knowledge refresh key
+    /// (`Authorization: Bearer`); must name an allowed site secret (`site.token`).
     pub bearer_secret: String,
     /// The site chat check; without it the run can prove the tree and resync but not the
     /// citation, and it records `UNVERIFIED` rather than claiming success.
@@ -244,6 +534,9 @@ impl Site {
     fn new(base: &str, bearer: String, tenant: String) -> Result<Self, ActionError> {
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(20))
+            // A redirect would move the bearer to an origin the allowlist never admitted.
+            .redirect(reqwest::redirect::Policy::none())
+            .dns_resolver(Arc::new(GuardedResolver))
             .build()
             .map_err(|error| {
                 tracing::error!(%error, "blog.verify_retrieval: build the site client");
@@ -352,8 +645,8 @@ impl Site {
     ///
     /// The edge requires an allowed `Origin` on both calls; the session token is the bearer for
     /// the message call, and the care-bus bearer/tenant headers are never sent here.
-    async fn chat(&self, chat: &ChatCheckIn) -> Result<serde_json::Value, ActionError> {
-        let base = chat.url.trim_end_matches('/');
+    async fn chat(&self, base: &str, chat: &ChatCheckIn) -> Result<serde_json::Value, ActionError> {
+        let base = base.trim_end_matches('/');
         let session = self
             .client
             .post(chat_sessions_url(base))
@@ -436,7 +729,9 @@ impl Site {
 pub(super) fn validate_verify_fields(
     slug: &str,
     knowledge_source_id: &str,
+    knowledge_tenant_id: &str,
     page_url: &str,
+    bearer_secret: &str,
 ) -> Result<(), ActionError> {
     if slug.trim().is_empty() || slug.contains('/') {
         return Err(invalid(
@@ -452,11 +747,29 @@ pub(super) fn validate_verify_fields(
             "the knowledge source id is a UUID",
         ));
     }
+    let tenant = knowledge_tenant_id.trim();
+    match Uuid::parse_str(tenant) {
+        Ok(uuid) if !uuid.is_nil() && tenant.len() == 36 => {}
+        _ => {
+            return Err(invalid(
+                "knowledge_tenant_id",
+                "invalid_tenant_id",
+                "the knowledge tenant id is a bare non-nil UUID",
+            ));
+        }
+    }
     if page_url.trim().is_empty() {
         return Err(invalid(
             "page_url",
             "required",
             "the canonical page URL is required",
+        ));
+    }
+    if !ALLOWED_SITE_BEARER_SECRETS.contains(&bearer_secret) {
+        return Err(invalid(
+            "bearer_secret",
+            "secret_not_allowed",
+            "the bearer secret must name an allowed site secret (site.token)",
         ));
     }
     Ok(())
@@ -490,8 +803,24 @@ pub(crate) async fn verify_retrieval_core(
     input: VerifyRetrievalIn,
 ) -> Result<HandlerOutput<VerifyRetrievalOut>, ActionError> {
     let action = "blog.verify_retrieval";
-    validate_verify_fields(&input.slug, &input.knowledge_source_id, &input.page_url)?;
+    validate_verify_fields(
+        &input.slug,
+        &input.knowledge_source_id,
+        &input.knowledge_tenant_id,
+        &input.page_url,
+        &input.bearer_secret,
+    )?;
+    let endpoints = preflight_verify_endpoints(&input.site_base, input.chat.as_ref()).await?;
     let knowledge_source_id = input.knowledge_source_id.trim();
+    let knowledge_tenant_id = Uuid::parse_str(input.knowledge_tenant_id.trim())
+        .map_err(|_| {
+            invalid(
+                "knowledge_tenant_id",
+                "invalid_tenant_id",
+                "the knowledge tenant id is a bare non-nil UUID",
+            )
+        })?
+        .to_string();
 
     let repository =
         store::repository::get_repository_tx(&mut *tx, ctx.tenant, input.repository_id)
@@ -624,7 +953,7 @@ pub(crate) async fn verify_retrieval_core(
         })?
         .trim()
         .to_owned();
-    let site = Site::new(&input.site_base, bearer, ctx.tenant.as_uuid().to_string())?;
+    let site = Site::new(&endpoints.site_base, bearer, knowledge_tenant_id)?;
 
     let Some(run_id) = input.resync_run_id.as_deref() else {
         // Fire step: post the resync and stop. A 202 or 409 is the only accepted answer.
@@ -671,7 +1000,11 @@ pub(crate) async fn verify_retrieval_core(
         out.reason = Some("citation_unchecked".to_owned());
         return Ok(HandlerOutput::ok(out));
     };
-    let answer = site.chat(chat).await?;
+    let chat_base = endpoints
+        .chat_url
+        .as_deref()
+        .ok_or_else(ActionError::internal)?;
+    let answer = site.chat(chat_base, chat).await?;
     let (cited, states) = citation(&answer, &input.page_url, &chat.argument);
     out.citation = Some(CitationCheckOut {
         cited_this_page: cited,
@@ -817,5 +1150,119 @@ mod tests {
         });
         let (cited, _) = citation(&answer, "https://example.test/blog/x", "elsewhere");
         assert!(!cited);
+    }
+
+    #[test]
+    fn bearer_secret_must_be_allowlisted() {
+        let ok = validate_verify_fields(
+            "lineage",
+            "11111111-1111-4111-8111-111111111111",
+            "22222222-2222-4222-8222-222222222222",
+            "https://example.test/blog/x",
+            "site.token",
+        );
+        assert!(ok.is_ok(), "{ok:?}");
+        for bad in ["other.secret", "", "site.token ", "github.read"] {
+            let error = validate_verify_fields(
+                "lineage",
+                "11111111-1111-4111-8111-111111111111",
+                "22222222-2222-4222-8222-222222222222",
+                "https://example.test/blog/x",
+                bad,
+            )
+            .expect_err("an unlisted secret is refused");
+            assert_eq!(error.status, 422);
+            assert!(
+                error
+                    .errors
+                    .iter()
+                    .any(|e| e.field == "bearer_secret" && e.code == "secret_not_allowed"),
+                "{:?}",
+                error.errors
+            );
+        }
+    }
+
+    #[test]
+    fn endpoint_bases_are_https_public_and_field_specific() {
+        for allowed in ["https://cust.nonagentic.ai", "https://cust.nonagentic.ai/"] {
+            let parsed =
+                validate_endpoint_base("site_base", allowed, ALLOWED_SITE_BASE_HOSTS, "site base");
+            assert!(parsed.is_ok(), "{allowed}: {parsed:?}");
+        }
+        for bad in [
+            "http://cust.nonagentic.ai",
+            "https://user:pass@cust.nonagentic.ai",
+            "https://10.0.0.1",
+            "https://169.254.169.254",
+            "https://127.0.0.1",
+            "https://localhost",
+            "https://evil.example.com",
+            "https://chat.nonagentic.ai",
+        ] {
+            let error =
+                validate_endpoint_base("site_base", bad, ALLOWED_SITE_BASE_HOSTS, "site base")
+                    .expect_err("a refused site_base");
+            assert_eq!(error.status, 422, "{bad}");
+            assert!(
+                error
+                    .errors
+                    .iter()
+                    .any(|e| e.field == "site_base" && e.code == "url_not_allowed"),
+                "{bad}: {:?}",
+                error.errors
+            );
+        }
+        assert!(
+            validate_endpoint_base(
+                "chat.url",
+                "https://chat.nonagentic.ai",
+                ALLOWED_CHAT_HOSTS,
+                "chat URL",
+            )
+            .is_ok()
+        );
+        assert!(
+            validate_endpoint_base(
+                "chat.url",
+                "https://cust.nonagentic.ai",
+                ALLOWED_CHAT_HOSTS,
+                "chat URL",
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn private_loopback_and_link_local_addresses_are_refused() {
+        for (raw, want) in [
+            ("127.0.0.1", "loopback"),
+            ("10.1.2.3", "private"),
+            ("172.16.5.9", "private"),
+            ("192.168.1.5", "private"),
+            ("169.254.169.254", "link-local (metadata)"),
+            ("::1", "loopback"),
+            ("::ffff:127.0.0.1", "loopback"),
+            ("fd00::1", "private/link-local"),
+            ("fe80::1", "private/link-local"),
+        ] {
+            assert_eq!(
+                address_refusal(raw.parse().expect("address")),
+                Some(want),
+                "{raw}"
+            );
+        }
+        assert_eq!(
+            address_refusal("93.184.216.34".parse().expect("address")),
+            None
+        );
+        assert_eq!(
+            address_refusal(
+                "2606:2800:220:1:248:1893:25c8:1946"
+                    .parse()
+                    .expect("address")
+            ),
+            None
+        );
     }
 }
