@@ -451,14 +451,10 @@ where
     let parsed: Result<T, String> = match value {
         Value::String(text) => match conveyor_blog::model_output::extract_json_object(text) {
             Ok(value) => serde_json::from_value(value).map_err(|error| error.to_string()),
-            Err(extract_error) => {
-                let trimmed = text.trim();
-                if serde_json::from_str::<Value>(trimmed).is_ok() {
-                    serde_json::from_str::<T>(trimmed).map_err(|_| extract_error.to_string())
-                } else {
-                    Err(extract_error.to_string())
-                }
-            }
+            Err(extract_error) => match conveyor_blog::model_output::parse_pure_json::<T>(text) {
+                Some(typed) => Ok(typed),
+                None => Err(extract_error.to_string()),
+            },
         },
         other => serde_json::from_value(other.clone()).map_err(|error| error.to_string()),
     };
@@ -4530,7 +4526,7 @@ mod tests {
         ] {
             let refusal = parse_object_or_text::<Probe>(&bad, "verdict")
                 .expect_err("invalid or non-object text refuses");
-            assert_eq!(refusal.code, "invalid_input", "{bad}");
+            assert_eq!(refusal.errors[0].code, "invalid_input", "{bad}");
             assert_eq!(refusal.errors[0].field, "verdict");
         }
 
@@ -4542,7 +4538,7 @@ mod tests {
         );
         let prose_scalar = parse_object_or_text::<LegacyUnit>(&json!("is \"Passed\""), "attempt")
             .expect_err("prose around a scalar stays refused");
-        assert_eq!(prose_scalar.code, "invalid_input");
+        assert_eq!(prose_scalar.errors[0].code, "invalid_input");
 
         let core = json!({
             "slot": "A",

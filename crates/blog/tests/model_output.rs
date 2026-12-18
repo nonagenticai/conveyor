@@ -3,6 +3,7 @@
 use conveyor_blog::model_output::{ModelJsonError, extract_json, extract_json_object};
 use serde_json::json;
 
+/// `@verify=BLR.1`
 #[test]
 fn extractor_accepts_pure_fenced_prose_and_citations() {
     // Pure JSON object and array of objects.
@@ -66,6 +67,13 @@ fn extractor_accepts_pure_fenced_prose_and_citations() {
         json!([{"source_id": "src-12"}, {"source_id": "src-13"}])
     );
 
+    // A citation in prose does not collide with a fenced JSON object.
+    assert_eq!(
+        extract_json("See [1].\n```json\n{\"source_id\":\"src-14\"}\n```")
+            .expect("citation plus fence"),
+        json!({"source_id": "src-14"})
+    );
+
     // An object (or fenced object) is what the object-only helper returns.
     assert_eq!(
         extract_json_object("```json\n{\"verdict\":\"pass\"}\n```").expect("object helper"),
@@ -73,6 +81,7 @@ fn extractor_accepts_pure_fenced_prose_and_citations() {
     );
 }
 
+/// `@verify=BLR.2`
 #[test]
 fn extractor_refuses_malformed_ambiguous_and_non_object() {
     // No JSON at all.
@@ -114,6 +123,22 @@ fn extractor_refuses_malformed_ambiguous_and_non_object() {
     assert_eq!(
         extract_json("{\"a\":1} [{\"b\":2}]").expect_err("object plus array"),
         ModelJsonError::Ambiguous
+    );
+    assert_eq!(
+        extract_json("{\"a\":1} ```json\n{\"b\":2}\n```")
+            .expect_err("prose object plus fenced object"),
+        ModelJsonError::Ambiguous
+    );
+
+    // A malformed candidate beside a valid one is still malformed, never silently ignored.
+    assert!(matches!(
+        extract_json("{\"a\": } {\"b\":2}").expect_err("malformed beside valid"),
+        ModelJsonError::Malformed(_)
+    ));
+    // JSON inside a non-JSON fence is not the answer.
+    assert_eq!(
+        extract_json("```python\n{\"a\": 1}\n```").expect_err("python fence"),
+        ModelJsonError::Missing
     );
 
     // Scalars, arrays of non-objects and empty arrays are not structured answers.

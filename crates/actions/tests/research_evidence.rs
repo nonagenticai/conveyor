@@ -17,8 +17,8 @@ use axum::response::{IntoResponse, Response};
 use conveyor_actions::integrations::github::{GitHub, RepoRef};
 use conveyor_actions::integrations::research_evidence::{
     ArtifactKind, ArtifactLookupIn, BOOK_QUERY_RETIRED, BookQueryIn, CaptureResult,
-    artifact_lookup, book_query, capture_document_id, capture_static, document_from_capture,
-    media_search, media_transcript, papers_search, repo_read, repo_snapshot, research_http,
+    artifact_lookup, capture_document_id, capture_static, document_from_capture, media_search,
+    media_transcript, papers_search, repo_read, repo_snapshot, research_http,
 };
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};
@@ -601,13 +601,45 @@ async fn repo_snapshot_applies_the_read_allow_list() {
 
 // ── B03.3 ───────────────────────────────────────────────────────────────────────────────────
 
-/// `@verify=B03.3` — `research.book_query` is retired (owner ruling 2026-12-07): the action fails
-/// closed with a typed `unavailable` naming the retirement, never an empty hit list, and the
-/// closed input still refuses a forged tenant field.
-#[test]
-fn b03_3_book_query_returns_retired_unavailable() {
-    let out = serde_json::to_value(book_query()).expect("json");
-    assert_eq!(out["status"], "unavailable");
+/// `@verify=B03.3` — `research.book_query` is retired (owner ruling 2026-12-07): the registered
+/// action handler fails closed with a typed `unavailable` naming the retirement, never an empty
+/// hit list or a shelf request, and the closed input still refuses a forged tenant field.
+/// `@verify=BLR.7`
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn b03_3_book_query_returns_retired_unavailable() {
+    let (stub, base) = start().await;
+    support::set_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL", &base);
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-book-retired", "alice", "Alice").await;
+    let request = conveyor_actions::InvokeRequest {
+        action: "research.book_query".to_owned(),
+        input: json!({"query": "the question", "source_ids": ["edition-1"]}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        credential_alias: None,
+        request_id: Some("rid-research.book_query".to_owned()),
+        trace_id: Some("trace-research.book_query".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    };
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+    )
+    .await
+    .expect("the retired book query action answers typed unavailable");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let out = &outcome.body["output"];
+    assert_eq!(out["status"], "unavailable", "{out}");
     let reason = out["reason"].as_str().expect("the retirement reason");
     assert_eq!(reason, BOOK_QUERY_RETIRED);
     assert!(
@@ -619,6 +651,12 @@ fn b03_3_book_query_returns_retired_unavailable() {
         "the reason names the secondary-capture route: {reason}"
     );
     assert!(out.get("hits").is_none(), "not an empty hit list: {out}");
+    assert!(
+        stub.recorded().is_empty(),
+        "the retired handler must not contact the shelf: {:?}",
+        stub.recorded()
+    );
+    support::unset_env("CONVEYOR_EXTERNAL_STRATA_RAG_URL");
     // An external caller cannot supply the tenant: the closed input refuses the field.
     assert!(
         serde_json::from_value::<BookQueryIn>(json!({"query": "q", "tenant": "forged"})).is_err()

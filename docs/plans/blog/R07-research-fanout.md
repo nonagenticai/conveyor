@@ -190,7 +190,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
    `blog.start` enforce the cap? Two authorities for one bound invite drift.
 5. **Merge reference ordering.** Does the merge reference include the ordered item outputs, so a
    reordered plan changes the id, or a set, so it does not? Stable ids depend on the answer.
-6. **Closed tool schemas.** The researcher's eight tools carry permissive `{"type":"object"}`
+6. **Closed tool schemas.** The researcher's seven active tools carry permissive `{"type":"object"}`
    stubs today. The name gate refuses an unlisted action, but a malformed argument reaches the
    action's own closed schema instead of being refused at the agent boundary. A shared schema
    source both crates can depend on would close it; it is not in this lane.

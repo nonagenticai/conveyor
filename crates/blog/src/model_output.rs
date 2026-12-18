@@ -129,6 +129,29 @@ fn json_slices(text: &str) -> Vec<&str> {
     slices
 }
 
+/// The text with every fenced code block replaced by whitespace, so the surrounding-prose scan
+/// never counts a fenced value twice or picks incidental JSON out of a non-JSON code fence.
+fn text_outside_fences(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("```") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 3..];
+        let Some(end) = after.find("```") else {
+            // An unclosed fence is not a fence; ignore the trailing text so its contents are not
+            // recovered as an answer.
+            return out;
+        };
+        let fenced = &rest[start..start + 3 + end + 3];
+        for ch in fenced.chars() {
+            out.push(if ch == '\n' { '\n' } else { ' ' });
+        }
+        rest = &after[end + 3..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// One unambiguous structured candidate; more than one is ambiguous.
 fn select_candidate(mut candidates: Vec<Value>) -> Result<Value, ModelJsonError> {
     match candidates.len() {
@@ -173,13 +196,11 @@ pub fn extract_json(text: &str) -> Result<Value, ModelJsonError> {
             }
         }
     }
-    if !fenced_values.is_empty() {
-        return select_candidate(fenced_values);
-    }
 
     let mut surrounding_values = Vec::new();
     let mut malformed: Option<String> = None;
-    for slice in json_slices(trimmed) {
+    let outside = text_outside_fences(trimmed);
+    for slice in json_slices(&outside) {
         match serde_json::from_str::<Value>(slice) {
             Ok(value) if is_structured(&value) => surrounding_values.push(value),
             Ok(_) => non_structured = true,
@@ -190,14 +211,16 @@ pub fn extract_json(text: &str) -> Result<Value, ModelJsonError> {
             }
         }
     }
-    if !surrounding_values.is_empty() {
-        return select_candidate(surrounding_values);
+    if let Some(error) = malformed.or(fenced_error) {
+        return Err(ModelJsonError::Malformed(error));
+    }
+    let mut structured = fenced_values;
+    structured.extend(surrounding_values);
+    if !structured.is_empty() {
+        return select_candidate(structured);
     }
     if non_structured {
         return Err(ModelJsonError::NotStructured);
-    }
-    if let Some(error) = malformed.or(fenced_error) {
-        return Err(ModelJsonError::Malformed(error));
     }
     Err(ModelJsonError::Missing)
 }
@@ -208,4 +231,14 @@ pub fn extract_json_object(text: &str) -> Result<Value, ModelJsonError> {
         value @ Value::Object(_) => Ok(value),
         _ => Err(ModelJsonError::NotObject),
     }
+}
+
+/// Parse pure JSON text (no prose or fence) and deserialize it to `T`.
+///
+/// Used for the legacy typed-unit-variant shape (a JSON scalar such as `Attempt::Passed`'s
+/// `"Passed"`) after the strict structured extractor has refused. Invalid JSON and shapes that
+/// do not deserialize to `T` return `None`; prose never parses as JSON here.
+pub fn parse_pure_json<T: serde::de::DeserializeOwned>(text: &str) -> Option<T> {
+    let value: Value = serde_json::from_str(text.trim()).ok()?;
+    serde_json::from_value(value).ok()
 }
