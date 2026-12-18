@@ -875,6 +875,68 @@ async fn laya_metrics_carry_pod_version_model_and_error_labels() {
     );
 }
 
+// ── extra CA certificate (INFERENCE_ROUTER_EXTRA_CA_CERT) ───────────────────────────────────
+
+/// A throwaway self-signed certificate used only to prove a PEM CA file loads into the Laya
+/// client; it is never a secret and authenticates nothing.
+const TEST_CA_PEM: &str = "\
+-----BEGIN CERTIFICATE-----
+MIIBhDCCASmgAwIBAgIUaXL18Owb16FZMiKOLOti4FTDAtowCgYIKoZIzj0EAwIw
+FzEVMBMGA1UEAwwMbGF5YS10ZXN0LWNhMB4XDTI2MTIxODA5NTk0MVoXDTM2MTIx
+NTA5NTk0MVowFzEVMBMGA1UEAwwMbGF5YS10ZXN0LWNhMFkwEwYHKoZIzj0CAQYI
+KoZIzj0DAQcDQgAEDLaGErQB31t+DdOdgZj+Tn7EHl73TaReNx11w5U18XmmVdi4
+OORjUChxlyZur8bOgMP7ZFXNLVOPdAmmR8S28KNTMFEwHQYDVR0OBBYEFFYtJ9lx
+1M2xz8YQvBgXOZOshTufMB8GA1UdIwQYMBaAFFYtJ9lx1M2xz8YQvBgXOZOshTuf
+MA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDSQAwRgIhAJd6oohZ9OHbbDLt
+D3viTJHcxu+N2e9WwXr0VgfvnqO1AiEAtNlaLBK7n2XB4DZqt9XeFNjiDk+rPT6v
+Avi4eqWR6X8=
+-----END CERTIFICATE-----
+";
+
+/// @verify=LSR-5.1
+#[test]
+fn extra_ca_cert_is_loaded_and_unset_keeps_defaults() {
+    // Unset and blank keep the default public roots (no extra certificate loaded).
+    let unset = Config::from_lookup(|_| None).expect("config");
+    assert!(!LayaClient::from_config(&unset).extra_ca_loaded());
+    let blank = Config::from_lookup(|key| {
+        (key == "INFERENCE_ROUTER_EXTRA_CA_CERT").then(|| "   ".to_owned())
+    })
+    .expect("config");
+    assert!(!LayaClient::from_config(&blank).extra_ca_loaded());
+
+    // A readable PEM path is loaded and added to the client's roots.
+    let path = std::env::temp_dir().join(format!(
+        "laya-extra-ca-{}-{}.pem",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    std::fs::write(&path, TEST_CA_PEM).expect("write the test CA");
+    let path_text = path.to_string_lossy().into_owned();
+    let loaded_config = Config::from_lookup(|key| {
+        (key == "INFERENCE_ROUTER_EXTRA_CA_CERT").then(|| path_text.clone())
+    })
+    .expect("config");
+    let loaded = LayaClient::from_config(&loaded_config);
+    assert!(
+        loaded.extra_ca_loaded(),
+        "the extra CA certificate was not loaded"
+    );
+
+    // An unreadable path is logged and leaves the default roots; it never panics or fails boot.
+    let missing = format!("{path_text}.missing");
+    let missing_config = Config::from_lookup(|key| {
+        (key == "INFERENCE_ROUTER_EXTRA_CA_CERT").then(|| missing.clone())
+    })
+    .expect("config");
+    assert!(!LayaClient::from_config(&missing_config).extra_ca_loaded());
+
+    let _ = std::fs::remove_file(&path);
+}
+
 // ── context-aware state and rubric ───────────────────────────────────────────────────────────
 
 fn context_request(value: Value) -> ChatCompletionRequest {

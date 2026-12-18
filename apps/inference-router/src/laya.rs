@@ -121,8 +121,36 @@ pub struct LayaClient {
     /// Upper bound on how long a deterministically selected overflow request waits for a permit
     /// when the pool is full: one classify timeout.
     wait_timeout: Duration,
+    /// Whether an extra PEM root certificate (`INFERENCE_ROUTER_EXTRA_CA_CERT`) was loaded into
+    /// the HTTP client beside the default public roots.
+    extra_ca_loaded: bool,
     min_top_probability: f64,
     min_margin: f64,
+}
+
+/// Build the Laya HTTP client: no redirects (the gateway route must stay licensed) and the
+/// classify timeout. When `extra_ca` is present it is ADDED to the default public roots.
+fn build_laya_http(
+    timeout: Duration,
+    extra_ca: Option<reqwest::Certificate>,
+) -> Result<reqwest::Client, String> {
+    let mut builder = reqwest::Client::builder()
+        // The gateway route must not redirect; following one would leave the licensed path.
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(timeout);
+    if let Some(cert) = extra_ca {
+        builder = builder.add_root_certificate(cert);
+    }
+    builder.build().map_err(|error| error.to_string())
+}
+
+/// Load a PEM CA certificate from `path` (the internal CA mounted by the deployment). The file is
+/// read as bytes and parsed by `reqwest::Certificate::from_pem`; the caller keeps the default
+/// public roots and adds this certificate beside them.
+pub fn load_extra_ca_cert(path: &str) -> Result<reqwest::Certificate, String> {
+    let pem = std::fs::read(path).map_err(|error| format!("cannot read {path}: {error}"))?;
+    reqwest::Certificate::from_pem(&pem)
+        .map_err(|error| format!("not a valid PEM certificate at {path}: {error}"))
 }
 
 impl LayaClient {
@@ -136,6 +164,7 @@ impl LayaClient {
             config.laya_max_state_chars,
             config.laya_licence_token.clone(),
         )
+        .with_extra_ca_cert(config.laya_extra_ca_cert.as_deref())
         .with_abstain(config.laya_min_top_probability, config.laya_min_margin)
     }
 
@@ -144,6 +173,33 @@ impl LayaClient {
         self.min_top_probability = min_top_probability;
         self.min_margin = min_margin;
         self
+    }
+
+    /// Add an extra PEM root certificate (`INFERENCE_ROUTER_EXTRA_CA_CERT`) to the HTTP client's
+    /// default public roots. `None`/blank leaves the client untouched. An unreadable or invalid
+    /// file is logged clearly and keeps the default roots — the shadow is observation-only and
+    /// must never turn a CA problem into a boot or completion failure.
+    pub fn with_extra_ca_cert(mut self, path: Option<&str>) -> Self {
+        let Some(path) = path.map(str::trim).filter(|path| !path.is_empty()) else {
+            return self;
+        };
+        match load_extra_ca_cert(path)
+            .and_then(|cert| build_laya_http(self.wait_timeout, Some(cert)))
+        {
+            Ok(http) => {
+                self.http = http;
+                self.extra_ca_loaded = true;
+            }
+            Err(error) => {
+                tracing::error!(%error, %path, "extra CA certificate not loaded; keeping default public roots");
+            }
+        }
+        self
+    }
+
+    /// Whether an extra CA certificate was loaded into this client.
+    pub fn extra_ca_loaded(&self) -> bool {
+        self.extra_ca_loaded
     }
 
     /// Explicit constructor (tests point it at a stub).
@@ -156,12 +212,7 @@ impl LayaClient {
         token: Option<LicenceToken>,
     ) -> Self {
         let timeout = Duration::from_millis(timeout_ms);
-        let http = reqwest::Client::builder()
-            // The gateway route must not redirect; following one would leave the licensed path.
-            .redirect(reqwest::redirect::Policy::none())
-            .timeout(timeout)
-            .build()
-            .expect("the Laya HTTP client builds");
+        let http = build_laya_http(timeout, None).expect("the Laya HTTP client builds");
         Self {
             http,
             url: format!("{}{SYSTEMONE_PATH}", base_url.trim_end_matches('/')),
@@ -170,6 +221,7 @@ impl LayaClient {
             token,
             permits: Arc::new(Semaphore::new(max_concurrency.max(1))),
             wait_timeout: timeout,
+            extra_ca_loaded: false,
             min_top_probability: 0.0,
             min_margin: 0.0,
         }
