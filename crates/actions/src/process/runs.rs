@@ -458,13 +458,15 @@ pub(crate) async fn process_runs_start(
     // forwarding, a `produce.run` with top-level limits would still refuse a procedure's speech
     // call with `tool_budget_exceeded` even though the parent declared a real ceiling.
     if let Some(parent_id) = input.parent_run_id {
-        let parent_limits: Option<serde_json::Value> =
-            sqlx::query_scalar("SELECT inputs->'limits' FROM run WHERE tenant_id = $1 AND id = $2")
-                .bind(ctx.tenant.as_uuid())
-                .bind(parent_id)
-                .fetch_optional(&mut *tx)
-                .await
-                .map_err(|error| crate::control::store_error(error, ACTION))?;
+        let parent_limits: Option<serde_json::Value> = sqlx::query_scalar(
+            "SELECT COALESCE(inputs->'limits', 'null'::jsonb) FROM run \
+                 WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(ctx.tenant.as_uuid())
+        .bind(parent_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|error| crate::control::store_error(error, ACTION))?;
         if let Some(limits) = parent_limits.filter(|value| !value.is_null())
             && let Some(object) = inputs.as_object_mut()
         {

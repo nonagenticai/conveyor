@@ -103,6 +103,25 @@ fn assert_well_formed(xml: &str) {
     assert!(stack.is_empty(), "unclosed elements {stack:?} in {xml}");
 }
 
+/// The visible `<text>` content of an SVG with wrapped lines joined by spaces, so a bullet that
+/// wraps across several `<text>` elements reads as one contiguous string again.
+fn svg_text(svg: &str) -> String {
+    let mut text = String::new();
+    let mut rest = svg;
+    while let Some(open) = rest.find("<text ") {
+        rest = &rest[open..];
+        let content_start = rest.find('>').expect("an SVG text tag closes") + 1;
+        rest = &rest[content_start..];
+        let close = rest.find("</text>").expect("an SVG text element closes");
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&rest[..close]);
+        rest = &rest[close + "</text>".len()..];
+    }
+    text
+}
+
 /// The `<p:sp>` chunk whose name starts with `label ` (e.g. `Title 2`, `Body 3`).
 fn shape<'a>(slide: &'a str, label: &str) -> &'a str {
     let needle = format!("name=\"{label} ");
@@ -188,16 +207,26 @@ fn themed_render_keeps_text_and_svg_content() {
     assert!(svgs[0].contains("Visible theme title"), "{}", svgs[0]);
     assert!(svgs[0].contains("Visible theme subtitle"), "{}", svgs[0]);
     assert!(svgs[0].contains("font-family=\"Segoe UI\""), "{}", svgs[0]);
+    let bullet_text = svg_text(&svgs[1]);
     for bullet in &bullets {
+        let start = bullet
+            .split_whitespace()
+            .next()
+            .expect("each bullet has a start token");
         assert!(
-            svgs[1].contains(bullet),
+            bullet_text.split_whitespace().any(|word| word == start),
+            "SVG silently dropped bullet start token {start:?}: {}",
+            svgs[1]
+        );
+        assert!(
+            bullet_text.contains(bullet),
             "SVG silently dropped bullet {bullet:?}: {}",
             svgs[1]
         );
     }
     for word in &long_words {
         assert!(
-            svgs[1].contains(word),
+            bullet_text.split_whitespace().any(|token| token == word),
             "SVG wrapping dropped {word}: {}",
             svgs[1]
         );
