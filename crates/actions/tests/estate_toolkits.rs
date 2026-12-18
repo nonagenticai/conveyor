@@ -737,8 +737,8 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
     let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
     assert_eq!(
         keys.len(),
-        28,
-        "coding toolkit declares exactly 28 tools: {keys:?}"
+        29,
+        "coding toolkit declares exactly 29 tools: {keys:?}"
     );
     for expected in [
         "jobs_create",
@@ -759,6 +759,7 @@ fn the_coding_toolkit_declares_the_workspace_tools() {
         "workspace_restore",
         "jobs_list",
         "jobs_files",
+        "jobs_artifacts",
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",
@@ -798,12 +799,13 @@ fn coding_toolkit_round3() {
     let keys: Vec<&str> = coding.tools.iter().map(|tool| tool.key.as_str()).collect();
     assert_eq!(
         keys.len(),
-        28,
-        "coding toolkit declares exactly 28 tools: {keys:?}"
+        29,
+        "coding toolkit declares exactly 29 tools: {keys:?}"
     );
     for expected in [
         "jobs_list",
         "jobs_files",
+        "jobs_artifacts",
         "workspace_blob",
         "workspace_revisions",
         "workspace_checkpoint",

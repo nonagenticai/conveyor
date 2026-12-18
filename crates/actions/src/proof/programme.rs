@@ -72,8 +72,12 @@ use super::render;
 /// the model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned for #3031:
 /// §11.3 now names the coding service's `input.analyze` contract (`duplication`, `scope`,
 /// `granularity`, block thresholds, `coding.duplication/4`) and the analyze worker flags; the
-/// model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "d5e6368e8744a0f311105ece2ea11d3e277aa62716204e01938f7e2b046636c2";
+/// model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again for #3050:
+/// §11.3 now names the `coding.duplication/5` report and artifact semantics (gate verdict and
+/// metrics, coverage partition, sampling, cluster flags, artifact manifest) and the
+/// `coding_jobs.artifacts` read action; the model is unchanged, so this is a spec re-pin, not a
+/// model edit.
+pub const SPEC_V2_SHA256: &str = "fb600bd9ef94c04681fbc090ada22717c04b624c99e1c5d628c1406c5229030b";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

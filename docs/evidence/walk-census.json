@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-18",
-    "git_sha": "d65e71004259eb6d2e828a51698ba58956335713",
+    "git_sha": "6ea98c3efb940390d14146de6cd64c085e75cc6b",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 79,
-    "actions": 1176,
+    "actions": 1177,
     "attrs": 1062,
-    "manual": 114
+    "manual": 115
   },
   "provenance": {
     "app_sha256": "ecb6b90cd8989a94d0fc5db7dfc32614f6bda3d68aa349a093035b4c9e1f21c9",
-    "actions_sha256": "fe1f8f11d4cbb6472863fa36bc5c5509d21cfd5cb61d37d00964b1b9e8541d3a",
-    "actions_json_sha256": "fd7454d4e15e51dd2d8ade94630e777850719d0161d818a5ae014b524a15e797",
+    "actions_sha256": "86ad931d88c05d92d433155d2e51e3e26c9c845ada566902168e2233215adfad",
+    "actions_json_sha256": "71b752b8170a83eefb0a5136e7e86d379a1833c29f8da3d82f5bcbd80af207f0",
     "scope_map_entries": 83
   },
   "routes": [
@@ -4766,6 +4766,21 @@
       "timeout_ms": 60000,
       "scopes": [
         "integrations:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "coding_jobs.artifacts",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
       ],
       "metadata_complete": true,
       "status": "absent"
