@@ -2176,16 +2176,18 @@ async fn compose(
         // The resolved theme profile reaches the animated page as the complete deck theme
         // (palette roles, surface, border, font family and radius), matching the standalone
         // deck emitted below through `media.generate_deck`.
+        let duration_ms = (chapter.duration_seconds * 1000.0).round() as u32;
         let mut animate_input = Map::new();
         animate_input.insert("deck".to_owned(), Value::Object(deck_map));
         animate_input.insert("motion".to_owned(), Value::Object(motion));
+        animate_input.insert("slide_durations_ms".to_owned(), json!([duration_ms]));
+        animate_input.insert("assemble".to_owned(), json!(false));
         if let Some(theme) = &deck_theme {
             animate_input.insert(
                 "theme".to_owned(),
                 serde_json::to_value(theme).map_err(ActionError::serialize)?,
             );
         }
-        let duration_ms = (chapter.duration_seconds * 1000.0).round() as u32;
         let slide_deadline = step_deadline(deadline, SLIDE_BUDGET_MS);
         let slide_output = invoke_step_before(
             pool,

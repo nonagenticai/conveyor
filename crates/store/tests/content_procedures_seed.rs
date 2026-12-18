@@ -187,7 +187,9 @@ async fn demo_procedures_seed_sop_and_process_rows() {
             .bind(seeded.tenant)
             .fetch_all(&mut *tx)
             .await
-            .expect("published process keys");
+            .expect("published process keys")
+            .into_iter()
+            .collect();
     for (key, _) in &rows {
         assert!(
             present.contains(key),

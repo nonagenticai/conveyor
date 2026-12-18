@@ -192,7 +192,7 @@ fn check_supported_fields(
                 };
                 let next = track.clips.iter().enumerate().find(|(other_index, other)| {
                     *other_index != clip_index
-                        && clip_span(*other).is_some_and(|(start, _)| start == end)
+                        && clip_span(other).is_some_and(|(start, _)| start == end)
                 });
                 let Some((_, next_clip)) = next else {
                     return Err(unsupported_render_field(
@@ -1114,7 +1114,7 @@ fn effective_clip_transition_in<'a>(track: &'a Track, clip: &'a Clip) -> Option<
         .clips
         .iter()
         .filter(|candidate| candidate.id != clip.id)
-        .find(|candidate| clip_span(*candidate).is_some_and(|(_, end)| end == start))
+        .find(|candidate| clip_span(candidate).is_some_and(|(_, end)| end == start))
         .and_then(|previous| previous.transition_out.as_ref())
         .filter(|transition| transition.kind != TransitionKind::Cut)
 }
