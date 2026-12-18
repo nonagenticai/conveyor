@@ -42,6 +42,7 @@ pub mod processes;
 pub mod project_types;
 pub mod projects;
 pub mod prompt_audit;
+pub mod proofs;
 pub mod recipes;
 pub mod requirements;
 pub mod review;

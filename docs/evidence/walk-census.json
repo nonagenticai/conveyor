@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-17",
-    "git_sha": "db4385a40559cddd1812478767675394bad17a0a",
+    "date": "2026-12-18",
+    "git_sha": "d65e71004259eb6d2e828a51698ba58956335713",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 76,
+    "routes": 77,
     "actions": 1140,
     "attrs": 1026,
     "manual": 114
   },
   "provenance": {
-    "app_sha256": "2b922bd2630ddfd129a28707980bcce67e426437ace6f805d03beb39393ce44c",
-    "actions_sha256": "1f089ac001ba23907a400141f255fa8337580d4a2a0227837b0ca39cef989288",
+    "app_sha256": "55021a41f9b43c8a5a65618a6dac120c573e13b47b893e89bdecff3ea2baeece",
+    "actions_sha256": "cb68d1712e775700d1c587ac8d1b153322fbb3830299d54b2d00e756779d4d2a",
     "actions_json_sha256": "f6176dbcdb86baaa70b0583a056fbc5d263381fa8549c5311c765356cc1b89d9",
     "scope_map_entries": 83
   },
@@ -542,6 +542,15 @@
       "room": "portfolio",
       "owner": "T18",
       "spec": "e2e/portfolio/projects.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/proofs",
+      "walk": "/proofs",
+      "view": "ProofsScreen",
+      "room": "portfolio",
+      "owner": "S1",
+      "spec": "e2e/portfolio-organisation/proofs.spec.ts",
       "status": "absent"
     },
     {

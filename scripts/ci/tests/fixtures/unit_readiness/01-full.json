@@ -82,17 +82,37 @@
     {
       "scenario": "P1.1",
       "evidence": "read at the fixture",
-      "evidenced": true
+      "evidenced": true,
+      "verify": "true"
     },
     {
       "scenario": "P2.1",
       "evidence": "read at the fixture",
-      "evidenced": true
+      "evidenced": true,
+      "verify": "true"
     },
     {
       "scenario": "P2.2",
       "evidence": "to fill",
-      "evidenced": false
+      "evidenced": false,
+      "verify": "true"
+    }
+  ],
+  "routes": [
+    {
+      "id": "P1.1",
+      "route": "refused",
+      "reason": "`true` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+    },
+    {
+      "id": "P2.1",
+      "route": "refused",
+      "reason": "`true` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
+    },
+    {
+      "id": "P2.2",
+      "route": "refused",
+      "reason": "`true` is inline code or prose, not a repository artifact; move the acceptance into a `scripts/ci/tests/*.sh` harness that prints `ok: <id>` and cite that"
     }
   ]
 }

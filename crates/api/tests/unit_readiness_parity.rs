@@ -20,6 +20,7 @@ fn read(name: &str, extension: &str) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("read {path}: {error}"))
 }
 
+/// @verify=URD.2 — the Rust detail equals the Python-produced fixture for all three cases.
 #[test]
 fn detail_matches_the_python_parser_for_every_fixture() {
     for name in ["01-full", "02-partial", "03-non-unit"] {

@@ -123,6 +123,7 @@ pub const BUILDING: &[Floor] = &[
             room("Plan", "/plan"),
             room("Programme", "/programme"),
             room("Validation", "/validation"),
+            room("Proofs", "/proofs"),
             room("Execution room", "/execution"),
             room("Decisions", "/decisions"),
             room("Modes", "/modes"),
@@ -298,6 +299,7 @@ pub const NAV: &[Group] = &[
             open("Board", "/boards"),
             gated("Meetings", "/meetings", Gate::Action("meetings.list")),
             gated("Validation", "/validation", Gate::Action("programmes.list")),
+            gated("Proofs", "/proofs", Gate::Action("proofs.catalogue")),
             gated("Execution room", "/execution", Gate::Action("runs.list")),
             gated(
                 "Decisions",

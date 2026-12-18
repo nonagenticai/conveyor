@@ -58,6 +58,7 @@ SURFACES = {
     "adm": {"title": "Architecture capability", "route": "/design/adm"},
     "plan": {"title": "Plan & WBS", "route": "/plan"},
     "validation": {"title": "Validation", "route": "/validation"},
+    "proofs": {"title": "Proofs", "route": "/proofs"},
     "standards": {
         "title": "Standards",
         "route": "/documents",
