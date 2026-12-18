@@ -58,6 +58,32 @@ function modalSurfaceDocument() {
   };
 }
 
+function modalDescendantSurfaceDocument() {
+  return {
+    version: "1.0",
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      metadata: { locale: "en", direction: "ltr" },
+      components: [
+        { id: "root", component: "Card", child: "col" },
+        { id: "col", component: "Column", children: ["title", "dialog"] },
+        { id: "title", component: "Text", text: { "@path": "/objective" }, variant: "h2" },
+        { id: "dialog", component: "Modal", trigger: "dialog-trigger", content: "dialog-content" },
+        { id: "dialog-trigger", component: "Column", children: ["dialog-field"] },
+        {
+          id: "dialog-field",
+          component: "TextField",
+          label: "Name",
+          value: { "@path": "/name" },
+        },
+        { id: "dialog-content", component: "Text", text: "Dialog body" },
+      ],
+      dataModel: { objective: "Launch the customer portal", name: "Alice" },
+    },
+  };
+}
+
 async function stubConversation(page: Page, surface: { surface: unknown } | "error") {
   await page.route("**/api/copilot/agents", (route) =>
     route.fulfill({
@@ -300,6 +326,42 @@ test("@verify=S7.4.24 [four-state][happy] a Button label renders inline as a spa
   await expect(label).toHaveText("Open approval");
   await expect(label).toHaveClass(/a2ui-text/);
   await expect(button.locator("p")).toHaveCount(0);
+});
+
+test("@verify=S7.4.25 [four-state][happy] a keydown from a descendant inside a Modal trigger does not toggle or close the modal", async ({
+  page,
+}) => {
+  await stubConversation(page, { surface: modalDescendantSurfaceDocument() });
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+
+  const trigger = page.locator(".a2ui-modal-trigger");
+  const dialogId = (await trigger.getAttribute("aria-controls")) ?? "";
+  expect(dialogId).toMatch(/^a2ui-modal-dialog-/);
+  const dialog = page.locator(`[id="${dialogId}"]`);
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeHidden();
+
+  // The focusable descendant is inside the trigger; its bubbled keydowns must be ignored.
+  const input = trigger.locator("input");
+  await expect(input).toBeVisible();
+  await input.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press("Space");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeHidden();
+
+  // The trigger itself still opens on Enter and closes on Escape.
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog).toBeHidden();
 });
 
 test("@verify=S7.4.16 the surface canvas and rail have no horizontal page scroll at 390px", async ({ page }) => {
