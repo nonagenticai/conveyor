@@ -210,6 +210,7 @@ async fn two_clips_and_an_overlay_compose_within_the_declared_tolerance() {
         end_ticks: end,
         key: Plan::segment_key(&settings, &edl).expect("key"),
         cached_input: None,
+        transition_in: None,
         edl,
     };
     let output = config.out_dir.join("preview.mp4");
@@ -298,6 +299,7 @@ async fn the_cut_moves_the_base_picture_at_the_frame_boundary() {
         end_ticks: 96_000,
         key: Plan::segment_key(&settings, &edl).expect("key"),
         cached_input: None,
+        transition_in: None,
         edl,
     };
     let output = config.out_dir.join("cut.mp4");

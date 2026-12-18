@@ -30,6 +30,9 @@ async fn provider(behaviour: &'static str) -> std::net::SocketAddr {
     let app = Router::new().route(
         "/v1/chat/completions",
         post(move |axum::Json(body): axum::Json<Value>| async move {
+            if behaviour == "slow_stream" {
+                tokio::time::sleep(Duration::from_millis(120)).await;
+            }
             let streaming = body
                 .get("stream")
                 .and_then(Value::as_bool)
@@ -54,6 +57,38 @@ async fn provider(behaviour: &'static str) -> std::net::SocketAddr {
                 } else {
                     &text_frames
                 };
+                if behaviour == "slow_after_first" {
+                    // The first frame arrives immediately; the rest are spaced past several
+                    // ping intervals so a ping emitted after message_start would show up.
+                    let owned: Vec<String> =
+                        frames.iter().map(|frame| (*frame).to_owned()).collect();
+                    let first = owned[0].clone();
+                    let rest = owned.into_iter().skip(1);
+                    let stream = futures_util::stream::unfold(
+                        (true, first, rest),
+                        |(is_first, first, mut rest)| async move {
+                            let frame = if is_first {
+                                first.clone()
+                            } else {
+                                tokio::time::sleep(Duration::from_millis(80)).await;
+                                rest.next()?
+                            };
+                            let mut text = frame;
+                            text.push_str("\n\n");
+                            Some((
+                                Ok::<axum::body::Bytes, std::convert::Infallible>(
+                                    axum::body::Bytes::from(text),
+                                ),
+                                (false, first, rest),
+                            ))
+                        },
+                    );
+                    return (
+                        [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+                        Body::from_stream(stream),
+                    )
+                        .into_response();
+                }
                 let mut text = String::new();
                 for frame in frames {
                     text.push_str(frame);
@@ -140,6 +175,40 @@ fn configured_with_introspection(
     .expect("defaults");
     let state = AppState::with_deps(config, router, AppDeps::default());
     api_router(state)
+}
+
+/// [`configured`] with a catalog entry that forces the given reasoning dialect.
+fn configured_forced(address: std::net::SocketAddr, dialect: &str) -> Router {
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: metric-model\n    force_chat_template_kwargs: true\n    reasoning_dialect: {dialect}\ndefault_chain: [stub]\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let config = Config::from_lookup(|_| None).expect("defaults");
+    api_router(AppState::with_deps(config, router, AppDeps::default()))
+}
+
+/// [`configured`] with a short header-flush grace and keepalive cadence for ping tests.
+fn configured_with_keepalive(
+    address: std::net::SocketAddr,
+    grace_ms: u64,
+    keepalive_ms: u64,
+) -> Router {
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: metric-model\ndefault_chain: [stub]\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let grace = grace_ms.to_string();
+    let keepalive = keepalive_ms.to_string();
+    let config = Config::from_lookup(|key| match key {
+        "INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT" => Some("0.01".to_owned()),
+        "INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS" => Some(grace.clone()),
+        "INFERENCE_ROUTER_STREAM_KEEPALIVE_MS" => Some(keepalive.clone()),
+        _ => None,
+    })
+    .expect("config");
+    api_router(AppState::with_deps(config, router, AppDeps::default()))
 }
 
 /// A provider that records every request body it receives, so a test can assert what the adapter
@@ -566,4 +635,181 @@ async fn an_unlicensed_messages_turn_is_refused_without_dialling_a_provider() {
         0,
         "no provider attempt is recorded for an unlicensed caller"
     );
+}
+
+/// @verify=RIR.1
+#[tokio::test]
+async fn thinking_and_effort_reach_a_forced_reasoning_effort_provider() {
+    let (address, captured) = recording_provider().await;
+    let response = configured_forced(address, "reasoning_effort")
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "thinking": {"type": "enabled", "budget_tokens": 4096},
+            "output_config": {"effort": "medium"},
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let seen = captured.lock().expect("capture lock");
+    let body = seen.last().expect("the provider was dialled");
+    assert_eq!(
+        body["chat_template_kwargs"],
+        json!({"reasoning_effort": "medium"}),
+        "only the provider dialect spelling, at the requested level: {body}"
+    );
+    assert!(
+        body["chat_template_kwargs"]
+            .get("enable_thinking")
+            .is_none(),
+        "no conflicting spelling reaches the upstream: {body}"
+    );
+}
+
+/// @verify=RIR.2
+#[tokio::test]
+async fn a_client_without_reasoning_fields_keeps_the_default_payload() {
+    let (address, captured) = recording_provider().await;
+    let response = configured_forced(address, "enable_thinking")
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    {
+        let seen = captured.lock().expect("capture lock");
+        let body = seen.last().expect("the provider was dialled");
+        assert_eq!(
+            body["chat_template_kwargs"],
+            json!({"enable_thinking": false}),
+            "the forced dialect keeps its default off: {body}"
+        );
+    }
+
+    let (unforced_address, unforced_captured) = recording_provider().await;
+    let response = configured(unforced_address)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let seen = unforced_captured.lock().expect("capture lock");
+    let body = seen.last().expect("the provider was dialled");
+    assert!(
+        body.get("chat_template_kwargs").is_none(),
+        "an unforced provider receives no chat_template_kwargs by default: {body}"
+    );
+}
+
+/// @verify=RIR.3
+#[tokio::test]
+async fn thinking_disabled_turns_reasoning_off() {
+    let (address, captured) = recording_provider().await;
+    let response = configured_forced(address, "reasoning_effort")
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "thinking": {"type": "disabled"},
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let seen = captured.lock().expect("capture lock");
+    let body = seen.last().expect("the provider was dialled");
+    assert_eq!(
+        body["chat_template_kwargs"],
+        json!({"reasoning_effort": "none"}),
+        "thinking disabled maps to the dialect's off value: {body}"
+    );
+}
+
+/// @verify=RIR.4
+#[tokio::test]
+async fn a_slow_prefill_emits_anthropic_pings_before_message_start() {
+    let address = provider("slow_stream").await;
+    let response = configured_with_keepalive(address, 20, 10)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "stream": true,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    let body = String::from_utf8(bytes.to_vec()).expect("UTF-8 SSE");
+    let ping = body
+        .find("event: ping")
+        .expect("a ping while awaiting the first chunk");
+    let start = body.find("event: message_start").expect("message_start");
+    assert!(ping < start, "the ping must precede message_start: {body}");
+    assert!(
+        body.contains("event: ping\ndata: {\"type\":\"ping\"}\n\n"),
+        "the ping must carry the Anthropic envelope: {body}"
+    );
+    assert!(
+        body.trim_end()
+            .ends_with("event: message_stop\ndata: {\"type\":\"message_stop\"}"),
+        "the turn still finishes normally: {body}"
+    );
+}
+
+/// @verify=RIR.5
+#[tokio::test]
+async fn pings_stop_once_the_first_chunk_starts_the_message() {
+    let address = provider("slow_after_first").await;
+    let response = configured_with_keepalive(address, 20, 10)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "stream": true,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    let body = String::from_utf8(bytes.to_vec()).expect("UTF-8 SSE");
+    let start = body.find("event: message_start").expect("message_start");
+    assert!(
+        !body[start..].contains("event: ping"),
+        "no ping may follow message_start even while later chunks are delayed: {body}"
+    );
+    assert!(body.contains("event: message_stop"));
+}
+
+/// @verify=RIR.6
+#[tokio::test]
+async fn a_non_streaming_turn_has_no_sse_pings() {
+    let address = provider("text").await;
+    let response = configured_with_keepalive(address, 20, 10)
+        .oneshot(message_request(json!({
+            "model": "metric-model",
+            "max_tokens": 64,
+            "messages": [{"role": "user", "content": "hello"}]
+        })))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .expect("body");
+    assert!(!String::from_utf8_lossy(&bytes).contains("event: ping"));
+    let body: Value = serde_json::from_slice(&bytes).expect("an Anthropic message");
+    assert_eq!(body["type"], "message");
 }

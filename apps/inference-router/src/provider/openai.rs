@@ -903,9 +903,12 @@ pub(crate) fn chat_payload(
         .as_ref()
         .map(|kwargs| kwargs.0.clone())
         .unwrap_or_default();
-    if render.force_chat_template_kwargs
-        && let Value::Object(forced) =
-            chat_template_kwargs(render.reasoning_dialect, request.enable_reasoning)
+    if (render.force_chat_template_kwargs || request.reasoning_effort.is_some())
+        && let Value::Object(forced) = chat_template_kwargs(
+            render.reasoning_dialect,
+            request.enable_reasoning,
+            request.reasoning_effort.as_deref(),
+        )
     {
         template_kwargs.remove("enable_thinking");
         template_kwargs.remove("reasoning_effort");
@@ -946,12 +949,21 @@ fn normalise_messages(messages: &[ChatMessage]) -> Value {
 /// template that reads one treats the other as an undefined variable and drops it, which is how a
 /// request for "no reasoning" reached Inkling-2-Mini as effort 0.9. `high` is that model's own
 /// default (0.9), so opting IN keeps the behaviour it has had since the swap.
-fn chat_template_kwargs(dialect: ReasoningDialect, enable_reasoning: bool) -> Value {
+fn chat_template_kwargs(
+    dialect: ReasoningDialect,
+    enable_reasoning: bool,
+    effort: Option<&str>,
+) -> Value {
+    let effort = effort.filter(|value| !value.is_empty());
+    let enabled = enable_reasoning && effort != Some("none");
+    let level = if enabled {
+        effort.filter(|value| *value != "none").unwrap_or("high")
+    } else {
+        "none"
+    };
     match dialect {
-        ReasoningDialect::EnableThinking => json!({"enable_thinking": enable_reasoning}),
-        ReasoningDialect::ReasoningEffort => json!({
-            "reasoning_effort": if enable_reasoning { "high" } else { "none" },
-        }),
+        ReasoningDialect::EnableThinking => json!({"enable_thinking": enabled}),
+        ReasoningDialect::ReasoningEffort => json!({"reasoning_effort": level}),
     }
 }
 
@@ -1198,6 +1210,7 @@ mod tests {
             temperature: 0.1,
             tool_choice: Value::Null,
             tools: None,
+            reasoning_effort: None,
         }
     }
 
@@ -1553,6 +1566,56 @@ mod tests {
         assert_eq!(
             payload["chat_template_kwargs"],
             json!({"reasoning_effort": "high"})
+        );
+    }
+
+    #[test]
+    fn a_requested_effort_rides_the_forced_reasoning_effort_dialect() {
+        let mut request = request("m");
+        request.enable_reasoning = true;
+        request.reasoning_effort = Some("low".to_owned());
+        let payload = chat_payload(
+            &request,
+            "m",
+            false,
+            &render(ReasoningDialect::ReasoningEffort, None),
+        );
+        assert_eq!(
+            payload["chat_template_kwargs"],
+            json!({"reasoning_effort": "low"})
+        );
+    }
+
+    #[test]
+    fn the_enable_thinking_dialect_ignores_effort_and_stays_boolean() {
+        let mut request = request("m");
+        request.enable_reasoning = true;
+        request.reasoning_effort = Some("medium".to_owned());
+        let payload = chat_payload(
+            &request,
+            "m",
+            false,
+            &render(ReasoningDialect::EnableThinking, None),
+        );
+        assert_eq!(
+            payload["chat_template_kwargs"],
+            json!({"enable_thinking": true})
+        );
+    }
+
+    #[test]
+    fn an_explicit_effort_reaches_an_unforced_provider_in_its_dialect() {
+        let mut request = request("m");
+        request.enable_reasoning = true;
+        request.reasoning_effort = Some("medium".to_owned());
+        let options = RenderOptions {
+            reasoning_dialect: ReasoningDialect::ReasoningEffort,
+            ..RenderOptions::default()
+        };
+        let payload = chat_payload(&request, "m", false, &options);
+        assert_eq!(
+            payload["chat_template_kwargs"],
+            json!({"reasoning_effort": "medium"})
         );
     }
 

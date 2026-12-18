@@ -26,6 +26,7 @@ async fn applied(pool: &sqlx::PgPool) -> i64 {
         .expect("read the migration ledger")
 }
 
+/// @verify=RIR.9
 #[tokio::test]
 async fn migrate_creates_the_python_schema() {
     let database = common::fresh().await;
@@ -45,7 +46,35 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 20);
+    assert_eq!(applied(&database.pool).await, 21);
+
+    // 0021: the observability columns exist as nullable integers.
+    let columns: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT column_name::text, data_type::text, is_nullable::text
+           FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'inference_call'
+            AND column_name IN ('prompt_tokens', 'tool_count')
+          ORDER BY column_name",
+    )
+    .fetch_all(&database.pool)
+    .await
+    .expect("read the observability columns");
+    assert_eq!(
+        columns,
+        vec![
+            (
+                "prompt_tokens".to_owned(),
+                "integer".to_owned(),
+                "YES".to_owned()
+            ),
+            (
+                "tool_count".to_owned(),
+                "integer".to_owned(),
+                "YES".to_owned()
+            ),
+        ]
+    );
 }
 
 #[tokio::test]
@@ -53,7 +82,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 20);
+    assert_eq!(applied(&database.pool).await, 21);
 }
 
 #[tokio::test]
@@ -221,7 +250,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
         .expect("insert the head");
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 20);
+    assert_eq!(stamped, 21);
     // NOTE: 0017+ are Rust-only (post the translated alembic head). baseline stamps them WITHOUT
     // running its DDL, so this synthetic database claims the columns exist when they do not --
     // the reason `migrate --baseline` must never be run on a pre-0017 copy of the Python schema.
@@ -232,7 +261,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
     db::migrate(&database.pool)
         .await
         .expect("a stamped database is already migrated");
-    assert_eq!(applied(&database.pool).await, 20);
+    assert_eq!(applied(&database.pool).await, 21);
 
     // Baseline ran no DDL: the app tables are still absent (they belong to the live database).
     let tables: Vec<String> = sqlx::query_scalar(
