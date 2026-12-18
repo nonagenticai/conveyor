@@ -362,8 +362,13 @@ fn lesson_arm(filter: &str) -> String {
 ///
 /// Every filter is applied inside its own UNION arm before the per-arm `ORDER BY ... LIMIT $10`;
 /// the per-arm top-N is a subset of the full order so the outer `ORDER BY ... LIMIT $10` returns
-/// the same page, while each arm can walk its `(tenant_id, created_at DESC, id DESC)` index
-/// instead of sorting the union. Tenant/card/kind/cursor predicates are pushed into both arms.
+/// the same page. The unfiltered arms walk their `(tenant_id, created_at DESC, id DESC)` indexes,
+/// so the outer merge takes its order without sorting the union. Measured limitation on
+/// PostgreSQL 19: the filtered work-package arm (card predicate set) with a selecting keyset
+/// cursor — or at ~20k rows with the rows on the filtered card — is planned as
+/// `work_package_memory_pkey` plus an executing `Sort (created_at DESC, id DESC)`; an extra
+/// `(tenant_id, card_id, created_at DESC, id DESC)` index was tried and did not change that
+/// plan. Tenant/card/kind/cursor predicates are pushed into both arms.
 #[doc(hidden)]
 pub fn list_records_sql() -> String {
     let memory = memory_arm(
