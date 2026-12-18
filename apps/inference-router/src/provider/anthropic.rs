@@ -53,6 +53,11 @@ impl AnthropicProvider {
         if trimmed.is_empty() {
             return Err(BuildError::MissingEndpoint { name });
         }
+        super::reject_blocked_literal_target(
+            &name,
+            &base_url,
+            super::loopback_targets_allowed_for_tests(),
+        )?;
         let endpoint = if trimmed.ends_with("/v1") {
             format!("{trimmed}/messages")
         } else {

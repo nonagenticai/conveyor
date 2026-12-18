@@ -135,8 +135,13 @@ impl OpenAiProvider {
         timeout: Duration,
         max_concurrent: Option<usize>,
         slot_wait: Duration,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, BuildError> {
+        super::reject_blocked_literal_target(
+            &name,
+            &endpoint,
+            super::loopback_targets_allowed_for_tests(),
+        )?;
+        Ok(Self {
             name,
             endpoint: endpoint.trim_end_matches('/').to_owned(),
             model_id,
@@ -150,7 +155,7 @@ impl OpenAiProvider {
             success_total: AtomicU64::new(0),
             error_total: AtomicU64::new(0),
             render: RenderOptions::default(),
-        }
+        })
     }
 
     /// Acquire the provider's concurrency slot, clamped to the attempt deadline and honouring

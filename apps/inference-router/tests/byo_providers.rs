@@ -21,7 +21,7 @@ use conveyor_inference_router::catalog::Catalog;
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::metering::{CostEvent, CostSink};
 use conveyor_inference_router::policy::PolicyStore;
-use conveyor_inference_router::provider::BoxFuture;
+use conveyor_inference_router::provider::{self, BoxFuture};
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::{AppDeps, AppState};
 use conveyor_inference_router::tenant_provider::{
@@ -48,6 +48,9 @@ const FIXTURE: &str = include_str!("fixtures/admin-test-key.jwks.json");
 const DER: &[u8] = include_bytes!("fixtures/admin-test-key.der");
 
 fn sealer() -> Sealer {
+    // Test-only hatch: this binary's stubs bind 127.0.0.1; production builds cannot enable it.
+    static LOOPBACK_HATCH: std::sync::Once = std::sync::Once::new();
+    LOOPBACK_HATCH.call_once(provider::allow_loopback_targets_for_tests);
     Sealer::from_bytes([7u8; 32])
 }
 
