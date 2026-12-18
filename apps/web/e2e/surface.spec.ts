@@ -84,7 +84,34 @@ function modalDescendantSurfaceDocument() {
   };
 }
 
-async function stubConversation(page: Page, surface: { surface: unknown } | "error") {
+function inputSurfaceDocument() {
+  return {
+    version: "1.0",
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      metadata: { locale: "en", direction: "ltr" },
+      components: [
+        { id: "root", component: "Card", child: "col" },
+        { id: "col", component: "Column", children: ["title", "objective"] },
+        { id: "title", component: "Text", text: "Intake form", variant: "h2" },
+        {
+          id: "objective",
+          component: "TextField",
+          label: "Objective",
+          value: { "@path": "/objective" },
+        },
+      ],
+      dataModel: { objective: "Server objective" },
+    },
+  };
+}
+
+async function stubConversation(
+  page: Page,
+  surface: { surface: unknown } | "error",
+  onSurfaceRead?: () => void,
+) {
   await page.route("**/api/copilot/agents", (route) =>
     route.fulfill({
       status: 200,
@@ -129,6 +156,7 @@ async function stubConversation(page: Page, surface: { surface: unknown } | "err
       request.method() === "GET" &&
       url.pathname === `/api/copilot/conversations/${CONVERSATION_ID}/surface`
     ) {
+      onSurfaceRead?.();
       if (surface === "error") {
         return route.fulfill({
           status: 503,
@@ -362,6 +390,65 @@ test("@verify=S7.4.25 [four-state][happy] a keydown from a descendant inside a M
   await page.keyboard.press("Escape");
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(dialog).toBeHidden();
+});
+
+test("@verify=S7.4.26 [four-state][happy] a conversation SSE refetch keeps unsubmitted typed input on an unchanged surface", async ({
+  page,
+}) => {
+  let surfaceReads = 0;
+  await stubConversation(page, { surface: inputSurfaceDocument() }, () => {
+    surfaceReads += 1;
+  });
+  let frameSent = false;
+  let releaseFrame!: () => void;
+  const frameGate = new Promise<void>((resolve) => {
+    releaseFrame = resolve;
+  });
+  await page.route("**/api/events*", async (route) => {
+    const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
+    if (!topics.includes(`conversation:${CONVERSATION_ID}`)) return route.fallback();
+    if (frameSent) {
+      // The finite doubled body ends and the client reconnects: answer the reconnect with a
+      // transient 503 so the subscription stays on the route double.
+      return route.fulfill({
+        status: 503,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "overloaded",
+          title: "Service Unavailable",
+          status: 503,
+          detail: "event stream temporarily overloaded",
+        }),
+      });
+    }
+    frameSent = true;
+    await frameGate;
+    return route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body:
+        'id: 1\nevent: stream.live\ndata: {"last_event_id":0}\n\n' +
+        `id: 2\nevent: conversation.updated\ndata: {"conversation_id":"${CONVERSATION_ID}"}\n\n`,
+    });
+  });
+
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+  const input = page.getByLabel("Objective");
+  await expect(input).toHaveValue("Server objective");
+  await input.fill("Typed but not submitted");
+  await expect(input).toHaveValue("Typed but not submitted");
+  await expect.poll(() => surfaceReads).toBeGreaterThanOrEqual(1);
+  const readsBefore = surfaceReads;
+
+  releaseFrame();
+  // The frame bumps `conversation_events`, so the canvas host refetches the surface document.
+  await expect.poll(() => surfaceReads).toBeGreaterThan(readsBefore);
+  // The refetch re-emitted the same document: the renderer keeps its local data model instead
+  // of rebuilding from the server's dataModel and wiping the typed draft.
+  await expect(input).toHaveValue("Typed but not submitted");
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
 });
 
 test("@verify=S7.4.16 the surface canvas and rail have no horizontal page scroll at 390px", async ({ page }) => {

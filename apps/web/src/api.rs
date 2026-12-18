@@ -58,7 +58,7 @@ pub struct Problem {
 }
 
 #[allow(dead_code)]
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 pub struct FieldError {
     #[serde(default)]
     pub field: String,
@@ -69,7 +69,7 @@ pub struct FieldError {
 }
 
 /// A failed call, already classified by the status the API returned.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
     Unauthenticated,
     Forbidden(String),
@@ -450,10 +450,10 @@ impl Client {
                 .clone()
                 .or_else(|| problem.title.clone())
                 .unwrap_or_else(|| format!("HTTP {}", raw.status));
-            if let Some(kind) = problem.kind.as_deref() {
-                if !detail.ends_with(kind) {
-                    detail.push_str(&format!(" [{kind}]"));
-                }
+            if let Some(kind) = problem.kind.as_deref()
+                && !detail.ends_with(kind)
+            {
+                detail.push_str(&format!(" [{kind}]"));
             }
             for error in &problem.errors {
                 detail.push_str(&format!(

@@ -193,7 +193,7 @@ fn agent_scope_matches(
 
 /// The hydrated surface returned by `GET /api/copilot/conversations/{id}/surface`
 /// (`{"surface": null}` reads as `None`).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq)]
 #[allow(dead_code)]
 pub struct SurfacePayload {
     #[serde(default)]
@@ -872,7 +872,8 @@ pub fn ChatRail() -> impl IntoView {
 
     // Subscribe to the active conversation and the route's subject topic. One stream per topic
     // set; an identical topic set is not resubscribed. A 403 is reported once and stops the
-    // retry inside `sse.rs`.
+    // retry inside `sse.rs`. The meeting room owns `meeting:{id}` with its own stream (which
+    // also bumps `conversation_events`), so the rail does not open a second subscription on it.
     Effect::new(move |_| {
         let _tenant = ctx.tenant.get();
         let id = ctx.conversation.get();
@@ -882,7 +883,9 @@ pub fn ChatRail() -> impl IntoView {
         if let Some(id) = &id {
             topics.push(format!("conversation:{id}"));
         }
-        if let Some(subject) = &subject {
+        if let Some(subject) = &subject
+            && subject.kind != "meeting"
+        {
             topics.push(subject.topic());
         }
         let key = if topics.is_empty() {

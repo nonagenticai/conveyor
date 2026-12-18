@@ -627,10 +627,12 @@ pub fn MeetingRoomScreen() -> impl IntoView {
     });
     let retry = Callback::new(move |_| detail.refetch());
 
-    // One subscription for the room's own `meeting:{id}` topic; a frame refetches the row.
-    // `sse.rs` reports a 403 once and stops retrying; a transient failure backs off and
-    // reconnects, and its refusal text is cleared when the stream is live again or a frame
-    // arrives (a successful reconnect is not a refusal).
+    // The single subscription for the room's own `meeting:{id}` topic (the rail skips the
+    // meeting subject topic, `chat.rs`). A frame refetches the row and bumps
+    // `conversation_events` so the rail and canvas reads follow the same frame. `sse.rs`
+    // reports a 403 once and stops retrying; a transient failure backs off and reconnects, and
+    // its refusal text is cleared when the stream is live again or a frame arrives (a
+    // successful reconnect is not a refusal).
     Effect::new(move |_| {
         let tenant = ctx.tenant.get();
         let topic = params.get().get("id").map(|id| format!("meeting:{id}"));
@@ -652,6 +654,7 @@ pub fn MeetingRoomScreen() -> impl IntoView {
         stream_refusal.set(None);
         stream_state.set(StreamState::Connecting);
         let client = ctx.client();
+        let refresh_ctx = ctx;
         match subscribe_reported(
             client,
             topic,
@@ -661,6 +664,7 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                     stream_refusal.set(None);
                     if frame.event != "stream.live" {
                         refresh.update(|value| *value += 1);
+                        refresh_ctx.conversation_events.update(|count| *count += 1);
                     }
                 }
                 Err(error) => {

@@ -792,6 +792,7 @@ test("@verify=S7.4.8 [four-state][refusal] a refused accept shows its code and t
   const notice = page.getByTestId("surface-notice");
   await expect(notice).toContainText("approve requires a non-blank objective");
   await expect(notice).toContainText("conflict");
+  await expect(notice).toHaveAttribute("data-code", "conflict");
 });
 
 test("@verify=S7.4.9 the new request entry creates a project request and its conversation through the real actions", async ({

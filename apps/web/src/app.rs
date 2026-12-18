@@ -312,6 +312,12 @@ fn Canvas() -> impl IntoView {
             }
         }
     });
+    // `conversation_events` bumps refetch the surface on every conversation frame and write, but
+    // a refetch that re-emits the same document must not rebuild `SurfaceView`: its reactive
+    // data model holds unsubmitted input, so a rebuild from the server document would wipe what
+    // the person is typing. `Memo` compares with `PartialEq` and only notifies the view when the
+    // fetched state actually changed.
+    let surface_state = Memo::new(move |_| surface.get());
     let surface_retry = Callback::new(move |_| surface.refetch());
     let dismissed = RwSignal::new(Option::<String>::None);
     let surface_notice = RwSignal::new(Option::<SurfaceNotice>::None);
@@ -331,7 +337,7 @@ fn Canvas() -> impl IntoView {
         {move || {
             let path = pathname.get();
             if ctx.conversation.get().is_some() {
-                match surface.get() {
+                match surface_state.get() {
                     Some(Err(error)) => {
                         return view! {
                             <div class="canvas-error">
@@ -654,7 +660,8 @@ fn IntakeDecisionPanel(
         status.set(None);
         leptos::task::spawn_local(async move {
             match ctx
-                .invoke(action, json!({ "id": id }), InvokeOptions::default())
+                .client()
+                .invoke_problem(action, json!({ "id": id }), InvokeOptions::default())
                 .await
             {
                 Ok(invocation) => {
@@ -684,10 +691,10 @@ fn IntakeDecisionPanel(
                     }));
                     ctx.conversation_events.update(|count| *count += 1);
                 }
-                Err(error) => notice.set(Some(SurfaceNotice {
-                    message: error.to_string(),
-                    code: None,
-                })),
+                Err((error, problem)) => {
+                    let (message, code) = refusal_message(&error, &problem);
+                    notice.set(Some(SurfaceNotice { message, code }));
+                }
             }
             busy.set(false);
         });

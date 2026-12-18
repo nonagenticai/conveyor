@@ -16,12 +16,7 @@ struct RequestsData {
 async fn load(ctx: AppCtx) -> Result<RequestsData, ApiError> {
     let client = ctx.client();
     let requests = if ctx.has_action("project_requests.list") {
-        read_rows(
-            &client,
-            "project_requests.list",
-            json!({ "page": { "limit": 50 } }),
-        )
-        .await?
+        read_rows(&client, "project_requests.list", json!({ "limit": 50 })).await?
     } else {
         Vec::new()
     };

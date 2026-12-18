@@ -517,15 +517,15 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
 }) => {
   const meeting = await seedMeeting(request, `Playwright transient stream ${Date.now()}`);
   let attempts = 0;
+  let fallbacks = 0;
   let recovered = false;
   await page.route("**/api/events*", async (route) => {
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
     if (!topics.includes(`meeting:${meeting.id}`)) return route.fallback();
     attempts += 1;
-    // Both the rail and the room subscribe to `meeting:{id}`: while the transient failure is in
-    // effect every matching request from either subscriber is refused, independent of which
-    // stream reaches the route first. Once recovered, every retry and fresh subscription falls
-    // back to the real event stream.
+    // The meeting room owns the single `meeting:{id}` subscription (the rail does not open a
+    // second one on the meeting subject). While the transient failure is in effect the
+    // request is refused; once recovered, the room's retry falls back to the real event stream.
     if (!recovered) {
       return route.fulfill({
         status: 503,
@@ -538,6 +538,7 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
         }),
       });
     }
+    fallbacks += 1;
     return route.fallback();
   });
   await page.goto(`/meetings/${meeting.id}`);
@@ -552,4 +553,7 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
   });
   await expect(refusal).toHaveCount(0);
   expect(attempts).toBeGreaterThanOrEqual(2);
+  // One subscription on `meeting:{id}`: only the room's stream reconnects to the real server.
+  // A second (rail) subscription would reconnect as well and fall back a second time.
+  expect(fallbacks).toBe(1);
 });
