@@ -13,7 +13,9 @@
 //!    by the job payload (a retry reuses the same identity),
 //! 5. writes the derived `kind='digest'` row (superseding the previous digest) and stamps the
 //!    rendered rows in the same transaction,
-//! 6. commits, then prunes every older run of that source — best-effort, after the commit.
+//! 6. commits, then prunes every older run of that source — best-effort, after the commit, in
+//!    a fresh transaction that takes the same per-card advisory lock and re-checks that the
+//!    newest active digest still records the run just written (a stale prune is skipped).
 //!
 //! Replay/idempotency: the active rows' `content_hash` is stored in the digest meta; when the
 //! newest active digest also records the `source_id`/`source_run` of an ingest and its hash
@@ -24,14 +26,15 @@
 //! token, client or store only warns and the job still succeeds. A locally rebuilt digest (no
 //! `source_run`) is ingested on the next consolidation. When no active rows remain, the stale
 //! active digest is retired. The ingest call happens inside the caller's transaction, the same
-//! deliberate cost `documents.ingest` records — the client timeout bounds the hold; the no-op
-//! path ends its transaction before its best-effort prune.
+//! deliberate cost `documents.ingest` records — the client timeout bounds the hold. The no-op
+//! path keeps its transaction (and its per-card advisory lock) across its best-effort prune,
+//! so the prune cannot race a newer consolidation.
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use conveyor_actions::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
 use conveyor_actions::memory::store::{MemoryStoreResolveError, resolve_memory_store};
 use conveyor_domain::TenantId;
-use conveyor_domain::memory::{digest, digest_source_id, digest_source_run};
+use conveyor_domain::memory::{Digest, digest, digest_source_id, digest_source_run};
 use conveyor_store as store;
 use conveyor_store::secret::{SecretError, open_named_tx};
 use serde_json::{Value, json};
@@ -39,6 +42,16 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::worker::JobFailure;
+
+/// Most distinct ids carried per metadata array (`run_ids`, `capability_ids`).
+///
+/// A long-lived card accumulates distinct run and capability ids forever (active rows are never
+/// deleted), and `strata_rag` rejects document metadata above its 64 KiB `MAX_METADATA_BYTES`
+/// with 413 (mapped to a retryable refusal here, which would exhaust the job's attempts). 256
+/// UUID strings are ~10 KiB per array; the fixed metadata fields are small, so the serialized
+/// metadata stays well under the cap. The full distinct counts travel in `run_ids_total` and
+/// `capability_ids_total`.
+pub const MAX_METADATA_IDS: usize = 256;
 
 /// Run one `memory.consolidate` job.
 ///
@@ -113,10 +126,11 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         // as `digest_stale`). Every prerequisite is best-effort here: a missing token, client,
         // store or a failed prune only warns and the job still succeeds.
         let prerequisites = no_op_prune_prerequisites(&mut tx, tenant).await;
-        // Nothing is retained on the no-op path (store resolution may cache an existing leaf;
-        // the rollback discards it); end the transaction, releasing its tx-scoped advisory
-        // locks, before the upstream HTTP call.
-        let _ = tx.rollback().await;
+        // Keep the transaction (and its per-card advisory lock) open across the best-effort
+        // prune: under the lock the recorded `ingested_run` is still the latest ingested digest
+        // run, so a newer consolidation cannot ingest and commit a run this prune would not
+        // except. Nothing is retained on the no-op path (store resolution may cache an existing
+        // leaf; the rollback discards it), so roll back after the upstream HTTP call.
         if let Some((token, client)) = prerequisites {
             let source_id = digest_source_id(card_id);
             if let Err(error) = client
@@ -130,6 +144,7 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
                 );
             }
         }
+        let _ = tx.rollback().await;
         return Ok(());
     }
     let context = store::memory::context_for_card_tx(&mut tx, tenant, card_id)
@@ -172,18 +187,7 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         "source": "conveyor",
         "source_id": &source_id,
         "source_run": &source_run,
-        "metadata": {
-            "project_id": context.project_id,
-            "card_id": card_id,
-            "run_ids": context.run_ids,
-            "capability_ids": context.capability_ids,
-            "last_consolidated_at": as_of,
-            "consolidation_id": consolidation_id,
-            "rows_offered": digest.rows_offered,
-            "rows_kept": digest.rows_kept,
-            "truncated": digest.truncated,
-            "content_hash": &digest.content_hash,
-        },
+        "metadata": digest_metadata(&context, card_id, consolidation_id, as_of, &digest),
     });
     let response = client
         .ingest_document(&token, tenant, store_id, &document)
@@ -209,11 +213,125 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
     // Immutable documents: keep exactly the run just written, delete every older one. The DB
     // digest row is already committed, so a prune failure is best-effort and never rolls back or
     // fails the job: the next consolidation retries the prune with the recorded `source_run` —
-    // on the ingest path after its commit, and on the unchanged-memory no-op path before it
-    // returns. The ingest above is a precondition (strata refuses a prune whose `except_run`
-    // carries no document, `empty_sync_run` measured 2026-11-09).
+    // on the ingest path after its commit (under the guarded prune below), and on the
+    // unchanged-memory no-op path before it returns. The ingest above is a precondition (strata
+    // refuses a prune whose `except_run` carries no document, `empty_sync_run` measured
+    // 2026-11-09).
+    prune_after_commit(
+        pool,
+        tenant,
+        card_id,
+        &source_id,
+        &source_run,
+        &digest.content_hash,
+        &token,
+        &client,
+    )
+    .await;
+    Ok(())
+}
+
+/// Build the digest document's metadata.
+///
+/// `run_ids` and `capability_ids` carry at most the first [`MAX_METADATA_IDS`] distinct ids in
+/// the deterministic active-row order, with `run_ids_total`/`capability_ids_total` giving the
+/// full counts, so the metadata stays under `strata_rag`'s 64 KiB `MAX_METADATA_BYTES` cap.
+fn digest_metadata(
+    context: &store::memory::MemoryContext,
+    card_id: Uuid,
+    consolidation_id: Uuid,
+    as_of: DateTime<Utc>,
+    digest: &Digest,
+) -> Value {
+    let run_ids = &context.run_ids[..context.run_ids.len().min(MAX_METADATA_IDS)];
+    let capability_ids =
+        &context.capability_ids[..context.capability_ids.len().min(MAX_METADATA_IDS)];
+    json!({
+        "project_id": context.project_id,
+        "card_id": card_id,
+        "run_ids": run_ids,
+        "capability_ids": capability_ids,
+        "run_ids_total": context.run_ids.len(),
+        "capability_ids_total": context.capability_ids.len(),
+        "last_consolidated_at": as_of,
+        "consolidation_id": consolidation_id,
+        "rows_offered": digest.rows_offered,
+        "rows_kept": digest.rows_kept,
+        "truncated": digest.truncated,
+        "content_hash": &digest.content_hash,
+    })
+}
+
+/// Best-effort post-commit prune, serialised with consolidation's transaction phase.
+///
+/// Two consolidations of one card must not interleave "commit digest run R" and "prune every
+/// run except R": a slower job's prune would delete the newer job's document. This guard takes
+/// the same per-card transaction-scoped advisory lock as the consolidation transaction, re-reads
+/// the newest active digest and prunes only when that digest still records `source_run` with
+/// `content_hash`; otherwise the prune is stale and skipped. The guard transaction is rolled back
+/// after the upstream call, releasing the lock. Every failure is logged as a warning: the job
+/// already committed its digest, so the prune never fails it.
+async fn prune_after_commit(
+    pool: &PgPool,
+    tenant: TenantId,
+    card_id: Uuid,
+    source_id: &str,
+    source_run: &str,
+    content_hash: &str,
+    token: &str,
+    client: &Strata,
+) {
+    let mut guard = match store::begin_scoped(pool, tenant).await {
+        Ok(guard) => guard,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                %card_id,
+                "memory.consolidate: digest committed; prune guard transaction could not start"
+            );
+            return;
+        }
+    };
+    if let Err(error) =
+        store::memory::lock_memory_consolidation_tx(&mut guard, tenant, card_id).await
+    {
+        tracing::warn!(
+            %error,
+            %card_id,
+            "memory.consolidate: digest committed; prune guard could not take the consolidation lock"
+        );
+        let _ = guard.rollback().await;
+        return;
+    }
+    let meta = match store::memory::latest_digest_meta_tx(&mut guard, tenant, card_id, Utc::now())
+        .await
+    {
+        Ok(meta) => meta,
+        Err(error) => {
+            tracing::warn!(
+                %error,
+                %card_id,
+                "memory.consolidate: digest committed; prune guard could not read the current digest"
+            );
+            let _ = guard.rollback().await;
+            return;
+        }
+    };
+    let current = meta
+        .as_ref()
+        .and_then(|meta| store::memory::ingested_digest_source_run(meta, card_id, content_hash));
+    if current.as_deref() != Some(source_run) {
+        tracing::debug!(
+            %card_id,
+            %source_run,
+            current = current.as_deref(),
+            "memory.consolidate: skipping stale prune; the newest active digest is another run"
+        );
+        let _ = guard.rollback().await;
+        return;
+    }
     if let Err(error) = client
-        .prune_source(&token, tenant, &source_id, &source_run)
+        .prune_source(token, tenant, source_id, source_run)
         .await
     {
         tracing::warn!(
@@ -222,7 +340,7 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
             "memory.consolidate: digest committed; best-effort prune of the older run failed"
         );
     }
-    Ok(())
+    let _ = guard.rollback().await;
 }
 
 /// Check that the ingest response names the document or the `source_run` we just wrote, so the
@@ -366,5 +484,70 @@ fn strata_failure(error: StrataError) -> JobFailure {
         | StrataError::Transport(_) => {
             JobFailure::retryable(format!("memory.consolidate: {error}"))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_digest() -> Digest {
+        Digest {
+            body: "work-package: sample".to_owned(),
+            row_ids: Vec::new(),
+            last_row_id: Uuid::nil(),
+            truncated: false,
+            rows_offered: 0,
+            rows_kept: 0,
+            dropped_row_ids: Vec::new(),
+            content_hash: "a-hash".to_owned(),
+        }
+    }
+
+    #[test]
+    fn digest_metadata_caps_the_id_lists_under_the_strata_metadata_cap() {
+        let run_ids: Vec<Uuid> = (0..10_000u128).map(|n| Uuid::from_u128(n + 1)).collect();
+        let capability_ids: Vec<Uuid> = (0..10_000u128)
+            .map(|n| Uuid::from_u128(n + 1_000_001))
+            .collect();
+        let context = store::memory::MemoryContext {
+            project_id: Uuid::from_u128(42),
+            run_ids: run_ids.clone(),
+            capability_ids: capability_ids.clone(),
+        };
+        let metadata = digest_metadata(
+            &context,
+            Uuid::from_u128(7),
+            Uuid::from_u128(8),
+            Utc::now(),
+            &sample_digest(),
+        );
+
+        let runs = metadata["run_ids"].as_array().expect("run_ids array");
+        assert_eq!(runs.len(), MAX_METADATA_IDS);
+        assert_eq!(metadata["run_ids_total"], json!(10_000));
+        assert_eq!(metadata["run_ids"][0], json!(run_ids[0]));
+        assert_eq!(
+            metadata["run_ids"][MAX_METADATA_IDS - 1],
+            json!(run_ids[MAX_METADATA_IDS - 1])
+        );
+
+        let capabilities = metadata["capability_ids"]
+            .as_array()
+            .expect("capability_ids array");
+        assert_eq!(capabilities.len(), MAX_METADATA_IDS);
+        assert_eq!(metadata["capability_ids_total"], json!(10_000));
+        assert_eq!(metadata["capability_ids"][0], json!(capability_ids[0]));
+        assert_eq!(
+            metadata["capability_ids"][MAX_METADATA_IDS - 1],
+            json!(capability_ids[MAX_METADATA_IDS - 1])
+        );
+
+        let bytes = serde_json::to_vec(&metadata).expect("metadata serializes");
+        assert!(
+            bytes.len() < 64 * 1024,
+            "metadata is {} bytes, over strata_rag's 64 KiB cap",
+            bytes.len()
+        );
     }
 }

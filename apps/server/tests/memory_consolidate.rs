@@ -8,6 +8,7 @@ mod common;
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -32,6 +33,10 @@ struct Stub {
     attempts: IngestLog,
     pruned: PruneLog,
     prune_attempts: Arc<AtomicUsize>,
+    documents: Arc<Mutex<Vec<(String, String)>>>,
+    block_first_prune: Arc<AtomicBool>,
+    first_prune_entered: Arc<tokio::sync::Notify>,
+    release_first_prune: Arc<tokio::sync::Semaphore>,
     store_available: Arc<AtomicBool>,
     create_calls: Arc<AtomicUsize>,
     fail_next_ingest: Arc<AtomicBool>,
@@ -49,6 +54,10 @@ impl Default for Stub {
             attempts: Arc::new(Mutex::new(Vec::new())),
             pruned: Arc::new(Mutex::new(Vec::new())),
             prune_attempts: Arc::new(AtomicUsize::new(0)),
+            documents: Arc::new(Mutex::new(Vec::new())),
+            block_first_prune: Arc::new(AtomicBool::new(false)),
+            first_prune_entered: Arc::new(tokio::sync::Notify::new()),
+            release_first_prune: Arc::new(tokio::sync::Semaphore::new(0)),
             store_available: Arc::new(AtomicBool::new(true)),
             create_calls: Arc::new(AtomicUsize::new(0)),
             fail_next_ingest: Arc::new(AtomicBool::new(false)),
@@ -144,6 +153,10 @@ async fn ingest(
         );
     }
     state.ingested.lock().expect("lock").push(body.clone());
+    state.documents.lock().expect("lock").push((
+        body["source_id"].as_str().unwrap_or_default().to_owned(),
+        body["source_run"].as_str().unwrap_or_default().to_owned(),
+    ));
     if state.bare_ingest_response.load(Ordering::SeqCst) {
         return (
             StatusCode::CREATED,
@@ -205,11 +218,39 @@ async fn prune(
             axum::Json(json!({"error": "prune failed"})),
         );
     }
+    if state.block_first_prune.swap(false, Ordering::SeqCst) {
+        state.first_prune_entered.notify_one();
+        if state.release_first_prune.acquire().await.is_err() {
+            return (
+                StatusCode::SERVICE_UNAVAILABLE,
+                axum::Json(json!({"error": "prune barrier was closed"})),
+            );
+        }
+    }
+    let except_run = query.get("except_run").cloned();
+    {
+        let mut documents = state.documents.lock().expect("lock");
+        // strata_rag: a leaf with documents must name an `except_run` that is present
+        // (`empty_sync_run`); a prune deletes every document of the source except that run.
+        let leaf_has_documents = documents.iter().any(|(id, _)| id == &source);
+        let leaf_has_except_run = except_run.as_deref().is_some_and(|except_run| {
+            documents
+                .iter()
+                .any(|(id, run)| id == &source && run == except_run)
+        });
+        if leaf_has_documents && !leaf_has_except_run {
+            return (
+                StatusCode::CONFLICT,
+                axum::Json(json!({"error": "empty_sync_run"})),
+            );
+        }
+        documents.retain(|(id, run)| id != &source || except_run.as_deref() == Some(run.as_str()));
+    }
     state
         .pruned
         .lock()
         .expect("lock")
-        .push((source, query.get("except_run").cloned()));
+        .push((source, except_run));
     (
         StatusCode::OK,
         axum::Json(json!({"deleted": 1, "kept": 1, "stores": [], "refused_stores": []})),
@@ -1003,6 +1044,7 @@ async fn a_refused_ingest_is_retryable_and_writes_nothing() {
 
 /// MEM-5: two concurrent consolidations of one tenant create exactly one memory store; the
 /// store id is cached in `tenant_memory_store` under the advisory lock.
+// @verify=memdef.6
 #[tokio::test]
 async fn concurrent_consolidations_create_one_tenant_store() {
     let _guard = ENV_LOCK.lock().await;
@@ -1690,6 +1732,133 @@ async fn concurrent_consolidations_of_one_card_ingest_once() {
         assert_eq!(source, &expected_source);
         assert_eq!(except_run.as_deref(), Some(source_run.as_str()));
     }
+}
+
+/// Defect 1 regression: a stale post-commit prune never races a newer consolidation. The first
+/// job's prune is held open inside its guarded transaction; a second consolidation started while
+/// it is blocked must wait on the per-card advisory lock instead of ingesting and committing a
+/// newer run that the first job's prune would then delete (or that would delete the first run
+/// under the unguarded order).
+#[tokio::test]
+async fn a_stale_prune_never_deletes_a_newer_digest() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.block_first_prune.store(true, Ordering::SeqCst);
+
+    let first_runtime = db.runtime.clone();
+    let first = tokio::spawn(async move {
+        memory_consolidate::run(&first_runtime, tenant, &json!({"card_id": card})).await
+    });
+    tokio::time::timeout(Duration::from_secs(10), stub.first_prune_entered.notified())
+        .await
+        .expect("the first consolidation reached its prune");
+
+    // New active memory arrives after the first digest was built and committed.
+    sqlx::query(
+        "INSERT INTO work_package_memory (tenant_id, project_id, card_id, kind, source, body)
+         SELECT $1, m.project_id, $2, 'decision', 'human', 'learned later'
+           FROM work_package_memory m
+          WHERE m.tenant_id = $1 AND m.card_id = $2 AND m.kind <> 'digest'
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .execute(&db.super_pool)
+    .await
+    .expect("a newer active memory row");
+
+    let second_runtime = db.runtime.clone();
+    let second = tokio::spawn(async move {
+        memory_consolidate::run(&second_runtime, tenant, &json!({"card_id": card})).await
+    });
+
+    // Give the second consolidation a bounded window to make progress. With the guarded prune
+    // the first job still holds the per-card advisory lock around its blocked prune, so the
+    // second job cannot ingest its newer run until the first prune returns.
+    let second_progressed = tokio::time::timeout(Duration::from_millis(500), async {
+        loop {
+            if stub.ingested.lock().expect("lock").len() > 1 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .is_ok();
+    assert!(
+        !second_progressed,
+        "the second consolidation must block on the per-card lock while the first prune holds it"
+    );
+    assert_eq!(
+        stub.ingested.lock().expect("lock").len(),
+        1,
+        "only the first run was ingested while its prune is blocked"
+    );
+
+    stub.release_first_prune.add_permits(1);
+    first
+        .await
+        .expect("first task")
+        .expect("first consolidation succeeds");
+    second
+        .await
+        .expect("second task")
+        .expect("second consolidation succeeds");
+
+    let ingested = stub.ingested.lock().expect("lock").clone();
+    assert_eq!(ingested.len(), 2, "two runs were ingested");
+    let first_run = ingested[0]["source_run"]
+        .as_str()
+        .expect("first source_run")
+        .to_owned();
+    let second_run = ingested[1]["source_run"]
+        .as_str()
+        .expect("second source_run")
+        .to_owned();
+    assert_ne!(first_run, second_run);
+    let source = format!("conveyor:work:{card}");
+
+    let documents = stub.documents.lock().expect("lock").clone();
+    assert_eq!(
+        documents,
+        vec![(source.clone(), second_run.clone())],
+        "only the newest run survives in strata"
+    );
+    let prunes = stub.pruned.lock().expect("lock").clone();
+    assert_eq!(
+        prunes,
+        vec![
+            (source.clone(), Some(first_run.clone())),
+            (source, Some(second_run.clone())),
+        ],
+        "the first job pruned for its own run before the second job pruned for the newer run"
+    );
+
+    let meta = {
+        let mut tx = conveyor_store::begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope");
+        let meta = conveyor_store::memory::latest_digest_meta_tx(
+            &mut tx,
+            tenant,
+            card,
+            chrono::Utc::now(),
+        )
+        .await
+        .expect("digest meta")
+        .expect("an active digest exists");
+        tx.commit().await.expect("commit");
+        meta
+    };
+    assert_eq!(
+        meta["source_run"].as_str(),
+        Some(second_run.as_str()),
+        "the committed digest records the newest run: {meta}"
+    );
 }
 
 /// MEM-4: a digest that must shorten rows is still bounded by `MAX_DIGEST_BYTES`, carries the

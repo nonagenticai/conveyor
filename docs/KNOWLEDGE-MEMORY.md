@@ -154,8 +154,10 @@ run/caller clock — and writes it to `strata_rag` as one document:
 | store | the tenant's root store (one parentless `leaf` per tenant; its id is recorded in `tenant_memory_store`, migration 0219, so consolidation and recall resolve the same store idempotently) |
 | `source_id` | `conveyor:work:<card_id>` |
 | `source_run` | the consolidation id |
-| `metadata` | `{project_id, card_id, run_ids[], capability_ids[], last_consolidated_at, consolidation_id, rows_offered, rows_kept, truncated, content_hash}` |
+| `metadata` | `{project_id, card_id, run_ids[], capability_ids[], run_ids_total, capability_ids_total, last_consolidated_at, consolidation_id, rows_offered, rows_kept, truncated, content_hash}` |
 | body | a fixed header line `work-package: <card_id>` followed by the digest |
+
+`run_ids` and `capability_ids` carry up to the first 256 distinct ids in active-row order (`MAX_METADATA_IDS`), with `run_ids_total` and `capability_ids_total` recording the full distinct counts, so the document metadata stays under `strata_rag`'s 64 KiB `MAX_METADATA_BYTES` cap.
 
 ⚠️ **The header line is load-bearing.** `strata_rag` deduplicates identical normalized text across sources: the
 second source gets the *first* source's document, and pruning the first source deletes it. Short, templated card
@@ -168,7 +170,10 @@ oldest rows dropped (their ids are recorded in `dropped_row_ids`), and the diges
 silent. Prompt selection suppresses the rows in a valid active digest's `meta.row_ids` (a legacy digest without a readable `row_ids` array falls back to `consolidated_at IS NOT NULL`) only when `include_digest` is enabled, the digest is valid and active, and the non-covered kind-matching active rows leave room within the row limit (`non_covered_kind_ok < limit`); when non-covered rows fill the limit, covered rows are not suppressed — all active rows remain candidates, the newest active rows are selected directly, and the digest is reported truncated (`decision: truncated`, `code: memory_limit`). Rows in `dropped_row_ids` stay hot. Only the rendered rows are stamped `consolidated_at`; a dropped row (extreme fallback) is not stamped by this write and keeps any earlier stamp (a never-stamped dropped row stays active and un-stamped, and is offered again by the next consolidation). The `content_hash` is a SHA-256 over the active rows ordered by `(created_at, id)` and covers each row's id, kind, source, `created_at` (microseconds), body length and untruncated body (not `card_id`, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
 
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
-`DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new
+`DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. Prune is guarded: it runs under the
+per-card transaction-scoped advisory lock and only when the newest active digest still records the run just
+committed, so a stale prune is skipped and only the newest ingested run is kept; the unchanged-memory no-op path
+holds its lock across its best-effort prune retry. The empty-run guard is left on. The new
 `kind='digest'` row supersedes the previous digest row, so only the newest digest is active. When the active set
 is empty and a prior active digest exists, consolidation and a confirmed `memory.digest_rebuild` instead retire
 it by writing an empty-state marker `kind='digest'` row (`meta.empty: true`, born ended with
