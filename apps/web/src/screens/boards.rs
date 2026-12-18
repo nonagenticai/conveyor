@@ -1039,8 +1039,10 @@ fn CardTile(
     let lane_ids = board.lane_ids;
     let navigate = use_navigate();
     // Archiving arms the reusable evidence dialog; only its confirm sends the gate request.
-    // The open flag is hoisted to the board so an SSE refetch cannot unmount the dialog.
-    let pending_archive = board.archive_open;
+    // The board-level flag only defers SSE refetches while a dialog is open; each tile keeps
+    // its own open state so exactly one dialog renders.
+    let pending_archive = RwSignal::new(false);
+    let archive_open = board.archive_open;
 
     let strip_card = card.clone();
     let id = card.id.clone();
@@ -1178,6 +1180,7 @@ fn CardTile(
                 let archive_click = move |event: web_sys::MouseEvent| {
                     event.stop_propagation();
                     pending_archive.set(true);
+                    archive_open.set(true);
                 };
                 view! {
                     <div
@@ -1267,6 +1270,7 @@ fn CardTile(
                     on_confirm=Callback::new(move |evidence: GateEvidence| {
                         let ctx = ctx_now;
                         pending_archive.set(false);
+                        archive_open.set(false);
                         let id = id.clone();
                         let strip_card = strip_card.clone();
                         run_destructive(
@@ -1287,7 +1291,10 @@ fn CardTile(
                             || {},
                         );
                     })
-                    on_cancel=Callback::new(move |_: ()| pending_archive.set(false))
+                    on_cancel=Callback::new(move |_: ()| {
+                        pending_archive.set(false);
+                        archive_open.set(false);
+                    })
                 />
             }
         })}
