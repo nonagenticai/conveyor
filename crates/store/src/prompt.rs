@@ -378,14 +378,16 @@ pub async fn facts_for_conversation_tx(
 ///   names one, else the agent row's own capability) plus the agent configuration, with the
 ///   release's model pin and limits applied as the run compiler applies them; `capability_agent.intended_role`
 ///   carries `seat.agent_role` so the `role` section renders;
-/// - `project` — the conversation's `project` subject row, else its `project_id` when set;
+/// - `project` — the conversation's `project` subject row, else its `project_id` when set; a
+///   `project_request` subject renders its live intake row through the same project block
+///   (`key = "project_request:<id>"`: objective, size_estimate, complexity, autonomy, outputs,
+///   stage), since the facts model carries no separate request block;
 /// - `card` — the conversation's `card` subject row, plus that card's prompt memory;
 /// - `knowledge` — the capability's pinned packs (`capability_knowledge`).
 ///
 /// The facts model has typed fields only for project and card. Subject kinds `programme`,
-/// `portfolio`, `approval`, `meeting` and `project_request` contribute no typed block here; the
-/// conversation keeps the subject reference and the seat's charter still renders through
-/// `process`.
+/// `portfolio`, `approval` and `meeting` contribute no typed block here; the conversation keeps
+/// the subject reference and the seat's charter still renders through `process`.
 pub async fn facts_for_conversation_seat_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -492,6 +494,34 @@ pub async fn facts_for_conversation_seat_with_selection_tx(
     if let Some(project_id) = project_id {
         facts.project = read_project(conn, tenant, project_id).await?;
     }
+    if let (Some("project_request"), Some(request_id)) = (subject_kind.as_deref(), subject_id) {
+        let row = crate::surface::read_intake_tx(&mut *conn, tenant, request_id)
+            .await
+            .map_err(|error| match error {
+                crate::surface::SurfaceStoreError::Database(error) => PromptStoreError::Db(error),
+                other => PromptStoreError::Db(sqlx::Error::Protocol(other.to_string())),
+            })?;
+        if let Some(row) = row {
+            let description = project_request_facts(&row);
+            match facts.project.as_mut() {
+                Some(project) => {
+                    if !project.description.trim().is_empty() {
+                        project.description.push('\n');
+                    }
+                    project
+                        .description
+                        .push_str(&format!("project_request: {request_id}\n{description}"));
+                }
+                None => {
+                    facts.project = Some(ProjectFacts {
+                        key: format!("project_request:{request_id}"),
+                        title: "Project request".to_owned(),
+                        description,
+                    });
+                }
+            }
+        }
+    }
     if let (Some("card"), Some(card_id)) = (subject_kind.as_deref(), subject_id) {
         facts.card = read_card(conn, tenant, card_id).await?;
         let memory = crate::memory::select_for_prompt_with_manifest_tx(
@@ -506,6 +536,31 @@ pub async fn facts_for_conversation_seat_with_selection_tx(
         selection.eligible_memory.push(memory.eligible_memory);
     }
     Ok((facts, selection))
+}
+
+/// The live `project_request` subject row as the project block's text: the six intake fields
+/// the manager conversation works with, one `key: value` line each, deterministically ordered.
+fn project_request_facts(row: &crate::surface::IntakeRow) -> String {
+    let unset = |value: Option<&str>| match value.map(str::trim) {
+        Some(text) if !text.is_empty() => text.to_owned(),
+        _ => "(unset)".to_owned(),
+    };
+    let objective = match row.objective.trim() {
+        "" => "(unset)".to_owned(),
+        text => text.to_owned(),
+    };
+    let outputs = if row.outputs.is_empty() {
+        "(none)".to_owned()
+    } else {
+        row.outputs.join(", ")
+    };
+    format!(
+        "objective: {objective}\nsize_estimate: {}\ncomplexity: {}\nautonomy: {}\noutputs: {outputs}\nstage: {}",
+        unset(row.size_estimate.as_deref()),
+        unset(row.complexity.as_deref()),
+        unset(row.autonomy.as_deref()),
+        unset(Some(row.stage.as_str())),
+    )
 }
 
 /// The agent a process step binds, when the run itself records none (a process that names a

@@ -5,9 +5,10 @@
 //! components, no data model), `GET /api/copilot/conversations/{id}/surface` re-emits the A2UI
 //! document from the live rows (a row edit between two GETs changes the document), a forged
 //! event or component id is refused `422 unknown_surface_action` with no effect, each declared
-//! event dispatches through the static `(kind, event)` table (`submit` appends a user turn and
-//! answers it, `open` returns the server-emitted route, `approve`/`reject`/`answer` invoke
-//! `approvals.decide` as the signed-in principal), and `surfaces.show` itself validates its
+//! event dispatches through the static `(kind, event)` table (`intake.submit` invokes
+//! `project_requests.update` for the surface's subject, `open` returns the server-emitted route,
+//! `approve`/`reject`/`answer` invoke `approvals.decide` as the signed-in principal), and
+//! `surfaces.show` itself validates its
 //! vocabulary and the subject row.
 //!
 //! `cargo test -p conveyor-api --test copilot_surface_transport`.
@@ -446,7 +447,7 @@ async fn a_forged_surface_event_is_refused_without_effect() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_valid_submit_action_appends_a_user_turn_and_answers() {
+async fn a_valid_submit_action_updates_the_request_without_a_turn() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let model = copilot::Model::start().await;
@@ -466,7 +467,12 @@ async fn a_valid_submit_action_appends_a_user_turn_and_answers() {
     )
     .await;
 
-    model.text("Thanks — I have updated the request.");
+    let turns_before = copilot::turns(&running, TOKEN, conversation).await["items"]
+        .as_array()
+        .expect("items")
+        .len();
+    let hits_before = model.hits();
+
     let (status, body) = post_action(
         &running,
         TOKEN,
@@ -487,32 +493,38 @@ async fn a_valid_submit_action_appends_a_user_turn_and_answers() {
     )
     .await;
     assert_eq!(status, 200, "{body}");
-    assert_eq!(body["result"], "turn", "{body}");
+    assert_eq!(body["result"], "decision", "{body}");
     assert_eq!(body["action"], "submit", "{body}");
-    assert_eq!(body["turn"]["role"], "assistant", "{body}");
-    assert_eq!(body["turn"]["meta"]["status"], "completed", "{body}");
+    let updated = &body["project_request"];
+    assert_eq!(updated["id"], request_id.to_string(), "{body}");
+    assert_eq!(updated["objective"], "Launch the portal v2", "{body}");
+    assert_eq!(updated["size_estimate"], "l", "{body}");
+    assert_eq!(updated["complexity"], "moderate", "{body}");
+    assert_eq!(updated["autonomy"], "approval", "{body}");
+    assert_eq!(updated["stage"], "proposed", "{body}");
 
+    // The submit is a `project_requests.update` invocation, not a chat turn: no turn is
+    // appended and the model is never called.
     let page = copilot::turns(&running, TOKEN, conversation).await;
     let items = page["items"].as_array().expect("items");
     assert_eq!(
         items.len(),
-        4,
-        "the two turns showing the surface, then the surface user turn and its answer: {page}"
-    );
-    let user_turn = &items[2];
-    assert_eq!(user_turn["role"], "user", "{user_turn}");
-    let user_body = user_turn["body"].as_str().expect("body");
-    assert!(
-        user_body.contains("surface action intake.submit"),
-        "the user turn carries the surface action: {user_body}"
-    );
-    assert!(
-        user_body.contains("Launch the portal v2"),
-        "the user turn carries the typed context: {user_body}"
+        turns_before,
+        "the submit action appends no user turn: {page}"
     );
     assert_eq!(
-        items[3]["body"], "Thanks — I have updated the request.",
-        "{items:?}"
+        model.hits(),
+        hits_before,
+        "the submit action calls no model"
+    );
+
+    // The surface re-hydrates from the live row, not a snapshot.
+    let (status, surface) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{surface}");
+    let document = surface["surface"]["document"].to_string();
+    assert!(
+        document.contains("Launch the portal v2"),
+        "the hydrated intake carries the updated objective: {surface}"
     );
 }
 

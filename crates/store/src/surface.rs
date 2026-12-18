@@ -185,6 +185,53 @@ fn normalise_output_names(value: &Value) -> Vec<String> {
         .collect()
 }
 
+/// The selected output names of an intake surface's submitted `outputs` context array.
+///
+/// The emitter binds `/outputs` as a list of `{name, selected}` rows; a row with
+/// `"selected": false` is dropped. Plain strings and `{title, note}` rows are accepted too
+/// (the same shapes `normalise_output_names` reads from a stored row). A malformed array is
+/// a caller-facing detail string, never a silent drop.
+pub fn selected_output_names(value: &Value) -> Result<Vec<String>, String> {
+    let Some(items) = value.as_array() else {
+        return Err("must be an array of {name, selected} rows".to_owned());
+    };
+    let mut names = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        match item {
+            Value::String(text) => {
+                let name = text.trim();
+                if !name.is_empty() {
+                    names.push(name.to_owned());
+                }
+            }
+            Value::Object(map) => {
+                let selected = match map.get("selected") {
+                    None | Some(Value::Null) => true,
+                    Some(Value::Bool(flag)) => *flag,
+                    Some(_) => return Err(format!("[{index}].selected must be a boolean")),
+                };
+                if !selected {
+                    continue;
+                }
+                let name = map
+                    .get("name")
+                    .or_else(|| map.get("title"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .ok_or_else(|| format!("[{index}] needs a non-blank name"))?;
+                names.push(name.to_owned());
+            }
+            _ => {
+                return Err(format!(
+                    "[{index}] must be a string or a {{name, selected}} object"
+                ));
+            }
+        }
+    }
+    Ok(names)
+}
+
 // ── intake ──────────────────────────────────────────────────────────────────────────────
 
 /// The live `project_request` row fields the `intake` emitter renders.
@@ -1397,6 +1444,28 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn selected_output_names_keeps_only_the_selected_rows() {
+        let value = json!([
+            "Business case",
+            {"name": "Delivery plan", "selected": true},
+            {"name": "Dropped", "selected": false},
+            {"title": "Runbook"}
+        ]);
+        assert_eq!(
+            selected_output_names(&value),
+            Ok(vec![
+                "Business case".to_owned(),
+                "Delivery plan".to_owned(),
+                "Runbook".to_owned()
+            ])
+        );
+        assert_eq!(selected_output_names(&json!([])), Ok(Vec::new()));
+        assert!(selected_output_names(&json!("not-an-array")).is_err());
+        assert!(selected_output_names(&json!([{"selected": true}])).is_err());
+        assert!(selected_output_names(&json!([{"name": "A", "selected": "yes"}])).is_err());
     }
 
     #[test]

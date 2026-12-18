@@ -16,14 +16,16 @@
 //!
 //!   | (kind, event) | handler |
 //!   |---|---|
-//!   | `intake.submit`, `definition.feedback` | append a user turn carrying the typed context and answer it |
+//!   | `intake.submit` | invoke `project_requests.update` as the signed-in caller for the surface's `project_request` subject, carrying the live row version as `If-Match` and the submitted objective / size_estimate / complexity / autonomy / selected outputs with `stage` derived (`proposed` when complete, else `clarifying`) |
+//!   | `definition.feedback` | append a user turn carrying the typed context and answer it |
 //!   | `question.answer` | `approvals.decide` as the signed-in principal (decision `approve`, note = the answer text, `item_decisions` keyed by the declared question fields) |
 //!   | `definition.approve` / `.reject`, `approval.approve` / `.reject` | `approvals.decide` through `invoke`, with the normal dual control |
 //!   | `definition.open`, `meeting.open`, `outputs.open`, `progress.open`, `agent_roster.open` | return the server-emitted route (no write) |
 //!
 //!   Every other pair is `422 unknown_surface_action`. The `open` route is read from the
 //!   server-emitted button's context, never from the client's `context`; approval actions
-//!   validate the approval id and decision from the typed context. Refusals are RFC 9457
+//!   validate the approval id and decision from the typed context; the intake request id is
+//!   the surface's `project_request` subject, never a client id. Refusals are RFC 9457
 //!   problems carrying the action's own codes.
 
 use axum::Json;
@@ -31,12 +33,16 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sqlx::PgConnection;
 use uuid::Uuid;
 
-use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
+use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};
 use conveyor_domain::TenantId;
 use conveyor_domain::copilot::SurfaceRef;
 use conveyor_store::copilot;
+use conveyor_store::project_request::{
+    ProjectRequestRecord, ProjectRequestStoreError, get_project_request_tx,
+};
 use conveyor_store::surface as surface_store;
 
 use crate::error::ApiError;
@@ -69,6 +75,16 @@ fn surface_store_error(error: surface_store::SurfaceStoreError) -> ApiError {
         other => {
             tracing::error!(%other, "a stored surface could not be read");
             ApiError::internal("the surface could not be read")
+        }
+    }
+}
+
+fn project_request_store_error(error: ProjectRequestStoreError) -> ApiError {
+    match error {
+        ProjectRequestStoreError::Database(error) => ApiError::from(error),
+        other => {
+            tracing::error!(%other, "a project request could not be read");
+            ApiError::internal("the project request could not be read")
         }
     }
 }
@@ -169,8 +185,171 @@ enum Dispatch {
         note: Option<String>,
         item_decisions: Option<Value>,
     },
+    /// Update the intake's `project_request` through `project_requests.update` as the signed-in
+    /// caller, with the live row version the dispatch transaction read as `If-Match`.
+    Request(RequestDispatch),
     /// Return the server-emitted route; no server write.
     Open { route: String },
+}
+
+/// A resolved `intake.submit`: the `project_requests.update` input and the request row version
+/// read in the same transaction as the surface re-emit.
+struct RequestDispatch {
+    version: i64,
+    input: Value,
+}
+
+/// The validated `intake.submit` context: only present, non-blank fields are carried.
+struct IntakeSubmit {
+    request_id: Uuid,
+    objective: Option<String>,
+    size_estimate: Option<String>,
+    complexity: Option<String>,
+    autonomy: Option<String>,
+    /// Selected output names when the context carried `outputs`; `None` leaves them alone.
+    outputs: Option<Vec<String>>,
+}
+
+fn nonblank_trimmed(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+/// A declared context text field: a string; blank or null is absent. Any other JSON type is
+/// `422 invalid_context`.
+fn context_text(context: &Value, key: &str) -> Result<Option<String>, ApiError> {
+    match context.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(nonblank_trimmed(text)),
+        Some(_) => Err(invalid_context(format!("context.{key} must be a string"))),
+    }
+}
+
+/// A declared context choice field: a string or the ChoicePicker's single-choice array
+/// (`["l"]` / `[]`). More than one non-blank value is `422 invalid_context`.
+fn context_choice(context: &Value, key: &str) -> Result<Option<String>, ApiError> {
+    match context.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(nonblank_trimmed(text)),
+        Some(Value::Array(items)) => {
+            let mut values = Vec::new();
+            for item in items {
+                let Some(text) = item.as_str() else {
+                    return Err(invalid_context(format!(
+                        "context.{key} array items must be strings"
+                    )));
+                };
+                if let Some(text) = nonblank_trimmed(text) {
+                    values.push(text);
+                }
+            }
+            match values.len() {
+                0 => Ok(None),
+                1 => Ok(values.pop()),
+                _ => Err(invalid_context(format!(
+                    "context.{key} must name a single value"
+                ))),
+            }
+        }
+        Some(_) => Err(invalid_context(format!(
+            "context.{key} must be a string or a one-item array"
+        ))),
+    }
+}
+
+/// The selected output names from the submitted `outputs` rows (`[{name, selected}]`). `None`
+/// when the context carried no `outputs`; `Some(vec![])` when every row is deselected.
+fn context_outputs(context: &Value) -> Result<Option<Vec<String>>, ApiError> {
+    let Some(raw) = context.get("outputs") else {
+        return Ok(None);
+    };
+    if raw.is_null() {
+        return Ok(None);
+    }
+    surface_store::selected_output_names(raw)
+        .map(Some)
+        .map_err(|detail| invalid_context(format!("context.outputs: {detail}")))
+}
+
+/// Parse the clicked `intake.submit` context for the surface's `project_request` subject.
+fn parse_intake_submit(surface: &SurfaceRef, context: &Value) -> Result<IntakeSubmit, ApiError> {
+    if surface.subject_kind != "project_request" {
+        return Err(invalid_context(
+            "an intake surface must be bound to a project_request subject",
+        ));
+    }
+    if let Some(stage) = context.get("stage")
+        && !(stage.is_null() || stage.is_string())
+    {
+        return Err(invalid_context("context.stage must be a string"));
+    }
+    Ok(IntakeSubmit {
+        request_id: surface.subject_id,
+        objective: context_text(context, "objective")?,
+        size_estimate: context_choice(context, "size_estimate")?,
+        complexity: context_choice(context, "complexity")?,
+        autonomy: context_choice(context, "autonomy")?,
+        outputs: context_outputs(context)?,
+    })
+}
+
+impl IntakeSubmit {
+    /// Resolve the validated context against the live request row: carry `id`, the present
+    /// non-blank fields, the selected output names and the derived `stage` (`proposed` when the
+    /// effective objective, size, complexity, autonomy and at least one output are all set;
+    /// else `clarifying`), with the row's version as the precondition.
+    fn resolve(self, current: &ProjectRequestRecord) -> RequestDispatch {
+        let mut input = serde_json::Map::new();
+        input.insert("id".to_owned(), Value::String(self.request_id.to_string()));
+        if let Some(objective) = &self.objective {
+            input.insert("objective".to_owned(), Value::String(objective.clone()));
+        }
+        if let Some(value) = &self.size_estimate {
+            input.insert("size_estimate".to_owned(), Value::String(value.clone()));
+        }
+        if let Some(value) = &self.complexity {
+            input.insert("complexity".to_owned(), Value::String(value.clone()));
+        }
+        if let Some(value) = &self.autonomy {
+            input.insert("autonomy".to_owned(), Value::String(value.clone()));
+        }
+        if let Some(outputs) = &self.outputs {
+            input.insert(
+                "outputs".to_owned(),
+                Value::Array(outputs.iter().cloned().map(Value::String).collect()),
+            );
+        }
+        let set = |submitted: Option<&str>, current: Option<&str>| {
+            submitted
+                .or(current)
+                .map(str::trim)
+                .is_some_and(|value| !value.is_empty())
+        };
+        let objective_set = set(self.objective.as_deref(), current.objective.as_deref());
+        let size_set = set(
+            self.size_estimate.as_deref(),
+            current.size_estimate.as_deref(),
+        );
+        let complexity_set = set(self.complexity.as_deref(), current.complexity.as_deref());
+        let autonomy_set = set(self.autonomy.as_deref(), current.autonomy.as_deref());
+        let outputs_set = match &self.outputs {
+            Some(outputs) => !outputs.is_empty(),
+            None => current
+                .outputs
+                .as_array()
+                .is_some_and(|items| !items.is_empty()),
+        };
+        let stage = if objective_set && size_set && complexity_set && autonomy_set && outputs_set {
+            "proposed"
+        } else {
+            "clarifying"
+        };
+        input.insert("stage".to_owned(), Value::String(stage.to_owned()));
+        RequestDispatch {
+            version: i64::try_from(current.version.get()).unwrap_or(i64::MAX),
+            input: Value::Object(input),
+        }
+    }
 }
 
 fn invalid_context(detail: impl Into<String>) -> ApiError {
@@ -389,7 +568,9 @@ fn valid_route(url: &str) -> Option<&str> {
 /// The `(kind, event)` pair is matched literally; the client can never name a handler or an
 /// approval. `approval_id` and an `open` route come from the **server-emitted** button's
 /// declared context, never from the client's; client fields supply only the submitted values.
-fn dispatch_for(
+async fn dispatch_for(
+    conn: &mut PgConnection,
+    tenant: TenantId,
     surface: &SurfaceRef,
     event: &str,
     context: &Value,
@@ -397,7 +578,33 @@ fn dispatch_for(
 ) -> Result<Dispatch, ApiError> {
     let kind = surface.kind.as_str();
     match (kind, event) {
-        ("intake", "submit") | ("definition", "feedback") => {
+        ("intake", "submit") => {
+            let submission = parse_intake_submit(surface, context)?;
+            let record = get_project_request_tx(conn, tenant, submission.request_id)
+                .await
+                .map_err(project_request_store_error)?
+                .ok_or_else(|| {
+                    ApiError::new(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        "surface_unavailable",
+                        "the project request behind the intake surface no longer exists",
+                    )
+                })?;
+            // A stale intake button must not rewrite a request that has already left the intake
+            // stage (an accepted or promoted request would lose its stage and block promote).
+            if !matches!(record.status.as_str(), "draft" | "rejected") {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "request_not_editable",
+                    format!(
+                        "the project request is {} and can no longer be edited from the intake surface",
+                        record.status
+                    ),
+                ));
+            }
+            Ok(Dispatch::Request(submission.resolve(&record)))
+        }
+        ("definition", "feedback") => {
             let context_text = serde_json::to_string(context).unwrap_or_else(|_| "{}".to_owned());
             Ok(Dispatch::Turn {
                 body: format!("surface action {kind}.{event}: {context_text}"),
@@ -551,7 +758,8 @@ pub async fn surface_action(
                 )
             })?;
         let declared = declared_context(button, &document);
-        let dispatch = dispatch_for(&current, &input.name, &context, &declared)?;
+        let dispatch =
+            dispatch_for(&mut tx, tenant, &current, &input.name, &context, &declared).await?;
         tx.commit().await?;
         dispatch
     };
@@ -621,6 +829,36 @@ pub async fn surface_action(
                 "action": input.name,
                 "result": "decision",
                 "approval": approval,
+            })))
+        }
+        Dispatch::Request(request) => {
+            let invocation = InvokeRequest {
+                credential_alias: None,
+                action: "project_requests.update".to_owned(),
+                input: request.input,
+                precondition: Some(Precondition::Version(request.version)),
+                idempotency_key: None,
+                approval_id: None,
+                actor_id: caller.principal.user_id.as_uuid(),
+                actor_kind: caller.principal.kind.as_actor_kind().to_owned(),
+                role: caller.role,
+                policy: caller.policy.clone(),
+                authority: Authority::of(&caller),
+                request_id: None,
+                trace_id: None,
+                depth: 0,
+                app_key: state.config.app_key.clone(),
+                usage: None,
+            };
+            let outcome = invoke(&state.pool, registry(), tenant, invocation)
+                .await
+                .map_err(ApiError::from_action)?;
+            let project_request = outcome.body.get("output").cloned().unwrap_or(Value::Null);
+            Ok(Json(json!({
+                "surface_id": input.surface_id,
+                "action": input.name,
+                "result": "decision",
+                "project_request": project_request,
             })))
         }
         Dispatch::Open { route } => Ok(Json(json!({
@@ -695,6 +933,37 @@ mod tests {
             .is_err()
         );
         assert!(check_client_approval_id(&json!({"approval_id": "not-a-uuid"}), declared).is_err());
+    }
+
+    #[test]
+    fn intake_context_parses_choices_rows_and_outputs() {
+        let surface = SurfaceRef {
+            surface_id: "intake:project_request:0190a7e0-0000-7000-8000-000000000001".to_owned(),
+            kind: "intake".to_owned(),
+            subject_kind: "project_request".to_owned(),
+            subject_id: Uuid::parse_str("0190a7e0-0000-7000-8000-000000000001").expect("uuid"),
+        };
+        let context = json!({
+            "objective": " Ship the portal ",
+            "size_estimate": ["l"],
+            "complexity": ["moderate"],
+            "autonomy": [],
+            "outputs": [
+                {"name": "Business case", "selected": true},
+                {"name": "Dropped", "selected": false}
+            ],
+            "stage": "clarifying"
+        });
+        let submission = parse_intake_submit(&surface, &context).expect("valid context");
+        assert_eq!(submission.objective.as_deref(), Some("Ship the portal"));
+        assert_eq!(submission.size_estimate.as_deref(), Some("l"));
+        assert_eq!(submission.complexity.as_deref(), Some("moderate"));
+        assert_eq!(submission.autonomy, None);
+        assert_eq!(submission.outputs, Some(vec!["Business case".to_owned()]));
+        assert!(parse_intake_submit(&surface, &json!({"objective": 5})).is_err());
+        assert!(parse_intake_submit(&surface, &json!({"size_estimate": ["l", "xl"]})).is_err());
+        assert!(parse_intake_submit(&surface, &json!({"stage": 7})).is_err());
+        assert!(parse_intake_submit(&surface, &json!({"outputs": "nope"})).is_err());
     }
 
     #[test]
