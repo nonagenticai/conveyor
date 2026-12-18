@@ -1368,10 +1368,10 @@ fn render_slider(context: &RenderContext, id: &str, component: &Value) -> AnyVie
                 step=step_attr
                 prop:value=move || field_read.number().unwrap_or(min).to_string()
                 on:input=move |event| {
-                    if let Ok(value) = event_value(&event).parse::<f64>() {
-                        if value.is_finite() {
-                            field_write.write(Value::from(value));
-                        }
+                    if let Ok(value) = event_value(&event).parse::<f64>()
+                        && value.is_finite()
+                    {
+                        field_write.write(Value::from(value));
                     }
                 }
             />
