@@ -28,9 +28,10 @@
 use std::collections::{BTreeSet, HashSet};
 use std::str::FromStr;
 
+use conveyor_domain::copilot::SurfaceRef;
 use conveyor_domain::governance::{AssetKind, AssetStatus};
 use conveyor_domain::memory::{MemoryKind, validate_remember};
-use conveyor_domain::{ListKind, Version};
+use conveyor_domain::{ListKind, TenantId, Version};
 use conveyor_store as store;
 use conveyor_store::approval::NewApproval;
 use conveyor_store::architecture::NewArtifact;
@@ -376,6 +377,67 @@ fn comment_error(error: store::comment::CommentStoreError, action: &str) -> Acti
 
 fn actor_user(ctx: &HandlerCtx) -> Option<Uuid> {
     (!ctx.actor_id.is_nil()).then_some(ctx.actor_id)
+}
+
+/// The validated pointer for one surface over a subject row — the same checks and constructor
+/// `surfaces.show` performs: the surface kind is one of the eight emitters, the subject kind is
+/// one of the seven conversation subject kinds, the subject row exists in the tenant, and the
+/// pointer comes from [`store::surface::surface_ref`] (never hand-built).
+async fn surface_ref_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    kind: &str,
+    subject_kind: &str,
+    subject_id: Uuid,
+    action: &str,
+) -> Result<SurfaceRef, ActionError> {
+    let kind = kind.trim();
+    if !crate::surface::SURFACE_KINDS.contains(&kind) {
+        tracing::error!(
+            kind,
+            action,
+            "the definition orchestration names an unknown surface kind"
+        );
+        return Err(ActionError::internal());
+    }
+    let subject_kind = subject_kind.trim();
+    if !store::copilot::is_valid_subject_kind(subject_kind) {
+        tracing::error!(
+            subject_kind,
+            action,
+            "the definition orchestration names an unknown subject kind"
+        );
+        return Err(ActionError::internal());
+    }
+    let exists = store::surface::subject_exists_tx(&mut *tx, tenant, subject_kind, subject_id)
+        .await
+        .map_err(|error| surface_store_error(error, action))?;
+    if !exists {
+        return Err(ActionError::new(
+            404,
+            "subject_not_found",
+            format!("no {subject_kind} {subject_id} exists in this tenant"),
+        ));
+    }
+    store::surface::surface_ref(kind, subject_kind, subject_id).ok_or_else(|| {
+        tracing::error!(
+            kind,
+            subject_kind,
+            action,
+            "the surface pointer did not validate"
+        );
+        ActionError::internal()
+    })
+}
+
+/// The `surfaces.show` output shape of a validated pointer.
+fn surface_show_out(surface: SurfaceRef) -> SurfaceShowOut {
+    SurfaceShowOut {
+        surface_id: surface.surface_id,
+        kind: surface.kind,
+        subject_kind: surface.subject_kind,
+        subject_id: surface.subject_id,
+    }
 }
 
 // ── inputs and outputs ──────────────────────────────────────────────────────────────────
@@ -1599,6 +1661,27 @@ async fn project_requests_definition_synthesize(
                 "the pending definition approval could not be voided",
             ));
         }
+        // The approval's own aggregate topic and `approval.voided` type (the shape
+        // `runs.cancel` writes): a canvas subscribed to `approval:{id}` refreshes when the
+        // revised definition supersedes the pending gate.
+        append_raw_event(
+            &mut *tx,
+            &ctx,
+            &RawEvent {
+                topic: format!("approval:{old_id}"),
+                board_id: None,
+                aggregate_type: "approval",
+                aggregate_id: old_id,
+                event_type: "approval.voided",
+                payload: json!({
+                    "approval_id": old_id,
+                    "run_id": Value::Null,
+                }),
+                data: Value::Null,
+                prev_data: Value::Null,
+            },
+        )
+        .await?;
     }
     if let Some(feedback) = feedback {
         store::comment::insert_comment_tx(
@@ -1982,18 +2065,23 @@ async fn project_requests_definition_synthesize(
                 .is_some_and(|body| !body.trim().is_empty()),
         })
         .collect();
-    let definition_surface = SurfaceShowOut {
-        surface_id: store::surface::surface_id("definition", "project_request", record.id),
-        kind: "definition".to_owned(),
-        subject_kind: "project_request".to_owned(),
-        subject_id: record.id,
-    };
-    let meeting_surface = SurfaceShowOut {
-        surface_id: store::surface::surface_id("meeting", "meeting", meeting_id),
-        kind: "meeting".to_owned(),
-        subject_kind: "meeting".to_owned(),
-        subject_id: meeting_id,
-    };
+    let definition_surface = surface_show_out(
+        surface_ref_tx(
+            &mut *tx,
+            ctx.tenant,
+            "definition",
+            "project_request",
+            record.id,
+            action,
+        )
+        .await?,
+    );
+    let meeting_surface = surface_show_out(
+        surface_ref_tx(
+            &mut *tx, ctx.tenant, "meeting", "meeting", meeting_id, action,
+        )
+        .await?,
+    );
     let out = DefinitionSynthesizeOut {
         request_id: record.id,
         approval_id: approval.id,

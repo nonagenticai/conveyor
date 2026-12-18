@@ -33,6 +33,10 @@ are the issue's four plus the wiring invariants the P1 and #2591 decisions recor
      `surfaces.show` in that allowlist, carries a seeded release grant for `surfaces.show` at
      ceiling `read`, and grants every other allowed action (except the broker-only
      `tools.call`) at a known effect ceiling.
+  R8 convener declarations — the manager role agents declare the meeting types they convene
+     (`seed/role-agents.json` `convener_meeting_types`: `programme_manager` →
+     `programme_definition`, `project_manager` → `project_definition`), and every declared key
+     is one of `seed/definition-panel.json`'s `meeting_types`.
 
 `--self-test` proves each rule red on its own fixture and the real tree green.
 Exit 0 = wired; 1 = a rule failed (each line names the rule and the subject).
@@ -449,6 +453,52 @@ def check(root: Path) -> list[str]:
             "allowed_actions was checked"
         )
 
+    # R8 — the manager role agents declare the definition meeting types they convene, drawn
+    # from seed/definition-panel.json's meeting-type vocabulary.
+    panel = load_json(root / "seed" / "definition-panel.json")
+    meeting_types = set((panel.get("meeting_types") or {}).keys())
+    if not meeting_types:
+        errors.append("R8 convener: seed/definition-panel.json declares no meeting_types")
+    declared_agents_map = {
+        agent["key"]: agent for agent in role_agents.get("agents", []) if agent.get("key")
+    }
+    for role, meeting_type in sorted(
+        {"programme_manager": "programme_definition", "project_manager": "project_definition"}.items()
+    ):
+        agent = declared_agents_map.get(role)
+        if agent is None:
+            errors.append(f"R8 convener: role agent {role} is not declared")
+            continue
+        raw = agent.get("convener_meeting_types")
+        types = [raw] if isinstance(raw, str) else raw
+        if not isinstance(types, list) or not types or not all(
+            isinstance(kind, str) and kind.strip() for kind in types
+        ):
+            errors.append(
+                f"R8 convener: {role} declares no non-empty convener_meeting_types list"
+            )
+            continue
+        if meeting_type not in [kind.strip() for kind in types]:
+            errors.append(
+                f"R8 convener: {role} does not declare the convener right {meeting_type!r}"
+            )
+    for role, agent in sorted(declared_agents_map.items()):
+        raw = agent.get("convener_meeting_types")
+        if raw is None:
+            continue
+        types = [raw] if isinstance(raw, str) else raw
+        if not isinstance(types, list):
+            errors.append(f"R8 convener: {role} convener_meeting_types is not a list")
+            continue
+        if not types:
+            errors.append(f"R8 convener: {role} declares an empty convener_meeting_types")
+        for kind in types:
+            if not isinstance(kind, str) or kind.strip() not in meeting_types:
+                errors.append(
+                    f"R8 convener: {role} names {kind!r}, not a definition meeting type "
+                    f"({sorted(meeting_types)})"
+                )
+
     return errors
 
 
@@ -464,6 +514,7 @@ def fixture(root: Path) -> Path:
         "agent-grants.json",
         "role-dispositions.json",
         "model-aliases.json",
+        "definition-panel.json",
     ):
         shutil.copyfile(ROOT / "seed" / name, copy / name)
     shutil.copyfile(ROOT / "seed" / "processes" / "named.yaml", copy / "processes" / "named.yaml")
@@ -603,6 +654,22 @@ def self_test() -> int:
             "role-agents.json",
             "json",
             drop_surface_action,
+        ),
+        (
+            "R8 convener",
+            "role-agents.json",
+            "json",
+            lambda doc: next(
+                agent for agent in doc["agents"] if agent["key"] == "project_manager"
+            ).pop("convener_meeting_types"),
+        ),
+        (
+            "R8 convener",
+            "role-agents.json",
+            "json",
+            lambda doc: next(
+                agent for agent in doc["agents"] if agent["key"] == "programme_manager"
+            )["convener_meeting_types"].append("invented_meeting"),
         ),
     ]
     failures: list[str] = []

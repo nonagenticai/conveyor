@@ -2,8 +2,13 @@
 """conveyor#1921 — apply `seed/role-agents.json` to a live tenant.
 
 Idempotent: a declared role agent that does not exist is created, and every declared role text is
-written to the agent's `params.role` (the compiled `agent@1` role section reads it). The resulting
-rows are written to the evidence directory for `scripts/ci/tests/agent_wiring.sh` (P4) to assert.
+written to the agent's `params.role` (the compiled `agent@1` role section reads it). The manager
+convener right (`seed/role-agents.json` `convener_meeting_types`) is reconciled onto each manager
+job's active binding through `job_bindings.create` (the action surface has no binding-meta
+update): a binding that already convenes the declared types is untouched, otherwise a successor
+binding carrying the existing pin and the merged meta opens its activation gate for a human
+approver. The resulting rows are written to the evidence directory for
+`scripts/ci/tests/agent_wiring.sh` (P4) to assert.
 
 The deployed action surface is the only transport — the operator path recorded for this estate:
 
@@ -356,6 +361,154 @@ def apply_grants(invoke_fn, agents: dict[str, dict], grant_declaration: dict) ->
     return recorded_grants
 
 
+def convener_declaration(role_agents: dict[str, dict]) -> dict[str, list[str]]:
+    """The per-agent `convener_meeting_types` declarations of `seed/role-agents.json`."""
+    declared: dict[str, list[str]] = {}
+    for key, agent in sorted(role_agents.items()):
+        raw = agent.get("convener_meeting_types")
+        if raw is None:
+            continue
+        values = [raw] if isinstance(raw, str) else raw
+        if not isinstance(values, list):
+            fail(f"{key}: convener_meeting_types must be a list of meeting-type keys")
+        types = [
+            value.strip() for value in values if isinstance(value, str) and value.strip()
+        ]
+        if not types:
+            fail(f"{key}: convener_meeting_types is declared empty")
+        declared[key] = types
+    return declared
+
+
+def meta_convenes(meta, types: list[str]) -> bool:
+    """Whether a binding meta names every `types` meeting type (store::meetings::binding_convenes)."""
+    if not isinstance(meta, dict):
+        return False
+    raw = meta.get("convener_meeting_types")
+    if isinstance(raw, str):
+        named = {raw.strip()}
+    elif isinstance(raw, list):
+        named = {value.strip() for value in raw if isinstance(value, str)}
+    else:
+        return False
+    return all(kind in named or "*" in named for kind in types)
+
+
+def merged_convener_meta(meta, types: list[str]) -> dict:
+    """The binding's existing meta with the declared convener right set (other keys preserved)."""
+    merged = dict(meta) if isinstance(meta, dict) else {}
+    merged["convener_meeting_types"] = list(types)
+    return merged
+
+
+def pending_binding_gate(call, binding_id: str) -> str | None:
+    """The pending `job_bindings.create` activation gate the successor binding opened, if any."""
+    if not binding_id:
+        return None
+    body = call("approvals.list", {"status": "pending", "page": {"limit": 200}})
+    for row in rows(body):
+        if row.get("gate") != "job_bindings.create":
+            continue
+        if binding_id in (row.get("description") or ""):
+            return row.get("id")
+    return None
+
+
+def apply_convener_wiring(call, role_agents: dict[str, dict], jobs: list[dict]) -> list[dict]:
+    """Reconcile each declared manager convener right onto its active job binding.
+
+    The deployed action surface has no `job_bindings.update` (only create/retire/get/list), and
+    a binding is never born live: the convention-consistent write is a successor binding through
+    `job_bindings.create` carrying the active binding's pin and the merged meta. The activation
+    gate that create opens is left for a human approver — this script never decides it. An
+    active binding whose newest active row already convenes every declared type is untouched.
+    """
+    jobs_by_key = {row["key"]: row for row in jobs if row.get("key")}
+    recorded: list[dict] = []
+    for key, types in convener_declaration(role_agents).items():
+        job = jobs_by_key.get(key)
+        if job is None:
+            fail(f"{key}: the convener declaration names a job this tenant does not have")
+        bindings = rows(call("job_bindings.list", {"job_id": job["id"]}))
+        active = [row for row in bindings if row.get("status") == "active"]
+        # `active_role_binding_tx` resolves the newest active binding (list order is created_at
+        # DESC), so that is the binding the definition orchestration will check.
+        newest_active = active[0] if active else None
+        if newest_active is not None and meta_convenes(newest_active.get("meta"), types):
+            recorded.append(
+                {
+                    "agent_key": key,
+                    "job_key": key,
+                    "status": "active",
+                    "binding_id": newest_active.get("id"),
+                    "convener_meeting_types": types,
+                }
+            )
+            continue
+        base_created = (newest_active or {}).get("created_at") or ""
+        pending = next(
+            (
+                row
+                for row in bindings
+                if row.get("status") == "draft"
+                and meta_convenes(row.get("meta"), types)
+                and (row.get("created_at") or "") >= base_created
+            ),
+            None,
+        )
+        if pending is not None:
+            recorded.append(
+                {
+                    "agent_key": key,
+                    "job_key": key,
+                    "status": "pending_activation",
+                    "binding_id": pending.get("id"),
+                    "supersedes": (newest_active or {}).get("id"),
+                    "approval_id": pending_binding_gate(call, pending.get("id") or ""),
+                    "convener_meeting_types": types,
+                }
+            )
+            continue
+        if newest_active is None:
+            # No executor configuration exists to carry forward; a binding is never invented.
+            recorded.append(
+                {
+                    "agent_key": key,
+                    "job_key": key,
+                    "status": "no_active_binding",
+                    "binding_id": None,
+                    "convener_meeting_types": types,
+                }
+            )
+            continue
+        payload = {
+            "job_id": newest_active["job_id"],
+            "release_id": newest_active["release_id"],
+            "executor_kind": newest_active["executor_kind"],
+            "meta": merged_convener_meta(newest_active.get("meta"), types),
+        }
+        for field in ("process_id", "capability_agent_id", "capability_id"):
+            if newest_active.get(field):
+                payload[field] = newest_active[field]
+        created = call("job_bindings.create", payload)
+        successor = created.get("output", created)
+        successor_id = successor.get("id")
+        if not successor_id:
+            fail(f"{key}: job_bindings.create returned no successor binding id: {created}")
+        recorded.append(
+            {
+                "agent_key": key,
+                "job_key": key,
+                "status": "pending_activation",
+                "binding_id": successor_id,
+                "supersedes": newest_active["id"],
+                "approval_id": pending_binding_gate(call, successor_id),
+                "convener_meeting_types": types,
+            }
+        )
+    return recorded
+
+
 def main() -> None:
     tenant = os.environ.get("TENANT", "nonagentic")
     actor = os.environ.get("ACTOR_ID", "").strip()
@@ -435,6 +588,11 @@ def main() -> None:
             }
         )
 
+    # S5.2: the manager convener right (`seed/role-agents.json` `convener_meeting_types`) is
+    # reconciled onto each manager job's active binding through the deployed action surface.
+    jobs = rows(call("job_catalogue.list", {"page": {"limit": 200}}))
+    recorded_convener = apply_convener_wiring(call, role_agents, jobs)
+
     # conveyor#2591/#2658: the repository-touching process agents of `seed/processes/types/*.yaml` that declare
     # `tools.call` reconcile the declaration's allowed_actions onto the live process agent. The
     # grants loop below also ensures `tools.call` on every granted agent.
@@ -498,7 +656,7 @@ def main() -> None:
     dispositions = disposition_doc.get("roles", {})
     live_roles: list[dict] = []
     live_bindings: list[dict] = []
-    for job in rows(call("job_catalogue.list", {"page": {"limit": 200}})):
+    for job in jobs:
         key = job.get("key")
         row = dispositions.get(key)
         if job.get("status") == "active" and row is None:
@@ -542,6 +700,7 @@ def main() -> None:
         "recorded_at": recorded_at,
         "declaration": str(DECLARATION.relative_to(ROOT)),
         "agents": recorded,
+        "convener_bindings": recorded_convener,
         "process_agents": recorded_process_agents,
         "grant_declaration": str(GRANTS.relative_to(ROOT)),
         "grants": recorded_grants,
@@ -565,10 +724,16 @@ def main() -> None:
     )
     applied_grants = [row for row in recorded_grants if row.get("pending_live") is not True]
     pending_grants = [row for row in recorded_grants if row.get("pending_live") is True]
+    wired_convener = sum(1 for row in recorded_convener if row.get("status") == "active")
+    pending_convener = sum(
+        1 for row in recorded_convener if row.get("status") == "pending_activation"
+    )
     print(
         f"OK: {len(recorded)} role texts applied, {len(recorded_process_agents)} process agents "
         f"reconciled, {len(applied_grants)} grants applied"
         + (f", {len(pending_grants)} pending_live" if pending_grants else "")
+        + f", {wired_convener} convener binding(s) wired"
+        + (f", {pending_convener} convener successor(s) pending activation" if pending_convener else "")
         + f"; evidence {evidence_dir}"
     )
 

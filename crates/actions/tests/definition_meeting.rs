@@ -200,7 +200,7 @@ async fn seed_role_binding(
     agent_id: Uuid,
     role: &str,
     authority: Value,
-    convener_meeting_types: Option<&str>,
+    convener_meeting_types: Option<Value>,
 ) -> Uuid {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -268,10 +268,7 @@ async fn seed_role_binding(
     if let Some(types) = convener_meeting_types
         && let Some(map) = binding_meta.as_object_mut()
     {
-        map.insert(
-            "convener_meeting_types".to_owned(),
-            Value::String(types.to_owned()),
-        );
+        map.insert("convener_meeting_types".to_owned(), types);
     }
     let binding = job_binding_create_tx(
         &mut tx,
@@ -506,7 +503,7 @@ async fn definition_meeting_flows_from_request_to_promoted_project() {
             "cards.create",
             "cards.assign",
         ]),
-        Some("project_definition"),
+        Some(json!("project_definition")),
     )
     .await;
     for role in [
@@ -907,6 +904,34 @@ async fn definition_meeting_flows_from_request_to_promoted_project() {
         shown["surface_id"],
         format!("definition:project_request:{request_id}")
     );
+    assert_eq!(
+        synth["definition_surface"], shown,
+        "definition_synthesize returns the validated pointer surfaces.show returns"
+    );
+    let (status, shown_meeting) = call(
+        &f.running,
+        "surfaces.show",
+        json!({"kind": "meeting", "subject_kind": "meeting", "subject_id": meeting_id}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 200, "{shown_meeting}");
+    assert_eq!(
+        synth["meeting_surface"], shown_meeting,
+        "definition_synthesize returns the meeting pointer surfaces.show returns"
+    );
+    let mut pointer_keys: Vec<&str> = synth["definition_surface"]
+        .as_object()
+        .expect("the definition surface pointer is an object")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    pointer_keys.sort_unstable();
+    assert_eq!(
+        pointer_keys,
+        ["kind", "subject_id", "subject_kind", "surface_id"],
+        "the pointer keys are unchanged"
+    );
 
     // ── feedback revises and re-raises ──────────────────────────────────────────────────
     let revised = invoke_as_manager_in_run(
@@ -931,6 +956,22 @@ async fn definition_meeting_flows_from_request_to_promoted_project() {
             .await
             .expect("the voided approval");
     assert_eq!(first_status, "voided");
+    let void_events: Vec<(String, String, Value)> = sqlx::query_as(
+        "SELECT topic, type, payload FROM event
+          WHERE tenant_id = $1 AND topic = $2 AND type = 'approval.voided'
+          ORDER BY seq",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(format!("approval:{first_approval}"))
+    .fetch_all(&f.pg.super_pool)
+    .await
+    .expect("the approval.voided outbox event");
+    assert_eq!(
+        void_events.len(),
+        1,
+        "one void event for the superseded approval"
+    );
+    assert_eq!(void_events[0].2["approval_id"], first_approval.to_string());
     let agenda: Vec<(Uuid, String, Uuid, Option<String>)> = sqlx::query_as(
         "SELECT id, resolved_kind, resolved_id, outcome
            FROM meeting_agenda_item
@@ -1077,6 +1118,38 @@ async fn definition_meeting_flows_from_request_to_promoted_project() {
         ["Business case", "Delivery plan"]
     );
 
+    // The post-promote project-subject definition surface lists the definition assets the
+    // request owns, and the request subject still lists them too.
+    let project_definition = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "project",
+        project_uuid,
+    )
+    .await
+    .expect("the promoted project's definition surface hydrates");
+    let project_definition_text = project_definition.to_string();
+    for title in ["Project charter", "Blueprint", "Risk strategy"] {
+        assert!(
+            project_definition_text.contains(title),
+            "the project definition surface lists {title:?}: {project_definition_text}"
+        );
+    }
+    let request_definition = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "project_request",
+        request_uuid,
+    )
+    .await
+    .expect("the request definition surface still hydrates after promotion");
+    assert!(
+        request_definition.to_string().contains("Project charter"),
+        "the request-subject definition surface keeps its assets"
+    );
+
     // D93: no cross-seat message path was written anywhere in the flow.
     assert_eq!(
         message_counts(&f.pg, f.seeded.tenant_id).await,
@@ -1099,7 +1172,7 @@ async fn definition_start_refuses_incomplete_requests_missing_bindings_and_non_m
             "project_requests.definition_start",
             "project_requests.definition_synthesize",
         ]),
-        Some("project_definition"),
+        Some(json!("project_definition")),
     )
     .await;
 
@@ -1167,7 +1240,7 @@ async fn definition_start_refuses_incomplete_requests_missing_bindings_and_non_m
         agent_id,
         "business_analyst",
         json!(["project_requests.definition_start"]),
-        Some("project_definition"),
+        Some(json!("project_definition")),
     )
     .await;
     let (status, body) = call(
@@ -1244,7 +1317,7 @@ async fn seed_definition_panel(f: &Fixture, capability_id: Uuid, agent_id: Uuid)
             "project_requests.definition_start",
             "project_requests.definition_synthesize",
         ]),
-        Some("project_definition"),
+        Some(json!("project_definition")),
     )
     .await;
     for role in ["business_analyst", "solution_architect", "risk_manager"] {
@@ -1624,4 +1697,328 @@ async fn definition_approval_gates_approve_promote_and_decided_synthesis() {
     .await;
     assert_eq!(status, 200, "{promoted}");
     assert_eq!(promoted["scope_kind"], "project");
+}
+
+/// The convener right `seed/role-agents.json` declares for a manager role agent.
+fn declared_convener_types(agent_key: &str) -> Value {
+    const DECLARATION: &str = include_str!("../../../seed/role-agents.json");
+    let declaration: Value =
+        serde_json::from_str(DECLARATION).expect("the role-agent declaration parses");
+    let agent = declaration["agents"]
+        .as_array()
+        .expect("agents")
+        .iter()
+        .find(|agent| agent["key"] == agent_key)
+        .unwrap_or_else(|| panic!("{agent_key} is declared in seed/role-agents.json"));
+    let types = agent["convener_meeting_types"].clone();
+    assert!(
+        types.as_array().is_some_and(|items| !items.is_empty()),
+        "{agent_key} declares convener_meeting_types: {types}"
+    );
+    types
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn definition_convener_wired_from_seed_declaration_convenes() {
+    let f = fixture().await;
+    let (capability_id, agent_id) = definition_agent(&f.pg, &f.seeded).await;
+    let project_types = declared_convener_types("project_manager");
+    let programme_types = declared_convener_types("programme_manager");
+    assert_eq!(project_types, json!(["project_definition"]));
+    assert_eq!(programme_types, json!(["programme_definition"]));
+    // The wiring path writes the declared `convener_meeting_types` onto the manager binding's
+    // meta; a binding wired from that declaration convenes its meeting type.
+    for (role, types) in [
+        ("project_manager", project_types),
+        ("programme_manager", programme_types),
+    ] {
+        seed_role_binding(
+            &f.pg,
+            &f.seeded,
+            capability_id,
+            agent_id,
+            role,
+            json!([
+                "project_requests.definition_start",
+                "project_requests.definition_synthesize",
+            ]),
+            Some(types),
+        )
+        .await;
+    }
+    for role in [
+        "business_analyst",
+        "solution_architect",
+        "benefits_manager",
+        "risk_manager",
+    ] {
+        seed_role_binding(
+            &f.pg,
+            &f.seeded,
+            capability_id,
+            agent_id,
+            role,
+            json!("*"),
+            None,
+        )
+        .await;
+    }
+
+    let project_request = create_request(&f.running, &f.seeded, json!({})).await;
+    let (status, body) = call(
+        &f.running,
+        "project_requests.definition_start",
+        json!({"id": project_request, "list_id": f.list_id}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["meeting_type_key"], "project_definition");
+
+    let programme_request =
+        create_request(&f.running, &f.seeded, json!({"scope_kind": "programme"})).await;
+    let (status, body) = call(
+        &f.running,
+        "project_requests.definition_start",
+        json!({"id": programme_request, "list_id": f.list_id}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["meeting_type_key"], "programme_definition");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promoted_programme_definition_surface_lists_definition_assets() {
+    let f = fixture().await;
+    let (capability_id, agent_id) = definition_agent(&f.pg, &f.seeded).await;
+    seed_role_binding(
+        &f.pg,
+        &f.seeded,
+        capability_id,
+        agent_id,
+        "programme_manager",
+        json!([
+            "project_requests.definition_start",
+            "project_requests.definition_synthesize",
+        ]),
+        Some(json!("programme_definition")),
+    )
+    .await;
+    for role in [
+        "business_analyst",
+        "solution_architect",
+        "benefits_manager",
+        "risk_manager",
+    ] {
+        seed_role_binding(
+            &f.pg,
+            &f.seeded,
+            capability_id,
+            agent_id,
+            role,
+            json!("*"),
+            None,
+        )
+        .await;
+    }
+    let request_id =
+        create_request(&f.running, &f.seeded, json!({"scope_kind": "programme"})).await;
+    let started = invoke_as_manager(
+        &f,
+        "project_requests.definition_start",
+        json!({"id": request_id, "list_id": f.list_id}),
+    )
+    .await
+    .expect("definition_start succeeds");
+    assert_eq!(started.status, 201, "{}", started.body);
+    let synthesized = invoke_as_manager(
+        &f,
+        "project_requests.definition_synthesize",
+        json!({"id": request_id}),
+    )
+    .await
+    .expect("definition_synthesize succeeds");
+    assert_eq!(synthesized.status, 201, "{}", synthesized.body);
+    let approval_id = uuid_of(&synthesized.body["output"], "approval_id");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE tenant_id = $1 AND id = $2")
+        .bind(f.seeded.tenant_id)
+        .bind(approval_id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("approve the definition approval");
+    let (status, approved) = call(
+        &f.running,
+        "project_requests.approve",
+        json!({"id": request_id}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 200, "{approved}");
+    let (status, promoted) = call(
+        &f.running,
+        "project_requests.promote",
+        json!({"id": request_id}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 200, "{promoted}");
+    assert_eq!(promoted["scope_kind"], "programme");
+    let programme_uuid: Uuid = text(&promoted, "scope_id").parse().expect("programme uuid");
+
+    // The post-promote programme-subject definition surface lists the definition assets the
+    // request owns (they link by `project_request_id`, not by a scope column).
+    let programme_definition = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "programme",
+        programme_uuid,
+    )
+    .await
+    .expect("the promoted programme's definition surface hydrates");
+    let programme_text = programme_definition.to_string();
+    for title in [
+        "Programme brief",
+        "Blueprint",
+        "Benefits strategy",
+        "Risk strategy",
+    ] {
+        assert!(
+            programme_text.contains(title),
+            "the programme definition surface lists {title:?}: {programme_text}"
+        );
+    }
+    let request_uuid: Uuid = request_id.parse().expect("request uuid");
+    let request_definition = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "project_request",
+        request_uuid,
+    )
+    .await
+    .expect("the request definition surface still hydrates after promotion");
+    assert!(request_definition.to_string().contains("Programme brief"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn definition_approval_lookup_is_scoped_to_the_request() {
+    let f = fixture().await;
+    let (capability_id, agent_id) = definition_agent(&f.pg, &f.seeded).await;
+    seed_definition_panel(&f, capability_id, agent_id).await;
+
+    let first_id = create_request(&f.running, &f.seeded, json!({})).await;
+    let first_uuid: Uuid = first_id.parse().expect("first request uuid");
+    let first_started = invoke_as_manager(
+        &f,
+        "project_requests.definition_start",
+        json!({"id": first_id, "list_id": f.list_id}),
+    )
+    .await
+    .expect("first definition_start succeeds");
+    assert_eq!(first_started.status, 201, "{}", first_started.body);
+    let first_synthesized = invoke_as_manager(
+        &f,
+        "project_requests.definition_synthesize",
+        json!({"id": first_id}),
+    )
+    .await
+    .expect("first definition_synthesize succeeds");
+    assert_eq!(first_synthesized.status, 201, "{}", first_synthesized.body);
+    let first_approval = uuid_of(&first_synthesized.body["output"], "approval_id");
+
+    let second_id = create_request(&f.running, &f.seeded, json!({})).await;
+    let second_uuid: Uuid = second_id.parse().expect("second request uuid");
+    let second_started = invoke_as_manager(
+        &f,
+        "project_requests.definition_start",
+        json!({"id": second_id, "list_id": f.list_id}),
+    )
+    .await
+    .expect("second definition_start succeeds");
+    assert_eq!(second_started.status, 201, "{}", second_started.body);
+    let second_synthesized = invoke_as_manager(
+        &f,
+        "project_requests.definition_synthesize",
+        json!({"id": second_id}),
+    )
+    .await
+    .expect("second definition_synthesize succeeds");
+    assert_eq!(
+        second_synthesized.status, 201,
+        "{}",
+        second_synthesized.body
+    );
+    let second_approval = uuid_of(&second_synthesized.body["output"], "approval_id");
+    assert_ne!(first_approval, second_approval);
+
+    // Both approvals carry the same `project_id` and the first request names that project; the
+    // request linkage (`meta.project_request_id`) is what tells the sibling approvals apart.
+    for approval in [first_approval, second_approval] {
+        sqlx::query("UPDATE approval SET project_id = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(f.seeded.tenant_id)
+            .bind(approval)
+            .bind(f.project_id)
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("stamp the approval's project_id");
+    }
+    sqlx::query("UPDATE project_request SET project_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(f.seeded.tenant_id)
+        .bind(first_uuid)
+        .bind(f.project_id)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("stamp the first request's project_id");
+
+    let first_surface = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "project_request",
+        first_uuid,
+    )
+    .await
+    .expect("the first request's definition surface hydrates");
+    let first_text = first_surface.to_string();
+    assert!(
+        first_text.contains(first_approval.to_string().as_str()),
+        "the first request surface shows its own approval: {first_surface}"
+    );
+    assert!(
+        !first_text.contains(second_approval.to_string().as_str()),
+        "the first request surface never shows the sibling request's approval: {first_surface}"
+    );
+    let second_surface = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "project_request",
+        second_uuid,
+    )
+    .await
+    .expect("the second request's definition surface hydrates");
+    let second_text = second_surface.to_string();
+    assert!(second_text.contains(second_approval.to_string().as_str()));
+    assert!(!second_text.contains(first_approval.to_string().as_str()));
+
+    let project_surface = hydrate(
+        &f.pg,
+        f.seeded.tenant,
+        "definition",
+        "project",
+        f.project_id,
+    )
+    .await
+    .expect("the project's definition surface hydrates");
+    let project_text = project_surface.to_string();
+    assert!(
+        project_text.contains(first_approval.to_string().as_str()),
+        "the project resolves the first request's approval: {project_surface}"
+    );
+    assert!(
+        !project_text.contains(second_approval.to_string().as_str()),
+        "the sibling approval never appears on the project surface: {project_surface}"
+    );
 }

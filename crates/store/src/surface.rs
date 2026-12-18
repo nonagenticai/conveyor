@@ -31,6 +31,27 @@ pub fn surface_id(kind: &str, subject_kind: &str, subject_id: Uuid) -> String {
     format!("{kind}:{subject_kind}:{subject_id}")
 }
 
+/// The validated pointer for a conversation surface over a subject row: the one constructor
+/// `surfaces.show` and the orchestration actions share, so a pointer is never hand-built.
+///
+/// The surface kind must be one of the eight emitters and the subject kind one of the seven
+/// conversation subject kinds; the caller checks the surface-kind vocabulary (owned by the
+/// actions crate, which sits above this one) and this helper checks the subject vocabulary.
+/// `None` means either vocabulary rejected the pointer.
+pub fn surface_ref(kind: &str, subject_kind: &str, subject_id: Uuid) -> Option<SurfaceRef> {
+    let kind = kind.trim();
+    let subject_kind = subject_kind.trim();
+    if kind.is_empty() || !crate::copilot::is_valid_subject_kind(subject_kind) {
+        return None;
+    }
+    Some(SurfaceRef {
+        surface_id: surface_id(kind, subject_kind, subject_id),
+        kind: kind.to_owned(),
+        subject_kind: subject_kind.to_owned(),
+        subject_id,
+    })
+}
+
 /// Why a surface read failed.
 #[derive(Debug, thiserror::Error)]
 pub enum SurfaceStoreError {
@@ -192,44 +213,14 @@ fn normalise_output_names(value: &Value) -> Vec<String> {
 /// (the same shapes `normalise_output_names` reads from a stored row). A malformed array is
 /// a caller-facing detail string, never a silent drop.
 pub fn selected_output_names(value: &Value) -> Result<Vec<String>, String> {
-    let Some(items) = value.as_array() else {
-        return Err("must be an array of {name, selected} rows".to_owned());
-    };
-    let mut names = Vec::new();
-    for (index, item) in items.iter().enumerate() {
-        match item {
-            Value::String(text) => {
-                let name = text.trim();
-                if !name.is_empty() {
-                    names.push(name.to_owned());
-                }
-            }
-            Value::Object(map) => {
-                let selected = match map.get("selected") {
-                    None | Some(Value::Null) => true,
-                    Some(Value::Bool(flag)) => *flag,
-                    Some(_) => return Err(format!("[{index}].selected must be a boolean")),
-                };
-                if !selected {
-                    continue;
-                }
-                let name = map
-                    .get("name")
-                    .or_else(|| map.get("title"))
-                    .and_then(Value::as_str)
-                    .map(str::trim)
-                    .filter(|name| !name.is_empty())
-                    .ok_or_else(|| format!("[{index}] needs a non-blank name"))?;
-                names.push(name.to_owned());
-            }
-            _ => {
-                return Err(format!(
-                    "[{index}] must be a string or a {{name, selected}} object"
-                ));
-            }
-        }
-    }
-    Ok(names)
+    let normalized =
+        crate::project_request::normalize_outputs(value).map_err(|issue| issue.detail)?;
+    Ok(normalized
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|row| row.get("title").and_then(Value::as_str).map(str::to_owned))
+        .collect())
 }
 
 // ── intake ──────────────────────────────────────────────────────────────────────────────
@@ -617,58 +608,59 @@ async fn definition_wbs_summary_tx(
     Ok((count > 0).then(|| format!("{count} WBS nodes")))
 }
 
+/// The pending `project_request.definition` approval linked to a request, newest first.
+///
+/// The linkage is the request alone (`meta.project_request_id` or `meta.request_id`): a
+/// project/programme subject resolves its originating request first (see
+/// [`definition_request_for_scope_tx`]), so an approval that merely shares a `project_id` with
+/// a sibling request's approval can never be read as this request's.
 async fn definition_approval_id_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    project: Option<Uuid>,
     request: Option<Uuid>,
-    programme: Option<Uuid>,
 ) -> Result<Option<String>, SurfaceStoreError> {
+    let Some(request) = request else {
+        return Ok(None);
+    };
     let id: Option<Uuid> = sqlx::query_scalar(
         "SELECT id
            FROM approval
           WHERE tenant_id = $1
             AND kind = 'project_request.definition'
             AND status = 'pending'
-            AND (
-                ($2::uuid IS NOT NULL AND project_id = $2)
-             OR ($3::uuid IS NOT NULL AND (meta->>'project_request_id' = $3::text
-                                           OR meta->>'request_id' = $3::text))
-             OR ($4::uuid IS NOT NULL AND (meta->>'programme_id' = $4::text
-                                           OR meta->>'scope_id' = $4::text))
-            )
+            AND (meta->>'project_request_id' = $2::text OR meta->>'request_id' = $2::text)
           ORDER BY created_at DESC, id DESC
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
-    .bind(project)
     .bind(request)
-    .bind(programme)
     .fetch_optional(&mut *conn)
     .await?;
     Ok(id.map(|id| id.to_string()))
 }
 
-/// The pending `project_request.definition` approval linked to a request (meta
-/// `project_request_id` or `request_id`), newest first. This is the same linkage the
-/// `definition` surface reads.
-pub async fn pending_definition_approval_tx(
+/// The request that became `scope_kind`/`scope_id` (newest first), so a post-promote `project`
+/// or `programme` subject can list the definition assets and approval the request owns.
+async fn definition_request_for_scope_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    request_id: Uuid,
+    scope_kind: &str,
+    scope_id: Uuid,
 ) -> Result<Option<Uuid>, SurfaceStoreError> {
     let id: Option<Uuid> = sqlx::query_scalar(
         "SELECT id
-           FROM approval
+           FROM project_request
           WHERE tenant_id = $1
-            AND kind = 'project_request.definition'
-            AND status = 'pending'
-            AND (meta->>'project_request_id' = $2 OR meta->>'request_id' = $2)
-          ORDER BY created_at DESC, id DESC
+            AND (
+                (scope_kind = $2 AND scope_id = $3)
+             OR ($2 = 'project' AND project_id = $3)
+            )
+          ORDER BY updated_at DESC, id DESC
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
-    .bind(request_id.to_string())
+    .bind(scope_kind)
+    .bind(scope_id)
     .fetch_optional(&mut *conn)
     .await?;
     Ok(id)
@@ -784,14 +776,8 @@ pub async fn read_definition_tx(
                 definition_assets_tx(&mut *conn, tenant, row.project_id, None, Some(subject_id))
                     .await?;
             let wbs_summary = definition_wbs_summary_tx(&mut *conn, tenant, row.project_id).await?;
-            let approval_id = definition_approval_id_tx(
-                &mut *conn,
-                tenant,
-                row.project_id,
-                Some(subject_id),
-                None,
-            )
-            .await?;
+            let approval_id =
+                definition_approval_id_tx(&mut *conn, tenant, Some(subject_id)).await?;
             Ok(Some(DefinitionRow {
                 title,
                 summary: objective,
@@ -829,12 +815,16 @@ pub async fn read_definition_tx(
                     note: nonblank(Some(deliverable.description)),
                 })
                 .collect();
+            // A promoted project lists the definition assets and approval its originating request
+            // owns (those rows link by `project_request_id`, not by the project column).
+            let request_id =
+                definition_request_for_scope_tx(&mut *conn, tenant, "project", subject_id).await?;
             let assets =
-                definition_assets_tx(&mut *conn, tenant, Some(subject_id), None, None).await?;
+                definition_assets_tx(&mut *conn, tenant, Some(subject_id), None, request_id)
+                    .await?;
             let wbs_summary =
                 definition_wbs_summary_tx(&mut *conn, tenant, Some(subject_id)).await?;
-            let approval_id =
-                definition_approval_id_tx(&mut *conn, tenant, Some(subject_id), None, None).await?;
+            let approval_id = definition_approval_id_tx(&mut *conn, tenant, request_id).await?;
             Ok(Some(DefinitionRow {
                 title: row.name,
                 summary: nonblank(Some(row.description)),
@@ -855,10 +845,15 @@ pub async fn read_definition_tx(
             let Some(row) = row else {
                 return Ok(None);
             };
+            // A promoted programme lists the definition assets and approval its originating
+            // request owns, alongside any asset linking the programme directly.
+            let request_id =
+                definition_request_for_scope_tx(&mut *conn, tenant, "programme", subject_id)
+                    .await?;
             let assets =
-                definition_assets_tx(&mut *conn, tenant, None, Some(subject_id), None).await?;
-            let approval_id =
-                definition_approval_id_tx(&mut *conn, tenant, None, None, Some(subject_id)).await?;
+                definition_assets_tx(&mut *conn, tenant, None, Some(subject_id), request_id)
+                    .await?;
+            let approval_id = definition_approval_id_tx(&mut *conn, tenant, request_id).await?;
             Ok(Some(DefinitionRow {
                 title: row.name,
                 summary: None,
@@ -1467,6 +1462,21 @@ mod tests {
             surface_id("intake", "project_request", id),
             format!("intake:project_request:{id}")
         );
+    }
+
+    #[test]
+    fn the_shared_surface_ref_validates_the_subject_vocabulary() {
+        let id = Uuid::nil();
+        let pointer = surface_ref("definition", "project_request", id).expect("a valid pointer");
+        assert_eq!(
+            pointer.surface_id,
+            format!("definition:project_request:{id}")
+        );
+        assert_eq!(pointer.kind, "definition");
+        assert_eq!(pointer.subject_kind, "project_request");
+        assert_eq!(pointer.subject_id, id);
+        assert!(surface_ref("definition", "not_a_subject", id).is_none());
+        assert!(surface_ref("  ", "project_request", id).is_none());
     }
 
     #[test]

@@ -48,6 +48,7 @@
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
+      "convener_meeting_types": ["project_definition"],
       "allowed_actions": [
         "project_requests.definition_start",
         "project_requests.definition_synthesize",
@@ -507,6 +508,7 @@
       "prompt_ref": "agent@1",
       "max_iterations": 12,
       "timeout_secs": 300,
+      "convener_meeting_types": ["programme_definition"],
       "allowed_actions": [
         "project_requests.get",
         "project_requests.list",
