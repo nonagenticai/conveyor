@@ -92,8 +92,15 @@ pub fn subscribe_reported(
                 }
                 Err(ApiError::Network(_)) if signal.aborted() => break,
                 Err(error) => {
+                    // D94: a refused subscription (403) is a refusal, not a transient drop. It
+                    // is reported once and the retry loop stops; a transient error still backs
+                    // off and reconnects.
+                    let refused = matches!(&error, ApiError::Forbidden(_));
                     on(Err(error));
                     on_state(StreamState::Stale);
+                    if refused {
+                        break;
+                    }
                 }
             }
             if signal.aborted() {

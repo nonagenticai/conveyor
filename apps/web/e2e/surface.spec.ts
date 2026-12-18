@@ -1,0 +1,235 @@
+import { expect, test, type Page } from "./fixture";
+
+// S3.2–S3.4: the shell canvas host and the chat rail's hydrated A2UI surface
+// (SPEC_V2 §6.9, §10.5.1, §10.5.8, D90). The four states are the server's own rows: empty
+// (`{"surface": null}`), error (the surface read's problem document), happy (a hydrated
+// createSurface document) and one refusal (the action route's 422). Only the conversation
+// fixtures are route doubles; the rail, turns, composer and surface renderer are real.
+
+const CONVERSATION_ID = "0195f48b-d000-7000-8000-000000000099";
+const SURFACE_ID = "intake:project:0195f48b-d000-7000-8000-0000000000a1";
+
+function surfaceDocument(dataModel: Record<string, unknown> = {}) {
+  return {
+    version: "1.0",
+    createSurface: {
+      surfaceId: SURFACE_ID,
+      catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      metadata: { locale: "en", direction: "ltr" },
+      components: [
+        { id: "root", component: "Card", child: "col" },
+        { id: "col", component: "Column", children: ["title", "open-button"] },
+        { id: "title", component: "Text", text: { "@path": "/objective" }, variant: "h2" },
+        {
+          id: "open-button",
+          component: "Button",
+          child: "open-label",
+          action: {
+            event: {
+              name: "open",
+              context: { url: "/approvals" },
+            },
+          },
+        },
+        { id: "open-label", component: "Text", text: "Open approval" },
+      ],
+      dataModel: { objective: "Launch the customer portal", ...dataModel },
+    },
+  };
+}
+
+async function stubConversation(page: Page, surface: { surface: unknown } | "error") {
+  await page.route("**/api/copilot/agents", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ agents: [] }),
+    }),
+  );
+  await page.route("**/api/copilot/conversations**", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/copilot/conversations") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          items: [
+            {
+              id: CONVERSATION_ID,
+              title: "Portal intake",
+              subject_kind: null,
+              subject_id: null,
+              position_id: null,
+              status: "active",
+              updated_at: null,
+            },
+          ],
+          next_before: null,
+        }),
+      });
+    }
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/copilot/conversations/${CONVERSATION_ID}/turns`
+    ) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ items: [], next_seq: null }),
+      });
+    }
+    if (
+      request.method() === "GET" &&
+      url.pathname === `/api/copilot/conversations/${CONVERSATION_ID}/surface`
+    ) {
+      if (surface === "error") {
+        return route.fulfill({
+          status: 503,
+          contentType: "application/problem+json",
+          body: JSON.stringify({
+            type: "surface_unavailable",
+            title: "Service Unavailable",
+            status: 503,
+            detail: "the surface could not be read",
+          }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(surface),
+      });
+    }
+    return route.fallback();
+  });
+}
+
+async function selectConversation(page: Page) {
+  const rail = page.getByTestId("chat-rail");
+  await expect(rail).toBeVisible();
+  const item = rail.locator('[data-testid="chat-conversation"]').first();
+  await expect(item).toBeVisible();
+  await item.click();
+  return rail;
+}
+
+test("an empty surface leaves the destination canvas in place", async ({ page }) => {
+  await stubConversation(page, { surface: null });
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByRole("heading", { name: "Copilot" })).toBeVisible();
+  await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
+});
+
+test("a surface error is shown in the canvas with the server's detail", async ({ page }) => {
+  await stubConversation(page, "error");
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByRole("heading", { name: "That did not load" })).toBeVisible();
+  await expect(page.getByText("the surface could not be read")).toBeVisible();
+  await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
+});
+
+test("the active conversation renders its hydrated surface and back returns to the destination", async ({
+  page,
+}) => {
+  await stubConversation(page, { surface: surfaceDocument() });
+  await page.goto("/copilot");
+  await selectConversation(page);
+
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+  await expect(page.getByText("Launch the customer portal")).toBeVisible();
+  await expect(page.getByTestId("surface-back")).toContainText("Back to Copilot");
+
+  await page.getByTestId("surface-back").click();
+  await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Copilot" })).toBeVisible();
+});
+
+test("a validated open action routes client-side through the server's route", async ({ page }) => {
+  await stubConversation(page, { surface: surfaceDocument() });
+  await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        surface_id: SURFACE_ID,
+        action: "open",
+        result: "route",
+        route: "/approvals",
+      }),
+    }),
+  );
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open approval" }).click();
+  await expect(page).toHaveURL(/\/approvals$/);
+  await expect(page.getByTestId("canvas-surface")).toHaveCount(0);
+});
+
+test("a refused surface action is shown with its code and the server's sentence", async ({
+  page,
+}) => {
+  await stubConversation(page, { surface: surfaceDocument() });
+  await page.route("**/api/copilot/conversations/*/surface/actions", (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "unknown_surface_action",
+        title: "Unprocessable Entity",
+        status: 422,
+        detail: 'surface intake does not declare event "open" on a Button "open-button"',
+      }),
+    }),
+  );
+  await page.goto("/copilot");
+  await selectConversation(page);
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+
+  const actionRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().includes("/surface/actions"),
+  );
+  await page.getByRole("button", { name: "Open approval" }).click();
+  const posted = (await actionRequest).postDataJSON() as {
+    surface_id: string;
+    name: string;
+    source_component_id: string;
+    context: Record<string, unknown>;
+  };
+  expect(posted.surface_id).toBe(SURFACE_ID);
+  expect(posted.name).toBe("open");
+  expect(posted.source_component_id).toBe("open-button");
+  expect(posted.context).toMatchObject({ url: "/approvals" });
+
+  const notice = page.getByTestId("surface-notice");
+  await expect(notice).toContainText(
+    'surface intake does not declare event "open" on a Button "open-button"',
+  );
+  await expect(notice).toContainText("unknown_surface_action");
+});
+
+test("the surface canvas and rail have no horizontal page scroll at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubConversation(page, { surface: surfaceDocument() });
+  await page.goto("/copilot");
+
+  await expect(page.getByTestId("chat-rail")).not.toBeVisible();
+  await page.getByTestId("chat-rail-toggle").click();
+  const rail = page.getByTestId("chat-rail");
+  await expect(rail).toBeVisible();
+  await rail.locator('[data-testid="chat-conversation"]').first().click();
+  await page.getByTestId("chat-rail-close").click();
+  await expect(rail).not.toBeVisible();
+
+  await expect(page.getByTestId("canvas-surface")).toBeVisible();
+  await expect(page.getByText("Launch the customer portal")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -8,10 +8,12 @@ use leptos_router::NavigateOptions;
 use leptos_router::components::{A, Route, Router, Routes};
 use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::path;
+use serde_json::Value;
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, Manifest};
 use crate::auth;
+use crate::components::ErrorPanel;
 use crate::palette::Palette;
 use crate::records::RecordsOverlay;
 use crate::screens::admin::AdminScreen;
@@ -22,6 +24,7 @@ use crate::screens::audit::AuditScreen;
 use crate::screens::authoring::Authoring;
 use crate::screens::benchmarks::{BenchmarkRunDetail, Benchmarks};
 use crate::screens::boards::{BoardIndex, BoardScreen};
+use crate::screens::chat::{ChatRail, fetch_surface};
 use crate::screens::cockpit::Cockpit;
 use crate::screens::copilot::CopilotScreen;
 use crate::screens::data_governance::DataGovernanceScreen;
@@ -78,6 +81,7 @@ use crate::state::AppCtx;
 use crate::status::{
     DestinationMap, InboxButton, NAV, RolePresetPicker, ShellInbox, StatusRail, permitted,
 };
+use crate::surface::{SurfaceAction, SurfaceView};
 
 async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     let config = auth::load_config().await;
@@ -219,7 +223,11 @@ fn Shell() -> impl IntoView {
 
     view! {
         <Router>
-            <div class="app" class:nav-open=move || nav_open.get()>
+            <div
+                class="app"
+                class:nav-open=move || nav_open.get()
+                class:rail-open=move || ctx.rail_open.get()
+            >
                 <a class="skip-link" href="#main" on:click=skip_to_main>"Skip to content"</a>
                 <Sidebar/>
                 <div
@@ -230,90 +238,7 @@ fn Shell() -> impl IntoView {
                 <div class="shell">
                     <TopBar nav_open=nav_open/>
                     <main class="content" id="main" tabindex="-1">
-                        <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
-                            <Route path=path!("/") view=Today/>
-                            <Route path=path!("/boards") view=BoardIndex/>
-                            <Route path=path!("/board/:board_id") view=BoardScreen/>
-                            <Route path=path!("/card/:card_id") view=Cockpit/>
-                            <Route path=path!("/runs") view=RunQueue/>
-                            <Route path=path!("/approvals") view=Approvals/>
-                            <Route path=path!("/modes") view=ModesScreen/>
-                            <Route path=path!("/audit") view=AuditScreen/>
-                            <Route path=path!("/halt") view=HaltScreen/>
-                            <Route path=path!("/runs/:run_id") view=RunDetail/>
-                            <Route path=path!("/design/requirements") view=RequirementsScreen/>
-                            <Route path=path!("/design/requirements/:id") view=RequirementDetail/>
-                            <Route path=path!("/design/models") view=ModelsScreen/>
-                            <Route path=path!("/architecture") view=SystemArchitectureScreen/>
-                            <Route path=path!("/data") view=DataGovernanceScreen/>
-                            <Route path=path!("/design/models/:model_id") view=ModelDetail/>
-                            <Route path=path!("/build/processes") view=ProcessesScreen/>
-                            <Route path=path!("/build/processes/:process_id") view=ProcessDetail/>
-                            <Route path=path!("/build/process-map") view=ProcessMapList/>
-                            <Route path=path!("/build/process-map/:map_id") view=ProcessMapDetail/>
-                            <Route path=path!("/search") view=SearchScreen/>
-                            <Route path=path!("/measure/usage") view=Usage/>
-                            <Route path=path!("/spend") view=SpendScreen/>
-                            <Route path=path!("/measure/prompt-audit") view=PromptAuditScreen/>
-                            <Route path=path!("/recipes") view=RecipesScreen/>
-                            <Route path=path!("/evals/benchmarks") view=Benchmarks/>
-                            <Route path=path!("/evals/benchmarks/run/:run_id") view=BenchmarkRunDetail/>
-                            <Route path=path!("/evals/improvement") view=Improvement/>
-                            <Route path=path!("/evals") view=Evals/>
-                            <Route path=path!("/evals/:eval_id") view=EvalDetail/>
-                            <Route path=path!("/evals/:eval_id/:tab") view=EvalDetail/>
-                            <Route path=path!("/settings/members") view=Members/>
-                            <Route path=path!("/settings/roles") view=Roles/>
-                            <Route path=path!("/settings/services") view=Services/>
-                            <Route path=path!("/settings/inference") view=LegacyInferenceRoute/>
-                            <Route path=path!("/settings/admin") view=AdminScreen/>
-                            <Route path=path!("/copilot") view=CopilotScreen/>
-                            <Route path=path!("/procedures") view=ProceduresScreen/>
-                            <Route path=path!("/authoring") view=Authoring/>
-                            <Route path=path!("/improve") view=Improve/>
-                            <Route path=path!("/operations") view=Operations/>
-                            <Route path=path!("/platform") view=Platform/>
-                            <Route path=path!("/portfolio") view=PortfolioScreen/>
-                            <Route path=path!("/portfolio/:programme_id") view=PortfolioScreen/>
-                            <Route path=path!("/programme") view=ProgrammeScreen/>
-                            <Route path=path!("/organisation") view=OrganisationScreen/>
-                            <Route path=path!("/organisation/chart") view=OrgChartScreen/>
-                            <Route path=path!("/organisation/raci") view=RaciScreen/>
-                            <Route path=path!("/organisation/positions/:id") view=PositionSeatScreen/>
-                            <Route path=path!("/jobs") view=JobsScreen/>
-                            <Route path=path!("/agents") view=AgentsScreen/>
-                            <Route path=path!("/decisions") view=DecisionInboxScreen/>
-                            <Route path=path!("/project-types") view=ProjectTypesScreen/>
-                            <Route path=path!("/execution") view=ExecutionScreen/>
-                            <Route path=path!("/outputs") view=OutputsScreen/>
-                            <Route path=path!("/projects") view=ProjectsIndex/>
-                            <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
-                            <Route path=path!("/plan") view=PlanScreen/>
-                            <Route path=path!("/risks") view=RisksScreen/>
-                            <Route path=path!("/governance") view=GovernanceScreen/>
-                            <Route path=path!("/meetings") view=MeetingsScreen/>
-                            <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
-                            <Route path=path!("/validation") view=ValidationScreen/>
-                            <Route path=path!("/proofs") view=ProofsScreen/>
-                            <Route path=path!("/metering") view=Metering/>
-                            <Route path=path!("/tools") view=Tools/>
-                            <Route path=path!("/storyboards") view=Storyboards/>
-                            <Route path=path!("/storyboards/:id") view=StoryboardReview/>
-                            <Route path=path!("/studio") view=StudioScreen/>
-                            // M5V W4: the video editor is nested under the bench (`/studio/edit/:card_id`),
-                            // a one-line deviation from the design's `/studio/:card_id` because the
-                            // two-segment `:tool` bench already owns `/studio/<slug>`.
-                            <Route path=path!("/studio/edit/:card_id") view=StudioEditorScreen/>
-                            <Route path=path!("/studio/:tool") view=StudioScreen/>
-                            <Route path=path!("/design/adm") view=ArchitectureScreen/>
-                            <Route path=path!("/documents") view=DocumentsScreen/>
-                            <Route path=path!("/review") view=ReviewScreen/>
-                            <Route path=path!("/knowledge") view=KnowledgeScreen/>
-                            <Route path=path!("/knowledge/sources") view=KnowledgeScreen/>
-                            <Route path=path!("/knowledge/memory") view=KnowledgeScreen/>
-                            <Route path=path!("/measure") view=MeasureScreen/>
-                            <Route path=path!("/feedback") view=FeedbackScreen/>
-                        </Routes>
+                        <Canvas/>
                     </main>
                     <footer class="statusbar">
                         <span>
@@ -335,6 +260,12 @@ fn Shell() -> impl IntoView {
                         <span class="muted">"Web"</span>
                     </footer>
                 </div>
+                <div
+                    class="rail-scrim"
+                    hidden=move || !ctx.rail_open.get()
+                    on:click=move |_| ctx.rail_open.set(false)
+                ></div>
+                <ChatRail/>
                 <Toast/>
                 <Palette/>
                 <RecordsOverlay/>
@@ -342,6 +273,284 @@ fn Shell() -> impl IntoView {
                 <DestinationMap/>
             </div>
         </Router>
+    }
+}
+
+/// The middle region of the shell (SPEC_V2 §6.9): the active conversation's hydrated A2UI
+/// surface with a "back to destination" control when it has one, otherwise the route's
+/// destination. `/copilot` is the canvas home when no surface is shown.
+#[component]
+fn Canvas() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let pathname = use_location().pathname;
+    let navigate = use_navigate();
+    let surface = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _events = ctx.conversation_events.get();
+        let id = ctx.conversation.get();
+        let client = ctx.client();
+        async move {
+            match id {
+                Some(id) => fetch_surface(&client, &id).await,
+                None => Ok(None),
+            }
+        }
+    });
+    let surface_retry = Callback::new(move |_| surface.refetch());
+    let dismissed = RwSignal::new(Option::<String>::None);
+    let surface_notice = RwSignal::new(Option::<String>::None);
+    let last_conversation = RwSignal::new(ctx.conversation.get_untracked());
+    Effect::new(move |_| {
+        let current = ctx.conversation.get();
+        if last_conversation.get_untracked() != current {
+            last_conversation.set(current);
+            dismissed.set(None);
+            surface_notice.set(None);
+        }
+    });
+
+    view! {
+        {move || {
+            let path = pathname.get();
+            if ctx.conversation.get().is_some() {
+                match surface.get() {
+                    Some(Err(error)) => {
+                        return view! {
+                            <div class="canvas-error">
+                                <ErrorPanel error=error on_retry=surface_retry/>
+                            </div>
+                        }.into_any();
+                    }
+                    Some(Ok(Some(info)))
+                        if dismissed.get().as_deref() != Some(info.surface_id.as_str()) =>
+                    {
+                        let back_label = destination_label(&path).to_owned();
+                        let surface_id = info.surface_id.clone();
+                        let surface_id_back = info.surface_id.clone();
+                        let document = info.document.clone();
+                        let kind = info.kind.clone();
+                        let on_back = Callback::new(move |_: ()| {
+                            dismissed.set(Some(surface_id_back.clone()))
+                        });
+                        let ctx_for_action = ctx;
+                        let navigate_for_action = navigate.clone();
+                        let on_action = Callback::new(move |action: SurfaceAction| {
+                            let Some(conversation_id) =
+                                ctx_for_action.conversation.get_untracked()
+                            else {
+                                surface_notice.set(Some(
+                                    "No conversation is open for this surface.".to_owned(),
+                                ));
+                                return;
+                            };
+                            let payload = action.payload();
+                            let action_surface_id = action.surface_id.clone();
+                            let client = ctx_for_action.client();
+                            let navigate = navigate_for_action.clone();
+                            surface_notice.set(None);
+                            leptos::task::spawn_local(async move {
+                                let path = format!(
+                                    "/api/copilot/conversations/{conversation_id}/surface/actions"
+                                );
+                                match client.post_problem(&path, payload).await {
+                                    Ok(value) => {
+                                        let result = value.get("result").and_then(Value::as_str);
+                                        if result == Some("route") {
+                                            if let Some(route) =
+                                                value.get("route").and_then(Value::as_str)
+                                            {
+                                                dismissed.set(Some(action_surface_id));
+                                                let route = route.to_owned();
+                                                if route.starts_with('/') {
+                                                    navigate(&route, NavigateOptions::default());
+                                                } else if let Some(window) = web_sys::window() {
+                                                    let _ = window.location().set_href(&route);
+                                                }
+                                            }
+                                        } else {
+                                            if result == Some("turn") {
+                                                ctx_for_action.chat_proposal.set(
+                                                    value
+                                                        .get("proposal_id")
+                                                        .and_then(Value::as_str)
+                                                        .map(str::to_owned),
+                                                );
+                                            } else if result == Some("decision") {
+                                                ctx_for_action.chat_proposal.set(None);
+                                            }
+                                            ctx_for_action
+                                                .conversation_events
+                                                .update(|count| *count += 1);
+                                        }
+                                    }
+                                    Err((error, problem)) => {
+                                        let text = match problem
+                                            .kind
+                                            .as_deref()
+                                            .filter(|kind| !kind.is_empty())
+                                        {
+                                            Some(kind)
+                                                if !error.to_string().contains(kind) =>
+                                            {
+                                                format!("{error} [{kind}]")
+                                            }
+                                            _ => error.to_string(),
+                                        };
+                                        surface_notice.set(Some(text));
+                                    }
+                                }
+                            });
+                        });
+                        view! {
+                            <SurfaceCanvas
+                                surface_id=surface_id
+                                kind=kind
+                                document=document
+                                back_label=back_label
+                                notice=surface_notice
+                                on_back=on_back
+                                on_action=on_action
+                            />
+                        }
+                        .into_any()
+                    }
+                    _ => {}
+                }
+            }
+            view! { <DestinationRoutes/> }.into_any()
+        }}
+    }
+}
+
+#[component]
+fn SurfaceCanvas(
+    surface_id: String,
+    kind: String,
+    document: Value,
+    back_label: String,
+    notice: RwSignal<Option<String>>,
+    on_back: Callback<()>,
+    on_action: Callback<SurfaceAction>,
+) -> impl IntoView {
+    view! {
+        <section
+            class="canvas-surface"
+            data-testid="canvas-surface"
+            data-surface-id=surface_id
+        >
+            <header class="canvas-surface-head">
+                <div class="canvas-surface-title">
+                    <span class="pill muted">{kind}</span>
+                    <span class="muted">"Live surface"</span>
+                </div>
+                <button
+                    type="button"
+                    class="btn small"
+                    data-testid="surface-back"
+                    on:click=move |_| on_back.run(())
+                >
+                    {format!("Back to {back_label}")}
+                </button>
+            </header>
+            {move || notice.get().map(|message| view! {
+                <div class="callout warn" role="status" data-testid="surface-notice">
+                    <p>{message}</p>
+                </div>
+            })}
+            <SurfaceView document=document on_action=on_action/>
+        </section>
+    }
+}
+
+/// Every destination route, unchanged; the canvas host mounts this whenever no surface owns
+/// the middle region.
+#[component]
+fn DestinationRoutes() -> impl IntoView {
+    view! {
+        <Routes fallback=|| view! { <p class="muted">"No such page."</p> }>
+            <Route path=path!("/") view=Today/>
+            <Route path=path!("/boards") view=BoardIndex/>
+            <Route path=path!("/board/:board_id") view=BoardScreen/>
+            <Route path=path!("/card/:card_id") view=Cockpit/>
+            <Route path=path!("/runs") view=RunQueue/>
+            <Route path=path!("/approvals") view=Approvals/>
+            <Route path=path!("/modes") view=ModesScreen/>
+            <Route path=path!("/audit") view=AuditScreen/>
+            <Route path=path!("/halt") view=HaltScreen/>
+            <Route path=path!("/runs/:run_id") view=RunDetail/>
+            <Route path=path!("/design/requirements") view=RequirementsScreen/>
+            <Route path=path!("/design/requirements/:id") view=RequirementDetail/>
+            <Route path=path!("/design/models") view=ModelsScreen/>
+            <Route path=path!("/architecture") view=SystemArchitectureScreen/>
+            <Route path=path!("/data") view=DataGovernanceScreen/>
+            <Route path=path!("/design/models/:model_id") view=ModelDetail/>
+            <Route path=path!("/build/processes") view=ProcessesScreen/>
+            <Route path=path!("/build/processes/:process_id") view=ProcessDetail/>
+            <Route path=path!("/build/process-map") view=ProcessMapList/>
+            <Route path=path!("/build/process-map/:map_id") view=ProcessMapDetail/>
+            <Route path=path!("/search") view=SearchScreen/>
+            <Route path=path!("/measure/usage") view=Usage/>
+            <Route path=path!("/spend") view=SpendScreen/>
+            <Route path=path!("/measure/prompt-audit") view=PromptAuditScreen/>
+            <Route path=path!("/recipes") view=RecipesScreen/>
+            <Route path=path!("/evals/benchmarks") view=Benchmarks/>
+            <Route path=path!("/evals/benchmarks/run/:run_id") view=BenchmarkRunDetail/>
+            <Route path=path!("/evals/improvement") view=Improvement/>
+            <Route path=path!("/evals") view=Evals/>
+            <Route path=path!("/evals/:eval_id") view=EvalDetail/>
+            <Route path=path!("/evals/:eval_id/:tab") view=EvalDetail/>
+            <Route path=path!("/settings/members") view=Members/>
+            <Route path=path!("/settings/roles") view=Roles/>
+            <Route path=path!("/settings/services") view=Services/>
+            <Route path=path!("/settings/inference") view=LegacyInferenceRoute/>
+            <Route path=path!("/settings/admin") view=AdminScreen/>
+            <Route path=path!("/copilot") view=CopilotScreen/>
+            <Route path=path!("/procedures") view=ProceduresScreen/>
+            <Route path=path!("/authoring") view=Authoring/>
+            <Route path=path!("/improve") view=Improve/>
+            <Route path=path!("/operations") view=Operations/>
+            <Route path=path!("/platform") view=Platform/>
+            <Route path=path!("/portfolio") view=PortfolioScreen/>
+            <Route path=path!("/portfolio/:programme_id") view=PortfolioScreen/>
+            <Route path=path!("/programme") view=ProgrammeScreen/>
+            <Route path=path!("/organisation") view=OrganisationScreen/>
+            <Route path=path!("/organisation/chart") view=OrgChartScreen/>
+            <Route path=path!("/organisation/raci") view=RaciScreen/>
+            <Route path=path!("/organisation/positions/:id") view=PositionSeatScreen/>
+            <Route path=path!("/jobs") view=JobsScreen/>
+            <Route path=path!("/agents") view=AgentsScreen/>
+            <Route path=path!("/decisions") view=DecisionInboxScreen/>
+            <Route path=path!("/project-types") view=ProjectTypesScreen/>
+            <Route path=path!("/execution") view=ExecutionScreen/>
+            <Route path=path!("/outputs") view=OutputsScreen/>
+            <Route path=path!("/projects") view=ProjectsIndex/>
+            <Route path=path!("/projects/:project_id") view=ProjectWorkspace/>
+            <Route path=path!("/plan") view=PlanScreen/>
+            <Route path=path!("/risks") view=RisksScreen/>
+            <Route path=path!("/governance") view=GovernanceScreen/>
+            <Route path=path!("/meetings") view=MeetingsScreen/>
+            <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
+            <Route path=path!("/validation") view=ValidationScreen/>
+            <Route path=path!("/proofs") view=ProofsScreen/>
+            <Route path=path!("/metering") view=Metering/>
+            <Route path=path!("/tools") view=Tools/>
+            <Route path=path!("/storyboards") view=Storyboards/>
+            <Route path=path!("/storyboards/:id") view=StoryboardReview/>
+            <Route path=path!("/studio") view=StudioScreen/>
+            // M5V W4: the video editor is nested under the bench (`/studio/edit/:card_id`),
+            // a one-line deviation from the design's `/studio/:card_id` because the
+            // two-segment `:tool` bench already owns `/studio/<slug>`.
+            <Route path=path!("/studio/edit/:card_id") view=StudioEditorScreen/>
+            <Route path=path!("/studio/:tool") view=StudioScreen/>
+            <Route path=path!("/design/adm") view=ArchitectureScreen/>
+            <Route path=path!("/documents") view=DocumentsScreen/>
+            <Route path=path!("/review") view=ReviewScreen/>
+            <Route path=path!("/knowledge") view=KnowledgeScreen/>
+            <Route path=path!("/knowledge/sources") view=KnowledgeScreen/>
+            <Route path=path!("/knowledge/memory") view=KnowledgeScreen/>
+            <Route path=path!("/measure") view=MeasureScreen/>
+            <Route path=path!("/feedback") view=FeedbackScreen/>
+        </Routes>
     }
 }
 
@@ -390,6 +599,17 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 <span>{move || destination_label(&pathname.get())}</span>
             </div>
             <div class="top-actions">
+                <button
+                    type="button"
+                    class="icon-button rail-toggle"
+                    data-testid="chat-rail-toggle"
+                    aria-label="Toggle chat rail"
+                    aria-controls="chat-rail"
+                    aria-expanded=move || ctx.rail_open.get().to_string()
+                    on:click=move |_| ctx.rail_open.update(|open| *open = !*open)
+                >
+                    "Chat"
+                </button>
                 {move || ctx.config.get().and_then(|c| c.game_url).filter(|url| !url.trim().is_empty()).map(|url| view! {
                     <a class="search-button" href=url target="_blank" rel="noopener" data-testid="game-link">"Gemba Walk"</a>
                 })}
