@@ -76,7 +76,7 @@ from a typed `unavailable`.
 |---|---|---|---|---|
 | `research.repo_snapshot` | Internal — GitHub transport | repo, ref, path globs over the registers and templates | resolved commit sha + `{path, blob_sha}` entries | typed `unavailable` on missing ref or auth |
 | `research.repo_read` | Internal — GitHub transport | repo, commit sha, path | path, blob sha, content, content hash | typed `not_found`; refused outside the allow-list |
-| `research.book_query` | Internal — strata-rag | query, `source_ids`, `leaf_ids`, `top_k`, tenant | hits with `title`, `source`, `page_start`, `page_end`, `text` | typed `unavailable` when unconfigured; empty result is distinct from unavailable |
+| `research.book_query` | Retired (owner ruling 2026-12-07) | query, `source_ids`, `leaf_ids`, `top_k` | never `found`; typed `unavailable` naming the retirement | registered for wire compatibility and fails closed; never queries the shelf; absent from the researcher tool surface |
 | `research.media_search` | External-with-bearer if the live header contract allows, otherwise internal | query, limit | media items | typed `unavailable` on missing token / 401 |
 | `research.media_transcript` | Internal, or deferred behind #1674 | item id | transcript text | typed `unavailable`, never a fabricated transcript |
 | `research.papers_search` | Internal — literature provider | query | literature hits | typed `unavailable` when the provider URL is empty — never an empty result |
@@ -87,12 +87,15 @@ Design decisions:
 
 - **Pinned refs.** `repo_snapshot` resolves a branch to a sha with `branch_head` and lists the tree;
   `repo_read` reads at the sha, never at a mutable branch, so a dossier names the exact bytes it was
-  produced from. The registers this reads are `docs/blog/sources.toml`, `docs/blog/books.toml`,
-  `docs/blog/taxonomy.json`, `docs/blog/templates/article.html`, `docs/blog/BACKLOG.md` and
-  `docs/blog/role-map.md`.
-- **Book query is internal.** `HandlerRef::External` cannot set the `X-Tenant-Id` header the strata
-  shelf requires (`research.py:285`), so the action is internal and the tenant comes from the caller's
-  tenancy, not from a header the caller forges.
+  produced from. The allow-list is the documented public `docs/` subtree (which includes the six
+  registers `docs/blog/sources.toml`, `docs/blog/books.toml`, `docs/blog/taxonomy.json`,
+  `docs/blog/templates/article.html`, `docs/blog/BACKLOG.md` and `docs/blog/role-map.md`); paths are
+  safe repository-relative paths, traversal is refused, and `repo_snapshot` applies the same
+  allow-list to caller patterns. Tenant-scoped GitHub tokens remain the only credential.
+- **Book query is retired.** By the owner ruling of 2026-12-07, book claims cite captured published
+  secondary sources instead of the shelf. `research.book_query` stays registered and returns a typed
+  `unavailable` naming the retirement without contacting strata-rag, and it is absent from the
+  researcher tool surface (R07); researchers capture secondary sources with `research.web_capture`.
 - **Media.** `media_search` is external-with-bearer only if the live service header contract keeps
   accepting the engine's bearer (#688); otherwise it is internal. `media_transcript` is an internal
   read or a typed `unavailable` until #1674 lands body-carrying POST reads or `HandlerRef` gains path
@@ -144,7 +147,7 @@ Owned by B03 (each is one `ActionSpec` in `crates/actions/src/integrations/resea
 
 1. `research.repo_snapshot` — internal; GitHub `branch_head` + `tree`.
 2. `research.repo_read` — internal; GitHub blob read at a pinned sha (transport method added).
-3. `research.book_query` — internal; strata-rag `POST /api/query`, Bearer + `X-Tenant-Id`, page spans.
+3. `research.book_query` — retired (owner ruling 2026-12-07); registered fail-closed action returns typed `unavailable` (`book_query retired`) and never queries strata-rag.
 4. `research.media_search` — external-with-bearer if the live contract allows, else internal;
    media-discovery `POST /api/search`.
 5. `research.media_transcript` — internal, or typed `unavailable` until #1674.
@@ -180,17 +183,17 @@ Feature: Research and evidence acquisition as builtin conveyor actions
 
   @verify=B03.2
   Scenario: A file is read at a pinned sha, never at a moving branch
-    Given a repository, a commit sha and a path under the research allow-list
+    Given a repository, a commit sha and a path under the docs allow-list
     When research.repo_read is invoked
     Then the result carries the content, its blob sha and a content hash
-    And a path outside the allow-list is refused, and a missing path is a typed not-found
+    And a path outside docs/ or with traversal segments is refused, and a missing path is a typed not-found
 
   @verify=B03.3
-  Scenario: A book query returns page spans under the caller's tenancy
-    Given strata-rag is configured with a bearer, a tenant and the books leaf
-    When research.book_query is invoked with a question and an edition id
-    Then every hit carries title, source, page_start and page_end
-    And the action is internal, so an external caller cannot supply the tenant header
+  Scenario: The retired book query fails closed
+    Given the retired research.book_query action
+    When it is invoked with a question
+    Then the result is a typed unavailable naming book_query retired
+    And no book shelf request is made
 
   @verify=B03.4
   Scenario: Media search returns items or a typed unavailability
@@ -230,7 +233,7 @@ Feature: Research and evidence acquisition as builtin conveyor actions
 
 Verify: B03.1 — `cargo nextest -p conveyor-actions --test research_evidence b03_1_repo_snapshot_pins`
 Verify: B03.2 — `cargo nextest -p conveyor-actions --test research_evidence b03_2_repo_read_pins_sha`
-Verify: B03.3 — `cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_page_spans`
+Verify: B03.3 — `cargo nextest -p conveyor-actions --test research_evidence b03_3_book_query_returns_retired_unavailable`
 Verify: B03.4 — `cargo nextest -p conveyor-actions --test research_evidence b03_4_media_search_unavailable`
 Verify: B03.5 — `cargo nextest -p conveyor-actions --test research_evidence b03_5_media_transcript_typed`
 Verify: B03.6 — `cargo nextest -p conveyor-actions --test research_evidence b03_6_papers_fail_closed`
@@ -239,8 +242,7 @@ Verify: B03.8 — `cargo nextest -p conveyor-actions --test research_evidence b0
 
 ## Reuse sources
 
-- `nonagentic_homepage/scripts/research.py:262` `book` — the page-span query shape (`page_start` /
-  `page_end`) is the contract `research.book_query` must return.
+- `nonagentic_homepage/scripts/research.py:262` `book` — retired by the owner ruling of 2026-12-07; kept only as the historical page-span shape.
 - `nonagentic_homepage/scripts/research.py:216` `media` — the search then transcript endpoint
   sequence reused for `research.media_search` and `research.media_transcript`.
 - `nonagentic_homepage/scripts/research.py:179` `web` — the static-capture-then-store flow reused by

@@ -18,9 +18,10 @@
 //! the one `blog.dossier_merge` runs once, after the loop, so a later stage has a single dossier
 //! reference. The engine is serial: this is context isolation, not parallel research.
 
+use conveyor_blog::model_output::{ModelJsonError, extract_json};
 use conveyor_domain::research_evidence::{
-    ArtifactLookupIn, BookQueryIn, MediaSearchIn, MediaTranscriptIn, PapersSearchIn, RepoReadIn,
-    RepoSnapshotIn, WebCaptureIn,
+    ArtifactLookupIn, MediaSearchIn, MediaTranscriptIn, PapersSearchIn, RepoReadIn, RepoSnapshotIn,
+    WebCaptureIn,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -35,12 +36,13 @@ pub const WORKFLOW_KEY: &str = "blog.research";
 /// The most items one plan may carry (also the loop's `max_iterations`).
 pub const RESEARCH_ITEM_CAP: u32 = 8;
 
-/// The eight B03 actions that are the researcher's whole tool surface. R07 binds them; it does not
-/// implement them (`crates/actions/src/integrations/research_evidence.rs`).
-pub const RESEARCH_TOOLS: [&str; 8] = [
+/// The seven active B03 actions that are the researcher's whole tool surface. The retired
+/// `research.book_query` action is deliberately absent: owner ruling 2026-12-07 retires the book
+/// shelf route and every book claim cites a captured published secondary source. R07 binds these
+/// actions; it does not implement them (`crates/actions/src/integrations/research_evidence.rs`).
+pub const RESEARCH_TOOLS: [&str; 7] = [
     "research.repo_snapshot",
     "research.repo_read",
-    "research.book_query",
     "research.media_search",
     "research.media_transcript",
     "research.papers_search",
@@ -49,7 +51,7 @@ pub const RESEARCH_TOOLS: [&str; 8] = [
 ];
 
 /// The researcher's system instruction.
-pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Return one JSON research reference: {\"source_id\": string, \"kind\": \"secondary\", \"capture\": {\"document_id\": string, \"url\": string}, \"claims\": [{\"text\": string, \"locator\": string}], and, when applicable, \"artefacts\": [{\"claim\": string, \"kind\": one of repo_path|pull_request|migration|metric|deployment, \"ref\": string, \"date\": \"YYYY-MM-DD\"}] and \"open_questions\": [string]}. The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.";
+pub const RESEARCHER_SYSTEM: &str = "You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source's capture; never query a retired book shelf. Return one JSON research reference: {\"source_id\": string, \"kind\": \"secondary\", \"capture\": {\"document_id\": string, \"url\": string}, \"claims\": [{\"text\": string, \"locator\": string}], and, when applicable, \"artefacts\": [{\"claim\": string, \"kind\": one of repo_path|pull_request|migration|metric|deployment, \"ref\": string, \"date\": \"YYYY-MM-DD\"}] and \"open_questions\": [string]}. The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source's claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.";
 /// The researcher's user prompt: it binds exactly this iteration's item.
 pub const RESEARCHER_USER: &str = "Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `capture` ({\"document_id\", \"url\"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.";
 
@@ -152,7 +154,7 @@ impl ResearchPlanResult {
     }
 }
 
-/// Whether `name` is one of the eight research tools (the researcher's whole surface).
+/// Whether `name` is one of the seven active research tools (the researcher's whole surface).
 pub fn research_tool_permitted(name: &str) -> bool {
     RESEARCH_TOOLS.contains(&name)
 }
@@ -272,21 +274,26 @@ fn refuse(index: usize, detail: String) -> Refusal {
 
 /// Flatten the loop's collected outputs into one ordered list of research references.
 ///
-/// A real loop output is `{"output": "<model text>"}`, where the model text is JSON. For each item,
-/// take `item["output"]` (or the item itself when there is no wrapper), parse a JSON string with
-/// `serde_json::from_str`, and accept an object or an array of objects, flattening in iteration
-/// order. Anything else is [`Refusal`] `invalid_research_item` naming the iteration index — never a
-/// silent drop and never a non-object passed downstream.
+/// A real loop output is `{"output": "<model text>"}`, where the model text may be pure JSON, a
+/// fenced `json`/unlabelled block, or prose around one object or array of objects (incidental
+/// citations ignored). For each item, take `item["output"]` (or the item itself when there is no
+/// wrapper), extract the JSON value with the shared strict extractor
+/// (`conveyor_blog::model_output::extract_json`), and accept an object or an array of objects,
+/// flattening in iteration order. Anything else is [`Refusal`] `invalid_research_item` naming the
+/// iteration index — never a silent drop and never a non-object passed downstream.
 pub fn compose_research(items: &[Value]) -> Result<Vec<Value>, Refusal> {
     let mut research = Vec::new();
     for (index, item) in items.iter().enumerate() {
         let inner = item.get("output").unwrap_or(item);
         let parsed = match inner {
-            Value::String(text) => serde_json::from_str::<Value>(text).map_err(|error| {
-                refuse(
-                    index,
-                    format!("research item {index} is not valid JSON: {error}"),
-                )
+            Value::String(text) => extract_json(text).map_err(|error| {
+                let detail = match error {
+                    ModelJsonError::NotStructured | ModelJsonError::NotObject => {
+                        format!("research item {index} is not a JSON object or an array of objects")
+                    }
+                    other => format!("research item {index} is not valid JSON: {other}"),
+                };
+                refuse(index, detail)
             })?,
             other => other.clone(),
         };
@@ -328,20 +335,19 @@ fn tool_parameters(name: &str) -> Value {
     let schema = match name {
         "research.repo_snapshot" => schemars::schema_for!(RepoSnapshotIn),
         "research.repo_read" => schemars::schema_for!(RepoReadIn),
-        "research.book_query" => schemars::schema_for!(BookQueryIn),
         "research.media_search" => schemars::schema_for!(MediaSearchIn),
         "research.media_transcript" => schemars::schema_for!(MediaTranscriptIn),
         "research.papers_search" => schemars::schema_for!(PapersSearchIn),
         "research.web_capture" => schemars::schema_for!(WebCaptureIn),
         "research.artifact_lookup" => schemars::schema_for!(ArtifactLookupIn),
-        other => unreachable!("{other:?} is not one of the eight research tools"),
+        other => unreachable!("{other:?} is not one of the seven active research tools"),
     };
     serde_json::to_value(schema).expect("a JSON schema serialises")
 }
 
 /// One function-tool schema entry, as the model API expects it. The closed parameters are B03's,
-/// projected from the shared domain types; this binds the eight names as the surface (R07.4 pins
-/// the refusing gate).
+/// projected from the shared domain types; this binds the seven active names as the surface
+/// (R07.4 pins the refusing gate).
 fn tool_entry(name: &str) -> Value {
     json!({
         "type": "function",
@@ -352,7 +358,7 @@ fn tool_entry(name: &str) -> Value {
     })
 }
 
-/// The researcher's `tools` array: exactly the eight [`RESEARCH_TOOLS`] function schemas.
+/// The researcher's `tools` array: exactly the seven active [`RESEARCH_TOOLS`] function schemas.
 pub fn researcher_tools() -> Vec<Value> {
     RESEARCH_TOOLS.iter().map(|name| tool_entry(name)).collect()
 }

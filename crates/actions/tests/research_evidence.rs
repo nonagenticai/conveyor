@@ -16,11 +16,10 @@ use axum::extract::{Request, State};
 use axum::response::{IntoResponse, Response};
 use conveyor_actions::integrations::github::{GitHub, RepoRef};
 use conveyor_actions::integrations::research_evidence::{
-    ArtifactKind, ArtifactLookupIn, BookQueryIn, CaptureResult, artifact_lookup, book_query,
-    capture_document_id, capture_static, document_from_capture, media_search, media_transcript,
-    papers_search, repo_read, repo_snapshot, research_http,
+    ArtifactKind, ArtifactLookupIn, BOOK_QUERY_RETIRED, BookQueryIn, CaptureResult,
+    artifact_lookup, book_query, capture_document_id, capture_static, document_from_capture,
+    media_search, media_transcript, papers_search, repo_read, repo_snapshot, research_http,
 };
-use conveyor_actions::integrations::strata::{RAG_URL_ENV, Strata};
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -120,6 +119,26 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
         tokio::time::sleep(Duration::from_millis(400)).await;
     }
 
+    // HTTP 200 responses whose body is not a JSON object: an HTML challenge page and a JSON array.
+    if method == "POST" && path == "/api/scrape/url" {
+        let requested = body.get("url").and_then(Value::as_str).unwrap_or_default();
+        if requested.contains("unreadable-html") {
+            return (
+                axum::http::StatusCode::OK,
+                [(axum::http::header::CONTENT_TYPE, "text/html")],
+                "<html><body>Cloudflare challenge</body></html>",
+            )
+                .into_response();
+        }
+        if requested.contains("unreadable-array") {
+            return (
+                axum::http::StatusCode::OK,
+                axum::Json(json!(["not", "an", "object"])),
+            )
+                .into_response();
+        }
+    }
+
     let (status, value) = respond(&method, &path, &authorization, &body);
     (status, axum::Json(value)).into_response()
 }
@@ -145,6 +164,8 @@ fn respond(
                 "tree": [
                     {"path": "docs/blog/sources.toml", "type": "blob", "sha": "blob-sources"},
                     {"path": "docs/blog/books.toml", "type": "blob", "sha": "blob-books"},
+                    {"path": "docs/SPEC_V2.md", "type": "blob", "sha": "blob-spec"},
+                    {"path": "docs/design/GEMBA-WALK-PRESENCE.md", "type": "blob", "sha": "blob-presence"},
                     {"path": "src/main.rs", "type": "blob", "sha": "blob-main"}
                 ]
             }),
@@ -158,6 +179,28 @@ fn respond(
                 "encoding": "base64",
                 // base64("# sources\n")
                 "content": "IyBzb3VyY2VzCg=="
+            }),
+        ),
+        ("GET", "/repos/o/r/contents/docs/SPEC_V2.md") => (
+            ok,
+            json!({
+                "type": "file",
+                "path": "docs/SPEC_V2.md",
+                "sha": "blob-spec",
+                "encoding": "base64",
+                // base64("# spec\n")
+                "content": "IyBzcGVjCg=="
+            }),
+        ),
+        ("GET", "/repos/o/r/contents/docs/design/GEMBA-WALK-PRESENCE.md") => (
+            ok,
+            json!({
+                "type": "file",
+                "path": "docs/design/GEMBA-WALK-PRESENCE.md",
+                "sha": "blob-presence",
+                "encoding": "base64",
+                // base64("# presence\n")
+                "content": "IyBwcmVzZW5jZQo="
             }),
         ),
         ("GET", "/repos/o/r/contents/docs/blog/missing.toml") => {
@@ -387,82 +430,177 @@ async fn b03_2_repo_read_pins_sha() {
         "a path outside the allow-list is never read"
     );
 
+    let traversal =
+        serde_json::to_value(repo_read(&github, &repo(), SHA, "docs/blog/../secrets").await)
+            .expect("json");
+    assert_eq!(traversal["status"], "refused");
+    assert!(
+        stub.recorded()
+            .iter()
+            .all(|request| !request.path.contains("secrets")),
+        "a traversal path is never read: {:?}",
+        stub.recorded()
+    );
+
     let missing =
         serde_json::to_value(repo_read(&github, &repo(), SHA, "docs/blog/missing.toml").await)
             .expect("json");
     assert_eq!(missing["status"], "not_found");
 }
 
-// ── B03.3 ───────────────────────────────────────────────────────────────────────────────────
-
-/// `@verify=B03.3` — every book hit carries title, source and a page span; the query is sent under
-/// the caller's tenancy, and the input cannot name a tenant (so a caller cannot forge the header).
+/// `@verify=BLR.10` — the research allow-list covers the documented public `docs/` subtree, so
+/// `docs/SPEC_V2.md` and `docs/design/GEMBA-WALK-PRESENCE.md` read at the pinned commit with their
+/// blob SHA and content hash, while a path outside `docs/` is refused before any GitHub call.
 #[tokio::test]
-async fn b03_3_book_query_page_spans() {
+async fn repo_read_allows_public_docs_and_refuses_outside_paths() {
     let (stub, base) = start().await;
-    let strata = Strata::from_lookup(|key| match key {
-        RAG_URL_ENV => Some(base.clone()),
-        _ => None,
-    })
-    .expect("strata");
-    let tenant = tenant();
+    let github = GitHub::with_api("token", &base).expect("github");
 
-    let found = serde_json::to_value(
-        book_query(
-            &strata,
-            "tenant-token",
-            tenant,
-            "the question",
-            &["edition-1".to_owned()],
-            &[],
-            4,
-        )
-        .await,
+    let spec = serde_json::to_value(repo_read(&github, &repo(), SHA, "docs/SPEC_V2.md").await)
+        .expect("json");
+    assert_eq!(spec["status"], "found");
+    assert_eq!(spec["path"], "docs/SPEC_V2.md");
+    assert_eq!(spec["blob_sha"], "blob-spec");
+    assert_eq!(spec["content"], "# spec\n");
+    assert_eq!(
+        spec["content_sha256"],
+        conveyor_actions::spec::sha256_hex(b"# spec\n")
+    );
+
+    let presence = serde_json::to_value(
+        repo_read(&github, &repo(), SHA, "docs/design/GEMBA-WALK-PRESENCE.md").await,
     )
     .expect("json");
-    assert_eq!(found["status"], "found");
-    let hits = found["hits"].as_array().expect("hits");
-    assert_eq!(hits.len(), 2);
-    for hit in hits {
-        assert!(hit.get("title").is_some(), "a hit carries its title: {hit}");
+    assert_eq!(presence["status"], "found");
+    assert_eq!(presence["path"], "docs/design/GEMBA-WALK-PRESENCE.md");
+    assert_eq!(presence["blob_sha"], "blob-presence");
+    assert_eq!(presence["content"], "# presence\n");
+    assert_eq!(
+        presence["content_sha256"],
+        conveyor_actions::spec::sha256_hex(b"# presence\n")
+    );
+
+    let refused =
+        serde_json::to_value(repo_read(&github, &repo(), SHA, "src/main.rs").await).expect("json");
+    assert_eq!(refused["status"], "refused");
+    assert!(
+        refused["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("allow-list") && reason.contains("docs/")),
+        "{refused}"
+    );
+    assert!(
+        stub.find("GET", "/repos/o/r/contents/src/main.rs")
+            .is_none(),
+        "a path outside docs/ is never read"
+    );
+}
+
+/// `@verify=BLR.11` — a traversal, absolute, backslash or dot/empty-segment path is refused before
+/// any GitHub request; the prefix check cannot be widened by `..`.
+#[tokio::test]
+async fn repo_read_refuses_path_traversal() {
+    let (stub, base) = start().await;
+    let github = GitHub::with_api("token", &base).expect("github");
+
+    for path in [
+        "docs/blog/../secrets",
+        "docs/../.env",
+        "docs/design/../../src/main.rs",
+        "/etc/passwd",
+        "/docs/SPEC_V2.md",
+        "docs//SPEC_V2.md",
+        "docs/./SPEC_V2.md",
+        "docs\\SPEC_V2.md",
+        "docs/blog/",
+        "",
+    ] {
+        let refused =
+            serde_json::to_value(repo_read(&github, &repo(), SHA, path).await).expect("json");
+        assert_eq!(refused["status"], "refused", "path {path:?}: {refused}");
+        assert_eq!(refused["path"], path);
         assert!(
-            hit.get("source").is_some(),
-            "a hit carries its source: {hit}"
-        );
-        assert!(
-            hit.get("page_start").is_some(),
-            "a hit carries its page_start: {hit}"
-        );
-        assert!(
-            hit.get("page_end").is_some(),
-            "a hit carries its page_end: {hit}"
+            refused["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("allow-list")),
+            "path {path:?}: {refused}"
         );
     }
-    assert_eq!(hits[0]["page_start"], 12);
-    assert_eq!(hits[0]["page_end"], 14);
-    assert_eq!(hits[1]["page_start"], 3);
-
-    let query = stub.find("POST", "/api/query").expect("a strata query");
-    assert_eq!(
-        query.tenant,
-        tenant.to_string(),
-        "the action sets X-Tenant-Id from the caller's tenancy"
+    assert!(
+        stub.recorded().is_empty(),
+        "no refused path reaches GitHub: {:?}",
+        stub.recorded()
     );
-    assert_eq!(query.body["source_ids"][0], "edition-1");
+}
+
+/// `@verify=BLR.12` — `repo_snapshot` applies the same `docs/` allow-list to caller patterns and
+/// never lists a path `repo_read` would refuse.
+#[tokio::test]
+async fn repo_snapshot_applies_the_read_allow_list() {
+    let (_stub, base) = start().await;
+    let github = GitHub::with_api("token", &base).expect("github");
+
+    let design = serde_json::to_value(
+        repo_snapshot(&github, &repo(), "main", &["docs/design/*".to_owned()]).await,
+    )
+    .expect("json");
+    assert_eq!(design["status"], "found");
+    let entries = design["entries"].as_array().expect("entries");
+    assert_eq!(entries.len(), 1, "{design}");
+    assert_eq!(entries[0]["path"], "docs/design/GEMBA-WALK-PRESENCE.md");
+    assert_eq!(entries[0]["blob_sha"], "blob-presence");
+
+    let src =
+        serde_json::to_value(repo_snapshot(&github, &repo(), "main", &["src/*".to_owned()]).await)
+            .expect("json");
+    assert_eq!(src["status"], "found");
+    assert!(
+        src["entries"].as_array().expect("entries").is_empty(),
+        "caller patterns cannot list paths outside docs/: {src}"
+    );
+
+    let all =
+        serde_json::to_value(repo_snapshot(&github, &repo(), "main", &["*".to_owned()]).await)
+            .expect("json");
+    let paths: Vec<&str> = all["entries"]
+        .as_array()
+        .expect("entries")
+        .iter()
+        .filter_map(|entry| entry["path"].as_str())
+        .collect();
+    assert!(
+        paths.iter().all(|path| path.starts_with("docs/")),
+        "only docs entries are listed: {paths:?}"
+    );
+    assert!(
+        !paths.contains(&"src/main.rs"),
+        "src/main.rs is outside the allow-list: {paths:?}"
+    );
+}
+
+// ── B03.3 ───────────────────────────────────────────────────────────────────────────────────
+
+/// `@verify=B03.3` — `research.book_query` is retired (owner ruling 2026-12-07): the action fails
+/// closed with a typed `unavailable` naming the retirement, never an empty hit list, and the
+/// closed input still refuses a forged tenant field.
+#[test]
+fn b03_3_book_query_returns_retired_unavailable() {
+    let out = serde_json::to_value(book_query()).expect("json");
+    assert_eq!(out["status"], "unavailable");
+    let reason = out["reason"].as_str().expect("the retirement reason");
+    assert_eq!(reason, BOOK_QUERY_RETIRED);
+    assert!(
+        reason.contains("book_query retired"),
+        "the reason names the retired tool: {reason}"
+    );
+    assert!(
+        reason.contains("secondary") && reason.contains("research.web_capture"),
+        "the reason names the secondary-capture route: {reason}"
+    );
+    assert!(out.get("hits").is_none(), "not an empty hit list: {out}");
     // An external caller cannot supply the tenant: the closed input refuses the field.
     assert!(
         serde_json::from_value::<BookQueryIn>(json!({"query": "q", "tenant": "forged"})).is_err()
-    );
-
-    // A wrong-shaped `results` member is a typed absence, never a Found with no hits.
-    let malformed = serde_json::to_value(
-        book_query(&strata, "tenant-token", tenant, "malformed", &[], &[], 4).await,
-    )
-    .expect("json");
-    assert_eq!(malformed["status"], "unavailable");
-    assert!(
-        malformed.get("hits").is_none(),
-        "not an empty hit list: {malformed}"
     );
 }
 
@@ -805,4 +943,40 @@ async fn web_capture_reports_hash_and_fetched_at() {
     assert_eq!(second.body["output"]["fetched_at"], json!(fetched_at));
     assert_eq!(second.body["output"]["text_sha256"], json!(expected));
     support::unset_env("CONVEYOR_EXTERNAL_WEBSCRAPER_URL");
+}
+
+// ── BLR.8 ────────────────────────────────────────────────────────────────────────────────────
+
+/// `@verify=BLR.8` — an HTTP 200 whose body is not a JSON object (an HTML challenge page or a
+/// JSON array) is a typed unreadable response, never the misleading "no static text / may need
+/// JavaScript" reason.
+#[tokio::test]
+async fn web_capture_refuses_an_unreadable_response() {
+    let (_stub, base) = start().await;
+    let http = research_http(Duration::from_secs(5));
+
+    for url in [
+        "https://example.test/unreadable-html",
+        "https://example.test/unreadable-array",
+    ] {
+        match capture_static(&http, &base, url).await {
+            CaptureResult::Unavailable { reason } => {
+                assert!(
+                    reason.contains("unreadable response"),
+                    "the reason names the unreadable response: {reason}"
+                );
+                assert!(
+                    reason.contains("not a JSON object"),
+                    "the reason names the body shape: {reason}"
+                );
+                assert!(
+                    !reason.contains("JavaScript") && !reason.contains("static text"),
+                    "an unreadable body is not misclassified as JS-only: {reason}"
+                );
+            }
+            CaptureResult::Captured(_) => {
+                panic!("an unreadable response must not be captured: {url}")
+            }
+        }
+    }
 }

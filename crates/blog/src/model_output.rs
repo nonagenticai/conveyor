@@ -1,0 +1,211 @@
+#![forbid(unsafe_code)]
+//! Strict extraction of one JSON value from local-LLM model text.
+//!
+//! Local models wrap a JSON answer in prose or a fenced markdown block, and prose often carries
+//! bracketed citations such as `[1]`. This is the one shared extractor every blog model-output
+//! consumer uses; it accepts pure JSON, a fenced `json`/unlabelled block, or one unambiguous JSON
+//! object (or array of objects) surrounded by prose while ignoring incidental prose JSON. It never
+//! recovers a nested fragment from malformed outer JSON and never returns a scalar as the answer.
+
+use serde_json::Value;
+
+/// Why model text did not yield one structured JSON value (an object or an array of objects).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ModelJsonError {
+    /// No balanced JSON object or array exists in the text.
+    #[error("no JSON object or array found in the model output")]
+    Missing,
+    /// A JSON-looking candidate did not parse.
+    #[error("the JSON text is malformed: {0}")]
+    Malformed(String),
+    /// The JSON found was a scalar or an array of non-objects.
+    #[error("the JSON is not a JSON object or an array of objects")]
+    NotStructured,
+    /// The extracted structured value was an array of objects where an object was required.
+    #[error("the JSON value is not a JSON object")]
+    NotObject,
+    /// More than one structured JSON candidate was present, so the answer is ambiguous.
+    #[error("found more than one candidate JSON value in the model output")]
+    Ambiguous,
+}
+
+/// Whether `value` is a shape a model answer may carry: an object, or a non-empty array of objects.
+fn is_structured(value: &Value) -> bool {
+    match value {
+        Value::Object(_) => true,
+        Value::Array(items) => !items.is_empty() && items.iter().all(Value::is_object),
+        _ => false,
+    }
+}
+
+/// The bodies of fenced markdown code blocks tagged `json` or with no language tag.
+fn fenced_json_blocks(text: &str) -> Vec<&str> {
+    let mut blocks = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("```") {
+        let after = &rest[start + 3..];
+        let Some(end) = after.find("```") else {
+            break;
+        };
+        let inner = &after[..end];
+        let trimmed = inner.trim_start();
+        if trimmed.is_empty() {
+            blocks.push("");
+        } else {
+            let (tag, rest_body) = match trimmed.find(char::is_whitespace) {
+                Some(pos) => (&trimmed[..pos], trimmed[pos..].trim()),
+                None => (trimmed, ""),
+            };
+            let tag_like = tag
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '+'));
+            if tag_like {
+                // A language tag: accept `json` (either case) and nothing else.
+                if tag.eq_ignore_ascii_case("json") {
+                    blocks.push(rest_body);
+                }
+            } else {
+                // No language tag: the fence body starts with the JSON itself.
+                blocks.push(trimmed.trim_end());
+            }
+        }
+        rest = &after[end + 3..];
+    }
+    blocks
+}
+
+/// The index of the closing brace/bracket for a JSON value starting at `start`.
+fn json_value_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let mut closers: Vec<u8> = Vec::new();
+    let mut in_string = false;
+    let mut escaped = false;
+    for (offset, &byte) in bytes[start..].iter().enumerate() {
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+            }
+            continue;
+        }
+        match byte {
+            b'"' => in_string = true,
+            b'{' => closers.push(b'}'),
+            b'[' => closers.push(b']'),
+            b'}' | b']' => {
+                if closers.pop() != Some(byte) {
+                    return None;
+                }
+                if closers.is_empty() {
+                    return Some(start + offset);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Every balanced `{...}`/`[...]` candidate in the text, including candidates surrounded by prose.
+fn json_slices(text: &str) -> Vec<&str> {
+    let bytes = text.as_bytes();
+    let mut slices = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        if matches!(bytes[index], b'{' | b'[') {
+            // An opener with no matching closer is malformed outer JSON; do not descend inside it
+            // to recover a nested fragment as if it were the whole answer.
+            let Some(end) = json_value_end(bytes, index) else {
+                break;
+            };
+            slices.push(&text[index..=end]);
+            index = end + 1;
+        } else {
+            index += 1;
+        }
+    }
+    slices
+}
+
+/// One unambiguous structured candidate; more than one is ambiguous.
+fn select_candidate(mut candidates: Vec<Value>) -> Result<Value, ModelJsonError> {
+    match candidates.len() {
+        0 => Err(ModelJsonError::Missing),
+        1 => Ok(candidates.pop().expect("one candidate")),
+        _ => Err(ModelJsonError::Ambiguous),
+    }
+}
+
+/// Extract one structured JSON value (an object or a non-empty array of objects) from model text.
+///
+/// Supported wrappers, in precedence order: pure JSON; a fenced `json` or unlabelled block; one
+/// balanced JSON object/array of objects in prose (incidental citations such as `[1]` are
+/// ignored). Malformed, ambiguous, scalar and non-object candidates are typed errors.
+pub fn extract_json(text: &str) -> Result<Value, ModelJsonError> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err(ModelJsonError::Missing);
+    }
+    if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
+        return if is_structured(&value) {
+            Ok(value)
+        } else {
+            Err(ModelJsonError::NotStructured)
+        };
+    }
+
+    let mut fenced_values = Vec::new();
+    let mut fenced_error: Option<String> = None;
+    let mut non_structured = false;
+    for block in fenced_json_blocks(trimmed) {
+        if block.is_empty() {
+            continue;
+        }
+        match serde_json::from_str::<Value>(block) {
+            Ok(value) if is_structured(&value) => fenced_values.push(value),
+            Ok(_) => non_structured = true,
+            Err(error) => {
+                if fenced_error.is_none() {
+                    fenced_error = Some(error.to_string());
+                }
+            }
+        }
+    }
+    if !fenced_values.is_empty() {
+        return select_candidate(fenced_values);
+    }
+
+    let mut surrounding_values = Vec::new();
+    let mut malformed: Option<String> = None;
+    for slice in json_slices(trimmed) {
+        match serde_json::from_str::<Value>(slice) {
+            Ok(value) if is_structured(&value) => surrounding_values.push(value),
+            Ok(_) => non_structured = true,
+            Err(error) => {
+                if malformed.is_none() {
+                    malformed = Some(error.to_string());
+                }
+            }
+        }
+    }
+    if !surrounding_values.is_empty() {
+        return select_candidate(surrounding_values);
+    }
+    if non_structured {
+        return Err(ModelJsonError::NotStructured);
+    }
+    if let Some(error) = malformed.or(fenced_error) {
+        return Err(ModelJsonError::Malformed(error));
+    }
+    Err(ModelJsonError::Missing)
+}
+
+/// Extract one JSON object from model text (an array of objects is refused [`ModelJsonError::NotObject`]).
+pub fn extract_json_object(text: &str) -> Result<Value, ModelJsonError> {
+    match extract_json(text)? {
+        value @ Value::Object(_) => Ok(value),
+        _ => Err(ModelJsonError::NotObject),
+    }
+}

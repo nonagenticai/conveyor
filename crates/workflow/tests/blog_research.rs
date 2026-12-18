@@ -314,7 +314,7 @@ fn each_item_binds_its_researcher() {
                 );
             }
         }
-        // The tool surface is exactly the eight research actions.
+        // The tool surface is exactly the seven active research actions.
         let tools = input["tools"].as_array().expect("the tools array");
         let names: Vec<&str> = tools
             .iter()
@@ -323,6 +323,98 @@ fn each_item_binds_its_researcher() {
         for name in RESEARCH_TOOLS {
             assert!(names.contains(&name), "the researcher sees {name}");
             assert!(research_tool_permitted(name));
+        }
+    }
+}
+
+/// @verify=BLR.6 — the researcher's surface exposes the seven active research tools, never the
+/// retired `research.book_query`, and the prompt directs book claims to captured secondary
+/// sources through `research.web_capture`.
+#[test]
+fn researcher_surface_excludes_retired_book_query() {
+    assert_eq!(RESEARCH_TOOLS.len(), 7);
+    assert!(
+        !RESEARCH_TOOLS.contains(&"research.book_query"),
+        "the retired book query must not be injected: {RESEARCH_TOOLS:?}"
+    );
+    assert!(RESEARCH_TOOLS.contains(&"research.web_capture"));
+    assert!(!research_tool_permitted("research.book_query"));
+
+    let tools = conveyor_workflow::blog_research::researcher_tools();
+    let names: Vec<&str> = tools
+        .iter()
+        .filter_map(|tool| tool["function"]["name"].as_str())
+        .collect();
+    assert_eq!(names, RESEARCH_TOOLS.to_vec());
+    assert!(
+        !names.contains(&"research.book_query"),
+        "the serialized tool array excludes the retired tool: {names:?}"
+    );
+
+    let definition = definition();
+    let researcher = definition.node("researcher").expect("the researcher node");
+    let input = researcher
+        .input_template
+        .as_ref()
+        .expect("researcher input");
+    let exposed: Vec<&str> = input["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .filter_map(|tool| tool["function"]["name"].as_str())
+        .collect();
+    assert_eq!(exposed, RESEARCH_TOOLS.to_vec());
+    assert!(!exposed.contains(&"research.book_query"));
+
+    let prompt = input["messages"][0]["content"]
+        .as_str()
+        .expect("the researcher system prompt");
+    assert!(
+        prompt.contains("secondary") && prompt.contains("research.web_capture"),
+        "the prompt directs book claims to captured secondary sources: {prompt}"
+    );
+    assert!(
+        !prompt.contains("research.book_query"),
+        "the prompt must not expose the retired tool: {prompt}"
+    );
+}
+
+/// @verify=BLR.5 — `compose_research` uses the shared strict extractor: fenced, prose-wrapped and
+/// citation-adjacent JSON composes in iteration order, while malformed and non-object items
+/// refuse `invalid_research_item` naming the index.
+#[test]
+fn compose_reuses_the_shared_extractor() {
+    let items = vec![
+        json!({"output": "```json\n{\"source_id\":\"src-01\",\"kind\":\"secondary\"}\n```"}),
+        json!({"output": "As shown in [1], the reference is {\"source_id\":\"src-02\",\"kind\":\"secondary\"}."}),
+        json!({"output": "```\n[{\"source_id\":\"src-03\"},{\"source_id\":\"src-04\"}]\n```"}),
+    ];
+    let research = compose_research(&items).expect("wrapped research composes");
+    let ids: Vec<&str> = research
+        .iter()
+        .filter_map(|entry| entry["source_id"].as_str())
+        .collect();
+    assert_eq!(ids, ["src-01", "src-02", "src-03", "src-04"]);
+
+    for (label, output) in [
+        ("malformed", "```json\n{\"source_id\": }\n```"),
+        ("non-object", "```json\n[\"just a string\", 42]\n```"),
+        ("scalar", "42"),
+        ("prose", "I could not find any usable evidence."),
+    ] {
+        let items = vec![
+            json!({"output": "{\"source_id\":\"ok\"}"}),
+            json!({"output": output}),
+        ];
+        let refusal = compose_research(&items).expect_err("invalid research text must refuse");
+        assert_eq!(refusal.code, "invalid_research_item", "{label}");
+        assert_eq!(refusal.index, 1, "{label}: {}", refusal.detail);
+        if label == "non-object" {
+            assert!(
+                refusal.detail.contains("not a JSON object"),
+                "{label}: {}",
+                refusal.detail
+            );
         }
     }
 }

@@ -9,7 +9,7 @@ R07 owns the research half of BLOG-SPEC §15 step 2 and the §4/§5 evidence dis
 a deterministic plan partitions the brief into at most eight research items, one researcher agent
 runs per item with its own question and only its own candidate sources, and the collected outputs
 merge into one dossier reference. It replaces the single researcher that today reads the whole
-brief in one context. The eight `research.*` operations are B03's contract; R07 binds their
+brief in one context. The seven active `research.*` operations (the retired `research.book_query` is not exposed) are B03's contract; R07 binds their
 schemas to the researcher and does not implement them.
 
 ## Current state
@@ -48,10 +48,11 @@ schemas to the researcher and does not implement them.
   because the loop collects the agent's raw `{"output": "<JSON text>"}` rows; it parses and
   flattens them into the `[ResearchRef]` the merge action's schema accepts, refusing a malformed
   item with its iteration index. The merge runs once, after the loop.
-- The researcher's tool array names exactly the eight B03 actions: `research.repo_snapshot`,
-  `research.repo_read`, `research.book_query`, `research.media_search`,
-  `research.media_transcript`, `research.papers_search`, `research.web_capture`,
-  `research.artifact_lookup`. The implemented schemas are permissive `{"type":"object"}` stubs,
+- The researcher's tool array names the seven active B03 actions: `research.repo_snapshot`,
+  `research.repo_read`, `research.media_search`, `research.media_transcript`,
+  `research.papers_search`, `research.web_capture`, `research.artifact_lookup`. The retired
+  `research.book_query` (owner ruling 2026-12-07) is absent; the prompt directs book claims to
+  captured secondary sources via `research.web_capture`. The implemented schemas are permissive `{"type":"object"}` stubs,
   because the workflow crate cannot depend on `conveyor-actions`; the name gate is proven, the
   argument guidance is not. A shared schema source is an open question below. The agent's tool
   array is the surface; R07.4 pins which gate refuses an action outside it, and the Open
@@ -107,7 +108,7 @@ schemas to the researcher and does not implement them.
 | `crates/actions/tests/blog_evidence.rs` | test (to create) | R07.1, R07.3, R07.4, R07.5 |
 | `crates/workflow/tests/blog_fanout.rs` | test (to create) | R07.2 |
 
-The eight `research.*` action implementations are B03's and are referenced here, not restated.
+The seven active `research.*` action implementations (plus the retired fail-closed book query) are B03's and are referenced here, not restated.
 B08's foreach binding is referenced, not restated. No parallel node is added.
 
 ## Acceptance criteria
@@ -156,7 +157,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
 
 | Edge | Type | What R07 needs |
 |---|---|---|
-| B03 | hard | the eight `research.*` actions and their typed `unavailable` semantics |
+| B03 | hard | the seven active `research.*` actions and their typed `unavailable` semantics |
 | B08 | hard | foreach binding; the loop cannot give each researcher its item without it |
 | B04 | soft | the dossier and per-claim addressing the merge writes into |
 | B05 | downstream | authoring consumes the merged dossier; R07 runs before it |
@@ -166,7 +167,7 @@ Verify: R07.5 — `crates/actions/tests/blog_evidence.rs::claim_cap_split` (to c
 
 ## Out of scope
 
-- Implementing the eight `research.*` actions (B03).
+- Implementing the active `research.*` actions (B03).
 - Typed evidence tables, row/document parity and cross-article queries (R09).
 - Parallel research; the engine is serial and this plan does not add concurrency.
 - The literature provider itself; a missing provider stays a typed `unavailable`.

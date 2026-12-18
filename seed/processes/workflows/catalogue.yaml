@@ -248,7 +248,7 @@ workflows:
                     properties:
                       paths:
                         default: []
-                        description: Exact paths or trailing-`*` prefixes; empty means [`RESEARCH_PATHS`].
+                        description: Exact paths or trailing-`*` prefixes matched inside the research allow-list (`docs/`); empty means [`RESEARCH_PATHS`].
                         items:
                           type: string
                         type: array
@@ -276,7 +276,7 @@ workflows:
                           pin.
                         type: string
                       path:
-                        description: A path under `docs/blog/`.
+                        description: A safely relative path under the research allow-list (`docs/`).
                         type: string
                       repo:
                         description: "`owner/name` or a `github.com` URL."
@@ -286,42 +286,6 @@ workflows:
                     - commit
                     - path
                     title: RepoReadIn
-                    type: object
-                type: function
-              - function:
-                  name: research.book_query
-                  parameters:
-                    "$schema": https://json-schema.org/draft/2020-12/schema
-                    additionalProperties: false
-                    description: "`research.book_query`'s input. It has **no** tenant field: the
-                      tenant is the caller's."
-                    properties:
-                      leaf_ids:
-                        default: []
-                        description: The books leaf ids; empty uses the configured default leaf.
-                        items:
-                          type: string
-                        type: array
-                      query:
-                        description: The question.
-                        type: string
-                      source_ids:
-                        default: []
-                        description: Edition / source ids to restrict the query to.
-                        items:
-                          type: string
-                        type: array
-                      top_k:
-                        default:
-                        description: The passage cap; defaults to 8.
-                        format: uint32
-                        minimum: 0
-                        type:
-                        - integer
-                        - 'null'
-                    required:
-                    - query
-                    title: BookQueryIn
                     type: object
                 type: function
               - function:
@@ -440,7 +404,7 @@ workflows:
                 type: function
             messages:
               - role: system
-                content: 'You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source''s claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.'
+                content: 'You are a blog researcher. Answer only the one research question you are given, using only the candidate sources listed. Never read or cite a source outside that list. A typed unavailable is recorded as an open question, never replaced by a substitute source. Books are cited only through captured published secondary sources: capture the published review, summary or talk with research.web_capture and record it as the source''s capture; never query a retired book shelf. Return one JSON research reference: {"source_id": string, "kind": "secondary", "capture": {"document_id": string, "url": string}, "claims": [{"text": string, "locator": string}], and, when applicable, "artefacts": [{"claim": string, "kind": one of repo_path|pull_request|migration|metric|deployment, "ref": string, "date": "YYYY-MM-DD"}] and "open_questions": [string]}. The capture records the document_id research.web_capture returned and the url it captured. An artefact names one of this source''s claims by exact text and records a dated conveyor output; a missing capture or a typed unavailable becomes an open question.'
               - role: user
                 content: 'Research item {{loops.research.item.id}}: {{loops.research.item.question}}. Candidate sources: {{loops.research.item.sources}}. Answer this question only from these sources, returning one JSON research reference with `source_id`, `capture` ({"document_id", "url"}), `kind`, `claims`, and, when applicable, `artefacts` and `open_questions`.'
         - id: research_compose
