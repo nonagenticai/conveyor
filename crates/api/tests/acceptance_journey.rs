@@ -2565,7 +2565,7 @@ fn convener_meta_matches_the_wiring_script_shape_and_tolerates_padding() {
     ];
     for (meta, key) in &script_shapes {
         assert!(
-            binding_convenes(meta, *key),
+            binding_convenes(meta, key),
             "binding_convenes accepts {meta} for {key:?}"
         );
     }

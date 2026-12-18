@@ -534,7 +534,7 @@ fn question_item_decisions(client: &Value, declared: &Value) -> Option<Value> {
         }
         decisions.insert(key.clone(), value.clone());
     }
-    (!decisions.is_empty()).then(|| Value::Object(decisions))
+    (!decisions.is_empty()).then_some(Value::Object(decisions))
 }
 
 /// The note a `question.answer` sends: an explicit `note`/`text`/`answer`/`feedback` field,
