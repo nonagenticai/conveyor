@@ -628,6 +628,7 @@ mod tests {
             end_ticks: 180_000,
             key: "a".repeat(64),
             cached_input: None,
+            transition_in: None,
             edl: super::super::plan::Edl::default(),
         };
         let clip = Clip {

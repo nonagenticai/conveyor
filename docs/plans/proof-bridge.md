@@ -6,11 +6,15 @@ machine-checked Lean certificate, for any language, Rust first.
 ## Problem
 
 The proof tier proves pure leaves extracted with Charon → Aeneas, and the trace tier checks
-hand-written predicates over one observed run. Neither takes the service acceptance criteria
-(`docs/plans/architecture/services/AS-*.md`, 57 `@verify=svc-*` scenarios) as input:
-`proof/vocabulary.toml` matches exact sentences and carries a hand-written Lean statement per
-scenario, and the audit records 1 of the 57 proven (43 extraction-wall, 12 unimplemented,
-1 contradicted).
+hand-written predicates over one observed run. Neither originally took the service acceptance
+criteria (`docs/plans/architecture/services/AS-*.md`, 57 `@verify=svc-*` scenarios) as input:
+`proof/vocabulary.toml` matched exact sentences and carried a hand-written Lean statement per
+scenario. The computed classification on this tree (`proof/classification.json`,
+`scripts/proof/bridge-report.py --check`) is **proved 2** (`svc-08.2`, `svc-10.2`),
+**extraction-wall 53**, **contradicted 1** (`svc-31.2`), **spec-mismatch 1** (`svc-41.4`),
+**traced 0**, unimplemented 0, unformalised 0 — all 57 scenarios. The trace tier exists and the
+`svc-10.2` pilot trace is recorded, but no traced certificate row is claimed here; `svc-10.2`
+is classified `proved` at the stronger `extracted` grade.
 
 ## The four objects
 
@@ -25,7 +29,13 @@ scenario, and the audit records 1 of the 57 proven (43 extraction-wall, 12 unimp
    `trace-observer` (observed run, `traced`). No adapter yields a program-level grade without a
    verifier-checked theorem.
 4. **Certificate** — scenario, contract/theory hashes, link and implementation digests,
-   theorem, axiom list, checker identity, link grade (`assumed < traced < extracted`).
+   theorem, axiom list, checker identity and grade. There are two vocabularies and they must
+   not be conflated: the acceptance-certificate document carries `grade: refined` for a
+   verifier-checked theorem (Aeneas or generated-rules); the `proof.link_grade` column and
+   `proof_policy.required_link_grade` use the ordered schema vocabulary
+   **`assumed < traced < extracted`** (`migrations/0173_proof_link_grade.sql`). `refined` is
+   not a proof-row grade: a verifier-record-backed refined certificate maps to `extracted` only
+   through the verified ingestion path (`scripts/proof/ingest.py`).
 
 ## Contract IR v1 (`proof/contracts/contracts.json`)
 
@@ -122,7 +132,12 @@ pass as `refined`.
 Each contract is `proved`, `traced`, `contradicted` (code violates the criterion; generated
 witness), `unimplemented` (no action/handler), `extraction-wall` (no adapter covers it),
 `unformalised` (binding/theory gap) or `spec-mismatch` (theory does not entail the contract).
-The 12 unimplemented rows, the one contradicted row (`svc-31.2`), and the eleven contradicted rows that #2718 fixed and reclassified `extraction-wall` from #2581 are the first expected output.
+The committed classification is `proof/classification.json`; `scripts/proof/bridge-report.py
+--check` recomputes it and fails a stale or hand-edited file. Measured here: proved 2
+(`svc-08.2`, `svc-10.2`), extraction-wall 53, contradicted 1 (`svc-31.2`), spec-mismatch 1
+(`svc-41.4`), traced 0, unimplemented 0, unformalised 0. A `traced` status is reserved for a
+scenario whose only certificate is a trace certificate; the pilot's `svc-10.2` already carries
+the stronger extracted proof, so it stays `proved` and the `traced` count is zero.
 
 ## Build order
 
@@ -173,3 +188,64 @@ S5 makes the proof gate policy live and visible instead of advisory by default.
   `development_project_id`, the pinned `spec_name`/`spec_sha256`, `required_link_grade` and a
   `reason`. `proofs.list` with `subject_type: "unit"` returns no row until a certificate
   exists, and the catalogue gap clears once a valid certificate is recorded.
+
+### S5 scope, acceptance and recorded blockers (#3002, rollup #2446)
+
+Status: the repo-actionable subset is implemented on this tree; the prover-image and live
+deployment pieces are recorded blockers, not claims.
+
+**Scope.**
+
+1. **Gate policy on a unit.** A development charter can pin `proof_policy`
+   (`docs/SPEC_V2.md` + digest + `required` + `required_link_grade` floor).
+   `development_projects.close` resolves the unit's Definition of done against the engine's
+   rows (`proofs.attest` facts → newest proven certificate over the same facts/spec). Required
+   refuses a close with `422 gate_evidence_missing` when no valid certificate exists and
+   refuses weaker evidence with `422 gate_evidence_proof_link_grade`; advisory records the
+   outcome in `closure.dod` and lets the close proceed. The specification pin is frozen at
+   charter and only a principal other than the implementer may loosen `required`.
+2. **Seeded project policy.** `seed_programme` (`crates/store/src/seed_programme.rs`) charters
+   the seeded `T6` ("Development project", issue #80) for a tenant that has a member and pins
+   a real `proof_policy` (`docs/SPEC_V2.md`, digest computed from the embedded spec bytes,
+   `required: true`, floor `assumed`). It is idempotent, never rewrites a charter or policy
+   that already exists, and skips with a warning when the tenant has no member to implement it.
+3. **Certificate and trace ingestion.** `scripts/proof/ingest.py` verifies every
+   `proof/certificates/*.json` through `scripts/proof/certificate.py` (fresh verifier record
+   in `proof/verifier/`, tree digests, exact theorem declaration, standard axioms only). Only
+   a verified `grade: refined` certificate is emitted with `link_grade: extracted`, backed by
+   its verifier-record link document; a stale or missing record lands under `refused` with no
+   grade. The trace producer `scripts/proof/trace.py` drives
+   `proofs.render` → `lean4.check` → `proofs.record` and requires the engine to return
+   `link_grade = traced`; it refuses any other answer instead of claiming a trace.
+4. **Proof surfaces.** Recorded surfaces are `proofs.catalogue` (tenant certificates +
+   installed extraction index), the pack's `proofs.json`, `proof/classification.json` /
+   `scripts/proof/bridge-report.py`, and `scripts/proof/ingest.py --status`. F (studio proofs pane
+   in `docs/design/`) and G (the product `/proofs` screen) remain scoped follow-ons
+   (#3026, #3027); this change does not touch the studio JS.
+
+**Acceptance commands.**
+
+- `bash scripts/ci/tests/proof_policy.sh` (attests `REM.3` offline: plan truth, certificate
+  ingestion, certificate checks and the current classification; wired in
+  `.github/workflows/proof.yml` alongside `python3 scripts/proof/tests/test_s5_rollout.py` and
+  `python3 scripts/proof/ingest.py --check`);
+- `python3 -m pytest scripts/proof/tests` (offline: plan/classification consistency, verifier
+  ingestion controls, trace producer controls; `test_conformance.test_witness_suite_passes`
+  is the CI-side witness run);
+- `cargo test -p conveyor-actions --test pm_gate_unit_proof --test proof_seed_policy` in the
+  PR CI Rust suite (the nextest shards of `ci-public.yml`) — required refusal, advisory
+  reporting and the seeded `T6` policy. `preflight.yml` is the compile gate only (fmt and
+  clippy, no test suite), so the Rust tests never run there.
+
+**Recorded blockers (not claimed as delivered).**
+
+- **C — prover image.** The HTTP prover (`nonagenticai/lean4-prover`) still lacks Lean 4.36 +
+  Aeneas, so it cannot import extracted modules and `proofs.record` still refuses a
+  caller-authored `extracted` facts claim with `422 proof_link_grade_not_produced`. Extracted
+  proof-tree certificates are verified and linked by `scripts/proof/ingest.py`, not yet
+  written as `proof` rows through the prover path.
+- **Traced certificate row.** The `svc-10.2` pilot trace is real (the Rust board test emits
+  and pins it) and its facts/render path is tested with a stub engine, but no Lean run or live
+  engine exists on this branch, so no traced certificate row is committed and `traced` stays 0.
+- **Live deployed evidence.** Migration application (`0081`, `0173`) and the live refusal
+  drill against a deployed engine are deployment evidence, not measured here.
