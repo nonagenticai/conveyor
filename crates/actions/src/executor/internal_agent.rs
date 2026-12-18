@@ -135,11 +135,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?
         .ok_or_else(|| ExecutorFailure::permanent("the binding's capability agent is gone"))?;
     if agent.status != "active" {
-        finish_failed(
+        finish_failed_with_ask(
             &mut tx,
             tenant,
             app_key,
             run_id,
+            run.card_id,
             "capability_not_ready",
             &format!(
                 "capability_agent {agent_id} is {:?}, not active",
@@ -156,11 +157,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
         .effective_prompt_ref(agent.prompt_ref.as_deref())
         .map(str::to_owned)
     else {
-        finish_failed(
+        finish_failed_with_ask(
             &mut tx,
             tenant,
             app_key,
             run_id,
+            run.card_id,
             "capability_not_ready",
             "the release pins no prompt_recipe and the capability agent names no prompt_ref",
         )
@@ -172,11 +174,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     };
     let model_ref = anatomy.effective_model_ref(&agent.model_ref).to_owned();
     if model_ref.trim().is_empty() {
-        finish_failed(
+        finish_failed_with_ask(
             &mut tx,
             tenant,
             app_key,
             run_id,
+            run.card_id,
             "capability_not_ready",
             "the release and the capability agent name no model",
         )
@@ -199,11 +202,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
     if let Some(policy) = &policy {
         if policy.threshold().is_none() {
-            finish_failed(
+            finish_failed_with_ask(
                 &mut tx,
                 tenant,
                 app_key,
                 run_id,
+                run.card_id,
                 "capability_not_ready",
                 "the effective gate.precheck policy names no threshold",
             )
@@ -214,11 +218,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             return Ok(());
         }
         if policy.laya_config.is_none() {
-            finish_failed(
+            finish_failed_with_ask(
                 &mut tx,
                 tenant,
                 app_key,
                 run_id,
+                run.card_id,
                 "capability_not_ready",
                 "the effective gate.precheck policy has no laya inference config",
             )
@@ -229,11 +234,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             return Ok(());
         }
         if let Err(error) = policy.validate_vocabulary() {
-            finish_failed(
+            finish_failed_with_ask(
                 &mut tx,
                 tenant,
                 app_key,
                 run_id,
+                run.card_id,
                 "capability_not_ready",
                 &format!("the effective gate.precheck policy is unusable: {error}"),
             )
@@ -352,11 +358,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             let mut tx = store::begin_scoped(pool, tenant)
                 .await
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-            finish_failed(
+            finish_failed_with_ask(
                 &mut tx,
                 tenant,
                 app_key,
                 run_id,
+                run.card_id,
                 &internal_class(&error),
                 &detail,
             )
@@ -376,11 +383,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
         let mut tx = store::begin_scoped(pool, tenant)
             .await
             .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-        finish_failed(
+        finish_failed_with_ask(
             &mut tx,
             tenant,
             app_key,
             run_id,
+            run.card_id,
             "capability_not_ready",
             &detail,
         )
@@ -448,7 +456,16 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             let mut tx = store::begin_scoped(pool, tenant)
                 .await
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
-            finish_failed(&mut tx, tenant, app_key, run_id, class, &detail).await?;
+            finish_failed_with_ask(
+                &mut tx,
+                tenant,
+                app_key,
+                run_id,
+                run.card_id,
+                class,
+                &detail,
+            )
+            .await?;
             tx.commit()
                 .await
                 .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
@@ -533,11 +550,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     if let Some(detail) = apply_failure {
         // The generation succeeded and the step says so; the apply did not, so the run fails
         // with the resume worker's class — never a half-applied draft.
-        finish_failed(
+        finish_failed_with_ask(
             &mut tx,
             tenant,
             app_key,
             run_id,
+            run.card_id,
             "draft_apply_invalid",
             &detail,
         )
@@ -549,11 +567,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     }
     match (gate.refusal, gate.escalation) {
         (Some(refusal), _) => {
-            finish_failed(
+            finish_failed_with_ask(
                 &mut tx,
                 tenant,
                 app_key,
                 run_id,
+                run.card_id,
                 &refusal.class,
                 &refusal.detail,
             )
@@ -563,11 +582,12 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
             let Some(document) = document_id.as_deref() else {
                 // `documents.compose` succeeded, so a handover without a draft is a runtime bug;
                 // record it as a terminal refusal rather than parking an empty gate.
-                finish_failed(
+                finish_failed_with_ask(
                     &mut tx,
                     tenant,
                     app_key,
                     run_id,
+                    run.card_id,
                     "gate_requires_approval",
                     "the gate handed over no draft",
                 )
@@ -676,6 +696,26 @@ async fn write_back_ask_answer_tx(
     store::outbox::append(&mut *conn, tenant, &event)
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))
+}
+
+/// S7.2: finish a failed run and, when it answers a board question, write the failure back to
+/// the asking conversation in the same transaction.
+///
+/// A failed bound run on a linked ask used to leave the question hanging silently. The failure
+/// answer goes through the same [`write_back_ask_answer_tx`] helper (idempotent on the run id,
+/// same `conversation:{id}` event), so a retried completion still writes at most one answer.
+async fn finish_failed_with_ask(
+    conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
+    app_key: &str,
+    run_id: Uuid,
+    card_id: Option<Uuid>,
+    error_class: &str,
+    detail: &str,
+) -> Result<(), ExecutorFailure> {
+    finish_failed(conn, tenant, app_key, run_id, error_class, detail).await?;
+    let answer = format!("The agent could not answer: {error_class}: {detail}");
+    write_back_ask_answer_tx(conn, tenant, run_id, card_id, &answer).await
 }
 
 /// The class a typed refusal from the loop records.

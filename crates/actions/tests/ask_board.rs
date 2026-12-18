@@ -280,6 +280,32 @@ async fn stub_router() -> String {
     panic!("the router stub did not answer /health");
 }
 
+/// A stub inference router that refuses every completion with a 401 (a terminal 4xx failure).
+async fn refusing_router() -> String {
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(|| async {
+            (
+                axum::http::StatusCode::UNAUTHORIZED,
+                axum::Json(json!({
+                    "error": {
+                        "message": "the stub refused the model call",
+                        "type": "invalid_request_error"
+                    }
+                })),
+            )
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the refusing router stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
 async fn insert_artifact(pg: &support::Pg, tenant: TenantId) -> Uuid {
     let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
     let id: Uuid = sqlx::query_scalar(
@@ -565,5 +591,122 @@ async fn a_completed_bound_run_writes_its_answer_back_once() {
         message_rows(&fx).await,
         (0, 0),
         "a board question writes no message or message_thread row"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_bound_run_writes_its_failure_back_to_the_asking_conversation() {
+    let fx = fixture().await;
+    let artifact_id = insert_artifact(&fx.pg, fx.tenant).await;
+
+    // The asking conversation: a user turn, then the conversation↔card/run link.
+    let conversation_id = {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope conversation insert");
+        let row = insert_conversation_tx(
+            &mut tx,
+            fx.tenant,
+            &NewConversation {
+                user_id: Some(fx.user_id),
+                project_id: Some(fx.project_id),
+                subject_kind: None,
+                subject_id: None,
+                position_id: None,
+                title: "Ask board failure".to_owned(),
+            },
+        )
+        .await
+        .expect("insert conversation");
+        append_turn_tx(
+            &mut tx,
+            fx.tenant,
+            &NewTurn {
+                conversation_id: row.id,
+                role: "user".to_owned(),
+                body: "What is the answer?".to_owned(),
+                meta: json!({}),
+                trace_id: None,
+            },
+        )
+        .await
+        .expect("append the user turn");
+        tx.commit().await.expect("commit conversation");
+        row.id
+    };
+    let (card_id, card_version) = create_card(&fx, json!({})).await;
+    let run_id = assign(&fx, card_id, card_version, artifact_id).await;
+    {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the link write");
+        record_ask_link_tx(
+            &mut tx,
+            fx.tenant,
+            conversation_id,
+            card_id,
+            run_id,
+            Uuid::now_v7(),
+        )
+        .await
+        .expect("record the ask link");
+        tx.commit().await.expect("commit the link");
+    }
+
+    let _guard = STUB_ENV.lock().await;
+    let router = refusing_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("run.execute records the failure itself");
+    assert_eq!(run_status(&fx, run_id).await, "failed");
+    let (error_class, error_message): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT error_class, error_message FROM run WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the failed run");
+    let expected = format!(
+        "The agent could not answer: {}: {}",
+        error_class.as_deref().unwrap_or(""),
+        error_message.as_deref().unwrap_or("")
+    );
+
+    // The failure lands in the conversation as one assistant turn plus its outbox event, in the
+    // run-finish transaction, so the question never hangs silently.
+    let recorded = turns(&fx, conversation_id).await;
+    assert_eq!(recorded.len(), 2, "user + failure answer: {recorded:?}");
+    assert_eq!(recorded[1].0, 2);
+    assert_eq!(recorded[1].1, "assistant");
+    assert_eq!(recorded[1].2, expected);
+    assert_eq!(
+        recorded[1].3,
+        json!({"card_id": card_id.to_string(), "run_id": run_id.to_string()}),
+        "the failure turn names its card and run"
+    );
+    let recorded_events = events(&fx, conversation_id).await;
+    assert_eq!(recorded_events.len(), 1, "one event: {recorded_events:?}");
+    assert_eq!(recorded_events[0].0, "conversation_turn.created");
+    assert_eq!(
+        recorded_events[0].2["conversation_id"],
+        json!(conversation_id)
+    );
+    assert_eq!(recorded_events[0].2["card_id"], json!(card_id));
+    assert_eq!(recorded_events[0].2["run_id"], json!(run_id));
+
+    // Idempotent: a replayed completion writes no second failure turn or event.
+    conveyor_actions::executor::execute_run(&fx.pg.runtime, fx.tenant, "conveyor", run_id)
+        .await
+        .expect("a second run.execute is a no-op");
+    assert_eq!(turns(&fx, conversation_id).await.len(), 2);
+    assert_eq!(events(&fx, conversation_id).await.len(), 1);
+
+    assert_eq!(
+        message_rows(&fx).await,
+        (0, 0),
+        "a failed board question writes no message or message_thread row"
     );
 }

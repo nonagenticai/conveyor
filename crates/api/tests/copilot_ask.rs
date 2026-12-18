@@ -357,6 +357,34 @@ fn model_answer(model: &copilot::Model, text: &str) {
     }));
 }
 
+/// Cap the tenant's `turn` kind at one and pre-charge exactly one event, so the tenant is AT the
+/// cap (the same fixture `copilot_quota.rs` uses).
+async fn put_at_turn_cap(pg: &copilot::support::Pg, tenant: Uuid) {
+    let tenant_id = TenantId::from_uuid(tenant).expect("non-nil tenant");
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant_id)
+        .await
+        .expect("scope the cap fixture");
+    sqlx::query(
+        "UPDATE app_licence SET raw = $3, checked_at = now()
+          WHERE tenant_id = $1 AND app_key = $2",
+    )
+    .bind(tenant)
+    .bind("conveyor")
+    .bind(json!({"active": true, "status": "active", "usage_caps": {"turn": 1}}))
+    .execute(&mut *tx)
+    .await
+    .expect("declare the turn cap");
+    sqlx::query(
+        "INSERT INTO usage_event (tenant_id, kind, subject, quantity)
+         VALUES ($1, 'turn', 'seed', 1)",
+    )
+    .bind(tenant)
+    .execute(&mut *tx)
+    .await
+    .expect("seed the metered turn");
+    tx.commit().await.expect("commit the cap fixture");
+}
+
 async fn message_rows(s: &Seeded) -> (i64, i64) {
     let messages: i64 = sqlx::query_scalar("SELECT count(*) FROM message WHERE tenant_id = $1")
         .bind(s.tenant_id)
@@ -688,6 +716,20 @@ async fn a_seat_less_conversation_is_refused_until_a_position_overrides_it() {
             .is_some_and(|detail| detail.contains("no conversational seat")),
         "{refused}"
     );
+    // A position override that names no position is a genuine seat-resolution refusal: 403
+    // `seat_unresolved`, still before any card or run write.
+    let (status, unknown_seat) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({
+            "body": "Who owns the risk register?",
+            "position_id": Uuid::now_v7(),
+        }),
+    )
+    .await;
+    assert_eq!(status, 403, "unknown seat override: {unknown_seat}");
+    assert_eq!(unknown_seat["type"], "seat_unresolved", "{unknown_seat}");
     assert!(
         stored_turns(&s, conversation).await.is_empty(),
         "a refused ask appends no turn"
@@ -861,4 +903,84 @@ async fn another_users_conversation_is_404_and_a_blank_body_is_422() {
         0
     );
     assert_eq!(message_rows(&s).await, (0, 0));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ask_at_the_turn_cap_is_refused_429_before_any_write() {
+    let s = seeded().await;
+    let running = copilot::support::Running::start(&s.pg).await;
+    let fx = fixture(&s, &running).await;
+
+    let (status, created) = create_conversation(
+        &running,
+        TOKEN,
+        json!({
+            "title": "Capped conversation",
+            "subject_kind": "project",
+            "subject_id": fx.project_id,
+            "position_id": fx.seat,
+        }),
+    )
+    .await;
+    assert_eq!(status, 201, "create the seat conversation: {created}");
+    let conversation: Uuid = created["id"].as_str().expect("id").parse().expect("uuid");
+
+    put_at_turn_cap(&s.pg, s.tenant_id).await;
+    let before_cards: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
+        .bind(s.tenant_id)
+        .fetch_one(&s.pg.super_pool)
+        .await
+        .expect("count cards before");
+    let before_usage: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM usage_event WHERE tenant_id = $1 AND kind = 'turn'",
+    )
+    .bind(s.tenant_id)
+    .fetch_one(&s.pg.super_pool)
+    .await
+    .expect("count turn usage before");
+
+    // The tenant-wide `turn` cap is checked before the user turn append and before any card or
+    // run write, exactly like the turns route (`429 usage_quota_exceeded`).
+    let (status, refused) = ask(
+        &running,
+        TOKEN,
+        conversation,
+        json!({"body": "Will this ask exceed the tenant turn cap?"}),
+    )
+    .await;
+    assert_eq!(status, 429, "over-cap ask: {refused}");
+    assert_eq!(refused["type"], "usage_quota_exceeded", "{refused}");
+
+    assert!(
+        stored_turns(&s, conversation).await.is_empty(),
+        "a refused ask appends no user turn"
+    );
+    let after_cards: i64 = sqlx::query_scalar("SELECT count(*) FROM card WHERE tenant_id = $1")
+        .bind(s.tenant_id)
+        .fetch_one(&s.pg.super_pool)
+        .await
+        .expect("count cards after");
+    assert_eq!(after_cards, before_cards, "a refused ask creates no card");
+    let runs: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1")
+        .bind(s.tenant_id)
+        .fetch_one(&s.pg.super_pool)
+        .await
+        .expect("count runs");
+    assert_eq!(runs, 0, "a refused ask starts no run");
+    assert!(
+        conversation_events(&s, conversation).await.is_empty(),
+        "a refused ask emits no conversation event"
+    );
+    let after_usage: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM usage_event WHERE tenant_id = $1 AND kind = 'turn'",
+    )
+    .bind(s.tenant_id)
+    .fetch_one(&s.pg.super_pool)
+    .await
+    .expect("count turn usage after");
+    assert_eq!(after_usage, before_usage, "a refused ask is not charged");
+    assert_eq!(
+        copilot::invocations(&s.pg, s.tenant_id, "cards.create").await,
+        0
+    );
 }

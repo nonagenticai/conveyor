@@ -34,7 +34,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use conveyor_actions::{Authority, InvokeRequest, Precondition, invoke, registry};
+use conveyor_actions::{
+    Authority, InvokeRequest, Precondition, enforce_usage_quota_for, invoke, registry,
+};
 use conveyor_store::copilot::{self, AskLaneError, NewTurn};
 use conveyor_store::outbox;
 
@@ -167,6 +169,24 @@ pub async fn ask(
     let tenant = caller.tenant;
     let caller_user = caller.principal.user_id.as_uuid();
 
+    // #2443 P2: the tenant-wide `turn` cap must hold BEFORE the user turn append (and before any
+    // card or run write), exactly as `append_user_turn` checks it on the turns route. Checking
+    // here refuses an ask at the cap with no turn, no card, no run and no charge.
+    if let Err(error) = enforce_usage_quota_for(
+        &state.pool,
+        tenant,
+        state.config.app_key.as_str(),
+        conveyor_store::usage::TURN,
+    )
+    .await
+    {
+        return Err(ApiError::new(
+            StatusCode::from_u16(error.status).unwrap_or(StatusCode::TOO_MANY_REQUESTS),
+            error.code,
+            error.detail,
+        ));
+    }
+
     // ── ownership, seat, lane and the standard card type: no card or run yet ────────────────
     let (seat, lane) = {
         let mut tx = begin(&state, tenant).await?;
@@ -191,12 +211,15 @@ pub async fn ask(
         };
         let seat = copilot::resolve_conversation_seat_tx(&mut tx, tenant, position_id)
             .await
-            .map_err(|error| {
-                ApiError::new(
+            .map_err(|error| match error {
+                // A database failure is an internal fault (`500 internal_error`), never the
+                // caller-facing seat refusal; only genuine seat-resolution refusals are 403.
+                copilot::SeatError::Database(error) => ApiError::from(error),
+                other => ApiError::new(
                     StatusCode::FORBIDDEN,
                     "seat_unresolved",
-                    format!("the conversation's seat did not resolve: {error}"),
-                )
+                    format!("the conversation's seat did not resolve: {other}"),
+                ),
             })?;
         let lane = copilot::resolve_ask_lane_tx(
             &mut tx,

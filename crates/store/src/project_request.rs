@@ -552,17 +552,22 @@ pub fn preserve_output_notes(submitted: &Value, current: &Value) -> Value {
     let Some(rows) = submitted.as_array() else {
         return submitted.clone();
     };
-    let existing: Vec<(String, String)> = normalize_outputs(current)
-        .ok()
-        .and_then(|value| value.as_array().cloned())
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|row| {
-            let title = row.get("title")?.as_str()?.to_lowercase();
-            let note = row.get("note").and_then(Value::as_str).unwrap_or("");
-            Some((title, note.to_owned()))
-        })
-        .collect();
+    let existing: Vec<(String, String)> = match normalize_outputs(current) {
+        Ok(value) => value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|row| {
+                let title = row.get("title")?.as_str()?.to_lowercase();
+                let note = row.get("note").and_then(Value::as_str).unwrap_or("");
+                Some((title, note.to_owned()))
+            })
+            .collect(),
+        // A legacy stored row may carry a shape the strict submitted-input validator refuses
+        // (e.g. `{"name": "A", "selected": "yes"}`); fall back to a lenient read so its notes are
+        // not silently dropped. Submitted rows alone go through `normalize_outputs`.
+        Err(_) => stored_output_pairs(current),
+    };
     let merged = rows
         .iter()
         .map(|row| {
@@ -581,6 +586,49 @@ pub fn preserve_output_notes(submitted: &Value, current: &Value) -> Value {
         })
         .collect();
     Value::Array(merged)
+}
+
+/// Best-effort `(title_lowercased, note)` pairs from a stored `outputs` value.
+///
+/// Reads `title`/`name` + `note` from array rows without the strict `selected` boolean
+/// validation, so a legacy stored row still yields its existing notes. A row that is explicitly
+/// `selected: false` (boolean) is still dropped, matching [`normalize_outputs`].
+fn stored_output_pairs(current: &Value) -> Vec<(String, String)> {
+    let Some(items) = current.as_array() else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Value::String(text) => {
+                let title = text.trim().to_lowercase();
+                (!title.is_empty()).then(|| (title, String::new()))
+            }
+            Value::Object(map) => {
+                if map.get("selected") == Some(&Value::Bool(false)) {
+                    return None;
+                }
+                let title = map
+                    .get("title")
+                    .and_then(Value::as_str)
+                    .or_else(|| map.get("name").and_then(Value::as_str))
+                    .unwrap_or("")
+                    .trim()
+                    .to_lowercase();
+                if title.is_empty() {
+                    return None;
+                }
+                let note = map
+                    .get("note")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                Some((title, note))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 /// The `(title, note)` pairs of a normalised outputs array.
@@ -1875,6 +1923,33 @@ mod tests {
         assert_eq!(
             preserve_output_notes(&serde_json::json!([]), &current),
             serde_json::json!([])
+        );
+    }
+
+    #[test]
+    fn legacy_stored_rows_keep_their_notes() {
+        let submitted = normalize_outputs(&serde_json::json!([
+            {"name": "Legacy output", "selected": true},
+            {"name": "New output", "selected": true}
+        ]))
+        .expect("normalised submit rows");
+        // A legacy stored row whose `selected` is not a boolean: strict `normalize_outputs`
+        // refuses it, but the note must survive into the submit.
+        let legacy = serde_json::json!([
+            {"name": "legacy output", "selected": "yes", "note": "kept from the legacy row"},
+            {"title": "Other", "selected": false, "note": "dropped by selection"},
+            {"title": "Legacy output", "selected": true, "note": "duplicate title, ignored"}
+        ]);
+        assert!(
+            normalize_outputs(&legacy).is_err(),
+            "the fixture is outside the strict stored shape"
+        );
+        assert_eq!(
+            preserve_output_notes(&submitted, &legacy),
+            serde_json::json!([
+                {"title": "Legacy output", "note": "kept from the legacy row"},
+                {"title": "New output", "note": ""}
+            ])
         );
     }
 }
