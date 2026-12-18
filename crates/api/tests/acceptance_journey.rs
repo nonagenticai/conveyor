@@ -17,6 +17,17 @@
 //! `project_requests.promote` → read back the project, its autonomy ceiling, the
 //! `project_deliverable` rows, the manager seat's facts and the `outputs` surface.
 //!
+//! The clarification question is opened through the `project_requests.clarify` action (not the
+//! store helper) and its identical repeat proves CD-5.6 idempotency (same approval id, one
+//! pending approval, one event). After `approve` and `promote` the update status guard is
+//! asserted through `project_requests.update`: 409 `request_not_editable` (CD-5.5) for any
+//! `If-Match`, current or stale.
+//!
+//! A second journey promotes a **programme**-scoped request: the same flow through the
+//! `programme_definition` meeting and panel, then reads back the programme row, its autonomy
+//! ceiling, the outputs on the request, the definition assets and the manager seat. The convener
+//! meta is checked against the shape the wiring script writes, plus padded names (CD-5.7).
+//!
 //! The journey also asserts D93: zero `message` / `message_thread` rows across the flow. The
 //! security checks are forged surface events (`422`), another user's conversation (`404`), and a
 //! turn on a conversation bound to an unbound seat refused with its typed code and no model call
@@ -40,12 +51,12 @@ use conveyor_domain::organisation::BindingStatus;
 use conveyor_store::actions::{NewDepartment, department_create};
 use conveyor_store::begin_scoped;
 use conveyor_store::copilot::resolve_conversation_seat_tx;
+use conveyor_store::meetings::binding_convenes;
 use conveyor_store::organisation::{
     NewBinding, NewIndustry, NewJob, PlacementIn, industry_create_tx, job_binding_create_tx,
     job_create_tx, job_release_publish_tx,
 };
 use conveyor_store::positions::{NewPosition, position_create_tx};
-use conveyor_store::project_request::open_project_request_clarification_tx;
 use reqwest::Method;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -72,10 +83,10 @@ struct Fixture {
     seat: Uuid,
     /// A position whose active binding is still a draft (for the unbound-seat turn refusal).
     unbound_seat: Uuid,
-    /// The manager agent's minted `app_user` principal.
-    agent_principal: Uuid,
     /// The active `project_manager` binding carrying the convener right.
     manager_binding: Uuid,
+    /// The active `programme_manager` binding carrying the programme convener right.
+    programme_binding: Uuid,
 }
 
 async fn create_position(
@@ -160,7 +171,7 @@ async fn seed_role_binding(
     agent_id: Uuid,
     role: &str,
     authority: Value,
-    convener_meeting_types: Option<&str>,
+    convener_meeting_types: Option<Value>,
 ) -> Uuid {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
@@ -228,10 +239,7 @@ async fn seed_role_binding(
     if let Some(types) = convener_meeting_types
         && let Some(map) = binding_meta.as_object_mut()
     {
-        map.insert(
-            "convener_meeting_types".to_owned(),
-            Value::String(types.to_owned()),
-        );
+        map.insert("convener_meeting_types".to_owned(), types);
     }
     let binding = job_binding_create_tx(
         &mut tx,
@@ -252,6 +260,27 @@ async fn seed_role_binding(
     .expect("binding");
     tx.commit().await.expect("commit the role binding");
     binding.id
+}
+
+/// The convener right `seed/role-agents.json` declares for a manager role agent — the same
+/// declaration the definition tests read and the wiring script (`apply-agent-wiring.py`) writes
+/// onto the manager binding's `meta.convener_meeting_types` as a JSON array.
+fn declared_convener_types(agent_key: &str) -> Value {
+    const DECLARATION: &str = include_str!("../../../seed/role-agents.json");
+    let declaration: Value =
+        serde_json::from_str(DECLARATION).expect("the role-agent declaration parses");
+    let agent = declaration["agents"]
+        .as_array()
+        .expect("agents")
+        .iter()
+        .find(|agent| agent["key"] == agent_key)
+        .unwrap_or_else(|| panic!("{agent_key} is declared in seed/role-agents.json"));
+    let types = agent["convener_meeting_types"].clone();
+    assert!(
+        types.as_array().is_some_and(|items| !items.is_empty()),
+        "{agent_key} declares convener_meeting_types: {types}"
+    );
+    types
 }
 
 async fn fixture() -> Fixture {
@@ -301,7 +330,7 @@ async fn fixture() -> Fixture {
     let mut principal_tx = begin_scoped(&pg.runtime, tenant)
         .await
         .expect("scope the agent principal");
-    let agent_principal = conveyor_store::identity::ensure_agent_principal_tx(
+    let _agent_principal = conveyor_store::identity::ensure_agent_principal_tx(
         &mut principal_tx,
         tenant,
         "intake_manager",
@@ -427,29 +456,47 @@ async fn fixture() -> Fixture {
     .await;
     tx.commit().await.expect("commit the seat fixture");
 
-    // The definition bindings: manager convener (project_definition) + the deterministic panel's
-    // three expert roles for a size m / complexity moderate project request.
+    // The definition bindings: manager conveners (`project_definition` / `programme_definition`,
+    // carrying the seed-declared convener right the wiring script writes) + the deterministic
+    // panel expert roles for a size m / complexity moderate request (the programme panel adds
+    // `benefits_manager` on the `programme` scope).
     let (definition_capability, definition_agent_id) = definition_agent(&pg, &seeded).await;
+    let manager_authority = json!([
+        "project_requests.definition_start",
+        "project_requests.definition_synthesize",
+        "meetings.schedule",
+        "meetings.open",
+        "meetings.agenda_add",
+        "meetings.invite",
+        "cards.create",
+        "cards.assign",
+    ]);
     let manager_binding = seed_role_binding(
         &pg,
         &seeded,
         definition_capability,
         definition_agent_id,
         "project_manager",
-        json!([
-            "project_requests.definition_start",
-            "project_requests.definition_synthesize",
-            "meetings.schedule",
-            "meetings.open",
-            "meetings.agenda_add",
-            "meetings.invite",
-            "cards.create",
-            "cards.assign",
-        ]),
-        Some("project_definition"),
+        manager_authority.clone(),
+        Some(declared_convener_types("project_manager")),
     )
     .await;
-    for role in ["business_analyst", "solution_architect", "risk_manager"] {
+    let programme_binding = seed_role_binding(
+        &pg,
+        &seeded,
+        definition_capability,
+        definition_agent_id,
+        "programme_manager",
+        manager_authority,
+        Some(declared_convener_types("programme_manager")),
+    )
+    .await;
+    for role in [
+        "business_analyst",
+        "solution_architect",
+        "risk_manager",
+        "benefits_manager",
+    ] {
         seed_role_binding(
             &pg,
             &seeded,
@@ -472,8 +519,8 @@ async fn fixture() -> Fixture {
         reviewer_id,
         seat,
         unbound_seat,
-        agent_principal,
         manager_binding,
+        programme_binding,
     }
 }
 
@@ -623,6 +670,10 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
         .to_owned();
 
     // ── 1. project_requests.create ──────────────────────────────────────────────────────
+    // The request names no `requested_by`; the clarification question is raised below through
+    // `project_requests.clarify` by the distinct reviewer (`dev:reviewer`), so the requesting
+    // principal of the question approval is not the manager-seat user who answers it on the
+    // question surface (separation of duties refuses the approver == requester).
     let (status, created) = running
         .invoke(
             "project_requests.create",
@@ -631,7 +682,6 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
                 "external_ref": format!("REQ-{}", Uuid::now_v7().simple()),
                 "external_origin": "test",
                 "payload": {"title": "Customer portal"},
-                "requested_by": fx.user_id,
                 "scope_kind": "project",
             }),
             None,
@@ -874,25 +924,128 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
         "autonomy".to_owned(),
         "stage".to_owned(),
     ];
-    let clarify_id = {
-        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
-            .await
-            .expect("scope the clarification insert");
-        let approval = open_project_request_clarification_tx(
-            &mut tx,
-            fx.tenant,
-            request_id,
-            Some(fx.agent_principal),
-            &missing,
-            Some("What is the size, complexity, autonomy and stage of this request?"),
+    let clarify_question = "What is the size, complexity, autonomy and stage of this request?";
+    let clarify_input = json!({
+        "id": request_id.to_string(),
+        "missing_fields": missing,
+        "question": clarify_question,
+    });
+    let (status, clarified) = running
+        .invoke(
+            "project_requests.clarify",
+            REVIEWER_TOKEN,
+            clarify_input.clone(),
+            None,
+            None,
+            None,
         )
+        .await;
+    assert_eq!(status, 200, "project_requests.clarify: {clarified}");
+    let clarified_out = output(&clarified);
+    assert_eq!(
+        clarified_out["gate"], "project_request.clarify",
+        "{clarified}"
+    );
+    assert_eq!(
+        clarified_out["kind"], "project_request.clarify",
+        "{clarified}"
+    );
+    assert_eq!(clarified_out["status"], "pending", "{clarified}");
+    assert_eq!(
+        clarified_out["target"],
+        format!("project_request:{request_id}"),
+        "{clarified}"
+    );
+    let clarify_id: Uuid = clarified_out["id"]
+        .as_str()
+        .expect("clarification approval id")
+        .parse()
+        .expect("clarification approval uuid");
+    let (clarify_rows, clarify_events): (i64, i64) = (
+        sqlx::query_scalar(
+            "SELECT count(*) FROM approval
+              WHERE tenant_id = $1 AND kind = 'project_request.clarify'",
+        )
+        .bind(fx.tenant_id)
+        .fetch_one(&fx.pg.super_pool)
         .await
-        .expect("open the clarification approval");
-        tx.commit()
-            .await
-            .expect("commit the clarification approval");
-        approval.id
-    };
+        .expect("count the clarification approvals"),
+        sqlx::query_scalar(
+            "SELECT count(*) FROM event
+              WHERE tenant_id = $1 AND aggregate_type = 'project_request'
+                AND aggregate_id = $2 AND type = 'project_request.clarify_requested'",
+        )
+        .bind(fx.tenant_id)
+        .bind(request_id)
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("count the clarify_requested events"),
+    );
+    assert_eq!(clarify_rows, 1, "the clarify action opened one approval");
+    assert_eq!(
+        clarify_events, 1,
+        "the clarify action announced one question"
+    );
+
+    // CD-5.6: an identical repeat returns the existing pending approval — no second approval
+    // row and no second event.
+    let (status, repeated) = running
+        .invoke(
+            "project_requests.clarify",
+            REVIEWER_TOKEN,
+            clarify_input,
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "an identical repeat of project_requests.clarify: {repeated}"
+    );
+    assert_eq!(
+        output(&repeated)["id"],
+        json!(clarify_id.to_string()),
+        "CD-5.6: an identical repeat returns the same pending approval id: {repeated}"
+    );
+    let pending_clarifications: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND kind = 'project_request.clarify' AND status = 'pending'",
+    )
+    .bind(fx.tenant_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("count pending clarification approvals");
+    assert_eq!(
+        pending_clarifications, 1,
+        "CD-5.6: the repeat opened no duplicate pending clarification approval"
+    );
+    let clarify_rows_after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND kind = 'project_request.clarify'",
+    )
+    .bind(fx.tenant_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("count the clarification approvals after the repeat");
+    assert_eq!(
+        clarify_rows_after, 1,
+        "CD-5.6: no second approval row was inserted"
+    );
+    let clarify_events_after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND aggregate_type = 'project_request'
+            AND aggregate_id = $2 AND type = 'project_request.clarify_requested'",
+    )
+    .bind(fx.tenant_id)
+    .bind(request_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("count the clarify_requested events after the repeat");
+    assert_eq!(
+        clarify_events_after, 1,
+        "CD-5.6: the repeat emitted no new event"
+    );
 
     let (_turn, question_surface_id) = turn_showing_surface(
         &running,
@@ -1546,6 +1699,50 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
     assert_eq!(output(&approved)["status"], "approved", "{approved}");
     assert_eq!(output(&approved)["stage"], "accepted", "{approved}");
 
+    // CD-5.5: an approved request is locked — `project_requests.update` refuses 409
+    // `request_not_editable` before the version comparison, so both the current version and a
+    // stale one are 409 (never 412) and nothing is written.
+    let approved_version = output(&approved)["version"]
+        .as_i64()
+        .expect("the approved request version");
+    for if_match in [format!("\"{approved_version}\""), "\"1\"".to_owned()] {
+        let (status, body) = running
+            .invoke(
+                "project_requests.update",
+                TOKEN,
+                json!({
+                    "id": request_id.to_string(),
+                    "objective": "Edited after approval",
+                }),
+                Some(if_match.as_str()),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 409,
+            "updating an approved request (If-Match {if_match}): {body}"
+        );
+        assert_eq!(body["type"], "request_not_editable", "{body}");
+    }
+    let (objective_after_refusals, version_after_refusals): (Option<String>, i64) = sqlx::query_as(
+        "SELECT objective, version FROM project_request WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(request_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the approved request after the refused updates");
+    assert_eq!(
+        objective_after_refusals.as_deref(),
+        Some("Launch the customer portal"),
+        "a refused update leaves the objective unchanged"
+    );
+    assert_eq!(
+        version_after_refusals, approved_version,
+        "a refused update bumps no version"
+    );
+
     let (status, promoted) = running
         .invoke(
             "project_requests.promote",
@@ -1576,6 +1773,27 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
         json!(project_id_text.as_str()),
         "{promoted_out}"
     );
+
+    // CD-5.5 after promote: the promoted request is locked too.
+    let promoted_request_version = promoted_out["request"]["version"]
+        .as_i64()
+        .expect("the promoted request version");
+    let promoted_if_match = format!("\"{promoted_request_version}\"");
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            TOKEN,
+            json!({
+                "id": request_id.to_string(),
+                "objective": "Edited after promotion",
+            }),
+            Some(promoted_if_match.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "updating a promoted request: {body}");
+    assert_eq!(body["type"], "request_not_editable", "{body}");
 
     // ── 13. read back the request, the project, its ceiling, deliverables and seat ───────
     let (status, fetched) = running
@@ -1741,4 +1959,645 @@ async fn the_conversation_surface_acceptance_journey_runs_from_request_to_promot
         (0, 0),
         "the whole journey writes zero message and message_thread rows"
     );
+}
+
+/// Create a delivery project, read its board and return the active lane id `cards.create` needs.
+async fn active_lane(running: &copilot::support::Running) -> String {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({
+                "title": format!("Definition board {}", Uuid::now_v7().simple()),
+                "project_type_code": "delivery",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "create the definition board's project: {created}"
+    );
+    let board_project_id = output(&created)["id"]
+        .as_str()
+        .expect("project id")
+        .to_owned();
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": board_project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "read the project: {view}");
+    let board_id = output(&view)["boards"][0]["id"]
+        .as_str()
+        .expect("board id")
+        .to_owned();
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            TOKEN,
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "read the board: {board}");
+    output(&board)["lists"]
+        .as_array()
+        .expect("the board's lanes")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .expect("an active lane")["list"]["id"]
+        .as_str()
+        .expect("lane id")
+        .to_owned()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_conversation_surface_acceptance_journey_promotes_a_programme_request() {
+    let fx = fixture().await;
+    assert_eq!(
+        message_counts(&fx.pg, fx.tenant_id).await,
+        (0, 0),
+        "the fixture starts with zero message/message_thread rows"
+    );
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&fx.pg, &model).await;
+    let worker_config = copilot::support::config(&fx.pg);
+
+    // ── the definition meeting's board and active lane (cards.create needs a lane) ───────
+    let list_id = active_lane(&running).await;
+
+    // ── 1. a programme-scoped request with its outputs, ready for the definition ────────
+    let (status, created) = running
+        .invoke(
+            "project_requests.create",
+            TOKEN,
+            json!({
+                "external_ref": format!("PROG-{}", Uuid::now_v7().simple()),
+                "external_origin": "test",
+                "payload": {"title": "Transformation programme"},
+                "objective": "Deliver the transformation programme",
+                "size_estimate": "m",
+                "complexity": "moderate",
+                "autonomy": "assist",
+                "outputs": [
+                    {"title": "Business case", "note": "one page"},
+                    {"title": "Delivery plan", "note": ""}
+                ],
+                "stage": "proposed",
+                "scope_kind": "programme",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create the programme request: {created}");
+    let request_out = output(&created).clone();
+    let request_id: Uuid = request_out["id"]
+        .as_str()
+        .expect("request id")
+        .parse()
+        .expect("request uuid");
+    assert_eq!(request_out["scope_kind"], "programme", "{request_out}");
+    assert_eq!(request_out["status"], "draft", "{request_out}");
+    assert_eq!(request_out["stage"], "proposed", "{request_out}");
+    assert!(request_out["scope_id"].is_null(), "{request_out}");
+
+    // ── 2. the manager seat conversation anchored to the request ─────────────────────────
+    let (status, conversation_body) = running
+        .http(
+            Method::POST,
+            "/api/copilot/conversations",
+            Some(TOKEN),
+            &[],
+            Some(json!({
+                "title": "Transformation programme intake",
+                "subject_kind": "project_request",
+                "subject_id": request_id,
+                "position_id": fx.seat,
+            })),
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "create the seat conversation: {conversation_body}"
+    );
+    let conversation = Uuid::parse_str(conversation_body["id"].as_str().expect("conversation id"))
+        .expect("conversation uuid");
+
+    // ── 3. definition_start convenes the programme definition panel ──────────────────────
+    let (status, started) = running
+        .invoke(
+            "project_requests.definition_start",
+            TOKEN,
+            json!({"id": request_id.to_string(), "list_id": list_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "project_requests.definition_start: {started}");
+    let start = output(&started).clone();
+    let meeting_id_text = start["meeting_id"].as_str().expect("meeting id").to_owned();
+    let meeting_id: Uuid = meeting_id_text.parse().expect("meeting uuid");
+    assert_eq!(start["meeting_type_key"], "programme_definition", "{start}");
+    assert_eq!(
+        start["manager_binding_id"],
+        json!(fx.programme_binding.to_string()),
+        "the programme manager binding convenes the definition: {start}"
+    );
+    let panel = start["panel"].as_array().expect("panel");
+    let panel_roles: Vec<&str> = panel
+        .iter()
+        .filter_map(|member| member["role"].as_str())
+        .collect();
+    assert_eq!(
+        panel_roles,
+        [
+            "business_analyst",
+            "solution_architect",
+            "benefits_manager",
+            "risk_manager"
+        ],
+        "the deterministic programme panel for size m / complexity moderate: {start}"
+    );
+    let mut run_ids: Vec<Uuid> = Vec::with_capacity(panel.len());
+    for member in panel {
+        let run_id: Uuid = member["run_id"]
+            .as_str()
+            .expect("panel run id")
+            .parse()
+            .expect("run uuid");
+        run_ids.push(run_id);
+    }
+    let (meeting_status, meeting_key): (String, String) = sqlx::query_as(
+        "SELECT m.status, t.key
+           FROM meeting m
+           JOIN meeting_type t ON t.id = m.meeting_type_id AND t.tenant_id = m.tenant_id
+          WHERE m.tenant_id = $1 AND m.id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(meeting_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("the programme definition meeting");
+    assert_eq!(meeting_status, "scheduled");
+    assert_eq!(meeting_key, "programme_definition");
+
+    // ── 4. the stub provider answers, the worker drains the bound runs ──────────────────
+    for _ in &run_ids {
+        model.text("Expert contribution draft");
+    }
+    for run_id in &run_ids {
+        conveyor_server::worker::run_kind(
+            &fx.pg.runtime,
+            &worker_config,
+            None,
+            fx.tenant,
+            "run.execute",
+            &json!({"run_id": run_id.to_string()}),
+        )
+        .await
+        .expect("the worker drains the panel run");
+        let (status, class, message): (String, Option<String>, Option<String>) = sqlx::query_as(
+            "SELECT status, error_class, error_message FROM run
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(fx.tenant_id)
+        .bind(*run_id)
+        .fetch_one(&fx.pg.super_pool)
+        .await
+        .expect("read the executed run");
+        assert_eq!(
+            status, "succeeded",
+            "run {run_id} succeeds under the stub provider: {class:?} {message:?}"
+        );
+    }
+
+    // ── 5. definition_synthesize: programme assets, pending approval, outputs ───────────
+    let (status, synthesized) = running
+        .invoke(
+            "project_requests.definition_synthesize",
+            TOKEN,
+            json!({"id": request_id.to_string()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 201,
+        "project_requests.definition_synthesize: {synthesized}"
+    );
+    let synth = output(&synthesized).clone();
+    let approval_id: Uuid = synth["approval_id"]
+        .as_str()
+        .expect("definition approval id")
+        .parse()
+        .expect("approval uuid");
+    assert_eq!(synth["approval_status"], "pending", "{synth}");
+    assert_eq!(
+        synth["outputs"],
+        json!(["Business case", "Delivery plan"]),
+        "{synth}"
+    );
+    let asset_kinds: Vec<&str> = synth["assets"]
+        .as_array()
+        .expect("assets")
+        .iter()
+        .filter_map(|asset| asset["kind"].as_str())
+        .collect();
+    assert_eq!(
+        asset_kinds,
+        [
+            "programme_brief",
+            "blueprint",
+            "benefits_strategy",
+            "risk_strategy"
+        ],
+        "the default definition assets for the programme panel: {synth}"
+    );
+    let contributions = synth["contributions"].as_array().expect("contributions");
+    assert_eq!(contributions.len(), 4);
+    assert!(
+        contributions
+            .iter()
+            .all(|row| row["contributed"] == true && row["run_status"] == "succeeded"),
+        "every expert contribution was collected: {contributions:?}"
+    );
+    assert_eq!(synth["definition_surface"]["kind"], "definition");
+    assert_eq!(
+        synth["definition_surface"]["subject_kind"],
+        "project_request"
+    );
+
+    // ── 6. approvals.decide by the distinct reviewer, then approve → promote ───────────
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            REVIEWER_TOKEN,
+            json!({
+                "approval_id": approval_id.to_string(),
+                "decision": "approve",
+                "note": "The programme definition is approved",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide: {decided}");
+    assert_eq!(output(&decided)["status"], "approved", "{decided}");
+
+    let (status, approved) = running
+        .invoke(
+            "project_requests.approve",
+            TOKEN,
+            json!({"id": request_id.to_string()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "project_requests.approve: {approved}");
+    assert_eq!(output(&approved)["status"], "approved", "{approved}");
+    assert_eq!(output(&approved)["stage"], "accepted", "{approved}");
+
+    // CD-5.5: an approved programme request is locked — 409 `request_not_editable` before the
+    // version comparison, so a stale If-Match is 409 too, not 412.
+    let approved_version = output(&approved)["version"]
+        .as_i64()
+        .expect("the approved request version");
+    for if_match in [format!("\"{approved_version}\""), "\"1\"".to_owned()] {
+        let (status, body) = running
+            .invoke(
+                "project_requests.update",
+                TOKEN,
+                json!({
+                    "id": request_id.to_string(),
+                    "objective": "Edited after approval",
+                }),
+                Some(if_match.as_str()),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(
+            status, 409,
+            "updating an approved programme request (If-Match {if_match}): {body}"
+        );
+        assert_eq!(body["type"], "request_not_editable", "{body}");
+    }
+
+    let (status, promoted) = running
+        .invoke(
+            "project_requests.promote",
+            TOKEN,
+            json!({
+                "id": request_id.to_string(),
+                "title": "Transformation programme",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "project_requests.promote: {promoted}");
+    let promoted_out = output(&promoted).clone();
+    assert_eq!(promoted_out["scope_kind"], "programme", "{promoted_out}");
+    assert_eq!(
+        promoted_out["request"]["status"], "promoted",
+        "{promoted_out}"
+    );
+    assert_eq!(
+        promoted_out["request"]["stage"], "accepted",
+        "{promoted_out}"
+    );
+    assert!(
+        promoted_out["project_id"].is_null(),
+        "a programme promotion names no project: {promoted_out}"
+    );
+    assert!(
+        promoted_out["project_key"].is_null(),
+        "a programme promotion names no project key: {promoted_out}"
+    );
+    let programme_id_text = promoted_out["scope_id"]
+        .as_str()
+        .expect("programme id")
+        .to_owned();
+    let programme_uuid: Uuid = programme_id_text.parse().expect("programme uuid");
+    assert_eq!(
+        promoted_out["request"]["scope_id"],
+        json!(programme_id_text.as_str()),
+        "{promoted_out}"
+    );
+    assert!(
+        promoted_out["request"]["project_id"].is_null(),
+        "{promoted_out}"
+    );
+    assert_eq!(
+        promoted_out["request"]["outputs"],
+        json!([
+            {"title": "Business case", "note": "one page"},
+            {"title": "Delivery plan", "note": ""}
+        ]),
+        "a programme's outputs stay on the request: {promoted_out}"
+    );
+
+    // CD-5.5 after promote: the promoted request is locked too.
+    let promoted_request_version = promoted_out["request"]["version"]
+        .as_i64()
+        .expect("the promoted request version");
+    let promoted_if_match = format!("\"{promoted_request_version}\"");
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            TOKEN,
+            json!({
+                "id": request_id.to_string(),
+                "objective": "Edited after promotion",
+            }),
+            Some(promoted_if_match.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "updating a promoted programme request: {body}");
+    assert_eq!(body["type"], "request_not_editable", "{body}");
+
+    // ── 7. read back the request, the programme row, its ceiling and deliverables ───────
+    let (status, fetched) = running
+        .invoke(
+            "project_requests.get",
+            TOKEN,
+            json!({"id": request_id.to_string()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "project_requests.get: {fetched}");
+    let fetched = output(&fetched);
+    assert_eq!(fetched["status"], "promoted", "{fetched}");
+    assert_eq!(fetched["stage"], "accepted", "{fetched}");
+    assert_eq!(fetched["scope_kind"], "programme", "{fetched}");
+    assert_eq!(
+        fetched["scope_id"],
+        json!(programme_id_text.as_str()),
+        "{fetched}"
+    );
+    assert!(fetched["project_id"].is_null(), "{fetched}");
+    assert_eq!(
+        fetched["outputs"],
+        json!([
+            {"title": "Business case", "note": "one page"},
+            {"title": "Delivery plan", "note": ""}
+        ]),
+        "the request keeps its outputs after programme promotion: {fetched}"
+    );
+    let (status, programme_view) = running
+        .invoke(
+            "programmes.get",
+            TOKEN,
+            json!({"id": programme_id_text.as_str()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "programmes.get: {programme_view}");
+    assert_eq!(
+        output(&programme_view)["name"],
+        "Transformation programme",
+        "{programme_view}"
+    );
+    let (programme_name, ceiling): (String, Option<String>) = sqlx::query_as(
+        "SELECT name, autonomy_ceiling FROM programme WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fx.tenant_id)
+    .bind(programme_uuid)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("read the promoted programme");
+    assert_eq!(programme_name, "Transformation programme");
+    assert_eq!(
+        ceiling.as_deref(),
+        Some("assist"),
+        "promote writes the request's autonomy ceiling onto the programme"
+    );
+    let deliverables: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM project_deliverable WHERE tenant_id = $1")
+            .bind(fx.tenant_id)
+            .fetch_one(&fx.pg.super_pool)
+            .await
+            .expect("count deliverables");
+    assert_eq!(
+        deliverables, 0,
+        "programme promotion writes no project deliverables"
+    );
+
+    // The definition assets carry the request's outputs in their bodies.
+    let asset_bodies: Vec<(String, String)> = sqlx::query_as(
+        "SELECT kind, body FROM governed_asset
+          WHERE tenant_id = $1
+            AND meta->>'role' = 'definition_asset'
+            AND meta->>'project_request_id' = $2
+          ORDER BY kind",
+    )
+    .bind(fx.tenant_id)
+    .bind(request_id.to_string())
+    .fetch_all(&fx.pg.super_pool)
+    .await
+    .expect("read the definition assets");
+    assert_eq!(
+        asset_bodies
+            .iter()
+            .map(|(kind, _)| kind.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "benefits_strategy",
+            "blueprint",
+            "programme_brief",
+            "risk_strategy"
+        ]
+    );
+    for (kind, body) in &asset_bodies {
+        assert!(
+            body.contains("Business case") && body.contains("Delivery plan"),
+            "the {kind} definition asset carries the request outputs: {body}"
+        );
+    }
+
+    // The manager seat's prompt facts show the promoted request's outputs and stage.
+    let seat = {
+        let mut tx = begin_scoped(&fx.pg.runtime, fx.tenant)
+            .await
+            .expect("scope the seat read");
+        let seat = resolve_conversation_seat_tx(&mut tx, fx.tenant, fx.seat)
+            .await
+            .expect("resolve the manager seat");
+        tx.commit().await.expect("commit the seat read");
+        seat
+    };
+    let compiled =
+        conveyor_actions::prompt::compile_for_seat(&fx.pg.runtime, fx.tenant, conversation, &seat)
+            .await
+            .expect("the manager seat prompt compiles after the programme promote");
+    let seat_text = &compiled.prompt.text;
+    for expected in [
+        "objective: Deliver the transformation programme",
+        "size_estimate: m",
+        "complexity: moderate",
+        "autonomy: assist",
+        "outputs: Business case, Delivery plan",
+        "stage: accepted",
+    ] {
+        assert!(
+            seat_text.contains(expected),
+            "the manager seat facts show {expected:?}: {seat_text}"
+        );
+    }
+
+    // The promoted programme's definition surface lists the request's definition assets.
+    let (_turn, programme_definition_surface_id) = turn_showing_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "definition",
+        "programme",
+        programme_uuid,
+    )
+    .await;
+    assert_eq!(
+        programme_definition_surface_id,
+        format!("definition:programme:{programme_uuid}")
+    );
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    let programme_definition_text = hydrated["surface"]["document"].to_string();
+    for title in [
+        "Programme brief",
+        "Blueprint",
+        "Benefits strategy",
+        "Risk strategy",
+    ] {
+        assert!(
+            programme_definition_text.contains(title),
+            "the promoted programme definition surface lists {title:?}: \
+             {programme_definition_text}"
+        );
+    }
+
+    // D93: no cross-seat message path was written anywhere in the programme journey.
+    assert_eq!(
+        message_counts(&fx.pg, fx.tenant_id).await,
+        (0, 0),
+        "the whole programme journey writes zero message and message_thread rows"
+    );
+}
+
+#[test]
+fn convener_meta_matches_the_wiring_script_shape_and_tolerates_padding() {
+    let project_types = declared_convener_types("project_manager");
+    let programme_types = declared_convener_types("programme_manager");
+    assert_eq!(project_types, json!(["project_definition"]));
+    assert_eq!(programme_types, json!(["programme_definition"]));
+
+    // The shape the wiring script writes (`meta.convener_meeting_types` as a JSON array of
+    // trimmed meeting-type keys) is accepted by the store's convener check.
+    let script_shapes = [
+        (
+            json!({"convener_meeting_types": project_types.clone()}),
+            "project_definition",
+        ),
+        (
+            json!({"convener_meeting_types": programme_types.clone()}),
+            "programme_definition",
+        ),
+        // Hand-written padded meta: stored entries compare trimmed (CD-5.7).
+        (
+            json!({"convener_meeting_types": [" project_definition "]}),
+            "project_definition",
+        ),
+        (
+            json!({"convener_meeting_types": ["  programme_definition  "]}),
+            "programme_definition",
+        ),
+        // A padded meeting-type key on the looked-up side compares trimmed too (CD-5.7).
+        (
+            json!({"convener_meeting_types": project_types.clone()}),
+            " project_definition ",
+        ),
+        (
+            json!({"convener_meeting_types": programme_types.clone()}),
+            "programme_definition ",
+        ),
+    ];
+    for (meta, key) in &script_shapes {
+        assert!(
+            binding_convenes(meta, *key),
+            "binding_convenes accepts {meta} for {key:?}"
+        );
+    }
+
+    // A name for another meeting type never convenes, padded or not.
+    assert!(!binding_convenes(
+        &json!({"convener_meeting_types": project_types}),
+        "programme_definition"
+    ));
+    assert!(!binding_convenes(
+        &json!({"convener_meeting_types": [" programme_definition "]}),
+        "project_definition"
+    ));
 }

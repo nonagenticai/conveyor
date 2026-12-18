@@ -1254,3 +1254,276 @@ async fn surfaces_show_validates_its_vocabulary_and_the_subject_row() {
         "surfaces.show is offered: {actions}"
     );
 }
+
+/// A `required_decisions = 2` gate on the approval surface: the first decision leaves the gate
+/// pending and announces nothing, the second distinct approver completes the quorum and emits
+/// one `approval.approved`, and any further decision is refused `409 conflict`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_quorum_two_approval_surface_waits_for_the_second_decision_and_refuses_further() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    // Dual control: one pending gate that needs two independent approve decisions.
+    let approval_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'portal.definition', 'project_request.definition', 'pending', 2, $2)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(json!({"description": "Approve the portal definition (two approvers)"}))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the quorum approval");
+
+    let conversation = conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+    let (_turn, surface_id) = show_surface(
+        &running,
+        &model,
+        TOKEN,
+        conversation,
+        "approval",
+        "approval",
+        approval_id,
+    )
+    .await;
+    let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+    assert_eq!(status, 200, "{hydrated}");
+    assert!(
+        hydrated["surface"]["document"]
+            .to_string()
+            .contains("Approve the portal definition (two approvers)"),
+        "{hydrated}"
+    );
+
+    let approve_action = json!({
+        "surface_id": surface_id,
+        "name": "approve",
+        "source_component_id": "approve",
+        "context": {
+            "approval_id": approval_id.to_string(),
+            "kind": "project_request.definition"
+        }
+    });
+
+    // First decision: recorded, but the gate stays pending at 1 of 2 and announces nothing.
+    let (status, body) = post_action(&running, TOKEN, conversation, approve_action.clone()).await;
+    assert_eq!(status, 200, "the first quorum decision: {body}");
+    assert_eq!(body["result"], "decision", "{body}");
+    assert_eq!(
+        body["approval"]["id"],
+        json!(approval_id.to_string()),
+        "{body}"
+    );
+    assert_eq!(
+        body["approval"]["status"], "pending",
+        "one of two decisions leaves the gate pending: {body}"
+    );
+    assert_eq!(body["approval"]["required_decisions"], 2, "{body}");
+    assert_eq!(body["approval"]["approvals"], 1, "{body}");
+    let db_status: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status after the first decision");
+    assert_eq!(db_status, "pending");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count after the first decision");
+    assert_eq!(decisions, 1);
+    let approved_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'approval.approved' AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count approval.approved events after the first decision");
+    assert_eq!(approved_events, 0, "a pending quorum announces nothing");
+
+    // The same approver cannot satisfy the quorum twice.
+    let (status, body) = post_action(&running, TOKEN, conversation, approve_action).await;
+    assert_eq!(status, 409, "the same approver deciding twice: {body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count after the duplicate approver");
+    assert_eq!(
+        decisions, 1,
+        "a duplicate decision by the same approver writes no row"
+    );
+
+    // The second distinct approver completes the quorum.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": approval_id.to_string(),
+                "decision": "approve",
+                "note": "Second approver completes the quorum",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "the second quorum decision: {body}");
+    assert_eq!(
+        body["output"]["id"],
+        json!(approval_id.to_string()),
+        "{body}"
+    );
+    assert_eq!(body["output"]["status"], "approved", "{body}");
+    assert_eq!(body["output"]["approvals"], 2, "{body}");
+    let db_status: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+        .bind(approval_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("approval status after the second decision");
+    assert_eq!(db_status, "approved");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count after the second decision");
+    assert_eq!(decisions, 2);
+    let approved_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'approval.approved' AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count approval.approved events after the second decision");
+    assert_eq!(
+        approved_events, 1,
+        "the gate announces approval.approved once, when the quorum is reached"
+    );
+
+    // A further decision on the resolved gate is refused.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer2",
+            json!({
+                "approval_id": approval_id.to_string(),
+                "decision": "approve",
+                "note": "A third approver after the quorum",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "a decision on the resolved gate: {body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+    let decisions: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("decision count after the refused further decision");
+    assert_eq!(decisions, 2, "the refused further decision writes no row");
+    let approved_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'approval.approved' AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count approval.approved events after the refused decision");
+    assert_eq!(approved_events, 1, "no second approval.approved event");
+}
+
+/// A voided or expired approval is still readable as a surface (`status: voided` / `status:
+/// expired`) and deciding it is refused `409 conflict` — the real API answer, never a 200
+/// carrying the terminal status.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_voided_or_expired_approval_surface_refuses_decision_states_with_409() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let model = copilot::Model::start().await;
+    let running = copilot::boot(&pg, &model).await;
+
+    for state in ["voided", "expired"] {
+        let approval_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+             VALUES ($1, 'portal.definition', 'project_request.definition', $2, 1, $3)
+             RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(state)
+        .bind(json!({"description": format!("A {state} gate")}))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the stale approval");
+
+        let conversation =
+            conversation_with_subject(&running, TOKEN, "approval", approval_id).await;
+        let (_turn, surface_id) = show_surface(
+            &running,
+            &model,
+            TOKEN,
+            conversation,
+            "approval",
+            "approval",
+            approval_id,
+        )
+        .await;
+        let (status, hydrated) = get_surface(&running, TOKEN, conversation).await;
+        assert_eq!(status, 200, "{state}: {hydrated}");
+        assert!(
+            hydrated["surface"]["document"]
+                .to_string()
+                .contains(&format!("status: {state}")),
+            "the approval surface reports the {state} status: {hydrated}"
+        );
+
+        let (status, body) = post_action(
+            &running,
+            TOKEN,
+            conversation,
+            json!({
+                "surface_id": surface_id,
+                "name": "approve",
+                "source_component_id": "approve",
+                "context": {
+                    "approval_id": approval_id.to_string(),
+                    "kind": "project_request.definition"
+                }
+            }),
+        )
+        .await;
+        assert_eq!(status, 409, "deciding a {state} approval: {body}");
+        assert_eq!(body["type"], "conflict", "{state}: {body}");
+        assert!(
+            body["detail"].as_str().unwrap_or_default().contains(state),
+            "the refusal names the stored status: {state}: {body}"
+        );
+        let decisions: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+                .bind(approval_id)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("count decisions on the stale approval");
+        assert_eq!(decisions, 0, "a refused {state} decision writes no row");
+        let status_col: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
+            .bind(approval_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("approval status after the refusal");
+        assert_eq!(status_col, state, "the stored {state} status is unchanged");
+    }
+}
