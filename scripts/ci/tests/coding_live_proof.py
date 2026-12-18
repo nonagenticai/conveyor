@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # LIVE.2 — the multi-repository rewrite scenario through coding actions and tools.call.
 # The @verify tag for LIVE.2 lives only in scripts/ci/tests/coding_live_proof.sh (#3008).
-# @verify=CODDUP6.LIVE — the live proof runs a real `/6` duplication analyze, fetches and stores
+# The live proof runs a real `/6` duplication analyze, fetches and stores
 # the verified report artifact, asserts stored SHA/provenance/discovery and keeps the jobs_list
 # broker response under 1 MiB with the summary projection and a bounded filtered query.
-# @verify=CODDUP6.ROLLOUT — `--duplication-rollout` runs or reads a live code_duplication_analysis
+# `--duplication-rollout` runs or reads a live code_duplication_analysis
 # card and asserts its stored evidence records the coding job id, artifact document id/sha,
 # engine `/6`, provenance and discovery completeness / budget-incomplete disclosure.
 """conveyor#2785 LIVE.2 — the multi-repository rewrite scenario runs through the broker.

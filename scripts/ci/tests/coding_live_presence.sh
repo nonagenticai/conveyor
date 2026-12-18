@@ -85,8 +85,6 @@ for marker in (
     "jobs_list_request",
     "duplication_store_payload",
     "--duplication-rollout",
-    "@verify=CODDUP6.LIVE",
-    "@verify=CODDUP6.ROLLOUT",
 ):
     assert marker in source, f"coding_live_proof.py lacks the {marker} scenario"
 subprocess.run(
