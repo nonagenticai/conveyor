@@ -1173,9 +1173,17 @@
       "class": "write",
       "target": "crates/api/tests/kata_role.rs::kata_executor_is_a_machine_only_tenant_admin"
     },
+    "memory.digest_rebuild": {
+      "class": "write",
+      "target": "crates/actions/tests/knowledge_read_models.rs::digest_rebuild_dry_run_then_confirmed_write_and_no_op"
+    },
     "memory.record_exclude": {
       "class": "write",
       "target": "crates/actions/tests/knowledge_read_models.rs::memory_record_lifecycle_keeps_history_and_exclusion_reason"
+    },
+    "memory.record_expire": {
+      "class": "write",
+      "target": "crates/actions/tests/knowledge_read_models.rs::record_expire_hides_the_record_with_expired_status"
     },
     "memory.record_supersede": {
       "class": "write",
