@@ -863,12 +863,16 @@ fn the_artifacts_action_mirrors_the_coding_artifact_request() {
         "source is optional for a single-source job: {schema}"
     );
     let kind = deref(&schema, &properties["kind"]);
-    let kinds: Vec<&str> = kind["enum"]
-        .as_array()
-        .expect("kind enum")
-        .iter()
-        .filter_map(Value::as_str)
-        .collect();
+    let kinds: Vec<&str> = if let Some(values) = kind["enum"].as_array() {
+        values.iter().filter_map(Value::as_str).collect()
+    } else {
+        kind["oneOf"]
+            .as_array()
+            .unwrap_or_else(|| panic!("kind enum: {kind}"))
+            .iter()
+            .filter_map(|variant| variant["const"].as_str())
+            .collect()
+    };
     assert_eq!(kinds, vec!["duplication_report"], "kind enum: {kind}");
 
     let valid = json!({"id": "job-dup-5", "kind": "duplication_report"});

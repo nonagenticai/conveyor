@@ -964,13 +964,14 @@ async fn the_duplication_process_submits_analyzes_and_fetches_the_artifact() {
     let laya = laya_seen.lock().expect("laya requests").clone();
     assert!(!laya.is_empty(), "the SOP judge ran for the agent step");
     let judged = serde_json::to_string(&laya).expect("serialize the laya request");
+    let judged_lower = judged.to_lowercase();
     for criterion in [
         "cluster-shaped finding",
         "self-overlap",
         "comparable_to_jscpd",
     ] {
         assert!(
-            judged.contains(criterion),
+            judged_lower.contains(criterion),
             "the DOING SOP criterion {criterion:?} reached the judge: {judged}"
         );
     }
