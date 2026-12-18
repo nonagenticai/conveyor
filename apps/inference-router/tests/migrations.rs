@@ -203,6 +203,7 @@ async fn the_ledger_keeps_its_constraints() {
     assert_eq!(view_rows, 2, "the view sees the two accepted rows");
 }
 
+/// @verify=LSR-1.2
 #[tokio::test]
 async fn the_shadow_table_is_unique_per_request_sha_and_carries_tool_columns() {
     let database = common::fresh().await;
