@@ -221,7 +221,6 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
         pool,
         tenant,
         card_id,
-        &source_id,
         &source_run,
         &digest.content_hash,
         &token,
@@ -275,12 +274,12 @@ async fn prune_after_commit(
     pool: &PgPool,
     tenant: TenantId,
     card_id: Uuid,
-    source_id: &str,
     source_run: &str,
     content_hash: &str,
     token: &str,
     client: &Strata,
 ) {
+    let source_id = digest_source_id(card_id);
     let mut guard = match store::begin_scoped(pool, tenant).await {
         Ok(guard) => guard,
         Err(error) => {
@@ -331,7 +330,7 @@ async fn prune_after_commit(
         return;
     }
     if let Err(error) = client
-        .prune_source(token, tenant, source_id, source_run)
+        .prune_source(token, tenant, &source_id, source_run)
         .await
     {
         tracing::warn!(
