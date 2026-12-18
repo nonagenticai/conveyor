@@ -1967,6 +1967,250 @@ async fn remember_is_idempotent_by_client_key_and_validates_meta_and_run() {
         .await;
     assert_eq!(status, 422, "{body}");
     assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("does not belong to card")),
+        "the refusal names RunOtherCard: {body}"
+    );
+}
+
+/// MEM-4: a digest that had to shorten rows records `truncated` in its row metadata, and
+/// `memory.recall` surfaces that flag for the card's current digest; an intact digest is false.
+#[tokio::test]
+async fn recall_surfaces_digest_truncation() {
+    let (_pg, _seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    // Five 16,000-character rows exceed the 64 KiB digest cap, so the builder shortens bodies.
+    let long = "x".repeat(16_000);
+    for _ in 0..5 {
+        let (status, body) = running
+            .invoke(
+                "memory.remember",
+                TOKEN,
+                json!({"card_id": card, "body": long, "kind": "fact"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+    }
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let built = output(&body);
+    assert_eq!(built["truncated"], true, "{built}");
+    assert_eq!(built["rows_offered"], 5, "{built}");
+    assert_eq!(built["rows_kept"], 5, "{built}");
+
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output(&body)["truncated"],
+        true,
+        "recall reports the current digest was truncated: {body}"
+    );
+    assert_eq!(
+        output(&body)["hot"].as_array().map(Vec::len),
+        Some(5),
+        "{body}"
+    );
+
+    // Control: a card whose digest fits the cap reports truncated: false.
+    let (_project2, _board2, _lane2, small_card) = board_lane_card(&running).await;
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": small_card, "body": "a short fact", "kind": "fact"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.digest_rebuild",
+            TOKEN,
+            json!({"card_id": small_card, "dry_run": false, "confirm": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["truncated"], false, "{body}");
+    let (status, body) = running
+        .invoke(
+            "memory.recall",
+            TOKEN,
+            json!({"card_id": small_card}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output(&body)["truncated"],
+        false,
+        "an intact digest is not reported as truncated: {body}"
+    );
+}
+
+/// MEM-7: `memory.remember` names its action-layer refusals: a blank client_key, a client_key
+/// held by another card's row, and a run that belongs to another project.
+#[tokio::test]
+async fn remember_names_blank_client_key_client_key_taken_and_foreign_project_run() {
+    let (pg, seeded, running) = fixture().await;
+    let (_project, _board, _lane, card) = board_lane_card(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "blank key write", "client_key": "   "}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("client_key must not be blank")),
+        "the refusal names the blank key: {body}"
+    );
+
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "keyed fact", "client_key": "shared-key"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let (status, created) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({
+                "board_id": card_board(&pg, seeded.tenant, &card).await,
+                "list_id": card_lane(&pg, seeded.tenant, &card).await,
+                "name": "Second card for the key",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let other_card = text(output(&created), "id");
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": other_card, "body": "duplicate key", "client_key": "shared-key"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("already used by another card")),
+        "the refusal names ClientKeyTaken: {body}"
+    );
+
+    let other_project: Uuid = {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name)
+             VALUES ($1, $2, 'Other project') RETURNING id",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(format!("OTHER-{}", Uuid::now_v7().simple()))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("other project");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let foreign_project_run: Uuid = {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run (tenant_id, card_id, project_id) VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(Uuid::parse_str(&card).expect("card uuid"))
+        .bind(other_project)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("foreign project run");
+        tx.commit().await.expect("commit");
+        id
+    };
+    let (status, body) = running
+        .invoke(
+            "memory.remember",
+            TOKEN,
+            json!({"card_id": card, "body": "wrong project", "run_id": foreign_project_run}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "invalid_input", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("does not belong to the memory row's project")),
+        "the refusal names RunOtherProject: {body}"
+    );
+
+    // Only the first keyed fact was written; every refusal above stored nothing.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND kind <> 'digest'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("memory rows");
+    tx.commit().await.expect("commit");
+    assert_eq!(rows, 1, "only the first keyed fact was written");
 }
 
 async fn card_board(pg: &support::Pg, tenant: TenantId, card: &str) -> String {

@@ -573,7 +573,12 @@ pub fn cap_manifest_history_with_cap(entries: Vec<Value>, source: &str, cap: usi
     let mut omitted = 0usize;
     let mut saw_history_cap = false;
     for entry in entries {
-        if entry.get("kind").and_then(Value::as_str) == Some("history_cap") {
+        // A history-cap entry arrives either with `kind: "history_cap"` (this function's own
+        // output) or from a store producer as `kind: "memory", code: "history_cap"`. Recognise
+        // both so a pre-capped store entry is merged once instead of kept as a history row.
+        let is_history_cap = entry.get("kind").and_then(Value::as_str) == Some("history_cap")
+            || entry.get("code").and_then(Value::as_str) == Some("history_cap");
+        if is_history_cap {
             saw_history_cap = true;
             let existing = entry.get("omitted").and_then(Value::as_u64).unwrap_or(0);
             omitted = omitted.saturating_add(usize::try_from(existing).unwrap_or(usize::MAX));

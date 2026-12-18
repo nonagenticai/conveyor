@@ -19,6 +19,7 @@ use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
 use conveyor_domain::memory::{
     MAX_BODY_CHARS, MAX_DIGEST_BYTES, MemoryKind, MemorySource, TRUNCATION_MARKER, digest,
+    rows_content_hash,
 };
 use conveyor_domain::prompt::MemorySelector;
 use conveyor_store::begin_scoped;
@@ -85,6 +86,23 @@ async fn second_card(db: &support::TestDb, seed: &support::Seeded) -> Uuid {
     .expect("seed second card")
 }
 
+/// Pin a row's `created_at` so ordering assertions do not depend on two separate transactions
+/// receiving distinct wall-clock timestamps.
+async fn set_created_at(
+    db: &support::TestDb,
+    seed: &support::Seeded,
+    id: Uuid,
+    when: chrono::DateTime<Utc>,
+) {
+    sqlx::query("UPDATE work_package_memory SET created_at = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(seed.tenant)
+        .bind(id)
+        .bind(when)
+        .execute(&db.super_pool)
+        .await
+        .expect("set created_at");
+}
+
 /// P2.1: the structured metadata a caller writes is the metadata a reader gets back — both on the
 /// insert's own return and on a later hot-row read, with no reconstruction in between.
 #[tokio::test]
@@ -140,6 +158,9 @@ async fn memory_is_tenant_scoped_and_newest_first() {
     let a = support::seed_tenant(&db.super_pool, "s15-mem-a").await;
     let first = remember(&db, &a, a.card, "first", None).await;
     let second = remember(&db, &a, a.card, "second", None).await;
+    let base = Utc::now();
+    set_created_at(&db, &a, first, base - Duration::minutes(2)).await;
+    set_created_at(&db, &a, second, base - Duration::minutes(1)).await;
 
     let mut tx = begin_scoped(&db.runtime, tenant(&a)).await.expect("scope");
     let hot = hot_for_card_tx(&mut tx, tenant(&a), a.card, 50)
@@ -224,7 +245,32 @@ async fn the_prompt_selection_is_hot_first_bounded_and_digest_aware() {
     let first = remember_as(&db, &seed, seed.card, MemoryKind::Fact, "first fact").await;
     let second = remember_as(&db, &seed, seed.card, MemoryKind::Decision, "a decision").await;
     let third = remember_as(&db, &seed, seed.card, MemoryKind::Fact, "third fact").await;
-    let digest = remember_as(&db, &seed, seed.card, MemoryKind::Digest, "the digest").await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, first, base - Duration::minutes(3)).await;
+    set_created_at(&db, &seed, second, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, third, base - Duration::minutes(1)).await;
+
+    // A digest is injectable only when its meta content_hash matches the live active rows.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let active = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let active_hash = rows_content_hash(&active);
+    let digest: Uuid = sqlx::query_scalar(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta)
+         VALUES ($1, $2, $3, 'digest', 'system', 'the digest', $4) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(seed.project)
+    .bind(seed.card)
+    .bind(json!({"content_hash": active_hash}))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert matching digest row");
+    tx.commit().await.expect("commit");
 
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
@@ -719,6 +765,9 @@ async fn two_consecutive_consolidations_produce_one_cumulative_digest() {
     let seed = support::seed_tenant(&db.super_pool, "mem-4-cumulative").await;
     let alpha = remember(&db, &seed, seed.card, "alpha fact", None).await;
     let beta = remember(&db, &seed, seed.card, "beta fact", None).await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, alpha, base - Duration::minutes(4)).await;
+    set_created_at(&db, &seed, beta, base - Duration::minutes(3)).await;
 
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
@@ -734,6 +783,7 @@ async fn two_consecutive_consolidations_produce_one_cumulative_digest() {
     tx.commit().await.expect("commit");
 
     let gamma = remember(&db, &seed, seed.card, "gamma decision", None).await;
+    set_created_at(&db, &seed, gamma, base - Duration::minutes(2)).await;
 
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
@@ -874,6 +924,33 @@ async fn multibyte_bodies_truncate_into_a_marked_digest_with_metadata() {
     assert_eq!(meta["rows_kept"], 2);
     assert_eq!(meta["dropped_row_ids"], json!([]));
     assert_eq!(meta["content_hash"], json!(digest.content_hash));
+
+    // The prompt manifest digest entry surfaces truncated: true together with its metadata, so a
+    // shortened digest is never silent in the prompt.
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    let digest_entry = selection
+        .entries
+        .iter()
+        .find(|entry| entry["id"] == json!(digest_id))
+        .expect("digest manifest entry");
+    assert_eq!(digest_entry["decision"], "included");
+    assert_eq!(digest_entry["code"], "digest");
+    assert_eq!(digest_entry["truncated"], true);
+    assert_eq!(digest_entry["metadata"]["truncated"], true);
+    assert_eq!(digest_entry["metadata"]["rows_kept"], 2);
+    assert!(
+        selection.lines.iter().any(|line| line.id == digest_id),
+        "the truncated digest is selected: {:?}",
+        selection.lines
+    );
+
     let stored: (String, Option<Uuid>) = sqlx::query_as(
         "SELECT body, supersedes_id FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
     )
@@ -1126,6 +1203,19 @@ async fn excluding_the_active_digest_hides_it_from_digest_lookups() {
     tx.rollback().await.expect("rollback");
 }
 
+/// The canonical content hash of the card's current active non-digest rows.
+async fn active_content_hash(db: &support::TestDb, seed: &support::Seeded, card: Uuid) -> String {
+    let mut tx = begin_scoped(&db.runtime, tenant(seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(seed), card, Utc::now())
+        .await
+        .expect("active rows");
+    let hash = rows_content_hash(&rows);
+    tx.rollback().await.expect("rollback");
+    hash
+}
+
 /// Insert one pre-MEM-4 style digest row: `supersedes_id NULL` and `valid_from`/`valid_until`
 /// NULL, so it satisfies the active-memory predicate on its own.
 async fn insert_legacy_digest(
@@ -1164,8 +1254,9 @@ async fn legacy_digest_rows_do_not_revive_when_the_newest_is_excluded() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "mem-legacy-digest-exclude").await;
     remember(&db, &seed, seed.card, "the live fact", None).await;
+    let live_hash = active_content_hash(&db, &seed, seed.card).await;
     let older = insert_legacy_digest(&db, &seed, seed.card, "legacy-older-hash", 2).await;
-    let newer = insert_legacy_digest(&db, &seed, seed.card, "legacy-newer-hash", 1).await;
+    let newer = insert_legacy_digest(&db, &seed, seed.card, &live_hash, 1).await;
 
     // Normal behavior: with the newest digest active, the lookups and the prompt return it.
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
@@ -1182,12 +1273,12 @@ async fn legacy_digest_rows_do_not_revive_when_the_newest_is_excluded() {
         .await
         .expect("digest meta")
         .expect("the newest digest is active");
-    assert_eq!(meta["content_hash"], json!("legacy-newer-hash"));
+    assert_eq!(meta["content_hash"].as_str(), Some(live_hash.as_str()));
     assert_eq!(
         latest_digest_content_hash_tx(&mut tx, tenant(&seed), seed.card, now)
             .await
             .expect("digest hash"),
-        Some("legacy-newer-hash".to_owned())
+        Some(live_hash.clone())
     );
     let selection = select_for_prompt_with_manifest_tx(
         &mut tx,
@@ -1283,8 +1374,9 @@ async fn legacy_digest_rows_do_not_revive_when_the_newest_is_retired() {
     let db = support::TestDb::fresh().await;
     let seed = support::seed_tenant(&db.super_pool, "mem-legacy-digest-retire").await;
     remember(&db, &seed, seed.card, "the live fact", None).await;
+    let live_hash = active_content_hash(&db, &seed, seed.card).await;
     let older = insert_legacy_digest(&db, &seed, seed.card, "legacy-older-hash", 2).await;
-    let newer = insert_legacy_digest(&db, &seed, seed.card, "legacy-newer-hash", 1).await;
+    let newer = insert_legacy_digest(&db, &seed, seed.card, &live_hash, 1).await;
 
     let mut tx = begin_scoped(&db.runtime, tenant(&seed))
         .await
@@ -1708,4 +1800,526 @@ async fn run_id_provenance_must_match_the_card_and_project() {
     .expect("the card's own run is valid provenance");
     tx.commit().await.expect("commit");
     assert_eq!(accepted.run_id, Some(seed.run));
+}
+
+/// HIGH: prompt selection must not inject a digest whose meta content_hash is missing or differs
+/// from the live active rows — doing so would re-inject an excluded/superseded/expired row (or a
+/// stale fact) through the digest. A stale digest is omitted and the active rows are shown.
+#[tokio::test]
+async fn prompt_selection_omits_a_stale_digest_with_missing_or_differing_hash() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-prompt-stale-digest").await;
+    let alpha = remember(&db, &seed, seed.card, "alpha fact", None).await;
+    let beta = remember(&db, &seed, seed.card, "beta fact", None).await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, alpha, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, beta, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    // Control: the fresh digest has a matching hash and is the only selected line.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![digest_id],
+        "a matching digest is selected"
+    );
+    tx.commit().await.expect("commit");
+
+    // Missing content_hash = stale: omit the digest and include the active rows.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET meta = meta - 'content_hash'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(digest_id)
+    .execute(&mut *tx)
+    .await
+    .expect("drop content_hash");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection with missing hash");
+    assert!(
+        selection.lines.iter().all(|line| line.id != digest_id),
+        "a digest with no content_hash is stale: {:?}",
+        selection.lines
+    );
+    assert!(
+        selection
+            .entries
+            .iter()
+            .all(|entry| entry["id"] != json!(digest_id)),
+        "the stale digest is not offered to the manifest: {:?}",
+        selection.entries
+    );
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.body.as_str())
+            .collect::<Vec<_>>(),
+        vec!["alpha fact", "beta fact"],
+        "the active rows are selected instead of the stale digest"
+    );
+    tx.rollback().await.expect("rollback");
+
+    // Restore the hash: the digest is valid again.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET meta = meta || jsonb_build_object('content_hash', $3::text)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(digest_id)
+    .bind(&built.content_hash)
+    .execute(&mut *tx)
+    .await
+    .expect("restore content_hash");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection after restore");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![digest_id]
+    );
+    tx.rollback().await.expect("rollback");
+
+    // Excluding a row changes the active set's hash: the old digest is stale and the excluded
+    // row is never injected; the remaining active row is selected.
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query(
+        "INSERT INTO memory_record_exclusion (tenant_id, record_kind, record_id, reason)
+         VALUES ($1, 'work_package_memory', $2, 'no longer true')",
+    )
+    .bind(seed.tenant)
+    .bind(alpha)
+    .execute(&mut *tx)
+    .await
+    .expect("exclude alpha");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection after exclusion");
+    assert!(
+        selection.lines.iter().all(|line| line.id != digest_id),
+        "the digest no longer matches the active rows and is omitted"
+    );
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.body.as_str())
+            .collect::<Vec<_>>(),
+        vec!["beta fact"],
+        "the excluded fact is not injected through the stale digest"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// HIGH: a digest written by a transaction that started earlier can carry an earlier created_at
+/// than the digest it supersedes. Leaf selection still finds the active leaf, and new digest rows
+/// stamp created_at at actual write time rather than transaction start.
+#[tokio::test]
+async fn a_leaf_digest_with_an_earlier_timestamp_is_selected_and_digests_stamp_write_time() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-digest-leaf").await;
+    remember(&db, &seed, seed.card, "leaf fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let first = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("first digest");
+    // The transaction began before this write; the write-time stamp must be after `now()`.
+    sqlx::query("SELECT pg_sleep(0.05)")
+        .execute(&mut *tx)
+        .await
+        .expect("wait inside the transaction");
+    let second = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("second digest");
+    let stamped_after_tx_start: bool = sqlx::query_scalar(
+        "SELECT created_at > now() FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(second)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("read created_at");
+    assert!(
+        stamped_after_tx_start,
+        "a digest's created_at is stamped at write time, not at transaction start"
+    );
+
+    // Simulate the lock-wait race: the leaf digest has an EARLIER created_at than the digest it
+    // supersedes (the superseded row therefore has the newer timestamp).
+    sqlx::query(
+        "UPDATE work_package_memory
+            SET created_at = (SELECT created_at - interval '1 hour'
+                                FROM work_package_memory
+                               WHERE tenant_id = $1 AND id = $3)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(second)
+    .bind(first)
+    .execute(&mut *tx)
+    .await
+    .expect("backdate the leaf digest");
+    let (first_at, second_at): (chrono::DateTime<Utc>, chrono::DateTime<Utc>) = sqlx::query_as(
+        "SELECT (SELECT created_at FROM work_package_memory WHERE tenant_id = $1 AND id = $2),
+                (SELECT created_at FROM work_package_memory WHERE tenant_id = $1 AND id = $3)",
+    )
+    .bind(seed.tenant)
+    .bind(first)
+    .bind(second)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("digest timestamps");
+    assert!(
+        second_at < first_at,
+        "the leaf digest carries the older timestamp"
+    );
+
+    let now = Utc::now();
+    assert_eq!(
+        latest_digest_id_tx(&mut tx, tenant(&seed), seed.card, now)
+            .await
+            .expect("digest id"),
+        Some(second),
+        "the active leaf is selected, not the newer-timestamp superseded digest"
+    );
+    let meta = latest_digest_meta_tx(&mut tx, tenant(&seed), seed.card, now)
+        .await
+        .expect("digest meta")
+        .expect("the leaf digest is active");
+    assert_eq!(
+        meta["content_hash"].as_str(),
+        Some(built.content_hash.as_str())
+    );
+    assert_eq!(
+        latest_digest_content_hash_tx(&mut tx, tenant(&seed), seed.card, now)
+            .await
+            .expect("digest hash")
+            .as_deref(),
+        Some(built.content_hash.as_str())
+    );
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection");
+    let ids: Vec<Uuid> = selection.lines.iter().map(|line| line.id).collect();
+    assert_eq!(
+        ids,
+        vec![second],
+        "the active leaf is selected, not the superseded digest: {ids:?}"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// MED: when the active digest is excluded or expired while active memory rows exist, prompt
+/// selection must still include the consolidated active rows instead of omitting all memory.
+#[tokio::test]
+async fn prompt_selection_falls_back_to_consolidated_active_rows_without_a_valid_digest() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-prompt-fallback").await;
+    let other_card = second_card(&db, &seed).await;
+
+    // Card 1 — excluding the active digest.
+    let first = remember(&db, &seed, seed.card, "first active fact", None).await;
+    let second = remember(&db, &seed, seed.card, "second active fact", None).await;
+    let base = Utc::now();
+    set_created_at(&db, &seed, first, base - Duration::minutes(2)).await;
+    set_created_at(&db, &seed, second, base - Duration::minutes(1)).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection with valid digest");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![digest_id],
+        "while the digest is valid it replaces the consolidated rows"
+    );
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    sqlx::query(
+        "INSERT INTO memory_record_exclusion (tenant_id, record_kind, record_id, reason)
+         VALUES ($1, 'work_package_memory', $2, 'digest withdrawn')",
+    )
+    .bind(seed.tenant)
+    .bind(digest_id)
+    .execute(&mut *tx)
+    .await
+    .expect("exclude the digest");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        seed.card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection with excluded digest");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![first, second],
+        "consolidated active rows are included when the active digest is excluded"
+    );
+    tx.commit().await.expect("commit");
+
+    // Card 2 — expiring the active digest.
+    let other = remember(&db, &seed, other_card, "other active fact", None).await;
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), other_card, Utc::now())
+        .await
+        .expect("other active rows");
+    let built = digest(other_card, &rows).expect("other digest");
+    let other_digest = write_digest_tx(&mut tx, tenant(&seed), other_card, &built)
+        .await
+        .expect("write other digest");
+    let expired = expire_record_tx(
+        &mut tx,
+        tenant(&seed),
+        other_digest,
+        Utc::now() - Duration::hours(1),
+        None,
+        "digest expired",
+    )
+    .await
+    .expect("expire the digest");
+    assert_eq!(expired.status, "expired");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let selection = select_for_prompt_with_manifest_tx(
+        &mut tx,
+        tenant(&seed),
+        other_card,
+        &MemorySelector::default(),
+    )
+    .await
+    .expect("prompt selection with expired digest");
+    assert_eq!(
+        selection
+            .lines
+            .iter()
+            .map(|line| line.id)
+            .collect::<Vec<_>>(),
+        vec![other],
+        "consolidated active rows are included when the active digest is expired"
+    );
+    tx.rollback().await.expect("rollback");
+}
+
+/// ENHANCEMENT: the empty-state retirement marker is a derived control row; the read model does
+/// not surface it as an ordinary record while the row remains in history.
+#[tokio::test]
+async fn empty_state_retirement_marker_is_not_surfaced_in_the_read_model() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "mem-marker-read-model").await;
+    let fact = remember(&db, &seed, seed.card, "the only fact", None).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let rows = active_for_consolidation_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("active rows");
+    let built = digest(seed.card, &rows).expect("digest");
+    let digest_id = write_digest_tx(&mut tx, tenant(&seed), seed.card, &built)
+        .await
+        .expect("write digest");
+    sqlx::query(
+        "INSERT INTO memory_record_exclusion (tenant_id, record_kind, record_id, reason)
+         VALUES ($1, 'work_package_memory', $2, 'no longer true')",
+    )
+    .bind(seed.tenant)
+    .bind(fact)
+    .execute(&mut *tx)
+    .await
+    .expect("exclude the fact");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let marker = retire_active_digest_tx(&mut tx, tenant(&seed), seed.card, Utc::now())
+        .await
+        .expect("retire")
+        .expect("an active digest was retired");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant(&seed))
+        .await
+        .expect("scope");
+    let listed = list_records_tx(
+        &mut tx,
+        tenant(&seed),
+        &MemoryRecordFilter {
+            card_id: Some(seed.card),
+            include_excluded: true,
+            ..MemoryRecordFilter::default()
+        },
+        None,
+        50,
+    )
+    .await
+    .expect("list records");
+    let ids: Vec<Uuid> = listed.iter().map(|row| row.id).collect();
+    assert!(
+        !ids.contains(&marker),
+        "the empty-state marker is not listed as a record: {ids:?}"
+    );
+    assert!(ids.contains(&fact), "the excluded fact remains as history");
+    assert!(
+        ids.contains(&digest_id),
+        "the retired digest remains as history"
+    );
+    let retired_digest = listed
+        .iter()
+        .find(|row| row.id == digest_id)
+        .expect("the retired digest row");
+    assert_eq!(
+        retired_digest.status, "superseded",
+        "the retired digest is superseded by the marker, not active"
+    );
+    assert_eq!(
+        retired_digest.superseded_by, None,
+        "superseded_by never points at the hidden marker (record_get on it returns None)"
+    );
+    assert!(
+        get_record_tx(&mut tx, tenant(&seed), marker)
+            .await
+            .expect("get marker")
+            .is_none(),
+        "the empty-state marker cannot be read as a record"
+    );
+    tx.rollback().await.expect("rollback");
+
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seed.tenant)
+    .bind(marker)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("marker row count");
+    assert_eq!(
+        stored, 1,
+        "the underlying marker row is retained in history"
+    );
 }

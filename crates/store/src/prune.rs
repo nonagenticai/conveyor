@@ -50,7 +50,7 @@ pub const ACTION_INVOCATION_RETENTION_DAYS: i64 = 30;
 /// `run` retention after a terminal status (data-architecture §6).
 ///
 /// A run is kept 180 days — long enough to explain a decision — and its `run_step` rows go with
-/// it: `0215` makes `run_step.run_id ON DELETE CASCADE`, so this prune carries them for free.
+/// it: `0218` makes `run_step.run_id ON DELETE CASCADE`, so this prune carries them for free.
 pub const RUN_RETENTION_DAYS: i64 = 180;
 
 /// `delivery` retention after a terminal state (data-architecture §6).
@@ -331,6 +331,14 @@ pub async fn action_invocation_prune(
 ///   status = 'pending'`, and `0012` made `approval.run_id` nullable. Deleting the run would
 ///   detach a pending gate to NULL, where NULLs are distinct and the index stops protecting the
 ///   key. A run with an unanswered gate is therefore skipped, not pruned — and it stays visible.
+/// - **no live descendant.** `uq_run_live` is unique on `(tenant_id, card_id) WHERE
+///   parent_run_id IS NULL AND status IN ('queued', 'running', 'waiting_approval')`. Detaching a
+///   surviving live child (explicitly or through `run_parent_fk ON DELETE SET NULL`) would turn
+///   it into a second live root on the card and abort the prune transaction. A run whose
+///   subtree contains any live run is therefore skipped too; terminal children are detached as
+///   before. The candidate query locks roots with `FOR UPDATE SKIP LOCKED` and the same
+///   eligibility (terminal, old, no pending gate, no live descendant) is re-checked inside the
+///   transaction before any detach/delete, closing the race window.
 ///
 /// Approvals themselves are never pruned (data-arch §6): the pruned run detaches, the human's
 /// decision and its reason survive. The same rule holds for the other evidence a run names:
@@ -338,7 +346,7 @@ pub async fn action_invocation_prune(
 /// cleared together so `run_parent_step_check` holds), and `work_package_memory.run_id`,
 /// `decision.run_id`/`run_step_id`, `run_annotation.run_id`/`run_step_id` and
 /// `coach_interruption.failed_run_id` are set to NULL rather than deleting the evidence. The
-/// run's own `run_step` rows cascade (`0215`). The return value stays the number of deleted
+/// run's own `run_step` rows cascade (`0218`). The return value stays the number of deleted
 /// runs; per-table counts are logged.
 pub async fn run_prune(
     pool: &PgPool,
@@ -354,19 +362,40 @@ pub async fn run_prune(
     let mut detached_decisions = 0u64;
     let mut detached_annotations = 0u64;
     let mut detached_interruptions = 0u64;
+    let mut empty_rechecks = 0u32;
 
     loop {
         let mut tx = begin_scoped(pool, tenant).await?;
+        // `UNION` (not `UNION ALL`) dedupes `(root_id, node_id)` pairs, so a corrupt
+        // `parent_run_id` cycle terminates instead of recursing forever.
         let rows: Vec<(uuid::Uuid,)> = sqlx::query_as(
-            "SELECT r.id FROM run r
+            "WITH RECURSIVE run_tree AS (
+                 SELECT r.id AS root_id, r.id AS node_id
+                   FROM run r
+                  WHERE r.tenant_id = $1
+                    AND r.status IN ('succeeded', 'failed', 'cancelled')
+                    AND r.finished_at < now() - make_interval(days => $2)
+                    AND NOT EXISTS (
+                          SELECT 1 FROM approval a
+                           WHERE a.tenant_id = r.tenant_id
+                             AND a.run_id = r.id
+                             AND a.status = 'pending')
+                 UNION
+                 SELECT t.root_id, child.id
+                   FROM run_tree t
+                   JOIN run child
+                     ON child.tenant_id = $1
+                    AND child.parent_run_id = t.node_id
+             )
+             SELECT r.id FROM run r
               WHERE r.tenant_id = $1
-                AND r.status IN ('succeeded', 'failed', 'cancelled')
-                AND r.finished_at < now() - make_interval(days => $2)
+                AND r.id IN (SELECT root_id FROM run_tree)
                 AND NOT EXISTS (
-                      SELECT 1 FROM approval a
-                       WHERE a.tenant_id = r.tenant_id
-                         AND a.run_id = r.id
-                         AND a.status = 'pending')
+                      SELECT 1
+                        FROM run_tree t
+                        JOIN run d ON d.tenant_id = $1 AND d.id = t.node_id
+                       WHERE t.root_id = r.id
+                         AND d.status IN ('queued', 'running', 'waiting_approval'))
               ORDER BY r.finished_at, r.id
               LIMIT $3
               FOR UPDATE OF r SKIP LOCKED",
@@ -376,11 +405,69 @@ pub async fn run_prune(
         .bind(batch)
         .fetch_all(&mut *tx)
         .await?;
-        let ids: Vec<uuid::Uuid> = rows.into_iter().map(|(id,)| id).collect();
-        if ids.is_empty() {
+        let selected = rows.len() as i64;
+        if rows.is_empty() {
             tx.commit().await?;
             break;
         }
+        let candidates: Vec<uuid::Uuid> = rows.into_iter().map(|(id,)| id).collect();
+        // Re-check inside the transaction, after the rows are locked, that each candidate is
+        // still eligible (a descendant could have become live and a pending gate could have been
+        // added between the candidate SELECT and now). Only re-verified ids are detached/deleted.
+        let rechecked: Vec<(uuid::Uuid,)> = sqlx::query_as(
+            "WITH RECURSIVE run_tree AS (
+                 SELECT r.id AS root_id, r.id AS node_id
+                   FROM run r
+                  WHERE r.tenant_id = $1
+                    AND r.id = ANY($2)
+                    AND r.status IN ('succeeded', 'failed', 'cancelled')
+                    AND r.finished_at < now() - make_interval(days => $3)
+                    AND NOT EXISTS (
+                          SELECT 1 FROM approval a
+                           WHERE a.tenant_id = r.tenant_id
+                             AND a.run_id = r.id
+                             AND a.status = 'pending')
+                 UNION
+                 SELECT t.root_id, child.id
+                   FROM run_tree t
+                   JOIN run child
+                     ON child.tenant_id = $1
+                    AND child.parent_run_id = t.node_id
+             )
+             SELECT r.id FROM run r
+              WHERE r.tenant_id = $1
+                AND r.id IN (SELECT root_id FROM run_tree)
+                AND NOT EXISTS (
+                      SELECT 1
+                        FROM run_tree t
+                        JOIN run d ON d.tenant_id = $1 AND d.id = t.node_id
+                       WHERE t.root_id = r.id
+                         AND d.status IN ('queued', 'running', 'waiting_approval'))
+              ORDER BY r.finished_at, r.id
+              FOR UPDATE OF r",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&candidates)
+        .bind(days as i32)
+        .fetch_all(&mut *tx)
+        .await?;
+        let ids: Vec<uuid::Uuid> = rechecked.into_iter().map(|(id,)| id).collect();
+        if ids.is_empty() {
+            tx.commit().await?;
+            // A full candidate batch whose every row failed the in-transaction re-check is a
+            // race (a descendant became live or a gate was added after the candidate read).
+            // Retry so later eligible runs are still reached instead of stopping at this batch,
+            // but stop after repeated zero-progress re-checks so the loop cannot spin.
+            if selected < batch {
+                break;
+            }
+            empty_rechecks += 1;
+            if empty_rechecks >= 2 {
+                break;
+            }
+            continue;
+        }
+        empty_rechecks = 0;
 
         // Surviving child runs are detached first, clearing both columns together so
         // `run_parent_step_check` holds after the deleted parent's `run_step` rows cascade
@@ -507,7 +594,9 @@ pub async fn run_prune(
         .len() as u64;
         tx.commit().await?;
         total += deleted;
-        if deleted < batch as u64 {
+        // Iterate while the candidate SELECT filled the batch; a re-check may legitimately drop
+        // some candidates (race), so `deleted` is not the right loop condition.
+        if selected < batch {
             break;
         }
     }

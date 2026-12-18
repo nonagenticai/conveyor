@@ -1,9 +1,14 @@
 #![forbid(unsafe_code)]
-//! S15's work-package memory actions.
+//! S15's work-package memory actions and the memory-record lifecycle.
 //!
-//! [`remember`] is the **only action** that writes memory; [`recall`] returns the hot rows (the
-//! record) first, then the semantic digest hits derived from them. Consolidation is a job, not an
-//! action — see `apps/server/src/memory_consolidate.rs`.
+//! [`remember`] writes a new hot row; [`records`] serves the read model and the curation
+//! lifecycle — `memory.records_list`, `memory.record_get`, `memory.record_supersede` (append a
+//! successor), `memory.record_exclude` (append an exclusion) and `memory.record_expire` (update a
+//! work-package row's validity window). [`digest_rebuild`] rebuilds the derived digest (dry run,
+//! then explicit confirmation); it and the `memory.consolidate` job (`apps/server/src/
+//! memory_consolidate.rs`) append a `kind='digest'` row superseding the previous digest, so
+//! consolidation runs as a job, not as an action. [`recall`] returns the hot rows (the record)
+//! first, then the semantic digest hits derived from them.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

@@ -888,9 +888,11 @@ pub async fn transition_run_tx(
 /// One `attempt`/`system` hot row per terminal **root** run of a card, written through
 /// `store::memory::insert_memory_tx` in the caller's transaction: the row and the terminal status
 /// commit together or not at all. A child run shares its parent's card and is part of the parent's
-/// attempt (writing one row per child would crowd the card's hot rows); a card-less run has no
-/// work package. A failed root run also records its proposed execution lesson in the same
-/// transaction. The consolidation job is keyed by the card and the triggering run
+/// attempt (writing one row per child would crowd the card's hot rows), so it writes no row and
+/// enqueues no consolidation; a card-less run has no work package and likewise writes no memory
+/// row and enqueues no consolidation. A failed root run (card-less included) also records its
+/// proposed execution lesson in the same transaction, before the card guard.
+/// For a root run the consolidation job is keyed by the card and the triggering run
 /// (`memory.consolidate:{card_id}:{run_id}`) with the consolidation identity in its payload, so
 /// a new trigger arriving mid-flight is not swallowed and a retry reuses the same source_run.
 async fn record_run_memory(
@@ -961,8 +963,11 @@ async fn record_run_memory(
             },
         )
         .await?;
+        // A child run shares its parent's card and is part of the parent's attempt: it writes
+        // no memory row and enqueues no consolidation job of its own (CONTRACT §24).
+        crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id))
+            .await?;
     }
-    crate::memory::enqueue_consolidation_tx(conn, tenant, card_id, run.id, Some(run.id)).await?;
     Ok(())
 }
 

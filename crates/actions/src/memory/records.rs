@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
-//! `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`
-//! — the memory-record read model and its add-only lifecycle (conveyor#2671;
-//! `docs/design/STUDIO-SPEC.md` § Memory).
+//! `memory.records_list`, `memory.record_get`, `memory.record_supersede`, `memory.record_exclude`,
+//! `memory.record_expire` — the memory-record read model and its add-only lifecycle
+//! (conveyor#2671; `docs/design/STUDIO-SPEC.md` § Memory).
 //!
 //! Reads span both `work_package_memory` and `lesson` with the taxonomy, status, origin, validity
 //! and supersession. A correction adds a successor with a reason (the original row stays) and an

@@ -1,4 +1,4 @@
--- 0217_memory_provenance.sql — MEM-7: idempotent `memory.remember` by caller `client_key`.
+-- 0220_memory_provenance.sql — MEM-7: idempotent `memory.remember` by caller `client_key`.
 --
 -- A caller may supply an optional `client_key`. A retried call with the same key in the same
 -- tenant returns the existing row instead of inserting a duplicate; the partial unique index

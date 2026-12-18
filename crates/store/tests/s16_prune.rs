@@ -491,3 +491,136 @@ async fn run_prune_batches_and_skips_a_pending_gate_with_its_evidence() {
         .expect("count other tenant's run");
     assert_eq!(other_left, 1, "another tenant's old run is untouched");
 }
+
+/// Switching an old terminal parent's live child into a root (by detaching it) would collide
+/// with `uq_run_live` whenever the card already has another live root. The prune skips any run
+/// with a live descendant instead of aborting; runs with only terminal children still prune and
+/// detach their children.
+#[tokio::test]
+async fn run_prune_skips_a_parent_with_a_live_descendant_and_never_violates_uq_run_live() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "s16-prune-run-live-child").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+
+    // `seeded.run` is the card's live root (queued); a detached live child would be a second
+    // live root on the same card and violate uq_run_live.
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title) VALUES ($1, 'prune', 'Prune') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process");
+    let process_step: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, kind)
+         VALUES ($1, $2, 1, 'call') RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(process)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed process step");
+
+    // An old terminal root with a LIVE child: skipped.
+    let old_parent = seed_old_run(&db, &seeded, "succeeded").await;
+    let live_child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id, status, depth)
+         VALUES ($1, $2, $3, $4, $5, 'queued', 1) RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .bind(old_parent)
+    .bind(process_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a live child under the old parent");
+
+    // An old terminal root with only a TERMINAL child: still pruned, child detached. The child
+    // is recent so it is not itself an eligible old root (the candidate query picks terminal
+    // runs older than the retention window); it survives as a detached child.
+    let old_parent_terminal_child = seed_old_run(&db, &seeded, "failed").await;
+    let terminal_child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, card_id, parent_run_id, step_id, status, depth,
+                          started_at, finished_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded', 1,
+                 now() - interval '30 minutes', now() - interval '29 minutes',
+                 now() - interval '30 minutes', now() - interval '29 minutes')
+         RETURNING id",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .bind(old_parent_terminal_child)
+    .bind(process_step)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed a terminal child under another old parent");
+
+    // A plain old terminal run: pruned too.
+    let old_leaf = seed_old_run(&db, &seeded, "succeeded").await;
+
+    let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
+        .await
+        .expect("run.prune must skip the live-descendant parent, not violate uq_run_live");
+    assert_eq!(
+        deleted, 2,
+        "the two eligible old runs are pruned; the live-descendant parent is skipped"
+    );
+
+    let parent_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE id = $1")
+        .bind(old_parent)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count skipped parent");
+    assert_eq!(
+        parent_left, 1,
+        "an old terminal parent with a live child is kept"
+    );
+    let (child_status, child_parent): (String, Option<Uuid>) =
+        sqlx::query_as("SELECT status, parent_run_id FROM run WHERE id = $1")
+            .bind(live_child)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read live child");
+    assert_eq!(child_status, "queued");
+    assert_eq!(
+        child_parent,
+        Some(old_parent),
+        "the live child stays attached to its parent"
+    );
+    let root_status: String = sqlx::query_scalar("SELECT status FROM run WHERE id = $1")
+        .bind(seeded.run)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the card's live root");
+    assert_eq!(
+        root_status, "queued",
+        "the card's existing live root is untouched"
+    );
+
+    let terminal_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE id = $1")
+        .bind(terminal_child)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count terminal child");
+    assert_eq!(terminal_left, 1, "a terminal child survives the prune");
+    let (terminal_parent, terminal_step): (Option<Uuid>, Option<Uuid>) =
+        sqlx::query_as("SELECT parent_run_id, workflow_step_id FROM run WHERE id = $1")
+            .bind(terminal_child)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read terminal child");
+    assert_eq!(
+        (terminal_parent, terminal_step),
+        (None, None),
+        "the terminal child is detached from the pruned parent"
+    );
+
+    let leaf_left: i64 = sqlx::query_scalar("SELECT count(*) FROM run WHERE id = $1")
+        .bind(old_leaf)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count old leaf");
+    assert_eq!(leaf_left, 0, "the old leaf run is pruned");
+}

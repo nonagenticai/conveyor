@@ -265,6 +265,17 @@ async fn only_root_card_runs_record_memory() {
         rows(&db, &seed, seed.card).await.is_empty(),
         "a child run writes no row of its own"
     );
+    let child_jobs: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count consolidation jobs after a child run");
+    assert_eq!(
+        child_jobs, 0,
+        "a child run enqueues no consolidation job of its own"
+    );
 
     // A card-less (project-scoped) run has no work package.
     let project_run: Uuid = sqlx::query_scalar(
@@ -288,6 +299,17 @@ async fn only_root_card_runs_record_memory() {
     assert!(
         rows(&db, &seed, seed.card).await.is_empty(),
         "a card-less run has no work package"
+    );
+    let jobs_after: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count consolidation jobs after a card-less run");
+    assert_eq!(
+        jobs_after, 0,
+        "a card-less run enqueues no consolidation job"
     );
 }
 
@@ -377,8 +399,7 @@ async fn two_runs_consolidate_cumulatively_and_supersede_the_old_digest() {
 
     let digests: Vec<(Uuid, Option<Uuid>)> = sqlx::query_as(
         "SELECT id, supersedes_id FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
-          ORDER BY created_at, id",
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
     )
     .bind(seed.tenant)
     .bind(seed.card)
@@ -386,10 +407,20 @@ async fn two_runs_consolidate_cumulatively_and_supersede_the_old_digest() {
     .await
     .expect("digest rows");
     assert_eq!(digests.len(), 2);
-    assert_eq!(digests[0].0, first_digest_id);
-    assert_eq!(digests[1].0, second_digest_id);
+    let first_row = digests
+        .iter()
+        .find(|row| row.0 == first_digest_id)
+        .expect("the first digest row");
+    let second_row = digests
+        .iter()
+        .find(|row| row.0 == second_digest_id)
+        .expect("the second digest row");
     assert_eq!(
-        digests[1].1,
+        first_row.1, None,
+        "the first digest supersedes no earlier digest"
+    );
+    assert_eq!(
+        second_row.1,
         Some(first_digest_id),
         "the newest digest supersedes the old digest"
     );
@@ -546,7 +577,7 @@ async fn each_terminal_run_enqueues_a_distinct_identified_consolidation_job() {
 
     let jobs: Vec<(String, serde_json::Value, i32)> = sqlx::query_as(
         "SELECT dedupe_key, payload, max_attempts FROM job
-          WHERE tenant_id = $1 AND kind = 'memory.consolidate' ORDER BY created_at, id",
+          WHERE tenant_id = $1 AND kind = 'memory.consolidate'",
     )
     .bind(seed.tenant)
     .fetch_all(&db.super_pool)
@@ -557,9 +588,18 @@ async fn each_terminal_run_enqueues_a_distinct_identified_consolidation_job() {
         2,
         "a second trigger is not swallowed by the first job"
     );
-    for (run, (key, payload, max_attempts)) in [seed.run, second_run].into_iter().zip(jobs) {
-        assert_eq!(key, format!("memory.consolidate:{}:{run}", seed.card));
-        assert_eq!(max_attempts, 5, "the job retries transient failures");
+    // Look jobs up by trigger run rather than trusting created_at ordering across transactions.
+    for run in [seed.run, second_run] {
+        let (key, payload, max_attempts) = jobs
+            .iter()
+            .find(|job| job.1["run_id"] == serde_json::json!(run))
+            .unwrap_or_else(|| panic!("no consolidation job for run {run}: {jobs:?}"));
+        assert_eq!(
+            key,
+            &format!("memory.consolidate:{}:{run}", seed.card),
+            "the job key names the card and trigger run"
+        );
+        assert_eq!(*max_attempts, 5, "the job retries transient failures");
         assert_eq!(payload["card_id"], serde_json::json!(seed.card));
         assert_eq!(payload["run_id"], serde_json::json!(run));
         assert_eq!(payload["trigger_id"], serde_json::json!(run));

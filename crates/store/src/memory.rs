@@ -11,6 +11,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::memory::{
     DIGEST_HEADER_PREFIX, Digest, MemoryKind, MemoryLine, MemorySource, digest_source_id,
+    rows_content_hash,
 };
 use conveyor_domain::prompt::MemorySelector;
 use conveyor_domain::{IdError, TenantId};
@@ -225,19 +226,30 @@ pub(crate) fn active_memory_predicate(as_of: &str) -> String {
     )
 }
 
-/// The NEWEST digest row for a card, OVERALL — no active filter before the ordering/limit.
+/// The newest LEAF digest row for a card, OVERALL — no active filter before the ordering/limit.
+///
+/// A leaf is a digest no row supersedes. Selecting the leaf before ordering prevents a digest
+/// written by a transaction that started earlier (and therefore carries an earlier `created_at`
+/// under `DEFAULT now()`) from being hidden by the digest it superseded: the superseded row can
+/// have the later timestamp, but the leaf is still the current digest. The leaf filter also has
+/// no effect on historical legacy rows (`supersedes_id NULL`, `valid_from NULL`), which are all
+/// leaves: ordering by `created_at DESC` still picks the newest of them.
 ///
 /// Pre-MEM-4 digest rows were written with `supersedes_id NULL` and `valid_from NULL`, so every
 /// historical digest satisfies [`active_memory_predicate`]. Filtering by the active predicate
 /// before `ORDER BY ... LIMIT 1` would therefore fall back to the next-oldest legacy digest
 /// whenever the newest digest is excluded, expired or retired, reviving stale memory. Callers
-/// wrap this subquery (aliased `m`) and apply the active predicate to the single newest row:
-/// if the newest digest is inactive they get no digest, never an older one.
+/// wrap this subquery (aliased `m`) and apply the active predicate to the single newest leaf:
+/// if that leaf is inactive they get no digest, never an older one.
 ///
 /// Binds: `$1` tenant id, `$2` card id.
 const NEWEST_DIGEST_SUBQUERY: &str = "(SELECT w.*
        FROM work_package_memory w
       WHERE w.tenant_id = $1 AND w.card_id = $2 AND w.kind = 'digest'
+        AND NOT EXISTS (
+              SELECT 1 FROM work_package_memory s
+               WHERE s.tenant_id = w.tenant_id
+                 AND s.supersedes_id = w.id)
       ORDER BY w.created_at DESC, w.id DESC
       LIMIT 1)";
 
@@ -432,13 +444,18 @@ pub struct PromptMemorySelection {
 /// entry instead of one entry per historical row.
 const PROMPT_HISTORY_WINDOW: i64 = 16;
 
+/// One tagged row of the single-snapshot prompt read: either an active non-digest row (the hash
+/// inputs and the selection pool) or the newest active leaf digest candidate.
 #[derive(Clone, Debug, sqlx::FromRow)]
-struct PromptCandidateRow {
+struct PromptSnapshotRow {
+    part: String,
     id: Uuid,
     kind: String,
     source: String,
     body: String,
     created_at: DateTime<Utc>,
+    meta: Option<Value>,
+    consolidated_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -464,11 +481,14 @@ struct DigestCandidateRow {
 
 /// Select the prompt's memory with the manifest's per-entry decisions.
 ///
-/// The selection is pushed into SQL and bounded: newest active, un-consolidated, kind-matching
-/// hot rows (the shared active-memory predicate as of the caller clock) up to the selector's
-/// limit, rendered oldest first, then at most one active digest when room remains. The manifest
-/// explains at most [`PROMPT_HISTORY_WINDOW`] recent non-selected rows and collapses the rest
-/// into one `history_cap` entry, so the manifest no longer grows with the card's age.
+/// The selection is pushed into SQL and bounded: newest active, kind-matching hot rows (the
+/// shared active-memory predicate as of the caller clock) up to the selector's limit, rendered
+/// oldest first, then at most one active digest when room remains. Hot rows are un-consolidated
+/// only while a valid active digest covers the card; when no active digest is available or its
+/// recorded `content_hash` no longer matches the active rows, consolidated active rows are
+/// included too so active memory is never silently omitted. The manifest explains at most
+/// [`PROMPT_HISTORY_WINDOW`] recent non-selected rows and collapses the rest into one
+/// `history_cap` entry, so the manifest no longer grows with the card's age.
 pub async fn select_for_prompt_with_manifest_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -484,36 +504,112 @@ pub async fn select_for_prompt_with_manifest_tx(
     let limit = i64::from(selector.limit);
     let active = active_memory_predicate("$3");
 
-    // Query A — the bounded selection itself: active, un-consolidated, kind-matching hot rows,
-    // newest first, one extra row so the first row over the limit can be reported as truncated.
-    let sql = format!(
-        "SELECT m.id, m.kind, m.source, m.body, m.created_at
+    // A digest is injectable only when its recorded content hash equals the hash of the current
+    // active non-digest rows (computed the same way cold recall and consolidation do). A missing
+    // or differing hash means the digest is stale — its rows were excluded, superseded, expired
+    // or changed since it was built — so it is omitted rather than re-injecting dead memory.
+    //
+    // The hash inputs, the newest active leaf digest candidate and the active rows the bounded
+    // selection is drawn from are read in ONE statement, so they share one MVCC snapshot. A
+    // concurrent exclude/supersede committed between separate reads under READ COMMITTED can no
+    // longer pair a stale digest with a different active set or select rows that contradict the
+    // digest's validity.
+    let snapshot_sql = format!(
+        "SELECT 'active'::text AS part, m.id, m.kind, m.source, m.body, m.created_at,
+                NULL::jsonb AS meta, m.consolidated_at
            FROM work_package_memory m
           WHERE m.tenant_id = $1 AND m.card_id = $2
             AND m.kind <> 'digest'
-            AND m.consolidated_at IS NULL
-            AND (cardinality($4::text[]) = 0 OR m.kind = ANY($4::text[]))
             AND {active}
-          ORDER BY m.created_at DESC, m.id DESC
-          LIMIT $5"
+         UNION ALL
+         SELECT 'digest'::text AS part, m.id, m.kind, m.source, m.body, m.created_at,
+                m.meta, m.consolidated_at
+           FROM {NEWEST_DIGEST_SUBQUERY} m
+          WHERE {active}"
     );
-    let rows: Vec<PromptCandidateRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+    let snapshot: Vec<PromptSnapshotRow> = sqlx::query_as(sqlx::AssertSqlSafe(snapshot_sql))
         .bind(tenant.as_uuid())
         .bind(card_id)
         .bind(as_of)
-        .bind(&kinds)
-        .bind(limit + 1)
         .fetch_all(&mut *conn)
         .await?;
+    let mut active_rows: Vec<(MemoryLine, Option<DateTime<Utc>>)> = Vec::new();
+    let mut digest_candidate: Option<DigestCandidateRow> = None;
+    for row in snapshot {
+        match row.part.as_str() {
+            "active" => {
+                let kind = MemoryKind::parse(&row.kind)
+                    .ok_or_else(|| MemoryStoreError::UnknownKind(row.kind.clone()))?;
+                let source = MemorySource::parse(&row.source)
+                    .ok_or_else(|| MemoryStoreError::UnknownSource(row.source.clone()))?;
+                active_rows.push((
+                    MemoryLine {
+                        id: row.id,
+                        kind,
+                        source,
+                        body: row.body,
+                        created_at: row.created_at,
+                    },
+                    row.consolidated_at,
+                ));
+            }
+            "digest" => {
+                digest_candidate = Some(DigestCandidateRow {
+                    id: row.id,
+                    kind: row.kind,
+                    source: row.source,
+                    body: row.body,
+                    created_at: row.created_at,
+                    meta: row.meta.unwrap_or(Value::Null),
+                });
+            }
+            other => {
+                return Err(MemoryStoreError::Database(sqlx::Error::Protocol(format!(
+                    "unexpected prompt snapshot part {other:?}"
+                ))));
+            }
+        }
+    }
+    let active_lines: Vec<MemoryLine> = active_rows.iter().map(|(line, _)| line.clone()).collect();
+    let current_hash = if active_lines.is_empty() {
+        None
+    } else {
+        Some(rows_content_hash(&active_lines))
+    };
+    let digest: Option<DigestCandidateRow> = if let Some(current_hash) = current_hash.as_deref() {
+        digest_candidate.filter(|row| {
+            row.meta.get("content_hash").and_then(Value::as_str) == Some(current_hash)
+        })
+    } else {
+        None
+    };
+    let has_valid_digest = digest.is_some();
+
+    // The bounded selection itself, decided from the same snapshot: active, kind-matching hot
+    // rows, newest first, one extra row so the first row over the limit can be reported as
+    // truncated. Normally only un-consolidated rows are hot; when no valid active digest is
+    // available (none exists, the newest digest is inactive/excluded/expired, or it is stale)
+    // the consolidated active rows are included too, so the prompt never omits all active memory.
+    let mut candidates: Vec<MemoryLine> = active_rows
+        .into_iter()
+        .filter(|(line, consolidated_at)| {
+            (kinds.is_empty() || kinds.iter().any(|kind| kind.as_str() == line.kind.as_str()))
+                && (!has_valid_digest || consolidated_at.is_none())
+        })
+        .map(|(line, _)| line)
+        .collect();
+    candidates.sort_by(|left, right| {
+        right
+            .created_at
+            .cmp(&left.created_at)
+            .then_with(|| right.id.cmp(&left.id))
+    });
+    candidates.truncate((limit + 1) as usize);
 
     let mut selected: Vec<MemoryLine> = Vec::new();
     let mut entries: Vec<Value> = Vec::new();
     let mut emitted_ids: Vec<Uuid> = Vec::new();
-    for (index, row) in rows.into_iter().enumerate() {
-        let kind = MemoryKind::parse(&row.kind)
-            .ok_or_else(|| MemoryStoreError::UnknownKind(row.kind.clone()))?;
-        let source = MemorySource::parse(&row.source)
-            .ok_or_else(|| MemoryStoreError::UnknownSource(row.source.clone()))?;
+    for (index, row) in candidates.into_iter().enumerate() {
         let budget = json!({
             "unit": "rows",
             "limit": selector.limit,
@@ -524,7 +620,7 @@ pub async fn select_for_prompt_with_manifest_tx(
             entries.push(json!({
                 "kind": "memory",
                 "id": row.id,
-                "memory_kind": kind.as_str(),
+                "memory_kind": row.kind.as_str(),
                 "decision": "truncated",
                 "code": "memory_limit",
                 "reason": "memory_limit",
@@ -532,22 +628,16 @@ pub async fn select_for_prompt_with_manifest_tx(
             }));
             continue;
         }
-        selected.push(MemoryLine {
-            id: row.id,
-            kind,
-            source,
-            body: row.body,
-            created_at: row.created_at,
-        });
         entries.push(json!({
             "kind": "memory",
             "id": row.id,
-            "memory_kind": kind.as_str(),
+            "memory_kind": row.kind.as_str(),
             "decision": "included",
             "code": "selected",
             "reason": "selected",
             "budget": budget,
         }));
+        selected.push(row);
     }
     selected.sort_by_key(|line| (line.created_at, line.id));
 
@@ -650,40 +740,6 @@ pub async fn select_for_prompt_with_manifest_tx(
         }));
     }
 
-    // A digest is derived from active rows: with none active, any digest still marked active is
-    // stale (its rows were excluded/expired/superseded before consolidation retired it).
-    let active_rows_sql = format!(
-        "SELECT EXISTS (
-             SELECT 1 FROM work_package_memory m
-              WHERE m.tenant_id = $1 AND m.card_id = $2
-                AND m.kind <> 'digest'
-                AND {active}
-         )"
-    );
-    let has_active_memory: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(active_rows_sql))
-        .bind(tenant.as_uuid())
-        .bind(card_id)
-        .bind(as_of)
-        .fetch_one(&mut *conn)
-        .await?;
-
-    // The newest digest row overall, only when it is active (an inactive newest digest yields no
-    // digest: older legacy rows must never revive).
-    let digest: Option<DigestCandidateRow> = if has_active_memory {
-        let digest_sql = format!(
-            "SELECT m.id, m.kind, m.source, m.body, m.created_at, m.meta
-               FROM {NEWEST_DIGEST_SUBQUERY} m
-              WHERE {active}"
-        );
-        sqlx::query_as(sqlx::AssertSqlSafe(digest_sql))
-            .bind(tenant.as_uuid())
-            .bind(card_id)
-            .bind(as_of)
-            .fetch_optional(&mut *conn)
-            .await?
-    } else {
-        None
-    };
     if let Some(digest) = digest {
         let kind = MemoryKind::parse(&digest.kind)
             .ok_or_else(|| MemoryStoreError::UnknownKind(digest.kind.clone()))?;
@@ -922,10 +978,11 @@ pub fn ingested_digest_source_run(
     Some(source_run.to_owned())
 }
 
-/// The `content_hash` recorded by the newest ACTIVE digest row for a card, when one exists — the
-/// newest digest row overall must itself be active (an inactive newest digest returns `None`,
-/// never an older legacy digest). The consolidation job compares its freshly built digest hash
-/// with this to make an unchanged rebuild a no-op.
+/// The `content_hash` recorded by the newest active leaf digest row for a card, when one exists.
+/// The selected digest is the newest leaf (a digest no row supersedes, see
+/// [`NEWEST_DIGEST_SUBQUERY`]); if that leaf is inactive (excluded, expired, retired or
+/// otherwise) this returns `None`, never an older legacy digest. The consolidation job compares
+/// its freshly built digest hash with this to make an unchanged rebuild a no-op.
 pub async fn latest_digest_content_hash_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -947,9 +1004,10 @@ pub async fn latest_digest_content_hash_tx(
     Ok(hash.flatten())
 }
 
-/// The metadata object of the newest ACTIVE digest row for a card, when one exists — the newest
-/// digest row overall must itself be active (an inactive newest digest returns `None`, never an
-/// older legacy digest).
+/// The metadata object of the newest active leaf digest row for a card, when one exists. The
+/// selected digest is the newest leaf (a digest no row supersedes, see
+/// [`NEWEST_DIGEST_SUBQUERY`]); if that leaf is inactive, returns `None`, never an older legacy
+/// digest.
 pub async fn latest_digest_meta_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1003,8 +1061,9 @@ pub async fn retire_active_digest_tx(
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO work_package_memory
              (tenant_id, project_id, card_id, kind, source, body, consolidated_at, valid_from,
-              valid_until, supersedes_id, supersedes_reason, meta)
-         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $5, $6, 'no active memory', $7)
+              valid_until, supersedes_id, supersedes_reason, meta, created_at)
+         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $5, $6, 'no active memory', $7,
+                 $5)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -1034,11 +1093,18 @@ pub async fn write_digest_with_provenance_tx(
     source_run: Option<&str>,
 ) -> Result<Uuid, MemoryStoreError> {
     let project_id = project_for_card_tx(conn, tenant, card_id).await?;
+    // Supersede the current LEAF digest, not whichever digest happens to carry the latest
+    // `created_at` (a slower transaction can carry an earlier timestamp than the digest it
+    // supersedes). Legacy rows are all leaves, so the newest legacy row is still chosen.
     let previous_digest: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id
-           FROM work_package_memory
-          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'
-          ORDER BY created_at DESC, id DESC
+        "SELECT w.id
+           FROM work_package_memory w
+          WHERE w.tenant_id = $1 AND w.card_id = $2 AND w.kind = 'digest'
+            AND NOT EXISTS (
+                  SELECT 1 FROM work_package_memory s
+                   WHERE s.tenant_id = w.tenant_id
+                     AND s.supersedes_id = w.id)
+          ORDER BY w.created_at DESC, w.id DESC
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
@@ -1061,11 +1127,15 @@ pub async fn write_digest_with_provenance_tx(
     if let Some(source_run) = source_run {
         meta["source_run"] = json!(source_run);
     }
+    // Stamp `created_at` at the actual write, not at transaction start (`DEFAULT now()`): a
+    // transaction that waited on the consolidation lock would otherwise write an earlier
+    // timestamp than the digest it supersedes.
+    let written_at = Utc::now();
     let sql = format!(
         "INSERT INTO work_package_memory
              (tenant_id, project_id, card_id, kind, source, body, consolidated_at, valid_from,
-              supersedes_id, meta)
-         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $6, $7)
+              supersedes_id, meta, created_at)
+         VALUES ($1, $2, $3, 'digest', 'system', $4, now(), $5, $6, $7, $8)
          RETURNING {COLUMNS}"
     );
     let row: MemoryRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -1073,9 +1143,10 @@ pub async fn write_digest_with_provenance_tx(
         .bind(project_id)
         .bind(card_id)
         .bind(&digest.body)
-        .bind(Utc::now())
+        .bind(written_at)
         .bind(previous_digest)
         .bind(&meta)
+        .bind(written_at)
         .fetch_one(&mut *conn)
         .await?;
 
@@ -1162,9 +1233,9 @@ pub async fn set_tenant_memory_store_tx(
     Ok(id)
 }
 
-/// The newest ACTIVE digest row id for a card, when one exists — the newest digest row overall
-/// must itself be active (an inactive newest digest returns `None`, never an older legacy
-/// digest).
+/// The newest active leaf digest row id for a card, when one exists. The selected digest is the
+/// newest leaf (a digest no row supersedes, see [`NEWEST_DIGEST_SUBQUERY`]); if that leaf is
+/// inactive, returns `None`, never an older legacy digest.
 pub async fn latest_digest_id_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

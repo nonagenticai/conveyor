@@ -612,10 +612,13 @@ summary, lesson candidate** — and six questions:
 | Did it help? | recall usage, evaluation evidence and linked findings |
 
 **Current / History / Derivation** are distinct views. The cold digest opens beside its supporting hot
-records, with omitted and conflicting material visible; "Rebuild digest" is a dry-run preview (counts
-and content hash) and an explicit confirmation. The actions are correct by adding a successor (the original is retained),
-exclude from recall (a reason is required and history is kept), rebuild digest and propose lesson
-(memory policy compare is a documented non-goal — no table or action). Actions that change a release, exclusion or promotion show their reviewer
+records in the Recall panel; the Derivation view names that included and omitted hot rows and
+conflicts belong beside the record and offers the rebuild (a dry-run preview of counts, truncation
+and content hash, then explicit confirmation). The actions are remember (write a hot row), correct
+by adding a successor (the original is retained), exclude from recall (a reason is required and
+history is kept), set the validity window (`memory.record_expire`, work-package memory records
+only), rebuild digest and propose lesson (memory policy compare is a documented non-goal — no table
+or action). Actions that change a release, exclusion or promotion show their reviewer
 role and approval requirement in the review queue; each record shows its recall usage and
 evaluation evidence.
 

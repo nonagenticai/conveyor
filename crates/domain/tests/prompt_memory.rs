@@ -480,6 +480,78 @@ fn manifest_history_is_capped_with_one_history_cap_entry() {
 }
 
 #[test]
+fn store_style_history_cap_entries_are_merged_and_keep_their_omitted_count() {
+    // The store emits a pre-capped entry as `kind: "memory", code: "history_cap", omitted: N`.
+    let entries = vec![
+        json!({
+            "kind": "memory",
+            "id": "included-1",
+            "decision": "included",
+            "reason": "selected",
+        }),
+        json!({
+            "kind": "memory",
+            "id": "history-0",
+            "decision": "excluded",
+            "reason": "expired",
+        }),
+        json!({
+            "kind": "memory",
+            "id": "history-1",
+            "decision": "excluded",
+            "reason": "expired",
+        }),
+        json!({
+            "kind": "memory",
+            "decision": "truncated",
+            "code": "history_cap",
+            "reason": "history_cap",
+            "omitted": 17,
+            "budget": {"unit": "rows", "limit": 16, "used": 2},
+        }),
+    ];
+    let capped = cap_manifest_history_with_cap(entries, "memory", 1);
+    let included: Vec<_> = capped
+        .iter()
+        .filter(|entry| entry["decision"] == "included")
+        .collect();
+    assert_eq!(included.len(), 1, "included rows are never dropped");
+    let kept_history: Vec<_> = capped
+        .iter()
+        .filter(|entry| entry["kind"] == "memory")
+        .collect();
+    assert_eq!(
+        kept_history.len(),
+        2,
+        "one included row plus at most one kept history row"
+    );
+    assert!(
+        kept_history
+            .iter()
+            .all(|entry| entry["code"] != "history_cap"),
+        "the store's history_cap entry is merged, not kept as a history row: {capped:?}"
+    );
+    let caps: Vec<_> = capped
+        .iter()
+        .filter(|entry| entry["code"] == "history_cap")
+        .collect();
+    assert_eq!(caps.len(), 1, "exactly one history_cap entry: {capped:?}");
+    assert_eq!(caps[0]["kind"], "history_cap");
+    assert_eq!(caps[0]["source"], "memory");
+    assert_eq!(caps[0]["cap"], 1);
+    assert_eq!(caps[0]["kept"], 1);
+    assert_eq!(
+        caps[0]["omitted"], 18,
+        "the pre-capped omitted count is preserved and the over-cap row is added"
+    );
+    assert_eq!(
+        cap_manifest_history_with_cap(capped.clone(), "memory", 1),
+        capped,
+        "capping is idempotent"
+    );
+}
+
+#[test]
 fn the_knowledge_selector_is_closed_and_bounded() {
     assert_eq!(
         KnowledgeSelector::parse(&json!({"query": "  header  ", "top_k": 3})).expect("explicit"),

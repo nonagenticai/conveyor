@@ -273,7 +273,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-296 tables in 13 bounded contexts; 3652 columns; 28 core entities.
+297 tables in 13 bounded contexts; 3656 columns; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle class | Columns | Created in |
 |---|---|---|---|---|---|
@@ -406,7 +406,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `tool_source` | inference | force | mutable | 14 | `0070_tool_authoring.sql` |
 | `toolkit` | inference | force | mutable | 14 | `0055_tool_platform.sql` |
 | `toolkit_probe` | inference | force | mutable | 10 | `0185_tool_retirement.sql` |
-| `work_package_memory` | inference | force | append-only | 16 | `0020_capability.sql` |
+| `work_package_memory` | inference | force | append-only | 17 | `0020_capability.sql` |
 | `kata` | kata | force | mutable | 32 | `0066_kata.sql` |
 | `kata_adoption` | kata | force | append-only | 6 | `0067_kata_gate.sql` |
 | `kata_candidate` | kata | force | mutable | 12 | `0094_kata_union.sql` |
@@ -527,6 +527,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `source_of_truth_matrix` | spine | none | mutable | 7 | `0206_master_data.sql` |
 | `tenant` | spine | none | mutable | 8 | `0001_platform.sql` |
 | `tenant_halt` | spine | force | mutable | 6 | `0190_tenant_halt.sql` |
+| `tenant_memory_store` | spine | force | mutable | 3 | `0219_tenant_memory_store.sql` |
 | `tenant_role_scope` | spine | force | mutable | 6 | `0028_rbac_provisioning.sql` |
 | `webhook_subscription` | spine | force | mutable | 12 | `0004_board.sql` |
 | `worker_heartbeat` | spine | none | mutable | 2 | `0184_worker_heartbeat.sql` |

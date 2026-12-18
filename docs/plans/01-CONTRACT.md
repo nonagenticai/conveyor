@@ -918,10 +918,14 @@ second check path.
 card-scoped and a root (`parent_run_id IS NULL`), the terminal transition inserts exactly one
 `work_package_memory` row in the same transaction: `kind='attempt'`, `source='system'`, `run_id`
 set, the body naming the attempt and its outcome, and `meta` carrying the status and error class.
-The existing `memory.consolidate` job is then enqueued per card, so the digest is built from real
-hot rows. A child run and a card-less run write none: a child shares its parent's card and is part
-of the parent's attempt, and a card-less run has no work package. This is the sanctioned runtime
-writer named in §17; `memory.remember` remains the one **action** for a caller to record what it learned (the
+The existing `memory.consolidate` job is then enqueued keyed by the card and the triggering row or
+run (`dedupe_key = memory.consolidate:{card_id}:{trigger_id}`), so the digest is built from real
+hot rows and a new trigger arriving mid-flight is not swallowed. A failed root run also proposes
+its execution lesson in the same transaction (`store::lesson::record_execution_tx`, meta
+`trigger = "failed_run"`); a lesson is never auto-reviewed or promoted. A child run and a
+card-less run write none: a child shares its parent's card and is part of the parent's attempt,
+and a card-less run has no work package. This is the sanctioned runtime writer named in §17;
+`memory.remember` remains the one **action** for a caller to record what it learned (the
 record lifecycle actions in §17 curate existing rows).
 
 **What a card's run reads back.** The prompt's memory source selects the card's newest

@@ -17,9 +17,10 @@ mod support;
 
 use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
-use conveyor_domain::TenantId;
+use conveyor_domain::{RunStatus, TenantId};
 use conveyor_store::begin_scoped;
 use conveyor_store::lesson::{self, LessonStoreError, NewExecutionLesson};
+use conveyor_store::run::transition_run_tx;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -1204,4 +1205,187 @@ async fn record_execution_has_lesson_parity_for_default_statement_and_kata() {
         .await
         .expect("count the katas");
     assert_eq!(katas, 1, "the candidate rides the one kata path");
+}
+
+/// Seed a process step and one child run under `parent`, returning the child run id.
+async fn seed_child_run(
+    pg: &support::Pg,
+    tenant: TenantId,
+    parent: Uuid,
+    card: Uuid,
+    project_id: Uuid,
+    status: &str,
+) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let process_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title, status, version)
+         VALUES ($1, $2, 'Child run lineage', 'published', 1) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("child-{}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("a process");
+    let step_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO process_step (tenant_id, process_id, position, action)
+         VALUES ($1, $2, 1, 'runs.create') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(process_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("a process step");
+    let child: Uuid = sqlx::query_scalar(
+        "INSERT INTO run
+             (tenant_id, card_id, project_id, status, parent_run_id, step_id, depth, error_class)
+         VALUES ($1, $2, $3, $4, $5, $6, 1, 'tool_error') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .bind(project_id)
+    .bind(status)
+    .bind(parent)
+    .bind(step_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("a child run");
+    tx.commit().await.expect("commit the child run");
+    child
+}
+
+/// MEM-8: `record_execution_tx` refuses a failed child run as `RunNotRoot`; execution lessons
+/// are recorded only for a terminal-failed root run.
+#[tokio::test]
+async fn record_execution_refuses_a_failed_child_run_as_not_root() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let project_id: Uuid = sqlx::query_scalar("SELECT project_id FROM run WHERE id = $1")
+        .bind(anchor.run_a)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the root run's project");
+    let child = seed_child_run(
+        &pg,
+        tenant,
+        anchor.run_a,
+        anchor.card_a,
+        project_id,
+        "failed",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let refused = lesson::record_execution_tx(
+        &mut tx,
+        tenant,
+        NewExecutionLesson {
+            run_id: child,
+            card_id: Some(anchor.card_a),
+            programme_id: None,
+            statement: "A child failure belongs to its root run".to_owned(),
+            recorded_by: None,
+            proposer_kind: Some("service".to_owned()),
+            meta: json!({}),
+        },
+    )
+    .await;
+    tx.rollback().await.expect("rollback");
+    match refused {
+        Err(LessonStoreError::RunNotRoot(id)) => assert_eq!(id, child),
+        other => panic!("expected RunNotRoot({child}), got {other:?}"),
+    }
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        0,
+        "a refused child run records no execution lesson"
+    );
+}
+
+/// MEM-8: a terminal-failed child run transitioning through the run store records no execution
+/// lesson (and no run memory row); a terminal-failed root run on the same fixture does.
+#[tokio::test]
+async fn a_terminal_failed_child_run_produces_no_execution_lesson() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let project_id: Uuid = sqlx::query_scalar("SELECT project_id FROM run WHERE id = $1")
+        .bind(anchor.run_a)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the root run's project");
+    let child = seed_child_run(
+        &pg,
+        tenant,
+        anchor.run_a,
+        anchor.card_a,
+        project_id,
+        "queued",
+    )
+    .await;
+
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    transition_run_tx(&mut tx, tenant, child, RunStatus::Running)
+        .await
+        .expect("child queued -> running");
+    transition_run_tx(&mut tx, tenant, child, RunStatus::Failed)
+        .await
+        .expect("child running -> failed");
+    tx.commit().await.expect("commit");
+
+    let child_lessons: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM lesson
+          WHERE tenant_id = $1 AND source = 'execution' AND meta->>'run_id' = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(child.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the child's execution lessons");
+    assert_eq!(
+        child_lessons, 0,
+        "a failed child run records no execution lesson"
+    );
+    let child_memory: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(child)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the child's memory rows");
+    assert_eq!(child_memory, 0, "a failed child run writes no memory row");
+
+    // Control: a terminal-failed root run on the fixture records its execution lesson.
+    let root: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status)
+         VALUES ($1, $2, $3, 'queued') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(anchor.card_b)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a queued root run");
+    let mut tx = begin_scoped(&pg.runtime, tenant).await.expect("scope");
+    transition_run_tx(&mut tx, tenant, root, RunStatus::Running)
+        .await
+        .expect("root queued -> running");
+    transition_run_tx(&mut tx, tenant, root, RunStatus::Failed)
+        .await
+        .expect("root running -> failed");
+    tx.commit().await.expect("commit");
+    let root_lessons: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM lesson
+          WHERE tenant_id = $1 AND source = 'execution' AND meta->>'run_id' = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(root.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the root's execution lessons");
+    assert_eq!(
+        root_lessons, 1,
+        "a terminal-failed root run records its execution lesson"
+    );
 }

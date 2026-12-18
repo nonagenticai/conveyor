@@ -35,6 +35,9 @@ struct Stub {
     fail_next_ingest: Arc<AtomicBool>,
     fail_prune: Arc<AtomicBool>,
     bare_ingest_response: Arc<AtomicBool>,
+    refuse_ingest_status: Arc<AtomicUsize>,
+    mismatched_ingest_source_id: Arc<AtomicBool>,
+    mismatched_ingest_source_run: Arc<AtomicBool>,
 }
 
 impl Default for Stub {
@@ -48,6 +51,9 @@ impl Default for Stub {
             fail_next_ingest: Arc::new(AtomicBool::new(false)),
             fail_prune: Arc::new(AtomicBool::new(false)),
             bare_ingest_response: Arc::new(AtomicBool::new(false)),
+            refuse_ingest_status: Arc::new(AtomicUsize::new(0)),
+            mismatched_ingest_source_id: Arc::new(AtomicBool::new(false)),
+            mismatched_ingest_source_run: Arc::new(AtomicBool::new(false)),
         }
     }
 }
@@ -125,6 +131,15 @@ async fn ingest(
             axum::Json(json!({"error": "transient ingest failure"})),
         );
     }
+    let refused_status = state.refuse_ingest_status.load(Ordering::SeqCst);
+    if refused_status != 0 {
+        let status = StatusCode::from_u16(u16::try_from(refused_status).expect("fits u16"))
+            .expect("a valid HTTP status");
+        return (
+            status,
+            axum::Json(json!({"error": "the store refused the document"})),
+        );
+    }
     state.ingested.lock().expect("lock").push(body.clone());
     if state.bare_ingest_response.load(Ordering::SeqCst) {
         return (
@@ -132,13 +147,23 @@ async fn ingest(
             axum::Json(json!({"status": "created"})),
         );
     }
+    let source_id = if state.mismatched_ingest_source_id.load(Ordering::SeqCst) {
+        json!("conveyor:work:some-other-card")
+    } else {
+        body["source_id"].clone()
+    };
+    let source_run = if state.mismatched_ingest_source_run.load(Ordering::SeqCst) {
+        json!("a-different-source-run")
+    } else {
+        body["source_run"].clone()
+    };
     (
         StatusCode::CREATED,
         axum::Json(json!({
             "status": "created",
             "id": Uuid::now_v7(),
-            "source_id": body["source_id"],
-            "source_run": body["source_run"],
+            "source_id": source_id,
+            "source_run": source_run,
             "chunk_count": 1,
         })),
     )
@@ -680,6 +705,124 @@ async fn an_unconfirmed_ingest_response_is_not_pruned() {
     .await
     .expect("digest rows");
     assert_eq!(digest_rows, 0, "no digest row is committed");
+}
+
+/// MEM-5: an ingest response that names a different `source_run` is a permanent failure; no
+/// prune is sent and no digest row is committed.
+#[tokio::test]
+async fn a_mismatched_ingest_source_run_is_a_permanent_failure() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.mismatched_ingest_source_run
+        .store(true, Ordering::SeqCst);
+
+    let failure = memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect_err("a mismatched source_run is refused");
+    assert!(failure.permanent, "{failure:?}");
+    assert!(
+        failure.message.contains("source_run"),
+        "the refusal names the mismatched field: {}",
+        failure.message
+    );
+    assert!(
+        stub.pruned.lock().expect("lock").is_empty(),
+        "no prune before verification"
+    );
+    let digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(digest_rows, 0, "no digest row is committed");
+}
+
+/// MEM-5: an ingest response that names a different `source_id` is a permanent failure; no
+/// prune is sent and no digest row is committed.
+#[tokio::test]
+async fn a_mismatched_ingest_source_id_is_a_permanent_failure() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+    stub.mismatched_ingest_source_id
+        .store(true, Ordering::SeqCst);
+
+    let failure = memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+        .await
+        .expect_err("a mismatched source_id is refused");
+    assert!(failure.permanent, "{failure:?}");
+    assert!(
+        failure.message.contains("source_id"),
+        "the refusal names the mismatched field: {}",
+        failure.message
+    );
+    assert!(
+        stub.pruned.lock().expect("lock").is_empty(),
+        "no prune before verification"
+    );
+    let digest_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM work_package_memory
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("digest rows");
+    assert_eq!(digest_rows, 0, "no digest row is committed");
+}
+
+/// MEM-5: a strata refusal (409 or 422 → `StrataError::Refused`) is retryable, prunes nothing
+/// and commits no digest row.
+#[tokio::test]
+async fn a_refused_ingest_is_retryable_and_writes_nothing() {
+    let _guard = ENV_LOCK.lock().await;
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let (tenant, card) = seed(&db).await;
+    let (base, stub) = stub().await;
+    set_env(&base);
+
+    for status in [409usize, 422usize] {
+        stub.refuse_ingest_status.store(status, Ordering::SeqCst);
+        let failure = memory_consolidate::run(&db.runtime, tenant, &json!({"card_id": card}))
+            .await
+            .expect_err("a refused ingest is a failure");
+        assert!(
+            !failure.permanent,
+            "a strata refusal (HTTP {status}) must be retried: {failure:?}"
+        );
+        assert!(
+            failure.message.contains("refused"),
+            "the failure names the strata refusal: {}",
+            failure.message
+        );
+        assert!(
+            stub.pruned.lock().expect("lock").is_empty(),
+            "no prune after a refused ingest"
+        );
+        let digest_rows: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM work_package_memory
+              WHERE tenant_id = $1 AND card_id = $2 AND kind = 'digest'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(card)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("digest rows");
+        assert_eq!(digest_rows, 0, "no digest row is committed");
+    }
 }
 
 /// MEM-5: two concurrent consolidations of one tenant create exactly one memory store; the

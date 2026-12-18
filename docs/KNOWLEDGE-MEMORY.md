@@ -143,7 +143,7 @@ run/caller clock — and writes it to `strata_rag` as one document:
 
 | field | value |
 |---|---|
-| store | the tenant's root store (one parentless `leaf` per tenant; its id is recorded in `tenant_memory_store`, migration 0216, so consolidation and recall resolve the same store idempotently) |
+| store | the tenant's root store (one parentless `leaf` per tenant; its id is recorded in `tenant_memory_store`, migration 0219, so consolidation and recall resolve the same store idempotently) |
 | `source_id` | `conveyor:work:<card_id>` |
 | `source_run` | the consolidation id |
 | `metadata` | `{project_id, card_id, run_ids[], capability_ids[], last_consolidated_at, consolidation_id, rows_offered, rows_kept, truncated, content_hash}` |
@@ -157,7 +157,7 @@ Digest size is bounded in bytes (64 KiB): individual row bodies are shortened fi
 deterministic ` [truncated]` marker; only in the extreme case where even the empty prefixes cannot fit are the
 oldest rows dropped (their ids are recorded in `dropped_row_ids`), and the digest meta records `truncated`,
 `rows_offered`, `rows_kept` and `dropped_row_ids`. `memory.recall` surfaces `truncated: bool` so a shortened digest is never
-silent. The `content_hash` covers the full ordered active rows; an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
+silent. The `content_hash` is a SHA-256 over the active rows ordered by `(created_at, id)` and covers each row's id, kind, source, `created_at` (microseconds), body length and untruncated body (not `card_id`, meta, run or capability); an unchanged active set is a no-op on re-run only when the newest active digest is already ingested to strata (its meta records an ingested `source_run`) — a locally rebuilt (un-ingested) digest is ingested by the next consolidation, and a confirmed rebuild re-enqueues it.
 
 Re-consolidation follows strata's immutable-document model: ingest the new digest under a new `source_run`, then
 `DELETE /api/sources/conveyor:work:<card_id>/documents?except_run=<new>`. The empty-run guard is left on. The new

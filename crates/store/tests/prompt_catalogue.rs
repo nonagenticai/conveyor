@@ -19,7 +19,7 @@ mod support;
 use conveyor_domain::TenantId;
 use conveyor_domain::prompt::MemorySelector;
 use conveyor_store::begin_scoped;
-use conveyor_store::prompt::{facts_for_run_tx, get_prompt_tx};
+use conveyor_store::prompt::{facts_for_run_tx, facts_for_run_with_selection_tx, get_prompt_tx};
 use conveyor_store::seed::prompts_for_tenant;
 use serde_json::json;
 use uuid::Uuid;
@@ -650,4 +650,125 @@ async fn a_handoff_note_is_a_hot_memory_row_the_facts_select() {
         .unwrap_or_else(|| panic!("the handoff note is not selected: {:?}", facts.memory));
     assert_eq!(line.kind, conveyor_domain::memory::MemoryKind::Fact);
     assert_eq!(line.source, conveyor_domain::memory::MemorySource::Human);
+}
+
+/// The store-level prompt selection carries prior-step manifest entries (`kind: "step"`) and the
+/// card's capped memory history entry through `facts_for_run_with_selection_tx`.
+#[tokio::test]
+async fn run_facts_selection_carries_step_entries_and_store_history_cap() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "prompt-manifest").await;
+
+    insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        1,
+        1,
+        "succeeded",
+        json!({"text": "the draft plan"}),
+        None,
+    )
+    .await;
+    let current = insert_step(
+        &db.super_pool,
+        seeded.tenant,
+        seeded.run,
+        2,
+        1,
+        "running",
+        json!({}),
+        None,
+    )
+    .await;
+
+    sqlx::query(
+        "INSERT INTO work_package_memory
+             (tenant_id, project_id, card_id, kind, source, body, meta, created_at)
+         SELECT $1, $2, $3, 'fact', 'agent', 'run manifest fact ' || g, '{}'::jsonb,
+                now() - (g || ' seconds')::interval
+           FROM generate_series(1, 30) AS g",
+    )
+    .bind(seeded.tenant)
+    .bind(seeded.project)
+    .bind(seeded.card)
+    .execute(&db.super_pool)
+    .await
+    .expect("seed 30 memory rows");
+
+    let selector = MemorySelector {
+        kinds: Vec::new(),
+        limit: 2,
+        include_digest: true,
+        include_steps: true,
+        step_limit: 8,
+    };
+    let mut tx = begin_scoped(&db.runtime, tenant(&seeded))
+        .await
+        .expect("scope");
+    let (facts, selection) = facts_for_run_with_selection_tx(
+        &mut tx,
+        tenant(&seeded),
+        seeded.run,
+        Some(current),
+        &selector,
+        None,
+    )
+    .await
+    .expect("facts and selection");
+    tx.commit().await.expect("commit");
+
+    assert_eq!(facts.prior_steps.len(), 1, "{:?}", facts.prior_steps);
+    assert_eq!(facts.memory.len(), 2, "{:?}", facts.memory);
+
+    assert_eq!(
+        selection.step_entries.len(),
+        1,
+        "one prior-step manifest entry: {:?}",
+        selection.step_entries
+    );
+    let step_entry = &selection.step_entries[0];
+    assert_eq!(step_entry["kind"], "step");
+    assert_eq!(step_entry["id"], "1.1");
+    assert_eq!(step_entry["action"], "agent.run");
+    assert_eq!(step_entry["status"], "succeeded");
+    assert_eq!(step_entry["decision"], "included");
+    assert_eq!(step_entry["code"], "selected");
+    assert!(
+        !step_entry.to_string().contains("the draft plan"),
+        "the step manifest never carries the body: {step_entry}"
+    );
+
+    let included = selection
+        .memory_entries
+        .iter()
+        .filter(|entry| entry["decision"] == "included")
+        .count();
+    assert_eq!(
+        included, 2,
+        "two included memory entries: {:?}",
+        selection.memory_entries
+    );
+    assert!(
+        selection
+            .memory_entries
+            .iter()
+            .any(|entry| entry["code"] == "memory_limit" && entry["decision"] == "truncated"),
+        "the over-limit row is recorded as memory_limit: {:?}",
+        selection.memory_entries
+    );
+    let caps: Vec<&serde_json::Value> = selection
+        .memory_entries
+        .iter()
+        .filter(|entry| entry["code"] == "history_cap")
+        .collect();
+    assert_eq!(
+        caps.len(),
+        1,
+        "exactly one history_cap entry: {:?}",
+        selection.memory_entries
+    );
+    assert_eq!(caps[0]["kind"], "history_cap");
+    assert_eq!(caps[0]["source"], "memory");
+    assert_eq!(caps[0]["omitted"], 27);
 }

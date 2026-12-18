@@ -425,21 +425,24 @@ async fn retro_proposals_use_the_statement_fingerprint_for_a_blank_finding_key()
         .expect("a keyless retro proposal");
         tx.commit().await.expect("commit");
     }
+    // Compare as an exact set of derived keys: the two inserts committed in separate
+    // transactions can share a created_at tie, so insertion order is not a stable assertion.
     let keys: Vec<String> = sqlx::query_scalar(
         "SELECT finding_key FROM lesson WHERE tenant_id = $1 AND cadence_id = $2
-          ORDER BY created_at, id",
+          ORDER BY finding_key",
     )
     .bind(f.tenant.as_uuid())
     .bind(f.cadence)
     .fetch_all(&db.super_pool)
     .await
     .expect("the keyless lessons");
+    let mut expected = vec![
+        statement_fingerprint("first keyless statement"),
+        statement_fingerprint("second keyless statement"),
+    ];
+    expected.sort();
     assert_eq!(
-        keys,
-        vec![
-            statement_fingerprint("first keyless statement"),
-            statement_fingerprint("second keyless statement"),
-        ],
+        keys, expected,
         "blank finding keys are derived from the statement, so they never collide on ''"
     );
 

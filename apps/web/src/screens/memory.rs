@@ -30,16 +30,10 @@ const RECORD_VIEWS: [(&str, &str); 3] = [
     ("derivation", "Derivation"),
 ];
 
-/// One line of the `memory.digest_rebuild` summary (a dry run or a confirmed rebuild).
+/// One line of the `memory.digest_rebuild` summary: the factual output fields only. The
+/// dry-run/written state is named by the notice prefix, never restated here.
 fn digest_summary(body: &Value) -> String {
     let mut parts = Vec::new();
-    if let Some(dry_run) = body.get("dry_run").and_then(Value::as_bool) {
-        parts.push(if dry_run {
-            "dry run".to_owned()
-        } else {
-            "rebuilt".to_owned()
-        });
-    }
     for key in ["changed", "written"] {
         if let Some(value) = body.get(key).and_then(Value::as_bool) {
             parts.push(format!("{key} {value}"));
@@ -458,7 +452,9 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                     let summary = digest_summary(&output);
                     if dry_run {
                         digest_preview_card.set(Some(card_id));
-                        digest_notice.set(Some(format!("Dry-run preview · {summary}")));
+                        digest_notice.set(Some(format!(
+                            "Dry-run preview — nothing written · {summary}"
+                        )));
                     } else {
                         digest_preview_card.set(None);
                         let written = output
@@ -1068,7 +1064,13 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                             </p>
                                         }.into_any()
                                     };
-                                    let successor_form = if ctx.has_action("memory.record_supersede") {
+                                    let successor_form = if record_kind != "work_package_memory" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-supersede-lesson-gate">
+                                                "memory.record_supersede adds a successor to a work-package memory record only; a lesson is curated through the lesson lifecycle (lessons.review and lessons.promote), so no successor form is offered here."
+                                            </p>
+                                        }.into_any()
+                                    } else if ctx.has_action("memory.record_supersede") {
                                         view! {
                                             <h4>"Correct by adding a successor"</h4>
                                             <form class="toolbar" on:submit=move |event| {
@@ -1098,7 +1100,13 @@ pub fn MemoryScreen(#[prop(default = false)] embedded: bool) -> impl IntoView {
                                         }.into_any()
                                     };
 
-                                    let expire_form = if ctx.has_action("memory.record_expire") {
+                                    let expire_form = if record_kind != "work_package_memory" {
+                                        view! {
+                                            <p class="muted" data-testid="memory-record-expire-lesson-gate">
+                                                "memory.record_expire sets the validity window of a work-package memory record only; a lesson is curated through the lesson lifecycle (lessons.review and lessons.promote), so no expiry form is offered here."
+                                            </p>
+                                        }.into_any()
+                                    } else if ctx.has_action("memory.record_expire") {
                                         view! {
                                             <h4>"Set the validity window"</h4>
                                             <form class="toolbar" on:submit=move |event| {

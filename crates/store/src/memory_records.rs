@@ -223,7 +223,12 @@ record_exclusions AS (
 ),
 latest_successors AS (
     SELECT DISTINCT ON (s.supersedes_id)
-           s.supersedes_id, s.id AS successor_id
+           s.supersedes_id,
+           s.id AS successor_id,
+           -- The empty-state retirement marker is hidden from the read model. It still
+           -- supersedes the retired digest (so the digest is not reported active), but its id
+           -- must never be exposed as `superseded_by` (record_get on it returns None).
+           (s.kind = 'digest' AND COALESCE(s.meta->>'empty', '') = 'true') AS successor_hidden
       FROM work_package_memory s
      WHERE s.tenant_id = $1
        AND s.supersedes_id IS NOT NULL
@@ -286,7 +291,8 @@ const MEMORY_ARM_TEMPLATE: &str = "SELECT
         ex.reason AS exclusion_reason,
         ex.excluded_at,
         ex.excluded_by,
-        succ.successor_id AS superseded_by,
+        CASE WHEN succ.successor_hidden THEN NULL::uuid ELSE succ.successor_id END
+            AS superseded_by,
         __STATUS__ AS status
       FROM work_package_memory m
       LEFT JOIN record_exclusions ex
@@ -294,6 +300,9 @@ const MEMORY_ARM_TEMPLATE: &str = "SELECT
       LEFT JOIN latest_successors succ
         ON succ.supersedes_id = m.id
      WHERE m.tenant_id = $1
+       -- The empty-state retirement marker is a derived digest control row (`meta.empty`),
+       -- never an ordinary record. It stays in the table as history but is not surfaced.
+       AND NOT (m.kind = 'digest' AND COALESCE(m.meta->>'empty', '') = 'true')
        __FILTER__";
 
 const LESSON_ARM_TEMPLATE: &str = "SELECT
