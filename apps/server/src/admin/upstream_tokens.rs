@@ -2,10 +2,12 @@
 //! `conveyor admin upstream-token` — the per-tenant upstream bearer, sealed in the database.
 //!
 //! The conveyor calls several services with a **tenant's own** credential: `laya.judge` (the SOP
-//! judge), `inference.chat`/`completions.create` (the router), `produce.speech`, `retrieval.query`,
-//! `lean4.*` and `media.generate_image`. There is **no platform token**: each tenant's token is a
-//! sealed `secret` row (`laya.token`, `inference.token`, …), which the tenant may replace at any
-//! time with its own BYO value through `secrets.create`/`secrets.rotate`.
+//! judge), `inference.chat`/`completions.create` (the router), `produce.speech`, `media.transcribe`,
+//! `retrieval.query`, `lean4.*`, `media.generate_image`, `analyse.vision` and `analyse.ocr`.
+//! There is **no platform token**: each tenant's token is a sealed `secret` row
+//! (`laya.token`, `inference.token`, `tts.token`, `asr.token`, `vlm.token`, `ocr.token`, …),
+//! which the tenant may replace at any time with its own BYO value through
+//! `secrets.create`/`secrets.rotate`.
 //!
 //! This command fills that row. Two sources:
 //!
@@ -39,9 +41,17 @@ pub const SPEECH_TOKEN_SECRET: &str = "speech.token";
 pub const STRATA_TOKEN_SECRET: &str = "strata.token";
 /// The sealed secret the image host's public `/image-gen/` route expects (`media.generate_image`).
 pub const IMAGE_GEN_TOKEN_SECRET: &str = "image_gen.token";
+/// The sealed secret the service_endpoint `tts` row carries (`produce.speech`).
+pub const TTS_TOKEN_SECRET: &str = "tts.token";
+/// The sealed secret the service_endpoint `asr` row carries (`media.transcribe`).
+pub const ASR_TOKEN_SECRET: &str = "asr.token";
+/// The sealed secret the service_endpoint `vlm` row carries (`analyse.vision`).
+pub const VLM_TOKEN_SECRET: &str = "vlm.token";
+/// The sealed secret the service_endpoint `ocr` row carries (`analyse.ocr`).
+pub const OCR_TOKEN_SECRET: &str = "ocr.token";
 
 /// The upstream services whose tenant credential the conveyor sends as the bearer.
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum UpstreamService {
     /// The SOP judge (`laya.judge`).
     Laya,
@@ -66,18 +76,46 @@ pub enum UpstreamService {
     /// (`POST /licenses/{id}/tokens`) rather than through the bundle-token route.
     #[value(name = "image_gen")]
     ImageGen,
+    /// The speech synthesis service (`produce.speech`) under its service_endpoint secret name.
+    ///
+    /// The M5T conveyor-tenant mint chain seals the token on the tenant's active `conveyor`
+    /// licence as `tts.token`, the `<service>.token` the engine sends for the tenant's `tts`
+    /// row. The legacy [`UpstreamService::Speech`] (`speech.token`, app `speech`) stays for
+    /// bindings that still name it.
+    #[value(name = "tts")]
+    Tts,
+    /// The transcription service (`media.transcribe`), sealed as `asr.token` on the tenant's
+    /// active `conveyor` licence.
+    #[value(name = "asr")]
+    Asr,
+    /// The vision service (`analyse.vision`), sealed as `vlm.token` on the tenant's active
+    /// `conveyor` licence.
+    #[value(name = "vlm")]
+    Vlm,
+    /// The OCR service (`analyse.ocr`), sealed as `ocr.token` on the tenant's active `conveyor`
+    /// licence.
+    #[value(name = "ocr")]
+    Ocr,
 }
 
 impl UpstreamService {
     /// Every upstream the refresh walks. One list, so a new service cannot be forgotten by the
     /// scheduled refresh (#1768).
-    pub const ALL: [UpstreamService; 6] = [
+    ///
+    /// The last four are the service_endpoint vocabulary's `tts`, `asr`, `vlm` and `ocr` keys:
+    /// their sealed rows carry 365-day licence envelopes minted on the active `conveyor` licence,
+    /// so the refresh must visit them before they expire silently.
+    pub const ALL: [UpstreamService; 10] = [
         UpstreamService::Laya,
         UpstreamService::Inference,
         UpstreamService::Speech,
         UpstreamService::Strata,
         UpstreamService::Lean4,
         UpstreamService::ImageGen,
+        UpstreamService::Tts,
+        UpstreamService::Asr,
+        UpstreamService::Vlm,
+        UpstreamService::Ocr,
     ];
 
     /// The sealed secret's name — the key the engine's `auth` (or a binding alias) names.
@@ -89,6 +127,10 @@ impl UpstreamService {
             Self::Strata => STRATA_TOKEN_SECRET,
             Self::Lean4 => conveyor_actions::integrations::lean4::LEAN4_TOKEN_SECRET,
             Self::ImageGen => IMAGE_GEN_TOKEN_SECRET,
+            Self::Tts => TTS_TOKEN_SECRET,
+            Self::Asr => ASR_TOKEN_SECRET,
+            Self::Vlm => VLM_TOKEN_SECRET,
+            Self::Ocr => OCR_TOKEN_SECRET,
         }
     }
 
@@ -100,15 +142,19 @@ impl UpstreamService {
             Self::Speech => "speech",
             Self::Strata => "strata-rag",
             Self::Lean4 => "lean4-prover",
-            Self::ImageGen => "conveyor",
+            Self::ImageGen | Self::Tts | Self::Asr | Self::Vlm | Self::Ocr => "conveyor",
         }
     }
 
     /// True when the app licence is standalone (not a bundle member), so its token mints on
     /// the tenant's active licence through `POST /licenses/{id}/tokens` with the session
-    /// client. The `conveyor` app is issued by tenant provisioning and belongs to no bundle.
+    /// client. The `conveyor` app is issued by tenant provisioning and belongs to no bundle;
+    /// `image_gen`, `tts`, `asr`, `vlm` and `ocr` all seal their tokens on that licence.
     pub fn uses_active_licence(self) -> bool {
-        matches!(self, Self::ImageGen)
+        matches!(
+            self,
+            Self::ImageGen | Self::Tts | Self::Asr | Self::Vlm | Self::Ocr
+        )
     }
 }
 
@@ -415,28 +461,76 @@ fn is_minted_envelope(value: &[u8]) -> bool {
 mod tests {
     use super::*;
 
-    /// Each upstream names the sealed row its binding will read and the licences app the mint
-    /// presents. The two licence-gated estates (speech, strata_rag) are here because the shared
-    /// `licence.token` is the wrong app for them.
+    /// Each upstream names the sealed row its binding will read, the licences app the mint
+    /// presents and its mint route. The two licence-gated estates (speech, strata_rag) are here
+    /// because the shared `licence.token` is the wrong app for them. The service_endpoint
+    /// secrets (`tts`, `asr`, `vlm`, `ocr`) all mint on the active `conveyor` licence alongside
+    /// `image_gen`, while the legacy `speech` row keeps its `speech` app and bundle-token route.
     #[test]
     fn each_upstream_names_its_secret_and_app() {
-        for (service, secret, app) in [
-            (UpstreamService::Laya, "laya.token", "laya"),
+        for (service, secret, app, active) in [
+            (UpstreamService::Laya, "laya.token", "laya", false),
             (
                 UpstreamService::Inference,
                 "inference.token",
                 "inference-router",
+                false,
             ),
-            (UpstreamService::Speech, "speech.token", "speech"),
-            (UpstreamService::Strata, "strata.token", "strata-rag"),
-            (UpstreamService::Lean4, "lean4.token", "lean4-prover"),
-            (UpstreamService::ImageGen, "image_gen.token", "conveyor"),
+            (UpstreamService::Speech, "speech.token", "speech", false),
+            (UpstreamService::Strata, "strata.token", "strata-rag", false),
+            (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
+            (
+                UpstreamService::ImageGen,
+                "image_gen.token",
+                "conveyor",
+                true,
+            ),
+            (UpstreamService::Tts, "tts.token", "conveyor", true),
+            (UpstreamService::Asr, "asr.token", "conveyor", true),
+            (UpstreamService::Vlm, "vlm.token", "conveyor", true),
+            (UpstreamService::Ocr, "ocr.token", "conveyor", true),
         ] {
             assert_eq!(service.secret(), secret);
             assert_eq!(service.licences_app(), app);
+            assert_eq!(service.uses_active_licence(), active, "{service:?}");
         }
         // Every variant the refresh walks is in the table above: a new service cannot be added
         // to ALL and skipped by this check.
-        assert_eq!(UpstreamService::ALL.len(), 6);
+        assert_eq!(UpstreamService::ALL.len(), 10);
+        assert_eq!(
+            UpstreamService::ALL,
+            [
+                UpstreamService::Laya,
+                UpstreamService::Inference,
+                UpstreamService::Speech,
+                UpstreamService::Strata,
+                UpstreamService::Lean4,
+                UpstreamService::ImageGen,
+                UpstreamService::Tts,
+                UpstreamService::Asr,
+                UpstreamService::Vlm,
+                UpstreamService::Ocr,
+            ]
+        );
+    }
+
+    /// The admin CLI accepts the four new service names and keeps the legacy `speech` name.
+    #[test]
+    fn cli_value_names_include_the_new_services() {
+        use clap::ValueEnum;
+        for (raw, expected) in [
+            ("tts", UpstreamService::Tts),
+            ("asr", UpstreamService::Asr),
+            ("vlm", UpstreamService::Vlm),
+            ("ocr", UpstreamService::Ocr),
+            ("speech", UpstreamService::Speech),
+        ] {
+            assert_eq!(
+                UpstreamService::from_str(raw, false).expect("a known service name"),
+                expected,
+                "{raw}"
+            );
+        }
+        assert!(UpstreamService::from_str("not-a-service", false).is_err());
     }
 }

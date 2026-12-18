@@ -511,3 +511,184 @@ async fn an_unknown_tenant_is_refused_and_writes_nothing() {
     .expect_err("an unknown tenant is refused");
     assert!(error.contains("no tenant"), "{error}");
 }
+
+/// @verify=UPSTREAM-REFRESH.P1.1 — the service vocabulary names each sealed secret, app and
+/// mint route; the four new service_endpoint rows mint on the active conveyor licence and the
+/// legacy `speech` row keeps its own speech token and bundle app.
+#[test]
+fn each_upstream_names_its_secret_and_app() {
+    for (service, secret, app, active) in [
+        (UpstreamService::Laya, "laya.token", "laya", false),
+        (
+            UpstreamService::Inference,
+            "inference.token",
+            "inference-router",
+            false,
+        ),
+        (UpstreamService::Speech, "speech.token", "speech", false),
+        (UpstreamService::Strata, "strata.token", "strata-rag", false),
+        (UpstreamService::Lean4, "lean4.token", "lean4-prover", false),
+        (
+            UpstreamService::ImageGen,
+            "image_gen.token",
+            "conveyor",
+            true,
+        ),
+        (UpstreamService::Tts, "tts.token", "conveyor", true),
+        (UpstreamService::Asr, "asr.token", "conveyor", true),
+        (UpstreamService::Vlm, "vlm.token", "conveyor", true),
+        (UpstreamService::Ocr, "ocr.token", "conveyor", true),
+    ] {
+        assert_eq!(service.secret(), secret);
+        assert_eq!(service.licences_app(), app);
+        assert_eq!(service.uses_active_licence(), active, "{service:?}");
+    }
+    assert_eq!(
+        UpstreamService::ALL,
+        [
+            UpstreamService::Laya,
+            UpstreamService::Inference,
+            UpstreamService::Speech,
+            UpstreamService::Strata,
+            UpstreamService::Lean4,
+            UpstreamService::ImageGen,
+            UpstreamService::Tts,
+            UpstreamService::Asr,
+            UpstreamService::Vlm,
+            UpstreamService::Ocr,
+        ]
+    );
+}
+
+/// @verify=UPSTREAM-REFRESH.P1.2 — the admin CLI accepts the four new service names and keeps
+/// the legacy `speech` name.
+#[test]
+fn cli_value_names_include_the_new_services() {
+    use clap::ValueEnum;
+    for (raw, expected) in [
+        ("tts", UpstreamService::Tts),
+        ("asr", UpstreamService::Asr),
+        ("vlm", UpstreamService::Vlm),
+        ("ocr", UpstreamService::Ocr),
+        ("speech", UpstreamService::Speech),
+    ] {
+        assert_eq!(
+            UpstreamService::from_str(raw, false).expect("a known service name"),
+            expected,
+            "{raw}"
+        );
+    }
+    assert!(UpstreamService::from_str("not-a-service", false).is_err());
+}
+
+/// @verify=UPSTREAM-REFRESH.P1.3 — each service_endpoint secret name (`tts.token`,
+/// `asr.token`, `vlm.token`, `ocr.token`) mints on the tenant's active `conveyor` licence and
+/// seals under its own name, never through the bundle-token route.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn each_new_service_mints_on_the_active_conveyor_licence_under_its_own_secret() {
+    init_env();
+    let db = common::TestDb::fresh().await;
+    let tenant = tenant(&db, "tok-service-endpoints").await;
+
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let record = seen.clone();
+    let app = axum::Router::new().fallback(move |req: axum::extract::Request| {
+        let record = record.clone();
+        async move {
+            let line = format!("{} {}", req.method(), req.uri());
+            let active = req.uri().path().ends_with("/licenses/active");
+            record.lock().expect("lock").push(line);
+            let body = if active {
+                json!({
+                    "active": true,
+                    "status": "active",
+                    "license_id": "lic-conveyor",
+                    "expires_at": "2030-01-01T00:00:00Z"
+                })
+            } else {
+                json!({
+                    "token_id": "tok-service",
+                    "license_id": "lic-conveyor",
+                    "token": "minted-service-token",
+                    "token_type": "api",
+                    "created_at": "2026-12-18T00:00:00Z",
+                    "expires_at": "2026-12-19T00:00:00Z",
+                    "long_lived_owner": null
+                })
+            };
+            axum::Json(body)
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the licences stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let client = LicenceSyncClient::new(&base).expect("licences client");
+
+    for (service, secret) in [
+        (UpstreamService::Tts, "tts.token"),
+        (UpstreamService::Asr, "asr.token"),
+        (UpstreamService::Vlm, "vlm.token"),
+        (UpstreamService::Ocr, "ocr.token"),
+    ] {
+        let before = seen.lock().expect("lock").len();
+        let filled = fill(
+            &db.super_pool,
+            mint_clients(None, Some(&client)),
+            "tok-service-endpoints",
+            service,
+            TokenSource::Mint,
+        )
+        .await
+        .unwrap_or_else(|error| panic!("mint {secret}: {error}"));
+
+        assert_eq!(filled.secret, secret);
+        assert_eq!(filled.source, "licences");
+        assert_eq!(filled.expires_at.as_deref(), Some("2026-12-19T00:00:00Z"));
+        let bytes = open(&db, tenant, secret).await;
+        let envelope: Value = serde_json::from_slice(&bytes).expect("the envelope is JSON");
+        assert_eq!(envelope["token"], "minted-service-token");
+        assert_eq!(envelope["source"], "licences");
+        assert_eq!(envelope["licence_id"], "lic-conveyor");
+
+        let calls = seen.lock().expect("lock")[before..].to_vec();
+        assert_eq!(calls.len(), 2, "{secret}: {calls:?}");
+        assert!(
+            calls.iter().any(|call| call.starts_with("GET ")
+                && call.contains("/licenses/active")
+                && call.contains("app_key=conveyor")),
+            "{secret} reads the active conveyor licence: {calls:?}"
+        );
+        assert!(
+            calls.iter().any(|call| call.starts_with("POST ")
+                && call.contains("/licenses/lic-conveyor/tokens")
+                && call.contains("expires_days=1")),
+            "{secret} posts to the licence-token route: {calls:?}"
+        );
+        assert!(
+            !calls.iter().any(|call| call.contains("/bundle-token")),
+            "{secret} never uses bundle-token: {calls:?}"
+        );
+        let report = format!("{filled:?}");
+        assert!(!report.contains("minted-service-token"), "{report}");
+    }
+
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM secret WHERE tenant_id = $1 ORDER BY name")
+            .bind(tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("list the tenant's secrets");
+    assert_eq!(
+        names,
+        vec![
+            "asr.token".to_owned(),
+            "ocr.token".to_owned(),
+            "tts.token".to_owned(),
+            "vlm.token".to_owned(),
+        ]
+    );
+}
