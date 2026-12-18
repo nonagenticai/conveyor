@@ -21,6 +21,7 @@ pub mod concat;
 pub mod plan;
 pub mod preview;
 pub mod segment;
+pub mod transition;
 
 use std::path::{Path, PathBuf};
 
@@ -388,7 +389,23 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
 
     let list = config.work_dir.join("timeline-concat.txt");
     let joined = config.work_dir.join("timeline-concat.mp4");
-    concat::join(&parts, &list, &joined).await?;
+    if plan
+        .segments
+        .iter()
+        .any(|segment| segment.transition_in.is_some())
+    {
+        transition::join(
+            &plan,
+            &parts,
+            &settings,
+            request.quality,
+            &config.work_dir,
+            &joined,
+        )
+        .await?;
+    } else {
+        concat::join(&parts, &list, &joined).await?;
+    }
 
     let output = config.out_dir.join(&name);
     let loudness = match request.quality {
@@ -411,7 +428,7 @@ pub async fn render_timeline(params: &Value, config: &Config) -> Result<Value, C
     };
 
     let encoder = segment::Encoder::for_quality(&settings, request.quality);
-    let duration: f64 = plan.segments.iter().map(Segment::seconds).sum();
+    let duration = plan.duration_seconds();
     render_result(
         &output,
         encoder.width,

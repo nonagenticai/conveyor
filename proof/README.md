@@ -452,3 +452,19 @@ the normative theory, `spec-ir contracts` lowers the merged `svc-08.2` contract 
 (`svc_10_2_holds`, `svc_08_2_holds`, `verify_route_holds`). `scripts/ci/tests/proof_rules.sh`
 harnesses the five `@verify` ids (`BRIDGE-LINKS-1`, `BRIDGE-RULES-1`, `BRIDGE-RULES-2`,
 `BRIDGE-KERNEL-2`, `BRIDGE-CLASS-5`).
+
+## S5 rollout and ingestion (`#3002`)
+
+`scripts/proof/ingest.py` is the verifier-record-backed producer path over the committed proof
+tree: `--check` re-runs `scripts/proof/certificate.py` on every `proof/certificates/*.json`
+(fresh `proof/verifier/` record, tree digests, exact theorem, standard axioms) and emits
+`link_grade: extracted` only for a verified `grade: refined` certificate, with its verifier
+record under `link`; a stale or missing record lands under `refused` with no grade. `--status`
+prints the honest repo-visible proofs surface (classification counts, verified/refused
+certificates, pilot trace state). The engine still refuses a caller-authored `extracted` facts
+claim (`422 proof_link_grade_not_produced`) until the prover image imports extracted modules;
+`proofs.record` is not written by this script. The seeded `T6` development project carries a
+real `proof_policy` pinned to `docs/SPEC_V2.md` (`required: true`, computed by
+`seed_programme`), so `development_projects.close` refuses a required unit without a valid
+certificate and reports an advisory one in `closure.dod`. The measured classification stays
+proved 2 / extraction-wall 53 / contradicted 1 / spec-mismatch 1 / traced 0.

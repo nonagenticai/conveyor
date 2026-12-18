@@ -244,6 +244,7 @@ impl Plan {
         if self.segments.is_empty() {
             return Err(invalid("the render plan carries no segments"));
         }
+        let mut previous_start = 0_u64;
         let mut previous_end = 0_u64;
         for (position, segment) in self.segments.iter().enumerate() {
             let expected_index = position as u32;
@@ -260,16 +261,68 @@ impl Plan {
                     segment.index
                 )));
             }
-            if segment.start_ticks < previous_end {
+            if let Some(transition) = &segment.transition_in {
+                if segment.index == 0 {
+                    return Err(invalid(
+                        "segment 0 cannot declare a transition_in: there is no previous segment",
+                    ));
+                }
+                transition.validate(segment.index)?;
+                let previous_ticks = previous_end - previous_start;
+                let own_ticks = segment.end_ticks - segment.start_ticks;
+                let shorter = previous_ticks.min(own_ticks);
+                if u128::from(transition.duration_ticks) * 2 > u128::from(shorter) {
+                    return Err(invalid(format!(
+                        "segment {}: transition duration_ticks {} exceeds half the shorter adjacent segment ({shorter})",
+                        segment.index, transition.duration_ticks
+                    )));
+                }
+                let overlap_end = segment
+                    .start_ticks
+                    .checked_add(transition.duration_ticks)
+                    .ok_or_else(|| {
+                        invalid(format!(
+                            "segment {}: transition_in start plus duration overflows",
+                            segment.index
+                        ))
+                    })?;
+                if overlap_end != previous_end {
+                    return Err(invalid(format!(
+                        "segment {}: a transition_in of {} ticks must overlap the previous segment by exactly its duration; start_ticks must be {}, not {}",
+                        segment.index,
+                        transition.duration_ticks,
+                        previous_end.saturating_sub(transition.duration_ticks),
+                        segment.start_ticks
+                    )));
+                }
+            } else if segment.start_ticks < previous_end {
                 return Err(invalid(format!(
                     "segment {} starts before the previous segment ends",
                     segment.index
                 )));
             }
+            previous_start = segment.start_ticks;
             previous_end = segment.end_ticks;
             segment.validate(&self.sources)?;
         }
         Ok(())
+    }
+
+    /// The timeline duration in seconds: the sum of the segment durations minus every
+    /// cross-segment `transition_in` overlap.
+    pub fn duration_seconds(&self) -> f64 {
+        let total_ticks: u64 = self
+            .segments
+            .iter()
+            .map(|segment| segment.end_ticks - segment.start_ticks)
+            .sum();
+        let overlap_ticks: u64 = self
+            .segments
+            .iter()
+            .filter_map(|segment| segment.transition_in.as_ref())
+            .map(|transition| transition.duration_ticks)
+            .sum();
+        total_ticks.saturating_sub(overlap_ticks) as f64 / TICKS_PER_SECOND as f64
     }
 
     /// The segment cache key for one EDL under these settings (§6.2).
@@ -314,6 +367,10 @@ pub struct Segment {
     /// The work-dir input name of a cached segment artefact for this key, when one is offered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cached_input: Option<String>,
+    /// A visual crossfade INTO this segment from the previous one; the two segments overlap by
+    /// `duration_ticks` on the timeline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition_in: Option<Transition>,
     /// The segment's own EDL.
     pub edl: Edl,
 }
