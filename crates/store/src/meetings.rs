@@ -1501,6 +1501,7 @@ pub async fn agent_owns_participant_tx(
                           WHERE a.tenant_id = $1
                             AND a.id = b.capability_agent_id
                             AND u.id = $3
+                            AND u.status = 'active'
                      )
                  )
          )",
