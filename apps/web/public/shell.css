@@ -284,7 +284,7 @@ svg.icon {
 .chat-rail-close {
   display: none;
 }
-.rail-toggle {
+.icon-button.rail-toggle {
   display: none;
 }
 .rail-scrim {
@@ -809,7 +809,7 @@ main.content {
   .chat-rail-close {
     display: inline-flex;
   }
-  .rail-toggle {
+  .icon-button.rail-toggle {
     display: inline-flex;
     position: fixed;
     right: 16px;

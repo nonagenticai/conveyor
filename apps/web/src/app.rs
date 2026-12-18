@@ -414,7 +414,7 @@ fn Canvas() -> impl IntoView {
                         }
                         .into_any()
                     }
-                    _ => {}
+                    _ => ().into_any(),
                 }
             }
             view! { <DestinationRoutes/> }.into_any()

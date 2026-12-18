@@ -402,13 +402,15 @@ pub fn ChatRail() -> impl IntoView {
         async move {
             let subject = route_subject(&path);
             let mut path_q = String::from("/api/copilot/conversations?limit=50");
-            if let Some(subject) = &subject {
+            // Only a row-anchored subject filters the list: `/approvals` has no single row, so
+            // its conversations are created without a subject pair and the list stays unfiltered.
+            if let Some(subject) = &subject
+                && let Some(id) = &subject.id
+            {
                 path_q.push_str("&subject_kind=");
                 path_q.push_str(&url_encode(subject.kind));
-                if let Some(id) = &subject.id {
-                    path_q.push_str("&subject_id=");
-                    path_q.push_str(&url_encode(id));
-                }
+                path_q.push_str("&subject_id=");
+                path_q.push_str(&url_encode(id));
             }
             let value = client.get(&path_q).await?;
             serde_json::from_value::<ConversationsPage>(value)

@@ -95,10 +95,24 @@ async function stubConversation(page: Page, surface: { surface: unknown } | "err
           }),
         });
       }
+      // `GET …/surface` → `{"surface": null}` or the hydrated pointer envelope
+      // `{surface_id, kind, subject_kind, subject_id, document}` (CONTRACT.md).
+      const body =
+        surface.surface === null
+          ? { surface: null }
+          : {
+              surface: {
+                surface_id: SURFACE_ID,
+                kind: "intake",
+                subject_kind: "project",
+                subject_id: "0195f48b-d000-7000-8000-0000000000a1",
+                document: surface.surface,
+              },
+            };
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify(surface),
+        body: JSON.stringify(body),
       });
     }
     return route.fallback();
