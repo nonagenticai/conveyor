@@ -95,8 +95,8 @@ async fn fixture() -> Fixture {
     .await
     .expect("capability");
     let agent: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role)
-         VALUES ($1, $2, 'implementation', 'router/medium', 'tool_agent') RETURNING id",
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, status, model_ref, role)
+         VALUES ($1, $2, 'implementation', 'active', 'router/medium', 'tool_agent') RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(capability)
