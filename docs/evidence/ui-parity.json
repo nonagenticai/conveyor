@@ -1,15 +1,14 @@
 {
   "counts": {
     "absent": 1,
-    "backend-absent": 1,
-    "live": 39,
+    "live": 41,
     "pack-only": 1,
-    "partial": 3
+    "partial": 4
   },
   "rows": [
     {
       "evidence": [
-        "apps/web/src/status.rs:627"
+        "apps/web/src/status.rs:639"
       ],
       "id": "andon-cord",
       "note": "",
@@ -31,7 +30,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/app.rs:385"
+        "apps/web/src/app.rs:389"
       ],
       "id": "game-link",
       "note": "",
@@ -42,7 +41,7 @@
     },
     {
       "evidence": [
-        "apps/web/src/status.rs:306"
+        "apps/web/src/status.rs:309"
       ],
       "id": "queues",
       "note": "",
@@ -64,7 +63,7 @@
     },
     {
       "evidence": [
-        "docs/design/v2.js:5813"
+        "docs/design/v2.js:6463"
       ],
       "id": "constraints",
       "note": "the mock's own banner: a design-pack study, not a console destination",
@@ -101,8 +100,8 @@
     },
     {
       "evidence": [
-        "apps/web/src/screens/system_architecture.rs:61",
-        "apps/web/e2e/shell.spec.ts",
+        "apps/web/src/screens/system_architecture.rs:62",
+        "apps/web/e2e/data-governance.spec.ts",
         "5 action literal(s) in apps/web/src/screens/system_architecture.rs"
       ],
       "id": "architecture",
@@ -194,7 +193,7 @@
       "evidence": [
         "apps/web/src/screens/improve.rs:381",
         "apps/web/e2e/acceptance.spec.ts",
-        "21 action literal(s) in apps/web/src/screens/improve.rs"
+        "22 action literal(s) in apps/web/src/screens/improve.rs"
       ],
       "id": "improve",
       "note": "",
@@ -207,7 +206,7 @@
       "evidence": [
         "apps/web/src/screens/improve.rs:381",
         "apps/web/e2e/acceptance.spec.ts",
-        "21 action literal(s) in apps/web/src/screens/improve.rs"
+        "22 action literal(s) in apps/web/src/screens/improve.rs"
       ],
       "id": "improvement",
       "note": "",
@@ -400,6 +399,19 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/proofs.rs:85",
+        "apps/web/e2e/proofs.spec.ts",
+        "1 action literal(s) in apps/web/src/screens/proofs.rs"
+      ],
+      "id": "proofs",
+      "note": "",
+      "owner": null,
+      "section": "studio-page",
+      "title": "Proofs",
+      "verdict": "live"
+    },
+    {
+      "evidence": [
         "apps/web/src/screens/documents.rs:97",
         "apps/web/e2e/documents.spec.ts",
         "14 action literal(s) in apps/web/src/screens/documents.rs"
@@ -464,6 +476,18 @@
     },
     {
       "evidence": [
+        "apps/web/src/screens/execution.rs (ExecutionScreen)",
+        "crates/walk-game/data/screens.json"
+      ],
+      "id": "/execution",
+      "note": "walk reads not named by the console screen: presence.list",
+      "owner": 2673,
+      "section": "walk-read",
+      "title": "Execution room",
+      "verdict": "partial"
+    },
+    {
+      "evidence": [
         "apps/web/src/screens/knowledge.rs (KnowledgeScreen)",
         "crates/walk-game/data/screens.json"
       ],
@@ -488,17 +512,6 @@
     },
     {
       "evidence": [
-        "docs/design/data/actions.json (runs.context_get absent)"
-      ],
-      "id": "explain-context",
-      "note": "no served action provides this flow: runs.context_get",
-      "owner": 2671,
-      "section": "workbench",
-      "title": "Explain context",
-      "verdict": "backend-absent"
-    },
-    {
-      "evidence": [
         "apps/web/src/screens/knowledge.rs:957",
         "apps/web/e2e/knowledge.spec.ts"
       ],
@@ -519,6 +532,15 @@
       "owner": null,
       "section": "workbench",
       "title": "Object evaluation",
+      "verdict": "live"
+    },
+    {
+      "evidence": [],
+      "id": "explain-context",
+      "note": "all reads served",
+      "owner": null,
+      "section": "workbench",
+      "title": "Explain context",
       "verdict": "live"
     },
     {

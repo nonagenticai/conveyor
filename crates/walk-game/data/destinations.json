@@ -309,6 +309,12 @@
       "owner": "S1"
     },
     {
+      "path": "/proofs",
+      "view": "ProofsScreen",
+      "room": "portfolio",
+      "owner": "S1"
+    },
+    {
       "path": "/authoring",
       "view": "Authoring",
       "room": "procedures",

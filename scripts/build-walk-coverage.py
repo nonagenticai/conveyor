@@ -101,6 +101,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/plan": ("portfolio", "S1", "e2e/portfolio-organisation/plan.spec.ts"),
     "/board/:board_id": ("portfolio", "S1", "e2e/portfolio-organisation/plan.spec.ts"),
     "/validation": ("portfolio", "S1", "e2e/portfolio-organisation/validation.spec.ts"),
+    "/proofs": ("portfolio", "S1", "e2e/portfolio-organisation/proofs.spec.ts"),
     "/execution": ("portfolio", "S1", "e2e/portfolio-organisation/execution.spec.ts"),
     "/decisions": ("portfolio", "S1", "e2e/portfolio-organisation/decisions.spec.ts"),
     "/runs": ("portfolio", "S1", "e2e/portfolio-organisation/runs.spec.ts"),
