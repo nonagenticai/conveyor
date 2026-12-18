@@ -31,11 +31,16 @@ use conveyor_store::project_request::{
     DEFAULT_SCOPE_KIND, NewProjectRequest, ProjectRequestRecord, ProjectRequestStoreError,
     ProjectRequestUpdate, SCOPE_KINDS,
 };
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::board::events::{RawEvent, append_raw_event};
+use crate::control::approval_error;
+use crate::control::approvals::approval_out;
+use crate::control::views::ApprovalOut;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
 
@@ -656,6 +661,95 @@ async fn project_requests_list(
         items: rows.iter().map(project_request_out).collect(),
         next_cursor,
     })
+}
+
+/// `project_requests.clarify` — the approve fields still missing and an optional question.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectRequestClarifyIn {
+    /// The request to clarify.
+    pub id: Uuid,
+    /// The approve fields still missing (see `project_requests.approve`).
+    pub missing_fields: Vec<String>,
+    /// The question the requester answers; a default describes the missing fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+}
+
+/// Raise a `project_request.clarify` question approval on a draft or rejected request.
+///
+/// Clarification is a question and therefore an approval (§6.6 rule 3): the approval carries
+/// `meta.requires_answer = true`, `meta.project_request_id`, `meta.missing_fields`,
+/// `meta.description` and `meta.target = "project_request:<id>"`, and its answer is applied to
+/// the request by `approvals.decide` in the same transaction. A request that already left the
+/// editable statuses (`approved`, `promoted`, `expired`) is refused with a `409`.
+#[crate::action(
+    name = "project_requests.clarify",
+    version = 1,
+    kind = "internal",
+    scopes = ["requests:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn project_requests_clarify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ProjectRequestClarifyIn,
+) -> Result<HandlerOutput<ApprovalOut>, ActionError> {
+    let action = "project_requests.clarify";
+    let record = read_request(tx, ctx.tenant, input.id, action).await?;
+    if !matches!(record.status.as_str(), "draft" | "rejected") {
+        return Err(ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "the project request is {} and cannot be clarified; only draft or rejected \
+                 requests accept a clarification question",
+                record.status
+            ),
+        ));
+    }
+    // The requester is the request's owner when one was recorded; otherwise the caller who
+    // raises the question is the requesting principal.
+    let requested_by = record.requested_by.or(Some(ctx.actor_id));
+    let approval = store::project_request::open_project_request_clarification_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        requested_by,
+        &input.missing_fields,
+        input.question.as_deref(),
+    )
+    .await
+    .map_err(|error| request_error(error, action))?;
+    let stored = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval.id)
+        .await
+        .map_err(|error| approval_error(error, action))?
+        .ok_or_else(ActionError::internal)?;
+    let out = approval_out(&stored);
+    let missing_fields = stored
+        .meta
+        .get("missing_fields")
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!(input.missing_fields));
+    let data = serde_json::to_value(&out).unwrap_or(Value::Null);
+    emit_request_event(
+        &mut *tx,
+        &ctx,
+        record.id,
+        "project_request.clarify_requested",
+        serde_json::json!({
+            "id": record.id,
+            "approval_id": approval.id,
+            "missing_fields": missing_fields,
+        }),
+        data,
+    )
+    .await?;
+    Ok(HandlerOutput::ok(out))
 }
 
 /// Approve a `draft`/`rejected` intake so it can be promoted.

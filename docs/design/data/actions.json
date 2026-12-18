@@ -852,6 +852,7 @@
     "project_dependencies.delete",
     "project_dependencies.list",
     "project_requests.approve",
+    "project_requests.clarify",
     "project_requests.create",
     "project_requests.definition_start",
     "project_requests.definition_synthesize",

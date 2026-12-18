@@ -952,6 +952,353 @@ async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_
     assert_eq!(unchanged.version.get(), 1);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarify_action_opens_the_question_approval_and_its_answer_updates_the_request() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-action",
+            "external_origin": "control-plane",
+            "payload": {"title": "Clarify action"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let request_id = Uuid::parse_str(&id).expect("request uuid");
+    let missing = [
+        "objective",
+        "outputs",
+        "size_estimate",
+        "complexity",
+        "autonomy",
+        "stage",
+    ];
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({
+                "id": id,
+                "missing_fields": missing,
+                "question": "What should this request achieve?",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let approval = output(&body);
+    let approval_id = approval["id"].as_str().expect("approval id").to_owned();
+    assert_eq!(approval["gate"], "project_request.clarify");
+    assert_eq!(approval["kind"], "project_request.clarify");
+    assert_eq!(approval["status"], "pending");
+    assert_eq!(approval["requires_answer"], true);
+    assert_eq!(approval["target"], format!("project_request:{id}"));
+    assert_eq!(approval["description"], "What should this request achieve?");
+    assert_eq!(
+        approval["requested_by"],
+        seeded.user_id.to_string(),
+        "the caller is the requesting principal when the request names none"
+    );
+
+    let approval_uuid = Uuid::parse_str(&approval_id).expect("approval uuid");
+    let (kind, gate, status_col, meta): (String, String, String, Value) = sqlx::query_as(
+        "SELECT kind, gate, status, meta FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the clarification approval");
+    assert_eq!(kind, "project_request.clarify");
+    assert_eq!(gate, "project_request.clarify");
+    assert_eq!(status_col, "pending");
+    assert_eq!(meta["requires_answer"], json!(true));
+    assert_eq!(meta["project_request_id"], json!(id.clone()));
+    assert_eq!(meta["missing_fields"], json!(missing));
+    assert_eq!(meta["description"], "What should this request achieve?");
+    assert_eq!(meta["target"], format!("project_request:{id}"));
+
+    let (event_type, payload): (String, Value) = sqlx::query_as(
+        "SELECT type, payload FROM event
+          WHERE tenant_id = $1 AND aggregate_type = 'project_request'
+            AND aggregate_id = $2 AND type = 'project_request.clarify_requested'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(request_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the clarify_requested event");
+    assert_eq!(event_type, "project_request.clarify_requested");
+    assert_eq!(payload["id"], json!(id.clone()));
+    assert_eq!(payload["approval_id"], json!(approval_id.clone()));
+    assert_eq!(payload["missing_fields"], json!(missing));
+
+    // The answer through approvals.decide applies the item_decisions and the note objective to
+    // the request in the same transaction.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": "Deliver the customer portal",
+                "item_decisions": {
+                    "size_estimate": "m",
+                    "complexity": "moderate",
+                    "autonomy": "approval",
+                    "outputs": ["Business case"],
+                    "stage": "proposed",
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "approved", "{body}");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped transaction");
+    let updated =
+        conveyor_store::project_request::get_project_request_tx(&mut tx, seeded.tenant, request_id)
+            .await
+            .expect("read the request")
+            .expect("the request exists");
+    tx.commit().await.expect("commit");
+    assert_eq!(
+        updated.objective.as_deref(),
+        Some("Deliver the customer portal"),
+        "the decision note answers the missing objective"
+    );
+    assert_eq!(updated.size_estimate.as_deref(), Some("m"));
+    assert_eq!(updated.complexity.as_deref(), Some("moderate"));
+    assert_eq!(updated.autonomy.as_deref(), Some("approval"));
+    assert_eq!(
+        updated.outputs,
+        json!([{"title": "Business case", "note": ""}])
+    );
+    assert_eq!(updated.stage, "proposed");
+    assert_eq!(updated.version.get(), 2, "the answer bumped the request");
+
+    // A request that names a requester keeps that principal as the approval's requester even
+    // when another caller raises the question.
+    let owned = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-requested-by",
+            "external_origin": "control-plane",
+            "payload": {"title": "Named requester"},
+            "requested_by": seeded.user_id,
+        }),
+    )
+    .await;
+    let owned_id = owned["id"].as_str().expect("request id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:reviewer",
+            json!({"id": owned_id, "missing_fields": ["objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        output(&body)["requested_by"],
+        seeded.user_id.to_string(),
+        "the request's requested_by wins over the caller"
+    );
+    assert_eq!(
+        output(&body)["description"],
+        "Clarify the project request: the approval is missing objective",
+        "a default description names the missing fields"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarify_action_refuses_bad_fields_unknown_requests_and_non_editable_statuses() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-refusals",
+            "external_origin": "control-plane",
+            "payload": {"title": "Refusals"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+
+    // A missing field outside the approve vocabulary is a 422 naming missing_fields.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": id, "missing_fields": ["not_a_field"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "missing_fields");
+
+    // At least one missing field is required.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": id, "missing_fields": []}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "missing_fields");
+
+    // Unknown request -> 404.
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": Uuid::now_v7(), "missing_fields": ["objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 404, "{body}");
+    assert_eq!(body["type"], "not_found", "{body}");
+
+    // An approved request is no longer editable.
+    let approved = create_and_approve(&running, base_create("clarify-approved")).await;
+    let approved_id = approved["id"].as_str().expect("approved id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": approved_id, "missing_fields": ["objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+
+    // A promoted request is refused too.
+    let mut promoted_input = base_create("clarify-promoted");
+    promoted_input["scope_kind"] = json!("project");
+    let promoted = create_and_approve(&running, promoted_input).await;
+    let promoted_id = promoted["id"].as_str().expect("promoted id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.promote",
+            "dev:alice",
+            json!({
+                "id": promoted_id,
+                "title": "Promoted clarification target",
+                "key": "CLARIFY-PROMOTED",
+                "project_type_code": "delivery",
+                "board_template_code": "standard",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": promoted_id, "missing_fields": ["objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+
+    // An expired request is refused as well.
+    sqlx::query("UPDATE project_request SET status = 'expired' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(&id).expect("request uuid"))
+        .execute(&pg.super_pool)
+        .await
+        .expect("expire the request");
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": id, "missing_fields": ["objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "conflict", "{body}");
+
+    // None of the refused calls wrote an approval row.
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND kind = 'project_request.clarify'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count clarification approvals");
+    assert_eq!(approvals, 0, "a refused clarify writes no approval");
+
+    // A rejected request stays editable and accepts a clarification question.
+    let rejected = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-rejected-ok",
+            "external_origin": "control-plane",
+            "payload": {"title": "Rejected then clarified"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let rejected_id = rejected["id"].as_str().expect("request id").to_owned();
+    let (status, body) = running
+        .invoke(
+            "project_requests.reject",
+            "dev:alice",
+            json!({"id": rejected_id, "reason": "needs clarification"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "project_requests.clarify",
+            "dev:alice",
+            json!({"id": rejected_id, "missing_fields": ["objective"]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["status"], "pending");
+}
+
 /// Open one clarification approval for `request_id` over all unmet approve fields, as the
 /// intake flow does, and return its id.
 async fn open_clarification(pg: &support::Pg, seeded: &support::Seeded, request_id: Uuid) -> Uuid {
