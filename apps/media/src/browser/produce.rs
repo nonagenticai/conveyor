@@ -4634,7 +4634,7 @@ mod tests {
             animation: None,
             theme_name: Some("brand".to_string()),
         };
-        let (style, logo) = animation_theme_parts(&theme, 320);
+        let (style, logo) = animation_theme_parts(&theme, 320, 180);
         assert!(style.contains("@font-face"), "{style}");
         assert!(style.contains("ConveyorCardBold"), "{style}");
         assert!(style.contains("font-weight: 700"), "{style}");
@@ -4645,7 +4645,11 @@ mod tests {
             assert!(style.contains(colour), "{colour} missing from {style}");
         }
         assert!(logo.contains("conveyor-theme-logo"), "{logo}");
-        assert!(logo.contains("bottom: 4%; right: 4%;"), "{logo}");
+        assert!(logo.contains("left: 307px; top: 173px;"), "{logo}");
+        assert!(
+            logo.contains("transform: translate(-100%, -100%)"),
+            "{logo}"
+        );
         assert!(logo.contains("width: 80px;"), "{logo}");
         assert!(
             logo.contains("conveyor-logo.png") || logo.contains("data:image/png;base64,"),
@@ -4658,7 +4662,7 @@ mod tests {
             logo_path: None,
             ..Theme::default()
         };
-        let (plain_style, plain_logo) = animation_theme_parts(&plain, 320);
+        let (plain_style, plain_logo) = animation_theme_parts(&plain, 320, 180);
         assert!(
             plain_style.contains("linear-gradient(135deg"),
             "{plain_style}"
