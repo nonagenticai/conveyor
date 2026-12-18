@@ -643,7 +643,9 @@ current exclusion), and `tenant_memory_store` (0219) caches the tenant's one `st
 under RLS. 0218 detaches `work_package_memory.run_id` with `ON DELETE SET NULL` (and likewise
 `decision`, `run_annotation`, `coach_interruption` and the run tree's `parent_run_id`/`workflow_step_id`)
 so `run.prune` can delete a terminal run, and adds `work_package_memory_run_idx`, `decision_run_idx`,
-`coach_interruption_failed_run_idx`, `run_parent_run_idx` and `run_workflow_step_idx`; 0220 adds the
+`coach_interruption_failed_run_idx`, `run_parent_run_idx` and `run_workflow_step_idx`;
+`review_item.run_id` has no foreign key, so `run.prune` dismisses open review items on a pruned run
+in the same transaction (actor `run.prune`, reason `pruned`; no migration); 0220 adds the
 partial unique `uq_work_package_memory_client_key` on `(tenant_id, client_key)` where `client_key is
 not null`; 0221 replaces the unconditional `lesson_cadence_finding_key` constraint with the partial
 unique index `uq_lesson_cadence_finding_key` on `(tenant_id, cadence_id, finding_key) where
@@ -1951,6 +1953,10 @@ Two consequences are part of the design, not accidents:
   0218), so `run.prune` carries the steps for free.
 - A run whose gate is still `pending` is **skipped**: `uq_appr_pending` is partial on
   `(tenant_id, run_id, gate) WHERE status = 'pending'`, and a detached NULL `run_id` would defeat it.
+- **`review_item` is dismissed, not pruned.** `review_item.run_id` has no foreign key, so `run.prune`
+  sets open items on a pruned run to `state = 'dismissed'` (actor `run.prune`, reason `pruned`) in the
+  prune transaction; `review.list_artifacts` INNER JOINs `run`, so an untouched open row would vanish
+  from the queue while `review.list_open` and the reminder pass still returned it.
 
 **Explicitly unbounded:** `audit_event`, `approval`, `revision` for governed assets. `model.prune` never deletes the revision named by `model.published_revision_id` — a
 published snapshot is the governance record of a model in the same way a governed asset's revision is, and a

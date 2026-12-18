@@ -5,7 +5,7 @@
 //! [`list_open_tx`], and clears an item with [`dismiss_tx`] recording the actor, instant and
 //! reason. A run is queued only by an explicit request — there is no run status to read — and a
 //! repeated request on the same run keeps exactly one open item (the partial unique index in
-//! `0154_review_item.sql` is the database's copy of the rule, so a direct INSERT cannot open a
+//! `0156_review_item.sql` is the database's copy of the rule, so a direct INSERT cannot open a
 //! second item either).
 //!
 //! The 24-hour reminder is two steps: [`due_reminders_tx`] returns the open items whose

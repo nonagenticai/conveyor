@@ -5,6 +5,7 @@
 #[path = "support/mod.rs"]
 mod support;
 
+use chrono::Utc;
 use conveyor_domain::TenantId;
 use conveyor_store::annotations::get_annotation_tx;
 use conveyor_store::begin_scoped;
@@ -12,7 +13,7 @@ use conveyor_store::prune::{
     INFERENCE_CALL_RETENTION_DAYS, PROMPT_AUDIT_RETENTION_DAYS, PRUNE_BATCH, RUN_RETENTION_DAYS,
     inference_call_prune, prompt_audit_prune, run_prune,
 };
-use conveyor_store::review::list_artifacts_tx;
+use conveyor_store::review::{due_reminders_tx, list_artifacts_tx, list_open_tx, request_tx};
 use uuid::Uuid;
 
 async fn tenant(db: &support::TestDb, slug: &str) -> TenantId {
@@ -1230,4 +1231,182 @@ async fn run_prune_narrows_the_surviving_child_detach() {
         .await
         .expect("count the pruned run's step");
     assert_eq!(old_step_left, 0, "the pruned run's step cascades");
+}
+
+/// Pruning an old terminal run dismisses its open `review_item` rows in the same transaction.
+/// `review_item.run_id` has no FK and the queue read INNER JOINs `run`, so an untouched open row
+/// would silently vanish from `review.list_artifacts` while `review.list_open` and the reminder
+/// pass still returned it. A live run's open item and another tenant's open item survive intact.
+#[tokio::test]
+async fn run_prune_dismisses_open_review_items_of_pruned_runs() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "s16-prune-review-items").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("non-nil");
+    let other = support::seed_tenant(&db.super_pool, "s16-prune-review-other").await;
+    let other_tenant = TenantId::from_uuid(other.tenant).expect("non-nil");
+
+    let old = seed_old_run(&db, &seeded, "succeeded").await;
+    let other_old = seed_old_run(&db, &other, "succeeded").await;
+
+    let old_item = {
+        let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+        let item = request_tx(&mut tx, tenant, old, "reviewer-a")
+            .await
+            .expect("request review of the old run");
+        tx.commit().await.expect("commit");
+        item
+    };
+    let live_item = {
+        let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+        let item = request_tx(&mut tx, tenant, seeded.run, "reviewer-a")
+            .await
+            .expect("request review of the live run");
+        tx.commit().await.expect("commit");
+        item
+    };
+    let other_item = {
+        let mut tx = begin_scoped(&db.owner, other_tenant).await.expect("scope");
+        let item = request_tx(&mut tx, other_tenant, other_old, "reviewer-b")
+            .await
+            .expect("request review of tenant B's old run");
+        tx.commit().await.expect("commit");
+        item
+    };
+
+    // Backdate the old run's item so the 24-hour reminder pass would pick it up if it stayed open.
+    sqlx::query("UPDATE review_item SET created_at = now() - interval '2 days' WHERE id = $1")
+        .bind(old_item.id)
+        .execute(&db.super_pool)
+        .await
+        .expect("backdate the old review item");
+
+    // Preconditions: before the prune the old item is open, listed in the queue and due a
+    // reminder, and the review queue shows it as a run-review artefact.
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    let open_before = list_open_tx(&mut tx, tenant)
+        .await
+        .expect("list open before prune");
+    assert!(
+        open_before.iter().any(|item| item.id == old_item.id),
+        "the old item starts open"
+    );
+    let due_before = due_reminders_tx(&mut tx, Utc::now())
+        .await
+        .expect("due reminders before prune");
+    assert!(
+        due_before.iter().any(|item| item.id == old_item.id),
+        "the backdated old item is due a reminder before the prune"
+    );
+    let artefacts_before = list_artifacts_tx(&mut tx, tenant, None, None)
+        .await
+        .expect("list artefacts before prune");
+    tx.commit().await.expect("commit");
+    assert!(
+        artefacts_before
+            .iter()
+            .any(|a| a.kind == "run-review" && a.item_id == Some(old_item.id)),
+        "the old run-review item is in the queue before the prune"
+    );
+
+    let deleted = run_prune(&db.runtime, tenant, RUN_RETENTION_DAYS, PRUNE_BATCH)
+        .await
+        .expect("run.prune must dismiss review items rather than fail");
+    assert_eq!(deleted, 1, "only tenant A's old run is pruned");
+
+    // (a) The pruned run's item is dismissed with reason, actor and instant satisfying
+    // `review_item_dismiss`.
+    let (state, reason, by, stamped, same_updated): (
+        String,
+        Option<String>,
+        Option<String>,
+        bool,
+        bool,
+    ) = sqlx::query_as(
+        "SELECT state, dismiss_reason, dismissed_by,
+                dismissed_at IS NOT NULL, updated_at = dismissed_at
+           FROM review_item WHERE id = $1",
+    )
+    .bind(old_item.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the dismissed item");
+    assert_eq!(state, "dismissed");
+    assert_eq!(reason.as_deref(), Some("pruned"));
+    assert_eq!(by.as_deref(), Some("run.prune"));
+    assert!(stamped, "dismissed_at is stamped");
+    assert!(same_updated, "updated_at is stamped with the dismissal");
+
+    let mut tx = begin_scoped(&db.owner, tenant).await.expect("scope");
+    // (b) The open queue no longer returns it; the live run's item is still open.
+    let open_after = list_open_tx(&mut tx, tenant)
+        .await
+        .expect("list open after prune");
+    assert!(
+        open_after.iter().all(|item| item.id != old_item.id),
+        "the dismissed item leaves list_open"
+    );
+    assert!(
+        open_after.iter().any(|item| item.id == live_item.id),
+        "the live run's open item stays in list_open"
+    );
+    // (c) The reminder pass no longer returns it.
+    let due_after = due_reminders_tx(&mut tx, Utc::now())
+        .await
+        .expect("due reminders after prune");
+    assert!(
+        due_after.iter().all(|item| item.id != old_item.id),
+        "the dismissed item is never reminded"
+    );
+    // (d) The cross-project queue has no run-review row for it; the live one still appears.
+    let artefacts_after = list_artifacts_tx(&mut tx, tenant, None, None)
+        .await
+        .expect("list artefacts after prune");
+    tx.commit().await.expect("commit");
+    assert!(
+        artefacts_after
+            .iter()
+            .all(|a| !(a.kind == "run-review" && a.item_id == Some(old_item.id))),
+        "the pruned run's queue item is gone from list_artifacts"
+    );
+    assert!(
+        artefacts_after
+            .iter()
+            .any(|a| a.kind == "run-review" && a.item_id == Some(live_item.id)),
+        "the live run's review item remains in list_artifacts"
+    );
+
+    // (e) The live run's open item is untouched.
+    let (live_state, live_reason, live_by, live_dismissed): (
+        String,
+        Option<String>,
+        Option<String>,
+        bool,
+    ) = sqlx::query_as(
+        "SELECT state, dismiss_reason, dismissed_by, dismissed_at IS NOT NULL
+           FROM review_item WHERE id = $1",
+    )
+    .bind(live_item.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read the live item");
+    assert_eq!(
+        (live_state.as_str(), live_reason, live_by, live_dismissed),
+        ("open", None, None, false),
+        "the live run's open review item is untouched"
+    );
+
+    // Another tenant's old run and its open item stay untouched.
+    let (other_state, other_run_left): (String, i64) = sqlx::query_as(
+        "SELECT ri.state, (SELECT count(*) FROM run r WHERE r.id = ri.run_id)
+           FROM review_item ri WHERE ri.id = $1",
+    )
+    .bind(other_item.id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("read tenant B's item");
+    assert_eq!(
+        (other_state.as_str(), other_run_left),
+        ("open", 1),
+        "another tenant's old run and its open item are untouched"
+    );
 }

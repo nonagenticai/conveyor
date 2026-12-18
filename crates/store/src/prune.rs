@@ -349,7 +349,11 @@ pub async fn action_invocation_prune(
 /// `parent_run_id` cleared too — the constraint, not the prune, forces that detach.
 /// Surviving evidence — `work_package_memory.run_id`, `decision.run_id`/`run_step_id`,
 /// `run_annotation.run_id`/`run_step_id` and `coach_interruption.failed_run_id` — is set to
-/// NULL rather than deleting the evidence. The
+/// NULL rather than deleting the evidence. Open `review_item` rows naming a pruned run are
+/// dismissed in the same transaction (actor `run.prune`, reason `pruned`): the table has no FK
+/// on `run_id`, the queue read `review.list_artifacts` INNER JOINs the run, and leaving the row
+/// open would make it vanish from the queue while still appearing in `review.list_open` and the
+/// reminder pass. The
 /// run's own `run_step` rows cascade (`0218`). The return value stays the number of deleted
 /// runs; per-table counts are logged.
 pub async fn run_prune(
@@ -366,6 +370,7 @@ pub async fn run_prune(
     let mut detached_decisions = 0u64;
     let mut detached_annotations = 0u64;
     let mut detached_interruptions = 0u64;
+    let mut dismissed_review_items = 0u64;
     let mut empty_rechecks = 0u32;
 
     loop {
@@ -596,6 +601,27 @@ pub async fn run_prune(
         .await?
         .rows_affected();
 
+        // Open review items on a pruned run are dismissed, not detached: `review_item.run_id` has
+        // no FK and no NULL state, and `review.list_artifacts` INNER JOINs `run`. An untouched
+        // open row would disappear from the queue while `review.list_open` and the reminder pass
+        // still returned it. `review_item_dismiss` requires actor, reason and instant together.
+        dismissed_review_items += sqlx::query(
+            "UPDATE review_item
+                SET state = 'dismissed',
+                    dismiss_reason = 'pruned',
+                    dismissed_by = 'run.prune',
+                    dismissed_at = now(),
+                    updated_at = now()
+              WHERE tenant_id = $1
+                AND run_id = ANY($2)
+                AND state = 'open'",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&ids)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
         // Count the cascaded run_step rows for the report; the delete itself removes them.
         let steps: i64 = sqlx::query_scalar(
             "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = ANY($2)",
@@ -635,6 +661,7 @@ pub async fn run_prune(
         decisions_detached = detached_decisions,
         run_annotations_detached = detached_annotations,
         coach_interruptions_detached = detached_interruptions,
+        review_items_dismissed = dismissed_review_items,
         "run.prune"
     );
     Ok(total)
