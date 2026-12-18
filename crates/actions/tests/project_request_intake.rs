@@ -1,0 +1,769 @@
+//! S4 unit 4.1 — the backend intake lifecycle on `project_request` (D91, migration 0218/0219).
+//!
+//! Covers create/update/get round-trip of the intake fields, the approve preconditions and
+//! typed 422 refusals, reject's `declined` stage, promotion to a project (autonomy ceiling +
+//! deliverables), promotion to a programme (autonomy ceiling, outputs stay), and the
+//! `project_request.clarify` approval lifecycle whose answer updates the request.
+//!
+//! Every call runs through the real HTTP action surface on a fresh Postgres 19 database; the
+//! assertions read the database on the superuser pool where RLS would hide a leak.
+
+mod support;
+
+use conveyor_store::begin_scoped;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+fn error_fields(body: &Value) -> Vec<String> {
+    body["errors"]
+        .as_array()
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|error| error["field"].as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn assert_field_error(body: &Value, field: &str) {
+    let fields = error_fields(body);
+    assert!(
+        fields.iter().any(|name| name == field),
+        "expected a 422 naming {field:?}; body was {body}"
+    );
+}
+
+/// A fresh database with the online catalogue (promotion builds a board from it), the dev
+/// principal `dev:alice` (+ `dev:reviewer`) and the served router.
+async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    conveyor_actions::board::matrix::clear_cache();
+    let running = support::Running::start(&pg).await;
+    (pg, running, seeded)
+}
+
+/// A create input that satisfies every approve precondition at `stage = proposed`.
+fn base_create(external_ref: &str) -> Value {
+    json!({
+        "external_ref": external_ref,
+        "external_origin": "control-plane",
+        "payload": {"title": "Intake"},
+        "objective": "Deliver the customer portal",
+        "size_estimate": "m",
+        "complexity": "moderate",
+        "autonomy": "approval",
+        "outputs": ["Business case", {"title": "Delivery plan", "note": "phase one"}],
+        "stage": "proposed",
+    })
+}
+
+async fn create(running: &support::Running, input: Value) -> (u16, Value) {
+    running
+        .invoke(
+            "project_requests.create",
+            "dev:alice",
+            input,
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+async fn create_ok(running: &support::Running, input: Value) -> Value {
+    let (status, body) = create(running, input).await;
+    assert_eq!(status, 201, "{body}");
+    output(&body).clone()
+}
+
+async fn approve(running: &support::Running, id: &str) -> (u16, Value) {
+    running
+        .invoke(
+            "project_requests.approve",
+            "dev:alice",
+            json!({ "id": id }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+async fn create_and_approve(running: &support::Running, input: Value) -> Value {
+    let created = create_ok(running, input).await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let (status, body) = approve(running, &id).await;
+    assert_eq!(status, 200, "approve {id}: {body}");
+    assert_eq!(output(&body)["status"], "approved");
+    assert_eq!(output(&body)["stage"], "accepted");
+    output(&body).clone()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn intake_fields_round_trip_through_create_update_get_and_list() {
+    let (pg, running, seeded) = fixture().await;
+    let conversation_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO conversation (tenant_id, user_id, title)
+         VALUES ($1, $2, 'Intake conversation') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert a conversation");
+    let initial_scope = Uuid::now_v7();
+
+    let mut input = base_create("intake-round-trip");
+    input["objective"] = json!("Build the customer portal");
+    input["size_estimate"] = json!("l");
+    input["complexity"] = json!("high");
+    input["autonomy"] = json!("assist");
+    input["outputs"] = json!(["Business case", {"title": "Delivery plan", "note": "phase one"}]);
+    input["stage"] = json!("scoping");
+    input["conversation_id"] = json!(conversation_id);
+    input["requested_by"] = json!(seeded.user_id);
+    input["scope_kind"] = json!("project");
+    input["scope_id"] = json!(initial_scope);
+
+    let created = create_ok(&running, input).await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    assert_eq!(created["objective"], "Build the customer portal");
+    assert_eq!(created["size_estimate"], "l");
+    assert_eq!(created["complexity"], "high");
+    assert_eq!(created["autonomy"], "assist");
+    assert_eq!(
+        created["outputs"],
+        json!([
+            {"title": "Business case", "note": ""},
+            {"title": "Delivery plan", "note": "phase one"}
+        ]),
+        "outputs are normalised to {{title, note}} objects"
+    );
+    assert_eq!(created["stage"], "scoping");
+    assert_eq!(created["conversation_id"], conversation_id.to_string());
+    assert_eq!(created["requested_by"], seeded.user_id.to_string());
+    assert_eq!(created["scope_kind"], "project");
+    assert_eq!(created["scope_id"], initial_scope.to_string());
+    assert_eq!(created["version"], 1);
+
+    let updated_scope = Uuid::now_v7();
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            "dev:alice",
+            json!({
+                "id": id,
+                "objective": "Build the customer portal v2",
+                "size_estimate": "xl",
+                "complexity": "unknown",
+                "autonomy": "automatic",
+                "outputs": [{"title": "Business case", "note": "updated"}],
+                "stage": "proposed",
+                "scope_kind": "programme",
+                "scope_id": updated_scope,
+            }),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let updated = output(&body);
+    assert_eq!(updated["version"], 2);
+    assert_eq!(updated["objective"], "Build the customer portal v2");
+    assert_eq!(updated["size_estimate"], "xl");
+    assert_eq!(updated["complexity"], "unknown");
+    assert_eq!(updated["autonomy"], "automatic");
+    assert_eq!(
+        updated["outputs"],
+        json!([{"title": "Business case", "note": "updated"}])
+    );
+    assert_eq!(updated["stage"], "proposed");
+    assert_eq!(updated["scope_kind"], "programme");
+    assert_eq!(updated["scope_id"], updated_scope.to_string());
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.get",
+            "dev:alice",
+            json!({ "id": id }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let fetched = output(&body);
+    assert_eq!(fetched["objective"], "Build the customer portal v2");
+    assert_eq!(fetched["stage"], "proposed");
+    assert_eq!(fetched["size_estimate"], "xl");
+    assert_eq!(fetched["scope_kind"], "programme");
+    assert_eq!(fetched["conversation_id"], conversation_id.to_string());
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.list",
+            "dev:alice",
+            json!({"status": "draft"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let items = output(&body)["items"].as_array().expect("items");
+    let row = items
+        .iter()
+        .find(|row| row["id"] == id.as_str())
+        .unwrap_or_else(|| panic!("the request is in the list: {body}"));
+    assert_eq!(row["objective"], "Build the customer portal v2");
+    assert_eq!(row["stage"], "proposed");
+    assert_eq!(row["autonomy"], "automatic");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn intake_validation_refuses_bad_vocabularies_pair_and_references() {
+    let (pg, running, seeded) = fixture().await;
+
+    // A missing conversation id in this tenant is a 422 naming conversation_id.
+    let mut input = base_create("bad-conversation");
+    input["conversation_id"] = json!(Uuid::now_v7());
+    let (status, body) = create(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "conversation_id");
+
+    // A missing requested_by user is a 422 naming requested_by.
+    let mut input = base_create("bad-requested-by");
+    input["requested_by"] = json!(Uuid::now_v7());
+    let (status, body) = create(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "requested_by");
+
+    // Vocabularies are typed field errors.
+    for (field, value) in [
+        ("size_estimate", json!("huge")),
+        ("complexity", json!("extreme")),
+        ("autonomy", json!("full")),
+        ("stage", json!("finished")),
+        ("scope_kind", json!("portfolio")),
+    ] {
+        let mut input = base_create(&format!("bad-{field}"));
+        if field == "scope_kind" {
+            input["scope_id"] = json!(Uuid::now_v7());
+        }
+        input[field] = value;
+        let (status, body) = create(&running, input).await;
+        assert_eq!(status, 422, "{field}: {body}");
+        assert_field_error(&body, field);
+    }
+
+    // The scope pair is set together or neither is.
+    let mut input = base_create("bad-pair-only-kind");
+    input["scope_kind"] = json!("project");
+    input["scope_id"] = Value::Null;
+    let (status, body) = create(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        error_fields(&body)
+            .iter()
+            .any(|f| f == "scope_id" || f == "scope_kind"),
+        "{body}"
+    );
+    let mut input = base_create("bad-pair-only-id");
+    input["scope_kind"] = Value::Null;
+    input["scope_id"] = json!(Uuid::now_v7());
+    let (status, body) = create(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    assert!(
+        error_fields(&body)
+            .iter()
+            .any(|f| f == "scope_id" || f == "scope_kind"),
+        "{body}"
+    );
+
+    // Outputs must be an array with unique, non-blank titles.
+    let mut input = base_create("bad-outputs-dup");
+    input["outputs"] = json!(["Business case", "business case"]);
+    let (status, body) = create(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "outputs");
+    let mut input = base_create("bad-outputs-shape");
+    input["outputs"] = json!("not-an-array");
+    let (status, body) = create(&running, input).await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "outputs");
+
+    // Nothing was written by a refused create.
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_request WHERE tenant_id = $1 AND external_ref LIKE 'bad-%'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count refused rows");
+    assert_eq!(rows, 0, "a refused create writes no row");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn approve_refuses_missing_intake_fields_and_succeeds_at_proposed() {
+    let (_pg, running, _seeded) = fixture().await;
+
+    // A bare draft misses every approve precondition; the 422 names each field.
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "approve-empty",
+            "external_origin": "control-plane",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let (status, body) = approve(&running, &id).await;
+    assert_eq!(status, 422, "{body}");
+    let fields = error_fields(&body);
+    for expected in [
+        "objective",
+        "outputs",
+        "size_estimate",
+        "complexity",
+        "autonomy",
+        "stage",
+    ] {
+        assert!(
+            fields.iter().any(|field| field == expected),
+            "the 422 names {expected:?}: {body}"
+        );
+    }
+
+    // A blank objective and an empty outputs array are refused even at stage proposed.
+    let mut input = base_create("approve-blank-objective");
+    input["objective"] = json!("   ");
+    input["outputs"] = json!([]);
+    let created = create_ok(&running, input).await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let (status, body) = approve(&running, &id).await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "objective");
+    assert_field_error(&body, "outputs");
+
+    // Missing size, complexity and autonomy each name their own field.
+    for (field, external_ref) in [
+        ("size_estimate", "approve-no-size"),
+        ("complexity", "approve-no-complexity"),
+        ("autonomy", "approve-no-autonomy"),
+    ] {
+        let mut input = base_create(external_ref);
+        input[field] = Value::Null;
+        let created = create_ok(&running, input).await;
+        let id = created["id"].as_str().expect("request id").to_owned();
+        let (status, body) = approve(&running, &id).await;
+        assert_eq!(status, 422, "{field}: {body}");
+        assert_field_error(&body, field);
+    }
+
+    // Not at stage proposed is refused, then an update to proposed lets approve land.
+    let mut input = base_create("approve-wrong-stage");
+    input["stage"] = json!("scoping");
+    let created = create_ok(&running, input).await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let (status, body) = approve(&running, &id).await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "stage");
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.update",
+            "dev:alice",
+            json!({"id": id, "stage": "proposed"}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["version"], 2);
+
+    let (status, body) = approve(&running, &id).await;
+    assert_eq!(status, 200, "{body}");
+    let approved = output(&body);
+    assert_eq!(approved["status"], "approved");
+    assert_eq!(approved["stage"], "accepted");
+    assert_eq!(approved["version"], 3);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reject_sets_status_rejected_and_stage_declined() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(&running, base_create("reject-me")).await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.reject",
+            "dev:alice",
+            json!({"id": id, "reason": "not a fit"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rejected = output(&body);
+    assert_eq!(rejected["status"], "rejected");
+    assert_eq!(rejected["stage"], "declined");
+    assert_eq!(rejected["version"], 2);
+
+    let types: Vec<String> = sqlx::query_scalar(
+        "SELECT type FROM event WHERE tenant_id = $1 AND aggregate_id = $2 ORDER BY seq",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&id).expect("uuid"))
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the request events");
+    assert_eq!(
+        types,
+        vec!["project_request.created", "project_request.rejected"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_to_project_sets_ceiling_creates_deliverables_and_stamps_scope() {
+    let (pg, running, seeded) = fixture().await;
+    let approved = create_and_approve(&running, base_create("promote-project")).await;
+    let id = approved["id"].as_str().expect("request id").to_owned();
+
+    // No scope_kind: NULL defaults to project (the pre-0218 behaviour).
+    let (status, body) = running
+        .invoke(
+            "project_requests.promote",
+            "dev:alice",
+            json!({
+                "id": id,
+                "title": "Promoted project",
+                "key": "INTAKE-PROJ",
+                "project_type_code": "delivery",
+                "board_template_code": "standard",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let promoted = output(&body);
+    let project_id = promoted["project_id"]
+        .as_str()
+        .expect("project id")
+        .to_owned();
+    assert_eq!(promoted["scope_kind"], "project");
+    assert_eq!(promoted["scope_id"], project_id);
+    assert_eq!(promoted["project_key"], "INTAKE-PROJ");
+    assert_eq!(promoted["request"]["status"], "promoted");
+    assert_eq!(promoted["request"]["stage"], "accepted");
+    assert_eq!(promoted["request"]["project_id"], project_id);
+    assert_eq!(promoted["request"]["scope_kind"], "project");
+    assert_eq!(promoted["request"]["scope_id"], project_id);
+    assert_eq!(promoted["request"]["autonomy"], "approval");
+
+    let project_uuid = Uuid::parse_str(&project_id).expect("project uuid");
+    let ceiling: Option<String> =
+        sqlx::query_scalar("SELECT autonomy_ceiling FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(project_uuid)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the project's autonomy ceiling");
+    assert_eq!(ceiling.as_deref(), Some("approval"));
+
+    let deliverables: Vec<(String, String, String, String)> = sqlx::query_as(
+        "SELECT name, kind, status, description
+           FROM project_deliverable
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY name",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the deliverables");
+    assert_eq!(
+        deliverables,
+        vec![
+            (
+                "Business case".to_owned(),
+                "output".to_owned(),
+                "planned".to_owned(),
+                String::new()
+            ),
+            (
+                "Delivery plan".to_owned(),
+                "output".to_owned(),
+                "planned".to_owned(),
+                "phase one".to_owned()
+            ),
+        ]
+    );
+
+    let payload: Value = sqlx::query_scalar(
+        "SELECT payload FROM event
+          WHERE tenant_id = $1 AND type = 'project_request.promoted' AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&id).expect("uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the promoted event");
+    assert_eq!(payload["scope_kind"], "project");
+    assert_eq!(payload["scope_id"], project_id);
+    assert_eq!(payload["project_id"], project_id);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn promote_to_programme_sets_ceiling_and_keeps_outputs_on_the_request() {
+    let (pg, running, seeded) = fixture().await;
+    let preselected = Uuid::now_v7();
+    let mut input = base_create("promote-programme");
+    input["autonomy"] = json!("assist");
+    input["outputs"] = json!(["Roadmap"]);
+    input["scope_kind"] = json!("programme");
+    input["scope_id"] = json!(preselected);
+    let approved = create_and_approve(&running, input).await;
+    let id = approved["id"].as_str().expect("request id").to_owned();
+
+    let (status, body) = running
+        .invoke(
+            "project_requests.promote",
+            "dev:alice",
+            json!({"id": id, "title": "Intake Programme"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let promoted = output(&body);
+    let programme_id = promoted["scope_id"].as_str().expect("scope id").to_owned();
+    assert_eq!(promoted["scope_kind"], "programme");
+    assert!(promoted["project_id"].is_null(), "{promoted}");
+    assert!(promoted["project_key"].is_null(), "{promoted}");
+    assert_eq!(promoted["request"]["status"], "promoted");
+    assert_eq!(promoted["request"]["stage"], "accepted");
+    assert_eq!(promoted["request"]["scope_kind"], "programme");
+    assert_eq!(promoted["request"]["scope_id"], programme_id);
+    assert!(promoted["request"]["project_id"].is_null());
+    assert_eq!(
+        promoted["request"]["outputs"],
+        json!([{"title": "Roadmap", "note": ""}]),
+        "a programme's outputs stay on the request"
+    );
+
+    let programme_uuid = Uuid::parse_str(&programme_id).expect("programme uuid");
+    let (name, ceiling): (String, Option<String>) = sqlx::query_as(
+        "SELECT name, autonomy_ceiling FROM programme WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the programme");
+    assert_eq!(name, "Intake Programme");
+    assert_eq!(ceiling.as_deref(), Some("assist"));
+
+    let deliverables: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM project_deliverable WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count deliverables");
+    assert_eq!(
+        deliverables, 0,
+        "programme promotion writes no deliverables"
+    );
+    let projects: i64 = sqlx::query_scalar("SELECT count(*) FROM project WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count projects");
+    assert_eq!(projects, 0, "programme promotion writes no project");
+
+    let payload: Value = sqlx::query_scalar(
+        "SELECT payload FROM event
+          WHERE tenant_id = $1 AND type = 'project_request.promoted' AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&id).expect("uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the promoted event");
+    assert_eq!(payload["scope_kind"], "programme");
+    assert_eq!(payload["scope_id"], programme_id);
+    assert!(payload["project_id"].is_null());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn clarification_approval_names_missing_fields_and_its_answer_updates_the_request() {
+    let (pg, running, seeded) = fixture().await;
+    let created = create_ok(
+        &running,
+        json!({
+            "external_ref": "clarify-me",
+            "external_origin": "control-plane",
+            "payload": {"title": "Clarify me"},
+            "stage": "clarifying",
+        }),
+    )
+    .await;
+    let id = created["id"].as_str().expect("request id").to_owned();
+    let request_id = Uuid::parse_str(&id).expect("request uuid");
+
+    let approval_id = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let record = conveyor_store::project_request::get_project_request_tx(
+            &mut tx,
+            seeded.tenant,
+            request_id,
+        )
+        .await
+        .expect("read the request")
+        .expect("the request exists");
+        let missing: Vec<String> = conveyor_store::project_request::missing_for_approval(&record)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(
+            missing,
+            vec![
+                "objective",
+                "outputs",
+                "size_estimate",
+                "complexity",
+                "autonomy",
+                "stage"
+            ],
+            "every unmet approve field is named"
+        );
+        let approval = conveyor_store::project_request::open_project_request_clarification_tx(
+            &mut tx,
+            seeded.tenant,
+            request_id,
+            Some(seeded.user_id),
+            &missing,
+            Some("What should this request achieve?"),
+        )
+        .await
+        .expect("open the clarification approval");
+        tx.commit().await.expect("commit");
+        approval.id
+    };
+
+    let (kind, gate, status, meta): (String, String, String, Value) = sqlx::query_as(
+        "SELECT kind, gate, status, meta FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the clarification approval");
+    assert_eq!(kind, "project_request.clarify");
+    assert_eq!(gate, "project_request.clarify");
+    assert_eq!(status, "pending");
+    assert_eq!(meta["requires_answer"], json!(true));
+    assert_eq!(meta["project_request_id"], json!(id.clone()));
+    assert_eq!(
+        meta["missing_fields"],
+        json!([
+            "objective",
+            "outputs",
+            "size_estimate",
+            "complexity",
+            "autonomy",
+            "stage"
+        ])
+    );
+    assert_eq!(meta["description"], "What should this request achieve?");
+    assert_eq!(meta["target"], format!("project_request:{id}"));
+
+    // An empty note is refused: the approval requires an answer.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_field_error(&body, "note");
+
+    // The reviewer answers: the note is the objective, item_decisions carry the rest.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            "dev:reviewer",
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "note": "Deliver the customer portal",
+                "item_decisions": {
+                    "size_estimate": "m",
+                    "complexity": "moderate",
+                    "autonomy": "approval",
+                    "outputs": ["Business case"],
+                    "stage": "proposed",
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let updated = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scoped transaction");
+        let updated = conveyor_store::project_request::apply_project_request_clarification_tx(
+            &mut tx,
+            seeded.tenant,
+            approval_id,
+        )
+        .await
+        .expect("apply the clarification answer");
+        tx.commit().await.expect("commit");
+        updated
+    };
+    assert_eq!(
+        updated.objective.as_deref(),
+        Some("Deliver the customer portal"),
+        "the decision note answers the missing objective"
+    );
+    assert_eq!(updated.size_estimate.as_deref(), Some("m"));
+    assert_eq!(updated.complexity.as_deref(), Some("moderate"));
+    assert_eq!(updated.autonomy.as_deref(), Some("approval"));
+    assert_eq!(
+        updated.outputs,
+        json!([{"title": "Business case", "note": ""}])
+    );
+    assert_eq!(updated.stage, "proposed");
+    assert_eq!(updated.version.get(), 2, "the answer bumped the request");
+
+    let (status, body) = approve(&running, &id).await;
+    assert_eq!(status, 200, "approve after clarification: {body}");
+    assert_eq!(output(&body)["status"], "approved");
+    assert_eq!(output(&body)["stage"], "accepted");
+}

@@ -470,6 +470,12 @@ async fn governed_project(h: &Harness) -> Governed {
             "external_ref": format!("REQ-{}", Uuid::now_v7().simple()),
             "external_origin": "tenant",
             "payload": {"ask": "deliver the governed loop"},
+            "objective": "Deliver the governed loop",
+            "size_estimate": "m",
+            "complexity": "moderate",
+            "autonomy": "approval",
+            "outputs": ["Governed loop"],
+            "stage": "proposed",
         }),
     )
     .await;

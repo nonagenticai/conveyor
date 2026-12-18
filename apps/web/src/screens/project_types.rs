@@ -28,6 +28,43 @@ async fn load(ctx: AppCtx) -> Result<RequestsData, ApiError> {
     Ok(RequestsData { requests })
 }
 
+/// The complete intake sent before `project_requests.approve`.
+///
+/// The approve action takes only the request id, so the screen first puts the request at
+/// `stage = "proposed"` through `project_requests.update`. Existing intake values are kept; a
+/// bare bridge draft takes the vocabulary's conservative defaults (`m` / `unknown` / `off`)
+/// with its payload title (else its external ref) as the objective and output.
+fn approval_intake(row: &Value) -> Value {
+    let text_of = |value: Option<&Value>| {
+        value
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let field = |key: &str| text_of(row.get(key));
+    let payload = row.get("payload");
+    let payload_field = |key: &str| text_of(payload.and_then(|payload| payload.get(key)));
+    let objective = field("objective")
+        .or_else(|| payload_field("title"))
+        .or_else(|| payload_field("name"))
+        .or_else(|| field("external_ref"))
+        .unwrap_or_else(|| "Project request".to_owned());
+    let outputs = match row.get("outputs") {
+        Some(Value::Array(items)) if !items.is_empty() => Value::Array(items.clone()),
+        _ => json!([objective.clone()]),
+    };
+    json!({
+        "id": row.get("id").cloned().unwrap_or(Value::Null),
+        "objective": objective,
+        "size_estimate": field("size_estimate").unwrap_or_else(|| "m".to_owned()),
+        "complexity": field("complexity").unwrap_or_else(|| "unknown".to_owned()),
+        "autonomy": field("autonomy").unwrap_or_else(|| "off".to_owned()),
+        "outputs": outputs,
+        "stage": "proposed",
+    })
+}
+
 #[component]
 pub fn ProjectTypesScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
@@ -38,9 +75,25 @@ pub fn ProjectTypesScreen() -> impl IntoView {
     let retry = Callback::new(move |_| data.refetch());
     let notice = RwSignal::new(Option::<String>::None);
 
-    let approve = Callback::new(move |id: String| {
+    let approve = Callback::new(move |row: Value| {
         let ctx = ctx;
         leptos::task::spawn_local(async move {
+            let id = text(&row, "id");
+            let version = row.get("version").and_then(Value::as_i64);
+            if let Err(error) = ctx
+                .invoke(
+                    "project_requests.update",
+                    approval_intake(&row),
+                    InvokeOptions {
+                        if_match: version,
+                        ..InvokeOptions::default()
+                    },
+                )
+                .await
+            {
+                notice.set(Some(error.to_string()));
+                return;
+            }
             match ctx
                 .invoke(
                     "project_requests.approve",
@@ -81,7 +134,7 @@ pub fn ProjectTypesScreen() -> impl IntoView {
 }
 
 #[component]
-fn RequestsBody(data: RequestsData, approve: Callback<String>) -> impl IntoView {
+fn RequestsBody(data: RequestsData, approve: Callback<Value>) -> impl IntoView {
     let requests = data.requests;
     view! {
         <div class="grid-3">
@@ -95,10 +148,9 @@ fn RequestsBody(data: RequestsData, approve: Callback<String>) -> impl IntoView 
                     <thead><tr><th>"External ref"</th><th>"Origin"</th><th>"Status"</th><th>"Repository"</th><th>"Project"</th><th></th></tr></thead>
                     <tbody>
                         {requests.into_iter().map(|row| {
-                            let id = text(&row, "id");
                             let status = text(&row, "status");
                             let can_approve = status == "draft";
-                            let approve_id = id.clone();
+                            let approve_row = row.clone();
                             view! {
                                 <tr>
                                     <td class="mono">{text(&row, "external_ref")}</td>
@@ -108,7 +160,7 @@ fn RequestsBody(data: RequestsData, approve: Callback<String>) -> impl IntoView 
                                     <td class="mono">{text(&row, "project_id")}</td>
                                     <td>
                                         {can_approve.then(|| view! {
-                                            <button class="btn small" on:click=move |_| approve.run(approve_id.clone())>
+                                            <button class="btn small" on:click=move |_| approve.run(approve_row.clone())>
                                                 "Approve"
                                             </button>
                                         })}

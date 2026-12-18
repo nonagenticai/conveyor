@@ -6,10 +6,18 @@
 //! re-post of a `promoted` request is a `409` naming the project it became — the bridge must
 //! learn that the request it is replaying already shipped.
 //!
-//! `promote` creates the project in the **same transaction**, through the store's
-//! `promote_project_request_tx`, never by re-calling `projects.create` (S07 §5.7). The
-//! promotion therefore cannot half-succeed: either the project and the request's
-//! `status='promoted'`/`project_id` commit together, or neither does.
+//! `promote` creates the target (a project or a programme, per `scope_kind`; NULL defaults to
+//! `project`) in the **same transaction**, through the store's `promote_project_request_tx`
+//! or `promote_project_request_to_programme_tx`, never by re-calling `projects.create` or
+//! `programmes.create` (S07 §5.7; D91). The promotion therefore cannot half-succeed: either
+//! the scope and the request's `status='promoted'`/`scope_kind`/`scope_id` (and `project_id`
+//! for a project) commit together, or neither does.
+//!
+//! **Intake lifecycle (D91).** `approve` requires a non-blank objective, non-empty outputs,
+//! size/complexity/autonomy and `stage = 'proposed'`, and sets `status = 'approved'` /
+//! `stage = 'accepted'`; `reject` sets `status = 'rejected'` / `stage = 'declined'`. A
+//! clarification question is a `kind = 'project_request.clarify'` approval (see
+//! `conveyor_store::project_request::open_project_request_clarification_tx`).
 //!
 //! Every mutation writes exactly one `project_request.<verb>` event on
 //! `project_request:<id>` in that same transaction (CONTRACT §7), so a committed change is
@@ -17,9 +25,11 @@
 
 use conveyor_domain::{CatalogueKind, Code, TenantId};
 use conveyor_store as store;
+use conveyor_store::portfolio::NewProgrammeRow;
 use conveyor_store::project::NewProject;
 use conveyor_store::project_request::{
-    NewProjectRequest, ProjectRequestRecord, ProjectRequestStoreError, ProjectRequestUpdate,
+    DEFAULT_SCOPE_KIND, NewProjectRequest, ProjectRequestRecord, ProjectRequestStoreError,
+    ProjectRequestUpdate, SCOPE_KINDS,
 };
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -27,7 +37,7 @@ use uuid::Uuid;
 
 use crate::board::events::{RawEvent, append_raw_event};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::spec::HandlerOutput;
+use crate::spec::{FieldError, HandlerOutput};
 
 use super::{
     IdIn, Page, ProjectRequestCreateIn, ProjectRequestListIn, ProjectRequestMappingIn,
@@ -45,6 +55,16 @@ fn project_request_out(record: &ProjectRequestRecord) -> ProjectRequestOut {
         status: record.status.clone(),
         project_id: record.project_id.map(|id| id.to_string()),
         repository_url: record.repository_url.clone(),
+        conversation_id: record.conversation_id.map(|id| id.to_string()),
+        requested_by: record.requested_by.map(|id| id.to_string()),
+        objective: record.objective.clone(),
+        size_estimate: record.size_estimate.clone(),
+        complexity: record.complexity.clone(),
+        autonomy: record.autonomy.clone(),
+        outputs: record.outputs.clone(),
+        stage: record.stage.clone(),
+        scope_kind: record.scope_kind.clone(),
+        scope_id: record.scope_id.map(|id| id.to_string()),
         version: i64::try_from(record.version.get()).unwrap_or(i64::MAX),
         created_at: record.created_at,
         updated_at: record.updated_at,
@@ -135,7 +155,53 @@ fn request_error(error: ProjectRequestStoreError, action: &str) -> ActionError {
             "invalid_value",
             format!("{status:?} is not one of draft, approved, rejected, promoted, expired"),
         ),
+        ProjectRequestStoreError::NotAccepted { status, stage } => ActionError::new(
+            409,
+            "conflict",
+            format!(
+                "cannot promote the project request: expected status approved and stage \
+                 accepted, got status {status} and stage {stage}"
+            ),
+        ),
+        ProjectRequestStoreError::Invalid(issues) => ActionError::invalid_input(
+            issues
+                .into_iter()
+                .map(|issue| FieldError {
+                    field: issue.field,
+                    code: issue.code,
+                    detail: issue.detail,
+                })
+                .collect(),
+        ),
         ProjectRequestStoreError::Project(error) => project_error(error, action),
+        ProjectRequestStoreError::Portfolio(error) => {
+            crate::portfolio::portfolio_error(error, action)
+        }
+        ProjectRequestStoreError::Deliverable(error) => match error {
+            store::project_deliverable::DeliverableStoreError::Parent(parent) => {
+                parent_error(parent, action)
+            }
+            store::project_deliverable::DeliverableStoreError::NotFound => {
+                ActionError::resource_not_found("deliverable")
+            }
+            store::project_deliverable::DeliverableStoreError::NameConflict => ActionError::new(
+                409,
+                "conflict",
+                "this project already has a deliverable with this name",
+            ),
+            store::project_deliverable::DeliverableStoreError::CapReached { limit } => invalid(
+                "outputs",
+                "invalid_value",
+                format!("a project holds at most {limit} deliverables"),
+            ),
+            store::project_deliverable::DeliverableStoreError::VersionMismatch { .. } => {
+                ActionError::internal()
+            }
+            store::project_deliverable::DeliverableStoreError::Database(error) => {
+                store_error(error, action)
+            }
+        },
+        ProjectRequestStoreError::Approval(error) => crate::control::approval_error(error, action),
         ProjectRequestStoreError::Database(error) => store_error(error, action),
     }
 }
@@ -310,6 +376,35 @@ async fn project_requests_create(
                 .repository_url
                 .map(|url| url.trim().to_owned())
                 .filter(|url| !url.is_empty()),
+            conversation_id: input.conversation_id,
+            requested_by: input.requested_by,
+            objective: input
+                .objective
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
+            size_estimate: input
+                .size_estimate
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
+            complexity: input
+                .complexity
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
+            autonomy: input
+                .autonomy
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
+            outputs: input.outputs.unwrap_or_else(|| Value::Array(Vec::new())),
+            stage: input
+                .stage
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| "opened".to_owned()),
+            scope_kind: input
+                .scope_kind
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty()),
+            scope_id: input.scope_id,
         },
     )
     .await
@@ -326,6 +421,9 @@ async fn project_requests_create(
             "id": record.id,
             "external_ref": record.external_ref,
             "status": record.status,
+            "stage": record.stage,
+            "scope_kind": record.scope_kind,
+            "scope_id": record.scope_id,
         }),
         data,
     )
@@ -401,6 +499,48 @@ async fn project_requests_update(
         }
     };
 
+    let nullable_text = |value: Option<String>| {
+        value.map(|raw| {
+            let trimmed = raw.trim().to_owned();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed)
+            }
+        })
+    };
+    let clearing_scope = input.scope_kind.as_deref().map(str::trim) == Some("");
+    if clearing_scope && input.scope_id.is_some() {
+        return Err(invalid(
+            "scope_id",
+            "invalid_value",
+            "omit scope_id when clearing scope_kind",
+        ));
+    }
+    let scope_kind = match input.scope_kind.as_deref() {
+        None => None,
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                Some(None)
+            } else {
+                if !SCOPE_KINDS.contains(&trimmed) {
+                    return Err(invalid(
+                        "scope_kind",
+                        "invalid_value",
+                        "scope_kind must be programme or project",
+                    ));
+                }
+                Some(Some(trimmed.to_owned()))
+            }
+        }
+    };
+    let scope_id = if clearing_scope {
+        Some(None)
+    } else {
+        input.scope_id.map(Some)
+    };
+
     let patch = ProjectRequestUpdate {
         external_origin,
         payload: input.payload,
@@ -411,6 +551,16 @@ async fn project_requests_update(
             let url = url.trim().to_owned();
             if url.is_empty() { None } else { Some(url) }
         }),
+        conversation_id: input.conversation_id,
+        requested_by: input.requested_by,
+        objective: nullable_text(input.objective),
+        size_estimate: nullable_text(input.size_estimate),
+        complexity: nullable_text(input.complexity),
+        autonomy: nullable_text(input.autonomy),
+        outputs: input.outputs,
+        stage: input.stage.map(|raw| raw.trim().to_owned()),
+        scope_kind,
+        scope_id,
     };
 
     match store::project_request::update_project_request_tx(
@@ -427,7 +577,13 @@ async fn project_requests_update(
                 &ctx,
                 record.id,
                 "project_request.updated",
-                serde_json::json!({ "id": record.id, "status": record.status }),
+                serde_json::json!({
+                    "id": record.id,
+                    "status": record.status,
+                    "stage": record.stage,
+                    "scope_kind": record.scope_kind,
+                    "scope_id": record.scope_id,
+                }),
                 data,
             )
             .await?;
@@ -516,7 +672,14 @@ async fn project_requests_approve(
         &ctx,
         record.id,
         "project_request.approved",
-        serde_json::json!({ "id": record.id, "project_id": record.project_id }),
+        serde_json::json!({
+            "id": record.id,
+            "project_id": record.project_id,
+            "status": record.status,
+            "stage": record.stage,
+            "scope_kind": record.scope_kind,
+            "scope_id": record.scope_id,
+        }),
         data,
     )
     .await?;
@@ -554,7 +717,14 @@ async fn project_requests_reject(
         &ctx,
         record.id,
         "project_request.rejected",
-        serde_json::json!({ "id": record.id, "reason": input.reason }),
+        serde_json::json!({
+            "id": record.id,
+            "reason": input.reason,
+            "status": record.status,
+            "stage": record.stage,
+            "scope_kind": record.scope_kind,
+            "scope_id": record.scope_id,
+        }),
         data,
     )
     .await?;
@@ -563,17 +733,30 @@ async fn project_requests_reject(
     Ok(HandlerOutput::ok(out).with_etag(etag))
 }
 
-/// Promote an `approved` intake: create its project and stamp the request `promoted`, in one
-/// transaction.
+/// Promote an `approved`/`accepted` intake: create its **project or programme** and stamp the
+/// request `promoted`, in one transaction (D91).
 ///
-/// Only the fields the bridge does not already carry are inputs — `title`, `description` and
-/// `project_type_code` fall back to the request's `payload` (keys `title`/`name`,
-/// `description`, `project_type_code`), and the key falls back to the derived one. The
-/// request's `repository_url` becomes the project's `repo_url` inside the store; `owner_user_id`
-/// falls back to the caller.
+/// `scope_kind` selects the target: the input's `scope_kind` wins when supplied (and must
+/// agree with a stored one), otherwise the request's stored `scope_kind` is used, and a NULL
+/// `scope_kind` defaults to `project` (the pre-0218 behaviour). A request whose stored
+/// `scope_kind` disagrees with the requested target is a `422`.
 ///
-/// `board_template_code` selects the board template (default `standard`) and the board and
-/// its lanes are built in this same transaction through
+/// **Project** promotion creates the project (and its board, lanes and start card, exactly as
+/// `projects.create` does), writes `project.autonomy_ceiling`, turns `outputs` into
+/// `project_deliverable` rows, and stamps `status='promoted'`, `project_id`, `scope_kind =
+/// 'project'` and `scope_id = project_id`. Only the fields the bridge does not already carry
+/// are inputs — `title`, `description` and `project_type_code` fall back to the request's
+/// `payload` (keys `title`/`name`, `description`, `project_type_code`), and the key falls back
+/// to the derived one. The request's `repository_url` becomes the project's `repo_url` inside
+/// the store; `owner_user_id` falls back to the caller.
+///
+/// **Programme** promotion creates the programme through the `programmes.create` store path
+/// (`create_programme_tx`), writes `programme.autonomy_ceiling`, keeps `outputs` on the
+/// request, and stamps `status='promoted'`, `scope_kind = 'programme'` and `scope_id =
+/// programme_id` (`project_id` stays NULL).
+///
+/// `board_template_code` selects the project's board template (default `standard`) and the
+/// board and its lanes are built in this same transaction through
 /// [`crate::board::projects::insert_board_from_template`] — the one helper `projects.create`
 /// also uses. A project without a board is unusable (S5-D5), so a promotion that could not
 /// build one rolls back rather than committing a project nobody can put a card on.
@@ -608,6 +791,36 @@ async fn project_requests_promote(
         ));
     }
 
+    let requested_kind = input
+        .scope_kind
+        .as_deref()
+        .map(str::trim)
+        .filter(|kind| !kind.is_empty());
+    if let Some(kind) = requested_kind
+        && !SCOPE_KINDS.contains(&kind)
+    {
+        return Err(invalid(
+            "scope_kind",
+            "invalid_value",
+            "scope_kind must be programme or project",
+        ));
+    }
+    let scope_kind = match (requested_kind, current.scope_kind.as_deref()) {
+        (Some(kind), Some(stored)) if kind != stored => {
+            return Err(invalid(
+                "scope_kind",
+                "invalid_value",
+                format!(
+                    "the request's scope_kind is {stored:?}; promote it to that target or clear \
+                     it first"
+                ),
+            ));
+        }
+        (Some(kind), _) => kind,
+        (None, Some(stored)) => stored,
+        (None, None) => DEFAULT_SCOPE_KIND,
+    };
+
     let title = input
         .title
         .as_deref()
@@ -618,112 +831,164 @@ async fn project_requests_promote(
         .or_else(|| payload_str(&current.payload, "name").map(str::to_owned))
         .unwrap_or_else(|| current.external_ref.clone());
 
-    let key = match input.key.as_deref() {
-        Some(raw) => validate_key(raw)?,
-        None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, &title)
-            .await
-            .map_err(|error| project_error(error, action))?,
-    };
-
-    let project_type_code = input
-        .project_type_code
-        .as_deref()
-        .map(str::trim)
-        .filter(|code| !code.is_empty())
-        .map(str::to_owned)
-        .or_else(|| payload_str(&current.payload, "project_type_code").map(str::to_owned));
-    if let Some(code) = project_type_code.as_deref() {
-        ensure_catalogue_row(
+    let (record, out, event_payload) = if scope_kind == "programme" {
+        let record = store::project_request::promote_project_request_to_programme_tx(
             &mut *tx,
             ctx.tenant,
-            CatalogueKind::ProjectType,
-            "project_type_code",
-            code,
+            input.id,
+            &NewProgrammeRow {
+                name: title,
+                status: None,
+                owner_user_id: None,
+                portfolio_id: None,
+                value_stream_id: None,
+                shared_config: serde_json::json!({}),
+            },
+            Some(ctx.actor_id),
         )
-        .await?;
-    }
-
-    let board_template_code = input
-        .board_template_code
-        .as_deref()
-        .map(str::trim)
-        .filter(|code| !code.is_empty())
-        .map(str::to_owned);
-    if let Some(code) = board_template_code.as_deref() {
-        ensure_catalogue_row(
-            &mut *tx,
-            ctx.tenant,
-            CatalogueKind::BoardTemplate,
-            "board_template_code",
-            code,
-        )
-        .await?;
-    }
-
-    let description = input
-        .description
-        .or_else(|| payload_str(&current.payload, "description").map(str::to_owned))
-        .unwrap_or_default();
-
-    let mut meta = serde_json::Map::new();
-    if let Some(code) = board_template_code.clone() {
-        meta.insert("board_template_code".to_owned(), Value::String(code));
-    }
-
-    let record = store::project_request::promote_project_request_tx(
-        &mut *tx,
-        ctx.tenant,
-        input.id,
-        &NewProject {
-            key,
-            name: title,
-            description,
-            status: None,
-            programme_id: None,
-            portfolio_id: None,
-            tranche_id: None,
-            project_type_code,
-            phase_code: None,
-            owner_user_id: None,
-            repo_url: None,
-            meta: Value::Object(meta),
-        },
-        Some(ctx.actor_id),
-    )
-    .await
-    .map_err(|error| request_error(error, action))?;
-
-    let project_id = record.project_id.ok_or_else(|| {
-        tracing::error!(request = %record.id, "a promoted request carries no project id");
-        ActionError::internal()
-    })?;
-    // A project without a board is unusable (S5-D5), so the promotion builds the same board
-    // and lanes `projects.create` does — through the ONE helper, in this same transaction, so
-    // a request can never commit as a promoted project nobody can put a card on.
-    crate::board::projects::insert_board_from_template(
-        &mut *tx,
-        &ctx,
-        project_id,
-        board_template_code.as_deref(),
-    )
-    .await?;
-    // The start card and its pending/started start state are part of BIRTH, exactly as
-    // `projects.create` records them (#2609, #2654 P3): a promoted project must carry the same
-    // start authority, never a board without a start card.
-    crate::board::projects::insert_start_card_and_run(&mut *tx, &ctx, project_id).await?;
-    let project = store::project::get_project_tx(&mut *tx, ctx.tenant, project_id)
         .await
-        .map_err(|error| store_error(error, action))?
-        .ok_or_else(|| {
-            tracing::error!(%project_id, "the promoted project did not resolve");
+        .map_err(|error| request_error(error, action))?;
+        let scope_id = record.scope_id.ok_or_else(|| {
+            tracing::error!(request = %record.id, "a promoted programme request carries no scope id");
             ActionError::internal()
         })?;
+        let out = ProjectRequestMappingOut {
+            request: project_request_out(&record),
+            project_id: None,
+            project_key: None,
+            scope_kind: "programme".to_owned(),
+            scope_id: scope_id.to_string(),
+        };
+        let payload = serde_json::json!({
+            "id": record.id,
+            "status": record.status,
+            "stage": record.stage,
+            "scope_kind": "programme",
+            "scope_id": scope_id,
+            "project_id": Value::Null,
+        });
+        (record, out, payload)
+    } else {
+        let key = match input.key.as_deref() {
+            Some(raw) => validate_key(raw)?,
+            None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, &title)
+                .await
+                .map_err(|error| project_error(error, action))?,
+        };
 
-    let out = ProjectRequestMappingOut {
-        request: project_request_out(&record),
-        project_id: project_id.to_string(),
-        project_key: project.key.clone(),
+        let project_type_code = input
+            .project_type_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|code| !code.is_empty())
+            .map(str::to_owned)
+            .or_else(|| payload_str(&current.payload, "project_type_code").map(str::to_owned));
+        if let Some(code) = project_type_code.as_deref() {
+            ensure_catalogue_row(
+                &mut *tx,
+                ctx.tenant,
+                CatalogueKind::ProjectType,
+                "project_type_code",
+                code,
+            )
+            .await?;
+        }
+
+        let board_template_code = input
+            .board_template_code
+            .as_deref()
+            .map(str::trim)
+            .filter(|code| !code.is_empty())
+            .map(str::to_owned);
+        if let Some(code) = board_template_code.as_deref() {
+            ensure_catalogue_row(
+                &mut *tx,
+                ctx.tenant,
+                CatalogueKind::BoardTemplate,
+                "board_template_code",
+                code,
+            )
+            .await?;
+        }
+
+        let description = input
+            .description
+            .or_else(|| payload_str(&current.payload, "description").map(str::to_owned))
+            .unwrap_or_default();
+
+        let mut meta = serde_json::Map::new();
+        if let Some(code) = board_template_code.clone() {
+            meta.insert("board_template_code".to_owned(), Value::String(code));
+        }
+
+        let record = store::project_request::promote_project_request_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.id,
+            &NewProject {
+                key,
+                name: title,
+                description,
+                status: None,
+                programme_id: None,
+                portfolio_id: None,
+                tranche_id: None,
+                project_type_code,
+                phase_code: None,
+                owner_user_id: None,
+                repo_url: None,
+                meta: Value::Object(meta),
+            },
+            Some(ctx.actor_id),
+        )
+        .await
+        .map_err(|error| request_error(error, action))?;
+
+        let project_id = record.project_id.ok_or_else(|| {
+            tracing::error!(request = %record.id, "a promoted request carries no project id");
+            ActionError::internal()
+        })?;
+        // A project without a board is unusable (S5-D5), so the promotion builds the same
+        // board and lanes `projects.create` does — through the ONE helper, in this same
+        // transaction, so a request can never commit as a promoted project nobody can put a
+        // card on.
+        crate::board::projects::insert_board_from_template(
+            &mut *tx,
+            &ctx,
+            project_id,
+            board_template_code.as_deref(),
+        )
+        .await?;
+        // The start card and its pending/started start state are part of BIRTH, exactly as
+        // `projects.create` records them (#2609, #2654 P3): a promoted project must carry the
+        // same start authority, never a board without a start card.
+        crate::board::projects::insert_start_card_and_run(&mut *tx, &ctx, project_id).await?;
+        let project = store::project::get_project_tx(&mut *tx, ctx.tenant, project_id)
+            .await
+            .map_err(|error| store_error(error, action))?
+            .ok_or_else(|| {
+                tracing::error!(%project_id, "the promoted project did not resolve");
+                ActionError::internal()
+            })?;
+
+        let out = ProjectRequestMappingOut {
+            request: project_request_out(&record),
+            project_id: Some(project_id.to_string()),
+            project_key: Some(project.key.clone()),
+            scope_kind: "project".to_owned(),
+            scope_id: project_id.to_string(),
+        };
+        let payload = serde_json::json!({
+            "id": record.id,
+            "status": record.status,
+            "stage": record.stage,
+            "scope_kind": "project",
+            "scope_id": project_id,
+            "project_id": project_id,
+        });
+        (record, out, payload)
     };
+
     let etag = etag_of(out.request.version);
     let data = serde_json::to_value(&out).unwrap_or(Value::Null);
     emit_request_event(
@@ -731,7 +996,7 @@ async fn project_requests_promote(
         &ctx,
         record.id,
         "project_request.promoted",
-        serde_json::json!({ "id": record.id, "project_id": project_id }),
+        event_payload,
         data,
     )
     .await?;

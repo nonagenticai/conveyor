@@ -1,14 +1,39 @@
-//! `project_request` — the CP→conveyor intake (S07, data-arch §2.7).
+//! `project_request` — the CP→conveyor intake (S07, data-arch §2.7; D91 intake lifecycle).
 //!
 //! The bridge writes a `draft`; a human approves or rejects it; `promote` creates the project
-//! **in the same transaction** through [`crate::project::insert_project_tx`], never by
-//! re-calling `projects.create`. Idempotency is `uq (tenant_id, external_ref)`.
+//! **or programme** in the same transaction — the project through
+//! [`crate::project::insert_project_tx`], the programme through
+//! [`crate::portfolio::create_programme_tx`] — never by re-calling `projects.create` or
+//! `programmes.create`. Idempotency is `uq (tenant_id, external_ref)`.
 //!
 //! **Re-posting an existing `external_ref`** updates the payload in place when the row is
 //! `draft` or `rejected` (a rejected row re-opens as `draft`), and is refused when the row
 //! has moved past that: `promoted` is [`ProjectRequestStoreError::Promoted`] carrying the
 //! project id, because S07 §5.4's contract makes that a `409` with the created project.
 //! `approved` cannot be re-opened either, and is [`ProjectRequestStoreError::Locked`].
+//!
+//! **Intake lifecycle (migration 0218, D91).** `status` keeps its idempotent lifecycle
+//! (`draft|approved|rejected|promoted|expired`); `stage` is the separate intake phase
+//! (`opened → clarifying → scoping → proposed → accepted|declined`). `approve` requires
+//! `status` in `draft|rejected` **and** a non-blank objective, non-empty outputs, size,
+//! complexity and autonomy set, at `stage = 'proposed'`; it sets `status='approved'` and
+//! `stage='accepted'`. `reject` sets `status='rejected'` and `stage='declined'`. `promote`
+//! requires approved/accepted and creates the target named by `scope_kind` (NULL defaults to
+//! `project` for backward compatibility), stamps `scope_kind`/`scope_id` (and `project_id`
+//! for a project), writes the target's `autonomy_ceiling`, and turns a project's `outputs`
+//! into `project_deliverable` rows; a programme's outputs stay on the request.
+//!
+//! **Outputs shape.** `outputs` is a JSON array of `{ "title": "<non-blank>", "note": "…" }`
+//! objects (the canonical stored shape). Intake may send plain strings, `{title, note}`
+//! objects, or the surface's `{name, selected}` rows; [`normalize_outputs`] normalises them
+//! and refuses blank or duplicate titles with a typed 422.
+//!
+//! **Clarification is an approval** (§6.6 rule 3): [`open_project_request_clarification_tx`]
+//! opens a `kind='project_request.clarify'` approval whose `meta` carries
+//! `requires_answer: true`, `project_request_id` and the `missing_fields` it names. The answer
+//! is the approval decision's note / `item_decisions`; [`apply_project_request_clarification_tx`]
+//! applies that answer to the request. `approval.kind` is free text (0002), so no migration is
+//! needed for the kind.
 //!
 //! Status changes are status-guarded, not version-guarded (CONTRACT §3); an edit is
 //! version-guarded through `expected_version` (the caller's `If-Match`).
@@ -19,21 +44,98 @@
 //! expiry visible to every reader, and a second sweep matches no row.
 
 use chrono::{DateTime, Utc};
-use conveyor_domain::{TenantId, Version};
+use conveyor_domain::{Approval, TenantId, Version};
 use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::approval::{ApprovalStoreError, NewApproval, get_approval_tx, insert_approval_tx};
+use crate::parent::{Parent, ParentError, ensure_optional_parent_tx};
+use crate::portfolio::{NewProgrammeRow, PortfolioStoreError, create_programme_tx};
 use crate::project::{NewProject, ProjectStoreError, insert_project_tx};
+use crate::project_deliverable::{
+    DeliverableStoreError, MAX_PER_PROJECT, NewDeliverable, insert_deliverable_tx,
+};
 use crate::version_of;
 
 /// The five `project_request.status` values (0007's CHECK, widened by 0106), in lifecycle
 /// order. `expired` is terminal: only the timeout sweep produces it.
 pub const STATUSES: [&str; 5] = ["draft", "approved", "rejected", "promoted", "expired"];
 
+/// The six `project_request.stage` intake phases (0218's CHECK).
+pub const STAGES: [&str; 6] = [
+    "opened",
+    "clarifying",
+    "scoping",
+    "proposed",
+    "accepted",
+    "declined",
+];
+
+/// The `size_estimate` vocabulary (0218's CHECK).
+pub const SIZE_ESTIMATES: [&str; 5] = ["xs", "s", "m", "l", "xl"];
+
+/// The `complexity` vocabulary (0218's CHECK).
+pub const COMPLEXITIES: [&str; 4] = ["low", "moderate", "high", "unknown"];
+
+/// The `autonomy` vocabulary (0218's CHECK; the same four as `capability_autonomy.ceiling`).
+pub const AUTONOMIES: [&str; 4] = ["off", "assist", "approval", "automatic"];
+
+/// The `scope_kind` vocabulary (0218's CHECK).
+pub const SCOPE_KINDS: [&str; 2] = ["programme", "project"];
+
+/// The target `promote` uses when `scope_kind` is NULL (the pre-0218 behaviour was project
+/// only, so a legacy request promotes to a project).
+pub const DEFAULT_SCOPE_KIND: &str = "project";
+
+/// The deliverable `kind` a promoted project's outputs become.
+pub const OUTPUT_DELIVERABLE_KIND: &str = "output";
+
+/// The `approval.kind` / `approval.gate` a clarification question opens with (§6.6 rule 3).
+pub const CLARIFY_GATE: &str = "project_request.clarify";
+
+/// The approval kind of a clarification (same string as the gate).
+pub const CLARIFY_KIND: &str = "project_request.clarify";
+
+/// The fields a clarification may name as missing (the fields `approve` requires).
+pub const APPROVAL_FIELDS: [&str; 6] = [
+    "objective",
+    "outputs",
+    "size_estimate",
+    "complexity",
+    "autonomy",
+    "stage",
+];
+
 /// The unresolved window `project_request.timeout` applies (S06 §5.3; S07's open question 4
 /// fixes the production default at 24 h).
 pub const TIMEOUT_HOURS: i64 = 24;
+
+/// One field-level input refusal carried by [`ProjectRequestStoreError::Invalid`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FieldIssue {
+    /// The input field the refusal names.
+    pub field: String,
+    /// The stable slug for the refusal (`required`, `invalid_value`, …).
+    pub code: String,
+    /// A caller-readable explanation.
+    pub detail: String,
+}
+
+impl FieldIssue {
+    /// Build one field issue.
+    pub fn new(
+        field: impl Into<String>,
+        code: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
+        Self {
+            field: field.into(),
+            code: code.into(),
+            detail: detail.into(),
+        }
+    }
+}
 
 /// An intake to create (or re-post, keyed by `external_ref`).
 #[derive(Clone, Debug)]
@@ -47,16 +149,47 @@ pub struct NewProjectRequest {
     /// The repository the request nominates; copied to the project on promote when the
     /// caller's [`NewProject`] does not name one.
     pub repository_url: Option<String>,
+    /// The conversation that produced this intake (0218; `ON DELETE SET NULL`).
+    pub conversation_id: Option<Uuid>,
+    /// The requesting user (0218; `app_user.id`).
+    pub requested_by: Option<Uuid>,
+    /// What the request should achieve (non-blank before approve).
+    pub objective: Option<String>,
+    /// One of [`SIZE_ESTIMATES`], or `None` until set.
+    pub size_estimate: Option<String>,
+    /// One of [`COMPLEXITIES`], or `None` until set.
+    pub complexity: Option<String>,
+    /// One of [`AUTONOMIES`], or `None` until set.
+    pub autonomy: Option<String>,
+    /// The outputs requested; normalised to `[{title, note}]` by the writer.
+    pub outputs: Value,
+    /// One of [`STAGES`]; `opened` by default.
+    pub stage: String,
+    /// The target kind on promote (`project` or `programme`); set with `scope_id`.
+    pub scope_kind: Option<String>,
+    /// The target id paired with `scope_kind`; stamped by promote.
+    pub scope_id: Option<Uuid>,
 }
 
 impl NewProjectRequest {
-    /// A request with an empty payload.
+    /// A request with an empty payload and the default intake shape (`stage = opened`,
+    /// `outputs = []`).
     pub fn new(external_ref: impl Into<String>, external_origin: impl Into<String>) -> Self {
         Self {
             external_ref: external_ref.into(),
             external_origin: external_origin.into(),
             payload: Value::Object(serde_json::Map::new()),
             repository_url: None,
+            conversation_id: None,
+            requested_by: None,
+            objective: None,
+            size_estimate: None,
+            complexity: None,
+            autonomy: None,
+            outputs: serde_json::json!([]),
+            stage: "opened".to_owned(),
+            scope_kind: None,
+            scope_id: None,
         }
     }
 }
@@ -64,7 +197,9 @@ impl NewProjectRequest {
 /// The editable fields of an existing request (a `PUT`/`PATCH` replacement).
 ///
 /// `repository_url` is three-state because the column is nullable: the outer `None` leaves
-/// it alone, `Some(None)` clears it, `Some(Some(url))` sets it.
+/// it alone, `Some(None)` clears it, `Some(Some(url))` sets it. The nullable intake text
+/// fields (`objective`, `size_estimate`, `complexity`, `autonomy`) and the `scope_kind` /
+/// `scope_id` pair use the same three-state shape.
 #[derive(Clone, Debug, Default)]
 pub struct ProjectRequestUpdate {
     /// The origin system; unchanged when `None`.
@@ -73,6 +208,26 @@ pub struct ProjectRequestUpdate {
     pub payload: Option<Value>,
     /// The nominated repository; see the type doc for the three states.
     pub repository_url: Option<Option<String>>,
+    /// The conversation that produced the intake; unchanged when `None`.
+    pub conversation_id: Option<Uuid>,
+    /// The requesting user; unchanged when `None`.
+    pub requested_by: Option<Uuid>,
+    /// The objective; outer `None` leaves it alone, `Some(None)` clears it.
+    pub objective: Option<Option<String>>,
+    /// The size estimate; see the type doc for the three states.
+    pub size_estimate: Option<Option<String>>,
+    /// The complexity; see the type doc for the three states.
+    pub complexity: Option<Option<String>>,
+    /// The autonomy level; see the type doc for the three states.
+    pub autonomy: Option<Option<String>>,
+    /// The outputs; unchanged when `None` (`Some([])` clears).
+    pub outputs: Option<Value>,
+    /// The stage; unchanged when `None`.
+    pub stage: Option<String>,
+    /// The target kind; see the type doc for the three states.
+    pub scope_kind: Option<Option<String>>,
+    /// The target id; see the type doc for the three states.
+    pub scope_id: Option<Option<Uuid>>,
 }
 
 /// One `project_request` row.
@@ -88,10 +243,30 @@ pub struct ProjectRequestRecord {
     pub payload: Value,
     /// One of [`STATUSES`].
     pub status: String,
-    /// The project this request became; set by promote.
+    /// The project this request became; set by promote for a project target.
     pub project_id: Option<Uuid>,
     /// The nominated repository.
     pub repository_url: Option<String>,
+    /// The conversation that produced the intake.
+    pub conversation_id: Option<Uuid>,
+    /// The requesting user.
+    pub requested_by: Option<Uuid>,
+    /// What the request should achieve.
+    pub objective: Option<String>,
+    /// One of [`SIZE_ESTIMATES`].
+    pub size_estimate: Option<String>,
+    /// One of [`COMPLEXITIES`].
+    pub complexity: Option<String>,
+    /// One of [`AUTONOMIES`].
+    pub autonomy: Option<String>,
+    /// The outputs requested (`[{title, note}]`).
+    pub outputs: Value,
+    /// One of [`STAGES`].
+    pub stage: String,
+    /// The promoted target kind (`project` or `programme`); paired with `scope_id`.
+    pub scope_kind: Option<String>,
+    /// The promoted target id.
+    pub scope_id: Option<Uuid>,
     /// The optimistic-concurrency version (`If-Match`).
     pub version: Version,
     /// When the request first arrived.
@@ -126,22 +301,47 @@ pub enum ProjectRequestStoreError {
         /// The requested status.
         to: &'static str,
     },
+    /// Promote was asked of an approved request whose intake stage is not `accepted`.
+    #[error(
+        "cannot promote the project request: expected status approved and stage accepted, got \
+         status {status} and stage {stage}"
+    )]
+    NotAccepted {
+        /// The stored status.
+        status: String,
+        /// The stored stage.
+        stage: String,
+    },
     /// A status filter outside [`STATUSES`].
     #[error(
         "unknown project request status {0:?}: expected one of draft, approved, rejected, \
          promoted, expired"
     )]
     UnknownStatus(String),
+    /// One or more fields failed validation; the caller answers `422` naming each field.
+    #[error("the project request input is invalid")]
+    Invalid(Vec<FieldIssue>),
     /// Creating the project refused the caller's input (or the database did).
     #[error(transparent)]
     Project(#[from] ProjectStoreError),
+    /// Creating the programme refused the caller's input (or the database did).
+    #[error(transparent)]
+    Portfolio(#[from] PortfolioStoreError),
+    /// Writing a project deliverable from the request's outputs refused.
+    #[error(transparent)]
+    Deliverable(#[from] DeliverableStoreError),
+    /// Opening a clarification approval refused.
+    #[error(transparent)]
+    Approval(#[from] ApprovalStoreError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
 }
 
 const COLUMNS: &str = "id, external_ref, external_origin, payload, status, project_id, \
-                       repository_url, version, created_at, updated_at";
+                       repository_url, conversation_id, requested_by, objective, size_estimate, \
+                       complexity, autonomy, outputs, stage, scope_kind, scope_id, version, \
+                       created_at, updated_at";
 
 #[derive(Debug, sqlx::FromRow)]
 struct ProjectRequestRow {
@@ -152,6 +352,16 @@ struct ProjectRequestRow {
     status: String,
     project_id: Option<Uuid>,
     repository_url: Option<String>,
+    conversation_id: Option<Uuid>,
+    requested_by: Option<Uuid>,
+    objective: Option<String>,
+    size_estimate: Option<String>,
+    complexity: Option<String>,
+    autonomy: Option<String>,
+    outputs: Value,
+    stage: String,
+    scope_kind: Option<String>,
+    scope_id: Option<Uuid>,
     version: i64,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
@@ -167,11 +377,346 @@ impl From<ProjectRequestRow> for ProjectRequestRecord {
             status: row.status,
             project_id: row.project_id,
             repository_url: row.repository_url,
+            conversation_id: row.conversation_id,
+            requested_by: row.requested_by,
+            objective: row.objective,
+            size_estimate: row.size_estimate,
+            complexity: row.complexity,
+            autonomy: row.autonomy,
+            outputs: row.outputs,
+            stage: row.stage,
+            scope_kind: row.scope_kind,
+            scope_id: row.scope_id,
             version: version_of(row.version),
             created_at: row.created_at,
             updated_at: row.updated_at,
         }
     }
+}
+
+fn invalid(issue: FieldIssue) -> ProjectRequestStoreError {
+    ProjectRequestStoreError::Invalid(vec![issue])
+}
+
+fn check_vocab(field: &str, value: Option<&str>, allowed: &[&str]) -> Option<FieldIssue> {
+    let value = value?;
+    if allowed.contains(&value) {
+        None
+    } else {
+        Some(FieldIssue::new(
+            field,
+            "invalid_value",
+            format!("{value:?} is not one of {}", allowed.join(", ")),
+        ))
+    }
+}
+
+fn check_scope_pair(kind: Option<&str>, id: Option<Uuid>) -> Option<FieldIssue> {
+    match (kind, id) {
+        (None, None) => None,
+        (Some(kind), Some(_)) => check_vocab("scope_kind", Some(kind), &SCOPE_KINDS),
+        (Some(_), None) => Some(FieldIssue::new(
+            "scope_id",
+            "required",
+            "scope_kind and scope_id must be set together",
+        )),
+        (None, Some(_)) => Some(FieldIssue::new(
+            "scope_kind",
+            "required",
+            "scope_kind and scope_id must be set together",
+        )),
+    }
+}
+
+/// Normalise an `outputs` document to the canonical `[{ "title": …, "note": … }]` array.
+///
+/// Intake may send plain strings, `{title, note}` objects, or the intake surface's
+/// `{name, selected}` rows (`selected: false` rows are dropped). Blank titles and duplicate
+/// titles (case-insensitive, trimmed) are refused as a typed field issue.
+pub fn normalize_outputs(raw: &Value) -> Result<Value, FieldIssue> {
+    let Some(items) = raw.as_array() else {
+        return Err(FieldIssue::new(
+            "outputs",
+            "invalid_value",
+            "outputs must be a JSON array",
+        ));
+    };
+    let mut normalized = Vec::with_capacity(items.len());
+    let mut seen = std::collections::BTreeSet::new();
+    for (index, item) in items.iter().enumerate() {
+        let (title, note) = match item {
+            Value::String(text) => (text.trim().to_owned(), String::new()),
+            Value::Object(map) => {
+                if map.get("selected").and_then(Value::as_bool) == Some(false) {
+                    continue;
+                }
+                let title = map
+                    .get("title")
+                    .and_then(Value::as_str)
+                    .or_else(|| map.get("name").and_then(Value::as_str))
+                    .unwrap_or("")
+                    .trim()
+                    .to_owned();
+                let note = match map.get("note") {
+                    Some(Value::String(note)) => note.trim().to_owned(),
+                    None | Some(Value::Null) => String::new(),
+                    Some(_) => {
+                        return Err(FieldIssue::new(
+                            "outputs",
+                            "invalid_value",
+                            format!("outputs[{index}].note must be a string"),
+                        ));
+                    }
+                };
+                (title, note)
+            }
+            _ => {
+                return Err(FieldIssue::new(
+                    "outputs",
+                    "invalid_value",
+                    format!(
+                        "outputs[{index}] must be a string or an object with title (or name) and \
+                         note"
+                    ),
+                ));
+            }
+        };
+        if title.is_empty() {
+            return Err(FieldIssue::new(
+                "outputs",
+                "invalid_value",
+                format!("outputs[{index}] has a blank title"),
+            ));
+        }
+        if !seen.insert(title.to_lowercase()) {
+            return Err(FieldIssue::new(
+                "outputs",
+                "invalid_value",
+                format!("outputs[{index}] repeats the title {title:?}"),
+            ));
+        }
+        normalized.push(serde_json::json!({ "title": title, "note": note }));
+    }
+    Ok(Value::Array(normalized))
+}
+
+/// The `(title, note)` pairs of a normalised outputs array.
+fn output_entries(outputs: &Value) -> Result<Vec<(String, String)>, FieldIssue> {
+    let normalized = normalize_outputs(outputs)?;
+    Ok(normalized
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| {
+            let title = item.get("title")?.as_str()?.to_owned();
+            let note = item
+                .get("note")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned();
+            Some((title, note))
+        })
+        .collect())
+}
+
+fn empty_optional(value: &Option<String>) -> bool {
+    value.as_deref().map(str::trim).is_none_or(str::is_empty)
+}
+
+/// The approval fields still missing or invalid on `record` (empty when `approve` may pass).
+///
+/// This is the one definition of the approve precondition: `approve_project_request_tx`
+/// refuses with these names and a clarification approval names the same list.
+pub fn missing_for_approval(record: &ProjectRequestRecord) -> Vec<&'static str> {
+    let mut missing = Vec::new();
+    if record
+        .objective
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or("")
+        .is_empty()
+    {
+        missing.push("objective");
+    }
+    let outputs_empty = record
+        .outputs
+        .as_array()
+        .is_none_or(|items| items.is_empty());
+    if outputs_empty {
+        missing.push("outputs");
+    }
+    if empty_optional(&record.size_estimate) {
+        missing.push("size_estimate");
+    }
+    if empty_optional(&record.complexity) {
+        missing.push("complexity");
+    }
+    if empty_optional(&record.autonomy) {
+        missing.push("autonomy");
+    }
+    if record.stage != "proposed" {
+        missing.push("stage");
+    }
+    missing
+}
+
+fn approval_issues(record: &ProjectRequestRecord) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if record
+        .objective
+        .as_deref()
+        .map(str::trim)
+        .unwrap_or("")
+        .is_empty()
+    {
+        issues.push(FieldIssue::new(
+            "objective",
+            "required",
+            "approve requires a non-blank objective",
+        ));
+    }
+    if record
+        .outputs
+        .as_array()
+        .is_none_or(|items| items.is_empty())
+    {
+        issues.push(FieldIssue::new(
+            "outputs",
+            "required",
+            "approve requires a non-empty outputs array",
+        ));
+    }
+    if empty_optional(&record.size_estimate) {
+        issues.push(FieldIssue::new(
+            "size_estimate",
+            "required",
+            format!(
+                "approve requires size_estimate, one of {}",
+                SIZE_ESTIMATES.join(", ")
+            ),
+        ));
+    }
+    if empty_optional(&record.complexity) {
+        issues.push(FieldIssue::new(
+            "complexity",
+            "required",
+            format!(
+                "approve requires complexity, one of {}",
+                COMPLEXITIES.join(", ")
+            ),
+        ));
+    }
+    if empty_optional(&record.autonomy) {
+        issues.push(FieldIssue::new(
+            "autonomy",
+            "required",
+            format!(
+                "approve requires autonomy, one of {}",
+                AUTONOMIES.join(", ")
+            ),
+        ));
+    }
+    if record.stage != "proposed" {
+        issues.push(FieldIssue::new(
+            "stage",
+            "invalid_value",
+            format!(
+                "approve requires stage \"proposed\", got {:?}",
+                record.stage
+            ),
+        ));
+    }
+    issues
+}
+
+async fn ensure_conversation_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    conversation_id: Option<Uuid>,
+    issues: &mut Vec<FieldIssue>,
+) -> Result<(), ProjectRequestStoreError> {
+    let Some(conversation_id) = conversation_id else {
+        return Ok(());
+    };
+    let present: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM conversation WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(conversation_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !present {
+        issues.push(FieldIssue::new(
+            "conversation_id",
+            "invalid_value",
+            "no conversation with this id exists in this tenant",
+        ));
+    }
+    Ok(())
+}
+
+async fn ensure_requested_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    requested_by: Option<Uuid>,
+    issues: &mut Vec<FieldIssue>,
+) -> Result<(), ProjectRequestStoreError> {
+    let Some(requested_by) = requested_by else {
+        return Ok(());
+    };
+    match ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, Some(requested_by)).await {
+        Ok(()) => Ok(()),
+        Err(ParentError::NotFound { .. }) => {
+            issues.push(FieldIssue::new(
+                "requested_by",
+                "invalid_value",
+                "no app_user with this id exists",
+            ));
+            Ok(())
+        }
+        Err(ParentError::Database(error)) => Err(ProjectRequestStoreError::Database(error)),
+    }
+}
+
+/// Validate a new intake and return its normalised `outputs`.
+async fn validate_new_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    input: &NewProjectRequest,
+) -> Result<Value, ProjectRequestStoreError> {
+    let mut issues = Vec::new();
+    if let Some(issue) = check_vocab(
+        "size_estimate",
+        input.size_estimate.as_deref(),
+        &SIZE_ESTIMATES,
+    ) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_vocab("complexity", input.complexity.as_deref(), &COMPLEXITIES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_vocab("autonomy", input.autonomy.as_deref(), &AUTONOMIES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_vocab("stage", Some(input.stage.as_str()), &STAGES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_scope_pair(input.scope_kind.as_deref(), input.scope_id) {
+        issues.push(issue);
+    }
+    let outputs = match normalize_outputs(&input.outputs) {
+        Ok(outputs) => outputs,
+        Err(issue) => {
+            issues.push(issue);
+            serde_json::json!([])
+        }
+    };
+    ensure_conversation_tx(&mut *conn, tenant, input.conversation_id, &mut issues).await?;
+    ensure_requested_by_tx(&mut *conn, tenant, input.requested_by, &mut issues).await?;
+    if !issues.is_empty() {
+        return Err(ProjectRequestStoreError::Invalid(issues));
+    }
+    Ok(outputs)
 }
 
 /// Create or re-post an intake, idempotent on `(tenant, external_ref)`.
@@ -187,14 +732,27 @@ pub async fn create_project_request_tx(
     tenant: TenantId,
     input: &NewProjectRequest,
 ) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
+    let outputs = validate_new_tx(&mut *conn, tenant, input).await?;
     let sql = format!(
         "INSERT INTO project_request (tenant_id, external_ref, external_origin, payload,
-                                      repository_url)
-         VALUES ($1, $2, $3, $4, $5)
+                                      repository_url, conversation_id, requested_by, objective,
+                                      size_estimate, complexity, autonomy, outputs, stage,
+                                      scope_kind, scope_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          ON CONFLICT (tenant_id, external_ref) DO UPDATE
             SET payload = EXCLUDED.payload,
                 external_origin = EXCLUDED.external_origin,
                 repository_url = EXCLUDED.repository_url,
+                conversation_id = EXCLUDED.conversation_id,
+                requested_by = EXCLUDED.requested_by,
+                objective = EXCLUDED.objective,
+                size_estimate = EXCLUDED.size_estimate,
+                complexity = EXCLUDED.complexity,
+                autonomy = EXCLUDED.autonomy,
+                outputs = EXCLUDED.outputs,
+                stage = EXCLUDED.stage,
+                scope_kind = EXCLUDED.scope_kind,
+                scope_id = EXCLUDED.scope_id,
                 status = CASE
                     WHEN project_request.status = 'rejected' THEN 'draft'
                     ELSE project_request.status
@@ -210,6 +768,16 @@ pub async fn create_project_request_tx(
         .bind(&input.external_origin)
         .bind(&input.payload)
         .bind(&input.repository_url)
+        .bind(input.conversation_id)
+        .bind(input.requested_by)
+        .bind(&input.objective)
+        .bind(&input.size_estimate)
+        .bind(&input.complexity)
+        .bind(&input.autonomy)
+        .bind(&outputs)
+        .bind(&input.stage)
+        .bind(&input.scope_kind)
+        .bind(input.scope_id)
         .fetch_optional(&mut *conn)
         .await?;
     if let Some(row) = row {
@@ -303,40 +871,191 @@ pub async fn update_project_request_tx(
     expected_version: Version,
 ) -> Result<Option<ProjectRequestRecord>, ProjectRequestStoreError> {
     let expected = i64::try_from(expected_version.get()).unwrap_or(i64::MAX);
-    let (set_repository, repository_url) = match &update.repository_url {
-        None => (false, None),
-        Some(value) => (true, value.clone()),
+    let sql = format!(
+        "SELECT {COLUMNS} FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let Some(current) = current else {
+        return Ok(None);
     };
+    if current.version != expected {
+        return Ok(None);
+    }
+
+    let external_origin = update
+        .external_origin
+        .clone()
+        .unwrap_or_else(|| current.external_origin.clone());
+    let payload = update.payload.clone().unwrap_or(current.payload.clone());
+    let repository_url = match &update.repository_url {
+        None => current.repository_url.clone(),
+        Some(value) => value.clone(),
+    };
+    let conversation_id = update.conversation_id.or(current.conversation_id);
+    let requested_by = update.requested_by.or(current.requested_by);
+    let objective = match &update.objective {
+        None => current.objective.clone(),
+        Some(value) => value.clone(),
+    };
+    let size_estimate = match &update.size_estimate {
+        None => current.size_estimate.clone(),
+        Some(value) => value.clone(),
+    };
+    let complexity = match &update.complexity {
+        None => current.complexity.clone(),
+        Some(value) => value.clone(),
+    };
+    let autonomy = match &update.autonomy {
+        None => current.autonomy.clone(),
+        Some(value) => value.clone(),
+    };
+    let stage = update
+        .stage
+        .clone()
+        .unwrap_or_else(|| current.stage.clone());
+    let scope_kind = match &update.scope_kind {
+        None => current.scope_kind.clone(),
+        Some(value) => value.clone(),
+    };
+    let scope_id = match &update.scope_id {
+        None => current.scope_id,
+        Some(value) => *value,
+    };
+
+    let mut issues = Vec::new();
+    if let Some(issue) = check_vocab("size_estimate", size_estimate.as_deref(), &SIZE_ESTIMATES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_vocab("complexity", complexity.as_deref(), &COMPLEXITIES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_vocab("autonomy", autonomy.as_deref(), &AUTONOMIES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_vocab("stage", Some(stage.as_str()), &STAGES) {
+        issues.push(issue);
+    }
+    if let Some(issue) = check_scope_pair(scope_kind.as_deref(), scope_id) {
+        issues.push(issue);
+    }
+    let outputs = match &update.outputs {
+        None => current.outputs.clone(),
+        Some(raw) => match normalize_outputs(raw) {
+            Ok(outputs) => outputs,
+            Err(issue) => {
+                issues.push(issue);
+                current.outputs.clone()
+            }
+        },
+    };
+    if update.conversation_id.is_some() {
+        ensure_conversation_tx(&mut *conn, tenant, conversation_id, &mut issues).await?;
+    }
+    if update.requested_by.is_some() {
+        ensure_requested_by_tx(&mut *conn, tenant, requested_by, &mut issues).await?;
+    }
+    if !issues.is_empty() {
+        return Err(ProjectRequestStoreError::Invalid(issues));
+    }
+
     let sql = format!(
         "UPDATE project_request
-            SET external_origin = coalesce($3, external_origin),
-                payload = coalesce($4, payload),
-                repository_url = CASE WHEN $5::boolean THEN $6 ELSE repository_url END,
+            SET external_origin = $3,
+                payload = $4,
+                repository_url = $5,
+                conversation_id = $6,
+                requested_by = $7,
+                objective = $8,
+                size_estimate = $9,
+                complexity = $10,
+                autonomy = $11,
+                outputs = $12,
+                stage = $13,
+                scope_kind = $14,
+                scope_id = $15,
                 version = version + 1,
                 updated_at = now()
-          WHERE tenant_id = $1 AND id = $2 AND version = $7
+          WHERE tenant_id = $1 AND id = $2 AND version = $16
           RETURNING {COLUMNS}"
     );
     let row: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
-        .bind(update.external_origin.as_deref())
-        .bind(update.payload.as_ref())
-        .bind(set_repository)
-        .bind(repository_url.as_deref())
+        .bind(&external_origin)
+        .bind(&payload)
+        .bind(&repository_url)
+        .bind(conversation_id)
+        .bind(requested_by)
+        .bind(&objective)
+        .bind(&size_estimate)
+        .bind(&complexity)
+        .bind(&autonomy)
+        .bind(&outputs)
+        .bind(&stage)
+        .bind(&scope_kind)
+        .bind(scope_id)
         .bind(expected)
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row.map(Into::into))
 }
 
-/// Move a `draft`/`rejected` request to `to`, bumping its version. The one implementation of
-/// the two status-guarded transitions.
-async fn transition_tx(
+/// Approve a `draft`/`rejected` request at `stage = 'proposed'`.
+///
+/// The status transition is checked first (an already `approved`, `promoted` or `expired`
+/// request is [`ProjectRequestStoreError::Illegal`], CONTRACT §3), then the intake
+/// preconditions: a non-blank objective, non-empty outputs, size, complexity and autonomy
+/// set, and `stage = 'proposed'`. A refusal is a typed 422 naming every unmet field and
+/// writes nothing. On success the request is `status = 'approved'` and `stage = 'accepted'`.
+pub async fn approve_project_request_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
-    to: &'static str,
+) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let record: ProjectRequestRecord = current.ok_or(ProjectRequestStoreError::NotFound)?.into();
+    if record.status != "draft" && record.status != "rejected" {
+        return Err(ProjectRequestStoreError::Illegal {
+            from: record.status,
+            to: "approved",
+        });
+    }
+    let issues = approval_issues(&record);
+    if !issues.is_empty() {
+        return Err(ProjectRequestStoreError::Invalid(issues));
+    }
+    let sql = format!(
+        "UPDATE project_request
+            SET status = 'approved', stage = 'accepted', version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {COLUMNS}"
+    );
+    let row: ProjectRequestRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row.into())
+}
+
+/// Reject a `draft`/`rejected` request: `status = 'rejected'`, `stage = 'declined'`.
+/// A promoted request keeps its promotion.
+pub async fn reject_project_request_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
 ) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
     let current: Option<String> = sqlx::query_scalar(
         "SELECT status FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE",
@@ -347,41 +1066,24 @@ async fn transition_tx(
     .await?;
     let from = current.ok_or(ProjectRequestStoreError::NotFound)?;
     if from != "draft" && from != "rejected" {
-        return Err(ProjectRequestStoreError::Illegal { from, to });
+        return Err(ProjectRequestStoreError::Illegal {
+            from,
+            to: "rejected",
+        });
     }
     let sql = format!(
         "UPDATE project_request
-            SET status = $3, version = version + 1, updated_at = now()
+            SET status = 'rejected', stage = 'declined', version = version + 1,
+                updated_at = now()
           WHERE tenant_id = $1 AND id = $2
           RETURNING {COLUMNS}"
     );
     let row: ProjectRequestRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(id)
-        .bind(to)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row.into())
-}
-
-/// Approve a `draft`/`rejected` request. Anything already `approved`, `promoted` or `expired`
-/// is [`ProjectRequestStoreError::Illegal`] (CONTRACT §3: a status transition is not
-/// version-guarded).
-pub async fn approve_project_request_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    id: Uuid,
-) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
-    transition_tx(conn, tenant, id, "approved").await
-}
-
-/// Reject a `draft`/`rejected` request. A promoted request keeps its promotion.
-pub async fn reject_project_request_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    id: Uuid,
-) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
-    transition_tx(conn, tenant, id, "rejected").await
 }
 
 /// Expire every `draft` intake created before `created_before`, in place (S06 §5.3,
@@ -411,16 +1113,62 @@ pub async fn expire_stale_project_requests_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
-/// Promote an `approved` request by creating its project **in this transaction**.
+/// Lock an approved/accepted request for promotion to `expected_kind`.
+async fn lock_promotable(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_kind: &str,
+) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
+    );
+    let current: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let record: ProjectRequestRecord = current.ok_or(ProjectRequestStoreError::NotFound)?.into();
+    if record.status != "approved" {
+        return Err(ProjectRequestStoreError::Illegal {
+            from: record.status,
+            to: "promoted",
+        });
+    }
+    if record.stage != "accepted" {
+        return Err(ProjectRequestStoreError::NotAccepted {
+            status: record.status,
+            stage: record.stage,
+        });
+    }
+    if let Some(stored) = record.scope_kind.as_deref()
+        && stored != expected_kind
+    {
+        return Err(invalid(FieldIssue::new(
+            "scope_kind",
+            "invalid_value",
+            format!("the request's scope_kind is {stored:?}, not {expected_kind:?}"),
+        )));
+    }
+    Ok(record)
+}
+
+/// Promote an `approved`/`accepted` request to a **project**, in this transaction.
 ///
 /// The project is written through [`insert_project_tx`], so the same parent resolution and
 /// key rules as `projects.create` apply; the request row then carries `status='promoted'`,
-/// the new `project_id` and a bumped version. Nothing here calls an action or opens a second
+/// `stage` unchanged (`accepted`), `project_id`, `scope_kind='project'`, `scope_id` (the new
+/// project id) and a bumped version. Nothing here calls an action or opens a second
 /// transaction.
 ///
 /// Two fields are filled from the request when the caller leaves them empty: `owner_user_id`
 /// falls back to `actor`, and `repo_url` falls back to the request's `repository_url`. An
 /// explicit value in `input` always wins.
+///
+/// The new project's `autonomy_ceiling` is set to the request's `autonomy` (migration 0219),
+/// and the request's normalised `outputs` become `project_deliverable` rows in this same
+/// transaction (kind [`OUTPUT_DELIVERABLE_KIND`], description = the output's note). A request
+/// whose stored `scope_kind` is `programme` is refused; `None` defaults to `project`.
 pub async fn promote_project_request_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -428,19 +1176,17 @@ pub async fn promote_project_request_tx(
     input: &NewProject,
     actor: Option<Uuid>,
 ) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
-    let current: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM project_request WHERE tenant_id = $1 AND id = $2 FOR UPDATE"
-    )))
-    .bind(tenant.as_uuid())
-    .bind(id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    let request: ProjectRequestRecord = current.ok_or(ProjectRequestStoreError::NotFound)?.into();
-    if request.status != "approved" {
-        return Err(ProjectRequestStoreError::Illegal {
-            from: request.status,
-            to: "promoted",
-        });
+    let request = lock_promotable(&mut *conn, tenant, id, "project").await?;
+    let entries = output_entries(&request.outputs).map_err(invalid)?;
+    if entries.len() as i64 > MAX_PER_PROJECT {
+        return Err(invalid(FieldIssue::new(
+            "outputs",
+            "invalid_value",
+            format!(
+                "a project holds at most {MAX_PER_PROJECT} deliverables; outputs has {}",
+                entries.len()
+            ),
+        )));
     }
 
     let mut project_input = input.clone();
@@ -452,9 +1198,37 @@ pub async fn promote_project_request_tx(
     }
     let project = insert_project_tx(&mut *conn, tenant, &project_input).await?;
 
+    if let Some(autonomy) = request.autonomy.as_deref() {
+        sqlx::query("UPDATE project SET autonomy_ceiling = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(project.id)
+            .bind(autonomy)
+            .execute(&mut *conn)
+            .await?;
+    }
+
+    for (title, note) in entries {
+        insert_deliverable_tx(
+            &mut *conn,
+            tenant,
+            &NewDeliverable {
+                project_id: project.id,
+                name: title,
+                kind: OUTPUT_DELIVERABLE_KIND.to_owned(),
+                description: note,
+                meta: serde_json::json!({
+                    "source": "project_request",
+                    "project_request_id": request.id.to_string(),
+                }),
+            },
+        )
+        .await?;
+    }
+
     let sql = format!(
         "UPDATE project_request
-            SET status = 'promoted', project_id = $3, version = version + 1, updated_at = now()
+            SET status = 'promoted', project_id = $3, scope_kind = 'project', scope_id = $3,
+                version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND status = 'approved'
           RETURNING {COLUMNS}"
     );
@@ -470,18 +1244,383 @@ pub async fn promote_project_request_tx(
         .ok_or(ProjectRequestStoreError::NotFound)
 }
 
+/// Promote an `approved`/`accepted` request to a **programme**, in this transaction.
+///
+/// The programme is written through [`create_programme_tx`] — the store path
+/// `programmes.create` uses — so the default portfolio and value stream apply; the request
+/// row then carries `status='promoted'`, `stage` unchanged (`accepted`), `scope_kind =
+/// 'programme'`, `scope_id` (the new programme id) and a bumped version. `project_id` stays
+/// NULL and `outputs` stay on the request (they become deliverables when a first project
+/// exists). The new programme's `autonomy_ceiling` is set to the request's `autonomy`.
+///
+/// A request whose stored `scope_kind` is `project` is refused; `None` is accepted only
+/// because the caller explicitly selected the programme target.
+pub async fn promote_project_request_to_programme_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    input: &NewProgrammeRow,
+    actor: Option<Uuid>,
+) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
+    let request = lock_promotable(&mut *conn, tenant, id, "programme").await?;
+    let mut programme_input = input.clone();
+    if programme_input.owner_user_id.is_none() {
+        programme_input.owner_user_id = actor;
+    }
+    let programme = create_programme_tx(&mut *conn, tenant, &programme_input).await?;
+
+    if let Some(autonomy) = request.autonomy.as_deref() {
+        sqlx::query("UPDATE programme SET autonomy_ceiling = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(programme.id)
+            .bind(autonomy)
+            .execute(&mut *conn)
+            .await?;
+    }
+
+    let sql = format!(
+        "UPDATE project_request
+            SET status = 'promoted', scope_kind = 'programme', scope_id = $3,
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND status = 'approved'
+          RETURNING {COLUMNS}"
+    );
+    let row: Option<ProjectRequestRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(programme.id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.map(Into::into)
+        .ok_or(ProjectRequestStoreError::NotFound)
+}
+
+/// Open a `kind = 'project_request.clarify'` approval naming the request's missing fields.
+///
+/// Clarification is a question and therefore an approval (§6.6 rule 3): `approval.kind` is
+/// free text (0002), so no migration is needed. The approval carries
+/// `meta.requires_answer = true` (the one decision writer refuses an empty note),
+/// `meta.project_request_id`, `meta.missing_fields`, a `meta.description` and
+/// `meta.target = "project_request:<id>"`. `requested_by` is the requesting principal; any
+/// `app_user` is resolved by [`insert_approval_tx`].
+pub async fn open_project_request_clarification_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request_id: Uuid,
+    requested_by: Option<Uuid>,
+    missing_fields: &[String],
+    question: Option<&str>,
+) -> Result<Approval, ProjectRequestStoreError> {
+    let exists: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM project_request WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(request_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if exists.is_none() {
+        return Err(ProjectRequestStoreError::NotFound);
+    }
+    if missing_fields.is_empty() {
+        return Err(invalid(FieldIssue::new(
+            "missing_fields",
+            "required",
+            "name at least one missing field",
+        )));
+    }
+    let mut issues = Vec::new();
+    let mut named: Vec<String> = Vec::with_capacity(missing_fields.len());
+    for field in missing_fields {
+        let key = field.trim();
+        if !APPROVAL_FIELDS.contains(&key) {
+            issues.push(FieldIssue::new(
+                "missing_fields",
+                "invalid_value",
+                format!(
+                    "{key:?} is not one of the approval fields {}",
+                    APPROVAL_FIELDS.join(", ")
+                ),
+            ));
+        } else if !named.iter().any(|seen| seen == key) {
+            named.push(key.to_owned());
+        }
+    }
+    if !issues.is_empty() {
+        return Err(ProjectRequestStoreError::Invalid(issues));
+    }
+    let description = question
+        .map(str::trim)
+        .filter(|question| !question.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            format!(
+                "Clarify the project request: the approval is missing {}",
+                named.join(", ")
+            )
+        });
+    let meta = serde_json::json!({
+        "requires_answer": true,
+        "project_request_id": request_id.to_string(),
+        "missing_fields": Value::Array(named.iter().cloned().map(Value::String).collect()),
+        "description": description,
+        "target": format!("project_request:{request_id}"),
+    });
+    let mut new = NewApproval::new(CLARIFY_GATE, CLARIFY_KIND);
+    new.requested_by = requested_by;
+    new.meta = meta;
+    let approval = insert_approval_tx(&mut *conn, tenant, &new).await?;
+    Ok(approval)
+}
+
+/// Apply the answer recorded on a `project_request.clarify` approval to its request.
+///
+/// The answer is the approval decision's note / `item_decisions`. `item_decisions`, when it
+/// is a JSON object, maps request field names (`objective`, `size_estimate`, `complexity`,
+/// `autonomy`, `outputs`, `stage`) to their values. When `item_decisions` does not supply
+/// `objective` and the clarification named `objective` as missing (or named no fields), the
+/// non-empty decision note becomes the objective — the free-text answer. Unknown keys are
+/// ignored; the request update validates and normalises every supplied value and bumps the
+/// request's version.
+///
+/// A decision other than `approve`, a missing decision, or an answer carrying no fields is a
+/// typed refusal (`Invalid`).
+pub async fn apply_project_request_clarification_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<ProjectRequestRecord, ProjectRequestStoreError> {
+    let approval = get_approval_tx(&mut *conn, tenant, approval_id)
+        .await?
+        .ok_or_else(|| {
+            invalid(FieldIssue::new(
+                "approval_id",
+                "invalid_value",
+                "no approval with this id exists in this tenant",
+            ))
+        })?;
+    if approval.approval.kind != CLARIFY_KIND {
+        return Err(invalid(FieldIssue::new(
+            "approval_id",
+            "invalid_value",
+            format!(
+                "the approval kind is {:?}, not {CLARIFY_KIND:?}",
+                approval.approval.kind
+            ),
+        )));
+    }
+    let request_id = approval
+        .meta
+        .get("project_request_id")
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .ok_or_else(|| {
+            invalid(FieldIssue::new(
+                "approval_id",
+                "invalid_value",
+                "the clarification approval names no project_request_id",
+            ))
+        })?;
+
+    #[derive(Debug, sqlx::FromRow)]
+    struct DecisionRow {
+        decision: String,
+        note: String,
+        item_decisions: Option<Value>,
+    }
+    let decision: Option<DecisionRow> = sqlx::query_as(
+        "SELECT decision, note, item_decisions
+           FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let decision = decision.ok_or_else(|| {
+        invalid(FieldIssue::new(
+            "approval_id",
+            "missing",
+            "the clarification approval has no recorded decision",
+        ))
+    })?;
+    if decision.decision != "approve" {
+        return Err(invalid(FieldIssue::new(
+            "decision",
+            "invalid_value",
+            "a clarification answer is recorded as an approve decision with the answer in its \
+             note or item_decisions",
+        )));
+    }
+
+    let current = get_project_request_tx(&mut *conn, tenant, request_id)
+        .await?
+        .ok_or(ProjectRequestStoreError::NotFound)?;
+
+    let mut objective: Option<Option<String>> = None;
+    let mut size_estimate: Option<Option<String>> = None;
+    let mut complexity: Option<Option<String>> = None;
+    let mut autonomy: Option<Option<String>> = None;
+    let mut outputs: Option<Value> = None;
+    let mut stage: Option<String> = None;
+    let mut issues = Vec::new();
+    match decision.item_decisions.as_ref() {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(map)) => {
+            let text_value = |field: &str, value: &Value, issues: &mut Vec<FieldIssue>| match value
+            {
+                Value::String(raw) => {
+                    let trimmed = raw.trim();
+                    if trimmed.is_empty() {
+                        Some(None)
+                    } else {
+                        Some(Some(trimmed.to_owned()))
+                    }
+                }
+                _ => {
+                    issues.push(FieldIssue::new(
+                        "item_decisions",
+                        "invalid_value",
+                        format!("item_decisions.{field} must be a string"),
+                    ));
+                    None
+                }
+            };
+            if let Some(value) = map.get("objective") {
+                objective = text_value("objective", value, &mut issues);
+            }
+            if let Some(value) = map.get("size_estimate") {
+                size_estimate = text_value("size_estimate", value, &mut issues);
+            }
+            if let Some(value) = map.get("complexity") {
+                complexity = text_value("complexity", value, &mut issues);
+            }
+            if let Some(value) = map.get("autonomy") {
+                autonomy = text_value("autonomy", value, &mut issues);
+            }
+            if let Some(value) = map.get("outputs") {
+                outputs = Some(value.clone());
+            }
+            if let Some(value) = map.get("stage") {
+                match value {
+                    Value::String(raw) => stage = Some(raw.trim().to_owned()),
+                    _ => issues.push(FieldIssue::new(
+                        "item_decisions",
+                        "invalid_value",
+                        "item_decisions.stage must be a string",
+                    )),
+                }
+            }
+        }
+        Some(_) => issues.push(FieldIssue::new(
+            "item_decisions",
+            "invalid_value",
+            "item_decisions must be a JSON object keyed by request field",
+        )),
+    }
+    let note = decision.note.trim();
+    if objective.is_none() && !note.is_empty() {
+        let named_objective = approval
+            .meta
+            .get("missing_fields")
+            .and_then(Value::as_array)
+            .map(|fields| {
+                fields.is_empty()
+                    || fields
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .any(|field| field == "objective")
+            })
+            .unwrap_or(true);
+        if named_objective {
+            objective = Some(Some(note.to_owned()));
+        }
+    }
+    if !issues.is_empty() {
+        return Err(ProjectRequestStoreError::Invalid(issues));
+    }
+    if objective.is_none()
+        && size_estimate.is_none()
+        && complexity.is_none()
+        && autonomy.is_none()
+        && outputs.is_none()
+        && stage.is_none()
+    {
+        return Err(invalid(FieldIssue::new(
+            "answer",
+            "required",
+            "the clarification decision carried no request fields",
+        )));
+    }
+    let patch = ProjectRequestUpdate {
+        objective,
+        size_estimate,
+        complexity,
+        autonomy,
+        outputs,
+        stage,
+        ..ProjectRequestUpdate::default()
+    };
+    update_project_request_tx(&mut *conn, tenant, request_id, &patch, current.version)
+        .await?
+        .ok_or(ProjectRequestStoreError::NotFound)
+}
+
 // The transition guard is tested against a live database in
-// `crates/store/tests/s07_store.rs`; the vocabulary assertion below is the only check that
-// needs no database.
+// `crates/store/tests/s07_store.rs`; the vocabulary assertions below need no database.
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_status_vocabulary_matches_the_check() {
+    fn the_vocabularies_match_the_checks() {
         assert_eq!(
             STATUSES,
             ["draft", "approved", "rejected", "promoted", "expired"]
         );
+        assert_eq!(
+            STAGES,
+            [
+                "opened",
+                "clarifying",
+                "scoping",
+                "proposed",
+                "accepted",
+                "declined"
+            ]
+        );
+        assert_eq!(SIZE_ESTIMATES, ["xs", "s", "m", "l", "xl"]);
+        assert_eq!(COMPLEXITIES, ["low", "moderate", "high", "unknown"]);
+        assert_eq!(AUTONOMIES, ["off", "assist", "approval", "automatic"]);
+        assert_eq!(SCOPE_KINDS, ["programme", "project"]);
+    }
+
+    #[test]
+    fn outputs_normalise_strings_and_objects_and_refuse_bad_shapes() {
+        let normalized = normalize_outputs(&serde_json::json!([
+            "Business case",
+            {"title": "Delivery plan", "note": "phase one"},
+            {"name": "Architecture", "selected": true},
+            {"name": "Dropped", "selected": false}
+        ]))
+        .expect("valid outputs");
+        assert_eq!(
+            normalized,
+            serde_json::json!([
+                {"title": "Business case", "note": ""},
+                {"title": "Delivery plan", "note": "phase one"},
+                {"title": "Architecture", "note": ""}
+            ])
+        );
+        assert!(matches!(
+            normalize_outputs(&serde_json::json!(["A", "a"])),
+            Err(FieldIssue { ref field, ref code, .. })
+                if field.as_str() == "outputs" && code.as_str() == "invalid_value"
+        ));
+        assert!(matches!(
+            normalize_outputs(&serde_json::json!([{"title": " "}])),
+            Err(FieldIssue { ref field, .. }) if field.as_str() == "outputs"
+        ));
+        assert!(normalize_outputs(&serde_json::json!("not-an-array")).is_err());
     }
 }
