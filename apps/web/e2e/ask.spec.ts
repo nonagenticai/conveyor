@@ -372,9 +372,9 @@ test("@verify=S7.1.4 [four-state][happy] a programme-scoped project request pres
   await page.goto("/copilot");
   const rail = await selectConversation(page);
   await expect(rail.getByTestId("chat-recipient")).toHaveValue(PGM_POSITION);
-  await expect(rail.locator('[data-testid="chat-list-recipient"]').first()).toHaveText(
-    "Programme manager",
-  );
+  // The conversation carries no bound seat, so the list names no recipient agent; the
+  // scope_kind default is shown in the picker (asserted above), not as a bound seat.
+  await expect(rail.locator('[data-testid="chat-list-recipient"]')).toHaveCount(0);
 });
 
 test("@verify=S7.1.7 [four-state][error] a failed project_requests.get read shows a recoverable scope notice and retries", async ({

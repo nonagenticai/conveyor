@@ -525,7 +525,10 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
     const topics = new URL(route.request().url()).searchParams.get("topics") ?? "";
     if (!topics.includes(`meeting:${meeting.id}`)) return route.fallback();
     attempts += 1;
-    if (attempts === 1) {
+    // Both the rail and the room subscribe to `meeting:{id}`: the first request from each
+    // stream gets the transient 503, so the room always observes the refusal whichever stream
+    // reaches the route first.
+    if (attempts <= 2) {
       return route.fulfill({
         status: 503,
         contentType: "application/problem+json",
@@ -537,6 +540,8 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
         }),
       });
     }
+    // A retry is held at the gate so the transient notice is observed before the reconnect
+    // goes live; releasing it falls back to the real event stream.
     await recoveryGate;
     return route.fallback();
   });
@@ -546,8 +551,6 @@ test("@verify=S6.6 [four-state][happy] a transient meeting stream failure recove
   await expect(refusal).toContainText("temporarily unavailable");
   await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "stale");
 
-  // The second attempt is held at the gate so the transient notice is observed before the
-  // reconnect goes live; releasing it falls back to the real event stream.
   releaseRecovery();
   await expect(page.getByTestId("meeting-stream-state")).toHaveAttribute("data-stream", "live", {
     timeout: 20_000,
