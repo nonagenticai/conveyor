@@ -781,6 +781,9 @@ async fn metrics_text() -> String {
 /// @verify=LSR-4.1
 #[tokio::test]
 async fn laya_metrics_carry_pod_version_model_and_error_labels() {
+    // Install the process-wide recorder BEFORE the request records its metrics: a metrics call
+    // made before any recorder is installed is dropped, so the scrape would miss the series.
+    let _ = metrics::router();
     let provider = stub_provider().await;
 
     // One successful classification: the shadow family carries pod/version/model labels.
