@@ -7,7 +7,8 @@
 //! refusal here. The turn renderer lives here once and is shared with the `/copilot` screen.
 
 use leptos::prelude::*;
-use leptos_router::hooks::use_location;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_location, use_navigate};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
@@ -236,6 +237,62 @@ pub async fn create_conversation(
     }
 }
 
+/// Create a project request and its conversation in one step (the rail's "New request").
+///
+/// `POST /api/copilot/conversations` accepts a subject pair only when both members are present
+/// and the subject row exists, so the request is created first through the real
+/// `project_requests.create` action (`external_ref` is its identity key; `external_origin`
+/// names this client) and the conversation is then anchored to it (`subject_kind`
+/// `"project_request"`, `subject_id` the request id), optionally bound to the chosen seat.
+pub async fn create_request_conversation(
+    ctx: AppCtx,
+    title: &str,
+    position_id: Option<String>,
+) -> Result<(String, String), String> {
+    if !ctx.has_action("project_requests.create") {
+        return Err("this tenant does not offer project_requests.create to your role".to_owned());
+    }
+    let mut input = serde_json::Map::new();
+    input.insert(
+        "external_ref".to_owned(),
+        json!(format!(
+            "conveyor-web-{}-{}",
+            chrono::Utc::now().timestamp_millis(),
+            (js_sys::Math::random() * 1_000_000.0) as u32
+        )),
+    );
+    input.insert("external_origin".to_owned(), json!("conveyor.web"));
+    input.insert("payload".to_owned(), json!({ "title": title }));
+    if let Some(user_id) = ctx
+        .me
+        .get_untracked()
+        .map(|me| me.principal.id)
+        .map(|id| id.trim().to_owned())
+        .filter(|id| !id.is_empty())
+    {
+        input.insert("requested_by".to_owned(), json!(user_id));
+    }
+    let invocation = ctx
+        .client()
+        .invoke(
+            "project_requests.create",
+            Value::Object(input),
+            InvokeOptions::default(),
+        )
+        .await
+        .map_err(|error| error.to_string())?;
+    let request_id = invocation
+        .output
+        .get("id")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .filter(|id| !id.is_empty())
+        .ok_or_else(|| "project_requests.create returned no request id".to_owned())?;
+    let subject = Subject::new("project_request", Some(request_id.clone()));
+    let conversation_id = create_conversation(ctx, Some(subject), position_id).await?;
+    Ok((request_id, conversation_id))
+}
+
 // ── shared turn rendering (copilot screen + rail: one implementation) ───────────────────────
 
 /// The turn list, rendered identically in the `/copilot` canvas home and the chat rail.
@@ -360,6 +417,7 @@ fn event_target_checked(event: &web_sys::Event) -> bool {
 pub fn ChatRail() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let pathname = use_location().pathname;
+    let navigate = use_navigate();
     let notice = RwSignal::new(Option::<String>::None);
     let stream_refusal = RwSignal::new(Option::<String>::None);
     let draft = RwSignal::new(String::new());
@@ -569,6 +627,35 @@ pub fn ChatRail() -> impl IntoView {
         });
     });
 
+    // "New request": a `project_request` conversation (created through the real
+    // `project_requests.create` action so the subject row exists first), on the chosen recipient
+    // seat when one is picked, then the canvas home so the intake surface can be shown.
+    let new_request = Callback::new(move |_: ()| {
+        let position_id = {
+            let value = recipient.get_untracked();
+            let value = value.trim().to_owned();
+            (!value.is_empty()).then_some(value)
+        };
+        let ctx = ctx;
+        let navigate = navigate.clone();
+        busy.set(true);
+        notice.set(None);
+        draft.set(String::new());
+        leptos::task::spawn_local(async move {
+            match create_request_conversation(ctx, "New project request", position_id).await {
+                Ok((_request_id, conversation_id)) => {
+                    ctx.chat_proposal.set(None);
+                    ctx.conversation.set(Some(conversation_id));
+                    ctx.conversation_events.update(|count| *count += 1);
+                    notice.set(None);
+                    navigate("/copilot", NavigateOptions::default());
+                }
+                Err(error) => notice.set(Some(error)),
+            }
+            busy.set(false);
+        });
+    });
+
     let send = Callback::new(move |_: ()| {
         let Some(id) = ctx.conversation.get_untracked() else {
             notice.set(Some("Start a conversation first.".into()));
@@ -699,15 +786,32 @@ pub fn ChatRail() -> impl IntoView {
                             {format!("Bind to this {}", subject.kind)}
                         </label>
                     })}
-                <button
-                    type="button"
-                    class="btn primary"
-                    data-testid="chat-new"
-                    on:click=move |_| start.run(())
-                    disabled=move || busy.get()
-                >
-                    "New conversation"
-                </button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button
+                        type="button"
+                        class="btn primary"
+                        data-testid="chat-new"
+                        on:click=move |_| start.run(())
+                        disabled=move || busy.get()
+                    >
+                        "New conversation"
+                    </button>
+                    {move || ctx.has_action("project_requests.create").then(|| view! {
+                        <button
+                            type="button"
+                            class="btn"
+                            data-testid="chat-new-request"
+                            title="Create a project request and a conversation anchored to it"
+                            on:click=move |_| new_request.run(())
+                            disabled=move || busy.get()
+                        >
+                            "New request"
+                        </button>
+                    })}
+                </div>
+                <p class="muted" style="font-size:11px;margin:6px 0 0">
+                    "New request starts a project_request conversation on the chosen recipient seat so the manager can show the intake form."
+                </p>
             </section>
 
             <section class="chat-conversations" aria-label="Conversations">

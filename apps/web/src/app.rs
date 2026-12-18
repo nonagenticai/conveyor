@@ -8,12 +8,12 @@ use leptos_router::NavigateOptions;
 use leptos_router::components::{A, Route, Router, Routes};
 use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::path;
-use serde_json::Value;
+use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ApiError, Manifest};
+use crate::api::{ApiError, InvokeOptions, Manifest};
 use crate::auth;
-use crate::components::ErrorPanel;
+use crate::components::{ErrorPanel, short_id};
 use crate::palette::Palette;
 use crate::records::RecordsOverlay;
 use crate::screens::admin::AdminScreen;
@@ -299,6 +299,7 @@ fn Canvas() -> impl IntoView {
     let surface_retry = Callback::new(move |_| surface.refetch());
     let dismissed = RwSignal::new(Option::<String>::None);
     let surface_notice = RwSignal::new(Option::<String>::None);
+    let surface_status = RwSignal::new(Option::<String>::None);
     let last_conversation = RwSignal::new(ctx.conversation.get_untracked());
     Effect::new(move |_| {
         let current = ctx.conversation.get();
@@ -306,6 +307,7 @@ fn Canvas() -> impl IntoView {
             last_conversation.set(current);
             dismissed.set(None);
             surface_notice.set(None);
+            surface_status.set(None);
         }
     });
 
@@ -329,7 +331,11 @@ fn Canvas() -> impl IntoView {
                         let surface_id_back = info.surface_id.clone();
                         let document = info.document.clone();
                         let kind = info.kind.clone();
+                        let subject_kind = info.subject_kind.clone();
+                        let subject_id = info.subject_id.clone();
                         let on_back = Callback::new(move |_: ()| {
+                            surface_notice.set(None);
+                            surface_status.set(None);
                             dismissed.set(Some(surface_id_back.clone()))
                         });
                         let ctx_for_action = ctx;
@@ -348,6 +354,7 @@ fn Canvas() -> impl IntoView {
                             let client = ctx_for_action.client();
                             let navigate = navigate_for_action.clone();
                             surface_notice.set(None);
+                            surface_status.set(None);
                             leptos::task::spawn_local(async move {
                                 let path = format!(
                                     "/api/copilot/conversations/{conversation_id}/surface/actions"
@@ -360,6 +367,7 @@ fn Canvas() -> impl IntoView {
                                                 value.get("route").and_then(Value::as_str)
                                             {
                                                 dismissed.set(Some(action_surface_id));
+                                                surface_status.set(None);
                                                 let route = route.to_owned();
                                                 if route.starts_with('/') {
                                                     navigate(&route, NavigateOptions::default());
@@ -375,8 +383,15 @@ fn Canvas() -> impl IntoView {
                                                         .and_then(Value::as_str)
                                                         .map(str::to_owned),
                                                 );
+                                                surface_status
+                                                    .set(Some("Turn recorded.".to_owned()));
                                             } else if result == Some("decision") {
                                                 ctx_for_action.chat_proposal.set(None);
+                                                surface_status
+                                                    .set(Some(decision_summary(&value)));
+                                            } else {
+                                                surface_status
+                                                    .set(Some("Action recorded.".to_owned()));
                                             }
                                             ctx_for_action
                                                 .conversation_events
@@ -396,25 +411,29 @@ fn Canvas() -> impl IntoView {
                                             }
                                             _ => error.to_string(),
                                         };
+                                        surface_status.set(None);
                                         surface_notice.set(Some(text));
                                     }
                                 }
                             });
                         });
-                        view! {
+                        return view! {
                             <SurfaceCanvas
                                 surface_id=surface_id
                                 kind=kind
+                                subject_kind=subject_kind
+                                subject_id=subject_id
                                 document=document
                                 back_label=back_label
                                 notice=surface_notice
+                                status=surface_status
                                 on_back=on_back
                                 on_action=on_action
                             />
                         }
-                        .into_any()
+                        .into_any();
                     }
-                    _ => ().into_any(),
+                    _ => {}
                 }
             }
             view! { <DestinationRoutes/> }.into_any()
@@ -426,12 +445,20 @@ fn Canvas() -> impl IntoView {
 fn SurfaceCanvas(
     surface_id: String,
     kind: String,
+    subject_kind: String,
+    subject_id: Option<String>,
     document: Value,
     back_label: String,
     notice: RwSignal<Option<String>>,
+    status: RwSignal<Option<String>>,
     on_back: Callback<()>,
     on_action: Callback<SurfaceAction>,
 ) -> impl IntoView {
+    // Accept/decline belongs to a project request's intake surface only: a clarification
+    // question has its own declared `answer` button and must not offer a premature decision.
+    let intake_request = (kind == "intake" && subject_kind == "project_request")
+        .then(|| subject_id.clone())
+        .flatten();
     view! {
         <section
             class="canvas-surface"
@@ -457,7 +484,236 @@ fn SurfaceCanvas(
                     <p>{message}</p>
                 </div>
             })}
+            {move || status.get().map(|message| view! {
+                <div class="callout" role="status" data-testid="surface-status">
+                    <p>{message}</p>
+                </div>
+            })}
             <SurfaceView document=document on_action=on_action/>
+            {intake_request.map(|request_id| view! {
+                <IntakeDecisionPanel request_id=request_id notice=notice status=status/>
+            })}
+        </section>
+    }
+}
+
+/// The status sentence after a surface action answered `result: "decision"`: the W1
+/// `intake.submit` returns the updated `project_request`, the approval decisions return the
+/// decided `approval`.
+fn decision_summary(value: &Value) -> String {
+    if let Some(request) = value
+        .get("project_request")
+        .filter(|request| !request.is_null())
+    {
+        let mut message = String::from("Request saved");
+        if let Some(stage) = request
+            .get("stage")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|stage| !stage.is_empty())
+        {
+            message.push_str(&format!(" · stage {stage}"));
+        }
+        if let Some(status) = request
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|status| !status.is_empty())
+        {
+            message.push_str(&format!(" · status {status}"));
+        }
+        return message;
+    }
+    if value
+        .get("approval")
+        .is_some_and(|approval| !approval.is_null())
+    {
+        return "Decision recorded.".to_owned();
+    }
+    "Action recorded.".to_owned()
+}
+
+/// Accept/decline controls for a `project_request` shown beneath its intake surface.
+///
+/// The row is read through `project_requests.get` (when the manifest offers it); Accept invokes
+/// `project_requests.approve` and Decline invokes `project_requests.reject`, both as the
+/// signed-in caller. A refusal lands in the canvas `notice` (`surface-notice`) with its machine
+/// code; a decision bumps `conversation_events` so the intake surface and the row both refetch.
+#[component]
+fn IntakeDecisionPanel(
+    request_id: String,
+    notice: RwSignal<Option<String>>,
+    status: RwSignal<Option<String>>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let busy = RwSignal::new(false);
+    let request_id_for_read = request_id.clone();
+    let request = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _events = ctx.conversation_events.get();
+        let can_read = ctx.has_action("project_requests.get");
+        let id = request_id_for_read.clone();
+        let client = ctx.client();
+        async move {
+            if !can_read {
+                return Ok::<Option<Value>, ApiError>(None);
+            }
+            let invocation = client
+                .invoke(
+                    "project_requests.get",
+                    json!({ "id": id }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            Ok(Some(invocation.output))
+        }
+    });
+    let retry = Callback::new(move |_| request.refetch());
+    let request_id_for_decide = request_id.clone();
+    let decide = Callback::new(move |(action, outcome): (&'static str, &'static str)| {
+        let id = request_id_for_decide.clone();
+        let ctx = ctx;
+        busy.set(true);
+        notice.set(None);
+        status.set(None);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke(action, json!({ "id": id }), InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => {
+                    let row = invocation.output;
+                    let request_status = row
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned();
+                    let stage = row
+                        .get("stage")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned();
+                    let mut message = outcome.to_owned();
+                    if !request_status.is_empty() {
+                        message.push_str(&format!(" · status {request_status}"));
+                    }
+                    if !stage.is_empty() {
+                        message.push_str(&format!(" · stage {stage}"));
+                    }
+                    status.set(Some(message));
+                    ctx.conversation_events.update(|count| *count += 1);
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+            busy.set(false);
+        });
+    });
+    let decidable = move || match request.get() {
+        Some(Ok(Some(row))) => {
+            // Accept/decline only where the server's approve precondition ("project_requests.approve")
+            // would accept the row: draft or rejected, staged `proposed`, and every intake field set.
+            let status_ok =
+                row.get("status")
+                    .and_then(Value::as_str)
+                    .is_some_and(|request_status| {
+                        request_status == "draft" || request_status == "rejected"
+                    });
+            let field_set = |key: &str| {
+                row.get(key)
+                    .and_then(Value::as_str)
+                    .is_some_and(|value| !value.trim().is_empty())
+            };
+            let outputs_ok = row
+                .get("outputs")
+                .and_then(Value::as_array)
+                .is_some_and(|items| !items.is_empty());
+            let stage_ok = row.get("stage").and_then(Value::as_str) == Some("proposed");
+            status_ok
+                && stage_ok
+                && field_set("objective")
+                && field_set("size_estimate")
+                && field_set("complexity")
+                && field_set("autonomy")
+                && outputs_ok
+        }
+        _ => false,
+    };
+    let can_approve = ctx.has_action("project_requests.approve");
+    let can_decline = ctx.has_action("project_requests.reject");
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="intake-decision">
+            <div class="ph">
+                <span>"Project request"</span>
+                <span class="muted mono">{short_id(Some(&request_id))}</span>
+            </div>
+            {move || match request.get() {
+                Some(Ok(Some(row))) => {
+                    let request_status = row
+                        .get("status")
+                        .and_then(Value::as_str)
+                        .unwrap_or("unknown")
+                        .to_owned();
+                    let stage = row
+                        .get("stage")
+                        .and_then(Value::as_str)
+                        .unwrap_or("unknown")
+                        .to_owned();
+                    let objective = row
+                        .get("objective")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .trim()
+                        .to_owned();
+                    view! {
+                        <p class="muted" data-testid="intake-request-state">
+                            {format!("{request_status} · stage {stage}")}
+                        </p>
+                        {(!objective.is_empty()).then(|| view! {
+                            <p data-testid="intake-request-objective">{objective}</p>
+                        })}
+                    }
+                    .into_any()
+                }
+                Some(Err(error)) => view! {
+                    <div class="callout warn" role="alert" data-testid="intake-request-error">
+                        <p>{error.to_string()}</p>
+                        <button class="btn small" on:click=move |_| retry.run(())>
+                            "Try again"
+                        </button>
+                    </div>
+                }
+                .into_any(),
+                Some(Ok(None)) => ().into_any(),
+                None => view! { <p class="muted">"Reading the request…"</p> }.into_any(),
+            }}
+            {(can_approve || can_decline).then(|| view! {
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                    {can_approve.then(|| view! {
+                        <button
+                            type="button"
+                            class="btn primary"
+                            data-testid="intake-accept"
+                            disabled=move || busy.get() || !decidable()
+                            on:click=move |_| decide.run(("project_requests.approve", "Request accepted"))
+                        >
+                            "Accept request"
+                        </button>
+                    })}
+                    {can_decline.then(|| view! {
+                        <button
+                            type="button"
+                            class="btn"
+                            data-testid="intake-decline"
+                            disabled=move || busy.get() || !decidable()
+                            on:click=move |_| decide.run(("project_requests.reject", "Request declined"))
+                        >
+                            "Decline request"
+                        </button>
+                    })}
+                </div>
+            })}
         </section>
     }
 }

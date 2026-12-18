@@ -7,7 +7,7 @@ import { expect, test, type Page } from "./fixture";
 // fixtures are route doubles; the rail, turns, composer and surface renderer are real.
 
 const CONVERSATION_ID = "0195f48b-d000-7000-8000-000000000099";
-const SURFACE_ID = "intake:project:0195f48b-d000-7000-8000-0000000000a1";
+const SURFACE_ID = "progress:project:0195f48b-d000-7000-8000-0000000000a1";
 
 function surfaceDocument(dataModel: Record<string, unknown> = {}) {
   return {
@@ -103,7 +103,7 @@ async function stubConversation(page: Page, surface: { surface: unknown } | "err
           : {
               surface: {
                 surface_id: SURFACE_ID,
-                kind: "intake",
+                kind: "progress",
                 subject_kind: "project",
                 subject_id: "0195f48b-d000-7000-8000-0000000000a1",
                 document: surface.surface,
@@ -196,7 +196,7 @@ test("[four-state][refusal] a refused surface action is shown with its code and 
         type: "unknown_surface_action",
         title: "Unprocessable Entity",
         status: 422,
-        detail: 'surface intake does not declare event "open" on a Button "open-button"',
+        detail: 'surface progress does not declare event "open" on a Button "open-button"',
       }),
     }),
   );
@@ -222,7 +222,7 @@ test("[four-state][refusal] a refused surface action is shown with its code and 
 
   const notice = page.getByTestId("surface-notice");
   await expect(notice).toContainText(
-    'surface intake does not declare event "open" on a Button "open-button"',
+    'surface progress does not declare event "open" on a Button "open-button"',
   );
   await expect(notice).toContainText("unknown_surface_action");
 });
