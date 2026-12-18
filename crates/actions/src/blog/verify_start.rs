@@ -118,6 +118,7 @@ async fn blog_verify_start(
         &input.knowledge_tenant_id,
         &input.page_url,
         &input.bearer_secret,
+        ctx.tenant.as_uuid(),
     )?;
     let _ = preflight_verify_endpoints(&input.site_base, input.chat.as_ref()).await?;
 

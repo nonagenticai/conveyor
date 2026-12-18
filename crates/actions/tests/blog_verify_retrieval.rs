@@ -521,6 +521,32 @@ async fn invalid_knowledge_tenant_refused() {
             "no care-bus call for a bad tenant"
         );
     }
+
+    // The conveyor's own tenant is refused as the care-bus knowledge tenant.
+    let mut same_tenant = input(&fixture, None, None);
+    same_tenant["knowledge_tenant_id"] = json!(seeded.tenant_id.to_string());
+    let refused = verify(&pg, &seeded, &fixture, same_tenant)
+        .await
+        .expect_err("the conveyor tenant is refused as the knowledge tenant");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field == "knowledge_tenant_id"
+                && error.code == "invalid_tenant_id"
+                && error.detail.contains("distinct")
+        }),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        fixture.github.calls().is_empty(),
+        "no GitHub call when the knowledge tenant equals conveyor's"
+    );
+    assert!(
+        fixture.site.calls().is_empty(),
+        "no care-bus call when the knowledge tenant equals conveyor's"
+    );
 }
 
 /// @verify=BVT.4 — a bearer_secret outside the allowlist is refused before any GitHub or site call.

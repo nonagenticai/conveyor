@@ -732,6 +732,7 @@ pub(super) fn validate_verify_fields(
     knowledge_tenant_id: &str,
     page_url: &str,
     bearer_secret: &str,
+    conveyor_tenant: Uuid,
 ) -> Result<(), ActionError> {
     if slug.trim().is_empty() || slug.contains('/') {
         return Err(invalid(
@@ -748,8 +749,8 @@ pub(super) fn validate_verify_fields(
         ));
     }
     let tenant = knowledge_tenant_id.trim();
-    match Uuid::parse_str(tenant) {
-        Ok(uuid) if !uuid.is_nil() && tenant.len() == 36 => {}
+    let tenant_uuid = match Uuid::parse_str(tenant) {
+        Ok(uuid) if !uuid.is_nil() && tenant.len() == 36 => uuid,
         _ => {
             return Err(invalid(
                 "knowledge_tenant_id",
@@ -757,6 +758,13 @@ pub(super) fn validate_verify_fields(
                 "the knowledge tenant id is a bare non-nil UUID",
             ));
         }
+    };
+    if tenant_uuid == conveyor_tenant {
+        return Err(invalid(
+            "knowledge_tenant_id",
+            "invalid_tenant_id",
+            "the knowledge tenant id must be distinct from conveyor's tenant",
+        ));
     }
     if page_url.trim().is_empty() {
         return Err(invalid(
@@ -809,6 +817,7 @@ pub(crate) async fn verify_retrieval_core(
         &input.knowledge_tenant_id,
         &input.page_url,
         &input.bearer_secret,
+        ctx.tenant.as_uuid(),
     )?;
     let endpoints = preflight_verify_endpoints(&input.site_base, input.chat.as_ref()).await?;
     let knowledge_source_id = input.knowledge_source_id.trim();
@@ -1154,12 +1163,15 @@ mod tests {
 
     #[test]
     fn bearer_secret_must_be_allowlisted() {
+        let conveyor_tenant = Uuid::parse_str("33333333-3333-4333-8333-333333333333")
+            .expect("the conveyor tenant uuid");
         let ok = validate_verify_fields(
             "lineage",
             "11111111-1111-4111-8111-111111111111",
             "22222222-2222-4222-8222-222222222222",
             "https://example.test/blog/x",
             "site.token",
+            conveyor_tenant,
         );
         assert!(ok.is_ok(), "{ok:?}");
         for bad in ["other.secret", "", "site.token ", "github.read"] {
@@ -1169,6 +1181,7 @@ mod tests {
                 "22222222-2222-4222-8222-222222222222",
                 "https://example.test/blog/x",
                 bad,
+                conveyor_tenant,
             )
             .expect_err("an unlisted secret is refused");
             assert_eq!(error.status, 422);
@@ -1181,6 +1194,40 @@ mod tests {
                 error.errors
             );
         }
+    }
+
+    #[test]
+    fn knowledge_tenant_must_differ_from_conveyor_tenant() {
+        let conveyor_tenant = Uuid::parse_str("33333333-3333-4333-8333-333333333333")
+            .expect("the conveyor tenant uuid");
+        let distinct = validate_verify_fields(
+            "lineage",
+            "11111111-1111-4111-8111-111111111111",
+            "22222222-2222-4222-8222-222222222222",
+            "https://example.test/blog/x",
+            "site.token",
+            conveyor_tenant,
+        );
+        assert!(distinct.is_ok(), "{distinct:?}");
+        let error = validate_verify_fields(
+            "lineage",
+            "11111111-1111-4111-8111-111111111111",
+            "33333333-3333-4333-8333-333333333333",
+            "https://example.test/blog/x",
+            "site.token",
+            conveyor_tenant,
+        )
+        .expect_err("the conveyor tenant is refused as the knowledge tenant");
+        assert_eq!(error.status, 422);
+        assert!(
+            error.errors.iter().any(|e| {
+                e.field == "knowledge_tenant_id"
+                    && e.code == "invalid_tenant_id"
+                    && e.detail.contains("distinct")
+            }),
+            "{:?}",
+            error.errors
+        );
     }
 
     #[test]

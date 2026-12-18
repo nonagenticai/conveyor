@@ -912,6 +912,32 @@ async fn verify_requires_a_merge_sha() {
         assert!(site.calls().is_empty(), "no site call for a bad tenant");
     }
 
+    // (a0b2) The conveyor's own tenant is refused as the care-bus knowledge tenant.
+    let mut same_tenant = input(7);
+    same_tenant["knowledge_tenant_id"] = json!(seeded.tenant_id.to_string());
+    let refused = invoke_verify(same_tenant)
+        .await
+        .expect_err("the conveyor tenant is refused as the knowledge tenant");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "action-invalid-input", "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| {
+            error.field == "knowledge_tenant_id"
+                && error.code == "invalid_tenant_id"
+                && error.detail.contains("distinct")
+        }),
+        "{:?}",
+        refused.errors
+    );
+    assert!(
+        github.calls().is_empty(),
+        "no GitHub call when the knowledge tenant equals conveyor's"
+    );
+    assert!(
+        site.calls().is_empty(),
+        "no site call when the knowledge tenant equals conveyor's"
+    );
+
     // (a0c) A shared input guard refuses an unlisted secret or endpoint before any GitHub call.
     for (field, bad) in [
         ("bearer_secret", "other.secret"),
