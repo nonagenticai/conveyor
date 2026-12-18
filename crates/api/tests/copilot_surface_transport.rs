@@ -1727,7 +1727,7 @@ async fn a_programme_progress_surface_falls_back_and_an_absent_programme_is_none
 
     let programme_id = insert_programme(&pg, seeded.tenant_id, "Empty programme", "active").await;
     let conversation = conversation_with_subject(&running, TOKEN, "programme", programme_id).await;
-    let (_turn, surface_id) = show_surface(
+    let (_turn, _surface_id) = show_surface(
         &running,
         &model,
         TOKEN,

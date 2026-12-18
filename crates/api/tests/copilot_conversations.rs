@@ -772,7 +772,7 @@ async fn a_programme_manager_job_key_seat_resolves_as_conversational() {
         &mut tx,
         tenant,
         &NewDepartment {
-            name: "project office".to_owned(),
+            name: "project office",
             parent_id: None,
             industry_id: Some(industry.id),
             ordinal: Some(1),
