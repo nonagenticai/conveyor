@@ -69,7 +69,7 @@ test("a refused turn is the screen's callout, not a silent draft", async ({ page
   await composer.fill("do something outside the surface");
   await rail.getByRole("button", { name: "Send" }).click();
 
-  const refusal = rail.locator('.callout.warn[role="status"]');
+  const refusal = rail.getByTestId("chat-notice");
   await expect(refusal).toContainText(
     "the copilot refused this turn: the model proposed an action outside your surface",
   );
